@@ -5,6 +5,12 @@ import type { RuntimeOverrides as Overrides } from '@chatic/runtime/testing';
 import * as facade from '../facade';
 import { createChannelMutationsHook } from '../data/hooks/useChannelMutations';
 import { createSwitchGuardHook } from '../data/hooks/useSwitchGuard';
+import { createCloudCatalogRelayResyncHook } from '../data/hooks/useCloudCatalogRelayResync';
+import { createCloudSessionCatalogHook } from '../data/hooks/useCloudSessionCatalog';
+import { createMyProfileHook } from '../data/hooks/useMyProfile';
+import { createSaveMyProfileHook } from '../data/hooks/useSaveMyProfile';
+import { createStartDmHook } from '../data/hooks/useStartDm';
+import type { RuntimeGroups } from '../data/hooks/runtimeGroups';
 
 import type * as RuntimeReactModule from '../index';
 
@@ -36,12 +42,18 @@ export const fakeRuntime = (overrides: RuntimeOverrides = {}): Runtime => {
             useSwitchGuard: runtime.data.useSwitchGuard,
         };
     };
+    const groupsOf = () => (built.runtime ?? facade) as unknown as RuntimeGroups;
     const source = {
         ...facade,
         data: {
             ...facade.data,
             useSwitchGuard: createSwitchGuardHook(sessionOf),
             useChannelMutations: createChannelMutationsHook(channelSourcesOf),
+            useMyProfile: createMyProfileHook(groupsOf),
+            useSaveMyProfile: createSaveMyProfileHook(groupsOf),
+            useCloudSessionCatalog: createCloudSessionCatalogHook(groupsOf),
+            useCloudCatalogRelayResync: createCloudCatalogRelayResyncHook(groupsOf),
+            useStartDm: createStartDmHook(groupsOf),
         },
     };
     built.runtime = fakeRuntimeOf(source as Runtime, overrides);

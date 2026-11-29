@@ -92,8 +92,8 @@ the mobile app, and the empty state says so.
 
 The list refetches on every mount. A read that fails shows an error with a **Retry** button. Because
 the read can start before the relay socket has verified, which fails on a credential that is healthy
-seconds later, the hook reads again once per relay verification after a failure before leaving the
-error on screen.
+seconds later, the app's one catalog resync reads again once per relay verification after a failure
+before leaving the error on screen ([cloud rail](../shell/cloud-rail.md#when-the-cloud-list-cannot-be-loaded)).
 
 `CloudHubPage` is one cloud:
 

@@ -46,6 +46,11 @@ handed to the engine ([image-send.md](./image-send.md)).
 | `useGlobalCacheSearch()`           | `{ search, resolveContext }` — a search across every cloud's partition                                                                      |
 | `useInvitedCloudNameSync()`        | Fills in an invited cloud's name once its socket verifies. Native only                                                                      |
 | `usePairedCloudNameSync()`         | Reads a paired cloud's name once per entry. Browser and shells alike                                                                        |
+| `useMyProfile()`                   | `{ profile, isLoading, load }` — my profile in the selected place, observed from the cache and read once the socket verifies                |
+| `useSaveMyProfile()`               | `{ save, isSaving }` — writes my profile in the place selected at the moment of the save                                                    |
+| `useCloudSessionCatalog()`         | The relay catalog of owned clouds, empty for a guest; `isCloudsError` (settled failure) and `isLastReadFailed` (held through a retry)       |
+| `useCloudCatalogRelayResync()`     | Re-reads a failed catalog once per relay verification. Each app mounts it once                                                              |
+| `useStartDm(options?)`             | `{ startDm, openSelf, isStarting, isAvailable, canOpenSelf }` — starts a cloud 1:1 or opens the self chat; the app navigates in `onOpen`    |
 | `useRegisterDeviceTokenMutation()` | Push registration by hand, for apps/web's push debug screen — sold through the `push` group; the runtime's own registration does not use it |
 
 `useSwitchGuard()` is for a write that must land in the place it was asked from. `switchesSettled()`
@@ -84,6 +89,22 @@ invalidate it after their own
 cloud-changing actions. The other REST hooks went down to the app layer, where their only
 consumers were screens and react-query was the whole cache; keeping a catalogue copy per app is
 deliberate duplication, and what is shared is the repository call.
+
+`useMyProfile` is a read the screen does not have to start: it observes `<place>@<user>` in the profile cache
+and, once the socket verifies, sends one `getMyProfile` for every consumer mounted together. `load()` is the
+same read on demand, answering `null` on a failure so a caller falls back to the account; writing is the
+separate `useSaveMyProfile`.
+
+`useCloudSessionCatalog` reads the whole catalog (`cloudsKeys.list({ limit: -1 })`). A guest account, or no
+relay account, owns no cloud, so it gets an empty list under a key of its own without asking the relay. The
+hook never retries: the catalog read can go out before the relay socket has renewed its credential, and
+`useCloudCatalogRelayResync`, mounted once per app, re-reads any failed catalog query when that socket
+verifies, so the number of components reading the catalog does not change how many re-reads go out.
+
+`useStartDm` waits on `useSwitchGuard` before a 1:1 and drops the start when the place or cloud moved;
+`requirePlace` makes a selected place a condition of `isAvailable`, which apps/web sets and desktop-web does
+not. What happens to the room is the app's: `onOpen` gets the room, the cloud it was started in, the caller's
+`replace` and whether the caller is still mounted, and `onError` gets the failure after the hook has logged it.
 
 ## Further reading
 

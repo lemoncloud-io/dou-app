@@ -44,6 +44,7 @@ jest.mock('@chatic/runtime-react', () =>
             SWITCH_SITE_MUTATION_KEY: ['session', 'switch-site'],
             SWITCH_CLOUD_MUTATION_KEY: ['session', 'switch-cloud'],
             useSessionSelection: () => mockSelection,
+            useGlobalSession: () => ({ cloud: { cloudId: mockSelection.selectedCloudId } }),
             getGlobalSessionContext: () => ({ cloud: { ...mockLive } }),
         },
     })
