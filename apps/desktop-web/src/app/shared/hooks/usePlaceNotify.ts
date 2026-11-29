@@ -1,5 +1,4 @@
 import { useCallback, useMemo } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import type { DomainChannel } from '@chatic/runtime-react';
@@ -9,13 +8,12 @@ import { useNotificationPrefsStore, type ChannelNotifyMode } from '../stores';
 import { placeNotifyKey, placeNotifyTargets, placeNotifyWrites, summarizePlaceNotify, toastFailure } from '../utils';
 import { useDesktopChannelMutations } from './useChannelMutations';
 import { useChannels } from './useChannels';
-import { liveSelection, switchesSettled } from './switchesSettled';
 
 export const usePlaceNotifyApply = () => {
     const { t } = useTranslation();
     const { setChannelNotify } = useDesktopChannelMutations();
     const { selectedCloudId } = runtime.session.useSessionSelection();
-    const queryClient = useQueryClient();
+    const { switchesSettled, liveSelection } = runtime.data.useSwitchGuard();
 
     return useCallback(
         async (
@@ -25,7 +23,7 @@ export const usePlaceNotifyApply = () => {
             { remember = true, announce = true } = {}
         ): Promise<PromiseRejectedResult | undefined> => {
             const key = placeNotifyKey(selectedCloudId, placeId);
-            await switchesSettled(queryClient);
+            await switchesSettled();
             const store = useNotificationPrefsStore.getState();
             if (placeId !== liveSelection().placeId) {
                 if (remember) store.setPlaceNotify(key, mode, []);
@@ -47,7 +45,7 @@ export const usePlaceNotifyApply = () => {
             if (refused && announce) toastFailure(t('place.settings.notify.failed'), refused.reason);
             return refused;
         },
-        [selectedCloudId, queryClient, setChannelNotify, t]
+        [selectedCloudId, switchesSettled, liveSelection, setChannelNotify, t]
     );
 };
 

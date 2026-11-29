@@ -16,6 +16,7 @@ const emit = (list: DomainChannel[]) => act(() => cache.listener?.({ list }));
 vi.mock('@chatic/runtime-react', async () =>
     (await import('@chatic/runtime-react/testing')).fakeRuntimeModule({
         data: {
+            useSwitchGuard: () => switchGuard,
             useRuntimeRepositories: () => ({
                 channel: {
                     observeList: (_q: unknown, cb: (result: { list: DomainChannel[] }) => void) => {
@@ -42,7 +43,7 @@ vi.mock('@chatic/ui-kit/components/ui/use-toast', async importOriginal => ({
 }));
 
 const live = vi.hoisted(() => ({ placeId: 'p1' as string | null }));
-vi.mock('./switchesSettled', () => ({
+const switchGuard = vi.hoisted(() => ({
     switchesSettled: () => Promise.resolve(),
     liveSelection: () => ({ cloudId: 'c1', placeId: live.placeId }),
 }));

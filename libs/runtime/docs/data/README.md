@@ -40,10 +40,18 @@ handed to the engine ([image-send.md](./image-send.md)).
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `useRuntimeRepositories()`         | The page's graph (`PageRepositories`), bound to the current scope                                                                           |
 | `useCreatePlace()`                 | `{ createPlace }` — creates a place in the selected cloud; `createPlace` keeps one identity per repository graph                            |
+| `useSwitchGuard()`                 | `{ switchesSettled, liveSelection }` — a write waits for a running place or cloud switch, then checks the session landed where it was asked |
 | `useGlobalCacheSearch()`           | `{ search, resolveContext }` — a search across every cloud's partition                                                                      |
 | `useInvitedCloudNameSync()`        | Fills in an invited cloud's name once its socket verifies. Native only                                                                      |
 | `usePairedCloudNameSync()`         | Reads a paired cloud's name once per entry. Browser and shells alike                                                                        |
 | `useRegisterDeviceTokenMutation()` | Push registration by hand, for apps/web's push debug screen — sold through the `push` group; the runtime's own registration does not use it |
+
+`useSwitchGuard()` is for a write that must land in the place it was asked from. `switchesSettled()`
+resolves once no place switch (`SWITCH_SITE_MUTATION_KEY`) and no cloud switch (`SWITCH_CLOUD_MUTATION_KEY`) is
+running in the page's react-query client; `liveSelection()` then reads the session's cloud and place as they are
+now, not as the last render saw them. The caller compares that with where the write started and refuses it when
+the selection moved. Starting a 1:1 does this in both apps; desktop-web also guards creating a channel and
+applying a place's notification setting.
 
 Both name hooks read the name from the relay, so each waits for the relay slot to be verified as well as the
 cloud's own: the active slot being verified says nothing about the relay, and the run is spent once it starts,

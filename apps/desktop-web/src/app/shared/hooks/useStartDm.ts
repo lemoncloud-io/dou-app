@@ -1,12 +1,10 @@
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQueryClient } from '@tanstack/react-query';
 
 import { RELAY_CLOUD_ID, type DomainChannel, runtime } from '@chatic/runtime-react';
 import { logger } from '@chatic/bridges';
 
 import { usePendingOpenStore } from '../stores';
-import { liveSelection, switchesSettled } from './switchesSettled';
 import { toastFailure } from '../utils';
 
 type Repositories = ReturnType<typeof runtime.data.useRuntimeRepositories>;
@@ -31,7 +29,7 @@ export const useStartDm = () => {
     const cloudId = runtime.session.useGlobalSession().cloud.cloudId;
     const isAvailable = !!cloudId && cloudId !== RELAY_CLOUD_ID;
     const { selectedSiteId } = runtime.session.useSessionSelection();
-    const queryClient = useQueryClient();
+    const { switchesSettled, liveSelection } = runtime.data.useSwitchGuard();
 
     const cloudIdRef = useRef(cloudId);
     cloudIdRef.current = cloudId;
@@ -49,7 +47,7 @@ export const useStartDm = () => {
             setIsStarting(true);
             try {
                 if (kind === 'dm') {
-                    await switchesSettled(queryClient);
+                    await switchesSettled();
                     const now = liveSelection();
                     if (now.cloudId !== startedIn || now.placeId !== startedAt) return null;
                 }
@@ -76,7 +74,7 @@ export const useStartDm = () => {
                 setIsStarting(false);
             }
         },
-        [channelRepository, syncMeta, queryClient, t]
+        [channelRepository, syncMeta, switchesSettled, liveSelection, t]
     );
 
     const startDm = useCallback(
