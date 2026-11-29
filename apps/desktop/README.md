@@ -315,7 +315,9 @@ A downloaded ZIP replaces the remote web, so every step assumes the archive is h
   network; `src/main/unfurl.ts` only re-exports it.
 - **Language** is the OS locale's bare language subtag (`ja`, `zh`), as the phone injects it, not a `PageLanguage`
   value (`jp`, `cn`); inventing the mapping here would make the two clients disagree. Menu labels follow the OS
-  locale too, since the in-app language choice never reaches main.
+  locale too, since the in-app language choice never reaches main. The rule lives in
+  [`@chatic/host-desktop`](../../libs/host/desktop/README.md#app-language); `src/main/appLanguage.ts` only
+  re-exports it.
 - **Menu shortcuts shown but not registered** (Back, Forward, shortcuts sheet, zoom reset) are the keys the page
   binds itself; a registered accelerator would swallow the key before the page sees it.
 
