@@ -1,5 +1,12 @@
 # Changelog
 
+## [2026-11-29] - root@0.176.1, @chatic/desktop-web@0.61.3
+
+### Refactor
+
+- (desktop-web) mount the toaster wrapper from runtime
+- (design-system) move desktop screen blocks into patterns-desktop
+
 ## [2026-11-29] - No version updates
 
 ### Refactor
