@@ -20,3 +20,11 @@ export type {
 export { useGlobalCacheSearch, globalCacheRefKey } from './hooks/useGlobalCacheSearch';
 export { useInvitedCloudNameSync } from './hooks/useInvitedCloudNameSync';
 export { usePairedCloudNameSync } from './hooks/usePairedCloudNameSync';
+export { useMyProfile } from './hooks/useMyProfile';
+export type { MyProfile } from './hooks/useMyProfile';
+export { useSaveMyProfile } from './hooks/useSaveMyProfile';
+export type { SaveMyProfile } from './hooks/useSaveMyProfile';
+export { useCloudSessionCatalog } from './hooks/useCloudSessionCatalog';
+export { useCloudCatalogRelayResync } from './hooks/useCloudCatalogRelayResync';
+export { useStartDm } from './hooks/useStartDm';
+export type { StartDm, StartDmCallOptions, StartDmKind, StartDmOpened, UseStartDmOptions } from './hooks/useStartDm';

@@ -22,7 +22,7 @@ calls that enter a cloud, can fail.
   "still signs".
 - A failed refresh just waits for the next edge. Ending the session after a terminal `expired` is the
   socket layer's job, after a confirmation window, and is not this hook's.
-- `useCloudCatalogRelayResync` (in `app/hooks/useCloudCatalog.ts`) is the matching repair for the cloud
+- `runtime.data.useCloudCatalogRelayResync()`, mounted once in `AppRuntime`, is the matching repair for the cloud
   catalog. A user returning after more than an hour boots with an expired credential, so the catalog's
   boot read and its one retry fail before the handshake and nothing would read it again. The hook
   re-reads once each time the relay socket verifies with a failure standing, and once when a read fails

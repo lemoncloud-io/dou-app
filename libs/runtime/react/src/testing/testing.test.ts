@@ -157,3 +157,42 @@ describe('fakeRuntime channel mutations', () => {
         expect(deleteChannel).toHaveBeenCalledWith({ channelId: 'C1' });
     });
 });
+
+describe('fakeRuntime profile, catalog and DM hooks', () => {
+    const wrapper = ({ children }: { children: ReactNode }) =>
+        createElement(QueryClientProvider, { client: new QueryClient() }, children);
+
+    it('reads the profile through the repositories and session the test faked', () => {
+        const observeItem = jest.fn(() => () => undefined);
+        const runtime = fakeRuntime({
+            data: { useRuntimeRepositories: () => ({ profile: { observeItem, getMyProfile: jest.fn() } }) },
+            session: {
+                useSessionSelection: () => ({ selectedSiteId: 's1' }),
+                useSessionIdentity: () => ({ userId: 'u1' }),
+            },
+            connection: { useRuntimeSocketState: () => ({ isVerified: false }) },
+        });
+
+        renderHook(() => runtime.data.useMyProfile());
+
+        expect(observeItem).toHaveBeenCalledWith('s1@u1', expect.any(Function));
+    });
+
+    it('starts a DM through the switch guard the test gave', () => {
+        const runtime = fakeRuntime({
+            data: {
+                useRuntimeRepositories: () => ({ channel: {} }),
+                useSwitchGuard: () => ({ switchesSettled: async () => undefined, liveSelection: () => null }),
+            },
+            session: {
+                useGlobalSession: () => ({ cloud: { cloudId: 'c1' } }),
+                useSessionSelection: () => ({ selectedSiteId: null }),
+            },
+        });
+
+        const { result } = renderHook(() => runtime.data.useStartDm({ requirePlace: true }), { wrapper });
+
+        expect(result.current.isAvailable).toBe(false);
+        expect(result.current.canOpenSelf).toBe(false);
+    });
+});
