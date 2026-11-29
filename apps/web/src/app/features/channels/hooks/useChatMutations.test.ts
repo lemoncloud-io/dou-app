@@ -1,191 +1,30 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 
-import { runtime, type DomainChat } from '@chatic/runtime-react';
+import { runtime } from '@chatic/runtime-react';
 
 import { beginChatSendTrace } from '../../../runtime/perf';
-import { toResendPayload, useChatMutations } from './useChatMutations';
+import { useChatMutations } from './useChatMutations';
 
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
-        data: {
-            useRuntimeRepositories: jest.fn(),
-            sendChatInCloud: jest.fn(),
-            getCloudRepositories: jest.fn(),
-        },
+        data: { useChatMutations: jest.fn(() => ({ sendMessage: jest.fn() })) },
     })
 );
-
 jest.mock('../../../runtime/perf', () => ({ beginChatSendTrace: jest.fn() }));
 
-const sendChatInCloud = runtime.data.sendChatInCloud as jest.Mock;
-const endSendTrace = jest.fn();
-const getCloudRepositories = runtime.data.getCloudRepositories as jest.Mock;
-const appSendChat = jest.fn();
-const appCacheDelete = jest.fn();
-const cloudCacheDelete = jest.fn();
-
-const chat = (fields: Partial<DomainChat>): DomainChat => fields as DomainChat;
-
-beforeEach(() => {
-    jest.clearAllMocks();
-    (beginChatSendTrace as jest.Mock).mockReturnValue({ end: endSendTrace });
-    sendChatInCloud.mockResolvedValue(chat({ id: 'c1:9', chatNo: 9 }));
-    cloudCacheDelete.mockResolvedValue(undefined);
-    getCloudRepositories.mockReturnValue({ chat: { cacheDelete: cloudCacheDelete } });
-    (runtime.data.useRuntimeRepositories as jest.Mock).mockReturnValue({
-        chat: { sendChat: appSendChat, cacheDelete: appCacheDelete },
-        join: {},
-    });
-});
-
-describe('useChatMutations — cloud-addressed send', () => {
-    it('sends through the cloud the caller names, not the app graph', async () => {
+describe('useChatMutations', () => {
+    it('binds the shared hook to the chat_send trace and to no outbox, since web runs none', () => {
         const { result } = renderHook(() => useChatMutations());
 
-        await act(async () => {
-            await result.current.sendMessage('cloud-a', { channelId: 'c1', content: 'hi' });
-        });
-
-        expect(sendChatInCloud).toHaveBeenCalledWith('cloud-a', { channelId: 'c1', content: 'hi' });
-        expect(appSendChat).not.toHaveBeenCalled();
+        expect(runtime.data.useChatMutations).toHaveBeenCalledWith({ traceSend: beginChatSendTrace });
+        expect(result.current.sendMessage).toBeDefined();
     });
 
-    it('rejects an empty message without sending', async () => {
-        const { result } = renderHook(() => useChatMutations());
+    it('hands the shared hook the same options on every render', () => {
+        const { rerender } = renderHook(() => useChatMutations());
+        rerender();
 
-        await expect(result.current.sendMessage('cloud-a', { channelId: 'c1', content: '' })).rejects.toThrow();
-        expect(sendChatInCloud).not.toHaveBeenCalled();
-    });
-
-    it('clears the sending flag when the send fails', async () => {
-        sendChatInCloud.mockRejectedValue(new Error('offline'));
-        const { result } = renderHook(() => useChatMutations());
-
-        await act(async () => {
-            await result.current.sendMessage('cloud-a', { channelId: 'c1', content: 'hi' }).catch(() => undefined);
-        });
-
-        await waitFor(() => expect(result.current.isPending.send).toBe(false));
-    });
-});
-
-describe('useChatMutations — chat_send trace', () => {
-    it('times a send to its answer and records it as ok', async () => {
-        const { result } = renderHook(() => useChatMutations());
-
-        await act(async () => {
-            await result.current.sendMessage('cloud-a', { channelId: 'c1', content: 'hi' });
-        });
-
-        expect(beginChatSendTrace).toHaveBeenCalledWith({ reply: false });
-        expect(endSendTrace).toHaveBeenCalledWith('ok');
-    });
-
-    it('records a failed send as an error, and still rejects', async () => {
-        sendChatInCloud.mockRejectedValue(new Error('offline'));
-        const { result } = renderHook(() => useChatMutations());
-
-        await expect(result.current.sendMessage('cloud-a', { channelId: 'c1', content: 'hi' })).rejects.toThrow(
-            'offline'
-        );
-        expect(endSendTrace).toHaveBeenCalledWith('error');
-    });
-
-    it('tells a thread reply from a top-level send', async () => {
-        const { result } = renderHook(() => useChatMutations());
-
-        await act(async () => {
-            await result.current.sendMessage('cloud-a', { channelId: 'c1', content: 'hi', parentId: 'c1:3' });
-        });
-
-        expect(beginChatSendTrace).toHaveBeenCalledWith({ reply: true });
-    });
-
-    it('times nothing for a send it refuses before sending', async () => {
-        const { result } = renderHook(() => useChatMutations());
-
-        await expect(result.current.sendMessage('cloud-a', { channelId: 'c1', content: '' })).rejects.toThrow();
-        expect(beginChatSendTrace).not.toHaveBeenCalled();
-    });
-});
-
-describe('useChatMutations — unsent-row delete', () => {
-    it('removes the row from the named cloud partition', async () => {
-        const { result } = renderHook(() => useChatMutations());
-
-        await act(async () => {
-            await result.current.deleteMessage('cloud-a', 'tmp-1');
-        });
-
-        expect(getCloudRepositories).toHaveBeenCalledWith('cloud-a');
-        expect(cloudCacheDelete).toHaveBeenCalledWith('tmp-1');
-        expect(appCacheDelete).not.toHaveBeenCalled();
-    });
-});
-
-describe('useChatMutations — retry', () => {
-    it('deletes the failed row and resends it to the cloud the row belongs to', async () => {
-        const order: string[] = [];
-        cloudCacheDelete.mockImplementation(async () => void order.push('delete'));
-        sendChatInCloud.mockImplementation(async () => {
-            order.push('send');
-            return chat({ chatNo: 10 });
-        });
-        const { result } = renderHook(() => useChatMutations());
-
-        await act(async () => {
-            await result.current.retryMessage(
-                chat({ id: 'tmp-1', cid: 'cloud-b', channelId: 'c1', content: 'hi', isFailed: true })
-            );
-        });
-
-        expect(getCloudRepositories).toHaveBeenCalledWith('cloud-b');
-        expect(cloudCacheDelete).toHaveBeenCalledWith('tmp-1');
-        expect(sendChatInCloud).toHaveBeenCalledWith('cloud-b', { channelId: 'c1', content: 'hi' });
-        expect(order).toEqual(['delete', 'send']);
-    });
-
-    it('rejects a row without an id and touches nothing', async () => {
-        const { result } = renderHook(() => useChatMutations());
-
-        await expect(
-            result.current.retryMessage(chat({ cid: 'cloud-b', channelId: 'c1', content: 'hi' }))
-        ).rejects.toThrow();
-        expect(cloudCacheDelete).not.toHaveBeenCalled();
-        expect(sendChatInCloud).not.toHaveBeenCalled();
-    });
-
-    it('keeps a row it could not resend — an empty one is refused before anything is deleted', async () => {
-        const { result } = renderHook(() => useChatMutations());
-
-        await expect(
-            result.current.retryMessage(chat({ id: 'tmp-2', cid: 'cloud-b', channelId: 'c1', content: '' }))
-        ).rejects.toThrow();
-        expect(cloudCacheDelete).not.toHaveBeenCalled();
-        expect(sendChatInCloud).not.toHaveBeenCalled();
-    });
-});
-
-describe('toResendPayload', () => {
-    it('carries a thread reply target and the content type across', () => {
-        const payload = toResendPayload(
-            chat({ channelId: 'c1', content: '{}', contentType: 'block', parentId: 'c1:4' })
-        );
-
-        expect(payload).toEqual({ channelId: 'c1', content: '{}', contentType: 'block', parentId: 'c1:4' });
-    });
-
-    it('rebuilds a bare chatNo parent into the full id', () => {
-        expect(toResendPayload(chat({ channelId: 'c1', content: 'hi', parentId: '4' })).parentId).toBe('c1:4');
-    });
-
-    it('carries the mention across, turning a chat.sync 1 for everyone back into true', () => {
-        const row = chat({ channelId: 'c1', content: '@Min hi', mention$: { userIds: ['u2'], all: 1 as never } });
-
-        expect(toResendPayload(row).mention).toEqual({ userIds: ['u2'], all: true });
-    });
-
-    it('leaves out the fields a top-level plain message never had', () => {
-        expect(toResendPayload(chat({ channelId: 'c1', content: 'hi' }))).toEqual({ channelId: 'c1', content: 'hi' });
+        const calls = (runtime.data.useChatMutations as jest.Mock).mock.calls;
+        expect(calls[calls.length - 1][0]).toBe(calls[calls.length - 2][0]);
     });
 });

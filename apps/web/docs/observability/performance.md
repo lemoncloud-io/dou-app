@@ -281,7 +281,7 @@ background, rather than when its timer resumes. Its attributes are at the same c
 - Unit tests: `npx jest src/app/runtime/perf src/app/features/channels/hooks/useChatMutations src/app/features/channels/hooks/useRoomOpenTrace
 src/app/features/channels/hooks/useRoomSyncTrace src/app/features/channels/hooks/useForegroundChatRefresh`
   from `apps/web`;
-  `npx jest src/socket/sync/hooks/useSyncTarget src/data/mediaSendTrace src/data/hooks/useSendImages`
+  `npx jest src/socket/sync/hooks/useSyncTarget src/data/mediaSendTrace src/data/hooks/useSendImages src/data/hooks/useChatMutations`
   from `libs/runtime`, plus `src/data/factories/outboxFactory` there for `state_outbox`;
   `npx jest src/roomFeed` from `libs/sync`;
   `npx jest src/socket/socketVerifyTrace src/socket/SocketManager` from `libs/transport`;
