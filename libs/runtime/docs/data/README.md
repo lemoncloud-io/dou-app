@@ -59,7 +59,10 @@ applying a place's notification setting.
 `traceSend`, which times each send (apps/web's `chat_send` trace), and `outbox`, a getter for the app's automatic
 resend queue (desktop-web's). A retry and a discard retire the row's outbox entry before they delete the row, so the
 queue cannot send a message the person already resent; a retry then deletes the failed row, awaited, and sends a
-payload rebuilt from it (thread target, content type, mention). With no outbox the retire step is skipped.
+payload rebuilt from it (thread target, content type, mention). With no outbox the retire step is skipped. A
+second retry of a row whose retry is still out, from the same screen or another, gets the first one's answer
+instead of sending again; the key is the cloud and the row's id (else its temp id), and it is dropped when the
+first settles, so a retry after a failure goes out anew. A row with neither id is not held back.
 
 Both name hooks read the name from the relay, so each waits for the relay slot to be verified as well as the
 cloud's own: the active slot being verified says nothing about the relay, and the run is spent once it starts,

@@ -28,6 +28,19 @@ const cloudOf = (message: DomainChat): string => message.cid || RELAY_CLOUD_ID;
 
 const staleIdOf = (message: DomainChat): string | undefined => message.id ?? message.tempId;
 
+const retriesInFlight = new Map<string, Promise<DomainChat>>();
+
+const onceInFlight = (key: string | undefined, start: () => Promise<DomainChat>): Promise<DomainChat> => {
+    if (!key) return start();
+    const running = retriesInFlight.get(key);
+    if (running) return running;
+    const started = start().finally(() => {
+        if (retriesInFlight.get(key) === started) retriesInFlight.delete(key);
+    });
+    retriesInFlight.set(key, started);
+    return started;
+};
+
 const toResendPayload = (row: DomainChat): ChatSendPayload => {
     const parentId = row.parentId && !row.parentId.includes(':') ? `${row.channelId}:${row.parentId}` : row.parentId;
     const mention = toMentionBody(row.mention$);
@@ -75,16 +88,20 @@ export const useChatMutations = ({ outbox, traceSend }: ChatMutationsOptions = N
     }, []);
 
     const retryMessage = useCallback(
-        async (message: DomainChat): Promise<DomainChat> => {
+        (message: DomainChat): Promise<DomainChat> => {
             const payload = toResendPayload(message);
-            if (!payload.channelId || !payload.content) throw new Error('channelId and content are required');
+            if (!payload.channelId || !payload.content) {
+                return Promise.reject(new Error('channelId and content are required'));
+            }
             const cid = cloudOf(message);
             const staleId = staleIdOf(message);
-            if (staleId) {
-                outbox?.()?.remove(staleId);
-                await getCloudRepositories(cid).chat.cacheDelete(staleId);
-            }
-            return sendMessage(cid, payload);
+            return onceInFlight(staleId && `${cid}|${staleId}`, async () => {
+                if (staleId) {
+                    outbox?.()?.remove(staleId);
+                    await getCloudRepositories(cid).chat.cacheDelete(staleId);
+                }
+                return sendMessage(cid, payload);
+            });
         },
         [outbox, sendMessage]
     );
