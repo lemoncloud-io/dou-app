@@ -2,6 +2,12 @@
 
 ## [2026-11-29] - No version updates
 
+### Bug Fixes
+
+- (runtime-react) send a chat row once when its retry is repeated in flight
+
+## [2026-11-29] - No version updates
+
 ### Refactor
 
 - (runtime-react) align useChannelMutations and lift it into runtime.data

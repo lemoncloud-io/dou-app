@@ -20,6 +20,11 @@
             "import": "./src/loginItemContract.ts",
             "default": "./src/loginItemContract.ts"
         },
+        "./updater": {
+            "types": "./src/updater.ts",
+            "import": "./src/updater.ts",
+            "default": "./src/updater.ts"
+        },
         "./package.json": "./package.json"
     }
 }

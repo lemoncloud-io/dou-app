@@ -2,11 +2,16 @@
     "extends": "../../../tsconfig.base.json",
     "compilerOptions": {
         "outDir": "dist",
-        "lib": ["es2022"],
+        "lib": ["es2022", "dom"],
         "types": ["node"],
         "rootDir": "src",
         "tsBuildInfoFile": "dist/tsconfig.lib.tsbuildinfo"
     },
     "exclude": ["out-tsc", "dist", "src/**/*.spec.ts", "src/**/*.test.ts", "eslint.config.mjs"],
-    "include": ["src/**/*.ts"]
+    "include": ["src/**/*.ts"],
+    "references": [
+        {
+            "path": "../../bridge-messages/tsconfig.lib.json"
+        }
+    ]
 }

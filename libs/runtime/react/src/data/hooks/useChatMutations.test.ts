@@ -171,11 +171,87 @@ describe('useChatMutations — retry', () => {
         expect(send).toHaveBeenCalledTimes(1);
     });
 
-    it('sends again on a second retry of the same row made before the first lands', async () => {
+    it('sends a row once when it is retried again before the first retry lands', async () => {
+        const { result } = renderHook(() => useChatMutations());
+
+        let answers: DomainChat[] = [];
+        await act(async () => {
+            answers = await Promise.all([result.current.retryMessage(failed()), result.current.retryMessage(failed())]);
+        });
+
+        expect(send).toHaveBeenCalledTimes(1);
+        expect(cloudCacheDelete).toHaveBeenCalledTimes(1);
+        expect(answers[1]).toBe(answers[0]);
+    });
+
+    it('sends a row once when two screens retry it at the same time', async () => {
+        const first = renderHook(() => useChatMutations());
+        const second = renderHook(() => useChatMutations());
+
+        await act(async () => {
+            await Promise.all([
+                first.result.current.retryMessage(failed()),
+                second.result.current.retryMessage(failed()),
+            ]);
+        });
+
+        expect(send).toHaveBeenCalledTimes(1);
+    });
+
+    it("gives a second retry the first one's failure, then lets a later retry go out", async () => {
+        send.mockRejectedValueOnce(new Error('offline'));
+        const { result } = renderHook(() => useChatMutations());
+
+        let outcomes: PromiseSettledResult<DomainChat>[] = [];
+        await act(async () => {
+            outcomes = await Promise.allSettled([
+                result.current.retryMessage(failed()),
+                result.current.retryMessage(failed()),
+            ]);
+        });
+        expect(outcomes.map(outcome => outcome.status)).toEqual(['rejected', 'rejected']);
+        expect(send).toHaveBeenCalledTimes(1);
+
+        await act(async () => {
+            await result.current.retryMessage(failed());
+        });
+        expect(send).toHaveBeenCalledTimes(2);
+    });
+
+    it('still sends two different rows retried at the same time', async () => {
         const { result } = renderHook(() => useChatMutations());
 
         await act(async () => {
-            await Promise.all([result.current.retryMessage(failed()), result.current.retryMessage(failed())]);
+            await Promise.all([
+                result.current.retryMessage(failed()),
+                result.current.retryMessage(failed({ id: 'row-2' })),
+            ]);
+        });
+
+        expect(send).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not hold back a row with neither id nor temp id', async () => {
+        const { result } = renderHook(() => useChatMutations());
+
+        await act(async () => {
+            await Promise.all([
+                result.current.retryMessage(failed({ id: undefined })),
+                result.current.retryMessage(failed({ id: undefined })),
+            ]);
+        });
+
+        expect(send).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps rows of the same id in two clouds apart', async () => {
+        const { result } = renderHook(() => useChatMutations());
+
+        await act(async () => {
+            await Promise.all([
+                result.current.retryMessage(failed()),
+                result.current.retryMessage(failed({ cid: 'cloud-b' })),
+            ]);
         });
 
         expect(send).toHaveBeenCalledTimes(2);

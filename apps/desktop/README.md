@@ -43,7 +43,8 @@ behind `fromTrustedFrame` (`src/main/ipcSenderGate.ts`): only a frame whose orig
 `desktop-web` origin (or the active custom UI bundle) is answered. Anything else is dropped unanswered.
 
 Handled requests, all registered in `src/main/bridgeHandlers.ts` except the two update ones
-(`src/main/updater.ts`) and `WebAppReady` / `Ping` (inside `AppBridgeHost`):
+(`startUpdater` in [`@chatic/host-desktop`](../../libs/host/desktop/README.md#updates)) and `WebAppReady` / `Ping`
+(inside `AppBridgeHost`):
 
 | Request                                       | What the shell does                                            |
 | --------------------------------------------- | -------------------------------------------------------------- |
