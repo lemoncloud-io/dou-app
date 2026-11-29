@@ -184,8 +184,8 @@ again so a host that forgets cannot offer a room with myself.
 session is on when the server answers, for good. So a call made while a place or cloud switch is
 running waits for it to settle before it goes out, and if the session ended up somewhere else — a
 failed switch rolls back, a second one may follow — it sends nothing, because the place the person
-asked from is gone. Both apps take the wait from `runtime.data.useSwitchGuard()`. A double tap sends one request. On success it
-goes to the room — unless the screen that asked was left in the meantime, when the room is still
+asked from is gone. Both apps take the wait from `runtime.data.useSwitchGuard()`. A double tap
+sends one request. On success it goes to the room — unless the screen that asked was left in the meantime, when the room is still
 made but nobody is pulled into it; a room that names no place (an older pair-keyed 1:1) is not cached, so it asks for
 the background sync at once rather than leaving home without the row until the next poll. A failure
 is said once, by the hook, as a toast.

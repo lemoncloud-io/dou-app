@@ -64,8 +64,9 @@ was made from, and so it did not open.
 Writes the server files under the session's place therefore wait for every place or cloud switch to
 settle before they go out (`switchesSettled`), and go out only if the session landed in the place they
 were asked from (`liveSelection`); otherwise the write is refused. Both come from
-`runtime.data.useSwitchGuard()`, which apps/web uses the same way. Starting a 1:1 (`useStartDm`) and
-creating a channel (`useDesktopChannelMutations`) do this. The wait sits in the hook, so no button has
+`runtime.data.useSwitchGuard()`, which apps/web uses the same way. Starting a 1:1 (`useStartDm`),
+creating a channel (`useDesktopChannelMutations`) and applying a place's notification setting
+(`usePlaceNotifyApply`) do this. The wait sits in the hook, so no button has
 to be locked during a switch: the dialog reads "Creating..." until the switch lands and the channel
 is made.
 
