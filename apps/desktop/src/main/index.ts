@@ -1,4 +1,6 @@
-import { app, BrowserWindow, Menu, protocol } from 'electron';
+import { app, BrowserWindow, Menu, protocol, session } from 'electron';
+import { bindPermissionRequests } from '@chatic/host-desktop';
+
 import { applyDevChannelIdentity, DESKTOP_WEB_URL } from './appChannel';
 import { bringToFront } from './bringToFront';
 import { bootCustomUi } from './customUiIpc';
@@ -9,10 +11,9 @@ import { bindDownloads } from './downloadsIpc';
 import { createWindow, type MainWindowDeps } from './mainWindow';
 import { buildAppMenu } from './menus';
 import { registerMacNotifications } from './osNotifications';
-import { bindPermissionRequests } from './sessionPermissions';
 import { shellState } from './shellState';
 import { DesktopSubWebViewService } from './subWebView/DesktopSubWebViewService';
-import { initWebUrl } from './webUrl';
+import { initWebUrl, isTrustedUrl } from './webUrl';
 
 applyDevChannelIdentity();
 
@@ -39,7 +40,7 @@ if (!singleInstanceLock) {
     });
 
     app.whenReady().then(() => {
-        bindPermissionRequests();
+        bindPermissionRequests(session.defaultSession, isTrustedUrl);
         bindDownloads();
         bootCustomUi();
 

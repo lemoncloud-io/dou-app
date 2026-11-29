@@ -28,7 +28,6 @@ package is a file move:
 | `deeplinks.ts`                                           | Protocol client, `second-instance`, `open-url`, cold-start link               |
 | `bridgeIpc.ts`                                           | The bridge's IPC pair                                                         |
 | `customUiIpc.ts` · `loginItemIpc.ts` · `downloadsIpc.ts` | The desktop-only IPC channels; `downloadsIpc.ts` also handles `will-download` |
-| `sessionPermissions.ts`                                  | Permission requests                                                           |
 | `osNotifications.ts`                                     | OS notifications, badge, the macOS first-launch registration                  |
 | `deviceVault.ts`                                         | The device vault on electron `safeStorage`                                    |
 | `deviceId.ts`                                            | The installation's device id                                                  |
@@ -263,7 +262,9 @@ A downloaded ZIP replaces the remote web, so every step assumes the archive is h
   `will-redirect` covers server redirects, which neither of the others see.
 - **Permissions.** The page is remote content, so everything the app does not use is denied rather than
   Electron's allow-all default. Notifications and sanitized clipboard writes are granted; fullscreen only to
-  trusted origins (without it a video's fullscreen button silently does nothing).
+  trusted origins (without it a video's fullscreen button silently does nothing). The rule lives in
+  [`@chatic/host-desktop`](../../libs/host/desktop/README.md#permissions); `index.ts` binds it to the default
+  session with `isTrustedUrl` from `webUrl.ts`.
 - **Sandbox.** The renderer is sandboxed with context isolation and the preload uses no Node: values arrive as
   `additionalArguments` and base64 goes through `src/preload/base64.ts` (`btoa` throws on non-Latin-1 text and
   there is no `Buffer`). Everything injected into the page is base64 and decoded inside the snippet, because
@@ -314,7 +315,9 @@ A downloaded ZIP replaces the remote web, so every step assumes the archive is h
   network; `src/main/unfurl.ts` only re-exports it.
 - **Language** is the OS locale's bare language subtag (`ja`, `zh`), as the phone injects it, not a `PageLanguage`
   value (`jp`, `cn`); inventing the mapping here would make the two clients disagree. Menu labels follow the OS
-  locale too, since the in-app language choice never reaches main.
+  locale too, since the in-app language choice never reaches main. The rule lives in
+  [`@chatic/host-desktop`](../../libs/host/desktop/README.md#app-language); `src/main/appLanguage.ts` only
+  re-exports it.
 - **Menu shortcuts shown but not registered** (Back, Forward, shortcuts sheet, zoom reset) are the keys the page
   binds itself; a registered accelerator would swallow the key before the page sees it.
 
