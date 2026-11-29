@@ -140,6 +140,7 @@ const GROUPS: Record<string, readonly string[]> = {
         'useRuntimeRepositories',
         'useSendImages',
         'useSwitchGuard',
+        'useUpdatePlace',
         'waitForCloudSocket',
         'withAcceptor',
     ],

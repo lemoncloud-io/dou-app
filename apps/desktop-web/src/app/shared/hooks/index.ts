@@ -26,7 +26,6 @@ export * from './useDeviceTokenRegistration';
 export * from './useCrossCloudPushNotifications';
 export * from './useCloudSwitchFlow';
 export * from './useSelectPlace';
-export * from './useUpdatePlace';
 export * from './useDeletePlace';
 export * from './usePlaceUnreadCounts';
 export * from './useCloudCatalog';
