@@ -1078,7 +1078,6 @@ describe('mobile-release local release', () => {
         branch = 'develop',
         dirty = '',
         runStatus = [0, 0],
-        activeRuns = [],
         tagExists = false,
         tagsAfter = [],
         storeBuild = '99',
@@ -1117,7 +1116,6 @@ describe('mobile-release local release', () => {
                 },
                 gh: async args => {
                     calls.push(['gh', ...args]);
-                    if (args[0] === 'run') return JSON.stringify(activeRuns);
                     if (args[0] === 'release' && args[1] === 'view') {
                         if (releaseBody === null) throw new Error('release not found');
                         return JSON.stringify({ body: releaseBody, isPrerelease: true });
@@ -1183,7 +1181,6 @@ describe('mobile-release local release', () => {
         for (const [setup, name] of [
             [{ branch: 'feat/x' }, 'branch'],
             [{ dirty: ' M a' }, 'clean tree'],
-            [{ activeRuns: [{ status: 'in_progress', url: 'u' }] }, 'no remote run'],
             [{ tagExists: true }, 'already exists'],
         ]) {
             const { calls, deps } = localDeps(setup);

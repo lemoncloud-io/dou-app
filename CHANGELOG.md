@@ -2,6 +2,12 @@
 
 ## [2026-11-29] - No version updates
 
+### Refactor
+
+- (runtime-react) align useChatMutations and lift it into runtime.data
+
+## [2026-11-29] - No version updates
+
 ### Documentation
 
 - (runtime) name every guarded write and the current symbol count

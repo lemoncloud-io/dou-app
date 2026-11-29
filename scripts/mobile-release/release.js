@@ -11,10 +11,8 @@ const store = require('./store');
 const pods = require('./pods');
 
 const PLATFORMS = ['ios', 'android'];
-const RELEASE_WORKFLOW = 'mobile-release.yml';
 const FINISH_WORKFLOW = 'mobile-release-finish.yml';
 const MOBILE_TAGS = 'refs/tags/mobile-v*:refs/tags/mobile-v*';
-const ACTIVE_RUN = ['queued', 'in_progress', 'waiting', 'pending', 'requested'];
 
 const fastlaneFile = name => ({
     label: `apps/mobile/fastlane/${name}`,
@@ -111,20 +109,6 @@ async function preflight(ctx, deps) {
     );
 
     check('fastlane', deps.hasCommand('fastlane'), deps.hasCommand('fastlane') ? 'installed' : 'brew install fastlane');
-
-    try {
-        const runs = JSON.parse(
-            await deps.gh(['run', 'list', '--workflow', RELEASE_WORKFLOW, '--limit', '20', '--json', 'status,url'])
-        );
-        const active = runs.filter(run => ACTIVE_RUN.includes(run.status));
-        check(
-            'no remote run',
-            active.length === 0,
-            active.length === 0 ? 'none in progress' : `in progress: ${active.map(run => run.url).join(' ')}`
-        );
-    } catch (error) {
-        check('no remote run', true, `not checked (${error.message.split('\n')[0]})`);
-    }
 
     const notes = checkStoreNotes(ctx.storeNotes);
     check('store notes', notes.ok, notes.ok ? `${notes.length}/500 characters` : notes.error);
@@ -522,26 +506,25 @@ async function status(deps) {
         .filter(Boolean)
         .slice(0, 10);
     deps.log(`Tags\n${tags.length ? tags.map(line => `  ${line}`).join('\n') : '  none'}`);
-    for (const workflow of [RELEASE_WORKFLOW, FINISH_WORKFLOW]) {
-        try {
-            const runs = JSON.parse(
-                await deps.gh([
-                    'run',
-                    'list',
-                    '--workflow',
-                    workflow,
-                    '--limit',
-                    '5',
-                    '--json',
-                    'status,conclusion,createdAt,url',
-                ])
-            );
-            deps.log(
-                `${workflow}\n${runs.length ? runs.map(run => `  ${run.createdAt} ${run.status} ${run.conclusion || ''} ${run.url}`).join('\n') : '  no runs'}`
-            );
-        } catch (error) {
-            deps.log(`${workflow}\n  not readable (${error.message.split('\n')[0]})`);
-        }
+    const workflow = FINISH_WORKFLOW;
+    try {
+        const runs = JSON.parse(
+            await deps.gh([
+                'run',
+                'list',
+                '--workflow',
+                workflow,
+                '--limit',
+                '5',
+                '--json',
+                'status,conclusion,createdAt,url',
+            ])
+        );
+        deps.log(
+            `${workflow}\n${runs.length ? runs.map(run => `  ${run.createdAt} ${run.status} ${run.conclusion || ''} ${run.url}`).join('\n') : '  no runs'}`
+        );
+    } catch (error) {
+        deps.log(`${workflow}\n  not readable (${error.message.split('\n')[0]})`);
     }
 }
 

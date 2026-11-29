@@ -40,6 +40,7 @@ handed to the engine ([image-send.md](./image-send.md)).
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `useRuntimeRepositories()`         | The page's graph (`PageRepositories`), bound to the current scope                                                                           |
 | `useChannelMutations()`            | Create, update, delete, leave or kick, invite and my notify setting for a channel, with a pending flag per action and `isMutating`          |
+| `useChatMutations(options?)`       | Send, retry, discard and the cache delete of unsent rows, and the server edit and delete of sent ones, with their pending flags             |
 | `useCreatePlace()`                 | `{ createPlace }` — creates a place in the selected cloud; `createPlace` keeps one identity per repository graph                            |
 | `useSwitchGuard()`                 | `{ switchesSettled, liveSelection }` — a write waits for a running place or cloud switch, then checks the session landed where it was asked |
 | `useGlobalCacheSearch()`           | `{ search, resolveContext }` — a search across every cloud's partition                                                                      |
@@ -60,6 +61,13 @@ marks that member's row `joined: 0, reason: 'kicked'` in the local join cache, s
 update to the person removed; a failed mark fails the call. `setChannelNotify` resolves once the join write is
 delivered. Each action checks its required fields before anything goes out and logs a failed write before it
 rethrows; a notify refused after the local write reaches the caller unlogged.
+
+`useChatMutations` sends to the cloud the caller names and retries and discards in the message's own cloud
+(`sendChatInCloud`, `getCloudRepositories`); it edits and deletes sent messages through the page's graph. Two
+app parts come in as options: `traceSend`, which times each send (apps/web's `chat_send` trace), and `outbox`, a getter for the app's automatic
+resend queue (desktop-web's). A retry and a discard retire the row's outbox entry before they delete the row, so the
+queue cannot send a message the person already resent; a retry then deletes the failed row, awaited, and sends a
+payload rebuilt from it (thread target, content type, mention). With no outbox the retire step is skipped.
 
 Both name hooks read the name from the relay, so each waits for the relay slot to be verified as well as the
 cloud's own: the active slot being verified says nothing about the relay, and the run is spent once it starts,

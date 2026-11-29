@@ -1,10 +1,10 @@
 # Deploy
 
-Builds and uploads the mobile app (iOS/Android × dev/prod, four store apps total) to the stores. One
-codebase, two ways to run it: `yarn mobile:release` on a Mac (the default, [Release](#release)) and
-the `mobile-release` workflow on a GitHub-hosted macOS runner ([Remote release](#remote-release)).
-Both hand the build to the same finish workflow, which writes the GitHub release, posts the DoU card
-and comments on the pull requests. Only the upload is automated — submitting for review or releasing
+Builds and uploads the mobile app (iOS/Android × dev/prod, four store apps total) to the stores.
+Builds and uploads run only on the deploying person's Mac, through `yarn mobile:release`
+([Release](#release)); there is no GitHub Actions build or upload. After a tag is pushed, the run
+dispatches the finish workflow, which writes the GitHub release, posts the DoU card and comments on
+the pull requests. Only the upload is automated — submitting for review or releasing
 is a human decision made in App Store Connect / Play Console.
 
 ## Targets
@@ -65,15 +65,14 @@ yarn mobile:release dev --tag mobile-v0.33.0-100
 # Re-run only the finish step (release, card, PR comments) for a tag already pushed
 yarn mobile:release finish mobile-v0.33.0-100
 
-# Tags and the latest runs of both workflows
+# Tags and the latest runs of the finish workflow
 yarn mobile:release status
 ```
 
 `dev` runs these steps and stops at the first failure:
 
 1. **Preflight.** On `develop`, a clean tree, `HEAD` equal to `origin/develop`, the deploy keys this run
-   needs ([Keys](#keys)), fastlane installed, no remote run in progress and store notes of 1–500
-   characters. `--dry-run` prints every check, the plan and the commands below, then stops before it
+   needs ([Keys](#keys)), fastlane installed and store notes of 1–500 characters. `--dry-run` prints every check, the plan and the commands below, then stops before it
    reads the stores or uploads anything.
 2. **Store build numbers.** `fastlane <platform> latest_build env:dev` reads the latest build number of
    each platform's dev app. A store that cannot be read stops the run.
@@ -104,11 +103,11 @@ yarn mobile:release prod all --tag mobile-v0.33.0-121 --notes-file prod-notes.tx
 Prod store notes are written anew for the prod range and confirmed before the run. A prod release
 carries every dev build since the last prod release, so the dev tag's notes cover only part of it;
 `plan --env prod --tag <tag>` lists those pull requests and their team notes. `prod` without
-`--notes`/`--notes-file` (the remote `store_notes`) stops; the dev notes are never used as a default.
+`--notes`/`--notes-file` stops; the dev notes are never used as a default.
 
 1. **Dev record.** The tag must be a dev build tag whose GitHub release has a dev row, and every
    platform asked for must have reached the dev app at that tag. Anything else is refused.
-2. **Preflight.** `HEAD` at the tag's commit, a clean tree, the prod keys, fastlane, no remote run.
+2. **Preflight.** `HEAD` at the tag's commit, a clean tree, the prod keys, fastlane.
 3. **Release branch.** `release/mobile-<major>.<minor>` for the tag's version. If it exists, the tag's
    commit must be on it, or the run stops. If not, it is created at the tag's commit after the upload.
 4. **Prod store floor.** The latest build of each prod store app is read; unless every one is below the
@@ -121,7 +120,7 @@ carries every dev build since the last prod release, so the dev tag's notes cove
    `--latest=false`; its table gains a prod row and the body a "Prod store notes" section; each pull
    request in the prod range gets "Shipped in prod …".
 
-`--submit` (and the `submit` input) is refused: store review submission comes with store automation,
+`--submit` is refused: store review submission comes with store automation,
 after the App Store and Play release settings change.
 
 ### iOS Pods guard
@@ -169,9 +168,8 @@ tag and run `dev --tag <tag>`: it builds that commit at the tag's version and bu
 the platforms the tag lacks, and runs the finish step with the merged results. The tag is never moved;
 the release table is what changes.
 
-Two runs, one on a Mac and one remote, could take the same build number; the store rejects the later
-upload, and running it again takes the next number. The preflight's remote-run check is there to avoid
-it, and `dev` fetches the `mobile-v*` tags again before each upload and before tagging. If a tag at or
+Two people running `dev` at the same time could take the same build number; the store rejects the
+later upload, and running it again takes the next number. `dev` fetches the `mobile-v*` tags again before each upload and before tagging. If a tag at or
 above its build number appeared, it stops without tagging and says which platforms it uploaded. The
 number is not reused — the other run's tag holds it, and the next run reads the store — but that upload
 has no release of its own; add a line about it to the other tag's GitHub release.
@@ -195,8 +193,8 @@ secrets repository, which keeps them at the same paths. A run checks only the fi
 | `apps/mobile/fastlane/play-service-account-prod.json` | Play service account of the prod app (a different Google Cloud account) |
 | `apps/mobile/android/app/chatic-dou.keystore`         | Android upload keystore                                                 |
 
-Anyone holding these files can upload to the dev and prod store apps. iOS also needs the Mac to sign
-for the Apple team: the lane signs automatically with the App Store Connect API key and
+Anyone holding these files can upload to the dev and prod store apps. They stay on the deploying Mac;
+none of them is stored on GitHub. iOS also needs the Mac to sign for the Apple team: the lane signs automatically with the App Store Connect API key and
 `-allowProvisioningUpdates`, and how a second team member's Mac gets the distribution certificate is
 not decided yet. Android needs nothing beyond the keystore.
 
@@ -223,38 +221,6 @@ yarn mobile:deploy:ios:dev -m "..."     # one platform only
   is the one the store ships and App Store Connect generates no dSYMs of its own, so there is
   nothing to fetch back from it. A failed symbol upload is logged with a retry command and does not
   fail the deploy — the build is already on TestFlight by then.
-
-## Remote release
-
-`.github/workflows/mobile-release.yml` runs the same steps on a GitHub-hosted macOS runner, with the
-keys restored from environment secrets ([Remote secrets](#remote-secrets)), and calls the finish
-workflow as its last job.
-
-```bash
-gh workflow run mobile-release.yml -f env=dev -f platform=android -f bump=auto \
-  -f store_notes="Fixes the chat image upload on Android."
-```
-
-| Input         | Meaning                                                                                         |
-| ------------- | ----------------------------------------------------------------------------------------------- |
-| `env`         | `dev`, or `prod` with `tag`: the dev build to ship ([Prod](#prod))                              |
-| `platform`    | `all`, `ios` or `android`. iOS goes first; a failed platform stops the next one                 |
-| `ref`         | `develop`, or `release/mobile-<major>.<minor>` for a hotfix build (always patch)                |
-| `bump`        | `auto` takes the proposal; `patch`, `minor` or `major` overrides it                             |
-| `version`     | `X.Y.Z` to set the version by hand; it must be higher than the last prod version                |
-| `build`       | build number by hand; it must not be lower than the next free one                               |
-| `tag`         | `env=prod`: the build to ship. `env=dev`: upload the platforms that tag lacks, like `dev --tag` |
-| `submit`      | must stay `false` until store review submission is automated                                    |
-| `store_notes` | TestFlight "What to Test" and the Play release notes. Empty or over 500 characters fails first  |
-| `team_notes`  | English notes for the release and the card. Empty regenerates them the way `plan` does          |
-
-The runner reads the store build numbers after restoring the keys and before planning, as a local run
-does, and records each platform's result the same way. A prod run cuts the release branch in a
-separate job with write access, after the upload. `action` (`release`, `rollout`, `halt`) and
-`rollout` are declared for store submission; the preflight job refuses them for now. One remote run at a time: a second run
-waits in the `mobile-release` concurrency group. The workflow only has a `workflow_dispatch` trigger —
-the repository is public, and a fork's pull request must never reach these secrets. Until the iOS
-signing method for a runner is decided, run `platform=android` here and upload iOS from a Mac.
 
 ## Version and build number
 
@@ -315,11 +281,12 @@ ran it, the run), the team notes, the store notes, the
 bump and its reason, the commit and a link to the changes since the previous tag.
 
 `.github/workflows/mobile-release-finish.yml` writes it on a Linux runner, for a tag that is already
-on `origin`: it rebuilds the plan for that tag (the commits since the tag before it), creates or edits
+on `origin`. It needs no deploy key: the only secrets it reads are the channel's `DOU_WEBHOOK_URL`,
+`DOU_WEBHOOK_TOKEN` and `DOU_CHANNEL_ID`, which live only on GitHub, so a deploying Mac needs no webhook
+values. It rebuilds the plan for that tag (the commits since the tag before it), creates or edits
 the release, comments once on each included pull request ("Shipped in dev 0.33.0 (100)", then
 "Shipped in prod …") and posts the DoU card, marked `[prod]` for prod and with the branch for a
-release-branch build. It runs by `workflow_dispatch` from a local run and by `workflow_call` from the remote one,
-with the same inputs (`tag`, `env`, `platform` — the result per platform, such as
+release-branch build. A local run starts it with `workflow_dispatch`, with these inputs (`tag`, `env`, `platform` — the result per platform, such as
 `ios=uploaded,android=failed` — `store_notes`, `team_notes`); each defaults to what the tag message
 records, so `yarn mobile:release finish <tag>` needs only the tag. A prod finish keeps the dev row
 from the existing release and needs the prod results the first time
@@ -329,80 +296,6 @@ If the upload succeeded but the finish step failed, run only the finish step aga
 platform again that the tag records as `uploaded` or `incomplete`: the store already holds that build
 number. A platform recorded as `failed` or `skipped` goes up with `dev --tag <tag>`, or for prod with
 `prod <platform> --tag <tag>`.
-
-## Remote secrets
-
-Two GitHub environments hold the remote path's keys, so a dev run can never reach the prod app's keys: `mobile-dev`
-and `mobile-prod`. Both use the same secret names; each holds its own app's values. A job sees them
-only when it declares that environment, and only the upload job does.
-
-| Secret                             | Becomes                                                      | What                                                 |
-| ---------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------- |
-| `ASC_KEY_ID`                       | `ASC_KEY_ID`                                                 | App Store Connect API key ID                         |
-| `ASC_ISSUER_ID`                    | `ASC_ISSUER_ID`                                              | its issuer ID                                        |
-| `ASC_API_KEY_P8_BASE64`            | a `.p8` file, path in `ASC_KEY_PATH`                         | the key itself                                       |
-| `PLAY_JSON_KEY_BASE64`             | a JSON file, path in `PLAY_JSON_KEY_PATH`                    | Play service account of this environment's app       |
-| `ANDROID_KEYSTORE_BASE64`          | a keystore file, path in `ANDROID_KEYSTORE_FILE`             | the Android upload key (`chatic-dou.keystore`)       |
-| `ANDROID_KEYSTORE_PASSWORD`        | `ANDROID_KEYSTORE_PASSWORD`                                  | keystore password                                    |
-| `ANDROID_KEY_ALIAS`                | `ANDROID_KEY_ALIAS`                                          | key alias                                            |
-| `ANDROID_KEY_PASSWORD`             | `ANDROID_KEY_PASSWORD`                                       | key password                                         |
-| `MOBILE_ENV_FILE_BASE64`           | `apps/mobile/.env.dev` or `.env.prod`                        | the app's env file for that stage                    |
-| `GOOGLE_SERVICES_JSON_BASE64`      | `android/app/src/<env>/google-services.json`                 | Firebase config, Android                             |
-| `GOOGLE_SERVICE_INFO_PLIST_BASE64` | `ios/Firebase/GoogleService-Info-Dev.plist` or `-Prod.plist` | Firebase config, iOS (also used for the dSYM upload) |
-| iOS signing                        | —                                                            | not decided yet; see below                           |
-
-The channel card uses the repository secrets `notify-merge.yml` already uses: `DOU_WEBHOOK_URL`,
-`DOU_WEBHOOK_TOKEN` and `DOU_CHANNEL_ID`.
-
-The Android dev and prod apps live in different Google Cloud accounts, so `PLAY_JSON_KEY_BASE64`
-differs between the two environments. When both apps share one Apple account, the `ASC_*` values are
-the same in both. The local `.env` keeps its `*_DEV` variables; CI does not need them because each
-environment already holds the right key.
-
-**iOS signing is open.** The lane signs automatically with the App Store Connect API key and
-`-allowProvisioningUpdates`, as a local deploy does, and the workflow's iOS signing step is a
-placeholder until the team picks how a runner gets the distribution certificate. Until then, run
-`platform=android` in CI and upload iOS from a Mac.
-
-### Setting up the environments
-
-A repository admin does this once. Nothing here is done by an agent, and secret values never go into
-the repository, an issue or a chat.
-
-1. Create the environments, limited to the default branch:
-
-    ```bash
-    for e in mobile-dev mobile-prod; do
-      gh api -X PUT "repos/lemoncloud-io/dou-app/environments/$e" \
-        -F 'deployment_branch_policy[protected_branches]=false' \
-        -F 'deployment_branch_policy[custom_branch_policies]=true'
-      gh api -X POST "repos/lemoncloud-io/dou-app/environments/$e/deployment-branch-policies" -f name=develop
-    done
-    ```
-
-    For `mobile-prod`, also add required reviewers in Settings → Environments.
-
-2. Set each secret in each environment. `gh secret set` reads the value from standard input, so the
-   value stays out of the shell history:
-
-    ```bash
-    E=mobile-dev   # then again with E=mobile-prod and that app's values
-    gh secret set ASC_KEY_ID --env "$E"
-    gh secret set ASC_ISSUER_ID --env "$E"
-    base64 -i AuthKey_XXXXXXXX.p8 | gh secret set ASC_API_KEY_P8_BASE64 --env "$E"
-    base64 -i play-service-account-dev.json | gh secret set PLAY_JSON_KEY_BASE64 --env "$E"
-    base64 -i chatic-dou.keystore | gh secret set ANDROID_KEYSTORE_BASE64 --env "$E"
-    gh secret set ANDROID_KEYSTORE_PASSWORD --env "$E"
-    gh secret set ANDROID_KEY_ALIAS --env "$E"
-    gh secret set ANDROID_KEY_PASSWORD --env "$E"
-    base64 -i apps/mobile/.env.dev | gh secret set MOBILE_ENV_FILE_BASE64 --env "$E"
-    base64 -i apps/mobile/android/app/src/dev/google-services.json | gh secret set GOOGLE_SERVICES_JSON_BASE64 --env "$E"
-    base64 -i apps/mobile/ios/Firebase/GoogleService-Info-Dev.plist | gh secret set GOOGLE_SERVICE_INFO_PLIST_BASE64 --env "$E"
-    ```
-
-3. Check the names landed: `gh secret list --env mobile-dev`.
-
-A missing secret fails the upload job before any build, naming the secret and the environment.
 
 ## Android native module linking
 
@@ -455,7 +348,6 @@ shrinker gets wrong.
 | `scripts/version-mobile.js`                   | version bump. Treats Android `build.gradle` as the single source of truth and aborts if iOS has drifted from it. Test: `yarn mobile:version:test`                                                   |
 | `scripts/deploy-mobile.sh`                    | deploy entry point — collects the release message, then dispatches the fastlane lane                                                                                                                |
 | `scripts/mobile-release/`                     | `yarn mobile:release`: `plan`, `dev`, `prod`, `finish`, `status` on a Mac; `finish.js` inside the finish workflow; `ios-version` for the Fastfile. Test: `scripts/__tests__/mobile-release.test.js` |
-| `.github/workflows/mobile-release.yml`        | the remote path: preflight, upload on macOS, tag, then the finish workflow                                                                                                                          |
 | `.github/workflows/mobile-release-finish.yml` | GitHub release, PR comments and DoU card for a pushed tag (Linux)                                                                                                                                   |
 | `apps/mobile/fastlane/Fastfile`               | four upload lanes (`ios dev\|prod`, `android dev\|prod`) and `latest_build` per platform, which reads the store's latest build number                                                               |
 | `apps/mobile/fastlane/.env`                   | credentials (gitignored); template at `.env.example`                                                                                                                                                |

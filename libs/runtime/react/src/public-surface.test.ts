@@ -131,6 +131,7 @@ const GROUPS: Record<string, readonly string[]> = {
         'syncInvitedCloudName',
         'syncPairedCloudName',
         'useChannelMutations',
+        'useChatMutations',
         'useCreatePlace',
         'useGlobalCacheSearch',
         'useImageSendProgress',
