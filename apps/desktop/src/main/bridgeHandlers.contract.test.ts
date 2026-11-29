@@ -1,4 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 
 import { WEB_MESSAGE_RESPONSE_TYPE, type WebMessagePayloadMap, type WebMessageType } from '@chatic/bridge-messages';
@@ -15,11 +16,8 @@ import { DESKTOP_MAIN_HOST_OPTIONS, registerHandlers, type DesktopBridgeDeps } f
 import { startUpdater } from './updater';
 
 jest.mock('electron', () => ({
-    app: { isPackaged: true, on: jest.fn(), getPath: () => 'logs', getVersion: () => '1.0.0' },
+    app: { isPackaged: true, on: jest.fn(), getPath: () => mockLogs, getVersion: () => '1.0.0' },
     powerMonitor: { on: jest.fn() },
-}));
-jest.mock('./updaterLog', () => ({
-    createUpdaterLog: () => ({ info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }),
 }));
 
 jest.mock('electron-updater', () => ({
@@ -36,6 +34,9 @@ jest.mock('electron-updater', () => ({
 jest.mock('./unfurl', () => ({
     fetchUrlMetadata: jest.fn(async (url: string) => ({ success: true, url, title: 'Example' })),
 }));
+
+const mockLogs = mkdtempSync(join(tmpdir(), 'updater-'));
+afterAll(() => rmSync(mockLogs, { recursive: true, force: true }));
 
 const PHONE = 'Phone OS or hardware surface with no desktop counterpart';
 const BROWSER = 'desktop-web does it with the browser (file input, downloads, clipboard, links)';
@@ -270,17 +271,23 @@ describe('desktop bridge contract', () => {
     });
 
     it('registers handlers only in the files this suite loads', () => {
-        const allowed = ['bridgeHandlers.ts', 'updater.ts', 'subWebView/desktopSubBridgeHost.ts'];
+        const allowed = ['bridgeHandlers.ts', 'subWebView/desktopSubBridgeHost.ts', '@chatic/host-desktop/updater.ts'];
         const sources = (dir: string): string[] =>
             readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
                 entry.isDirectory() ? sources(join(dir, entry.name)) : [join(dir, entry.name)]
             );
 
-        const elsewhere = sources(join(__dirname, '..'))
-            .filter(file => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
-            .filter(file => readFileSync(file, 'utf8').includes('.registerHandler('))
-            .map(file => relative(__dirname, file))
-            .filter(file => !allowed.includes(file));
+        const registering = (dir: string, name: (file: string) => string): string[] =>
+            sources(dir)
+                .filter(file => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
+                .filter(file => readFileSync(file, 'utf8').includes('.registerHandler('))
+                .map(name);
+        const hostDesktop = join(__dirname, '../../../../libs/host/desktop/src');
+
+        const elsewhere = [
+            ...registering(join(__dirname, '..'), file => relative(__dirname, file)),
+            ...registering(hostDesktop, file => `@chatic/host-desktop/${relative(hostDesktop, file)}`),
+        ].filter(file => !allowed.includes(file));
 
         expect(elsewhere).toEqual([]);
     });
