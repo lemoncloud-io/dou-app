@@ -1,3 +1,4 @@
+import { formatListTime } from '@chatic/format/locale-date';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -6,7 +7,7 @@ import { Check, Hash, MessageCircle, MessagesSquare, Minus, SmilePlus } from 'lu
 
 import { cn, Avatar, AvatarFallback, AvatarImage } from '@chatic/ui-kit';
 
-import { avatarStyle, formatListTime, inboxKindOf, isMentionKind, type MentionItem } from '../../../../shared';
+import { avatarStyle, inboxKindOf, isMentionKind, type MentionItem } from '../../../../shared';
 import { inboxSource, type InboxSource } from './inboxView';
 
 export const SOURCE_ICON: Record<InboxSource, LucideIcon> = {

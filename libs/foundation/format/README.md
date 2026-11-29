@@ -1,13 +1,13 @@
 # @chatic/format
 
 **Pure helpers that turn one value into another**: an encoded invite link into its target, a typed phone
-number into E.164, a timestamp into a display string, a resource name into its react-query keys. Every
+number into E.164, a timestamp into a display string in the app's language, a resource name into its react-query keys. Every
 front end reads the same rules from here — landing, mobile, web, desktop-web and admin — so two apps cannot
 decode the same link to different servers or call the same number valid in one and not the other.
 
 Tags: `layer:foundation` · `platform:any` · `formfactor:any`. Foundation, because it depends on nothing
-but [`@chatic/config`](../../config/README.md) (the phone helpers remember the last country picked) and
-`libphonenumber-js`. It has no React, no DOM it cannot do without and no React Native, so a phone shell and
+but [`@chatic/config`](../../config/README.md) (the phone helpers remember the last country picked),
+`libphonenumber-js` and `i18next` (the locale date labels read its current language). It has no React, no DOM it cannot do without and no React Native, so a phone shell and
 a browser load it as it is. Folders and tags follow
 [ADR-0377](../../../docs/adr/0377-every-project-carries-a-layer-a-platform-and-a-form-factor-tag-and-folders-group-families.md).
 
@@ -15,11 +15,14 @@ a browser load it as it is. Folders and tags follow
 | -------------------- | ------------------------------------------------------------------------------------------------ |
 | `inviteLink.ts`      | `readInviteLink`, `decodeInviteLink`, `isEncodedInviteUrl` — the encoded invite link decoder     |
 | `phoneNumber.ts`     | mobile-number checks, E.164, the country list and the remembered country (`ui.phoneCountry`)     |
+|                      | `parseInvitePhone` — a typed invite number to E.164: international form first, then Korean local |
 | `formatDate.ts`      | `formatDate(timestamp, fallback)` — locale string, or the fallback for a missing value           |
+| `localeDate.ts`      | clock, short, long, full, day-heading and list-time labels in the i18next language; `HH:MM`      |
 | `createQueryKeys.ts` | `createQueryKeys(resource)` — `all`, `list`, `detail` and `invalidateList` keys for one resource |
 
-The entry `@chatic/format` holds the first three; the phone helpers are the subpath `@chatic/format/phone`
-(see below). `@chatic/shared` re-exports all of it under the same names (the phone helpers through its
+The entry `@chatic/format` holds `inviteLink`, `formatDate` and `createQueryKeys`; the phone helpers are the
+subpath `@chatic/format/phone` and the locale date labels the subpath `@chatic/format/locale-date` (see
+below). `@chatic/shared` re-exports all of it under the same names (the phone helpers through its
 `@chatic/shared/phone` subpath), so its consumers did not change. New code imports this package.
 
 ## What the files do not tell you
@@ -53,6 +56,18 @@ The entry `@chatic/format` holds the first three; the phone helpers are the subp
   phone helpers in the same entry the shell would carry the metadata too. `@chatic/shared` keeps them behind
   its own `/phone` subpath, which the web phone screens and the desktop phone sign-in load from lazy routes.
   The alias is in `tsconfig.base.json`'s `paths`; a jest config maps it ahead of `@chatic/format`.
+- **The locale date labels are a subpath, `@chatic/format/locale-date`, because they import `i18next`.**
+  The same Metro reasoning as the phone helpers: the entry reaches the phone shell through `@chatic/shared`,
+  and the shell's own code does not import i18next, so the entry must not bring it in. The labels read `i18next.language` at call time, so a label follows a
+  language switch without a re-render hook, and an empty language falls back to the runtime's default
+  locale. A missing or unparseable timestamp gives `''`, never `Invalid Date`. `formatListTime` prints the
+  clock time for today and the short date otherwise; the short date drops the year inside the current year.
+  `parseHourMinute` takes a 24-hour `HH:MM` (one-digit hour allowed) and returns minutes since midnight or
+  `null`; `formatHourMinute` hands a malformed input back unchanged. Desktop-web is the only caller today.
+- **`parseInvitePhone` needs no country.** It reads an international number first and falls back to a
+  Korean local form, accepting the fallback only when it lands in Korea; anything else is
+  `{ error: 'invalid' }`, never a throw. It is the desktop invite dialog's rule and differs from
+  `readMobileNumber`, which needs the country the picker chose.
 - **`readLocaleCountry` reads `navigator.language` when there is a `navigator`**, and returns `null`
   otherwise, so the package stays loadable where there is none.
 

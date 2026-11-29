@@ -1,13 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-import { formatClockTime, formatHourMinute, formatListTime, formatShortDate } from './formatDate';
+import { formatClockTime, formatHourMinute, formatListTime, formatShortDate } from './localeDate';
 
 describe('formatListTime', () => {
     beforeEach(() => {
-        vi.useFakeTimers();
-        vi.setSystemTime(new Date(2026, 9, 13, 15, 0));
+        jest.useFakeTimers();
+        jest.setSystemTime(new Date(2026, 9, 13, 15, 0));
     });
-    afterEach(() => vi.useRealTimers());
+    afterEach(() => jest.useRealTimers());
 
     it('gives the clock time for something that happened today', () => {
         const ms = new Date(2026, 9, 13, 9, 5).getTime();
