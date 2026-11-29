@@ -1,3 +1,7 @@
+import { createElement, type ReactNode } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { renderHook } from '@testing-library/react';
+
 import { host } from '@chatic/runtime-client';
 
 import * as facade from '../facade';
@@ -112,5 +116,26 @@ describe('publishTestHostPorts', () => {
 
         expect(host.isPublished).toBe(false);
         expect(() => facade.signIn.kind).toThrow('before the app');
+    });
+});
+
+describe('fakeRuntime switch guard', () => {
+    it('reads the selection from the session group the test faked', () => {
+        const runtime = fakeRuntime({
+            session: { getGlobalSessionContext: () => ({ cloud: { cloudId: 'c9', siteId: 'p9' } }) },
+        });
+        const { result } = renderHook(() => runtime.data.useSwitchGuard(), {
+            wrapper: ({ children }: { children: ReactNode }) =>
+                createElement(QueryClientProvider, { client: new QueryClient() }, children),
+        });
+
+        expect(result.current.liveSelection()).toEqual({ cloudId: 'c9', placeId: 'p9' });
+    });
+
+    it('keeps a guard the test gives', () => {
+        const useSwitchGuard = () => ({ switchesSettled: async () => undefined, liveSelection: () => null });
+        const runtime = fakeRuntime({ data: { useSwitchGuard } });
+
+        expect(runtime.data.useSwitchGuard).toBe(useSwitchGuard);
     });
 });

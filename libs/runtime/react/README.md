@@ -25,11 +25,12 @@ from the headless package, so a hook here only binds them to React. Each group b
 headless group through its subpath (`export * from '@chatic/runtime/session'`) and adds its hooks, and the
 facade takes `boot`, `report` and the host ports from `@chatic/runtime/facade` unchanged — so every
 headless name is the very same value here. [`src/public-surface.test.ts`](./src/public-surface.test.ts)
-holds both: today's 152 symbols, and each headless name equal to the headless one. How the pieces work is
+holds both: today's 153 symbols, and each headless name equal to the headless one. How the pieces work is
 documented with the headless package, in [`libs/runtime/docs/`](../docs/).
 
 `@chatic/runtime-react/testing` is the headless fake built over this facade (`fakeRuntimeOf`), so a mocked
-group keeps its real hooks.
+group keeps its real hooks. `data.useSwitchGuard` reads the session group of that same fake, so a test that
+fakes `getGlobalSessionContext` or the switch mutation keys drives the guard with them.
 
 `@chatic/runtime-react/react-utils` is a separate entry for generic React utilities that came from
 `@chatic/shared` (which still re-exports them): `useCustomMutation`, `useDebounce`, `useInterval`,
