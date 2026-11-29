@@ -43,3 +43,8 @@ Removing someone (owner only) is invisible from the roster alone if the list has
 toast says it happened, as delete and leave do, and offers **Undo**: re-adding is the same invite the
 add-members dialog sends, so a misclick costs one more click. The removal answers about a second after
 its confirm; by then the reader may have opened another room or its settings, which stay open.
+
+The server pushes no join update to the person removed, so the kick also marks their row in the local
+join cache `joined: 0, reason: 'kicked'` once the server has accepted it, as apps/web does: both apps
+kick through `runtime.data.useChannelMutations` (`useDesktopChannelMutations` here). A kick whose local
+mark fails is reported as failed, though the server has removed the member.

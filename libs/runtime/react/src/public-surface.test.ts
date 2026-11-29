@@ -130,6 +130,7 @@ const GROUPS: Record<string, readonly string[]> = {
         'setStateOutboxObserver',
         'syncInvitedCloudName',
         'syncPairedCloudName',
+        'useChannelMutations',
         'useChatMutations',
         'useCreatePlace',
         'useGlobalCacheSearch',

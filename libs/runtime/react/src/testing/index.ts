@@ -3,6 +3,7 @@ import { fakeRuntimeOf } from '@chatic/runtime/testing';
 import type { RuntimeOverrides as Overrides } from '@chatic/runtime/testing';
 
 import * as facade from '../facade';
+import { createChannelMutationsHook } from '../data/hooks/useChannelMutations';
 import { createSwitchGuardHook } from '../data/hooks/useSwitchGuard';
 
 import type * as RuntimeReactModule from '../index';
@@ -27,7 +28,22 @@ export {
 export const fakeRuntime = (overrides: RuntimeOverrides = {}): Runtime => {
     const built: { runtime?: Runtime } = {};
     const sessionOf = () => (built.runtime ?? facade).session;
-    const source = { ...facade, data: { ...facade.data, useSwitchGuard: createSwitchGuardHook(sessionOf) } };
+    const channelSourcesOf = () => {
+        const runtime = built.runtime ?? facade;
+        return {
+            useRuntimeRepositories: runtime.data.useRuntimeRepositories,
+            useSessionSelection: runtime.session.useSessionSelection,
+            useSwitchGuard: runtime.data.useSwitchGuard,
+        };
+    };
+    const source = {
+        ...facade,
+        data: {
+            ...facade.data,
+            useSwitchGuard: createSwitchGuardHook(sessionOf),
+            useChannelMutations: createChannelMutationsHook(channelSourcesOf),
+        },
+    };
     built.runtime = fakeRuntimeOf(source as Runtime, overrides);
     return built.runtime;
 };

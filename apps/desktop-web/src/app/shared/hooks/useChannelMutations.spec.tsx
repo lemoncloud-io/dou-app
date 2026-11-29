@@ -7,7 +7,9 @@ import { act, renderHook as renderBareHook } from '@testing-library/react';
 let activeCloudId = 'cloud-1';
 let selectedSiteId: string | null = 'site-1';
 const createChannel = vi.fn();
-const repositories = { channel: { createChannel }, join: {} };
+const leaveChannel = vi.fn();
+const cacheWrite = vi.fn();
+const repositories = { channel: { createChannel, leaveChannel }, join: { cacheWrite } };
 
 vi.mock('@chatic/runtime-react', async () =>
     (await import('@chatic/runtime-react/testing')).fakeRuntimeModule({
@@ -124,5 +126,38 @@ describe('useDesktopChannelMutations createChannel', () => {
             await created;
         });
         expect(createChannel).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('useDesktopChannelMutations leaveChannel', () => {
+    beforeEach(() => {
+        leaveChannel.mockReset().mockResolvedValue({ id: 'C1' });
+        cacheWrite.mockReset().mockResolvedValue(undefined);
+    });
+
+    it('marks the removed member kicked in the local join cache after a kick', async () => {
+        const { result } = renderHook(() => useDesktopChannelMutations());
+
+        await act(async () => {
+            await result.current.leaveChannel({ channelId: 'C1', userId: 'u2' });
+        });
+
+        expect(cacheWrite).toHaveBeenCalledWith({
+            id: 'C1@u2',
+            channelId: 'C1',
+            userId: 'u2',
+            joined: 0,
+            reason: 'kicked',
+        });
+    });
+
+    it('writes no join row when I leave myself', async () => {
+        const { result } = renderHook(() => useDesktopChannelMutations());
+
+        await act(async () => {
+            await result.current.leaveChannel({ channelId: 'C1' });
+        });
+
+        expect(cacheWrite).not.toHaveBeenCalled();
     });
 });

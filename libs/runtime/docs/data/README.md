@@ -39,6 +39,7 @@ handed to the engine ([image-send.md](./image-send.md)).
 | Hook                               | Returns                                                                                                                                     |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `useRuntimeRepositories()`         | The page's graph (`PageRepositories`), bound to the current scope                                                                           |
+| `useChannelMutations()`            | Create, update, delete, leave or kick, invite and my notify setting for a channel, with a pending flag per action and `isMutating`          |
 | `useChatMutations(options?)`       | Send, retry, discard and the cache delete of unsent rows, and the server edit and delete of sent ones, with their pending flags             |
 | `useCreatePlace()`                 | `{ createPlace }` — creates a place in the selected cloud; `createPlace` keeps one identity per repository graph                            |
 | `useSwitchGuard()`                 | `{ switchesSettled, liveSelection }` — a write waits for a running place or cloud switch, then checks the session landed where it was asked |
@@ -51,12 +52,19 @@ handed to the engine ([image-send.md](./image-send.md)).
 resolves once no place switch (`SWITCH_SITE_MUTATION_KEY`) and no cloud switch (`SWITCH_CLOUD_MUTATION_KEY`) is
 running in the page's react-query client; `liveSelection()` then reads the session's cloud and place as they are
 now, not as the last render saw them. The caller compares that with where the write started and refuses it when
-the selection moved. Starting a 1:1 does this in both apps; desktop-web also guards creating a channel and
+the selection moved. Starting a 1:1 and creating a channel do this in both apps; desktop-web also guards
 applying a place's notification setting.
 
+`useChannelMutations` is both apps' channel writes. `createChannel` waits on `useSwitchGuard` and files the channel
+under the place the call started in. `leaveChannel` with a `userId` is a kick: after the server accepts it, the hook
+marks that member's row `joined: 0, reason: 'kicked'` in the local join cache, since the server pushes no join
+update to the person removed; a failed mark fails the call. `setChannelNotify` resolves once the join write is
+delivered. Each action checks its required fields before anything goes out and logs a failed write before it
+rethrows; a notify refused after the local write reaches the caller unlogged.
+
 `useChatMutations` sends to the cloud the caller names and retries and discards in the message's own cloud
-(`sendChatInCloud`, `getCloudRepositories`); it edits and deletes sent messages through the page's graph. Two app parts come in as options:
-`traceSend`, which times each send (apps/web's `chat_send` trace), and `outbox`, a getter for the app's automatic
+(`sendChatInCloud`, `getCloudRepositories`); it edits and deletes sent messages through the page's graph. Two
+app parts come in as options: `traceSend`, which times each send (apps/web's `chat_send` trace), and `outbox`, a getter for the app's automatic
 resend queue (desktop-web's). A retry and a discard retire the row's outbox entry before they delete the row, so the
 queue cannot send a message the person already resent; a retry then deletes the failed row, awaited, and sends a
 payload rebuilt from it (thread target, content type, mention). With no outbox the retire step is skipped. A
