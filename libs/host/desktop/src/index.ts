@@ -1,3 +1,4 @@
+export { resolveAppLanguage } from './appLanguage';
 export { createDownloadLog, createDownloadTargets, savesWithoutAsking } from './downloads';
 export type { DownloadLog, DownloadTargets } from './downloads';
 export { DOWNLOAD_DONE_CHANNEL, DOWNLOAD_REVEAL_CHANNEL } from './downloadsContract';

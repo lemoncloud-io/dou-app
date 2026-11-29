@@ -3,7 +3,7 @@
 **The host capabilities an Electron main process carries out for the web inside it.** The desktop-web
 half (`@chatic/host-web-desktop-shell`) asks over the bridge; this package does the work in main
 ([ADR-0375](../../../docs/adr/0375-platform-implementations-live-in-libs-as-families-of-one-port.md)).
-Capabilities move here one at a time; for now it holds the link preview fetch, the download rules, launch at login and the permission rule.
+Capabilities move here one at a time; for now it holds the link preview fetch, the download rules, launch at login, the permission rule and the app language.
 
 Tags: `layer:adapter` · `platform:desktop` · `formfactor:any`.
 
@@ -35,6 +35,7 @@ The bridge handler, the IPC and the window stay in the app (`apps/desktop/src/ma
 | `grantsPermission(permission, url, isTrustedUrl)`                    | `true` for the permissions the page may have: notifications, sanitized clipboard writes, fullscreen to a trusted page        |
 | `bindPermissionRequests(session, isTrustedUrl)`                      | answers a session's permission requests with `grantsPermission`                                                              |
 | `IsTrustedUrl` · `PermissionRequestSession`                          | the trust check and the part of electron `Session` it uses                                                                   |
+| `resolveAppLanguage(locale)`                                         | the bare language subtag of a locale (`ko-KR` → `ko`), `en` when there is none                                               |
 
 ## Link previews
 
@@ -91,3 +92,14 @@ which origins are trusted (the web URL, the custom UI bundle while it is on) is 
 
 The sub web view's sessions refuse every request on their own and do not use this rule. The tests are in
 `src/permissions.test.ts`.
+
+## App language
+
+`apps/desktop/src/main/mainWindow.ts` passes `VITE_DESKTOP_LANGUAGE` or electron's `app.getLocale()` and injects the
+result into the page:
+
+- the language is the locale's bare subtag (`ja`, `zh`), lower-cased, from `-` or `_` forms alike, as the phone
+  injects it;
+- anything that is not two or three letters, or no locale at all, falls back to `en`.
+
+The tests are in `src/appLanguage.test.ts`.
