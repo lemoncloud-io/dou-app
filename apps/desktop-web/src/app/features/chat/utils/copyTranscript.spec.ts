@@ -1,10 +1,10 @@
+import { formatClockTime, formatFullDate } from '@chatic/format/locale-date';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { DomainChat } from '@chatic/runtime-react';
 
 import '../../../../i18n';
 
-import { formatClockTime, formatFullDate } from '../../../shared/utils';
 import type { MessageRowItem } from './buildMessageRows';
 import { formatTranscript, selectedTranscript } from './copyTranscript';
 

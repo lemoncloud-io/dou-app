@@ -1,3 +1,4 @@
+import { formatLongDate } from '@chatic/format/locale-date';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft, MapPin } from 'lucide-react';
@@ -6,7 +7,7 @@ import { Button, Avatar, AvatarFallback, AvatarImage } from '@chatic/ui-kit';
 
 import { PageSkeleton } from '@chatic/design-system-patterns-desktop';
 
-import { NotifyLevelSection, formatLongDate, useAuthorNames, usePlaceNotify, usePlaces } from '../../../shared';
+import { NotifyLevelSection, useAuthorNames, usePlaceNotify, usePlaces } from '../../../shared';
 import { runtime } from '@chatic/runtime-react';
 import { EditPlaceDialog } from '../../chat/components/EditPlaceDialog';
 import { useEditPlaceDialogStore } from '../../chat/stores/useEditPlaceDialogStore';

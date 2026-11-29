@@ -1,3 +1,4 @@
+import { formatListTime } from '@chatic/format/locale-date';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -9,7 +10,6 @@ import { runtime } from '@chatic/runtime-react';
 import { PANE_HEADER } from '@chatic/design-system-components-desktop';
 
 import {
-    formatListTime,
     isThreadUnread,
     messagePreview,
     senderNameIn,
