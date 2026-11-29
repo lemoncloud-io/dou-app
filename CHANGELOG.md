@@ -1,5 +1,15 @@
 # Changelog
 
+## [2026-11-29] - No version updates
+
+### Documentation
+
+- (runtime) name every guarded write and the current symbol count
+
+### Refactor
+
+- (runtime-react) lift the switch guard into runtime.data.useSwitchGuard
+
 ## [2026-11-29] - root@0.176.1, @chatic/desktop-web@0.61.3
 
 ### Refactor
