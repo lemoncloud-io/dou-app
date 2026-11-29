@@ -2,6 +2,12 @@
 
 ## [2026-11-29] - No version updates
 
+### Refactor
+
+- (runtime-react) lift useMyProfile, useCloudSessionCatalog and useStartDm into runtime.data
+
+## [2026-11-29] - No version updates
+
 ### Bug Fixes
 
 - (runtime-react) send a chat row once when its retry is repeated in flight
