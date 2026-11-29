@@ -1,3 +1,4 @@
+import { formatClockTime, formatShortDate } from '@chatic/format/locale-date';
 import { Suspense, lazy, memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -43,14 +44,7 @@ import {
     type MessageGroup,
     type ReactionTally,
 } from '../utils';
-import {
-    UserProfilePopover,
-    avatarStyle,
-    formatClockTime,
-    formatShortDate,
-    messagePreview,
-    useSavedItemsStore,
-} from '../../../shared';
+import { UserProfilePopover, avatarStyle, messagePreview, useSavedItemsStore } from '../../../shared';
 import { useMessageActions, useReactions } from '../hooks';
 import { QUICK_REACTIONS, useRecentEmojiStore } from '../stores';
 import { EmojiPicker } from './EmojiPicker';

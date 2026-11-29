@@ -1,3 +1,4 @@
+import { formatDayHeading } from '@chatic/format/locale-date';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -23,7 +24,6 @@ import {
     INBOX_SORTS,
     INBOX_TABS,
     bareChannelName,
-    formatDayHeading,
     isInInboxScope,
     myThreadKey,
     useMentionsStore,

@@ -1,6 +1,6 @@
+import { formatLongDate } from '@chatic/format/locale-date';
 import { useTranslation } from 'react-i18next';
 
-import { formatLongDate } from '../../../shared';
 import { FEED_GAP_PX } from './feedWindow';
 
 interface DateSeparatorProps {
