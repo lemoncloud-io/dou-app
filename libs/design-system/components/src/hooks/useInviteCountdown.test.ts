@@ -77,10 +77,10 @@ describe('useInviteCountdown', () => {
         expect(renders).toBeLessThanOrEqual(4);
     });
 
-    describe('minuteUntilImminent (the accept screen)', () => {
+    describe("tick: 'minuteUntilImminent' (the accept screen)", () => {
         it('ticks by the minute while more than ten minutes remain', () => {
             const { result } = renderHook(() =>
-                useInviteCountdown(NOW + 3 * DAY + 5 * MINUTE + 30 * SECOND, { minuteUntilImminent: true })
+                useInviteCountdown(NOW + 3 * DAY + 5 * MINUTE + 30 * SECOND, { tick: 'minuteUntilImminent' })
             );
             expect(result.current).toMatchObject({ days: 3, hours: 0, minutes: 5, seconds: 30 });
 
@@ -101,7 +101,7 @@ describe('useInviteCountdown', () => {
 
         it('switches to the second at the ten-minute mark', () => {
             const { result } = renderHook(() =>
-                useInviteCountdown(NOW + 10 * MINUTE + 30 * SECOND, { minuteUntilImminent: true })
+                useInviteCountdown(NOW + 10 * MINUTE + 30 * SECOND, { tick: 'minuteUntilImminent' })
             );
             expect(result.current?.isImminent).toBe(false);
 

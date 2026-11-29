@@ -90,7 +90,8 @@ packaged builds too. The dialog stays open on a failure, and the error toast ris
   one second). It turns urgent at ten minutes or less, compared in milliseconds, not floored minutes,
   which would also trigger at 10:59. Each tick lands just after the instant the displayed value next
   changes (every minute while days remain, every second after), so a late timer cannot freeze and then
-  jump, and it stops at expiry.
+  jump, and it stops at expiry. The hook is `useInviteCountdown` from `@chatic/design-system-components`,
+  shared with web; the dialog passes `tick: 'minuteWhileDays'`.
 
 ## Channel ID
 

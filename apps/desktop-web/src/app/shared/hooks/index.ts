@@ -14,7 +14,6 @@ export * from './usePlaceNotify';
 export * from './usePlaceNotifyInheritance';
 export * from './useCloudNotify';
 export * from './useDesktopInviteMutations';
-export * from './useInviteCountdown';
 export * from './useRelayAccount';
 export * from './useReadReceipts';
 export * from './liveReadRegistry';
