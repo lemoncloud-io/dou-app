@@ -23,26 +23,6 @@ on:
                 description: English team notes; empty generates them from the commits in the build
                 type: string
                 required: false
-    workflow_call:
-        inputs:
-            tag:
-                type: string
-                required: true
-            env:
-                type: string
-                required: false
-            platform:
-                type: string
-                required: false
-            store_notes:
-                type: string
-                required: false
-            team_notes:
-                type: string
-                required: false
-        outputs:
-            url:
-                value: ${{ jobs.finish.outputs.url }}
 
 permissions:
     contents: read
@@ -63,8 +43,6 @@ jobs:
             contents: write
             pull-requests: write
             issues: write
-        outputs:
-            url: ${{ steps.finish.outputs.url }}
         steps:
             - name: Check the tag name
               env:
