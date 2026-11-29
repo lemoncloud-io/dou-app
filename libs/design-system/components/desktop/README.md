@@ -26,7 +26,8 @@ and `ease-tactile` come from the consuming app's Tailwind `theme.extend`; `focus
 
 - No copy and no runtime: every label is a prop, nothing imports `@chatic/runtime*`, `@chatic/host-*`
   or an app's locale. A piece that needs one of them stays in the app.
-- No router: a piece that navigates (`PageShell`) stays in the app.
+- Single pieces only: a screen block that composes several of them (`PageShell`, the screen skeletons, the
+  toast stack) is in [`@chatic/design-system-patterns-desktop`](../../patterns/desktop/README.md).
 - Semantic token classes only (`bg-background`, `text-muted-foreground`, `border-hairline`), so the
   desktop token set decides the colours.
 

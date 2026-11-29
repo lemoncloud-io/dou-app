@@ -1,11 +1,12 @@
-import { useTranslation } from 'react-i18next';
-
 import { Skeleton } from '@chatic/design-system-components-desktop';
 
-export const AppShellSkeleton = () => {
-    const { t } = useTranslation();
+interface ShellSkeletonProps {
+    label: string;
+}
+
+export const ShellSkeleton = ({ label }: ShellSkeletonProps) => {
     return (
-        <div className="flex h-full bg-background" role="status" aria-label={t('common.loading')}>
+        <div className="flex h-full bg-background" role="status" aria-label={label}>
             <div data-shell-rail="cloud" className="flex w-rail shrink-0 flex-col items-center gap-3 bg-rail pt-6">
                 {Array.from({ length: 4 }).map((_, i) => (
                     <div

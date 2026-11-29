@@ -1,5 +1,3 @@
-export * from './AppShellSkeleton';
-export * from './PageSkeleton';
 export * from './RouteFallback';
 export * from './ProfileCard';
 export * from './ProfilePanel';

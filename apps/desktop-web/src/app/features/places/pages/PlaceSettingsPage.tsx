@@ -4,14 +4,9 @@ import { ChevronLeft, MapPin } from 'lucide-react';
 
 import { Button, Avatar, AvatarFallback, AvatarImage } from '@chatic/ui-kit';
 
-import {
-    NotifyLevelSection,
-    PageSkeleton,
-    formatLongDate,
-    useAuthorNames,
-    usePlaceNotify,
-    usePlaces,
-} from '../../../shared';
+import { PageSkeleton } from '@chatic/design-system-patterns-desktop';
+
+import { NotifyLevelSection, formatLongDate, useAuthorNames, usePlaceNotify, usePlaces } from '../../../shared';
 import { runtime } from '@chatic/runtime-react';
 import { EditPlaceDialog } from '../../chat/components/EditPlaceDialog';
 import { useEditPlaceDialogStore } from '../../chat/stores/useEditPlaceDialogStore';
@@ -32,7 +27,7 @@ export const PlaceSettingsPage = () => {
     const ownerNames = useAuthorNames(place?.ownerId ? [place.ownerId] : []);
     const ownerName = place?.ownerId ? ownerNames.get(place.ownerId) : undefined;
 
-    if (isLoading) return <PageSkeleton />;
+    if (isLoading) return <PageSkeleton label={t('common.loading')} />;
 
     if (!place) {
         return (

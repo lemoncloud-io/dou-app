@@ -1,16 +1,12 @@
-import { useTranslation } from 'react-i18next';
-
 import { Skeleton } from '@chatic/design-system-components-desktop';
 
-export const PageSkeleton = () => {
-    const { t } = useTranslation();
+interface PageSkeletonProps {
+    label: string;
+}
+
+export const PageSkeleton = ({ label }: PageSkeletonProps) => {
     return (
-        <div
-            data-page-skeleton
-            className="flex h-full flex-col bg-background"
-            role="status"
-            aria-label={t('common.loading')}
-        >
+        <div data-page-skeleton className="flex h-full flex-col bg-background" role="status" aria-label={label}>
             <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-6">
                 <Skeleton className="h-8 w-20" />
                 <Skeleton className="h-5 w-32" />

@@ -125,6 +125,7 @@
             "@chatic/design-system-chat-mobile": ["libs/design-system/chat/mobile/src/index.ts"],
             "@chatic/design-system-components-desktop": ["libs/design-system/components/desktop/src/index.ts"],
             "@chatic/design-system-components-mobile": ["libs/design-system/components/mobile/src/index.ts"],
+            "@chatic/design-system-patterns-desktop": ["libs/design-system/patterns/desktop/src/index.ts"],
             "@chatic/design-system-patterns-mobile": ["libs/design-system/patterns/mobile/src/index.ts"],
             "@chatic/db": ["libs/db/src/index.ts"],
             "@chatic/db-bridge": ["libs/db/bridge/src/index.ts"],

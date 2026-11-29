@@ -2,20 +2,17 @@ import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/bridges';
-import { Button } from '@chatic/ui-kit';
+import { ErrorScreen } from '@chatic/design-system-patterns-desktop';
 
-const ErrorScreen = ({ onReload }: { onReload: () => void }) => {
+const AppErrorScreen = ({ onReload }: { onReload: () => void }) => {
     const { t } = useTranslation();
     return (
-        <div className="flex h-full items-center justify-center bg-background p-8">
-            <div className="flex w-full max-w-sm flex-col gap-4 rounded-2xl border border-border bg-card p-8">
-                <div className="flex flex-col gap-1">
-                    <h1 className="text-title text-foreground">{t('error.boundary.title')}</h1>
-                    <p className="text-callout text-muted-foreground">{t('error.boundary.body')}</p>
-                </div>
-                <Button onClick={onReload}>{t('error.boundary.reload')}</Button>
-            </div>
-        </div>
+        <ErrorScreen
+            title={t('error.boundary.title')}
+            body={t('error.boundary.body')}
+            actionLabel={t('error.boundary.reload')}
+            onAction={onReload}
+        />
     );
 };
 
@@ -40,6 +37,6 @@ export class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorB
 
     override render(): ReactNode {
         if (!this.state.hasError) return this.props.children;
-        return <ErrorScreen onReload={() => window.location.reload()} />;
+        return <AppErrorScreen onReload={() => window.location.reload()} />;
     }
 }
