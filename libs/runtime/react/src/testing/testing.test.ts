@@ -139,3 +139,21 @@ describe('fakeRuntime switch guard', () => {
         expect(runtime.data.useSwitchGuard).toBe(useSwitchGuard);
     });
 });
+
+describe('fakeRuntime channel mutations', () => {
+    it('writes through the repositories the test faked', async () => {
+        const deleteChannel = jest.fn(async () => ({ id: 'C1' }));
+        const runtime = fakeRuntime({
+            data: { useRuntimeRepositories: () => ({ channel: { deleteChannel }, join: {} }) },
+            session: { useSessionSelection: () => ({ selectedCloudId: 'c1', selectedSiteId: 'p1' }) },
+        });
+        const { result } = renderHook(() => runtime.data.useChannelMutations(), {
+            wrapper: ({ children }: { children: ReactNode }) =>
+                createElement(QueryClientProvider, { client: new QueryClient() }, children),
+        });
+
+        await result.current.deleteChannel({ channelId: 'C1' } as never);
+
+        expect(deleteChannel).toHaveBeenCalledWith({ channelId: 'C1' });
+    });
+});
