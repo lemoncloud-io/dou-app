@@ -4,6 +4,14 @@ use url::Url;
 
 pub const START_TTL_MS: u64 = 10 * 60 * 1000;
 pub const SCHEMES: [&str; 2] = ["chatic", "chatic-dev"];
+
+pub fn scheme_for(stage: &str) -> &'static str {
+    if stage == "prod" {
+        "chatic"
+    } else {
+        "chatic-dev"
+    }
+}
 const HANDOFF_PATH: &str = "/auth/oauth-response";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -154,6 +162,13 @@ impl Pending {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_prod_owns_the_chatic_scheme() {
+        assert_eq!(scheme_for("prod"), "chatic");
+        assert_eq!(scheme_for("dev"), "chatic-dev");
+        assert_eq!(scheme_for("local"), "chatic-dev");
+    }
 
     fn start() -> Start {
         Start {

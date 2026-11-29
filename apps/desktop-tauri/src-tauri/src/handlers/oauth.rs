@@ -114,7 +114,35 @@ pub fn take_links(app: &AppHandle, urls: impl IntoIterator<Item = url::Url>) {
     }
 }
 
+fn schemes_in(deep_link: &Value) -> Vec<String> {
+    let desktop = &deep_link["desktop"];
+    let protocols: Vec<&Value> = match desktop.as_array() {
+        Some(list) => list.iter().collect(),
+        None => vec![desktop],
+    };
+    protocols
+        .into_iter()
+        .filter_map(|protocol| protocol["schemes"].as_array())
+        .flatten()
+        .filter_map(|scheme| scheme.as_str().map(str::to_string))
+        .collect()
+}
+
 pub fn listen(app: &AppHandle) {
+    let stage = crate::bridge::build_stage();
+    let wanted = ::oauth::scheme_for(stage);
+    let registered = app
+        .config()
+        .plugins
+        .0
+        .get("deep-link")
+        .map(schemes_in)
+        .unwrap_or_default();
+    if !registered.iter().any(|scheme| scheme == wanted) {
+        crate::logs::shell(&format!(
+            "this build registers {registered:?}, but a sign-in on the {stage} stage returns to {wanted}://, so it cannot complete"
+        ));
+    }
     #[cfg(any(windows, target_os = "linux"))]
     let _ = app.deep_link().register_all();
     let handle = app.clone();
@@ -155,6 +183,28 @@ pub fn register(host: &mut BridgeHost, context: &Context) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_config_registers_the_scheme_of_its_stage() {
+        let config = |text: &str| serde_json::from_str::<Value>(text).expect("config");
+        let base = config(include_str!("../../tauri.conf.json"));
+        let prod = config(include_str!("../../tauri.prod.conf.json"));
+        assert_eq!(
+            schemes_in(&base["plugins"]["deep-link"]),
+            [::oauth::scheme_for("dev")]
+        );
+        assert_eq!(
+            schemes_in(&prod["plugins"]["deep-link"]),
+            [::oauth::scheme_for("prod")]
+        );
+    }
+
+    #[test]
+    fn a_list_of_desktop_protocols_is_read_too() {
+        let plugin = json!({ "desktop": [{ "schemes": ["a"] }, { "schemes": ["b"] }] });
+        assert_eq!(schemes_in(&plugin), ["a", "b"]);
+        assert!(schemes_in(&json!({})).is_empty());
+    }
 
     fn endpoints() -> Endpoints {
         Endpoints {

@@ -66,6 +66,14 @@ pub struct Installed {
     pub init_script: String,
 }
 
+pub fn build_stage() -> &'static str {
+    option_env!("DOU_STAGE").unwrap_or(if cfg!(debug_assertions) {
+        "dev"
+    } else {
+        "prod"
+    })
+}
+
 pub fn install(
     app: &mut App,
     web_url: &str,
@@ -74,13 +82,7 @@ pub fn install(
 ) -> Result<Installed, String> {
     let origin =
         origin_of(web_url).ok_or_else(|| format!("not a usable web address: {web_url}"))?;
-    let stage = option_env!("DOU_STAGE")
-        .unwrap_or(if cfg!(debug_assertions) {
-            "dev"
-        } else {
-            "prod"
-        })
-        .to_string();
+    let stage = build_stage().to_string();
     let info = ShellInfo {
         device_id: device_id(&paths.device_id()),
         stage: stage.clone(),

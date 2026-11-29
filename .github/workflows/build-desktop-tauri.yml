@@ -114,7 +114,10 @@ jobs:
             - name: build the installer
               shell: bash
               working-directory: apps/desktop-tauri/src-tauri
-              run: cargo tauri build --bundles ${{ matrix.bundles }} --config tauri.sidecar.conf.json -- --locked
+              run: |
+                  stage_config=()
+                  if [ "$BUILD_STAGE" = prod ]; then stage_config=(--config tauri.prod.conf.json); fi
+                  cargo tauri build --bundles ${{ matrix.bundles }} --config tauri.sidecar.conf.json "${stage_config[@]}" -- --locked
 
             - name: run the bundled sidecar once
               if: runner.os == 'macOS'
