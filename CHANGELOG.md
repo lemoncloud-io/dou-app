@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026-11-29] - No version updates
+
+### Refactor
+
+- (host-desktop) move the app language rule into host-desktop
+
 ## [2026-11-28] - No version updates
 
 ### Refactor
