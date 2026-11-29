@@ -3,7 +3,7 @@
 **The host capabilities an Electron main process carries out for the web inside it.** The desktop-web
 half (`@chatic/host-web-desktop-shell`) asks over the bridge; this package does the work in main
 ([ADR-0375](../../../docs/adr/0375-platform-implementations-live-in-libs-as-families-of-one-port.md)).
-Capabilities move here one at a time; for now it holds the link preview fetch, the download rules and launch at login.
+Capabilities move here one at a time; for now it holds the link preview fetch, the download rules, launch at login, the permission rule and the app language.
 
 Tags: `layer:adapter` · `platform:desktop` · `formfactor:any`.
 
@@ -32,6 +32,10 @@ The bridge handler, the IPC and the window stay in the app (`apps/desktop/src/ma
 | `createLoginItem(host, platform)`                                    | reads and writes the OS login item through `host` (electron `app`); `read()` and `write(enabled)` return what the OS reports |
 | `LOGIN_ITEM_UNSUPPORTED`                                             | `{ enabled: false, supported: false }`, the answer off macOS and Windows and to an untrusted frame                           |
 | `LOGIN_ITEM_CHANNEL` · `LaunchAtLoginState`                          | the launch-at-login IPC contract, also at `@chatic/host-desktop/loginItemContract`                                           |
+| `grantsPermission(permission, url, isTrustedUrl)`                    | `true` for the permissions the page may have: notifications, sanitized clipboard writes, fullscreen to a trusted page        |
+| `bindPermissionRequests(session, isTrustedUrl)`                      | answers a session's permission requests with `grantsPermission`                                                              |
+| `IsTrustedUrl` · `PermissionRequestSession`                          | the trust check and the part of electron `Session` it uses                                                                   |
+| `resolveAppLanguage(locale)`                                         | the bare language subtag of a locale (`ko-KR` → `ko`), `en` when there is none                                               |
 
 ## Link previews
 
@@ -75,3 +79,27 @@ The tests are in `src/downloads.test.ts`.
 
 The preload imports the contract from `@chatic/host-desktop/loginItemContract`, for the same sandbox reason as
 downloads. The tests are in `src/loginItem.test.ts`.
+
+## Permissions
+
+`apps/desktop/src/main/index.ts` binds the rule to electron's default session and passes `isTrustedUrl`, since
+which origins are trusted (the web URL, the custom UI bundle while it is on) is the app's state:
+
+- the page is remote content, so anything the app does not use (camera, microphone, location, …) is denied
+  rather than Electron's allow-all default;
+- notifications and sanitized clipboard writes are always granted;
+- fullscreen is granted only to a trusted page, so a video's fullscreen button works there and nowhere else.
+
+The sub web view's sessions refuse every request on their own and do not use this rule. The tests are in
+`src/permissions.test.ts`.
+
+## App language
+
+`apps/desktop/src/main/mainWindow.ts` passes `VITE_DESKTOP_LANGUAGE` or electron's `app.getLocale()` and injects the
+result into the page:
+
+- the language is the locale's bare subtag (`ja`, `zh`), lower-cased, from `-` or `_` forms alike, as the phone
+  injects it;
+- anything that is not two or three letters, or no locale at all, falls back to `en`.
+
+The tests are in `src/appLanguage.test.ts`.
