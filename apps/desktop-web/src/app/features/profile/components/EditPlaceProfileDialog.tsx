@@ -24,6 +24,7 @@ import {
     useAccountName,
     useCurrentPlace,
     useMyProfile,
+    useSaveMyProfile,
     useSiteProfilesStore,
     toastFailure,
 } from '../../../shared';
@@ -34,7 +35,8 @@ export const EditPlaceProfileDialog = () => {
     const { t } = useTranslation();
     const isOpen = useEditPlaceProfileDialogStore(s => s.isOpen);
     const close = useEditPlaceProfileDialogStore(s => s.close);
-    const { isLoading, isSaving, load, save } = useMyProfile();
+    const { isLoading, load } = useMyProfile();
+    const { isSaving, save } = useSaveMyProfile();
     const busy = isLoading || isSaving;
     const { placeName } = useCurrentPlace();
     const placeLabel = placeName || t('profile.thisPlaceFallback');

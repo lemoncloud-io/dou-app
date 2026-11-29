@@ -69,6 +69,11 @@ card reads the relay session; see [auth](../auth/README.md#social-login)). With 
   falls back to the account). It is offered only while a place profile is active, so it never reads
   as deleting something that was not set, and it sits in a block of its own with its consequence
   stated rather than beside Cancel and Save, where it would look like a third way to close.
+- **The profile is also read on its own.** `runtime.data.useMyProfile()` observes my row for this
+  place and reads it once the socket verifies, as apps/web does, so one read is shared by every
+  mounted consumer. The page and the dialog still call its `load()`, because they need to know when
+  their own read has landed. Saving is a separate hook, `runtime.data.useSaveMyProfile()`, which
+  names the place selected at the moment of the save.
 - **Focus returns to the nick field** whenever the form comes back from loading or saving. Both disable
   the field, and a disabled input cannot hold focus, so without this focus fell to the page behind
   the dialog, away from the field a failed save needs corrected.

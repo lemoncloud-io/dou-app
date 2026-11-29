@@ -94,6 +94,7 @@ export const DesktopRuntime = () => {
     }, []);
 
     useRelayCredentialRefresh();
+    runtime.data.useCloudCatalogRelayResync();
 
     runtime.session.useCloudCredentialGuard();
     usePairedCloudSignOut();

@@ -17,7 +17,6 @@ vi.mock('@chatic/runtime-react', async () =>
 const load = vi.fn();
 const setMyProfile = vi.fn();
 const useFakeMyProfile = () => {
-    const [isSaving, setIsSaving] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const loadWhile = useCallback(async () => {
         setIsLoading(true);
@@ -27,6 +26,10 @@ const useFakeMyProfile = () => {
             setIsLoading(false);
         }
     }, []);
+    return { isLoading, load: loadWhile };
+};
+const useFakeSaveMyProfile = () => {
+    const [isSaving, setIsSaving] = useState(false);
     const save = async (body: unknown) => {
         setIsSaving(true);
         try {
@@ -35,11 +38,12 @@ const useFakeMyProfile = () => {
             setIsSaving(false);
         }
     };
-    return { isLoading, isSaving, load: loadWhile, save };
+    return { isSaving, save };
 };
 vi.mock('../../../shared', async () => ({
     ...(await vi.importActual<typeof SharedModule>('../../../shared')),
     useMyProfile: () => useFakeMyProfile(),
+    useSaveMyProfile: () => useFakeSaveMyProfile(),
     useCurrentPlace: () => ({ placeName: 'Lemon' }),
 }));
 
