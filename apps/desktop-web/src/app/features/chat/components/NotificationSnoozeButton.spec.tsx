@@ -1,3 +1,4 @@
+import { formatClockTime } from '@chatic/format/locale-date';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -5,7 +6,7 @@ import i18next from 'i18next';
 
 import '../../../../i18n';
 
-import { formatClockTime, useNotificationPrefsStore } from '../../../shared';
+import { useNotificationPrefsStore } from '../../../shared';
 import { NotificationSnoozeButton } from './NotificationSnoozeButton';
 
 const navigate = vi.fn();

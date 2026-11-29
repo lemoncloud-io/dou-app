@@ -162,3 +162,21 @@ export const migrateLegacyPhoneCountry = (local: {
     }
     local.remove(LEGACY_PHONE_COUNTRY_KEY);
 };
+
+const parseInvite = (input: string, country?: CountryCode) => {
+    try {
+        return parsePhoneNumberFromString(input, country);
+    } catch {
+        return undefined;
+    }
+};
+
+export const parseInvitePhone = (input: string): { e164: string } | { error: 'invalid' } => {
+    const trimmed = input.trim();
+    if (!trimmed) return { error: 'invalid' };
+    const international = parseInvite(trimmed);
+    if (international?.isValid()) return { e164: international.number };
+    const local = parseInvite(trimmed, 'KR');
+    if (local?.isValid() && local.country === 'KR') return { e164: local.number };
+    return { error: 'invalid' };
+};

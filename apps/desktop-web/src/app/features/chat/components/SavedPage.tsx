@@ -1,3 +1,4 @@
+import { formatListTime } from '@chatic/format/locale-date';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -10,7 +11,6 @@ import { Hint, PANE_HEADER } from '@chatic/design-system-components-desktop';
 import {
     attachmentLabel,
     avatarStyle,
-    formatListTime,
     threadRootNo,
     useSavedItemsStore,
     useSavedPageStore,

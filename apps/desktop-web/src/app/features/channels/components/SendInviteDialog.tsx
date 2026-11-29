@@ -1,3 +1,4 @@
+import { parseInvitePhone } from '@chatic/format/phone';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -21,7 +22,6 @@ import {
     classifyWireError,
     extractErrorMessage,
     isRelayGuest,
-    parseInvitePhone,
     socketErrorStatus,
     useDesktopInviteMutations,
     useWelcomeStore,

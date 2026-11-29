@@ -1,3 +1,4 @@
+import { formatListTime } from '@chatic/format/locale-date';
 import { memo, useCallback, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -7,7 +8,6 @@ import { Plus, Search } from 'lucide-react';
 import type { DomainChat } from '@chatic/runtime-react';
 import { cn } from '@chatic/ui-kit';
 import { Skeleton } from '@chatic/design-system-components-desktop';
-import { formatListTime } from '../../../../shared';
 import { threadRootId } from '../../utils';
 
 export const markThreadReply = (lastChat: Pick<DomainChat, 'parentId'>, line: string, t: TFunction): string =>

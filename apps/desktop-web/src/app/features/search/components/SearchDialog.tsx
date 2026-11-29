@@ -1,3 +1,4 @@
+import { formatShortDate } from '@chatic/format/locale-date';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,7 +12,6 @@ import { useListboxNav } from '@chatic/design-system-components-desktop';
 import {
     channelKind,
     channelRef,
-    formatShortDate,
     messagePlainText,
     senderNameIn,
     useAuthorNames,

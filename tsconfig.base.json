@@ -41,6 +41,7 @@
             "@chatic/config/*": ["libs/config/src/*"],
             "@chatic/fake-shell": ["libs/fake-shell/src/index.ts"],
             "@chatic/format": ["libs/foundation/format/src/index.ts"],
+            "@chatic/format/locale-date": ["libs/foundation/format/src/localeDate.ts"],
             "@chatic/format/phone": ["libs/foundation/format/src/phoneNumber.ts"],
             "@chatic/http": ["libs/http/src/index.ts"],
             "@chatic/logger": ["libs/logger/src/index.ts"],
