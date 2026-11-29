@@ -19,6 +19,8 @@ cloud and the message on another cloud's socket. The cloud is captured when the 
   message. It builds the same fields as the automatic resend (`toSendPayload`), including `contentType`: a
   retry that dropped it re-sent a non-text message as plain text. The retry's builder lives in the shared
   hook and the resend's here, so the two are kept equal by hand.
+- **A double retry sends once.** A retry of a row whose retry is still out gets the first one's result; the
+  next retry after it settles goes out again.
 - **Discard** deletes the local row. A failed row exists only in the local cache, so that is the whole
   delete. It also retires any queued outbox entry for the row.
 

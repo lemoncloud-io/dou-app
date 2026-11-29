@@ -392,7 +392,8 @@ Worth knowing before you call them:
   The payload is checked before the delete, so a row the send would refuse is kept, not removed.
   The hook is `runtime.data.useChatMutations`, shared with desktop-web; web binds it to the `chat_send`
   trace only. A retry also takes the row out of the app's chat outbox first, so a queued automatic resend
-  cannot send it again — desktop-web runs one, web runs none, so for web that step does nothing.
+  cannot send it again — desktop-web runs one, web runs none, so for web that step does nothing. A second
+  tap on retry while the first retry is still out gets the first one's result rather than sending again.
 - **`deleteMessage(cid, id)` is a cache delete** — the ✕ beside a failed send, addressed to the
   cloud the row lives in. The server delete is `deleteServerMessage`, a different action.
 - **`useChannelMutations` is shared.** It is `runtime.data.useChannelMutations`, which desktop-web calls
