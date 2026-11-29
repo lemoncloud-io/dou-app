@@ -6,7 +6,6 @@ import { TooltipProvider } from '@chatic/ui-kit';
 import { useInviteLoginPageStore } from '../features/auth/stores/useInviteLoginPageStore';
 import { AppRouter } from '../routes';
 import {
-    AppToaster,
     ConnectionBanner,
     UpdateBanner,
     useClouds,
@@ -31,6 +30,7 @@ import {
     useUnreadStore,
     startSocketFrameLog,
 } from '../shared';
+import { AppToaster } from './AppToaster';
 import { BackgroundCloudsRunner } from './BackgroundCloudsRunner';
 import { BackgroundSyncRunner } from './BackgroundSyncRunner';
 import { useRealtimeProfileSync } from './useRealtimeProfileSync';

@@ -847,7 +847,11 @@ export default [
     {
         // No native `title` tooltip in desktop-web — every .tsx file, tests included.
         basePath: REPO_ROOT,
-        files: ['apps/desktop-web/src/**/*.tsx', 'libs/design-system/components/desktop/src/**/*.tsx'],
+        files: [
+            'apps/desktop-web/src/**/*.tsx',
+            'libs/design-system/components/desktop/src/**/*.tsx',
+            'libs/design-system/patterns/desktop/src/**/*.tsx',
+        ],
         rules: {
             'no-restricted-syntax': ['error', NATIVE_TITLE_TOOLTIP],
         },
