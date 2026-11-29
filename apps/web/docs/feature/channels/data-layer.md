@@ -363,12 +363,12 @@ advances their cursor.
 Four mutation hooks, split by the repository they talk to, each with per-action pending flags so
 independent buttons only reflect their own in-flight state.
 
-| Hook                  | Actions                                                                                | Repository                   |
-| --------------------- | -------------------------------------------------------------------------------------- | ---------------------------- |
-| `useChannelMutations` | `createChannel` · `updateChannel` · `deleteChannel` · `leaveChannel` · `inviteChannel` | channel (+ join, for a kick) |
-| `useChatMutations`    | `sendMessage` · `retryMessage` · `deleteMessage`                                       | chat                         |
-| `useJoinMutations`    | `updateJoin` (my nick / notify) → `WriteReceipt` once local; refusals from `delivered` | join                         |
-| `useUserMutations`    | `requestInvite` · `requestInviteBatch`                                                 | user                         |
+| Hook                  | Actions                                                                                                     | Repository                                |
+| --------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `useChannelMutations` | `createChannel` · `updateChannel` · `deleteChannel` · `leaveChannel` · `inviteChannel` · `setChannelNotify` | channel (+ join, for a kick and a notify) |
+| `useChatMutations`    | `sendMessage` · `retryMessage` · `deleteMessage`                                                            | chat                                      |
+| `useJoinMutations`    | `updateJoin` (my nick / notify) → `WriteReceipt` once local; refusals from `delivered`                      | join                                      |
+| `useUserMutations`    | `requestInvite` · `requestInviteBatch`                                                                      | user                                      |
 
 Image messages have their own write hook, `useSendImages` (`sendImages` · `retry` · `canRetry` ·
 `discard`, on chat). It is not a `use*Mutations` sibling because it holds state beyond one request —
@@ -392,6 +392,13 @@ Worth knowing before you call them:
   The payload is checked before the delete, so a row the send would refuse is kept, not removed.
 - **`deleteMessage(cid, id)` is a cache delete** — the ✕ beside a failed send, addressed to the
   cloud the row lives in. The server delete is `deleteServerMessage`, a different action.
+- **`useChannelMutations` is shared.** It is `runtime.data.useChannelMutations`, which desktop-web calls
+  `useDesktopChannelMutations`. Each write checks its required fields first (a channel id; a stereo to
+  create; a name, desc or thumbnail to update; someone to invite) and refuses without asking the server.
+- **Creating a channel waits for a switch.** A channel is filed under the session's place, so
+  `createChannel` waits for a running place or cloud switch to settle (`runtime.data.useSwitchGuard`) and
+  refuses when the session landed somewhere other than where the call started; the dialog then shows
+  its save error.
 - **A kick writes the join row itself.** `leaveChannel({ channelId, userId })` removes someone
   else, and nothing server-side pushes a join update for the target, so the hook marks their row
   `joined: 0, reason: 'kicked'` in the same local join cache the member list observes. Without it

@@ -66,7 +66,7 @@ settle before they go out (`switchesSettled`), and go out only if the session la
 were asked from (`liveSelection`); otherwise the write is refused. Both come from
 `runtime.data.useSwitchGuard()`, which apps/web uses the same way. Starting a 1:1 (`useStartDm`),
 creating a channel (`useDesktopChannelMutations`) and applying a place's notification setting
-(`usePlaceNotifyApply`) do this. The wait sits in the hook, so no button has
+(`usePlaceNotifyApply`) do this. apps/web creates channels through the same hook, so it waits too. The wait sits in the hook, so no button has
 to be locked during a switch: the dialog reads "Creating..." until the switch lands and the channel
 is made.
 
