@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { toast, useToast, type ToastActionElement } from '@chatic/ui-kit';
 
-import i18n from '../../../i18n';
+import i18n from '../../i18n';
 import { AppToaster } from './AppToaster';
 
 const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));

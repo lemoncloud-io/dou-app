@@ -2,9 +2,9 @@
 
 The screen blocks of the desktop chat surface — the page frame with its back button, the boot and page
 skeletons, the toast stack and the error screen. They compose `@chatic/design-system-components-desktop`
-and `@chatic/ui-kit`. They came from `apps/desktop-web/src/app/shared/components`, which keeps a thin
-wrapper for each one that needs the app's copy, router or logger (`PageShell`, `AppToaster`,
-`AppErrorBoundary`, `RouteFallback`).
+and `@chatic/ui-kit`. They came from `apps/desktop-web/src/app/shared/components`. `apps/desktop-web` keeps a
+thin wrapper for each one that needs the app's copy, router or logger (`PageShell`, `AppErrorBoundary`,
+`RouteFallback` in `shared/components`, `AppToaster` in `runtime`).
 
 | Tags                                           | Depends on                                                                                                      |
 | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
