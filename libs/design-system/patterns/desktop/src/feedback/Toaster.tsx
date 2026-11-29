@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
 
 import {
     cn,
@@ -21,8 +20,12 @@ const ICONS = {
     info: <Info className="mt-px size-[18px] shrink-0 text-toast-muted" aria-hidden />,
 };
 
-export const AppToaster = () => {
-    const { t } = useTranslation();
+interface ToasterProps {
+    closeLabel: string;
+    regionLabel: string;
+}
+
+export const Toaster = ({ closeLabel, regionLabel }: ToasterProps) => {
     useEffect(() => setToastLimit(3), []);
     const { toasts } = useToast();
     const seenIds = useRef(new Set<string>());
@@ -70,7 +73,7 @@ export const AppToaster = () => {
                     {action}
                     {variant === 'destructive' && (
                         <ToastClose
-                            aria-label={t('common.close')}
+                            aria-label={closeLabel}
                             className="focus-ring -mr-1 rounded-sm p-0.5 text-toast-muted transition-colors hover:text-toast-foreground"
                         >
                             <X className="size-4" aria-hidden />
@@ -78,10 +81,7 @@ export const AppToaster = () => {
                     )}
                 </Toast>
             ))}
-            <ToastViewport
-                className={cn('absolute top-3', lifts ? 'z-alert' : 'z-toast')}
-                label={t('common.toastRegion')}
-            />
+            <ToastViewport className={cn('absolute top-3', lifts ? 'z-alert' : 'z-toast')} label={regionLabel} />
         </ToastProvider>
     );
 };

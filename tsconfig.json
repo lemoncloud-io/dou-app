@@ -256,6 +256,9 @@
             "path": "./libs/design-system/patterns/mobile"
         },
         {
+            "path": "./libs/design-system/patterns/desktop"
+        },
+        {
             "path": "./libs/design-system/chat/mobile"
         },
         {

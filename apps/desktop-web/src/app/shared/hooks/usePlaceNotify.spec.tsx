@@ -17,6 +17,7 @@ const updateJoin = vi.fn(async (_payload: unknown) => ({}));
 vi.mock('@chatic/runtime-react', async () =>
     (await import('@chatic/runtime-react/testing')).fakeRuntimeModule({
         data: {
+            useSwitchGuard: () => switchGuard,
             useRuntimeRepositories: () => ({
                 channel: {},
                 join: { updateJoin: (payload: unknown) => updateJoin(payload) },
@@ -39,7 +40,7 @@ vi.mock('@chatic/ui-kit/components/ui/use-toast', async importOriginal => ({
 }));
 
 const live = vi.hoisted(() => ({ placeId: 'p1' as string | null }));
-vi.mock('./switchesSettled', () => ({
+const switchGuard = vi.hoisted(() => ({
     switchesSettled: () => Promise.resolve(),
     liveSelection: () => ({ cloudId: 'c1', placeId: live.placeId }),
 }));

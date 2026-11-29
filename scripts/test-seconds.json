@@ -11,6 +11,7 @@
     "@chatic/design-system-chat-mobile": 15,
     "@chatic/design-system-components-desktop": 5,
     "@chatic/design-system-components-mobile": 12,
+    "@chatic/design-system-patterns-desktop": 5,
     "@chatic/design-system-patterns-mobile": 20,
     "@chatic/desktop": 15,
     "@chatic/fake-shell": 5,

@@ -5,6 +5,8 @@ export type { ChatMutationsOptions, ChatSendTrace } from './hooks/useChatMutatio
 export { useCreatePlace } from './hooks/useCreatePlace';
 export type { CreatePlaceInput } from './hooks/useCreatePlace';
 export { useSendImages } from './hooks/useSendImages';
+export { useSwitchGuard } from './hooks/useSwitchGuard';
+export type { LiveSelection, SwitchGuard } from './hooks/useSwitchGuard';
 export { useImageSendProgress } from './hooks/imageSendProgress';
 export type {
     PreparedShellVideo,

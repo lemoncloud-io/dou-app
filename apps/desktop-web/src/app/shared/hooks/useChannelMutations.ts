@@ -1,5 +1,4 @@
 import { useCallback, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 
 import type {
     ChannelCreateInput,
@@ -14,8 +13,6 @@ import type { JoinNotify } from '@lemoncloud/chatic-socials-api';
 import type { DomainChannel } from '@chatic/runtime-react';
 import { runtime } from '@chatic/runtime-react';
 
-import { liveSelection, switchesSettled } from './switchesSettled';
-
 export const useDesktopChannelMutations = () => {
     const { channel: channelRepository, join: joinRepository } = runtime.data.useRuntimeRepositories();
     const { selectedCloudId, selectedSiteId } = runtime.session.useSessionSelection();
@@ -26,7 +23,7 @@ export const useDesktopChannelMutations = () => {
         return op().finally(() => setIsMutating(false));
     }, []);
 
-    const queryClient = useQueryClient();
+    const { switchesSettled, liveSelection } = runtime.data.useSwitchGuard();
     const startRef = useRef({ cloudId: selectedCloudId, placeId: selectedSiteId });
     startRef.current = { cloudId: selectedCloudId, placeId: selectedSiteId };
 
@@ -35,7 +32,7 @@ export const useDesktopChannelMutations = () => {
             if (!payload.stereo) return Promise.reject(new Error('stereo is required'));
             const startedAt = startRef.current;
             return run(async () => {
-                await switchesSettled(queryClient);
+                await switchesSettled();
                 const now = liveSelection();
                 if ((now.cloudId ?? 'default') !== startedAt.cloudId || now.placeId !== startedAt.placeId) {
                     throw new Error('[createChannel] the place changed before the channel was created');
@@ -43,7 +40,7 @@ export const useDesktopChannelMutations = () => {
                 return channelRepository.createChannel(payload, startedAt.placeId ?? '');
             });
         },
-        [channelRepository, run, queryClient]
+        [channelRepository, run, switchesSettled, liveSelection]
     );
 
     const updateChannel = useCallback(

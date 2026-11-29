@@ -9,13 +9,8 @@ import { TooltipProvider } from '@chatic/ui-kit';
 
 import '../../../../../i18n';
 
-import {
-    AppToaster,
-    useMentionsStore,
-    useMyThreadsStore,
-    useNotificationsPanelStore,
-    type MentionItem,
-} from '../../../../shared';
+import { AppToaster } from '../../../../runtime/AppToaster';
+import { useMentionsStore, useMyThreadsStore, useNotificationsPanelStore, type MentionItem } from '../../../../shared';
 import { NotificationsPanel } from './NotificationsPanel';
 
 const wrapper = ({ children }: { children: ReactNode }) => (

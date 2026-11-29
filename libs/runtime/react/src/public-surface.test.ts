@@ -138,6 +138,7 @@ const GROUPS: Record<string, readonly string[]> = {
         'usePairedCloudNameSync',
         'useRuntimeRepositories',
         'useSendImages',
+        'useSwitchGuard',
         'waitForCloudSocket',
         'withAcceptor',
     ],

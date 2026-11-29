@@ -2,6 +2,23 @@
 
 ## [2026-11-29] - No version updates
 
+### Documentation
+
+- (runtime) name every guarded write and the current symbol count
+
+### Refactor
+
+- (runtime-react) lift the switch guard into runtime.data.useSwitchGuard
+
+## [2026-11-29] - root@0.176.1, @chatic/desktop-web@0.61.3
+
+### Refactor
+
+- (desktop-web) mount the toaster wrapper from runtime
+- (design-system) move desktop screen blocks into patterns-desktop
+
+## [2026-11-29] - No version updates
+
 ### Refactor
 
 - (format) move desktop-web date and invite-phone helpers into @chatic/format

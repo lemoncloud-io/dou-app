@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import { runtime, RELAY_CLOUD_ID, type DomainChannel } from '@chatic/runtime-react';
 import { logger } from '@chatic/bridges';
@@ -20,32 +19,11 @@ export interface UseStartDmResult {
     isAvailable: boolean;
 }
 
-const switchesSettled = (queryClient: QueryClient): Promise<void> =>
-    new Promise(resolve => {
-        const running = () =>
-            queryClient.isMutating({ mutationKey: runtime.session.SWITCH_SITE_MUTATION_KEY }) +
-            queryClient.isMutating({ mutationKey: runtime.session.SWITCH_CLOUD_MUTATION_KEY });
-        if (running() === 0) {
-            resolve();
-            return;
-        }
-        const unsubscribe = queryClient.getMutationCache().subscribe(() => {
-            if (running() > 0) return;
-            unsubscribe();
-            resolve();
-        });
-    });
-
-const liveSelection = (): { cloudId: string | null; placeId: string | null } => {
-    const { cloud } = runtime.session.getGlobalSessionContext();
-    return { cloudId: cloud.cloudId, placeId: cloud.siteId };
-};
-
 export const useStartDm = (): UseStartDmResult => {
     const { t } = useTranslation();
     const { channel: channelRepository } = runtime.data.useRuntimeRepositories();
     const navigate = useNavigateWithTransition();
-    const queryClient = useQueryClient();
+    const { switchesSettled, liveSelection } = runtime.data.useSwitchGuard();
     const { selectedCloudId, selectedSiteId } = runtime.session.useSessionSelection();
     const isAvailable = !!selectedCloudId && selectedCloudId !== RELAY_CLOUD_ID && !!selectedSiteId;
 
@@ -71,7 +49,7 @@ export const useStartDm = (): UseStartDmResult => {
             inFlightRef.current = true;
             setIsStarting(true);
             try {
-                await switchesSettled(queryClient);
+                await switchesSettled();
                 const now = liveSelection();
                 if (now.cloudId !== startedIn || now.placeId !== startedAt) return null;
 
@@ -96,7 +74,7 @@ export const useStartDm = (): UseStartDmResult => {
                 if (mountedRef.current) setIsStarting(false);
             }
         },
-        [channelRepository, navigate, queryClient, isAvailable, t]
+        [channelRepository, navigate, switchesSettled, liveSelection, isAvailable, t]
     );
 
     return { startDm, isStarting, isAvailable };

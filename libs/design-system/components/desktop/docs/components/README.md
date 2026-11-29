@@ -6,7 +6,7 @@ the chat uses the keyboard hooks is in `apps/desktop-web` [keyboard](../../../..
 ## Components
 
 - `Skeleton`: a pulse block, hidden from assistive tech, still under `prefers-reduced-motion`. Size it with
-  `className` or `style`; screen skeletons are composed in the app because they carry its loading copy.
+  `className` or `style`; the screen skeletons that compose it are in `@chatic/design-system-patterns-desktop`.
 - `FormField` and `FormError`: a label over exactly one control. With `invalid`, the control gets
   `aria-invalid` and, when `errorId` is passed, the error's id appended to its own `aria-describedby`.
   `FormError` is the `role="alert"` paragraph that id points at.
