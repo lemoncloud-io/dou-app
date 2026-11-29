@@ -363,12 +363,12 @@ advances their cursor.
 Four mutation hooks, split by the repository they talk to, each with per-action pending flags so
 independent buttons only reflect their own in-flight state.
 
-| Hook                  | Actions                                                                                | Repository                   |
-| --------------------- | -------------------------------------------------------------------------------------- | ---------------------------- |
-| `useChannelMutations` | `createChannel` · `updateChannel` · `deleteChannel` · `leaveChannel` · `inviteChannel` | channel (+ join, for a kick) |
-| `useChatMutations`    | `sendMessage` · `retryMessage` · `deleteMessage`                                       | chat                         |
-| `useJoinMutations`    | `updateJoin` (my nick / notify) → `WriteReceipt` once local; refusals from `delivered` | join                         |
-| `useUserMutations`    | `requestInvite` · `requestInviteBatch`                                                 | user                         |
+| Hook                  | Actions                                                                                  | Repository                   |
+| --------------------- | ---------------------------------------------------------------------------------------- | ---------------------------- |
+| `useChannelMutations` | `createChannel` · `updateChannel` · `deleteChannel` · `leaveChannel` · `inviteChannel`   | channel (+ join, for a kick) |
+| `useChatMutations`    | `sendMessage` · `retryMessage` · `deleteMessage` · `editMessage` · `deleteServerMessage` | chat                         |
+| `useJoinMutations`    | `updateJoin` (my nick / notify) → `WriteReceipt` once local; refusals from `delivered`   | join                         |
+| `useUserMutations`    | `requestInvite` · `requestInviteBatch`                                                   | user                         |
 
 Image messages have their own write hook, `useSendImages` (`sendImages` · `retry` · `canRetry` ·
 `discard`, on chat). It is not a `use*Mutations` sibling because it holds state beyond one request —
@@ -383,13 +383,16 @@ Worth knowing before you call them:
   a cloud switch landing in between put the row in one cloud and the message on another's socket.
   The caller reads `cid` when the user presses send: the room uses the channel row's `cid` (the
   selection only until the row has loaded), the thread the root's.
-- **A retry goes back where the message was sent.** `retryMessage(row)` deletes the failed row from
-  `row.cid`'s partition and resends to `row.cid`, carrying `parentId`, `contentType` and the mention
-  (`mention$` turned back into `mention`) across (`toResendPayload`, which also rebuilds a bare-chatNo
-  `parentId` into `<channelId>:<chatNo>`). A retry that dropped them would turn a failed thread reply
+- **A retry goes back where the message was sent.** `retryMessage(row)` deletes the failed row (`id`, else
+  `tempId`) from the partition of the row's cloud (the relay when the row names none) and resends there,
+  carrying `parentId`, `contentType` and the mention (`mention$` turned back into `mention`) across — the
+  shared hook's payload builder also rebuilds a bare-chatNo `parentId` into `<channelId>:<chatNo>`. A retry that dropped them would turn a failed thread reply
   into a top-level message, or a mention into a message that calls no one. Today only the
   room retries, and the room shows no replies, so that half is latent until a thread offers a retry.
   The payload is checked before the delete, so a row the send would refuse is kept, not removed.
+  The hook is `runtime.data.useChatMutations`, shared with desktop-web; web binds it to the `chat_send`
+  trace only. A retry also takes the row out of the app's chat outbox first, so a queued automatic resend
+  cannot send it again — desktop-web runs one, web runs none, so for web that step does nothing.
 - **`deleteMessage(cid, id)` is a cache delete** — the ✕ beside a failed send, addressed to the
   cloud the row lives in. The server delete is `deleteServerMessage`, a different action.
 - **A kick writes the join row itself.** `leaveChannel({ channelId, userId })` removes someone

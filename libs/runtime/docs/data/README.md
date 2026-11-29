@@ -39,11 +39,19 @@ handed to the engine ([image-send.md](./image-send.md)).
 | Hook                               | Returns                                                                                                                                     |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `useRuntimeRepositories()`         | The page's graph (`PageRepositories`), bound to the current scope                                                                           |
+| `useChatMutations(options?)`       | Send, retry, discard and the cache delete of unsent rows, and the server edit and delete of sent ones, with their pending flags             |
 | `useCreatePlace()`                 | `{ createPlace }` — creates a place in the selected cloud; `createPlace` keeps one identity per repository graph                            |
 | `useGlobalCacheSearch()`           | `{ search, resolveContext }` — a search across every cloud's partition                                                                      |
 | `useInvitedCloudNameSync()`        | Fills in an invited cloud's name once its socket verifies. Native only                                                                      |
 | `usePairedCloudNameSync()`         | Reads a paired cloud's name once per entry. Browser and shells alike                                                                        |
 | `useRegisterDeviceTokenMutation()` | Push registration by hand, for apps/web's push debug screen — sold through the `push` group; the runtime's own registration does not use it |
+
+`useChatMutations` sends to the cloud the caller names, and retries and discards in the message's own cloud (`sendChatInCloud`,
+`getCloudRepositories`), and the edit and server delete to the page's graph. Two app parts come in as options:
+`traceSend`, which times each send (apps/web's `chat_send` trace), and `outbox`, a getter for the app's automatic
+resend queue (desktop-web's). A retry and a discard retire the row's outbox entry before they delete the row, so the
+queue cannot send a message the person already resent; a retry then deletes the failed row, awaited, and sends a
+payload rebuilt from it (thread target, content type, mention). With no outbox the retire step is skipped.
 
 Both name hooks read the name from the relay, so each waits for the relay slot to be verified as well as the
 cloud's own: the active slot being verified says nothing about the relay, and the run is spent once it starts,
