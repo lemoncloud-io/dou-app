@@ -15,6 +15,13 @@ jest.mock('@chatic/host-node', () => ({
     pairNode: (o: unknown) => pairNode(o),
 }));
 
+const listSites = jest.fn();
+const enterSite = jest.fn();
+jest.mock('./sites', () => ({
+    listSites: (signal?: AbortSignal) => listSites(signal),
+    enterSite: (siteId: string, signal?: AbortSignal) => enterSite(siteId, signal),
+}));
+
 const snapshot = {
     auth: { isAuthenticated: true },
     context: {
@@ -39,6 +46,8 @@ describe('dou-cli commands', () => {
     afterEach(() => {
         resetRuntimeEngine();
         pairNode.mockReset();
+        listSites.mockReset();
+        enterSite.mockReset();
     });
 
     it('whoami prints the account and active server as JSON', async () => {
@@ -65,12 +74,90 @@ describe('dou-cli commands', () => {
         });
     });
 
-    it('asks for sockets only when it serves', async () => {
+    it('sites prints the places of the active cloud and stops the runtime after', async () => {
+        const h = harness();
+        const list = { cloudId: 'cloud-9', active: null, sites: [{ siteId: 's1', name: 'Dev' }] };
+        listSites.mockResolvedValueOnce(list);
+        await expect(runCli(['sites'], h)).resolves.toBe(0);
+        expect(JSON.parse(h.out[0])).toEqual(list);
+        expect(h.stop).toHaveBeenCalledTimes(1);
+
+        const failing = harness();
+        listSites.mockRejectedValueOnce(new Error('cloud c did not connect within 30 s'));
+        await expect(runCli(['sites'], failing)).rejects.toThrow('did not connect');
+        expect(failing.out).toEqual([]);
+        expect(failing.stop).toHaveBeenCalledTimes(1);
+    });
+
+    it('serve --site enters the place before onReady', async () => {
+        const order: string[] = [];
+        enterSite.mockImplementationOnce(async () => void order.push('site'));
+        const h = harness();
+        const controller = new AbortController();
+        const done = runCli(['serve', '--site', 's7'], {
+            ...h,
+            signal: controller.signal,
+            hooks: { onReady: async () => void order.push('ready') },
+        });
+        await new Promise(resolve => setImmediate(resolve));
+        controller.abort();
+        await expect(done).resolves.toBe(0);
+        expect(enterSite).toHaveBeenCalledWith('s7', controller.signal);
+        expect(order).toEqual(['site', 'ready']);
+    });
+
+    it('serve --site exits 1 without serving when the switch fails', async () => {
+        enterSite.mockRejectedValueOnce(new Error('403 NOT ALLOWED'));
+        const h = harness();
+        const onReady = jest.fn();
+        await expect(runCli(['--site', 's7', 'serve'], { ...h, hooks: { onReady } })).resolves.toBe(1);
+        expect(h.err).toEqual(['place switch to s7 failed: 403 NOT ALLOWED']);
+        expect(onReady).not.toHaveBeenCalled();
+        expect(h.out).toEqual([]);
+        expect(h.stop).toHaveBeenCalledTimes(1);
+    });
+
+    it('serve without --site leaves the place alone, and --site on another command exits 2', async () => {
         const served = harness();
         const stopServing = new AbortController();
         stopServing.abort();
         await runCli(['serve'], { ...served, signal: stopServing.signal });
-        expect(served.boot).toHaveBeenCalledWith(expect.objectContaining({ sockets: true }));
+        expect(enterSite).not.toHaveBeenCalled();
+        const h = harness();
+        await expect(runCli(['whoami', '--site', 's7'], h)).resolves.toBe(2);
+        expect(h.boot).not.toHaveBeenCalled();
+        expect(h.err[0]).toContain('--site applies to serve only');
+        const empty = harness();
+        await expect(runCli(['serve', '--site', ''], empty)).resolves.toBe(2);
+        expect(empty.boot).not.toHaveBeenCalled();
+        expect(empty.err[0]).toContain('--site needs a place id');
+    });
+
+    it('serve --site stops without serving when the stop signal ends the switch', async () => {
+        const controller = new AbortController();
+        enterSite.mockImplementationOnce(async () => {
+            controller.abort();
+            throw new Error('aborted');
+        });
+        const h = harness();
+        const onReady = jest.fn();
+        await expect(
+            runCli(['serve', '--site', 's7'], { ...h, signal: controller.signal, hooks: { onReady } })
+        ).resolves.toBe(0);
+        expect(onReady).not.toHaveBeenCalled();
+        expect(h.err).toEqual([]);
+        expect(h.stop).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks for sockets only when it serves or lists places', async () => {
+        listSites.mockResolvedValue({ cloudId: 'c', active: null, sites: [] });
+        for (const command of ['serve', 'sites']) {
+            const served = harness();
+            const stopServing = new AbortController();
+            stopServing.abort();
+            await runCli([command], { ...served, signal: stopServing.signal });
+            expect(served.boot).toHaveBeenCalledWith(expect.objectContaining({ sockets: true }));
+        }
         for (const command of ['whoami', 'clouds']) {
             const h = harness();
             await runCli([command], h);

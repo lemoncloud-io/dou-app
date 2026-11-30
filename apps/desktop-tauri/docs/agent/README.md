@@ -17,6 +17,10 @@ The shell starts one `dou-cli --profile <dir> serve` per profile (see [shell](..
 
 Without a `dou-cli` beside the app (or, in a debug build, `DOU_CLI_BIN` / `DOU_CLI_NODE_SCRIPT`) the engine shows as stopped and pairing says the sidecar was not found.
 
+## Running dou-cli on its own
+
+dou-cli also runs without this app, for example `dou-cli --profile <dir> --env-file <file> serve --site <id>`. Outside the shell nothing hands it the stage's `VITE_*` endpoints, so `--env-file` with them is required: without it `pair` fails with a bare `pairing failed`. `dou-cli sites` lists the places of the active cloud and `serve --site` enters one ([dou-cli](../../../dou-cli/README.md)); this window does not offer a place choice. One process per profile: stop the shell's sidecar, or use another profile, before running dou-cli by hand.
+
 ## State push
 
 While the Agent window is visible and not minimised, `src-tauri/src/agent_push.rs` builds the window state once a second and emits `agent-state` to that window only when it differs from the last one sent; `agent.js` re-renders the Account tab on the event instead of polling. A hidden, closed or minimised window costs one visibility check a second. Each tick asks the dou-cli sidecar for `dou/status` over `mcp.sock` and reads its process status, the same as the `agent_state` command. The tick lives in Rust because the sidecar sends no change notification; one would replace the tick.

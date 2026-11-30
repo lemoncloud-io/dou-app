@@ -6,12 +6,18 @@ import { join } from 'node:path';
 
 import { createAgentTools } from '@chatic/agent-tools';
 import { fakeBackend, fakeRoom } from '@chatic/agent-tools/testing';
+import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime/api';
+import type { RuntimeEngine } from '@chatic/runtime/engine';
 
 import { harnessTools } from './harnessTools';
 import { createMcpHandler } from './server';
 import { readSettingsFile } from './settingsFile';
 import { shellLink } from './shellLink';
+import { statusMethods } from './serveMcp';
 import { listenMcp } from './socket';
+
+const listSites = jest.fn();
+jest.mock('../sites', () => ({ listSites: () => listSites() }));
 
 const posix = process.platform === 'win32' ? describe.skip : describe;
 
@@ -166,5 +172,33 @@ posix('dou-cli MCP server', () => {
         writeFileSync(file, '');
         const again = await listenMcp(profile, handler);
         await again.close();
+    });
+});
+
+describe('dou-cli status methods', () => {
+    afterEach(() => resetRuntimeEngine());
+
+    it('dou/status reports the selected and committed place, and dou/sites lists the places', async () => {
+        initAppRuntime({
+            session: {
+                snapshot: () => ({
+                    auth: { isAuthenticated: true },
+                    committedSiteId: 's1',
+                    context: {
+                        activeServer: { kind: 'cloud', cloudId: 'c1', siteId: 's2' },
+                        identity: { userId: 'u1' },
+                    },
+                }),
+            },
+        } as unknown as RuntimeEngine);
+        const methods = statusMethods();
+        await expect(methods['dou/status'](undefined)).resolves.toEqual({
+            signedIn: true,
+            userId: 'u1',
+            activeServer: { kind: 'cloud', cloudId: 'c1', siteId: 's2', committedSiteId: 's1' },
+        });
+        const list = { cloudId: 'c1', active: 's2', selected: 's2', sites: [{ siteId: 's2', name: 'Dev' }] };
+        listSites.mockResolvedValueOnce(list);
+        await expect(methods['dou/sites'](undefined)).resolves.toEqual(list);
     });
 });
