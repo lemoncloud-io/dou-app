@@ -403,6 +403,25 @@ the bytes are read from the picked file instead of fetched.
   renders broken, and the viewer says it is too large and offers the save. Loading the page itself is
   not a navigation the shell's gate is asked about — it needs no exception for `srcdoc` (checked on
   Electron 33), and none should be added: the gate is what refuses a link that leaves.
+- **A Mermaid diagram in an HTML page** is drawn by the app before the page goes into the frame
+  (`utils/diagramPreview.ts`), because the page's own Mermaid script — usually loaded from a CDN — never
+  runs there, and the viewer would show the diagram's source. A `pre.mermaid` or `div.mermaid` that
+  the page has not drawn already, or a `<pre><code class="language-mermaid">`, is read the way Mermaid
+  reads it on a page — entities decoded, a `<br>` kept as a line break inside a label, the indent
+  removed — and replaced with the SVG Mermaid draws; a diagram that fails keeps its source. Mermaid does
+  not run in the app's document: it measures text and fetches the images a diagram names (`img:` on a
+  node, an `<img>` in a label), and a sender should not be able to make the app fetch an address. It
+  runs in a hidden frame of its own (`utils/mermaidFrame.ts`) with scripts and nothing else
+  (`sandbox="allow-scripts"`, an opaque origin), under a policy that loads nothing — the Mermaid
+  bundle goes in inline, loaded with a dynamic `import()` only when a page has a diagram — and the
+  sources go in and the SVGs come out by `postMessage`. It uses `securityLevel: 'strict'` and
+  `suppressErrorRendering`. The SVG lands in the page's frame under the page's policy, so drawing a
+  diagram loads nothing and runs nothing the page carries. Diagrams are drawn one at a time, at most 50 a
+  page, 50,000 characters each and 200,000 in all, each within 10 seconds; one that takes longer closes
+  the frame and the rest keep their sources. Closing the viewer closes the frame. The frame's inline
+  script needs a host page whose own policy allows inline scripts in a `srcdoc` frame it inherits;
+  none of the shells sets a policy on the hosted page, and where one would, the diagrams keep their
+  sources.
 
 The viewer opens with focus on close. Save is the first control, and focusing it opens its tooltip,
 which would take the first Esc for itself.

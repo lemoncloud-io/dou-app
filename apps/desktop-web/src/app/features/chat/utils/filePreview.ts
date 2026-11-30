@@ -60,11 +60,18 @@ const HTML_PREVIEW_HEAD =
     `<meta http-equiv="Content-Security-Policy" content="${HTML_PREVIEW_POLICY}">` +
     '<meta name="referrer" content="no-referrer"><base target="_blank">';
 
-export const htmlPreviewDocument = (html: string): string => {
-    const page = new DOMParser().parseFromString(html.replace(/^\uFEFF/, ''), 'text/html');
-    page.head.insertAdjacentHTML('afterbegin', HTML_PREVIEW_HEAD);
+export const parseHtmlPage = (html: string): Document =>
+    new DOMParser().parseFromString(html.replace(/^\uFEFF/, ''), 'text/html');
+
+export const writeHtmlPage = (page: Document): string => {
     const doctype = page.doctype ? new XMLSerializer().serializeToString(page.doctype) : '';
     return `${doctype}${page.documentElement.outerHTML}`;
+};
+
+export const htmlPreviewDocument = (html: string): string => {
+    const page = parseHtmlPage(html);
+    page.head.insertAdjacentHTML('afterbegin', HTML_PREVIEW_HEAD);
+    return writeHtmlPage(page);
 };
 
 export const readTextPreview = async (
