@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { isInJoinWindow, RELAY_CLOUD_ID, uncoveredIn, type DomainChat, type FeedRange } from '@chatic/data';
+import {
+    chatGapKey,
+    isInJoinWindow,
+    RELAY_CLOUD_ID,
+    uncoveredIn,
+    type ChatGap,
+    type ChatGapSide,
+    type DomainChat,
+    type FeedRange,
+} from '@chatic/data';
 
 import { useCloudVerified } from '../../connection/hooks/useCloudVerified';
 import { useRuntimeSocketState } from '../../connection/hooks/useRuntimeSocketState';
@@ -29,16 +38,6 @@ const GAP_DIVIDER_MIN_MISSING = 11;
 const NOTHING_COVERED: readonly FeedRange[] = [];
 
 const NO_CHATS: DomainChat[] = [];
-
-export interface ChatGap {
-    olderNo: number;
-    newerNo: number;
-    missing: number;
-}
-
-export type ChatGapSide = 'newer' | 'older';
-
-export const chatGapKey = (gap: Pick<ChatGap, 'olderNo' | 'newerNo'>): string => `${gap.olderNo}-${gap.newerNo}`;
 
 export interface LoadMoreOptions {
     immediate?: boolean;
