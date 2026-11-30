@@ -6,6 +6,8 @@ export { useChatMutations } from './hooks/useChatMutations';
 export type { ChatMutationsOptions, ChatSendTrace } from './hooks/useChatMutations';
 export { useCreatePlace } from './hooks/useCreatePlace';
 export type { CreatePlaceInput } from './hooks/useCreatePlace';
+export { useUpdatePlace } from './hooks/useUpdatePlace';
+export type { UpdatePlaceInput } from './hooks/useUpdatePlace';
 export { useSendImages } from './hooks/useSendImages';
 export { useSwitchGuard } from './hooks/useSwitchGuard';
 export type { LiveSelection, SwitchGuard } from './hooks/useSwitchGuard';

@@ -1,5 +1,22 @@
 # Changelog
 
+## [2026-11-30] - No version updates
+
+### Refactor
+
+- (runtime,web,desktop-web,admin) wake the sockets through one runtime hook
+
+## [2026-11-30] - No version updates
+
+### Refactor
+
+- (runtime-react) lift useUpdatePlace into runtime.data
+- (design-system) share useInviteCountdown across web and desktop-web
+
+### Chores
+
+- (ratchet) drop baseline entries of the removed countdown copies
+
 ## [2026-11-29] - No version updates
 
 ### Refactor

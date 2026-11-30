@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { IconClockSolid, Text } from '@chatic/web-ui-kit';
 
 import { InviteCard } from './InviteCard';
-import type { InviteCountdown } from '../../hooks/useInviteCountdown';
+import type { InviteCountdown } from '@chatic/design-system-components';
 import { formatCountdownClock, SPACED_CLOCK_SEPARATOR } from '../../utils/countdownClock';
 
 interface InviteExpiryCardProps {

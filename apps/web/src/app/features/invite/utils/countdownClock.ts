@@ -1,4 +1,4 @@
-import type { InviteCountdown } from '../hooks/useInviteCountdown';
+import type { InviteCountdown } from '@chatic/design-system-components';
 
 export const SPACED_CLOCK_SEPARATOR = ' : ';
 
