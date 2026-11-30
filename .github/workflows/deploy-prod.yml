@@ -77,6 +77,9 @@ jobs:
                           - 'apps/landing/src/**'
                           - 'apps/landing/public/**'
                           - 'apps/landing/index.html'
+                          - 'apps/landing/prerender/**'
+                          - 'scripts/deploy-landing.sh'
+                          - 'scripts/noindex-dev-build.mjs'
                           - 'apps/landing/vite.config.mts'
                           - 'apps/landing/project.json'
                           - 'apps/landing/tsconfig*.json'
@@ -119,6 +122,7 @@ jobs:
                       blockkitbuilder:
                           - 'apps/block-kit-builder/src/**'
                           - 'apps/block-kit-builder/index.html'
+                          - 'scripts/noindex-dev-build.mjs'
                           - 'apps/block-kit-builder/vite.config.mts'
                           - 'apps/block-kit-builder/project.json'
                           - 'apps/block-kit-builder/tsconfig*.json'
@@ -319,6 +323,10 @@ jobs:
             - name: Install dependencies
               if: ${{ steps.cache-dependencies.outputs.cache-hit != 'true' }}
               run: yarn install --frozen-lockfile
+
+            - name: Install Chromium for the landing prerender
+              if: ${{ matrix.project == 'landing' }}
+              run: npx playwright install --with-deps chromium
 
             - name: Configure AWS Credentials
               uses: aws-actions/configure-aws-credentials@v4

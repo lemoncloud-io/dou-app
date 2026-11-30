@@ -145,7 +145,7 @@ export default defineConfig({
             dir: '../../node_modules/.vitest',
         },
         environment: 'jsdom',
-        include: ['src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
+        include: ['src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}', 'prerender/**/*.test.mjs'],
         reporters: ['default'],
         coverage: {
             reportsDirectory: '../../coverage/apps/landing',

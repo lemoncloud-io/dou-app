@@ -1,5 +1,6 @@
 export const ROUTES = {
     root: '/',
+    rootKo: '/ko',
     policy: {
         terms: '/policy/terms',
         privacy: '/policy/privacy',

@@ -1,6 +1,6 @@
 {
   "name": "@chatic/source",
-  "version": "0.178.0",
+  "version": "0.179.0",
   "license": "Apache-2.0",
   "scripts": {
     "clean:cache": "(rm -rf ./node_modules/.vite ./node_modules/.cache || true) && (rm -rf ./.nx || true)",
@@ -33,7 +33,7 @@
     "build:all:prod": "npx nx run-many --target=build --configuration=prod --all",
     "!block-kit-builder": "------------- Block Kit Builder scripts -------------",
     "block-kit-builder:start": "npx nx serve block-kit-builder --port 5006",
-    "block-kit-builder:build:dev": "yarn clean:cache && npx nx build --configuration=dev block-kit-builder",
+    "block-kit-builder:build:dev": "yarn clean:cache && npx nx build --configuration=dev block-kit-builder && node scripts/noindex-dev-build.mjs dist/apps/block-kit-builder https://block-kit.chatic.io",
     "block-kit-builder:build:prod": "yarn clean:cache && npx nx build --configuration=prod block-kit-builder",
     "block-kit-builder:deploy:dev": "(rm -rf ./dist/apps/block-kit-builder || true) && yarn block-kit-builder:build:dev && ./scripts/deploy-block-kit-builder.sh dev",
     "block-kit-builder:deploy:prod": "(rm -rf ./dist/apps/block-kit-builder || true) && yarn block-kit-builder:build:prod && ./scripts/deploy-block-kit-builder.sh prod",
@@ -101,8 +101,8 @@
     "admin:deploy:prod": "(rm -rf ./dist/apps/admin || true) && yarn admin:build:prod && ./scripts/deploy-admin.sh prod",
     "!landing": "------------- Landing scripts -------------",
     "landing:start": "npx nx serve landing --port 5004",
-    "landing:build:dev": "yarn clean:cache && npx nx build --configuration=dev landing",
-    "landing:build:prod": "yarn clean:cache && npx nx build --configuration=prod landing",
+    "landing:build:dev": "yarn clean:cache && npx nx build --configuration=dev landing && node apps/landing/prerender/prerender.mjs --stage dev",
+    "landing:build:prod": "yarn clean:cache && npx nx build --configuration=prod landing && node apps/landing/prerender/prerender.mjs --stage prod",
     "landing:deploy:dev": "(rm -rf ./dist/apps/landing || true) && yarn landing:build:dev && ./scripts/deploy-landing.sh dev",
     "landing:deploy:prod": "(rm -rf ./dist/apps/landing || true) && yarn landing:build:prod && ./scripts/deploy-landing.sh prod",
     "!desktop": "------------- Desktop scripts -------------",

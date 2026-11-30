@@ -21,6 +21,10 @@ export const createCommonRoutes = ({ subscriptionAccount }: CommonRoutesOptions)
         element: <HomeRoutes />,
     },
     {
+        path: 'ko',
+        element: <HomeRoutes />,
+    },
+    {
         path: 's/*',
         element: <DeepLinkRoutes />,
     },
