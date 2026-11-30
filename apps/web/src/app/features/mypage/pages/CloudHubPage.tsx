@@ -4,7 +4,7 @@ import { useParams } from 'react-router-dom';
 
 import { logger } from '@chatic/bridges';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { IconChevronRight, IconSpinner, ListRow, MenuCard } from '@chatic/web-ui-kit';
 
 import { ROUTES } from '../../../routes/paths';

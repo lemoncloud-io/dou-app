@@ -29,7 +29,9 @@ jest.mock('../../../navigation/usePageTransition', () => ({
     ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
 }));
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast: jest.fn() }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
+    useToast: () => ({ toast: jest.fn() }),
+}));
 const mockHaptic = jest.fn();
 jest.mock('../../../bridge/haptics', () => ({ haptics: { play: (kind: string) => mockHaptic(kind) } }));
 jest.mock('../../../ui/components', () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));

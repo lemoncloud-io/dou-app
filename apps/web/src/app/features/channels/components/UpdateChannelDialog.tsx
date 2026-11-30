@@ -4,8 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { logger } from '@chatic/bridges';
 import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
 import { FloatingButton, ModalTopBar, ProfileAvatar, Text, TextField } from '@chatic/web-ui-kit';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@chatic/ui-kit/components/ui/dialog';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from '@chatic/design-system-primitives/components/ui/dialog';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { KeyboardSafeAreaSpacer } from '../../../ui/layouts/KeyboardSafeAreaSpacer';
 import { useChannel, useChannelMutations } from '../hooks';

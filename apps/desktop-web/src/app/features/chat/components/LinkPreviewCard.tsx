@@ -2,7 +2,7 @@ import { runtime, type LinkPreviewReader } from '@chatic/runtime-react';
 import { useEffect, useState } from 'react';
 import { Link2 } from 'lucide-react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 export interface UrlMetadata {
     url: string;

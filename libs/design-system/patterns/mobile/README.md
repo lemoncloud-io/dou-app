@@ -8,9 +8,9 @@ sections, layouts, media pickers and editors, empty states. They compose the com
 `apps/web` imports most of this package through `@chatic/web-ui-kit`, which re-exports it unchanged, and
 the error screens from this package's `@chatic/design-system-patterns-mobile/error` entry.
 
-| Tags                                          | Depends on                                                                                                                                                                                                                                 |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `layer:ui` `platform:web` `formfactor:mobile` | `@chatic/design-system-components-mobile`, `@chatic/design-system-components`, `@chatic/ui-kit`, `@chatic/design-system-assets`, `@chatic/assets`, `@chatic/subscription-ui` and, for `GlobalLoader`, `@chatic/runtime-react/react-utils`. |
+| Tags                                          | Depends on                                                                                                                                                                                                                                                   |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `layer:ui` `platform:web` `formfactor:mobile` | `@chatic/design-system-components-mobile`, `@chatic/design-system-components`, `@chatic/design-system-primitives`, `@chatic/design-system-assets`, `@chatic/assets`, `@chatic/subscription-ui` and, for `GlobalLoader`, `@chatic/runtime-react/react-utils`. |
 
 ## Layout
 

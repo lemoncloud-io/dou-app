@@ -4,12 +4,12 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ComponentProps, ReactNode } from 'react';
 import i18next from 'i18next';
 
-import { TooltipProvider } from '@chatic/ui-kit';
+import { TooltipProvider } from '@chatic/design-system-primitives';
 
 import type * as SharedModule from '../../../shared';
 
 const toast = vi.hoisted(() => vi.fn());
-vi.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast }));
+vi.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast }));
 const deleteOwnedCloud = vi.hoisted(() => vi.fn());
 vi.mock('../../../shared', async () => ({
     ...(await vi.importActual<typeof SharedModule>('../../../shared')),

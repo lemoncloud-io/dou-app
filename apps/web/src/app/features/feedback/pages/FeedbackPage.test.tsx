@@ -31,7 +31,9 @@ jest.mock('@chatic/runtime-react', () =>
         },
     })
 );
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast: mockToast }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
+    useToast: () => ({ toast: mockToast }),
+}));
 jest.mock('../lib', () => ({ buildReportContext: () => ({ path: '/mypage/feedback', routeTrail: ['/mypage'] }) }));
 
 import { FeedbackPage } from './FeedbackPage';

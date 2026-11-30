@@ -1,7 +1,7 @@
 import { createElement, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ToastAction, TOAST_DURATION_MS, toast, type ToastActionElement } from '@chatic/ui-kit';
+import { ToastAction, TOAST_DURATION_MS, toast, type ToastActionElement } from '@chatic/design-system-primitives';
 
 import { getDownloadsApi, getShellApp, type DownloadsApi } from '@chatic/host-web-desktop-shell';
 

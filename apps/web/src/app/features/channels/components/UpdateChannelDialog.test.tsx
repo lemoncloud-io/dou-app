@@ -7,7 +7,9 @@ import { UpdateChannelDialog } from './UpdateChannelDialog';
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn() } }));
 jest.mock('@chatic/host-web-browser', () => ({ prepareImage: jest.fn() }));
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast: jest.fn() }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
+    useToast: () => ({ toast: jest.fn() }),
+}));
 
 const updateChannel = jest.fn().mockResolvedValue({});
 

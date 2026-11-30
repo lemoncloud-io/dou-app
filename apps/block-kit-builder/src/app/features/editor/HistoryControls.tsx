@@ -1,6 +1,6 @@
 import { Redo2, Trash2, Undo2 } from 'lucide-react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 import { useBuilderStore } from '../../store';
 import { ICON_CONTROL } from './controlStyles';

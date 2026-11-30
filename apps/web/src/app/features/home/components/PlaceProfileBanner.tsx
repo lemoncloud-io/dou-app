@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 import { ProfileAvatar, PromoBanner } from '@chatic/web-ui-kit';
 
 import { useActivePlaceName, useSetMyPlaceProfile } from '../../../hooks';

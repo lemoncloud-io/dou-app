@@ -6,7 +6,7 @@ import { Inbox } from 'lucide-react';
 import { logger } from '@chatic/bridges';
 import { useInterval } from '@chatic/runtime-react/react-utils';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { runtime } from '@chatic/runtime-react';
 import { useCloudSessionCatalog } from '../../../hooks/useCloudCatalog';
 import { useJoinedCloudIds } from '../../../hooks/useJoinedCloudIds';

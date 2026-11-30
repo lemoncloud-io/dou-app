@@ -4,14 +4,14 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 
 import type * as AppRuntime from '@chatic/runtime-react';
 import type { DomainChannel } from '@chatic/runtime-react';
-import { toast } from '@chatic/ui-kit';
+import { toast } from '@chatic/design-system-primitives';
 
 import { fetchFileBytes } from '../../utils';
 import { ForwardFileHost, useForwardFileStore } from './ForwardFileDialog';
 
 import '../../../../../i18n';
 
-vi.mock('@chatic/ui-kit/components/ui/use-toast', async importOriginal => ({
+vi.mock('@chatic/design-system-primitives/components/ui/use-toast', async importOriginal => ({
     ...(await importOriginal<object>()),
     toast: vi.fn(),
 }));

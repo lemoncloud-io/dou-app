@@ -1,4 +1,4 @@
-# @chatic/ui-kit
+# @chatic/design-system-primitives
 
 **The repo's generic component library: 21 shadcn/ui primitives and the `cn` class merger.** Every
 file under `src/components/ui/` is the output of `npx shadcn@latest add <name>`, styled from the
@@ -6,7 +6,7 @@ semantic Tailwind tokens the host app declares. Five projects render them — tw
 console, the shared error and fallback screens, and the DoU mobile design system in
 `libs/web-ui-kit`, which builds on top of them.
 
-It is not the DoU design system. That is [`libs/web-ui-kit`](../web-ui-kit/README.md), and the line
+It is not the DoU design system. That is [`libs/web-ui-kit`](../../web-ui-kit/README.md), and the line
 between the two is [the first thing to get right](#the-boundary-with-libsweb-ui-kit).
 
 ## Purpose
@@ -17,22 +17,22 @@ hears on every screen are required from the caller — the dialog and sheet clos
 `closeLabel` and the `Toaster` region's `label` — because an English default there was the one
 English word a Korean screen reader still read out. Open/selected state belongs to the host.
 
-**The package has two import paths, and they are moving to one.** The entry, `@chatic/ui-kit`
+**The package has two import paths, and they are moving to one.** The entry, `@chatic/design-system-primitives`
 (`src/index.ts`), exports `cn` and the 17 primitives `apps/desktop-web` renders. A component is
-also still reachable at its own path, `@chatic/ui-kit/components/ui/<name>` — the path
+also still reachable at its own path, `@chatic/design-system-primitives/components/ui/<name>` — the path
 `components.json` encodes, so the generator can overwrite one file without touching the rest.
 ADR-0377 makes the entry a package's only public surface, so the deep path is on its way out:
 
 - `apps/desktop-web` imports this package through the entry only, and lint refuses a
-  `@chatic/ui-kit/*` import there (`no-restricted-imports` in the root `eslint.config.mjs`).
+  `@chatic/design-system-primitives/*` import there (`no-restricted-imports` in the root `eslint.config.mjs`).
   Its specs still `vi.mock` the deep paths (`components/ui/use-toast`, `components/ui/avatar`):
   a mock names the resolved file, which the entry re-exports, so it works only while the
-  `@chatic/ui-kit/*` path alias in `tsconfig.base.json` does.
+  `@chatic/design-system-primitives/*` path alias in `tsconfig.base.json` does.
 - `apps/web`, `apps/admin`, `libs/web-ui-kit` and `libs/shared` still import components by deep
   path; `apps/block-kit-builder` and `libs/block-kit` take `cn` alone, through the entry.
 
 ```bash
-grep -rn "@chatic/ui-kit" --include='*.ts' --include='*.tsx' apps libs | grep -v node_modules
+grep -rn "@chatic/design-system-primitives" --include='*.ts' --include='*.tsx' apps libs | grep -v node_modules
 ```
 
 **`package.json` says `"sideEffects": false`, and the entry depends on it.** Rollup counts a
@@ -57,7 +57,7 @@ no provider and no tests.
 `libs/web-ui-kit` when it only makes sense inside a DoU mobile screen.** `Sheet` is a sheet anywhere;
 `BottomSheet` — drag handle, safe-area inset, keyboard-aware footer — is that app's sheet. The full
 comparison of the two kits is canonical in
-[`libs/web-ui-kit`](../web-ui-kit/README.md#the-boundary-with-libsui-kit); this section states only
+[`libs/web-ui-kit`](../../web-ui-kit/README.md#the-boundary-with-libsui-kit); this section states only
 what the rule costs on this side.
 
 The dependency runs **one way: `web-ui-kit` imports `ui-kit`, and `ui-kit` imports no other
@@ -65,7 +65,7 @@ The dependency runs **one way: `web-ui-kit` imports `ui-kit`, and `ui-kit` impor
 components, and the grep is the check:
 
 ```bash
-grep -rn "@chatic/" libs/ui-kit/src | grep -v "@chatic/ui-kit"
+grep -rn "@chatic/" libs/design-system/primitives/src | grep -v "@chatic/design-system-primitives"
 ```
 
 The rule's real consequence is that **a primitive here has five independent renderers, so it cannot
@@ -105,7 +105,7 @@ and desktop-web, the other app that raises toasts, no longer renders it.
    (`animate-snackbar-in`, `animate-toast-in`, the `fade-*` and `slide-*` set) are registered for the
    same reason: a toaster swaps the toast primitive's own animations for its own, and unregistered
    both would survive the merge and the config's declaration order would pick the winner. Import
-   `cn` from `@chatic/ui-kit`; never call `twMerge` directly.
+   `cn` from `@chatic/design-system-primitives`; never call `twMerge` directly.
 6. **English only.** A Korean literal in a primitive is a bug — this lib is rendered by an admin
    console that does not load the app's i18n catalogue.
 
@@ -132,9 +132,9 @@ flowchart TD
     K["libs/web-ui-kit<br/><i>5 files</i>"]:::ext
     S["libs/shared<br/><i>4 files</i>"]:::ext
 
-    C["components/ui × 21<br/><i>@chatic/ui-kit/components/ui/&lt;name&gt;</i>"]:::ui
+    C["components/ui × 21<br/><i>@chatic/design-system-primitives/components/ui/&lt;name&gt;</i>"]:::ui
     T["use-toast.ts<br/><i>module-level toast store</i>"]:::ui
-    U["utils/index.ts<br/><i>cn — @chatic/ui-kit</i>"]:::util
+    U["utils/index.ts<br/><i>cn — @chatic/design-system-primitives</i>"]:::util
     F["utils/openerFocus.tsx<br/><i>dialog focus on open and close</i>"]:::util
 
     R["@radix-ui/* × 13<br/>lucide-react"]:::ext
@@ -153,7 +153,7 @@ flowchart TD
 ```
 
 The arrow that is missing is the point: **nothing in this lib imports another `@chatic` module.**
-`cn` looks like an exception because the primitives import it as `@chatic/ui-kit`, but that is this
+`cn` looks like an exception because the primitives import it as `@chatic/design-system-primitives`, but that is this
 lib's own entry, which resolves back into this same directory.
 
 The web, admin, web-ui-kit and shared counts are files reaching a `components/ui/` path; desktop-web's
@@ -162,7 +162,7 @@ are files importing a primitive through the entry.
 ### Directories
 
 ```text
-libs/ui-kit/src/
+libs/design-system/primitives/src/
 ├── index.ts            the entry — `cn` and the 17 primitives desktop-web renders
 ├── utils/index.ts      `cn`: clsx + a tailwind-merge extended with the repo's font-size, z-index and animation names
 ├── utils/openerFocus.tsx  focus back to whatever opened a dialog (dialog, alert-dialog)
@@ -210,8 +210,8 @@ strings left out), and the desktop-web files that take it from the entry. Replac
 re-measure a deep-path row:
 
 ```bash
-grep -rln "@chatic/ui-kit/components/ui/button'" --include='*.ts' --include='*.tsx' apps libs \
-    | grep -v node_modules | grep -v '^libs/ui-kit/'
+grep -rln "@chatic/design-system-primitives/components/ui/button'" --include='*.ts' --include='*.tsx' apps libs \
+    | grep -v node_modules | grep -v '^libs/design-system/primitives/'
 ```
 
 | Module          | Deep-path importers | Where                          | desktop-web, through the entry | Local edits                                                                   |
@@ -283,7 +283,7 @@ The procedure is one command, run from the repo root:
 npx shadcn@latest add <component>
 ```
 
-`components.json` points the generator's `ui` alias at `@chatic/ui-kit/components/ui`, so the file
+`components.json` points the generator's `ui` alias at `@chatic/design-system-primitives/components/ui`, so the file
 lands here and imports `cn` through the repo's own alias. The style is `new-york`, base colour
 `stone`, icon library `lucide`.
 
@@ -291,7 +291,7 @@ lands here and imports `cn` through the repo's own alias. The style is `new-york
 on one of those overwrites the edit.** The list is not a claim to be trusted — it is a query:
 
 ```bash
-for f in libs/ui-kit/src/components/ui/*.tsx libs/ui-kit/src/components/ui/*.ts; do
+for f in libs/design-system/primitives/src/components/ui/*.tsx libs/design-system/primitives/src/components/ui/*.ts; do
     first=$(git log --format=%H -- "$f" | tail -1)
     git diff --quiet "$first" HEAD -- "$f" || echo "$f"
 done
@@ -318,11 +318,11 @@ An untouched file is not the same thing as a file identical to today's registry 
 ## Usage
 
 ```tsx
-import { Button } from '@chatic/ui-kit/components/ui/button';
-import { Dialog, DialogContent, DialogTitle } from '@chatic/ui-kit/components/ui/dialog';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { Button } from '@chatic/design-system-primitives/components/ui/button';
+import { Dialog, DialogContent, DialogTitle } from '@chatic/design-system-primitives/components/ui/dialog';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 const { toast } = useToast();
 
@@ -342,7 +342,7 @@ const { toast } = useToast();
 Nothing is assembled here. A host supplies three things, in this order:
 
 ```text
-1. tailwind.config.js   content globs that reach libs/ui-kit, and the `colors` map
+1. tailwind.config.js   content globs that reach libs/design-system/primitives, and the `colors` map
                         (createGlobPatternsForDependencies does the globs)
 2. src/styles.css       the CSS custom properties those colours read, plus --app-width
 3. <Toaster />          mounted once, near the app root — only if the app raises toasts
@@ -444,12 +444,12 @@ primitive. If a second app would want it under the same name, it is. When the an
 ## How to verify
 
 ```bash
-npx tsc -b libs/ui-kit/tsconfig.json --force
-npx nx lint @chatic/ui-kit
+npx tsc -b libs/design-system/primitives/tsconfig.json --force
+npx nx lint @chatic/design-system-primitives
 ```
 
 **The type check is the whole check here.** There is no jest config and no spec file in this module, so
-Nx infers no `test` target — `nx show project @chatic/ui-kit` lists `build`, `build-deps`, `lint`,
+Nx infers no `test` target — `nx show project @chatic/design-system-primitives` lists `build`, `build-deps`, `lint`,
 `typecheck` and `watch-deps`, and nothing else. Correctness of a visual change is established by
 rendering it in a consumer, not here. The two behaviours this lib adds on top of Radix are tested
 that way too, in `apps/desktop-web/src/app/shared/components/dialogFocus.spec.tsx`: focus returns
@@ -461,8 +461,8 @@ elsewhere on close moves it in `onCloseAutoFocus` and calls `preventDefault()`.
   passing it proves nothing. `tsconfig.json` references `tsconfig.lib.json` only; there is no
   `tsconfig.spec.json` because there are no specs.
 - A stale `dist`/`out-tsc` produces phantom errors after a file moves. `rm -rf` and look again.
-- Downstream, a changed identifier reaches `apps/web`, `apps/desktop-web`, `apps/admin`,
-  `libs/web-ui-kit` and `libs/shared`. `.github/workflows/verify.yml` type checks `desktop-web` (154 files, the
+- Downstream, a changed identifier reaches `apps/web`, `apps/desktop-web`, `apps/admin`
+  and `libs/web-ui-kit`. `.github/workflows/verify.yml` type checks `desktop-web` (154 files, the
   second-largest consumer) along with the others.
 
 ```bash
@@ -470,5 +470,4 @@ npx nx typecheck web
 npx nx typecheck desktop-web
 npx nx typecheck admin
 npx nx typecheck @chatic/web-ui-kit
-npx nx typecheck @chatic/shared
 ```

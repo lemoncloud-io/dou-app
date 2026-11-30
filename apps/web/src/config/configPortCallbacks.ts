@@ -1,7 +1,7 @@
 import * as i18next from 'i18next';
 
 import { logger } from '@chatic/bridges';
-import { toast } from '@chatic/ui-kit/components/ui/use-toast';
+import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 export const onDuplicateKey = (key: string): void => {
     logger.error('CONFIG', `Duplicate config key declared twice: ${key}`);

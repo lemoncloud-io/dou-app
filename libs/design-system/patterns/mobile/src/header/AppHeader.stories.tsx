@@ -1,4 +1,4 @@
-import { DropdownMenuItem } from '@chatic/ui-kit/components/ui/dropdown-menu';
+import { DropdownMenuItem } from '@chatic/design-system-primitives/components/ui/dropdown-menu';
 
 import type { Meta, StoryObj } from '@storybook/react';
 

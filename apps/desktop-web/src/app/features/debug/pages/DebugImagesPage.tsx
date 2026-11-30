@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { Button } from '@chatic/ui-kit';
+import { Button } from '@chatic/design-system-primitives';
 
 import { useChats, useSelectedChannelStore } from '../../../shared';
 import { useChatImagesStore } from '../../chat/stores';

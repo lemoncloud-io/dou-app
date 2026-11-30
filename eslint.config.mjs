@@ -142,7 +142,7 @@ const REPO_ROOT = path.dirname(fileURLToPath(import.meta.url));
  *   page's bridge answers reaches them through a port its adapter fills, and `logger`, the one name
  *   they used to take from it, is `@chatic/logger`'s. (The message vocabulary,
  *   `@chatic/bridge-messages`, is `layer:foundation`: it carries no transport.)
- * - `layer:ui` — the component libraries and what draws with them: `@chatic/ui-kit`,
+ * - `layer:ui` — the component libraries and what draws with them: `@chatic/design-system-primitives`,
  *   `@chatic/web-ui-kit`, `@chatic/block-kit` and `@chatic/design-system-theme`. The runtime side — core libs,
  *   the runtime and the adapters — may not depend on one; a UI library is the apps'
  *   and the React surface's to render, `@chatic/assets` included.
@@ -408,7 +408,8 @@ const ADAPTER_MESSAGE =
     "Import the runtime from @chatic/runtime-react. Which adapter fills a port is the app's declaration's choice, in src/config/, started from main.tsx.";
 const DB_MESSAGE =
     "The cache engine is the app's declaration's choice, in src/config/. Read the cache through `runtime` from @chatic/runtime-react.";
-const UI_KIT_MESSAGE = 'Import from @chatic/ui-kit, its entry; its folders are not its public surface (ADR-0377).';
+const UI_KIT_MESSAGE =
+    'Import from @chatic/design-system-primitives, its entry; its folders are not its public surface (ADR-0377).';
 const HOST_MESSAGE = 'Read the host ports as `runtime.<port>` from @chatic/runtime-react; @chatic/host is gone.';
 const BINDING_MESSAGE =
     'A React app imports the runtime from @chatic/runtime-react (and its fake from @chatic/runtime-react/testing): the same `runtime` with the hook groups on it. @chatic/runtime is the headless entry, for consumers with no React.';
@@ -740,7 +741,10 @@ export default [
                 'error',
                 {
                     paths: APP_CALL_PART_PATHS,
-                    patterns: [...APP_CALL_PART_PATTERNS, { group: ['@chatic/ui-kit/*'], message: UI_KIT_MESSAGE }],
+                    patterns: [
+                        ...APP_CALL_PART_PATTERNS,
+                        { group: ['@chatic/design-system-primitives/*'], message: UI_KIT_MESSAGE },
+                    ],
                 },
             ],
         },

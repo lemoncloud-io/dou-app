@@ -7,7 +7,7 @@ import {
     AlertDialogDescription,
     AlertDialogCancel,
     AlertDialogAction,
-} from '@chatic/ui-kit/components/ui/alert-dialog';
+} from '@chatic/design-system-primitives/components/ui/alert-dialog';
 
 interface UpdatePromptDialogProps {
     open: boolean;

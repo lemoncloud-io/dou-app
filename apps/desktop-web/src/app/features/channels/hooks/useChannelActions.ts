@@ -1,7 +1,7 @@
 import { createElement, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ToastAction, toast, type ToastActionElement } from '@chatic/ui-kit';
+import { ToastAction, toast, type ToastActionElement } from '@chatic/design-system-primitives';
 
 import { useComposerFocusStore, useDesktopChannelMutations, toastFailure } from '../../../shared';
 import { channelActionErrorKey } from '../utils';

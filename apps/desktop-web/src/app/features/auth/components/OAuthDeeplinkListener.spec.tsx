@@ -47,7 +47,7 @@ vi.mock('@chatic/runtime-react', async () => {
         },
     });
 });
-vi.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast: session.toast }));
+vi.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast: session.toast }));
 
 import { WebStore } from '@chatic/storage';
 

@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button, Input, Label } from '@chatic/ui-kit';
+import { Button, Input, Label } from '@chatic/design-system-primitives';
 
 import { useRelayAccount } from '../../../shared';
 import { ACCOUNT_NAME_MAX } from '../../account/components/AccountProfileDialog';

@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 const FOOTER_BOTTOM_CLEARANCE = 'max(var(--safe-bottom, 0px), var(--keyboard-height, 0px))';
 

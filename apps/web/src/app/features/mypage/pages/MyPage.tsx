@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { runtime } from '@chatic/runtime-react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 import { DefaultAvatar, IconChevronRight, IconSettings, IconUserOutline, ListRow, MenuCard } from '@chatic/web-ui-kit';
 
 import { BottomNavSpacer } from '../../../ui/components';

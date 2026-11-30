@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 
-import { cn, Button } from '@chatic/ui-kit';
+import { cn, Button } from '@chatic/design-system-primitives';
 import { runtime } from '@chatic/runtime-react';
 import { listPhoneCountries } from '@chatic/format/phone';
 

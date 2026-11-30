@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ChevronLeft } from 'lucide-react';
 
-import { cn, Button } from '@chatic/ui-kit';
+import { cn, Button } from '@chatic/design-system-primitives';
 
 interface PageShellProps {
     title: ReactNode;

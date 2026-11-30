@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 import { STORE_URLS } from '@chatic/host-web-browser';
 
 import type { TranslationKey } from '../../../locales/en';

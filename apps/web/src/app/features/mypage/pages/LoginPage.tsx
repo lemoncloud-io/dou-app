@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
-import { cn } from '@chatic/ui-kit';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
+import { cn } from '@chatic/design-system-primitives';
 import { BrandMark } from '@chatic/web-ui-kit';
 import { runtime } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';

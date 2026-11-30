@@ -18,7 +18,7 @@ jest.mock('../../../navigation/usePageTransition', () => ({
     useNavigateWithTransition: () => navigate,
 }));
 const toast = jest.fn();
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 jest.mock('@chatic/bridges', () => ({ logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
 
 const switchCloud = jest.fn().mockResolvedValue(undefined);

@@ -6,7 +6,7 @@ import { AlertCircle } from 'lucide-react';
 
 import { logger } from '@chatic/bridges';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import {
     AlertDialog,
     CloudAvatar,

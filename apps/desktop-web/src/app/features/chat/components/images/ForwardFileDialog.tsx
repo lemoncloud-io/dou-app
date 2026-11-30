@@ -5,7 +5,7 @@ import { Hash, Search, User } from 'lucide-react';
 import { create } from 'zustand';
 
 import { runtime, RELAY_CLOUD_ID, type DomainChannel } from '@chatic/runtime-react';
-import { cn, Dialog, DialogContent, DialogDescription, DialogTitle, toast } from '@chatic/ui-kit';
+import { cn, Dialog, DialogContent, DialogDescription, DialogTitle, toast } from '@chatic/design-system-primitives';
 import { useListboxNav } from '@chatic/design-system-components-desktop';
 
 import { fetchFileBytes } from '../../utils';

@@ -20,8 +20,10 @@ jest.mock('../../../navigation/usePageTransition', () => ({
     useNavigateWithTransition: () => mockNavigate,
 }));
 const mockToast = jest.fn();
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast: mockToast }) }));
-jest.mock('@chatic/ui-kit/components/ui/toast', () => ({
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
+    useToast: () => ({ toast: mockToast }),
+}));
+jest.mock('@chatic/design-system-primitives/components/ui/toast', () => ({
     ToastAction: ({ children }: any) => <button>{children}</button>,
 }));
 jest.mock('../../../hooks', () => {

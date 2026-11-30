@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { AlertCircle, Download, X } from 'lucide-react';
 
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@chatic/ui-kit';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@chatic/design-system-primitives';
 import { Hint } from '@chatic/design-system-components-desktop';
 
 import {

@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { runtime, type DomainChannel } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
-import { toast } from '@chatic/ui-kit/components/ui/use-toast';
+import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { ROUTES } from '../../../routes/paths';
 import { requestBackgroundRefresh } from '../../../runtime/backgroundRefresh';

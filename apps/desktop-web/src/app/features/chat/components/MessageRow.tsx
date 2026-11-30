@@ -30,7 +30,7 @@ import {
     PopoverContent,
     PopoverTrigger,
     toast,
-} from '@chatic/ui-kit';
+} from '@chatic/design-system-primitives';
 import { Hint, Skeleton, useMediaQuery } from '@chatic/design-system-components-desktop';
 
 import { ConfirmDialog } from '../../channels';

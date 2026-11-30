@@ -28,7 +28,7 @@ vi.mock('../../../shared/hooks/useChatMutations', () => ({
 }));
 
 const toast = vi.fn();
-vi.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast: (arg: unknown) => toast(arg) }));
+vi.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast: (arg: unknown) => toast(arg) }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
 import { type DomainChat } from '@chatic/runtime-react';

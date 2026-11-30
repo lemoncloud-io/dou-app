@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Hash, Search, User } from 'lucide-react';
 
 import type { DomainChannel } from '@chatic/runtime-react';
-import { cn, Dialog, DialogContent, DialogDescription, DialogTitle } from '@chatic/ui-kit';
+import { cn, Dialog, DialogContent, DialogDescription, DialogTitle } from '@chatic/design-system-primitives';
 import { useListboxNav } from '@chatic/design-system-components-desktop';
 
 import { bareChannelName, channelKind, useChannelLabels, useLastChannelStore } from '../../../shared';

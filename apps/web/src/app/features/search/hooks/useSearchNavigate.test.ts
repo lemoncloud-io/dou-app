@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react';
 import { useNavigate } from 'react-router-dom';
 
 import { runtime } from '@chatic/runtime-react';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { useSearchNavigate } from './useSearchNavigate';
 
@@ -19,7 +19,7 @@ jest.mock('@chatic/runtime-react', () =>
     })
 );
 
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: jest.fn() }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: jest.fn() }));
 jest.mock('react-router-dom', () => ({ useNavigate: jest.fn() }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 

@@ -6,9 +6,9 @@ import {
     AlertDialogDescription,
     AlertDialog as Root,
     AlertDialogTitle,
-} from '@chatic/ui-kit/components/ui/alert-dialog';
+} from '@chatic/design-system-primitives/components/ui/alert-dialog';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 export interface AlertDialogProps {
     open: boolean;

@@ -8,9 +8,9 @@ const toast = jest.fn();
 const copy = jest.fn();
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 jest.mock('../utils/copyMessageToClipboard', () => ({ copyMessageToClipboard: (text: string) => copy(text) }));
-jest.mock('@chatic/ui-kit/components/ui/dialog', () => ({
+jest.mock('@chatic/design-system-primitives/components/ui/dialog', () => ({
     Dialog: ({ open, children }: any) => (open ? <div>{children}</div> : null),
     DialogContent: ({ children }: any) => <div>{children}</div>,
     DialogTitle: ({ children }: any) => <h2>{children}</h2>,

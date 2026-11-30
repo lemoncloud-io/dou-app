@@ -10,7 +10,7 @@ import { useSendInviteStore } from '../../channels';
 import type * as Channels from '../../channels';
 import type * as ReadCursorStore from '../../../shared/stores/useReadCursorStore';
 import type * as AppShared from '../../../shared';
-import { TooltipProvider } from '@chatic/ui-kit';
+import { TooltipProvider } from '@chatic/design-system-primitives';
 
 const menu = vi.hoisted(() => ({
     openDialog: vi.fn(),
@@ -91,7 +91,7 @@ vi.mock('../hooks', async () => ({
     ...(await vi.importActual<typeof DmIdentities>('../hooks/useDmIdentities')),
 }));
 vi.mock('../../../shared/hooks/useAuthorNames', () => ({ useCloudProfiles: () => hydrate.cloud }));
-vi.mock('@chatic/ui-kit/components/ui/avatar', () => ({
+vi.mock('@chatic/design-system-primitives/components/ui/avatar', () => ({
     Avatar: ({ children }: { children: ReactNode }) => <span>{children}</span>,
     AvatarImage: ({ src }: { src?: string }) => <span data-photo={src} />,
     AvatarFallback: ({ children }: { children: ReactNode }) => <span>{children}</span>,
@@ -108,7 +108,7 @@ vi.mock('./QuickSwitcher', async () => {
 vi.mock('../../search', () => ({ SearchDialog: () => null }));
 
 const toast = vi.hoisted(() => vi.fn());
-vi.mock('@chatic/ui-kit/components/ui/use-toast', async importOriginal => ({
+vi.mock('@chatic/design-system-primitives/components/ui/use-toast', async importOriginal => ({
     ...(await importOriginal<object>()),
     toast,
 }));

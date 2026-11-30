@@ -56,7 +56,7 @@ flowchart TD
 | `formfactor:mobile`  | a `formfactor:desktop` package, directly or through another package                                                                                                                              |
 | `formfactor:desktop` | a `formfactor:mobile` package, directly or through another package                                                                                                                               |
 | `layer:bridge`       | — (`@chatic/bridges`, the WebView transport, with `@chatic/fake-shell` and `@chatic/chatic-apps-sdk`; tagged so the layers above can refuse it)                                                  |
-| `layer:ui`           | — (`@chatic/ui-kit`, `@chatic/web-ui-kit`, `@chatic/block-kit`, `@chatic/design-system-*`, `@chatic/assets`; tagged so the runtime side can refuse them)                                         |
+| `layer:ui`           | — (`@chatic/web-ui-kit`, `@chatic/block-kit`, `@chatic/design-system-*`, `@chatic/assets`; tagged so the runtime side can refuse them)                                                           |
 
 Two packages carry `platform:any` while they are web in practice: `@chatic/db-indexeddb` (its
 phone importers moved to `@chatic/db-bridge`, so it can narrow to `web`) and `@chatic/chatic-apps-sdk` (its

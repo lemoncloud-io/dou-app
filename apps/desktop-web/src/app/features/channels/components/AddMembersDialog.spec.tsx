@@ -13,7 +13,7 @@ vi.mock('../hooks', () => ({
     }),
 }));
 
-import { Toaster } from '@chatic/ui-kit';
+import { Toaster } from '@chatic/design-system-primitives';
 
 import '../../../../i18n';
 import { useSiteProfilesStore } from '../../../shared';

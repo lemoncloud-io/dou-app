@@ -22,7 +22,7 @@ jest.mock('@chatic/host-web-browser', () => ({
     ...jest.requireActual('@chatic/host-web-browser'),
     prepareImage: jest.fn(),
 }));
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
         data: {

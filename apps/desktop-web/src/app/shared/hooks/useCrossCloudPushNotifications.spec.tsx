@@ -14,7 +14,7 @@ const readRecords = vi.hoisted(() => vi.fn());
 let cacheRecords: unknown[] = [];
 let activeServer: { kind: 'relay' } | { kind: 'cloud'; cloudId: string } = { kind: 'relay' };
 
-vi.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast }));
+vi.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast }));
 
 vi.mock('@chatic/runtime-react', async () => {
     const { browserPush, fakeRuntimeModule } = await import('@chatic/runtime-react/testing');

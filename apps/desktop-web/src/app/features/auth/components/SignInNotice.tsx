@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, toast } from '@chatic/ui-kit';
+import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, toast } from '@chatic/design-system-primitives';
 
 import { isPlaceholderName, useRelayAccount } from '../../../shared';
 import { useSignOutGuest } from '../hooks/useSignOutGuest';

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { runtime } from '@chatic/runtime-react';
 import { logger } from '@chatic/bridges';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import type { AccountLinkMode } from '../../../../hooks/useLinkAccount';
 import { useInviteCountdown, type InviteCountdown } from '@chatic/design-system-components';

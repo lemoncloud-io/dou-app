@@ -16,7 +16,7 @@ import {
     AvatarFallback,
     AvatarImage,
     toast,
-} from '@chatic/ui-kit';
+} from '@chatic/design-system-primitives';
 import { FormError, FormField } from '@chatic/design-system-components-desktop';
 
 import { useRelayAccount, type RelayAccount, toastFailure } from '../../../shared';

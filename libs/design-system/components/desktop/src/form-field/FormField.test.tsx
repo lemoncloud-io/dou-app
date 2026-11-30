@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 
-import { Input } from '@chatic/ui-kit';
+import { Input } from '@chatic/design-system-primitives';
 
 import { FormError, FormField } from './FormField';
 

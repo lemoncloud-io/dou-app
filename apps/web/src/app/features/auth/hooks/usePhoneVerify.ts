@@ -12,7 +12,7 @@ import {
     type PhoneCountry,
 } from '@chatic/format/phone';
 import { useOtpExpiryCountdown, type OtpExpiryCountdown } from '@chatic/design-system-components';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { useLinkAccount, type AccountLinkMode } from '../../../hooks/useLinkAccount';
 import { getSocketErrorCode, VERIFICATION_CODE_LENGTH } from '../../../utils';

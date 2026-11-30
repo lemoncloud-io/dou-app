@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 
 import type * as AppRuntime from '@chatic/runtime-react';
 import type { DomainChat } from '@chatic/runtime-react';
-import { TooltipProvider, toast } from '@chatic/ui-kit';
+import { TooltipProvider, toast } from '@chatic/design-system-primitives';
 
 import { useForwardFileStore } from './ForwardFileDialog';
 import { MessageFiles } from './MessageFiles';
@@ -13,7 +13,7 @@ import { voiceElementFor } from './voicePlayback';
 
 import '../../../../../i18n';
 
-vi.mock('@chatic/ui-kit/components/ui/use-toast', async importOriginal => ({
+vi.mock('@chatic/design-system-primitives/components/ui/use-toast', async importOriginal => ({
     ...(await importOriginal<object>()),
     toast: vi.fn(),
 }));

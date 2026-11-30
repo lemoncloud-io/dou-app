@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft, MapPin } from 'lucide-react';
 
-import { Button, Avatar, AvatarFallback, AvatarImage } from '@chatic/ui-kit';
+import { Button, Avatar, AvatarFallback, AvatarImage } from '@chatic/design-system-primitives';
 
 import { PageSkeleton } from '@chatic/design-system-patterns-desktop';
 

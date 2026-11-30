@@ -5,7 +5,7 @@ import { useParams } from 'react-router-dom';
 import { logger } from '@chatic/bridges';
 import { runtime, type DomainChannel, type DomainChat } from '@chatic/runtime-react';
 
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { Badge, Button, DefaultAvatar, ImageAvatar, ManageChannelItem } from '@chatic/web-ui-kit';
 
 import { PageHeader } from '../../../ui';

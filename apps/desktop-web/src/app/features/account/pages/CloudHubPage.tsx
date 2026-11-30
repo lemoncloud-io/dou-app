@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 
-import { Button, Input, Label, toast } from '@chatic/ui-kit';
+import { Button, Input, Label, toast } from '@chatic/design-system-primitives';
 
 import { runtime } from '@chatic/runtime-react';
 import { SettingsActionRow, SettingsNavRow, SettingsRowGroup } from '@chatic/design-system-components-desktop';

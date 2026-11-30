@@ -5,7 +5,7 @@ import { Loader2, X } from 'lucide-react';
 
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { runtime } from '@chatic/runtime-react';
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 import { useCloudSessionCatalog } from '../../../hooks/useCloudCatalog';
 import { useJoinedCloudIds } from '../../../hooks/useJoinedCloudIds';
 import { useMembershipInfo } from '../../../hooks/useMembership';
@@ -26,8 +26,8 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
-} from '@chatic/ui-kit/components/ui/dropdown-menu';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+} from '@chatic/design-system-primitives/components/ui/dropdown-menu';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import {
     useActiveCloudData,

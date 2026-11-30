@@ -6,7 +6,14 @@ import { useNavigate } from 'react-router-dom';
 import { Home, MailPlus, Pencil, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
 
 import type { DomainPlace } from '@chatic/runtime-react';
-import { cn, ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger, toast } from '@chatic/ui-kit';
+import {
+    cn,
+    ContextMenu,
+    ContextMenuContent,
+    ContextMenuItem,
+    ContextMenuTrigger,
+    toast,
+} from '@chatic/design-system-primitives';
 import { usePlaceOrder } from '@chatic/preferences';
 import { Hint, ScrollHint, useScrollOverflow } from '@chatic/design-system-components-desktop';
 

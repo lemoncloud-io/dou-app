@@ -4,8 +4,8 @@
         // Its own subdirectory, for the reason libs/runtime/tsconfig.spec.json gives: spec projects
         // sharing one `dist/out-tsc` root overwrite each other's declaration output and build info.
         "outDir": "../../dist/out-tsc/auth-spec",
-        // The `@chatic/session` barrel reaches `@chatic/shared`, whose barrel carries React
-        // components, and ts-jest compiles them with this config.
+        // The `@chatic/session` graph reaches packages that carry React components, and ts-jest
+        // compiles them with this config.
         "jsx": "react-jsx",
         // `signing/LemonHmacSigner.ts` default-imports two crypto-js submodules. ts-jest emits
         // CommonJS, and without the interop helpers that output reaches for `.default` and the

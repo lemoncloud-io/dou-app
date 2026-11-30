@@ -1,8 +1,12 @@
 import * as React from 'react';
 
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@chatic/ui-kit/components/ui/dropdown-menu';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuTrigger,
+} from '@chatic/design-system-primitives/components/ui/dropdown-menu';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 import { DefaultAvatar } from '@chatic/design-system-components-mobile';
 import { IconBack, IconMore } from '@chatic/design-system-assets/icons';

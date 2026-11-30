@@ -10,7 +10,7 @@ import type { ListResult } from '@lemoncloud/chatic-backend-api/dist/cores/types
 import { logger } from '@chatic/bridges';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { runtime } from '@chatic/runtime-react';
 
 import { CloudAvatar, FloatingButton, TextField } from '@chatic/web-ui-kit';

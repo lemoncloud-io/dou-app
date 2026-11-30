@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { DomainIssuedWebhook, WebhookIssueInput } from '@chatic/runtime-react';
-import { Button, Dialog, DialogContent, DialogFooter, DialogTitle, Input } from '@chatic/ui-kit';
+import { Button, Dialog, DialogContent, DialogFooter, DialogTitle, Input } from '@chatic/design-system-primitives';
 import { useCopyToClipboard } from '@chatic/design-system-components-desktop';
 
 import { toastFailure } from '../../../shared';

@@ -29,7 +29,7 @@
             "path": "../../design-system/assets/tsconfig.lib.json"
         },
         {
-            "path": "../../ui-kit/tsconfig.lib.json"
+            "path": "../../design-system/primitives/tsconfig.lib.json"
         }
     ]
 }

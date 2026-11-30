@@ -15,7 +15,7 @@ import {
     type TextFormatType,
 } from 'lexical';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 import { Hint } from '@chatic/design-system-components-desktop';
 import { toggleCodeBlock } from './composerPlugins';
 import { $selectedLink, LinkButton } from './LinkButton';

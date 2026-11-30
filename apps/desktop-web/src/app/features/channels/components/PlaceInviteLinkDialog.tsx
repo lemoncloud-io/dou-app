@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, Input } from '@chatic/ui-kit';
+import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, Input } from '@chatic/design-system-primitives';
 
 import { useCopyToClipboard } from '@chatic/design-system-components-desktop';
 import { useInviteLinkStore } from '../stores/useInviteLinkStore';
