@@ -1,0 +1,18 @@
+{
+    "extends": "../../../../tsconfig.base.json",
+    "compilerOptions": {
+        "outDir": "../../../../dist/out-tsc/design-system-chat-core-spec",
+        "tsBuildInfoFile": "../../../../dist/out-tsc/design-system-chat-core-spec/tsconfig.spec.tsbuildinfo",
+        "jsx": "react-jsx",
+        "types": ["node", "vitest/globals"]
+    },
+    "include": ["src/**/*.ts", "src/**/*.tsx"],
+    "references": [
+        {
+            "path": "./tsconfig.lib.json"
+        },
+        {
+            "path": "../../../ui-kit/tsconfig.lib.json"
+        }
+    ]
+}

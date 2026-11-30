@@ -80,11 +80,6 @@ const renameTarget = (path, renames) => {
         if (path === from) return to;
         if (path.startsWith(`${from}/`)) return to + path.slice(from.length);
     }
-    for (const [from, to] of renames) {
-        if (!from.startsWith(`${path}/`)) continue;
-        const inside = from.slice(path.length);
-        if (to.endsWith(inside) && to.length > inside.length) return to.slice(0, -inside.length);
-    }
     return null;
 };
 
