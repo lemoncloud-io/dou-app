@@ -25,8 +25,8 @@ jest.mock('react-i18next', () => ({
     }),
 }));
 jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast: mockToast }) }));
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => mockNavigate,
 }));
 jest.mock('@chatic/runtime-react', () =>

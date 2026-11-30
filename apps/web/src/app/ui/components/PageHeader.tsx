@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { cn } from '@chatic/ui-kit';
 
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../navigation/usePageTransition';
 
 import type { ReactNode } from 'react';
 

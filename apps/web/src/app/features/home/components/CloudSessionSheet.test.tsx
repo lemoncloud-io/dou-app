@@ -9,9 +9,12 @@ import { useCloudPushMarkStore } from '../stores/useCloudPushMarkStore';
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 const navigate = jest.fn();
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('@chatic/runtime-react/react-utils', () => ({
+    ...jest.requireActual('@chatic/runtime-react/react-utils'),
     useInterval: () => undefined,
+}));
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
 }));
 const toast = jest.fn();

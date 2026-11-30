@@ -26,8 +26,8 @@ jest.mock('@chatic/runtime-react', () =>
         data: { useCreatePlace: () => ({ createPlace }) },
     })
 );
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
 }));
 jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn() } }));

@@ -5,7 +5,7 @@ import { runtime } from '@chatic/runtime-react';
 import { BottomSheet, SheetOption } from '@chatic/web-ui-kit';
 
 import { useChannelSort } from '../../../hooks';
-import { placeScopeKey } from '@chatic/shared';
+import { placeScopeKey } from '@chatic/preferences';
 import { DEFAULT_CHANNEL_SORT } from '../../../stores/preferenceKeys';
 
 import type { ChannelSortMethod } from '../../../stores/preferenceKeys';

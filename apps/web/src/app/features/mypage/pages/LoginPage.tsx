@@ -7,7 +7,7 @@ import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
 import { cn } from '@chatic/ui-kit';
 import { BrandMark } from '@chatic/web-ui-kit';
 import { runtime } from '@chatic/runtime-react';
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 
 import { logger } from '@chatic/bridges';
 import type { AppMessageData, OAuthCodeResult, OAuthLoginResult } from '@chatic/bridge-messages';

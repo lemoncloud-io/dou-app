@@ -1,4 +1,4 @@
-import { decodeInviteLink } from '@chatic/shared';
+import { decodeInviteLink } from '@chatic/format';
 
 export const buildEncodedInviteEntryParams = (search: string): URLSearchParams => {
     const query = search.startsWith('?') ? search : `?${search}`;

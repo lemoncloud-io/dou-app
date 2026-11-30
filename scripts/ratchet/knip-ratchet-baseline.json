@@ -251,7 +251,7 @@
     "apps/shell-adapter/src/mobile.d.ts": {"file":1},
     "apps/shell-adapter/src/stubs/reactNativeConfig.ts": {"file":1},
     "apps/shell-adapter/src/types.ts": {"type:DouEvents":1},
-    "apps/shell-adapter/vite.shell.config.mts": {"export:MOBILE_ALIASES":1,"export:sharedInviteLinkForDeeplinks":1,"export:shellCheckoutValues":1},
+    "apps/shell-adapter/vite.shell.config.mts": {"export:MOBILE_ALIASES":1,"export:shellCheckoutValues":1},
     "apps/web-e2e/playwright.config.ts": {"file":1},
     "apps/web-e2e/src/fixtures/cloud.ts": {"export:CLOUD_NICK":1,"export:cloudInviteView":1,"export:cloudTokenView":1,"export:ownedCloudRow":1,"type:CloudOptions":1,"type:CloudState":1},
     "apps/web-e2e/src/fixtures/guest.ts": {"export:RELAY_SITE":1,"export:guestIdentityToken":1},

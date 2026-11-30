@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/bridges';
 import { useDeviceInfo } from '../../../hooks/useDeviceInfo';
-import { prepareImage, REPORT_PHOTO, useNavigateWithTransition } from '@chatic/shared';
+import { prepareImage, REPORT_PHOTO } from '@chatic/host-web-browser';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { runtime } from '@chatic/runtime-react';
 import { FloatingButton, IconBack, ModalTopBar, PhotoAttachField, TextField, Textarea } from '@chatic/web-ui-kit';
 import { useToast } from '@chatic/ui-kit/components/ui/use-toast';

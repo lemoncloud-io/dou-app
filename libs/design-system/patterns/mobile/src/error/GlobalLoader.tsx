@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 
 import { Logo } from '@chatic/assets';
 
-import { useGlobalLoader } from '../hooks';
+import { useGlobalLoader } from '@chatic/runtime-react/react-utils';
 
 export const GlobalLoader: React.FC = () => {
     const { isLoading } = useGlobalLoader();

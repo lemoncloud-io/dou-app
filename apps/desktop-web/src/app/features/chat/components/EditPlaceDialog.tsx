@@ -6,7 +6,7 @@ import { ImagePlus } from 'lucide-react';
 import { logger } from '@chatic/bridges';
 import type { DomainPlace } from '@chatic/runtime-react';
 import { runtime } from '@chatic/runtime-react';
-import { AVATAR_IMAGE, prepareImage } from '@chatic/shared';
+import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
 import {
     Avatar,
     AvatarFallback,

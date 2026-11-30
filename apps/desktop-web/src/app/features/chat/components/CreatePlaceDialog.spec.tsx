@@ -3,11 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import i18next from 'i18next';
 
-import type * as ChaticSharedModule from '@chatic/shared';
-
 const prepareImage = vi.hoisted(() => vi.fn());
-vi.mock('@chatic/shared', async () => ({
-    ...(await vi.importActual<typeof ChaticSharedModule>('@chatic/shared')),
+vi.mock('@chatic/host-web-browser', async () => ({
+    ...(await vi.importActual<object>('@chatic/host-web-browser')),
     prepareImage,
 }));
 

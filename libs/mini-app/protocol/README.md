@@ -18,9 +18,8 @@ tags follow [ADR-0377](../../../docs/adr/0377-every-project-carries-a-layer-a-pl
 | `miniAppLaunchParams.ts` | the `params` a mini app opens with                                             |
 | `miniAppLinks.ts`        | the rules for the mini apps an owner adds to a cloud                           |
 
-`@chatic/shared` re-exports all of it, so its consumers did not change, and keeps
-`@chatic/shared/subWebViewTrust` as the one-file entry the desktop shell's main bundle aliases. New
-code imports this package. The shell-side decisions built on these rules (the reviewed-page allowlist,
+Its consumers import this package; the desktop shell's main bundle reaches it through an alias in
+`apps/desktop/electron.vite.config.ts`. The shell-side decisions built on these rules (the reviewed-page allowlist,
 the page manifest) are in [`@chatic/mini-app-host`](../host/README.md).
 
 ## What the files do not tell you

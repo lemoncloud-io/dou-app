@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { useDebounce } from '@chatic/shared';
+import { useDebounce } from '@chatic/runtime-react/react-utils';
 
 import { useT } from '../../../i18n';
 import type { ReportKind } from '../api/reportLogApi';

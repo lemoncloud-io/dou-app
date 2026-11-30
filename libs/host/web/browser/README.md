@@ -45,26 +45,57 @@ Checkout is not here: a browser's checkout is the website's (`checkout/web`, sti
 `videoPoster(file)`, drawn on the page's canvas. The same functions, and the parts under them, are exported
 by name (`prepareImage`, `prepareChatAttachment`, `makeVideoPoster`, the policies `AVATAR_IMAGE`,
 `REPORT_PHOTO`, `CHAT_ATTACHMENT`, the profiles, `decodeImage`, `compressToBlob`, `toUploadFile`, …), and
-`@chatic/shared` re-exports them under its old names, so callers that import them from there are unchanged.
+pages import them from here.
 The request and result types (`ImageRequest`, `ImageResult`, `CompressProfile`) are `@chatic/ports`'s, with
 `File` as the file type.
 
-How the image code decides what it does — one function with the destination's policy, `'inline'` always
-compressed, the original kept at full size, a GIF never redrawn, EXIF read through `<img>`, the poster's
-seek and settle — is written up in the [shared README](../../../shared/README.md#uploading-a-picture),
-where its callers look for it.
+### Uploading a picture
+
+One function, `prepareImage`, and the **destination** picks the policy — because the two upload paths have
+opposite constraints, and leaving that to each caller is how one of them ends up sending an uncompressed
+base64 blob.
+
+```ts
+await prepareImage(file, AVATAR_IMAGE); // avatar — square crop, base64
+await prepareImage(file, REPORT_PHOTO); // feedback screenshot — whole frame, tighter budget
+await prepareChatAttachment(file); // chat photo — CHAT_ATTACHMENT, but a GIF goes without a thumbnail
+```
+
+- The destinations are **named policies** rather than options spelled out per call site, because the
+  avatar one used to be written at seven of them. A one-off variation spreads and overrides
+  (`{ ...AVATAR_IMAGE, maxEdge: 64 }`). The parts underneath — `decodeImage`, `compressToBlob`,
+  `toUploadFile` — are exported too, but composing them by hand means taking on the pairing `prepareImage`
+  enforces.
+- `'inline'` is a base64 data URL for a record field or an inline payload, and it is **always compressed**:
+  base64 costs about four bytes per three, so the encoded size is the budget. It rejects on failure, because
+  its caller has nothing to store instead.
+- `'storage'` is bytes PUT to object storage, and **the original goes up at full size**. "The original"
+  means _not resized_, not _not touched_: HEIC is still converted to JPEG and renamed, because the endpoint
+  takes no HEIC and answers it with a 415. An animated GIF is never redrawn, and a chat photo of one gets no
+  thumbnail, because a canvas thumbnail keeps only the first frame and the room would draw that still as the
+  tile.
+- Picking the wrong `fit` loses data: `'cover'` center-crops to a square, for avatars, and `'contain'` keeps
+  the whole frame and never upscales.
+- **EXIF orientation is decided once, in `decodeImage`, by reading through an `<img>`.** A source the
+  browser cannot read (HEIC outside Safari) gives `null`, not a rejection.
+- **A video poster is held to the server's thumbnail ceiling** (200,000 bytes). `makeVideoPoster` seeks with
+  the `#t=0.5` URL fragment, because setting `currentTime` on a paused element never completes on iOS
+  WebKit, waits `settleMs` after the frame is reported ready, because Android's WebView reports `seeked`
+  before the frame is readable, retries once on a blank frame, and gives up with `null` rather than blocking
+  an upload.
 
 ## Store links
 
 `STORE_URLS` (the App Store and Google Play listings of the phone app) and `getStoreUrl(platform)`, which
 returns the listing for `'ios'` or `'android'` and `undefined` for anything else. desktop-web points users to
-the phone app with them, and the phone shell's update prompt opens them. They came from `@chatic/shared`,
-which still re-exports them, so `apps/mobile` and `@chatic/host-mobile` keep reaching them through it.
+the phone app with them, and the phone shell's update prompt opens them: `apps/mobile` and
+`@chatic/host-mobile` import them from here with a boundary exception, since this package is `platform:web`,
+until the store links move to a platform-free host links package.
 
 ## Rules
 
 - **No runtime, no bridge.** The package imports `@chatic/ports` types and nothing else from the
-  workspace, so `@chatic/runtime-web` can re-export `pageLinks` from it and `@chatic/shared` its image
-  functions without pulling either the runtime or the shell bridge into what imports them.
+  workspace, so `@chatic/runtime-web` can re-export `pageLinks` from it, and the phone shell can take its store
+  links, without pulling either the runtime or the shell bridge into what imports them.
 - **A shell's page is also a browser.** `@chatic/host-web-mobile-shell` gives its `media` the same
   `browserImages`: inside the phone app the page still prepares its images itself.

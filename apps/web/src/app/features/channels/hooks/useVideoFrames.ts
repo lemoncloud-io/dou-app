@@ -1,7 +1,7 @@
 import { useEffect, useReducer } from 'react';
 
 import { runtime } from '@chatic/runtime-react';
-import { drawVideoFrame, VIDEO_POSTER } from '@chatic/shared';
+import { drawVideoFrame, VIDEO_POSTER } from '@chatic/host-web-browser';
 
 import { base64ToFile } from '../../../bridge/photoLibrary';
 import { VideoFrames, type VideoFrameRequest } from '../lib/videoFrames';

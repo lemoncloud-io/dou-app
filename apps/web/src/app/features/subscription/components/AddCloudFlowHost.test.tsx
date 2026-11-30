@@ -20,8 +20,8 @@ jest.mock('@chatic/bridges', () => ({
 }));
 
 const navigateMock = jest.fn();
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigateMock,
 }));
 const toastMock = jest.fn();

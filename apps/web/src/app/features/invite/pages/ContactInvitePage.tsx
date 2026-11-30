@@ -4,7 +4,7 @@ import { useLocation } from 'react-router-dom';
 
 import { logger } from '@chatic/bridges';
 import { runtime } from '@chatic/runtime-react';
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { FloatingButton, TextField } from '@chatic/web-ui-kit';
 import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
 
@@ -31,7 +31,7 @@ import {
     resolveDefaultCountry,
     toE164,
     type PhoneCountry,
-} from '@chatic/shared/phone';
+} from '@chatic/format/phone';
 import { PhoneVerifySheet } from '../../auth/components/PhoneVerifySheet';
 import { PlaceProfileCreateDialog } from '../../../ui/components/PlaceProfileCreateDialog';
 import { useSetMyPlaceProfile } from '../../../hooks';

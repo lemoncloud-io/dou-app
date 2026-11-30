@@ -3,7 +3,8 @@ import { Toaster as SonnerToaster } from 'sonner';
 
 const SONNER_SAFE_OFFSET = { top: 'calc(var(--safe-top, 0px) + 8px)' };
 
-import { GlobalLoader, useVersionCheck, VersionUpdateBanner } from '@chatic/shared';
+import { GlobalLoader, VersionUpdateBanner } from '@chatic/design-system-patterns-mobile/error';
+import { useVersionCheck } from '@chatic/runtime-react/react-utils';
 import { Toaster } from '@chatic/ui-kit/components/ui/toaster';
 import { runtime } from '@chatic/runtime-react';
 

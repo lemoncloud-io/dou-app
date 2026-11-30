@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { logger } from '@chatic/bridges';
-import { formatDate } from '@chatic/shared';
+import { formatDate } from '@chatic/format';
 import { Badge } from '@chatic/ui-kit/components/ui/badge';
 import { Button } from '@chatic/ui-kit/components/ui/button';
 import { Input } from '@chatic/ui-kit/components/ui/input';

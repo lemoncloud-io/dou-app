@@ -12,7 +12,7 @@ jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) =>
 jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn() } }));
 
 const navigateMock = jest.fn();
-jest.mock('@chatic/shared', () => ({ useNavigateWithTransition: () => navigateMock }));
+jest.mock('../../../navigation/usePageTransition', () => ({ useNavigateWithTransition: () => navigateMock }));
 
 const toastMock = jest.fn();
 jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast: toastMock }) }));

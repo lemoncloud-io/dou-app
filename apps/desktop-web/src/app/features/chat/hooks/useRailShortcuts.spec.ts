@@ -2,15 +2,14 @@ import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { DomainPlace } from '@chatic/runtime-react';
-import type * as ChaticShared from '@chatic/shared';
 
 import { useRailShortcuts } from './useRailShortcuts';
 import type { RailCloud } from '../../../shared';
 import { useComposerFocusStore } from '../../../shared';
 
 const railOrder = vi.hoisted(() => ({ clouds: [] as string[], places: [] as string[], cloudId: '' }));
-vi.mock('@chatic/shared', async () => ({
-    ...(await vi.importActual<typeof ChaticShared>('@chatic/shared')),
+vi.mock('@chatic/preferences', async () => ({
+    ...(await vi.importActual<object>('@chatic/preferences')),
     useCloudOrder: () => ({ storedIds: railOrder.clouds, set: vi.fn() }),
     usePlaceOrder: (cloudId: string | null) => {
         railOrder.cloudId = cloudId ?? '';

@@ -5,7 +5,6 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 import type { DomainChannel } from '@chatic/runtime-react';
-import type * as SharedLib from '@chatic/shared';
 
 const rows: DomainChannel[] = [
     { id: 'C1', name: 'general', sid: 'p1', ownerId: 'me', unreadCount: 2, chatNo: 7 } as DomainChannel,
@@ -62,8 +61,8 @@ vi.mock('@chatic/runtime-react', async () =>
 );
 
 const pinned = vi.hoisted(() => ({ ids: [] as string[], toggle: vi.fn() }));
-vi.mock('@chatic/shared', async () => ({
-    ...(await vi.importActual<SharedLib>('@chatic/shared')),
+vi.mock('@chatic/preferences', async () => ({
+    ...(await vi.importActual<object>('@chatic/preferences')),
     usePinnedChannels: () => ({ pinnedIds: pinned.ids, toggle: pinned.toggle, reorder: vi.fn() }),
 }));
 

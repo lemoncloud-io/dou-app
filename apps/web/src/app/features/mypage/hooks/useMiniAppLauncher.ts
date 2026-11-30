@@ -10,7 +10,7 @@ import {
     parseMiniAppLinks,
     subWebViewTrustOf,
     type SubWebViewTrust,
-} from '@chatic/shared';
+} from '@chatic/mini-app-protocol';
 
 import { openSubWebView, type SubWebViewOpening } from '../../../bridge/subWebView';
 import { miniAppHubUrl } from '../../../bridge/subWebViewApps';

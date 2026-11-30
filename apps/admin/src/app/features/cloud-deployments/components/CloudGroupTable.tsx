@@ -1,4 +1,4 @@
-import { formatDate } from '@chatic/shared';
+import { formatDate } from '@chatic/format';
 import { Checkbox } from '@chatic/ui-kit/components/ui/checkbox';
 
 import {

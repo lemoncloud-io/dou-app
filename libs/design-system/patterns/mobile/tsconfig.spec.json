@@ -22,6 +22,15 @@
         },
         {
             "path": "../../../subscription/ui/tsconfig.lib.json"
+        },
+        {
+            "path": "../../components/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../runtime/react/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../../assets/tsconfig.lib.json"
         }
     ]
 }

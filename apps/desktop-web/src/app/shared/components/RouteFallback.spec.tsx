@@ -5,7 +5,7 @@ import { render } from '@testing-library/react';
 import { RouteFallback } from './RouteFallback';
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock('@chatic/shared', () => ({ LoadingFallback: () => <div data-testid="plain-loader" /> }));
+vi.mock('@chatic/design-system-components', () => ({ LoadingFallback: () => <div data-testid="plain-loader" /> }));
 
 const shellOf = (container: HTMLElement) => container.querySelector('[data-shell-sidebar]');
 const pageOf = (container: HTMLElement) => container.querySelector('[data-page-skeleton]');

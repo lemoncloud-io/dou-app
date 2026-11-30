@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { logger } from '@chatic/bridges';
-import { LoadingFallback } from '@chatic/shared';
+import { LoadingFallback } from '@chatic/design-system-components';
 
 import { useSessionLogout } from '../../../runtime/useSessionLogout';
 

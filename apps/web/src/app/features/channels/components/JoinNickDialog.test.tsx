@@ -7,8 +7,8 @@ import { JoinNickDialog } from './JoinNickDialog';
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn(), warn: jest.fn() } }));
 const mockPrepareImage = jest.fn();
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('@chatic/host-web-browser', () => ({
+    ...jest.requireActual('@chatic/host-web-browser'),
     AVATAR_IMAGE: {},
     prepareImage: (...args: unknown[]) => mockPrepareImage(...args),
 }));

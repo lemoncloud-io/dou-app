@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-import { formatDate } from '@chatic/shared';
+import { formatDate } from '@chatic/format';
 import { Button } from '@chatic/ui-kit/components/ui/button';
 import { Skeleton } from '@chatic/ui-kit/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@chatic/ui-kit/components/ui/table';

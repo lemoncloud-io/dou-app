@@ -5,7 +5,7 @@ import { MessageCircle } from 'lucide-react';
 
 import type { DomainChannel, DomainChat } from '@chatic/runtime-react';
 import { runtime } from '@chatic/runtime-react';
-import { placeScopeKey } from '@chatic/shared';
+import { placeScopeKey } from '@chatic/preferences';
 import { Avatar, AvatarFallback, AvatarImage } from '@chatic/ui-kit';
 
 import { avatarStyle, isOwnChat, isSelfChannel, messagePreview, type ResolvedDisplay } from '../../../../shared';

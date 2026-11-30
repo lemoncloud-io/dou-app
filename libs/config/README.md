@@ -69,7 +69,7 @@ flowchart TD
     classDef ext fill:#ffffff,stroke:#d9d9d9,stroke-width:2px,color:#595959,stroke-dasharray: 5 5;
 
     App["app composition root<br/>web · desktop-web · admin"]:::ext
-    UI["UI · libs/runtime · libs/shared"]:::ext
+    UI["UI · libs/runtime"]:::ext
 
     Facade["ConfigFacade<br/><i>index.ts — the only public class</i>"]:::resl
     React["react/<br/><i>useConfigValue</i>"]:::resl
@@ -214,8 +214,8 @@ Four apps do this: `apps/web`, `apps/desktop-web`, `apps/admin` and `apps/landin
 surface starts the runtime on demand rather than in `main.tsx`). `apps/mobile` implements the other side
 of the shell port instead, but on a launch whose session the app's own runtime holds, its declaration
 (`apps/mobile/src/config/mobile.ts`) is started the same way and `startRuntime` calls `init` in the
-app's process, with the env port only (the build's `VITE_*` values; no storage, shell or remote lane). Among libs, `libs/runtime`,
-`libs/shared` and `libs/runtime-mobile` import this one.
+app's process, with the env port only (the build's `VITE_*` values; no storage, shell or remote lane). Among libs, `libs/runtime` and
+`libs/runtime-mobile` import this one.
 
 Anything that seeds a local-lane value runs **before** `init`, because `init`'s `hydrateStorage()` is
 what reads it into the local lane. A seed that runs after it writes a value nobody will read until the
@@ -291,4 +291,4 @@ npx jest --config libs/config/jest.config.js
 - Jest does not type check — the base sets `isolatedModules`, so ts-jest transpiles. A fixture missing a required member runs green under jest whenever the omitted member happens not to be called, which is why the spec project has to be in the reference list.
 - `registry/allModules.spec.ts` is the invariant test: it asserts the key count, that no two domains declare the same key, that `findPolicyViolations` is empty, that no `title`/`description` is blank, and the surface distribution. Adding a key means updating the count there.
 - A stale `dist`/`out-tsc` produces phantom errors after a directory moves. `rm -rf` and look again.
-- Downstream: a changed barrel identifier reaches five projects — `libs/runtime`, `libs/shared`, `apps/web`, `apps/admin` and `apps/desktop-web`. `.github/workflows/verify.yml` type checks all five.
+- Downstream: a changed barrel identifier reaches four projects — `libs/runtime`, `apps/web`, `apps/admin` and `apps/desktop-web`. `.github/workflows/verify.yml` type checks all four.

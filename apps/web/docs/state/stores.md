@@ -49,7 +49,7 @@ value is stored:
   should have, so that product-shape validation lives here.
 
 The per-place pin and order primitives moved further out, to
-[`@chatic/shared`](../../../../libs/shared/README.md)'s `libs/shared/src/preferences/` — not to
+[`@chatic/preferences`](../../../../libs/features/preferences/README.md) — not to
 this folder — because desktop-web needs to read the exact same record apps/web writes:
 `placeScopeKey`/`isPlaceScopeKey` (`placeScope.ts`), `normalizePinnedChannels`/`setChannelPinned`/
 `setPinnedChannelOrder`/`usePinnedChannels(scope)` (`pinnedChannels.ts`), and the parallel
@@ -65,8 +65,8 @@ this folder — because desktop-web needs to read the exact same record apps/web
 | `ui.onboardingCompleted`    | `isFirstRun` (opposite polarity)      | `useOnboarding` (`app/hooks`)                                |
 | `ui.pushMuted`              | `pushMuted`                           | `useDevicePushMute` (`features/mypage/hooks`)                |
 | `ui.channelSort`            | `channelSort`                         | `useChannelSort` (`app/hooks`)                               |
-| `ui.pinnedChannels`         | `pinnedChannels`                      | `usePinnedChannels` (`@chatic/shared`)                       |
-| `ui.channelOrder`           | — (new registry key, no legacy field) | `useChannelOrder` (`@chatic/shared`)                         |
+| `ui.pinnedChannels`         | `pinnedChannels`                      | `usePinnedChannels` (`@chatic/preferences`)                  |
+| `ui.channelOrder`           | — (new registry key, no legacy field) | `useChannelOrder` (`@chatic/preferences`)                    |
 | `ui.homeSectionsCollapsed`  | — (new registry key, no legacy field) | `useHomeSections` (`features/home/hooks`)                    |
 | `ui.photoGridColumns`       | — (new registry key, no legacy field) | `usePhotoGridColumns` (`features/channels/hooks`)            |
 | `ui.photoSendGrouped`       | — (new registry key, no legacy field) | `usePhotoSendGrouping` (`features/channels/hooks`)           |

@@ -12,22 +12,6 @@ export const MOBILE_ALIASES = {
     'react-native-config': path.join(import.meta.dirname, 'src/stubs/reactNativeConfig.ts'),
 };
 
-const SHARED_FOR_DEEPLINKS = path.join(ROOT, 'libs/shared/src/utils/index.ts');
-const VIRTUAL_SHARED = '\0shell-adapter:shared-for-deeplinks';
-
-export const sharedInviteLinkForDeeplinks = (): Plugin => ({
-    name: 'shell-adapter:shared-invite-link',
-    enforce: 'pre',
-    resolveId(source, importer) {
-        if (source !== '@chatic/shared' || !importer?.endsWith('/deeplinks/deeplinkUtils.ts')) return null;
-        return VIRTUAL_SHARED;
-    },
-    load(id) {
-        if (id !== VIRTUAL_SHARED) return null;
-        return `export * from ${JSON.stringify(SHARED_FOR_DEEPLINKS)};`;
-    },
-});
-
 const listOf = (value: string | undefined): string[] =>
     (value ?? '')
         .split(',')
@@ -97,5 +81,5 @@ export default {
         global: 'window',
     },
     resolve: { alias: MOBILE_ALIASES },
-    plugins: [sharedInviteLinkForDeeplinks(), shellCheckoutValues(), nxViteTsPaths()],
+    plugins: [shellCheckoutValues(), nxViteTsPaths()],
 } satisfies UserConfig;

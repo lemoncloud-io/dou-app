@@ -1,6 +1,6 @@
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
-import { createQueryKeys } from '@chatic/shared';
+import { createQueryKeys } from '@chatic/format';
 
 import { CLOUD_SERVICES, type CloudService } from '../lib/cloudGroups';
 import { fetchDouClouds } from './douCloudsApi';

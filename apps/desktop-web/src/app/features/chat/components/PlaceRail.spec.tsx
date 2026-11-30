@@ -10,7 +10,6 @@ import { TooltipProvider } from '@chatic/ui-kit';
 
 import type * as DndCore from '@dnd-kit/core';
 import type { DragEndEvent } from '@dnd-kit/core';
-import type * as ChaticShared from '@chatic/shared';
 
 import type * as ConfirmDialogModule from '../../channels/components/ConfirmDialog';
 import type * as SendInviteStoreModule from '../../channels/stores/useSendInviteStore';
@@ -25,8 +24,8 @@ vi.mock('../../channels', async () => ({
     ).useSendInviteStore,
 }));
 const placeOrder = vi.hoisted(() => ({ byCloud: {} as Record<string, string[]>, set: vi.fn(), cloudId: '' }));
-vi.mock('@chatic/shared', async () => ({
-    ...(await vi.importActual<typeof ChaticShared>('@chatic/shared')),
+vi.mock('@chatic/preferences', async () => ({
+    ...(await vi.importActual<object>('@chatic/preferences')),
     usePlaceOrder: (cloudId: string | null) => {
         placeOrder.cloudId = cloudId ?? '';
         return { storedIds: placeOrder.byCloud[cloudId ?? ''] ?? [], set: placeOrder.set };

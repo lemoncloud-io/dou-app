@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { PageSkeleton, ShellSkeleton } from '@chatic/design-system-patterns-desktop';
-import { LoadingFallback } from '@chatic/shared';
+import { LoadingFallback } from '@chatic/design-system-components';
 
 interface RouteFallbackProps {
     pathname: string;

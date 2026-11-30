@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
-import { createQueryKeys } from '@chatic/shared';
+import { createQueryKeys } from '@chatic/format';
 
 import { actualsOf, fetchActuals, fetchClouds, fetchMetrics, fetchTenants, type Metrics } from './costApi';
 import { addDays, HOUR, kstDay, mergeSeries } from '../lib/cost';

@@ -20,8 +20,8 @@ let mockSelection: { selectedCloudId: string | null; selectedSiteId: string | nu
 let mockLive: { cloudId: string | null; siteId: string | null } = { cloudId: 'cloud-a', siteId: 'p1' };
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
 }));
 jest.mock('@chatic/bridges', () => ({

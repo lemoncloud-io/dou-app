@@ -4,7 +4,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 
 import { cn, Button } from '@chatic/ui-kit';
 import { runtime } from '@chatic/runtime-react';
-import { listPhoneCountries } from '@chatic/shared/phone';
+import { listPhoneCountries } from '@chatic/format/phone';
 
 import { AuthCard, NewAccountName } from '../components';
 import { PHONE_CODE_LENGTH, usePhoneLogin } from '../hooks/usePhoneLogin';

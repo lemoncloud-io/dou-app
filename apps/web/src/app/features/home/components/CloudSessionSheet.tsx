@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Inbox } from 'lucide-react';
 
 import { logger } from '@chatic/bridges';
-import { useInterval, useNavigateWithTransition } from '@chatic/shared';
+import { useInterval } from '@chatic/runtime-react/react-utils';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
 import { runtime } from '@chatic/runtime-react';
 import { useCloudSessionCatalog } from '../../../hooks/useCloudCatalog';

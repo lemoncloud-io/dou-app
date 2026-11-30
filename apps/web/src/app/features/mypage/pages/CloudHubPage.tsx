@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 
 import { logger } from '@chatic/bridges';
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
 import { IconChevronRight, IconSpinner, ListRow, MenuCard } from '@chatic/web-ui-kit';
 

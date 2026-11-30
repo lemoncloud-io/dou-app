@@ -91,11 +91,9 @@ starts — hands them to the config's event maps.
 
 Smaller constraints that hold the pieces together:
 
-- `deeplinkUtils.ts` takes its invite-link decoder and sub WebView link readers from the `@chatic/shared`
-  barrel, which also carries React components, image assets and the web's config. Only that one importer
-  is pointed at a virtual module re-exporting `libs/shared/src/utils` (`SHARED_FOR_DEEPLINKS` in
-  `vite.shell.config.mts`): the same code without the rest of the barrel. A new import from there needs no
-  change here; one from elsewhere in `@chatic/shared` fails `deeplinkSharedImports.spec.ts` by name.
+- `deeplinkUtils.ts` takes its invite-link decoder from `@chatic/format` and its sub WebView link readers
+  from `@chatic/mini-app-protocol`. Both are platform-free and carry no React, so the shell resolves them by
+  their tsconfig paths like any other package.
 - The choice values (`DOU_SHELL_CHECKOUT` and the rest) and the store SKUs are written into
   `src/checkout.ts` by a Vite transform, not `define`: in dev `define` sets globals through Vite's client
   script, which the shell page never loads. The CLI reads that file in Node too, where the names stay

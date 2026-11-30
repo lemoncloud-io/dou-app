@@ -71,7 +71,19 @@
             "path": "../../libs/bridges/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/shared/tsconfig.lib.json"
+            "path": "../../libs/design-system/patterns/mobile/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/foundation/format/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/mini-app/protocol/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/features/preferences/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/subscription/tsconfig.lib.json"
         }
     ]
 }

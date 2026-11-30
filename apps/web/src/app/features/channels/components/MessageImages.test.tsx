@@ -30,8 +30,8 @@ jest.mock('@chatic/runtime-react', () =>
     })
 );
 const mockNavigate = jest.fn();
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => mockNavigate,
 }));
 const refresh = jest.fn().mockResolvedValue(true);
