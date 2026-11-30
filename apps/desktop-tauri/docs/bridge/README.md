@@ -28,7 +28,7 @@ The capability `web-bridge` (added at start-up for the baked origin) is the only
 
 ## What is handled
 
-The list is `HANDLED` in `src-tauri/src/handlers/mod.rs`. `scripts/check-bridge-contract.mjs` compares it with the Electron handler list (`apps/desktop/src/main/bridgeHandlers.ts`, `updater.ts`): Tauri may handle what Electron handles and two additions, `OAuthLogin` and `OpenURL`; today it handles all of them. `--complete` requires equality. The script also checks that the Rust response-type table equals `WEB_MESSAGE_RESPONSE_TYPE`.
+The list is `HANDLED` in `src-tauri/src/handlers/mod.rs`. `scripts/check-bridge-contract.mjs` compares it with the Electron handler list (`apps/desktop/src/main/bridgeHandlers.ts` and `libs/host/desktop/src/updater.ts`): Tauri may handle what Electron handles and two additions, `OAuthLogin` and `OpenURL`; today it handles all of them. `--complete` requires equality. The script also checks that the Rust response-type table equals `WEB_MESSAGE_RESPONSE_TYPE`.
 
 ```sh
 npx nx run desktop-tauri:check-bridge-contract

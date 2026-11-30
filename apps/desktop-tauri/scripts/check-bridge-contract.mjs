@@ -14,7 +14,7 @@ const registered = source => [...source.matchAll(/registerHandler\('(\w+)'/g)].m
 const electron = new Set([
     ...BUILT_IN,
     ...registered(read('apps/desktop/src/main/bridgeHandlers.ts')),
-    ...registered(read('apps/desktop/src/main/updater.ts')),
+    ...registered(read('libs/host/desktop/src/updater.ts')),
 ]);
 const expected = new Set([...electron, ...ADDED_OVER_ELECTRON]);
 

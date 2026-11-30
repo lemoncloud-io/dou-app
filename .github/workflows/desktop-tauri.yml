@@ -6,6 +6,7 @@ on:
             - apps/desktop-tauri/**
             - apps/dou-cli/**
             - apps/desktop/src/main/**
+            - libs/host/desktop/**
             - libs/bridge-messages/**
             - .github/workflows/desktop-tauri.yml
     push:
