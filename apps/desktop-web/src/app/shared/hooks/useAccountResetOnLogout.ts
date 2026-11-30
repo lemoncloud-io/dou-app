@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { runtime } from '@chatic/runtime-react';
 import { deviceStore, plainStore } from '../../storage';
 
+import { clearComposerDrafts, COMPOSER_DRAFTS_STORAGE_KEY } from '../stores/useComposerDraftStore';
 import { CLOUD_RECORD_OWNER_KEY } from '../utils/cloudRecordOwnership';
 
 const ACCOUNT_SCOPED_STORAGE_KEYS = [
@@ -19,6 +20,7 @@ const ACCOUNT_SCOPED_STORAGE_KEYS = [
     'chatic-last-channel',
     'chatic-signin-notice',
     CLOUD_RECORD_OWNER_KEY,
+    COMPOSER_DRAFTS_STORAGE_KEY,
 ] as const;
 
 const clearAllButInvitedClouds = async (cloud: runtime.data.PageRepositories['cloud']): Promise<void> => {
@@ -32,6 +34,7 @@ export const useAccountResetOnLogout = () => {
     const repos = runtime.data.useRuntimeRepositories();
 
     const resetAccount = useCallback(async (): Promise<void> => {
+        clearComposerDrafts();
         ACCOUNT_SCOPED_STORAGE_KEYS.forEach(key => {
             deviceStore.remove(key);
             plainStore.remove(key);

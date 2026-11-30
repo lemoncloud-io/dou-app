@@ -1,5 +1,5 @@
 import type { WebMessageData, WebMessageResponse, WebMessageType } from '@chatic/bridge-messages';
-import type { CacheBridgeClient } from '@chatic/db';
+import type { CacheBridgeClient } from '@chatic/db-bridge';
 
 import type { CacheMessageHandlers, CacheMessageType } from './cacheMessages';
 

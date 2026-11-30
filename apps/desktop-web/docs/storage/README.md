@@ -30,7 +30,7 @@ session's `plain` and follows it.
 ## The features' three stores
 
 - **`deviceStore`** — outlives the window (`localStorage`): panel widths, the sidebar sections,
-  reading and notification preferences, the mention inbox, my threads, saved items, the last and the
+  reading and notification preferences, the mention inbox, my threads, saved items, composer drafts, the last and the
   selected channel, joined and known clouds and which account their records belong to, push badges, recent emoji, the welcome and per-account
   onboarding marks, each cloud's mini app links and their per-account consent, the language, the theme (`ThemeProvider`'s `storage`), the debug switch and the
   debug sync baseline.
@@ -47,13 +47,21 @@ Key names did not change when the app moved onto them, so nothing stored before 
 
 ## Why a store lives where it does
 
-- **In memory on purpose.** Composer drafts (kept across channel switches, not across a reload), the
-  local read cursor (the server's has caught up by the next load and is then authoritative), the update
+- **In memory on purpose.** The local read cursor (the server's has caught up by the next load and is then authoritative), the update
   banner state (a relaunch asks the feed again) and the Notifications panel's tab, filter and order
   (the panel unmounts whenever the nav leaves it, and coming back finds the same view).
 - **The debug overlay's open flag is `tabStore`, the debug switch `deviceStore`.** The debug Sync page
   hard-reloads to re-read IndexedDB, so the overlay has to survive a reload but start closed after a full
   restart.
+- **Composer drafts persist on the device** as `chatic.composer.drafts`, so a relaunch reopens a channel
+  or thread with what was left unsent. The rules are the shared
+  [`@chatic/composer-drafts`](../../../../libs/features/composer-drafts/README.md), the same as the phone
+  web's: an emptied field drops its draft, at most 50 conversations keep one (the oldest write dropped
+  first), and storage that fails costs the draft, never the composer. They are account-scoped: every
+  sign-out empties them — `main.tsx` registers `clearComposerDrafts` with the runtime's logout
+  callbacks, which also run on a sign-out the server forces, and `useAccountResetOnLogout` empties them
+  and removes the key on the ones the person starts. A draft is keyed by channel id, which can repeat
+  across clouds, so the same id in another cloud shows the same draft (as on the phone web).
 - **The selected channel, the last channel per cloud and place, and the recent channels** persist, and
   are account-scoped (cleared by `useAccountResetOnLogout`). A refresh reopens the last channel instead of
   the first, and each place and cloud returns to where the person was. The selection hydrates

@@ -1,6 +1,11 @@
 import type { CacheType } from '@chatic/bridge-messages';
 import type { CacheAssemblyOptions, DataContextProvider } from '@chatic/data';
-import { ChatQueryExecutor, IndexedDBAdapter, IndexedDBDatabase, IndexedDbGlobalSearchSource } from '@chatic/db';
+import {
+    ChatQueryExecutor,
+    IndexedDBAdapter,
+    IndexedDBDatabase,
+    IndexedDbGlobalSearchSource,
+} from '@chatic/db-indexeddb';
 
 import type { SearchableWebCacheStore } from './cacheStore';
 

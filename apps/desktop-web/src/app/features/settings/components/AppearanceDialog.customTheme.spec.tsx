@@ -8,7 +8,7 @@ vi.mock('@chatic/ui-kit/components/ui/use-toast', async importOriginal => ({
     ...(await importOriginal<object>()),
     toast,
 }));
-vi.mock('@chatic/theme', () => ({
+vi.mock('@chatic/design-system-theme', () => ({
     useTheme: () => ({ theme: 'light', setTheme: vi.fn() }),
 }));
 

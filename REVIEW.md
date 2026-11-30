@@ -30,7 +30,7 @@ twelve weeks (`review-items.mjs --stale 12`) unless its risk is still live. Meas
 ## Logout, release and reset leave the invited-cloud records alone
 
 - paths: `apps/desktop-web/src/**/auth/**`, `apps/desktop-web/src/app/features/account/pages/**`,
-  `apps/desktop-web/src/app/shared/hooks/useAccountResetOnLogout*`, `libs/auth/src/**`, `libs/db/src/**`
+  `apps/desktop-web/src/app/shared/hooks/useAccountResetOnLogout*`, `libs/auth/src/**`, `libs/db/*/src/**`
 - diff: `(clear|reset|logout|removeAll)\w*\(.*(cloud|joined)`
 - check: Log out as a guest and as an account, sign back in, and confirm the invited clouds are still listed.
 - from: f1f31a44d, 34593aec9, ADR-0245

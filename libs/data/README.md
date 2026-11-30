@@ -60,7 +60,7 @@ socket and HTTP gateway types (`Pick<>`) and their data sources, 14 repository f
 outbox (`outbox/`) with its port, its machine and the state definitions.
 
 **Out** — the socket transport runtime (`@lemoncloud/chatic-sockets-lib`), storage engine
-implementations (`@chatic/db`'s `IndexedDBAdapter`, `NativeDBAdapter`, `ChatQueryExecutor`), the HTTP
+implementations (`@chatic/db-indexeddb`'s `IndexedDBAdapter` and `ChatQueryExecutor`, `@chatic/db-bridge`'s `NativeDBAdapter`), the HTTP
 client (`@chatic/http`), sync timing, connection lifecycle and cache routing (`libs/runtime`), and
 the server-side socket spec.
 
@@ -82,7 +82,7 @@ flowchart TD
     Remote["SocketDataSource × 12<br/>HttpDataSource × 7"]:::remote
     Domain["domain<br/><i>models · mappers</i>"]:::domain
 
-    DB["@chatic/db<br/><i>storage engine</i>"]:::ext
+    DB["@chatic/db-*<br/><i>storage engine</i>"]:::ext
     Sock["chatic-sockets-lib"]:::ext
     Http["@chatic/http"]:::ext
 

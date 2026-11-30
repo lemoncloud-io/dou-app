@@ -1,4 +1,4 @@
-# @chatic/theme
+# @chatic/design-system-theme
 
 **A light/dark preference, and the `light` or `dark` class it puts on `<html>`.** Two source files —
 a React context provider that stores the choice and applies it, and the hook that reads it back — plus
@@ -11,11 +11,11 @@ hand-written in HTML.
 
 ## Purpose
 
-Consumers see the `@chatic/theme` barrel and nothing else. Imports that reach past it into an
+Consumers see the `@chatic/design-system-theme` barrel and nothing else. Imports that reach past it into an
 internal path number **zero**.
 
 ```bash
-grep -rn "@chatic/theme/" --include='*.ts' --include='*.tsx' apps libs | grep -v node_modules
+grep -rn "@chatic/design-system-theme/" --include='*.ts' --include='*.tsx' apps libs | grep -v node_modules
 ```
 
 Three apps mount it — `apps/landing`, `apps/block-kit-builder` and `apps/desktop-web` — across six
@@ -25,7 +25,7 @@ theme switching at all. The grep below includes `apps/web`'s files, which name t
 comments explaining why they replaced it.
 
 ```bash
-grep -rln "@chatic/theme" --include='*.ts' --include='*.tsx' apps libs | grep -v node_modules
+grep -rln "@chatic/design-system-theme" --include='*.ts' --include='*.tsx' apps libs | grep -v node_modules
 ```
 
 **Why this is a library.** Not the seventy lines of React — those would be cheap to copy, and
@@ -147,7 +147,7 @@ and the screen stale — recoverable on reload. The reverse order would lose the
 ### Directories
 
 ```text
-libs/theme/src/
+libs/design-system/theme/src/
 ├── index.ts          public barrel — two lines of `export *`
 ├── hooks/            useTheme + index
 └── provider/         ThemeProvider.tsx + index
@@ -170,7 +170,7 @@ Three things the filenames do not tell you.
 Mount the provider once, at the root, above anything that renders a colour.
 
 ```tsx
-import { ThemeProvider } from '@chatic/theme';
+import { ThemeProvider } from '@chatic/design-system-theme';
 
 root.render(
     <ThemeProvider defaultTheme="light">
@@ -180,7 +180,7 @@ root.render(
 ```
 
 ```ts
-import { type Theme, useTheme } from '@chatic/theme';
+import { type Theme, useTheme } from '@chatic/design-system-theme';
 
 const { theme, setTheme, isDarkTheme } = useTheme();
 // `theme` for rendering the choice ('light' | 'dark' | 'system'),
@@ -276,9 +276,9 @@ symptom is a dead toggle, not an error.
 ## How to verify
 
 ```bash
-npx tsc -b libs/theme/tsconfig.json --force   # the whole check
-npx nx typecheck @chatic/theme                # what CI runs
-npx nx run @chatic/theme:test               # ThemeProvider.spec.tsx, jsdom
+npx tsc -b libs/design-system/theme/tsconfig.json --force   # the whole check
+npx nx typecheck @chatic/design-system-theme                # what CI runs
+npx nx run @chatic/design-system-theme:test               # ThemeProvider.spec.tsx, jsdom
 ```
 
 `vite.config.mts` gives the lib its own vitest runner. The spec stubs `matchMedia` (jsdom has none)

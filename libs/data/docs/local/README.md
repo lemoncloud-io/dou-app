@@ -26,7 +26,7 @@ interfaces they satisfy, under db names with the old ones kept as aliases (`DbTa
 is domain policy rather than a medium: `BaseDbAdapter`, and `KeyValueTable`, which keeps a small domain in
 a `KeyValueStore` from `@chatic/storage` — the storage port's `tab` store, in a page.
 
-**And on native, `@chatic/db` is not the end of the line either.** `NativeDBAdapter` holds no rows —
+**And on native, `@chatic/db-bridge` is not the end of the line either.** `NativeDBAdapter` holds no rows —
 it turns every call into a bridge message. The SQLite that actually stores them belongs to the app
 shell, which is a separate deploy. A cache read therefore crosses three packages:
 
@@ -332,7 +332,7 @@ only the middle of it is type-checked. Work top to bottom.
 | 2   | A slot in `createCacheStorages` ([ports/cacheStorage.ts](../../local/src/ports/cacheStorage.ts))                                                                                                                                                                                    | [cacheStorage.test.ts](../../local/src/ports/cacheStorage.test.ts) pins the slots **and their order** |
 | 3   | The data source itself — extend `BaseLocalDataSource`, then add the key to `LocalDataSources` and its line in `createLocalDataSources` ([data-sources/index.ts](../../local/src/data-sources/index.ts))                                                                             | the compiler                                                                                          |
 | 4   | `REQUIRED_DOMAIN_VERSION` in runtime-hybrid-web [`nativeCacheSupport.ts`](../../../runtime-hybrid-web/src/localCache/nativeCacheSupport.ts), when the domain needs a minimum shell version — the app declares its own side in `apps/mobile` `services/cache/cacheDomainVersions.ts` | **nothing**                                                                                           |
-| 5   | The SQLite side in `@chatic/db-sqlite` — a data source, a `CacheCrudService` arm, and the table in `schema.ts`. `@chatic/db` needs no line: `NativeDBAdapter` is generic over `CacheType`                                                                                           | **nothing**                                                                                           |
+| 5   | The SQLite side in `@chatic/db-sqlite` — a data source, a `CacheCrudService` arm, and the table in `schema.ts`. `@chatic/db-bridge` needs no line: `NativeDBAdapter` is generic over `CacheType`                                                                                    | **nothing**                                                                                           |
 | 6   | A repository — `buildRepositories` plus `DOMAIN_KEYS` in [repositories/index.test.ts](../../repositories/src/index.test.ts)                                                                                                                                                         | that test                                                                                             |
 
 **Steps 4 and 5 fail in silence, and the silence is by design.** `resolveCacheBackendFor` sends a type

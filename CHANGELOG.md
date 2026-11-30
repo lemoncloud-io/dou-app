@@ -4,6 +4,24 @@
 
 ### Refactor
 
+- (db) remove the @chatic/db root entry
+
+## [2026-11-30] - No version updates
+
+### Refactor
+
+- (composer-drafts,web,desktop-web) keep composer drafts in one shared store
+
+## [2026-11-30] - No version updates
+
+### Refactor
+
+- (design-system) move @chatic/theme to @chatic/design-system-theme
+
+## [2026-11-30] - No version updates
+
+### Refactor
+
 - (runtime,web,desktop-web,admin) wake the sockets through one runtime hook
 
 ## [2026-11-30] - No version updates

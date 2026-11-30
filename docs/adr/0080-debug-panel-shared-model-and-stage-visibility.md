@@ -155,7 +155,7 @@ that puts a security judgment on a false premise. It needs correcting.
 
 ### 5. There is currently no way to share visual tokens
 
-[libs/theme](../../libs/theme/src/provider/ThemeProvider.tsx) is **web-only** — React +
+[libs/theme](../../libs/design-system/theme/src/provider/ThemeProvider.tsx) is **web-only** — React +
 `window.document.documentElement` + `matchMedia`. Mobile has its own theme. So half of "make it look similar" means
 building a platform-neutral token layer first, and that is a separate, large effort that touches the entire product UI.
 

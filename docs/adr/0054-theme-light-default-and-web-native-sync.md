@@ -27,7 +27,7 @@ overlapping.
   status bar. A native→web path such as `OnThemeChanged` **does not exist.**
 - **There is no theme-specific bridge message.** It rides on the general-purpose
   `SavePreference`/`FetchPreference` with `key: 'theme'`.
-- The separate implementation [`libs/theme`](../../libs/theme) is used only by `admin`, `desktop-web`,
+- The separate implementation [`libs/theme`](../../libs/design-system/theme) is used only by `admin`, `desktop-web`,
   and `landing` — `apps/web` no longer uses it.
 
 ### Confirmed flaws
