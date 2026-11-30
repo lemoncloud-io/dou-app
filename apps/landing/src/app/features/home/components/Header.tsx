@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
 import { Logo } from '@chatic/assets';
-import { useTheme } from '@chatic/theme';
+import { useTheme } from '@chatic/design-system-theme';
 
 import { isSubscriptionAccountOpen } from '../../../config/subscriptionServer';
 import { ROUTES } from '../../../routes/paths';

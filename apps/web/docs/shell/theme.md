@@ -8,7 +8,7 @@ covers only the web-internal wiring. The storage/lane mechanism itself is
 for how apps/web wires into that mechanism generally.
 
 Theme is the `ui.theme` registry key of `@chatic/config` (moved 2026-09-09, retiring the old
-`usePreferenceStore`). The shared `@chatic/theme` package (its `ThemeProvider`) is no longer used
+`usePreferenceStore`). The shared `@chatic/design-system-theme` package (its `ThemeProvider`) is no longer used
 by web — it stays in use by admin, desktop-web and landing only.
 
 ## Value model
@@ -29,11 +29,11 @@ type Theme = 'dark' | 'light' | 'system';
 
 ## Components
 
-| Role                | Location                      | Responsibility                                                                           |
-| ------------------- | ----------------------------- | ---------------------------------------------------------------------------------------- |
-| State + persistence | `@chatic/config`'s `ui.theme` | Lane resolution + `shell` persist (bridge sync + local mirror). Canon at the link above. |
-| Consumer API        | `hooks/useTheme`              | `{ theme, setTheme, isDarkTheme }` — same shape as `@chatic/theme`'s `useTheme`.         |
-| DOM application     | `runtime/ThemeApplier`        | The `light`/`dark` class on `<html>` and `meta[theme-color]`. Renders nothing.           |
+| Role                | Location                      | Responsibility                                                                                 |
+| ------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------- |
+| State + persistence | `@chatic/config`'s `ui.theme` | Lane resolution + `shell` persist (bridge sync + local mirror). Canon at the link above.       |
+| Consumer API        | `hooks/useTheme`              | `{ theme, setTheme, isDarkTheme }` — same shape as `@chatic/design-system-theme`'s `useTheme`. |
+| DOM application     | `runtime/ThemeApplier`        | The `light`/`dark` class on `<html>` and `meta[theme-color]`. Renders nothing.                 |
 
 `ThemeApplier` mounts in `app.tsx` **outside** `AppRuntime`, because the theme has to be correct
 before a session exists (the login screen, for instance). `useTheme` subscribes through
@@ -106,7 +106,7 @@ compatible read stays.
 
 - **`vite-ui-theme` is mirrored forever, not moved.** This key is not web-only — `index.html`'s
   pre-paint scripts in four apps (web, desktop-web, admin, block-kit-builder) and
-  `@chatic/theme`'s `ThemeProvider` (admin, desktop-web, landing) all read and write it directly,
+  `@chatic/design-system-theme`'s `ThemeProvider` (admin, desktop-web, landing) all read and write it directly,
   so renaming and deleting it the way other config keys were migrated would break those five call
   sites. `config/themeSharedKeySync.ts`'s `syncThemeFromSharedKey()` re-syncs
   `vite-ui-theme` into `ui.theme`'s namespaced storage on every boot instead, without ever deleting

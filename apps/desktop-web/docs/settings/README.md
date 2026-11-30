@@ -61,7 +61,7 @@ the only place these are set.
 
 ## Appearance: display mode and theme
 
-**Display mode** is light, dark or system (`@chatic/theme` puts `light` or `dark` on the root).
+**Display mode** is light, dark or system (`@chatic/design-system-theme` puts `light` or `dark` on the root).
 
 **Theme** picks one of six preset shell palettes (Mist, the default, Midnight, Forest, Ocean, Plum and
 Lemon) or Custom.
