@@ -1,9 +1,7 @@
-import { jest } from '@jest/globals';
-
+import { beforeEach, describe, expect, it, vi, type Mock, type MockedFunction } from 'vitest';
 import { renderHook } from '@testing-library/react';
 
-import { config } from '@chatic/config';
-import { useConfigValue } from '@chatic/config/react';
+import { runtime } from '@chatic/runtime-react';
 
 import {
     applyChannelOrder,
@@ -13,18 +11,15 @@ import {
     useChannelOrder,
 } from './channelOrder';
 
-jest.mock('@chatic/config', () => ({
-    config: { get: jest.fn(), set: jest.fn() },
-}));
-jest.mock('@chatic/config/react', () => ({
-    useConfigValue: jest.fn(),
+vi.mock('@chatic/runtime-react', () => ({
+    runtime: { settings: { get: vi.fn(), set: vi.fn(), useConfigValue: vi.fn() } },
 }));
 
-const mockUseConfigValue = useConfigValue as jest.MockedFunction<typeof useConfigValue>;
-const mockGet = config.get as jest.Mock;
-const mockSet = config.set as jest.Mock;
+const mockUseConfigValue = runtime.settings.useConfigValue as MockedFunction<typeof runtime.settings.useConfigValue>;
+const mockGet = runtime.settings.get as Mock;
+const mockSet = runtime.settings.set as Mock;
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => vi.clearAllMocks());
 
 describe('applyChannelOrder', () => {
     it('저장된 순서를 먼저 유지하고, 모르는 id는 들어온(이름) 순서대로 뒤에 붙는다', () => {

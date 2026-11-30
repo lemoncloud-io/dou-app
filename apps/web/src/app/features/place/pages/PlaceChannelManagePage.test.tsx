@@ -25,8 +25,8 @@ jest.mock('../../../navigation/usePageTransition', () => ({
     ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
 }));
-jest.mock('@chatic/preferences', () => ({
-    ...jest.requireActual('@chatic/preferences'),
+jest.mock('../../../stores/pinnedChannels', () => ({
+    ...jest.requireActual('../../../stores/pinnedChannels'),
     usePinnedChannels: () => ({ pinnedIds, toggle, reorder: jest.fn() }),
 }));
 jest.mock('../../invite/hooks/useInviteListRows', () => ({

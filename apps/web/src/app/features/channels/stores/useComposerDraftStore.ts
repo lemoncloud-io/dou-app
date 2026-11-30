@@ -1,4 +1,4 @@
-import { createComposerDraftStore } from '@chatic/composer-drafts';
+import { createComposerDraftStore } from './composerDraftStore';
 import type { ChatAttachmentSource } from '@chatic/runtime-react';
 import { asDomStorage } from '@chatic/storage';
 

@@ -84,7 +84,7 @@ comes after the clouds. A dropdown row does not drag, so the order can no longer
 desktop; the stored order is still honoured.
 
 The order is a preference of this device, not of the account: it is stored in the local config
-record `ui.railOrder` (`useCloudOrder`, `@chatic/preferences`) and nothing is sent to the server, so
+record `ui.railOrder` (`useCloudOrder`, [sidebar preferences](../storage/sidebar-preferences.md)) and nothing is sent to the server, so
 another device and the mobile app keep their own. A cloud the stored order does not name yet is
 listed after the ones it does. A stored id whose cloud is not listed is skipped but kept: the list
 can be partial (see the reload item below). Logging out

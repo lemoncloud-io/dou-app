@@ -61,8 +61,8 @@ vi.mock('@chatic/runtime-react', async () =>
 );
 
 const pinned = vi.hoisted(() => ({ ids: [] as string[], toggle: vi.fn() }));
-vi.mock('@chatic/preferences', async () => ({
-    ...(await vi.importActual<object>('@chatic/preferences')),
+vi.mock('../../../shared/preferences', async () => ({
+    ...(await vi.importActual<object>('../../../shared/preferences')),
     usePinnedChannels: () => ({ pinnedIds: pinned.ids, toggle: pinned.toggle, reorder: vi.fn() }),
 }));
 

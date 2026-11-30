@@ -48,13 +48,18 @@ value is stored:
   that a `json`-typed value is parseable JSON; it has no notion of what shape a "channel sort map"
   should have, so that product-shape validation lives here.
 
-The per-place pin and order primitives moved further out, to
-[`@chatic/preferences`](../../../../libs/features/preferences/README.md) — not to
-this folder — because desktop-web needs to read the exact same record apps/web writes:
-`placeScopeKey`/`isPlaceScopeKey` (`placeScope.ts`), `normalizePinnedChannels`/`setChannelPinned`/
-`setPinnedChannelOrder`/`usePinnedChannels(scope)` (`pinnedChannels.ts`), and the parallel
-`normalizeChannelOrder`/`setChannelOrder`/`applyChannelOrder`/`moveChannel`/`useChannelOrder(scope)`
-(`channelOrder.ts`) for the sidebar's non-favorite ordering.
+- `placeScope.ts` — `placeScopeKey(cid, sid)` returns `"<cid>:<sid>"`, or `null` when either half is
+  unknown, and every writer no-ops on `null`: a site id is unique only inside its cloud, so a bare place
+  id would let one cloud inherit another's pins. `isPlaceScopeKey` checks a stored key.
+- `pinnedChannels.ts` — `normalizePinnedChannels`/`setChannelPinned`/`setPinnedChannelOrder`/
+  `usePinnedChannels(scope)` over `ui.pinnedChannels` (`local` lane, through `runtime.settings`). Reads and writes normalize, so a
+  malformed record costs the pins, not the screen, and is repaired by the next write. A reorder rewrites
+  only the slots the listed pins occupy: a pin missing from the incoming list keeps its place, and an id
+  that is not pinned is dropped rather than pinned.
+
+desktop-web keeps its own copy of these two files, with the channel and rail order beside them
+(`apps/desktop-web/docs/storage/sidebar-preferences.md`). The apps run on different devices and their
+sidebar handling may move apart, so neither imports the other's.
 
 ### Registry keys and their hooks
 
@@ -65,8 +70,8 @@ this folder — because desktop-web needs to read the exact same record apps/web
 | `ui.onboardingCompleted`    | `isFirstRun` (opposite polarity)      | `useOnboarding` (`app/hooks`)                                |
 | `ui.pushMuted`              | `pushMuted`                           | `useDevicePushMute` (`features/mypage/hooks`)                |
 | `ui.channelSort`            | `channelSort`                         | `useChannelSort` (`app/hooks`)                               |
-| `ui.pinnedChannels`         | `pinnedChannels`                      | `usePinnedChannels` (`@chatic/preferences`)                  |
-| `ui.channelOrder`           | — (new registry key, no legacy field) | `useChannelOrder` (`@chatic/preferences`)                    |
+| `ui.pinnedChannels`         | `pinnedChannels`                      | `usePinnedChannels` (`app/stores/pinnedChannels.ts`)         |
+| `ui.channelOrder`           | — (new registry key, no legacy field) | none here (desktop-web's `useChannelOrder`)                  |
 | `ui.homeSectionsCollapsed`  | — (new registry key, no legacy field) | `useHomeSections` (`features/home/hooks`)                    |
 | `ui.photoGridColumns`       | — (new registry key, no legacy field) | `usePhotoGridColumns` (`features/channels/hooks`)            |
 | `ui.photoSendGrouped`       | — (new registry key, no legacy field) | `usePhotoSendGrouping` (`features/channels/hooks`)           |

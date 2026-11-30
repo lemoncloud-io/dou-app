@@ -24,7 +24,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@chatic/design-system-primitives';
-import { useCloudOrder } from '@chatic/preferences';
+import { useCloudOrder } from '../../../shared/preferences';
 
 import {
     cloudTiles,

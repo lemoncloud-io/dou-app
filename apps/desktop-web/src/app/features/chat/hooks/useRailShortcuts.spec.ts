@@ -8,8 +8,8 @@ import type { RailCloud } from '../../../shared';
 import { useComposerFocusStore } from '../../../shared';
 
 const railOrder = vi.hoisted(() => ({ clouds: [] as string[], places: [] as string[], cloudId: '' }));
-vi.mock('@chatic/preferences', async () => ({
-    ...(await vi.importActual<object>('@chatic/preferences')),
+vi.mock('../../../shared/preferences', async () => ({
+    ...(await vi.importActual<object>('../../../shared/preferences')),
     useCloudOrder: () => ({ storedIds: railOrder.clouds, set: vi.fn() }),
     usePlaceOrder: (cloudId: string | null) => {
         railOrder.cloudId = cloudId ?? '';

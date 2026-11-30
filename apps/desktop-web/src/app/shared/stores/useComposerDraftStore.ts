@@ -1,4 +1,4 @@
-import { createComposerDraftStore } from '@chatic/composer-drafts';
+import { createComposerDraftStore } from './composerDraftStore';
 import { asDomStorage } from '@chatic/storage';
 
 import { deviceStore } from '../../storage';

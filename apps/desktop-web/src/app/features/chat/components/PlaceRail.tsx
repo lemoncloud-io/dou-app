@@ -14,7 +14,7 @@ import {
     ContextMenuTrigger,
     toast,
 } from '@chatic/design-system-primitives';
-import { usePlaceOrder } from '@chatic/preferences';
+import { usePlaceOrder } from '../../../shared/preferences';
 import { Hint, ScrollHint, useScrollOverflow } from '@chatic/design-system-components-desktop';
 
 import { ConfirmDialog, useSendInviteStore } from '../../channels';

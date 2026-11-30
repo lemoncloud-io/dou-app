@@ -9,7 +9,8 @@ import { useToast } from '@chatic/design-system-primitives/components/ui/use-toa
 import { Badge, Button, DefaultAvatar, ImageAvatar, ManageChannelItem } from '@chatic/web-ui-kit';
 
 import { PageHeader } from '../../../ui';
-import { placeScopeKey, usePinnedChannels } from '@chatic/preferences';
+import { placeScopeKey } from '../../../stores/placeScope';
+import { usePinnedChannels } from '../../../stores/pinnedChannels';
 import { DEFAULT_CHANNEL_SORT } from '../../../stores/preferenceKeys';
 import { ConfirmDialog } from '../../channels/components';
 import { useChannelMutations, useDmPeers, type DmPeer } from '../../channels/hooks';

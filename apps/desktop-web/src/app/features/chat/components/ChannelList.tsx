@@ -5,7 +5,13 @@ import { AtSign, BellOff, Hash, Pencil, Plus, Star } from 'lucide-react';
 
 import { RELAY_CLOUD_ID, type DomainChannel, runtime } from '@chatic/runtime-react';
 import { cn, Avatar, AvatarFallback, AvatarImage } from '@chatic/design-system-primitives';
-import { applyChannelOrder, moveChannel, placeScopeKey, useChannelOrder, usePinnedChannels } from '@chatic/preferences';
+import {
+    applyChannelOrder,
+    moveChannel,
+    placeScopeKey,
+    useChannelOrder,
+    usePinnedChannels,
+} from '../../../shared/preferences';
 import { Hint, Skeleton } from '@chatic/design-system-components-desktop';
 
 import {
@@ -25,7 +31,7 @@ import {
     useReadCursorStore,
     useSelectedChannelStore,
 } from '../../../shared';
-import { hasComposerDraft } from '@chatic/composer-drafts';
+import { hasComposerDraft } from '../../../shared/stores/composerDraftStore';
 import { SearchDialog } from '../../search';
 import { ChannelActionDialogs, useChannelActions } from '../../channels';
 import { useDmIdentities, useLastChat } from '../hooks';
