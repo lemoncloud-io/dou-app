@@ -15,7 +15,7 @@ desktop theme and is covered where it differs.
 | Figma "DoU PC" (`RZY1z3I2t9hUTIgiXpI8nL`)        | Desktop shell, colors, chat layout. Reference nodes: `187-3` (main chat, image upload), `247-10714` (light theme), `254-541` / `259-566` (dark theme), `75-53` (Block Kit Builder) |
 | Figma mobile design system                       | `apps/web` screens, cited per component inside `libs/web-ui-kit` (node ids in the source comments)                                                                                 |
 | `libs/design-system/tokens` (common, `desktop/`) | Desktop token values, light and dark, hex of the Figma source beside each. Imported by `apps/desktop-web/src/styles.css`                                                           |
-| `libs/design-system/tokens` (common, `mobile/`)  | Mobile web token values, read by `apps/web` and by the `libs/web-ui-kit` Storybook (which keeps four values of its own on top)                                                     |
+| `libs/design-system/tokens` (common, `mobile/`)  | Mobile web token values, read by `apps/web`                                                                                                                                        |
 | `apps/block-kit-builder/src/styles.css`          | Same token names as desktop-web, sage-tinted values, plus `syntax.css` for the payload editor                                                                                      |
 | `apps/*/tailwind.config.js`                      | Token to utility mapping, type scale, radius, shadows, motion                                                                                                                      |
 
@@ -425,7 +425,7 @@ project CLAUDE.md). Optimistic writes render at once; nothing flashes a stale va
 - Give a new control `focus-ring tactile` and a 36px target.
 - Render message bodies through `libs/block-kit`; extend `messageClasses.ts` rather than
   restyling in the app.
-- Add a Storybook story and test beside any new `libs/web-ui-kit` component.
+- Add a test beside any new mobile design-system component.
 
 **Don't**
 

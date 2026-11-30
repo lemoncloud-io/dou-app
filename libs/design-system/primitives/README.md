@@ -6,7 +6,7 @@ semantic Tailwind tokens the host app declares. Five projects render them — tw
 console, the shared error and fallback screens, and the DoU mobile design system in
 the mobile design system (`libs/design-system/*/mobile`), which builds on top of them.
 
-It is not the DoU design system. That is [the mobile design system](../storybook/README.md), and the line
+It is not the DoU design system. That is [the mobile design system](../components/mobile/docs/guide/README.md), and the line
 between the two is [the first thing to get right](#the-boundary-with-the-mobile-design-system).
 
 ## Purpose
@@ -57,7 +57,7 @@ no provider and no tests.
 the mobile design system (`libs/design-system/*/mobile`) when it only makes sense inside a DoU mobile screen.** `Sheet` is a sheet anywhere;
 `BottomSheet` — drag handle, safe-area inset, keyboard-aware footer — is that app's sheet. The full
 comparison of the two kits is canonical in
-[the mobile design system](../storybook/README.md#the-boundary-with-libsdesign-systemprimitives); this section states only
+[the mobile design system](../components/mobile/docs/guide/README.md#the-boundary-with-libsdesign-systemprimitives); this section states only
 what the rule costs on this side.
 
 The dependency runs **one way: the mobile design system imports `primitives`, and `primitives` imports no other
@@ -375,7 +375,7 @@ clear those floors on its own ground; `apps/desktop-web` asserts its pairs in
 `--primary`; it does not declare the toast pair — consistent today, because it does not mount
 `Toaster`, and the thing to fix first if it ever does. `overlay` is declared by every host that
 renders a kit overlay: `apps/web` and `apps/desktop-web` had it, `apps/admin` declares it black
-(the scrim it had before the kit read a token), and the design-system Storybook's `tokens.css`
+(the scrim it had before the kit read a token), and the removed web-ui-kit Storybook's `tokens.css`
 imports `apps/web`'s values from `libs/design-system/tokens/mobile`.
 
 ```bash
@@ -469,6 +469,5 @@ elsewhere on close moves it in `onCloseAutoFocus` and calls `preventDefault()`.
 npx nx typecheck web
 npx nx typecheck desktop-web
 npx nx typecheck admin
-npx nx typecheck @chatic/design-system-storybook
 npx nx typecheck @chatic/shared
 ```

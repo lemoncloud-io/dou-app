@@ -366,8 +366,7 @@ sheet), and it is the mistake to watch for in a new one.
 ## Verification
 
 - `libs/web-ui-kit`: `FloatingTabBar.test.tsx` (active/inactive render, the name drawn on the
-  selected tab only, the badge anchored to the icon, `+999` badge clamp, `onSelect`),
-  `FloatingTabBar.stories.tsx` (`OverContent` shows the glass over coloured rows), `NavIcons.test.tsx`.
+  selected tab only, the badge anchored to the icon, `+999` badge clamp, `onSelect`), `NavIcons.test.tsx`.
 - `apps/web`: navigate `/` ↔ `/mypage` and confirm the nav persists with the active tab switching;
   navigate into `/mypage/account` or a channel room and confirm it hides.
 - Resize to a desktop width and open a bottom sheet, a fullscreen dialog, and a `fixed` route side
@@ -376,8 +375,7 @@ sheet), and it is the mistake to watch for in a new one.
 - The widths worth checking are 320 (smallest phone), 411 (a Pixel Fold's cover screen), 841 (that
   foldable unfolded), 951 (iPhone Duo's inner display) and 1024. Up to 600 the column fills the
   device; past it the column stops at 600, centers, and the margins either side are grey. A notice
-  dialog stays 311 wide throughout. `libs/web-ui-kit`'s Storybook carries 320, 690 and 951 as
-  viewport presets.
+  dialog stays 311 wide throughout.
 - Fold and unfold with the message composer holding text. The layout is CSS, and nothing swaps a
   component on width, so the text survives — that is the property to protect when adding anything
   that reads a width in JavaScript.

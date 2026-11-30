@@ -17,6 +17,3 @@ either keeps working. Component notes are in [`docs/components`](./docs/componen
 ```bash
 npx nx run-many -t lint,typecheck,test -p @chatic/subscription-ui
 ```
-
-The stories render in the `web-ui-kit` Storybook (`npx nx storybook web-ui-kit`), whose `.storybook/main.ts` and
-`tailwind.config.js` list this package's `src`.

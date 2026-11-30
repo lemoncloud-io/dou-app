@@ -22,7 +22,7 @@ re-exports the groups and `@chatic/subscription-ui`, plus `useSlidePresence`, `S
 
 The design rules — stateless and slot-based, no copy, semantic tokens only, one icon source, layers
 pointing down, a test and a story for every component — are written once, in
-[`libs/design-system/storybook`](../../storybook/README.md#design-principles), and hold here unchanged. The
+[the mobile design system guide](../../components/mobile/docs/guide/README.md#design-principles), and hold here unchanged. The
 component notes are in [`docs/components`](./docs/components/README.md).
 
 ## Verify
@@ -30,6 +30,3 @@ component notes are in [`docs/components`](./docs/components/README.md).
 ```bash
 npx nx run-many -t lint,typecheck,test -p @chatic/design-system-patterns-mobile
 ```
-
-The stories render in the `web-ui-kit` Storybook (`npx nx storybook web-ui-kit`), whose
-`.storybook/main.ts` and `tailwind.config.js` list this package's `src`.
