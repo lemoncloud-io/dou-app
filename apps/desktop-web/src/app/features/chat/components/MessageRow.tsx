@@ -59,7 +59,7 @@ import {
     hasDrawableBlocks,
     resolveChatBlocks,
     takeSourceLink,
-} from '@chatic/block-kit';
+} from '@chatic/design-system-chat-core';
 
 import { RichText, type MentionResolver } from './RichText';
 

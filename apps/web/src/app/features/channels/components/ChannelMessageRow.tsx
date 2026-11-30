@@ -15,7 +15,7 @@ import {
     hasDrawableBlocks,
     resolveChatBlocks,
     takeSourceLink,
-} from '@chatic/block-kit';
+} from '@chatic/design-system-chat-core';
 import { cn } from '@chatic/ui-kit';
 import { chatMediaItems, extractFirstUrl, isMessageEdited, isWebhookChat } from '@chatic/runtime-react';
 

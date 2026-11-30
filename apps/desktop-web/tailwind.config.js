@@ -7,7 +7,7 @@ module.exports = {
     darkMode: ['class'],
     content: [
         join(__dirname, '{src,pages,components,app}/**/*!(*.stories|*.spec).{ts,tsx,html}'),
-        join(__dirname, '../../libs/{ui-kit,block-kit}/src/**/*!(*.stories|*.spec|*.test).{ts,tsx}'),
+        join(__dirname, '../../libs/{ui-kit,design-system/chat/core}/src/**/*!(*.stories|*.spec|*.test).{ts,tsx}'),
         join(__dirname, '../../libs/design-system/components/desktop/src/**/*!(*.stories|*.spec|*.test).{ts,tsx}'),
         join(__dirname, '../../libs/design-system/patterns/desktop/src/**/*!(*.stories|*.spec|*.test).{ts,tsx}'),
         ...createGlobPatternsForDependencies(__dirname),

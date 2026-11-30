@@ -1,4 +1,4 @@
-# @chatic/block-kit
+# @chatic/design-system-chat-core
 
 **The slice of Slack's Block Kit this workspace draws, and the reader that turns a message body into
 it.** Structured messages — a webhook's error report, a bot's card — arrive from the server as a Block
@@ -17,7 +17,7 @@ Three apps, through the barrel only:
 | `apps/block-kit-builder` | Composes payloads against the same `KnownBlock` types and previews them with the same `BlockKitMessage`                                                                                                                                   |
 
 ```bash
-git grep -l "@chatic/block-kit" -- apps libs ':!*.md'
+git grep -l "@chatic/design-system-chat-core" -- apps libs ':!*.md'
 ```
 
 **Why this is a library.** The builder exists to show what a payload will look like in a channel.
@@ -127,7 +127,7 @@ chat view satisfies the shape. It has no i18n of its own either — see [Labels]
 ## Usage
 
 ```tsx
-import { BlockKitMessage, resolveChatBlocks, takeSourceLink } from '@chatic/block-kit';
+import { BlockKitMessage, resolveChatBlocks, takeSourceLink } from '@chatic/design-system-chat-core';
 
 const { blocks } = resolveChatBlocks(chat);
 if (blocks) {
@@ -168,7 +168,7 @@ which is what the builder's preview wants.
 The classes name tokens that each rendering app declares in its own Tailwind config and stylesheet:
 the colours `hairline`, `well`, `code-inline`, `label`, `description`, `link` and `primary-ink`, the
 type scale `text-body`, `text-callout`, `text-caption` and `text-overline`, and a `focus-ring`
-utility. This lib ships no CSS. An app's Tailwind `content` also has to reach `libs/block-kit/src`,
+utility. This lib ships no CSS. An app's Tailwind `content` also has to reach `libs/design-system/chat/core/src`,
 or the classes used only here are purged: `apps/desktop-web` names the folder, and `apps/web` and
 the builder reach it through `createGlobPatternsForDependencies`. `cn` comes from `libs/ui-kit`'s
 barrel, `@chatic/ui-kit`.
@@ -176,9 +176,9 @@ barrel, `@chatic/ui-kit`.
 ## How to verify
 
 ```bash
-npx nx test block-kit
-npx nx typecheck block-kit
-npx nx lint block-kit
+npx nx test @chatic/design-system-chat-core
+npx nx typecheck @chatic/design-system-chat-core
+npx nx lint @chatic/design-system-chat-core
 ```
 
 The suite runs on vitest in jsdom, because `BlockKitMessage` renders. The specs sit beside the files

@@ -1,6 +1,6 @@
 import { AlertTriangle } from 'lucide-react';
 
-import { BlockKitMessage, hasDrawableBlocks, takeSourceLink, type KnownBlock } from '@chatic/block-kit';
+import { BlockKitMessage, hasDrawableBlocks, takeSourceLink, type KnownBlock } from '@chatic/design-system-chat-core';
 import { cn } from '@chatic/ui-kit';
 
 import type { PayloadParseFailure } from '../payload';

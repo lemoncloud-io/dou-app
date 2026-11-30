@@ -30,7 +30,7 @@
             "path": "../../libs/bridge-messages/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/block-kit/tsconfig.lib.json"
+            "path": "../../libs/design-system/chat/core/tsconfig.lib.json"
         },
         {
             "path": "../../libs/storage/tsconfig.lib.json"

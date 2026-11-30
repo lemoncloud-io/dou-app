@@ -43,7 +43,7 @@ import {
     WEBHOOK_SEND_DEPLOYMENT,
     WEBHOOK_SEND_ERROR_REPORT,
     WEBHOOK_SOURCE_DEPLOYMENT,
-} from '@chatic/block-kit';
+} from '@chatic/design-system-chat-core';
 
 Element.prototype.scrollIntoView = vi.fn();
 Range.prototype.getBoundingClientRect = () => new DOMRect();

@@ -21,7 +21,7 @@
             "path": "../../libs/ui-kit/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/block-kit/tsconfig.lib.json"
+            "path": "../../libs/design-system/chat/core/tsconfig.lib.json"
         }
     ]
 }

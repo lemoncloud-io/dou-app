@@ -1,4 +1,4 @@
-import { toBlocks, type KnownBlock } from '@chatic/block-kit';
+import { toBlocks, type KnownBlock } from '@chatic/design-system-chat-core';
 
 import type { PreviewSource } from '../preview';
 

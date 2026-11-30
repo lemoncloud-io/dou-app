@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 
 import type { DomainChat } from '@chatic/runtime-react';
-import { MSG_MENTION_CLASS, MSG_MENTION_SELF_CLASS } from '@chatic/block-kit';
+import { MSG_MENTION_CLASS, MSG_MENTION_SELF_CLASS } from '@chatic/design-system-chat-core';
 import { TooltipProvider } from '@chatic/ui-kit';
 
 vi.mock('@chatic/runtime-react', async () =>

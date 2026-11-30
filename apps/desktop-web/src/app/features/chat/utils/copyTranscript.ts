@@ -1,5 +1,5 @@
 import { formatClockTime, formatFullDate } from '@chatic/format/locale-date';
-import { blocksToPlainText, resolveChatBlocks } from '@chatic/block-kit';
+import { blocksToPlainText, resolveChatBlocks } from '@chatic/design-system-chat-core';
 import type { DomainChat } from '@chatic/runtime-react';
 
 import { attachmentPreview } from '../../../shared/utils';
