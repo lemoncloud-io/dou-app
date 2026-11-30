@@ -202,7 +202,12 @@ The wiring itself belongs to
 | `MiniAppSocketDataSource`    | `listMiniApps()` · `addMiniApp()` · `updateMiniApp()` · `removeMiniApp()` (`miniapp.*`, `active` slot)                                                                                                                                                                                                                                                                  |
 
 `syncDevice()` is the only one that returns `void`. It is a fire-and-forget signal and does not wait for
-a response.
+a response. It also never throws: the SDK rejects a send on a closed socket synchronously with
+`503 SOCKET NOT CONNECTED`, and callers gate on `isVerified`, which flips a render after the close. The
+signal is called from React effects (`useDeviceSync`), so a throw there took the whole layout to the
+error screen when the network dropped as a room opened. The transport already counts the lost send
+(`socket-unavailable-streak`), and the caller re-sends its presence once the socket is verified again,
+so the dropped signal is not lost for good.
 
 ## Testing
 
