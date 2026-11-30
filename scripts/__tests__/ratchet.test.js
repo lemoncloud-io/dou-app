@@ -71,6 +71,14 @@ describe('ratchet baseline', () => {
             { path: ['libs/new/x.ts', 'comments'], count: 5, allowed: 4 },
         ]);
     });
+    it('lets a folder entry follow the files moved out of it', () => {
+        const renames = new Map([['libs/theme/src/index.ts', 'libs/design-system/theme/src/index.ts']]);
+        expect(baseline.increases({ 'libs/theme': 1 }, { 'libs/design-system/theme': 1 }, renames)).toEqual([]);
+        expect(baseline.increases({ 'libs/theme': 1 }, { 'libs/design-system/theme': 2 }, renames)).toEqual([
+            { path: ['libs/design-system/theme'], count: 2, allowed: 1 },
+        ]);
+        expect(baseline.followRenames({ 'libs/theme': 1 }, renames)).toEqual({ 'libs/design-system/theme': 1 });
+    });
 });
 
 describe('ratchet reference baseline', () => {
