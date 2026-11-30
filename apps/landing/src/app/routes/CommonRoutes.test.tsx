@@ -39,6 +39,7 @@ const withThrowingHome = () => appRoutes.map(route => (route.index ? { ...route,
 describe('appRoutes', () => {
     it.each([
         ['/', 'home', '/'],
+        ['/ko', 'home', '/ko'],
         ['/?ref=x', 'home', '/?ref=x'],
         ['/policy/terms', 'terms', '/policy/terms'],
         ['/policy/privacy', 'privacy', '/policy/privacy'],

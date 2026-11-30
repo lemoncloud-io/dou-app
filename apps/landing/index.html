@@ -2,6 +2,49 @@
 <html lang="en">
     <head>
         <meta charset="utf-8" />
+        <style>
+            .prerender-stale #root {
+                visibility: hidden;
+            }
+        </style>
+        <script>
+            (function () {
+                var d = document.documentElement;
+                var page = d.getAttribute('data-prerendered');
+                if (!page) return;
+                var path = location.pathname.replace(/\/+$/, '') || '/';
+                var want = /^\/ko(\/|$)/.test(path) ? 'ko' : null;
+                if (!want) {
+                    var stored = null;
+                    try {
+                        stored = localStorage.getItem('@landing.language');
+                    } catch (e) {}
+                    var list = stored ? [stored] : navigator.languages || [navigator.language || 'en'];
+                    want = 'en';
+                    for (var i = 0; i < list.length; i++) {
+                        if (list[i] === 'ko' || list[i] === 'en') {
+                            want = list[i];
+                            break;
+                        }
+                    }
+                    if (want === 'en' && !stored) {
+                        for (var j = 0; j < list.length; j++) {
+                            var base = String(list[j]).slice(0, 2).toLowerCase();
+                            if (base === 'ko' || base === 'en') {
+                                want = base;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (path !== page || want !== d.lang) {
+                    d.classList.add('prerender-stale');
+                    setTimeout(function () {
+                        d.classList.remove('prerender-stale');
+                    }, 10000);
+                }
+            })();
+        </script>
         <title>DoU - Personal Messenger</title>
         <base href="/" />
 

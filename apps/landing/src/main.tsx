@@ -11,3 +11,5 @@ root.render(
         <App />
     </StrictMode>
 );
+
+requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('prerender-stale')));

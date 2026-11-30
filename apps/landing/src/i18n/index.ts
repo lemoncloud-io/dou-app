@@ -15,11 +15,19 @@ const syncDocumentLanguage = (language: string) => {
 i18n.on('languageChanged', syncDocumentLanguage);
 
 const LANGUAGE_KEY = '@landing.language';
+const KOREAN_PATH = /^\/ko(\/|$)/;
 const languageDetector = new LanguageDetector();
+languageDetector.addDetector({
+    name: 'path',
+    lookup: () => (typeof window !== 'undefined' && KOREAN_PATH.test(window.location.pathname) ? 'ko' : undefined),
+});
 languageDetector.addDetector({
     name: 'deviceStore',
     lookup: () => deviceStore.get(LANGUAGE_KEY) ?? undefined,
-    cacheUserLanguage: (language: string) => deviceStore.set(LANGUAGE_KEY, language),
+    cacheUserLanguage: (language: string) => {
+        if (typeof window !== 'undefined' && KOREAN_PATH.test(window.location.pathname) && language === 'ko') return;
+        deviceStore.set(LANGUAGE_KEY, language);
+    },
 });
 
 i18n.use(languageDetector)
@@ -35,7 +43,7 @@ i18n.use(languageDetector)
             escapeValue: false,
         },
         detection: {
-            order: ['deviceStore', 'navigator'],
+            order: ['path', 'deviceStore', 'navigator'],
             caches: ['deviceStore'],
         },
     });

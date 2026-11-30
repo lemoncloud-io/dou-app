@@ -42,8 +42,8 @@
         }
     },
     "hero": {
-        "title": "Private Community",
-        "subtitle": "A safe space to talk and connect freely with the people who matter",
+        "title": "Private Community Messenger",
+        "subtitle": "DoU is an invite-only messenger: you chat only with the people you invite, safely and freely.",
         "appStore": "App Store",
         "googlePlay": "Google Play"
     },
@@ -119,7 +119,9 @@
             "registration": "Business registration number: {{number}}",
             "tel": "TEL: {{number}}",
             "mail": "MAIL:"
-        }
+        },
+        "docs": "Help & guides",
+        "project": "Chatic project"
     },
     "error": {
         "screen": {
@@ -134,5 +136,36 @@
     "header": {
         "plans": "View plans",
         "signIn": "Sign in"
+    },
+    "faq": {
+        "title": "Frequently asked questions",
+        "items": [
+            {
+                "q": "What is DoU?",
+                "a": "DoU is an invite-only personal messenger. It does not connect you through your contacts: you chat only with the friends who received your invite link."
+            },
+            {
+                "q": "Is DoU free?",
+                "a": "You can start for free: Self Chat and chatting in a place you were invited to are free. Creating your own cloud and inviting friends needs the Pro Plan, which is free for 7 days for new users."
+            },
+            {
+                "q": "How many people can join a group chat?",
+                "a": "A group chat holds up to 100 members, and the Pro Plan lets you create up to 5 clouds and 5 places."
+            },
+            {
+                "q": "How do I invite someone to DoU?",
+                "a": "Send them an invite link. Only friends who received your invite link can join the conversation."
+            },
+            {
+                "q": "Where can I get DoU?",
+                "a": "DoU is on the App Store for iPhone and on Google Play for Android."
+            }
+        ],
+        "more": "Read the full guide"
+    },
+    "meta": {
+        "appName": "DoU",
+        "title": "DoU — Invite-only private messenger for your community",
+        "description": "DoU is a messenger where you chat only with friends you invite. Start free with Self Chat; the Pro Plan adds your own cloud and group chats of up to 100."
     }
 }

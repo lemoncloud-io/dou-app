@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 
 import { Logo } from '@chatic/assets';
 
-import { COMPANY } from '../../../config/links';
+import { CHATIC_URL, COMPANY, DOCS_URL } from '../../../config/links';
 import { ROUTES } from '../../../routes/paths';
 
 const LINK = 'whitespace-nowrap underline hover:text-navy transition-colors';
@@ -46,6 +46,12 @@ export const Footer = (): JSX.Element => {
                         <Link to={ROUTES.policy.child} className={LINK}>
                             {t('footer.child')}
                         </Link>
+                        <a href={DOCS_URL} className={LINK}>
+                            {t('footer.docs')}
+                        </a>
+                        <a href={CHATIC_URL} className={LINK}>
+                            {t('footer.project')}
+                        </a>
                     </nav>
                 </div>
             </div>

@@ -73,6 +73,8 @@ origin. ADR-0227 records the decision.
   session contracts
 - [Deep links](./docs/deeplink/README.md) — how invite and sub WebView links are read, forwarded and launched
 - [Routing](./docs/routing/README.md) — why the invite route and the error fallback are built the way they are
+- [Search and answer engines](./docs/search/README.md) — the prerendered pages, `/ko`, structured data, `robots.txt`,
+  `sitemap.xml` and `llms.txt`
 
 ## Design principles
 
@@ -89,7 +91,7 @@ Principles 1–6 were written for the public surface and keep their numbers; 1 a
    two-line re-export of the `@chatic/policy-content` barrel. A paragraph written into a page
    component here is a second copy of a policy, which is the failure that library exists to prevent.
 4. **The routes are public URLs with external references.** `/policy/terms`, `/policy/privacy`,
-   `/policy/child`, `/s/...` and `/i?t=...` are cited by store listings, `public/sitemap.xml` and links already
+   `/policy/child`, `/s/...` and `/i?t=...` are cited by store listings, the generated `sitemap.xml` and links already
    sent to people. Renaming one breaks something this repo cannot see. `/policy/refund` joins them
    the day it is linked, `/subscription/plans` already has — it is the price page a payment provider
    reviews — and the other `/subscription` paths join on the public launch, when they are first linked
@@ -142,7 +144,7 @@ route table test.
 
 **In** — the marketing home page, the policy pages with their version selector (and the refund
 policy's place), the deep-link bounce page, the `.well-known` association files, SEO metadata
-(`index.html`, `sitemap.xml`, `robots.txt`, OG images), and the account surface: buying and managing a
+(the prerendered pages, `sitemap.xml`, `robots.txt`, `llms.txt`, OG images — see [Search and answer engines](./docs/search/README.md)), and the account surface: buying and managing a
 subscription bought outside the stores.
 
 **Out** — policy content (`libs/policy-content`), theming (`libs/design-system/theme`), shared illustrations and
@@ -216,20 +218,23 @@ are in [Two surfaces](#two-surfaces).
 `src/app/routes/CommonRoutes.test.tsx` holds this table as data — every row, its final URL and
 whether the query survives — so a row that changes fails a test before it breaks a link.
 
-`createBrowserRouter` means every one of these is served by S3 as `index.html`; the CloudFront
-distribution has to rewrite unknown paths to it or `/policy/terms` 404s on a hard refresh.
+`createBrowserRouter` means a path with no object of its own is served as `index.html`; the CloudFront
+distribution has to fall back to it or `/s/...` 404s on a hard refresh. The prerendered paths (`/ko`,
+`/policy/terms`, `/policy/privacy`, `/policy/child`, `/subscription/plans`) are real S3 objects —
+[Search and answer engines](./docs/search/README.md).
 
 ### Directories
 
 ```text
 apps/landing/
-├── index.html                  English-only metadata, canonical https://app.chatic.io/
+├── index.html                  shell and fallback metadata, the prerender guard script
 ├── vite.config.mts             build, dev server on :5004, window-injected VITE_* vars
 ├── tsconfig.app.json           the app; tsconfig.spec.json type checks the tests
 ├── public/.well-known/         apple-app-site-association, assetlinks.json
-├── public/                     sitemap.xml, robots.txt, two OG images
+├── prerender/                  post-build snapshot of the public pages, sitemap.xml and robots.txt
+├── public/                     llms.txt, two OG images
 └── src/
-    ├── main.tsx                initialises i18n and renders <App /> — nothing else
+    ├── main.tsx                initialises i18n, renders <App /> and drops the prerender guard
     ├── config/                 the session runtime's declaration and its start (landing.ts), and the
     │                           site's own adapters (adapters/) — see The session runtime
     ├── i18n/                   i18next, ko + en, detector key `@landing.language`
@@ -879,8 +884,9 @@ dependencies. Everything resolves from the workspace root.
 ### Build and deploy
 
 CI is [`.github/workflows/deploy-dev.yml`](../../.github/workflows/deploy-dev.yml) and its prod twin.
-A push touching `apps/landing/src/**`, `public/**`, `index.html`, `vite.config.mts`, the tsconfigs or
-the Tailwind/PostCSS configs sets the `landing` filter output, which:
+A push touching `apps/landing/src/**`, `public/**`, `prerender/**`, `index.html`, `vite.config.mts`, the
+tsconfigs, the Tailwind/PostCSS configs, `scripts/deploy-landing.sh` or `scripts/noindex-dev-build.mjs`
+sets the `landing` filter output, which:
 
 1. bumps `apps/landing/package.json` version,
 2. adds `landing` to the build-and-deploy matrix with prefix `WEB`, so the web app's `WEB_DEV_*`
@@ -896,7 +902,8 @@ the shared root `.env.dev` — the backend comes from the root file (ONBOARDING.
 
 [`scripts/deploy-landing.sh`](../../scripts/deploy-landing.sh) does the rest: it refuses to proceed
 unless `dist/apps/landing/index.html` and both `.well-known` files exist, syncs in four passes so
-`index.html` and `version.json` get `no-cache` while hashed assets do not, substitutes
+`index.html` and `version.json` get `no-cache` while hashed assets do not, uploads each prerendered page
+as an extensionless key with `no-cache`, substitutes
 `REDACTED_TEAM_ID` in the AASA file with `$APPLE_TEAM_ID` before uploading it as
 `application/json`, and invalidates CloudFront.
 
@@ -1034,11 +1041,10 @@ not trigger.
 - **Both deploy workflows filter on `apps/landing/project.json`, which does not exist.** The path
   simply never matches; every other pattern in the filter does, so this is harmless until someone
   adds a `project.json` and expects it to trigger a deploy.
-- **`index.html` is English-only, deliberately** — `lang="en"`, an English title and description,
-  English OG/Twitter tags, `og:locale` `en_US` with `ko_KR` as the alternate. A link-preview crawler
-  never runs JS, so one static language is all a single-page app at one URL can offer a crawler, and
-  this is the one it offers; per-language previews would need language-specific URLs each serving
-  their own HTML. Readers are a separate path, and one the attribute no longer influences: the
+- **`index.html` is English, and `/ko` is the Korean address** — the shell carries English metadata;
+  the prerender writes `/` in English and `/ko` in Korean, each with its own title, description,
+  `og:locale` and hreflang pair, because a link-preview crawler never runs JS and only a
+  language-specific URL serving its own HTML can show it Korean. Readers are a separate path, and one the attribute no longer influences: the
   `htmlTag` detector is out of `detection.order` (see below), and `src/i18n/index.ts` rewrites
   `<html lang>` on every language change, so the document stops claiming English the moment the page
   switches to Korean.
