@@ -2,6 +2,7 @@ import { createAgentTools, runtimeBackend } from '@chatic/agent-tools';
 import { readSession } from '@chatic/runtime/api';
 import { runtime } from '@chatic/runtime';
 
+import { listSites } from '../sites';
 import { harnessTools } from './harnessTools';
 import { createMcpHandler } from './server';
 import type { RpcMethod } from './server';
@@ -13,13 +14,15 @@ export const MCP_NAME = 'dou';
 
 export const statusMethods = (): Record<string, RpcMethod> => ({
     'dou/status': async () => {
-        const { context, auth } = readSession();
+        const { context, auth, committedSiteId } = readSession();
         const { activeServer, identity } = context;
         return {
             signedIn: auth.isAuthenticated,
             userId: identity.userId,
             activeServer:
-                activeServer.kind === 'cloud' ? { kind: 'cloud', cloudId: activeServer.cloudId } : { kind: 'relay' },
+                activeServer.kind === 'cloud'
+                    ? { kind: 'cloud', cloudId: activeServer.cloudId, siteId: activeServer.siteId, committedSiteId }
+                    : { kind: 'relay' },
         };
     },
     'dou/clouds': async () => {
@@ -29,6 +32,7 @@ export const statusMethods = (): Record<string, RpcMethod> => ({
             clouds: pairing.cloudIds.map(cloudId => ({ cloudId, name: pairing.cloudNames[cloudId] ?? null })),
         };
     },
+    'dou/sites': async () => listSites(),
 });
 
 export const startMcp = async (profile: string, version: string): Promise<() => Promise<void>> => {

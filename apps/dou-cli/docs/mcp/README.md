@@ -13,7 +13,7 @@ Claude Code --stdio--> dou-mcp --mcp.sock--> dou-cli serve --shell.sock--> deskt
 - Newline-delimited JSON-RPC 2.0, the MCP stdio framing, over a Unix socket (mode `0600`, removed on exit). A socket left by a dead process is replaced; a live one makes `serve` fail with `another dou-cli already serves …`.
 - Windows: a named pipe `\\.\pipe\dou-mcp-…`; its name is written to `<profile>/mcp.pipe` (the shell does the same for `shell.pipe`).
 - Implemented methods: `initialize` (echoes the client's protocol version), `ping`, `tools/list`, `tools/call`; notifications get no answer. No MCP SDK is used.
-- Non-MCP methods for the shell's Agent window, ignored by MCP clients: `dou/status` (signed in, user, active server) and `dou/clouds` (active cloud and the clouds the pairing entered). Choosing the active cloud is not offered: dou-cli has no API for it yet.
+- Non-MCP methods for the shell's Agent window, ignored by MCP clients: `dou/status` (signed in, user, active server; for a cloud also `siteId`, the selected place, and `committedSiteId`, the place the session token names), `dou/clouds` (active cloud and the clouds the pairing entered) and `dou/sites` (the active cloud's places, as `dou-cli sites` prints them). Choosing the cloud or the place is not offered over MCP: the place is chosen with `serve --site`.
 
 ## Tools
 
