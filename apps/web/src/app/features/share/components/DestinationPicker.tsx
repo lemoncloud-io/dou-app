@@ -2,14 +2,9 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import {
-    GroupLabel,
-    IconSpinner,
-    ModalTopBar,
-    SearchInput,
-    SelectableUserItem,
-    SelectedAvatarRow,
-} from '@chatic/web-ui-kit';
+import { SearchInput } from '@chatic/design-system-components-mobile';
+import { GroupLabel, ModalTopBar, SelectableUserItem, SelectedAvatarRow } from '@chatic/design-system-patterns-mobile';
+import { IconSpinner } from '@chatic/design-system-assets/icons';
 
 import { matchDestinations, type ShareDestination } from '../hooks/useShareDestinations';
 

@@ -7,13 +7,15 @@ jest.mock('react-i18next', () => ({
         t: (key: string, vars?: Record<string, string>) => (vars?.name ? `${key}:${vars.name}` : key),
     }),
 }));
-jest.mock('@chatic/web-ui-kit', () => ({
+jest.mock('@chatic/design-system-chat-mobile', () => ({
     SystemMessage: ({ title, description }: any) => (
         <div>
             <p>{title}</p>
             <p>{description}</p>
         </div>
     ),
+}));
+jest.mock('@chatic/design-system-assets/icons', () => ({
     IconChevronRight: () => <span />,
 }));
 

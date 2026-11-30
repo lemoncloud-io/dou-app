@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect, useState, type JSX } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { AlertDialog, Text } from '@chatic/web-ui-kit';
+import { Text } from '@chatic/design-system-components-mobile';
+import { AlertDialog } from '@chatic/design-system-patterns-mobile';
 
 import { InviteAcceptLoading } from './InviteAcceptLoading';
 import { InviteAcceptScreen } from './InviteAcceptScreen';

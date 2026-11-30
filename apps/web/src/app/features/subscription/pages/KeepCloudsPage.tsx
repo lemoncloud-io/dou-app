@@ -7,15 +7,9 @@ import { AlertCircle } from 'lucide-react';
 import { logger } from '@chatic/bridges';
 import { useNavigateWithTransition } from '@chatic/shared';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import {
-    AlertDialog,
-    CloudAvatar,
-    FloatingButton,
-    IconSpinner,
-    ModalTopBar,
-    ScreenLayout,
-    SelectableCard,
-} from '@chatic/web-ui-kit';
+import { CloudAvatar, FloatingButton } from '@chatic/design-system-components-mobile';
+import { AlertDialog, ModalTopBar, ScreenLayout, SelectableCard } from '@chatic/design-system-patterns-mobile';
+import { IconSpinner } from '@chatic/design-system-assets/icons';
 
 import { useClouds } from '../../../hooks/useCloudCatalog';
 import { useMarkDrops, useMembershipInfo } from '../../../hooks/useMembership';

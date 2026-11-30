@@ -7,7 +7,8 @@ import {
     DropdownMenuTrigger,
 } from '@chatic/design-system-primitives/components/ui/dropdown-menu';
 
-import { IconChatAdd, SubscriptionBadge } from '@chatic/web-ui-kit';
+import { SubscriptionBadge } from '@chatic/design-system-components-mobile';
+import { IconChatAdd } from '@chatic/design-system-assets/icons';
 
 export interface ChannelCreateMenuProps {
     onCreate?: () => void;

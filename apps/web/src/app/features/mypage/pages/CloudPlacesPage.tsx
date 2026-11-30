@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 
 import { useNavigateWithTransition } from '@chatic/shared';
-import { IconChevronRight, IconSpinner, ImageAvatar, ListRow, PlaceAvatar } from '@chatic/web-ui-kit';
+import { ImageAvatar, PlaceAvatar } from '@chatic/design-system-components-mobile';
+import { ListRow } from '@chatic/design-system-patterns-mobile';
+import { IconChevronRight, IconSpinner } from '@chatic/design-system-assets/icons';
 
 import { useActiveCloudPlaces } from '../../../hooks/useActiveCloudPlaces';
 import { ROUTES } from '../../../routes/paths';

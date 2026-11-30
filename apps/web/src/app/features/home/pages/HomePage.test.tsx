@@ -57,7 +57,12 @@ jest.mock('../../../runtime/backgroundRefresh', () => ({
     requestBackgroundRefresh: () => requestBackgroundRefreshMock(),
 }));
 
-jest.mock('@chatic/web-ui-kit', () => ({
+jest.mock('@chatic/design-system-components-mobile', () => ({
+    ProfileAvatar: () => <img alt="" />,
+    SubscriptionBadge: ({ tier }: { tier: string }) => <span data-testid="tier-badge">{tier}</span>,
+    SubscriptionBadgeSkeleton: () => <span data-testid="tier-badge-skeleton" />,
+}));
+jest.mock('@chatic/design-system-patterns-mobile', () => ({
     AppHeader: ({
         kind,
         name,
@@ -85,8 +90,6 @@ jest.mock('@chatic/web-ui-kit', () => ({
         </header>
     ),
     EmptyState: () => <div data-testid="empty-state" />,
-    IconChevronRight: () => <i />,
-    ProfileAvatar: () => <img alt="" />,
     SegmentedTabs: ({ items, value, onChange, trailing, className }: any) => (
         <div data-testid="chat-tabs" data-value={value} className={className}>
             {items.map((item: any) => (
@@ -114,8 +117,9 @@ jest.mock('@chatic/web-ui-kit', () => ({
             {children}
         </div>
     ),
-    SubscriptionBadge: ({ tier }: { tier: string }) => <span data-testid="tier-badge">{tier}</span>,
-    SubscriptionBadgeSkeleton: () => <span data-testid="tier-badge-skeleton" />,
+}));
+jest.mock('@chatic/design-system-assets/icons', () => ({
+    IconChevronRight: () => <i />,
 }));
 jest.mock('@chatic/design-system-primitives/components/ui/dropdown-menu', () => ({
     DropdownMenu: ({ children }: any) => <div>{children}</div>,

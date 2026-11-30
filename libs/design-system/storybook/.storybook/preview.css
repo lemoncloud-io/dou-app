@@ -1,4 +1,4 @@
-@import '../src/resources/styles/tokens.css';
+@import '../src/styles/tokens.css';
 
 @tailwind base;
 @tailwind components;

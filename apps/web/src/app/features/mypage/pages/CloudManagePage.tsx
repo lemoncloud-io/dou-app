@@ -2,7 +2,9 @@ import { useTranslation } from 'react-i18next';
 
 import { runtime } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '@chatic/shared';
-import { Button, Divider, IconPlus, IconSpinner, PromoBanner } from '@chatic/web-ui-kit';
+import { Button, Divider } from '@chatic/design-system-components-mobile';
+import { PromoBanner } from '@chatic/design-system-patterns-mobile';
+import { IconPlus, IconSpinner } from '@chatic/design-system-assets/icons';
 
 import { ROUTES } from '../../../routes/paths';
 import { useAddCloudRequest } from '../../../stores/useAddCloudRequest';

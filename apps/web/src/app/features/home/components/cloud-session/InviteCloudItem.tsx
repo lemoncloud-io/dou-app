@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@chatic/design-system-primitives';
-import { CloudAvatar, IconCheckCircleSolid } from '@chatic/web-ui-kit';
+import { CloudAvatar } from '@chatic/design-system-components-mobile';
+import { IconCheckCircleSolid } from '@chatic/design-system-assets/icons';
 import type { DomainCloud } from '@chatic/runtime-react';
 
 import { CloudUnreadBadge } from './CloudUnreadBadge';

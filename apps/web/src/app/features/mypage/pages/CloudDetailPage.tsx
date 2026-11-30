@@ -8,7 +8,9 @@ import { logger } from '@chatic/bridges';
 import { useNavigateWithTransition } from '@chatic/shared';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { runtime } from '@chatic/runtime-react';
-import { AlertDialog, Divider, IconSpinner, InfoField, ListRow, Text } from '@chatic/web-ui-kit';
+import { Divider, Text } from '@chatic/design-system-components-mobile';
+import { AlertDialog, InfoField, ListRow } from '@chatic/design-system-patterns-mobile';
+import { IconSpinner } from '@chatic/design-system-assets/icons';
 
 import type { CloudView } from '@lemoncloud/chatic-backend-api';
 import type { ListResult } from '@lemoncloud/chatic-backend-api/dist/cores/types';

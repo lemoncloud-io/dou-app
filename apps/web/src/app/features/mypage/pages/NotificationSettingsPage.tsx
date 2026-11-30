@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
-import { ListRow, MenuCard, Switch } from '@chatic/web-ui-kit';
+import { Switch } from '@chatic/design-system-components-mobile';
+import { ListRow, MenuCard } from '@chatic/design-system-patterns-mobile';
 
 import { useDevicePushMute } from '../hooks';
 import { useBlurLastMessage } from '../../../hooks';

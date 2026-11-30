@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { AlertDialog } from '@chatic/web-ui-kit';
+import { AlertDialog } from '@chatic/design-system-patterns-mobile';
 
 import { appBridge } from '../../../bridge';
 import { WEB_SUBSCRIPTION_URL } from '../consts';

@@ -6,7 +6,7 @@ import { useNavigateWithTransition } from '@chatic/shared';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { AVATAR_IMAGE, prepareImage } from '@chatic/shared';
 
-import { FloatingButton, ProfileAvatar, Text, TextField } from '@chatic/web-ui-kit';
+import { FloatingButton, ProfileAvatar, Text, TextField } from '@chatic/design-system-components-mobile';
 
 import { useUpdateProfile } from '../hooks';
 import { useMyUser } from '../../../hooks';

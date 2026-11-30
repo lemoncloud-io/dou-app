@@ -20,7 +20,7 @@ let dialogProps: {
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 jest.mock('@chatic/bridges', () => ({ logger: { info: jest.fn() } }));
-jest.mock('@chatic/web-ui-kit', () => ({
+jest.mock('@chatic/design-system-patterns-mobile', () => ({
     AlertDialog: ({ title }: { title: React.ReactNode }) => <div role="alertdialog">{title}</div>,
 }));
 jest.mock('@chatic/runtime-react', () =>

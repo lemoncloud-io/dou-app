@@ -25,9 +25,12 @@ jest.mock('@chatic/runtime-react', () => {
         },
     });
 });
-jest.mock('@chatic/web-ui-kit', () => ({
-    IconChevronRight: () => null,
-    IconSpinner: () => null,
+jest.mock('@chatic/design-system-components-mobile', () => ({
+    Switch: ({ checked, onCheckedChange }: { checked: boolean; onCheckedChange: (on: boolean) => void }) => (
+        <button type="button" role="switch" aria-checked={checked} onClick={() => onCheckedChange(!checked)} />
+    ),
+}));
+jest.mock('@chatic/design-system-patterns-mobile', () => ({
     MenuCard: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
     ListRow: ({ title, trailing, onClick }: { title: string; trailing?: React.ReactNode; onClick?: () => void }) => (
         <div>
@@ -37,9 +40,10 @@ jest.mock('@chatic/web-ui-kit', () => ({
             {trailing}
         </div>
     ),
-    Switch: ({ checked, onCheckedChange }: { checked: boolean; onCheckedChange: (on: boolean) => void }) => (
-        <button type="button" role="switch" aria-checked={checked} onClick={() => onCheckedChange(!checked)} />
-    ),
+}));
+jest.mock('@chatic/design-system-assets/icons', () => ({
+    IconChevronRight: () => null,
+    IconSpinner: () => null,
 }));
 jest.mock('../../../bridge/haptics', () => ({ haptics: { play: (kind: string) => mockHaptic(kind) } }));
 let mockPlatform: string | undefined;

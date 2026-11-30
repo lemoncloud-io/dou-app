@@ -21,18 +21,20 @@ import { runtime, canModifyMessage, isMentioningViewer, type DomainChannel } fro
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import {
     AvatarGroup,
-    ChatRoomHeader,
     ComposerLockButton,
-    DateDivider,
     DefaultAvatar,
-    FloatingDateChip,
     ImageAvatar,
-    JumpPill,
     MessageInput,
     type MessageInputProps,
+} from '@chatic/design-system-components-mobile';
+import { ChatRoomHeader } from '@chatic/design-system-patterns-mobile';
+import {
+    DateDivider,
+    FloatingDateChip,
+    JumpPill,
     SystemNotice,
     UnreadDivider,
-} from '@chatic/web-ui-kit';
+} from '@chatic/design-system-chat-mobile';
 
 import { ChannelMessageRow, type MessageReadInfo, type MessageSender } from '../components/ChannelMessageRow';
 import { ComposerEditBar } from '../components/ComposerEditBar';

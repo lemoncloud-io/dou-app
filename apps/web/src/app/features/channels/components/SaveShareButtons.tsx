@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, Images, Share } from 'lucide-react';
 
-import { BottomSheet, MediaViewerActionButton, SheetAction } from '@chatic/web-ui-kit';
+import { BottomSheet, MediaViewerActionButton, SheetAction } from '@chatic/design-system-patterns-mobile';
 
 import { isExportableUrl, type ExportableMedia, type MediaExportBusy } from '../hooks/useImageExports';
 import type { MediaExportAction } from '../lib/imageExport';

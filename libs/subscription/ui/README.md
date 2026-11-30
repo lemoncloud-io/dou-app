@@ -9,8 +9,8 @@ the apps' own. It was `libs/design-system/patterns/mobile/src/subscription`.
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `layer:ui` `platform:web` `formfactor:mobile` | `@chatic/design-system-components-mobile`, `@chatic/design-system-assets` and `@chatic/design-system-primitives` |
 
-`@chatic/design-system-patterns-mobile` (and through it `@chatic/web-ui-kit`) re-exports this package unchanged, so
-an importer of either keeps working. Component notes are in [`docs/components`](./docs/components/README.md).
+`@chatic/design-system-patterns-mobile` re-exports this package unchanged, so an importer of
+either keeps working. Component notes are in [`docs/components`](./docs/components/README.md).
 
 ## Verify
 

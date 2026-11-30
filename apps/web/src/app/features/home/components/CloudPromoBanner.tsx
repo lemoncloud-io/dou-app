@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@chatic/design-system-primitives';
-import { PromoBanner, myCloudIllustration } from '@chatic/web-ui-kit';
+import { PromoBanner } from '@chatic/design-system-patterns-mobile';
+import { myCloudIllustration } from '@chatic/design-system-assets/images';
 
 import { useCloudPromo } from '../hooks/useCloudPromo';
 

@@ -14,7 +14,8 @@ import {
     DialogTitle,
 } from '@chatic/design-system-primitives/components/ui/dialog';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import { DefaultAvatar, IconChevronRight, ImageAvatar, ProfileAvatar, Text, TextField } from '@chatic/web-ui-kit';
+import { DefaultAvatar, ImageAvatar, ProfileAvatar, Text, TextField } from '@chatic/design-system-components-mobile';
+import { IconChevronRight } from '@chatic/design-system-assets/icons';
 
 import { KeyboardSafeAreaSpacer } from '../../../ui/layouts/KeyboardSafeAreaSpacer';
 import { useMyProfile } from '../../../hooks';

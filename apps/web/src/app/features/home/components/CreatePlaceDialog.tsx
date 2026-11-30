@@ -6,7 +6,8 @@ import { cn } from '@chatic/design-system-primitives';
 import { AVATAR_IMAGE, prepareImage } from '@chatic/shared';
 import { runtime } from '@chatic/runtime-react';
 
-import { AlertDialog, FloatingButton, ModalTopBar, ProfileAvatar, Text, TextField, Toast } from '@chatic/web-ui-kit';
+import { FloatingButton, ProfileAvatar, Text, TextField, Toast } from '@chatic/design-system-components-mobile';
+import { AlertDialog, ModalTopBar } from '@chatic/design-system-patterns-mobile';
 import {
     Dialog,
     DialogContent,

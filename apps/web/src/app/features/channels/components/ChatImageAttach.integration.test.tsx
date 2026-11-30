@@ -6,7 +6,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 
 import type { OnListPhotosPayload } from '@chatic/bridge-messages';
 import type { ChatAttachmentSource } from '@chatic/runtime-react';
-import type { PhotoEdit } from '@chatic/web-ui-kit';
+import type { PhotoEdit } from '@chatic/design-system-patterns-mobile';
 
 import type { PhotoLibrary } from '../../../bridge/photoLibrary';
 import { usePhotoPicker, type PhotoPicker } from '../hooks/usePhotoPicker';

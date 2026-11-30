@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { ChevronLeft, Cloud, MessageSquare } from 'lucide-react';
 
 import { useNavigateWithTransition } from '@chatic/shared';
-import { DefaultAvatar, IconImageSolid, ImageAvatar, SearchInput, UnreadBadge } from '@chatic/web-ui-kit';
+import { DefaultAvatar, ImageAvatar, SearchInput, UnreadBadge } from '@chatic/design-system-components-mobile';
+import { IconImageSolid } from '@chatic/design-system-assets/icons';
 
 import { resolveThreadTarget } from '../../../bridge/navigation/resolveThreadTarget';
 import { ROUTES } from '../../../routes/paths';

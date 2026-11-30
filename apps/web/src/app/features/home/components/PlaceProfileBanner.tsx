@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@chatic/design-system-primitives';
-import { ProfileAvatar, PromoBanner } from '@chatic/web-ui-kit';
+import { ProfileAvatar } from '@chatic/design-system-components-mobile';
+import { PromoBanner } from '@chatic/design-system-patterns-mobile';
 
 import { useActivePlaceName, useSetMyPlaceProfile } from '../../../hooks';
 import { PlaceProfileCreateDialog } from '../../../ui/components/PlaceProfileCreateDialog';

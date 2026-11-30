@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
-import { Button, IconSpinner } from '@chatic/web-ui-kit';
+import { Button } from '@chatic/design-system-components-mobile';
+import { IconSpinner } from '@chatic/design-system-assets/icons';
 
 import type { EnsureCloudSession } from '../hooks/useEnsureCloudSession';
 

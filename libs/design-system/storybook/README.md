@@ -1,49 +1,48 @@
-# @chatic/web-ui-kit
+# @chatic/design-system-storybook
 
-**The Figma design system of the mobile web app, as components.** It holds the screen-shaped building
-blocks `apps/web` renders — headers, list rows, chat bubbles, bottom sheets, avatars, the token set
-they are coloured from and the icon set they draw — and exports every one of them through a single
-barrel.
+**The Storybook of the mobile design system, and the guide to it.** The design system is the Figma
+system of the mobile web app as components: the screen-shaped building blocks `apps/web` renders —
+headers, list rows, chat bubbles, bottom sheets, avatars, the token set they are coloured from and the
+icon set they draw. They live in the `libs/design-system` packages below. This project exports nothing;
+it holds the Storybook that shows them together and this guide.
 
-It is not the repo's generic component library. That is [`libs/design-system/primitives`](../design-system/primitives), and the line
+It is not the repo's generic component library. That is [`libs/design-system/primitives`](../primitives), and the line
 between the two is the first thing to get right — see [The boundary with
-`libs/design-system/primitives`](#the-boundary-with-libsui-kit).
+`libs/design-system/primitives`](#the-boundary-with-libsdesign-systemprimitives).
 
 ## Where the components live
 
-The components themselves now sit in three `libs/design-system` packages, one per layer, and this
-package re-exports them unchanged. `apps/web` keeps importing `@chatic/web-ui-kit`; nothing it
-imports was renamed or removed.
+The components sit in three `libs/design-system` packages, one per layer, and `apps/web` imports
+each name from the package that defines it. Until this project replaced it, `@chatic/web-ui-kit`
+re-exported all of them through one barrel; the names did not change when the barrel went.
 
-| Layer (folder before) | Package                                                                                   | Folder                                     |
-| --------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `foundations`         | [`@chatic/design-system-components-mobile`](../design-system/components/mobile/README.md) | `libs/design-system/components/mobile/src` |
-| `composites` but chat | [`@chatic/design-system-patterns-mobile`](../design-system/patterns/mobile/README.md)     | `libs/design-system/patterns/mobile/src`   |
-| `composites/chat`     | [`@chatic/design-system-chat-mobile`](../design-system/chat/mobile/README.md)             | `libs/design-system/chat/mobile/src`       |
+| Layer (folder before) | Package                                                                     | Folder                                     |
+| --------------------- | --------------------------------------------------------------------------- | ------------------------------------------ |
+| `foundations`         | [`@chatic/design-system-components-mobile`](../components/mobile/README.md) | `libs/design-system/components/mobile/src` |
+| `composites` but chat | [`@chatic/design-system-patterns-mobile`](../patterns/mobile/README.md)     | `libs/design-system/patterns/mobile/src`   |
+| `composites/chat`     | [`@chatic/design-system-chat-mobile`](../chat/mobile/README.md)             | `libs/design-system/chat/mobile/src`       |
 
-What is left here is the barrel (`src/index.ts`, with `src/foundations/index.ts` and
-`src/composites/index.ts` as the two old layer entries), `resources/` and the Storybook showcase,
-whose stories now come from the three packages. The design rules below still hold for all of it; a
+What is here is the Storybook showcase (`.storybook/`, its `tailwind.config.js` and
+`src/styles/tokens.css`), whose stories come from the three packages and from `@chatic/subscription-ui`. The design rules below still hold for all of it; a
 path below is under `libs/design-system/<layer>/mobile/src/` unless it says otherwise.
 
 ## Component notes
 
 What each component is for, and the prop and behaviour notes a name or type cannot say, are kept
-beside the code: [components](../design-system/components/mobile/docs/components/README.md) (with the
-rules every component follows), [patterns](../design-system/patterns/mobile/docs/components/README.md)
-and [chat](../design-system/chat/mobile/docs/components/README.md).
+beside the code: [components](../components/mobile/docs/components/README.md) (with the
+rules every component follows), [patterns](../patterns/mobile/docs/components/README.md)
+and [chat](../chat/mobile/docs/components/README.md).
 
 ## Purpose
 
-`apps/web` is the only consumer, and it sees the `@chatic/web-ui-kit` barrel and nothing else.
-Imports that reach past it into internal paths number **zero**, which is why the directory tree here
-can be rearranged with no blast radius outside the lib.
+`apps/web` is the only app that renders these components, and it imports each package's entry and
+nothing deeper. Imports that reach past an entry into internal paths number **zero**:
 
 ```bash
-grep -rn "@chatic/web-ui-kit/" --include='*.ts' --include='*.tsx' apps libs | grep -v node_modules
+grep -rnE "@chatic/design-system-(components|patterns|chat)-mobile/" --include='*.ts' --include='*.tsx' apps | grep -v node_modules
 ```
 
-This lib **owns no host state, no data and no copy.** It does not fetch, it does not know a domain model,
+The design system **owns no host state, no data and no copy.** It does not fetch, it does not know a domain model,
 and it does not translate. Text and avatars arrive as props or slots, open/expanded state is owned by
 the host, and `aria-label` defaults are English strings a caller overrides. Everything above that —
 the screens, the hooks, the i18n catalogue — is `apps/web`.
@@ -52,7 +51,7 @@ the screens, the hooks, the i18n catalogue — is `apps/web`.
 
 Two component libraries sit side by side, and the split is not by quality or by age. It is this:
 
-|                    | `libs/design-system/primitives`                                          | `libs/web-ui-kit` (here)                                       |
+|                    | `libs/design-system/primitives`                                          | the mobile design system (this guide)                          |
 | ------------------ | ------------------------------------------------------------------------ | -------------------------------------------------------------- |
 | What it is         | 21 shadcn/ui primitives under `src/components/ui/`, plus the `cn` helper | The DoU mobile design system                                   |
 | Named after        | The interaction — `dialog`, `sheet`, `popover`, `tabs`                   | The place on screen — `AppHeader`, `ChatRoomHeader`, `ListRow` |
@@ -149,7 +148,6 @@ flowchart TD
 
     App["apps/web<br/><i>98 files</i>"]:::ext
     SB["Storybook showcase<br/><i>.storybook/</i>"]:::ext
-    W["@chatic/web-ui-kit<br/><i>barrel · resources</i>"]:::res
 
     CH["chat × 22<br/><i>@chatic/design-system-chat-mobile</i>"]:::comp
     C["patterns × 59<br/><i>@chatic/design-system-patterns-mobile — header · overlay · list · media · …</i>"]:::comp
@@ -159,11 +157,13 @@ flowchart TD
     UK["@chatic/design-system-primitives<br/><i>3 of 21 primitives</i>"]:::ext
     CN["@chatic/design-system-primitives<br/><i>cn</i>"]:::ext
 
-    App -->|"barrel only"| W
-    W --> CH
-    W --> C
-    W --> F
-    SB --> W
+    App --> CH
+    App --> C
+    App --> F
+    App --> R
+    SB -.->|"stories"| CH
+    SB -.-> C
+    SB -.-> F
     CH --> C
     CH --> F
     C --> F
@@ -197,14 +197,12 @@ flowchart TD
 ### Directories
 
 ```text
-libs/web-ui-kit/src/
-├── index.ts       public barrel — resources, then foundations, then composites
-├── foundations/index.ts   re-exports @chatic/design-system-components-mobile
-├── composites/index.ts    re-exports @chatic/design-system-patterns-mobile and -chat-mobile
-└── resources/
-    ├── styles/tokens.css   Storybook's token layer: the mobile tokens + five values Storybook keeps
-    ├── icons/              re-exports @chatic/design-system-assets/icons (75 exports)
-    └── assets/             re-exports @chatic/design-system-assets/images (7 brand images)
+libs/design-system/storybook/
+├── .storybook/             main.ts (story globs), preview.ts (theme and frame toolbars), preview.css
+├── tailwind.config.js      mobileColors + the content globs of every package with stories
+└── src/styles/tokens.css   Storybook's token layer: the mobile tokens + five values Storybook keeps
+libs/design-system/assets/src/   icons (75 exports, @chatic/design-system-assets/icons) and
+                                 7 brand images (@chatic/design-system-assets/images)
 
 libs/design-system/components/mobile/src/   13 groups, 44 components (was foundations/)
     avatar(7) · button(9) · input(8) · badge(8) · brand(2) · chip(2) · audio(2) ·
@@ -318,13 +316,16 @@ confirm before throwing edits away.
 
 ## Usage
 
-One entry point: the package root.
+One entry point per package: import each name from the package that defines it.
 
 ```ts
-import { AppHeader, Button, IconSearch, ListRow, PlanBadge, ProfileAvatar, douLogo } from '@chatic/web-ui-kit';
+import { Button, IconSearch, PlanBadge, ProfileAvatar } from '@chatic/design-system-components-mobile';
+import { AppHeader, ListRow } from '@chatic/design-system-patterns-mobile';
+import { douLogo } from '@chatic/design-system-assets/images';
 ```
 
-Icons and image assets come out of the same barrel as components. Every component exports a `*Props`
+Icons come from `@chatic/design-system-assets/icons` and brand images from
+`@chatic/design-system-assets/images`. Every component exports a `*Props`
 interface, accepts `className`, and carries JSDoc on each prop naming the Figma node it implements —
 the source is the API reference, and there is no generated one.
 
@@ -350,17 +351,17 @@ Nothing is assembled here — there is no provider and no root component to moun
 supply is the token layer the classes resolve against, and the two hosts do it differently:
 
 ```text
-Storybook    .storybook/preview.css  →  @import src/resources/styles/tokens.css
+Storybook    .storybook/preview.css  →  @import src/styles/tokens.css
                                           → @import the mobile tokens (libs/design-system/tokens/mobile)
-                                        + libs/web-ui-kit/tailwind.config.js (mobileColors)
+                                        + libs/design-system/storybook/tailwind.config.js (mobileColors)
 
 apps/web     src/styles.css          →  @import the mobile tokens
                                         + apps/web/tailwind.config.js (mobileColors), whose content
-                                          globs reach this lib through createGlobPatternsForDependencies
+                                          globs reach the packages through createGlobPatternsForDependencies
 ```
 
 Both hosts read one token set, `@chatic/design-system-tokens-mobile`, and one colour map, its
-`mobileColors`. `resources/styles/tokens.css` adds values on top for Storybook only: four colours
+`mobileColors`. `src/styles/tokens.css` adds values on top for Storybook only: four colours
 (`--destructive`, `--bubble-other`, `--bubble-other-foreground`, `--toast-foreground`) where the kit's
 copy had drifted from the app's, and `--app-width: initial`, so the kit's own `max-w` fallbacks still
 apply there as before. Moving the tokens kept each host's colours and widths as they were.
@@ -448,7 +449,7 @@ Change the custom property, not the class. A new token means two edits in
 `libs/design-system/tokens`: the declaration in `mobile/src/light.css` and `mobile/src/dark.css`
 (or in the common `src/light.css` / `src/dark.css` when desktop has the same value), and the entry in
 `mobileColors` (`mobile/src/tailwind.cjs`). Storybook and `apps/web` both read those files, so
-neither can miss it. See [the tokens README](../design-system/tokens/README.md).
+neither can miss it. See [the tokens README](../tokens/README.md).
 
 ### 6. Writing a test
 
@@ -462,7 +463,7 @@ accessible names; leave pixel values to the story.
 ## How to verify
 
 ```bash
-npx tsc -b libs/web-ui-kit/tsconfig.json --force   # the barrel and the Storybook config
+npx tsc -b libs/design-system/storybook/tsconfig.json --force   # the Storybook config
 npx nx run-many -t typecheck,test -p @chatic/design-system-components-mobile @chatic/design-system-patterns-mobile @chatic/design-system-chat-mobile
 ```
 
@@ -474,18 +475,18 @@ npx nx run-many -t typecheck,test -p @chatic/design-system-components-mobile @ch
 - `tsconfig.spec.json` must **not** set `module: "commonjs"`. The base's `moduleResolution: bundler`
   rejects it with TS5095, which is how these spec files went without a type check.
 - A stale `dist`/`out-tsc` produces phantom errors after a directory moves. `rm -rf` and look again.
-- Downstream: `apps/web` is the only consumer of a changed barrel identifier, and `nx typecheck web`
-  covers it. Both this project and `web` are in `verify.yml`'s typecheck step, so CI catches a break
-  here without a hand check.
+- Downstream: `apps/web` is the only app that imports these packages, and `nx typecheck web` covers it.
+  The packages, this project and `web` are in `verify.yml`'s typecheck step, so CI catches a break
+  without a hand check.
 - **Stories are type checked too.** Each package's `tsconfig.json` references the lib, spec **and**
   storybook projects, so a `*.stories.tsx` that no longer matches its component is a build failure rather than
   a surprise in the Storybook UI.
 
 ```bash
-npx nx typecheck @chatic/web-ui-kit
+npx nx typecheck @chatic/design-system-storybook
 npx nx typecheck web
-npx nx lint web-ui-kit
+npx nx lint @chatic/design-system-storybook
 npx nx run-many -t lint -p @chatic/design-system-components-mobile @chatic/design-system-patterns-mobile @chatic/design-system-chat-mobile
-npx nx storybook web-ui-kit         # the visual showcase, light/dark toolbar, 390px frame
-npx nx build-storybook web-ui-kit
+npx nx storybook @chatic/design-system-storybook         # light/dark toolbar, 390px frame
+npx nx build-storybook @chatic/design-system-storybook
 ```

@@ -2,17 +2,16 @@ import { useTranslation } from 'react-i18next';
 
 import { useNavigateWithTransition } from '@chatic/shared';
 
+import { FloatingButton, IconButton } from '@chatic/design-system-components-mobile';
 import {
-    FloatingButton,
-    IconBack,
-    IconButton,
     ModalTopBar,
     PlanBulletList,
     PlanCompareCard,
     ScreenLayout,
-    myCloudIllustration,
     type PlanBullet,
-} from '@chatic/web-ui-kit';
+} from '@chatic/design-system-patterns-mobile';
+import { IconBack } from '@chatic/design-system-assets/icons';
+import { myCloudIllustration } from '@chatic/design-system-assets/images';
 
 import { ROUTES } from '../../../routes/paths';
 import { usePlanCatalog } from '../hooks';

@@ -2,7 +2,7 @@ import { useRef, type MouseEvent as ReactMouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@chatic/design-system-primitives';
-import { ReactionAddButton, ReactionChip } from '@chatic/web-ui-kit';
+import { ReactionAddButton, ReactionChip } from '@chatic/design-system-chat-mobile';
 
 import type { ReactionTally } from '../utils/foldReactions';
 import { LONG_PRESS_DELAY_MS } from '../utils/longPress';

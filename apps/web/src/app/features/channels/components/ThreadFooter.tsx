@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
-import { DefaultAvatar, ImageAvatar, ThreadSummary } from '@chatic/web-ui-kit';
+import { DefaultAvatar, ImageAvatar } from '@chatic/design-system-components-mobile';
+import { ThreadSummary } from '@chatic/design-system-chat-mobile';
 
 import type { ThreadMeta } from '../utils/buildThread';
 import { lastChatPreview } from '../utils/lastChatPreview';

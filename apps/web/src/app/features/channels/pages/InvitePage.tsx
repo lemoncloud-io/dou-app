@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useParams } from 'react-router-dom';
 
 import { useNavigateWithTransition } from '@chatic/shared';
-import { AlertDialog, SegmentedTabs } from '@chatic/web-ui-kit';
+import { AlertDialog, SegmentedTabs } from '@chatic/design-system-patterns-mobile';
 
 import { PageHeader } from '../../../ui/components';
 import { ROUTES } from '../../../routes/paths';

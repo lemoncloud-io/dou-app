@@ -18,7 +18,7 @@ The requirements:
 - Show the participant avatars at the top — **the owner leftmost, at most 5** — followed by the
   **channel's total member count**.
 - Improve the message bubble design.
-- Components come from [`@chatic/web-ui-kit`](../../libs/web-ui-kit); a missing component is defined in
+- Components come from [`@chatic/web-ui-kit`](../../libs/design-system/storybook); a missing component is defined in
   that library first.
 - Where an icon is needed, obtain the resource (following the web-ui-kit `resources/icons`
   convention).

@@ -1,7 +1,7 @@
 import type { MouseEvent, PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { DefaultAvatar, ImageAvatar } from '@chatic/web-ui-kit';
+import { DefaultAvatar, ImageAvatar } from '@chatic/design-system-components-mobile';
 
 import type { MentionCandidate } from '../utils/mentionInput';
 

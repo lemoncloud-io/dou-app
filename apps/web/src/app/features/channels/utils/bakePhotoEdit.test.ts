@@ -1,5 +1,5 @@
 import { decodeImage, type DecodedImage } from '@chatic/shared';
-import { IDENTITY_PHOTO_EDIT, PHOTO_EDIT_MAX_AREA, type PhotoEdit } from '@chatic/web-ui-kit';
+import { IDENTITY_PHOTO_EDIT, PHOTO_EDIT_MAX_AREA, type PhotoEdit } from '@chatic/design-system-patterns-mobile';
 
 import { bakePhotoEdit, EDIT_RENDITION_MAX_EDGE, makeEditRendition } from './bakePhotoEdit';
 

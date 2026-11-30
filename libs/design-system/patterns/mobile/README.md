@@ -5,7 +5,7 @@ sections, layouts, media pickers and editors, empty states. They compose the com
 `libs/web-ui-kit/src/composites`, except `chat` and `subscription`; the subscription cards are now
 [`@chatic/subscription-ui`](../../../subscription/ui/README.md), which this package's entry re-exports unchanged.
 
-`apps/web` does not import this package directly: it imports `@chatic/web-ui-kit`, which re-exports it
+`apps/web` imports this package directly; until it was removed, `@chatic/web-ui-kit` re-exported it
 unchanged.
 
 | Tags                                          | Depends on                                                                                                                                   |
@@ -22,7 +22,7 @@ re-exports the groups and `@chatic/subscription-ui`, plus `useSlidePresence`, `S
 
 The design rules — stateless and slot-based, no copy, semantic tokens only, one icon source, layers
 pointing down, a test and a story for every component — are written once, in
-[`libs/web-ui-kit`](../../../web-ui-kit/README.md#design-principles), and hold here unchanged. The
+[`libs/design-system/storybook`](../../storybook/README.md#design-principles), and hold here unchanged. The
 component notes are in [`docs/components`](./docs/components/README.md).
 
 ## Verify

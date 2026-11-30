@@ -14,10 +14,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 const config: StorybookConfig = {
     stories: [
         '../src/**/*.@(mdx|stories.@(js|jsx|ts|tsx))',
-        '../../design-system/components/mobile/src/**/*.@(mdx|stories.@(js|jsx|ts|tsx))',
-        '../../design-system/patterns/mobile/src/**/*.@(mdx|stories.@(js|jsx|ts|tsx))',
-        '../../design-system/chat/mobile/src/**/*.@(mdx|stories.@(js|jsx|ts|tsx))',
-        '../../subscription/ui/src/**/*.@(mdx|stories.@(js|jsx|ts|tsx))',
+        '../../components/mobile/src/**/*.@(mdx|stories.@(js|jsx|ts|tsx))',
+        '../../patterns/mobile/src/**/*.@(mdx|stories.@(js|jsx|ts|tsx))',
+        '../../chat/mobile/src/**/*.@(mdx|stories.@(js|jsx|ts|tsx))',
+        '../../../subscription/ui/src/**/*.@(mdx|stories.@(js|jsx|ts|tsx))',
     ],
     addons: [],
     framework: {

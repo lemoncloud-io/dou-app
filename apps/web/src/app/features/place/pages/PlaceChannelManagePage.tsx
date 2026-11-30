@@ -6,7 +6,8 @@ import { logger } from '@chatic/bridges';
 import { runtime, type DomainChannel, type DomainChat } from '@chatic/runtime-react';
 
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import { Badge, Button, DefaultAvatar, ImageAvatar, ManageChannelItem } from '@chatic/web-ui-kit';
+import { Badge, Button, DefaultAvatar, ImageAvatar } from '@chatic/design-system-components-mobile';
+import { ManageChannelItem } from '@chatic/design-system-patterns-mobile';
 
 import { PageHeader } from '../../../ui';
 import { placeScopeKey, usePinnedChannels } from '@chatic/shared';

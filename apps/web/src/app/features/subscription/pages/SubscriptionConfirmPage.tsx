@@ -7,16 +7,9 @@ import type { MembershipView, ProductView } from '@lemoncloud/chatic-backend-api
 import { logger } from '@chatic/bridges';
 import { useNavigateWithTransition } from '@chatic/shared';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import {
-    FloatingButton,
-    IconBack,
-    IconButton,
-    IconSpinner,
-    KeyValueRows,
-    ModalTopBar,
-    ScreenLayout,
-    type KeyValueRow,
-} from '@chatic/web-ui-kit';
+import { FloatingButton, IconButton } from '@chatic/design-system-components-mobile';
+import { KeyValueRows, ModalTopBar, ScreenLayout, type KeyValueRow } from '@chatic/design-system-patterns-mobile';
+import { IconBack, IconSpinner } from '@chatic/design-system-assets/icons';
 
 import { appBridge } from '../../../bridge';
 import { useClouds } from '../../../hooks/useCloudCatalog';

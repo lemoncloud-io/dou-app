@@ -30,17 +30,21 @@ jest.mock('@chatic/runtime-react', () =>
         },
     })
 );
-jest.mock('@chatic/web-ui-kit', () => ({
+jest.mock('@chatic/design-system-components-mobile', () => ({
     DefaultAvatar: () => null,
-    IconChevronRight: () => null,
-    IconSettings: () => null,
-    IconUserOutline: () => null,
+}));
+jest.mock('@chatic/design-system-patterns-mobile', () => ({
     MenuCard: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
     ListRow: ({ title, onClick }: { title: string; onClick?: () => void }) => (
         <button type="button" onClick={onClick}>
             {title}
         </button>
     ),
+}));
+jest.mock('@chatic/design-system-assets/icons', () => ({
+    IconChevronRight: () => null,
+    IconSettings: () => null,
+    IconUserOutline: () => null,
 }));
 jest.mock('../../../ui/components', () => ({ BottomNavSpacer: () => null }));
 jest.mock('../../../hooks', () => ({

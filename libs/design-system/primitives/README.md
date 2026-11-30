@@ -4,10 +4,10 @@
 file under `src/components/ui/` is the output of `npx shadcn@latest add <name>`, styled from the
 semantic Tailwind tokens the host app declares. Five projects render them — two web apps, an admin
 console, the shared error and fallback screens, and the DoU mobile design system in
-`libs/web-ui-kit`, which builds on top of them.
+the mobile design system (`libs/design-system/*/mobile`), which builds on top of them.
 
-It is not the DoU design system. That is [`libs/web-ui-kit`](../../web-ui-kit/README.md), and the line
-between the two is [the first thing to get right](#the-boundary-with-libsweb-ui-kit).
+It is not the DoU design system. That is [the mobile design system](../storybook/README.md), and the line
+between the two is [the first thing to get right](#the-boundary-with-the-mobile-design-system).
 
 ## Purpose
 
@@ -28,7 +28,7 @@ ADR-0377 makes the entry a package's only public surface, so the deep path is on
   Its specs still `vi.mock` the deep paths (`components/ui/use-toast`, `components/ui/avatar`):
   a mock names the resolved file, which the entry re-exports, so it works only while the
   `@chatic/design-system-primitives/*` path alias in `tsconfig.base.json` does.
-- `apps/web`, `apps/admin`, `libs/web-ui-kit` and `libs/shared` still import components by deep
+- `apps/web`, `apps/admin`, the mobile design system (`libs/design-system/*/mobile`) and `libs/shared` still import components by deep
   path; `apps/block-kit-builder` and `libs/block-kit` take `cn` alone, through the entry.
 
 ```bash
@@ -51,16 +51,16 @@ and the rest are declared in each host's `tailwind.config.js` and `styles.css` �
 [Tokens the host must declare](#tokens-the-host-must-declare). It ships no Tailwind config, no CSS,
 no provider and no tests.
 
-## The boundary with `libs/web-ui-kit`
+## The boundary with the mobile design system
 
 **A component belongs here when more than one app could name it without saying "DoU", and in
-`libs/web-ui-kit` when it only makes sense inside a DoU mobile screen.** `Sheet` is a sheet anywhere;
+the mobile design system (`libs/design-system/*/mobile`) when it only makes sense inside a DoU mobile screen.** `Sheet` is a sheet anywhere;
 `BottomSheet` — drag handle, safe-area inset, keyboard-aware footer — is that app's sheet. The full
 comparison of the two kits is canonical in
-[`libs/web-ui-kit`](../../web-ui-kit/README.md#the-boundary-with-libsui-kit); this section states only
+[the mobile design system](../storybook/README.md#the-boundary-with-libsdesign-systemprimitives); this section states only
 what the rule costs on this side.
 
-The dependency runs **one way: `web-ui-kit` imports `ui-kit`, and `ui-kit` imports no other
+The dependency runs **one way: the mobile design system imports `primitives`, and `primitives` imports no other
 `@chatic` module at all.** That is what keeps `desktop-web` and `admin` free of mobile-web
 components, and the grep is the check:
 
@@ -71,7 +71,7 @@ grep -rn "@chatic/" libs/design-system/primitives/src | grep -v "@chatic/design-
 The rule's real consequence is that **a primitive here has five independent renderers, so it cannot
 be restyled to suit one of them.** A phone-shaped dialog and an admin table live in the same
 `dialog.tsx`. Anything visual that only one app wants goes in that app's `className`, or in
-`web-ui-kit` — not into this file. The exceptions that did land here are listed under
+the mobile design system — not into this file. The exceptions that did land here are listed under
 [Regenerating a component](#regenerating-a-component), and they are all overlays, because an element
 portalled to `document.body` is the one thing a call site cannot correct.
 
@@ -114,7 +114,7 @@ and desktop-web, the other app that raises toasts, no longer renders it.
 **In** — shadcn/ui primitives (Radix and lucide wrappers), the toast store they share, `cn`,
 and the dialog focus helpers (`utils/openerFocus.tsx`).
 
-**Out** — the DoU mobile design system, its token sheet and its icons (`libs/web-ui-kit`); the
+**Out** — the DoU mobile design system, its token sheet and its icons (the mobile design system (`libs/design-system/*/mobile`)); the
 Tailwind config and CSS custom properties that give these classes values (each host app); screens,
 routing, data and translation (the apps); the block renderer (`libs/block-kit`).
 
@@ -129,7 +129,7 @@ flowchart TD
     W["apps/web<br/><i>89 files</i>"]:::ext
     D["apps/desktop-web<br/><i>154 files, through the entry</i>"]:::ext
     A["apps/admin<br/><i>6 files</i>"]:::ext
-    K["libs/web-ui-kit<br/><i>5 files</i>"]:::ext
+    K["libs/design-system/*/mobile<br/><i>5 files</i>"]:::ext
     S["libs/shared<br/><i>4 files</i>"]:::ext
 
     C["components/ui × 21<br/><i>@chatic/design-system-primitives/components/ui/&lt;name&gt;</i>"]:::ui
@@ -156,7 +156,7 @@ The arrow that is missing is the point: **nothing in this lib imports another `@
 `cn` looks like an exception because the primitives import it as `@chatic/design-system-primitives`, but that is this
 lib's own entry, which resolves back into this same directory.
 
-The web, admin, web-ui-kit and shared counts are files reaching a `components/ui/` path; desktop-web's
+The web, admin, mobile design system and shared counts are files reaching a `components/ui/` path; desktop-web's
 are files importing a primitive through the entry.
 
 ### Directories
@@ -188,7 +188,7 @@ Three files hold something the name does not give away:
     geometry) and `--toast-lift` — the height of the tallest bar a screen keeps pinned to the bottom. The floor
     keeps the toast at one height on every screen, including ones with their own bottom buttons that publish nothing. The toaster sits above the router and cannot see what is
     showing, so each bar asks for its own lift with `useToastLift(px)` while it is mounted (the
-    tab bar, and `web-ui-kit`'s `FloatingButton`, photo-grid footer, `MediaViewer` and `PhotoEditor`);
+    tab bar, and the mobile design system's `FloatingButton`, photo-grid footer, `MediaViewer` and `PhotoEditor`);
     the hook keeps them in one registry so bars can mount and unmount in any order. The sum is exported as `SNACKBAR_OFFSET` and set on the viewport as
     `--snackbar-offset`, which the host's `snackbar-in` / `snackbar-out` keyframes read so the slide
     starts and ends fully below the screen edge. The exit keyframe starts from Radix's
@@ -214,30 +214,30 @@ grep -rln "@chatic/design-system-primitives/components/ui/button'" --include='*.
     | grep -v node_modules | grep -v '^libs/design-system/primitives/'
 ```
 
-| Module          | Deep-path importers | Where                          | desktop-web, through the entry | Local edits                                                                   |
-| --------------- | ------------------: | ------------------------------ | -----------------------------: | ----------------------------------------------------------------------------- |
-| `use-toast`     |                 146 | web 146                        |                             41 | `TOAST_REMOVE_DELAY` cut to 1s                                                |
-| `button`        |                  19 | admin 9 · web 6 · shared 4     |                             51 | `link` in ink, underlined · 2px focus ring with gap                           |
-| `dialog`        |                  17 | web 16 · admin 1               |                             30 | variants · required `closeLabel` · width cap · focus return · `overlay` scrim |
-| `tooltip`       |                   1 | web 1                          |                             43 | —                                                                             |
-| `input`         |                   6 | admin 4 · web 2                |                             19 | restyled to DoU tokens                                                        |
-| `avatar`        |                   0 | —                              |                             21 | —                                                                             |
-| `dropdown-menu` |                   9 | web 6 · web-ui-kit 3           |                             12 | —                                                                             |
-| `alert-dialog`  |                  11 | web 6 · admin 3 · web-ui-kit 2 |                              6 | width cap · focus on open and return · `overlay` scrim                        |
-| `toaster`       |                  11 | web-ui-kit 7 · web 4           |                              4 | rewritten · required region `label`                                           |
-| `toast`         |                   7 | web 7                          |                              7 | restyled · viewport moved to top                                              |
-| `label`         |                   4 | admin 4                        |                              9 | —                                                                             |
-| `badge`         |                   7 | admin 7                        |                              1 | —                                                                             |
-| `sheet`         |                   7 | web 6 · web-ui-kit 1           |                              — | required `closeLabel` · width cap on bottom · `overlay` scrim                 |
-| `switch`        |                   3 | admin 3                        |                              2 | 3:1 track, ink edge and thumb when on                                         |
-| `popover`       |                   0 | —                              |                              4 | —                                                                             |
-| `textarea`      |                   2 | admin 2                        |                              2 | —                                                                             |
-| `table`         |                   3 | admin 3                        |                              — | —                                                                             |
-| `checkbox`      |                   2 | admin 2                        |                              — | —                                                                             |
-| `context-menu`  |                   0 | —                              |                              2 | icon sizing on items                                                          |
-| `tabs`          |                   0 | —                              |                              2 | —                                                                             |
-| `card`          |                   1 | web 1                          |                              — | —                                                                             |
-| `skeleton`      |                   1 | admin 1                        |                              — | —                                                                             |
+| Module          | Deep-path importers | Where                         | desktop-web, through the entry | Local edits                                                                   |
+| --------------- | ------------------: | ----------------------------- | -----------------------------: | ----------------------------------------------------------------------------- |
+| `use-toast`     |                 146 | web 146                       |                             41 | `TOAST_REMOVE_DELAY` cut to 1s                                                |
+| `button`        |                  19 | admin 9 · web 6 · shared 4    |                             51 | `link` in ink, underlined · 2px focus ring with gap                           |
+| `dialog`        |                  17 | web 16 · admin 1              |                             30 | variants · required `closeLabel` · width cap · focus return · `overlay` scrim |
+| `tooltip`       |                   1 | web 1                         |                             43 | —                                                                             |
+| `input`         |                   6 | admin 4 · web 2               |                             19 | restyled to DoU tokens                                                        |
+| `avatar`        |                   0 | —                             |                             21 | —                                                                             |
+| `dropdown-menu` |                   9 | web 6 · ds-mobile 3           |                             12 | —                                                                             |
+| `alert-dialog`  |                  11 | web 6 · admin 3 · ds-mobile 2 |                              6 | width cap · focus on open and return · `overlay` scrim                        |
+| `toaster`       |                  11 | ds-mobile 7 · web 4           |                              4 | rewritten · required region `label`                                           |
+| `toast`         |                   7 | web 7                         |                              7 | restyled · viewport moved to top                                              |
+| `label`         |                   4 | admin 4                       |                              9 | —                                                                             |
+| `badge`         |                   7 | admin 7                       |                              1 | —                                                                             |
+| `sheet`         |                   7 | web 6 · ds-mobile 1           |                              — | required `closeLabel` · width cap on bottom · `overlay` scrim                 |
+| `switch`        |                   3 | admin 3                       |                              2 | 3:1 track, ink edge and thumb when on                                         |
+| `popover`       |                   0 | —                             |                              4 | —                                                                             |
+| `textarea`      |                   2 | admin 2                       |                              2 | —                                                                             |
+| `table`         |                   3 | admin 3                       |                              — | —                                                                             |
+| `checkbox`      |                   2 | admin 2                       |                              — | —                                                                             |
+| `context-menu`  |                   0 | —                             |                              2 | icon sizing on items                                                          |
+| `tabs`          |                   0 | —                             |                              2 | —                                                                             |
+| `card`          |                   1 | web 1                         |                              — | —                                                                             |
+| `skeleton`      |                   1 | admin 1                       |                              — | —                                                                             |
 
 **Every primitive has an importer.** Do not add a
 primitive ahead of the screen that needs it: until then it is a dependency every install pulls and a
@@ -375,7 +375,7 @@ clear those floors on its own ground; `apps/desktop-web` asserts its pairs in
 `--primary`; it does not declare the toast pair — consistent today, because it does not mount
 `Toaster`, and the thing to fix first if it ever does. `overlay` is declared by every host that
 renders a kit overlay: `apps/web` and `apps/desktop-web` had it, `apps/admin` declares it black
-(the scrim it had before the kit read a token), and `libs/web-ui-kit`'s Storybook `tokens.css`
+(the scrim it had before the kit read a token), and the design-system Storybook's `tokens.css`
 imports `apps/web`'s values from `libs/design-system/tokens/mobile`.
 
 ```bash
@@ -412,9 +412,9 @@ else needs touching — no test to add — until an entry-only app renders it: t
 
 ### 2. A component looks wrong in one app
 
-Fix it at the call site with `className`, or move the component to `libs/web-ui-kit` if it is
+Fix it at the call site with `className`, or move the component to the mobile design system (`libs/design-system/*/mobile`) if it is
 DoU-shaped. Editing the primitive changes it for `apps/web`, `apps/desktop-web`, `apps/admin`,
-`libs/shared` and `libs/web-ui-kit` at once, and the four you did not test have no test suite here
+`libs/shared` and the mobile design system (`libs/design-system/*/mobile`) at once, and the four you did not test have no test suite here
 to catch it.
 
 ### 3. A styled wrapper fights the layout
@@ -422,7 +422,7 @@ to catch it.
 `cn` tailwind-merges, but Radix's `Slot` concatenates. A wrapper that injects classes through
 `asChild` — `AlertDialogCancel` injects `buttonVariants()` and `mt-2` — cannot be overridden from
 the outside. Drop to `@radix-ui/react-<name>` for that one node in the _consumer_, and leave a
-comment saying why; `libs/web-ui-kit`'s `AlertDialog.tsx` is the worked example. Do not fix it by
+comment saying why; the mobile design system's `AlertDialog.tsx` is the worked example. Do not fix it by
 editing the primitive.
 
 ### 4. Raising a toast
@@ -438,7 +438,7 @@ mounts `<Toaster />` swallows every toast silently.
 
 If the component's name contains a DoU concept — a cloud, a place, a plan tier — it is not a
 primitive. If a second app would want it under the same name, it is. When the answer is genuinely
-"both", build the primitive here and the DoU-shaped composition in `libs/web-ui-kit`; that is what
+"both", build the primitive here and the DoU-shaped composition in the mobile design system (`libs/design-system/*/mobile`); that is what
 `Sheet` and `BottomSheet` are.
 
 ## How to verify
@@ -462,13 +462,13 @@ elsewhere on close moves it in `onCloseAutoFocus` and calls `preventDefault()`.
   `tsconfig.spec.json` because there are no specs.
 - A stale `dist`/`out-tsc` produces phantom errors after a file moves. `rm -rf` and look again.
 - Downstream, a changed identifier reaches `apps/web`, `apps/desktop-web`, `apps/admin`,
-  `libs/web-ui-kit` and `libs/shared`. `.github/workflows/verify.yml` type checks `desktop-web` (154 files, the
+  the mobile design system (`libs/design-system/*/mobile`) and `libs/shared`. `.github/workflows/verify.yml` type checks `desktop-web` (154 files, the
   second-largest consumer) along with the others.
 
 ```bash
 npx nx typecheck web
 npx nx typecheck desktop-web
 npx nx typecheck admin
-npx nx typecheck @chatic/web-ui-kit
+npx nx typecheck @chatic/design-system-storybook
 npx nx typecheck @chatic/shared
 ```

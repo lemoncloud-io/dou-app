@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
 import { runtime } from '@chatic/runtime-react';
-import { IconSpinner } from '@chatic/web-ui-kit';
+import { IconSpinner } from '@chatic/design-system-assets/icons';
 
 import { useMembershipInfo } from '../../../hooks/useMembership';
 import { usePlanCatalog } from '../hooks';

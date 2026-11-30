@@ -7,14 +7,7 @@ const setPushEnabled = jest.fn();
 const setBlurLastMessage = jest.fn();
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
-jest.mock('@chatic/web-ui-kit', () => ({
-    MenuCard: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-    ListRow: ({ title, trailing }: { title: string; trailing?: React.ReactNode }) => (
-        <label>
-            {title}
-            {trailing}
-        </label>
-    ),
+jest.mock('@chatic/design-system-components-mobile', () => ({
     Switch: ({
         checked,
         onCheckedChange,
@@ -31,6 +24,15 @@ jest.mock('@chatic/web-ui-kit', () => ({
             disabled={disabled}
             onClick={() => onCheckedChange(!checked)}
         />
+    ),
+}));
+jest.mock('@chatic/design-system-patterns-mobile', () => ({
+    MenuCard: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    ListRow: ({ title, trailing }: { title: string; trailing?: React.ReactNode }) => (
+        <label>
+            {title}
+            {trailing}
+        </label>
     ),
 }));
 jest.mock('../hooks', () => ({

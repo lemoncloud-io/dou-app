@@ -4,7 +4,9 @@ import { useNavigateWithTransition } from '@chatic/shared';
 import { runtime } from '@chatic/runtime-react';
 
 import { cn } from '@chatic/design-system-primitives';
-import { DefaultAvatar, IconChevronRight, IconSettings, IconUserOutline, ListRow, MenuCard } from '@chatic/web-ui-kit';
+import { DefaultAvatar } from '@chatic/design-system-components-mobile';
+import { ListRow, MenuCard } from '@chatic/design-system-patterns-mobile';
+import { IconChevronRight, IconSettings, IconUserOutline } from '@chatic/design-system-assets/icons';
 
 import { BottomNavSpacer } from '../../../ui/components';
 import { useIsAccountGuest, useMyUser, useScrollChrome } from '../../../hooks';

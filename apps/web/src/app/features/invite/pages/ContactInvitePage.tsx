@@ -5,7 +5,7 @@ import { useLocation } from 'react-router-dom';
 import { logger } from '@chatic/bridges';
 import { runtime } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '@chatic/shared';
-import { FloatingButton, TextField } from '@chatic/web-ui-kit';
+import { FloatingButton, TextField } from '@chatic/design-system-components-mobile';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import {

@@ -2,7 +2,7 @@ import type { JSX } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { Text } from '@chatic/web-ui-kit';
+import { Text } from '@chatic/design-system-components-mobile';
 
 import { InviteGlassSurface } from './InviteGlassSurface';
 

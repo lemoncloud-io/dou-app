@@ -25,7 +25,7 @@ What it owns of each is the entry point and nothing behind it.
 
 ## Design principles
 
-1. **Assemble from `@chatic/web-ui-kit`.** Header, avatars, badges, rows, sections and sheets come
+1. **Assemble from the mobile design system (`@chatic/design-system-*-mobile`).** Header, avatars, badges, rows, sections and sheets come
    from the kit. A colour hex or an icon written directly into a home component is the violation; a
    missing primitive is added to the kit and then used.
 2. **The host owns state.** Kit components hold no product state. Open dropdowns and the selected
@@ -509,7 +509,7 @@ Traps that apply here:
 - `web`'s **test** target is in the `.github/workflows/verify.yml` gate (since 2026-09-17) and is
   expected fully green — no failure baseline is tolerated any more. Read the workflow's exclusion
   list rather than this note if in doubt; it shrinks as projects are fixed off it.
-- `typecheck` is in the gate and is expected clean. It pulls `@chatic/web-ui-kit`, so a kit change
+- `typecheck` is in the gate and is expected clean. It pulls the design-system packages, so a kit change
   can turn this red without a line of `apps/web` changing.
 - A single suite is faster than the whole target:
     ```bash

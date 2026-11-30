@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Loader2 } from 'lucide-react';
 
-import { ModalTopBar } from '@chatic/web-ui-kit';
+import { ModalTopBar } from '@chatic/design-system-patterns-mobile';
 import {
     Dialog,
     DialogContent,

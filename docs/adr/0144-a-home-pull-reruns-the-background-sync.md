@@ -6,7 +6,7 @@
 > `apps/web/src/app/features/home/pages/HomePage.tsx`
 > · The module docs are [apps/web home README](../../apps/web/docs/feature/home/README.md#pull-to-refresh),
 > [apps/web data-flow.md](../../apps/web/docs/state/data-flow.md) and
-> [libs/web-ui-kit README](../../libs/web-ui-kit/README.md)
+> [libs/web-ui-kit README](../../libs/design-system/storybook/README.md)
 
 ## Context
 

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
-import { Badge, DefaultAvatar, IconUsersGroup, Text } from '@chatic/web-ui-kit';
+import { Badge, DefaultAvatar, Text } from '@chatic/design-system-components-mobile';
+import { IconUsersGroup } from '@chatic/design-system-assets/icons';
 
 import { InviteCard } from './InviteCard';
 

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { AlertDialog } from '@chatic/web-ui-kit';
+import { AlertDialog } from '@chatic/design-system-patterns-mobile';
 
 interface LoginRequiredDialogProps {
     open: boolean;

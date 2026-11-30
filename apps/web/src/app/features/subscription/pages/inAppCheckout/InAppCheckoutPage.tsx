@@ -19,7 +19,9 @@ import {
     type PlanId,
     type RegistrationOutcome,
 } from '@chatic/web-checkout';
-import { Button, IconBack, IconButton, ModalTopBar, ScreenLayout, SelectableCard, TextField } from '@chatic/web-ui-kit';
+import { Button, IconButton, TextField } from '@chatic/design-system-components-mobile';
+import { ModalTopBar, ScreenLayout, SelectableCard } from '@chatic/design-system-patterns-mobile';
+import { IconBack } from '@chatic/design-system-assets/icons';
 
 import { subscriptionKeys } from '../../../../hooks/queryKeys';
 import { tabStore } from '../../../../storage';

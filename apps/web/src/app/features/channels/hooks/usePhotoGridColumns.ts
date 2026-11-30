@@ -1,5 +1,5 @@
 import { runtime } from '@chatic/runtime-react';
-import { clampColumns } from '@chatic/web-ui-kit';
+import { clampColumns } from '@chatic/design-system-patterns-mobile';
 
 export const setPhotoGridColumns = (columns: number): void => {
     runtime.settings.set('ui.photoGridColumns', clampColumns(columns), { lane: 'local' });

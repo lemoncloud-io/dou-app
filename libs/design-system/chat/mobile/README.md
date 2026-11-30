@@ -4,7 +4,7 @@ What is drawn inside a mobile chat room — the attach panel and source sheet, m
 content (code, link preview, files, media tiles, audio), receipts, reactions, threads, dividers and the
 jump pill. It was `libs/web-ui-kit/src/composites/chat`.
 
-`apps/web` does not import this package directly: it imports `@chatic/web-ui-kit`, which re-exports it
+`apps/web` imports this package directly; until it was removed, `@chatic/web-ui-kit` re-exported it
 unchanged.
 
 | Tags                                          | Depends on                                                                                                                                                                           |
@@ -21,7 +21,7 @@ One flat folder: each component with its test and story; `src/index.ts` is the e
 
 The design rules — stateless and slot-based, no copy, semantic tokens only, one icon source, layers
 pointing down, a test and a story for every component — are written once, in
-[`libs/web-ui-kit`](../../../web-ui-kit/README.md#design-principles), and hold here unchanged. The
+[`libs/design-system/storybook`](../../storybook/README.md#design-principles), and hold here unchanged. The
 component notes are in [`docs/components`](./docs/components/README.md).
 
 ## Verify

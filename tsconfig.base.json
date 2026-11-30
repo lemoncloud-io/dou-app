@@ -142,9 +142,7 @@
             "@chatic/db-indexeddb": ["libs/db/indexeddb/src/index.ts"],
             "@chatic/db-memory": ["libs/db/memory/src/index.ts"],
             "@chatic/db-sqlite": ["libs/db/sqlite/src/index.ts"],
-            "@chatic/db-sqlite-op": ["libs/db/sqlite-op/src/index.ts"],
-            "@chatic/web-ui-kit": ["libs/web-ui-kit/src/index.ts"],
-            "@chatic/web-ui-kit/*": ["libs/web-ui-kit/src/*"]
+            "@chatic/db-sqlite-op": ["libs/db/sqlite-op/src/index.ts"]
         }
     },
     "exclude": ["node_modules", "tmp"]

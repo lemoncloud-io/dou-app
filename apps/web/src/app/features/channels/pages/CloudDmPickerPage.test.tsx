@@ -34,18 +34,20 @@ jest.mock('@chatic/shared', () => ({
 }));
 jest.mock('../../../hooks', () => ({ useSelectedCloudId: () => 'cloud-a' }));
 jest.mock('../../../ui/components', () => ({ PageHeader: ({ title }: { title: string }) => <div>{title}</div> }));
-jest.mock('@chatic/web-ui-kit', () => ({
+jest.mock('@chatic/design-system-components-mobile', () => ({
     SearchInput: ({ value, onChange }: { value: string; onChange: (value: string) => void }) => (
         <input aria-label="search" value={value} onChange={e => onChange(e.target.value)} />
     ),
+    Text: ({ children }: { children: unknown }) => <p>{children as string}</p>,
+    ImageAvatar: () => <img alt="" />,
+    DefaultAvatar: () => <div />,
+}));
+jest.mock('@chatic/design-system-patterns-mobile', () => ({
     ListRow: ({ title, onClick, disabled }: { title: string; onClick: () => void; disabled?: boolean }) => (
         <button data-testid={`cand-${title}`} onClick={onClick} disabled={disabled}>
             {title}
         </button>
     ),
-    Text: ({ children }: { children: unknown }) => <p>{children as string}</p>,
-    ImageAvatar: () => <img alt="" />,
-    DefaultAvatar: () => <div />,
 }));
 jest.mock('../../place/hooks/usePlaceMembers', () => ({
     usePlaceMembers: (placeId: string | null) => usePlaceMembers(placeId),

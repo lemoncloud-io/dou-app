@@ -1,5 +1,5 @@
 {
-    "extends": "../../tsconfig.base.json",
+    "extends": "../../../tsconfig.base.json",
     "compilerOptions": {
         "outDir": "out-tsc/storybook",
         "module": "esnext",
@@ -34,10 +34,5 @@
         "src/**/*.stories.mdx",
         ".storybook/*.js",
         ".storybook/*.ts"
-    ],
-    "references": [
-        {
-            "path": "./tsconfig.lib.json"
-        }
     ]
 }

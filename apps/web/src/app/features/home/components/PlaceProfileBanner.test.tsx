@@ -15,8 +15,10 @@ jest.mock('../../../hooks', () => ({
     useActivePlaceName: () => 'Studio',
     useSetMyPlaceProfile: () => mockSetMyPlaceProfile,
 }));
-jest.mock('@chatic/web-ui-kit', () => ({
+jest.mock('@chatic/design-system-components-mobile', () => ({
     ProfileAvatar: () => <span data-testid="avatar" />,
+}));
+jest.mock('@chatic/design-system-patterns-mobile', () => ({
     PromoBanner: ({
         title,
         actionLabel,

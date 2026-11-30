@@ -13,7 +13,7 @@ import { useNavigateWithTransition } from '@chatic/shared';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { runtime } from '@chatic/runtime-react';
 
-import { CloudAvatar, FloatingButton, TextField } from '@chatic/web-ui-kit';
+import { CloudAvatar, FloatingButton, TextField } from '@chatic/design-system-components-mobile';
 
 import { useUpdateCloudProfile } from '../../../hooks';
 import { haptics } from '../../../bridge/haptics';

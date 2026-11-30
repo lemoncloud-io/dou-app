@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
-import { IconBoltSolid, PlanBadge, ProductCard, type ProductStatusTone } from '@chatic/web-ui-kit';
+import { PlanBadge } from '@chatic/design-system-components-mobile';
+import { ProductCard, type ProductStatusTone } from '@chatic/design-system-patterns-mobile';
+import { IconBoltSolid } from '@chatic/design-system-assets/icons';
 import type { ProductView } from '@lemoncloud/chatic-backend-api';
 
 import { planDisplayName } from '../lib';

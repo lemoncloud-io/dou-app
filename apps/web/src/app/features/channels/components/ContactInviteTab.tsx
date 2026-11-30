@@ -4,14 +4,9 @@ import { useTranslation } from 'react-i18next';
 import type { ContactInfo } from '@chatic/bridge-messages';
 import { logger } from '@chatic/bridges';
 import { runtime } from '@chatic/runtime-react';
-import {
-    Button,
-    FloatingButton,
-    IconLink,
-    SearchInput,
-    SelectableUserItem,
-    SelectedAvatarRow,
-} from '@chatic/web-ui-kit';
+import { Button, FloatingButton, SearchInput } from '@chatic/design-system-components-mobile';
+import { SelectableUserItem, SelectedAvatarRow } from '@chatic/design-system-patterns-mobile';
+import { IconLink } from '@chatic/design-system-assets/icons';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { KeyboardSafeAreaSpacer } from '../../../ui/layouts/KeyboardSafeAreaSpacer';

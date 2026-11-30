@@ -7,7 +7,7 @@ import {
     AlertDialogTitle,
 } from '@chatic/design-system-primitives/components/ui/alert-dialog';
 import { Button } from '@chatic/design-system-primitives/components/ui/button';
-import { TextField } from '@chatic/web-ui-kit';
+import { TextField } from '@chatic/design-system-components-mobile';
 
 import { useDebugSharedStrings } from '../i18n/screens/shared';
 

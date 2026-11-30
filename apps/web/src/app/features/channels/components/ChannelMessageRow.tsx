@@ -8,7 +8,8 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { DefaultAvatar, ImageAvatar, MessageBubble, MessageRow, ReadReceipt } from '@chatic/web-ui-kit';
+import { DefaultAvatar, ImageAvatar, MessageBubble } from '@chatic/design-system-components-mobile';
+import { MessageRow, ReadReceipt } from '@chatic/design-system-chat-mobile';
 import {
     BlockKitMessage,
     blocksToPlainText,

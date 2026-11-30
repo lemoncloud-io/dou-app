@@ -11,9 +11,11 @@ jest.mock('react-i18next', () => ({
 
 jest.mock('@chatic/design-system-primitives', () => ({ cn: (...args: unknown[]) => args.filter(Boolean).join(' ') }));
 
-jest.mock('@chatic/web-ui-kit', () => ({
+jest.mock('@chatic/design-system-components-mobile', () => ({
     ImageAvatar: ({ src }: any) => <img data-testid="image-avatar" src={src} alt="" />,
     DefaultAvatar: () => <div data-testid="default-avatar" />,
+}));
+jest.mock('@chatic/design-system-chat-mobile', () => ({
     ThreadSummary: ({
         avatars,
         overflowCount,

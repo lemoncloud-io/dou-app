@@ -16,7 +16,16 @@ jest.mock('./MessageLinkPreview', () => ({
     MessageLinkPreview: ({ url }: any) => <div data-testid="link-preview" data-url={url} />,
 }));
 
-jest.mock('@chatic/web-ui-kit', () => ({
+jest.mock('@chatic/design-system-components-mobile', () => ({
+    MessageBubble: ({ children, onExpand }: any) => (
+        <div data-testid="bubble" data-expandable={onExpand ? 'true' : 'false'}>
+            {children}
+        </div>
+    ),
+    ImageAvatar: ({ src, size }: any) => <img data-testid="image-avatar" src={src} data-size={size} alt="" />,
+    DefaultAvatar: ({ size }: any) => <div data-testid="default-avatar" data-size={size} />,
+}));
+jest.mock('@chatic/design-system-chat-mobile', () => ({
     InlineCode: ({ children }: any) => <code data-testid="inline-code">{children}</code>,
     CodeBlock: ({ code, lang, onCopy, copyLabel, buttonProps }: any) => (
         <span data-testid="code-block" data-lang={lang ?? ''}>
@@ -27,11 +36,6 @@ jest.mock('@chatic/web-ui-kit', () => ({
             )}
             <code>{code}</code>
         </span>
-    ),
-    MessageBubble: ({ children, onExpand }: any) => (
-        <div data-testid="bubble" data-expandable={onExpand ? 'true' : 'false'}>
-            {children}
-        </div>
     ),
     MessageRow: ({ avatar, status, children, wide }: any) => (
         <div data-testid="message-row" data-wide={wide ? 'true' : 'false'}>
@@ -49,8 +53,6 @@ jest.mock('@chatic/web-ui-kit', () => ({
             data-faces={readers?.length ?? 0}
         />
     ),
-    ImageAvatar: ({ src, size }: any) => <img data-testid="image-avatar" src={src} data-size={size} alt="" />,
-    DefaultAvatar: ({ size }: any) => <div data-testid="default-avatar" data-size={size} />,
 }));
 
 jest.mock('@chatic/design-system-primitives', () => ({ cn: (...args: unknown[]) => args.filter(Boolean).join(' ') }));

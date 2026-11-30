@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { BrandMark, Button, IconClose, ProfileAvatar, Text } from '@chatic/web-ui-kit';
+import { BrandMark, Button, ProfileAvatar, Text } from '@chatic/design-system-components-mobile';
+import { IconClose } from '@chatic/design-system-assets/icons';
 
 import { InviteGlassSurface } from './InviteGlassSurface';
 import { InvitePlaceCard } from './InvitePlaceCard';

@@ -86,10 +86,17 @@ jest.mock('@chatic/design-system-primitives/components/ui/dropdown-menu', () => 
     DropdownMenuTrigger: ({ children }: any) => <div>{children}</div>,
 }));
 
-jest.mock('@chatic/web-ui-kit', () => ({
+jest.mock('@chatic/design-system-components-mobile', () => ({
     ActivityCountBadge: ({ variant, count }: any) =>
         count > 0 ? <span data-testid={`activity-${variant}`}>{count}</span> : null,
     Badge: ({ children }: any) => <span>{children}</span>,
+    DefaultAvatar: ({ variant }: any) => <div data-testid="default-avatar" data-variant={variant} />,
+    ImageAvatar: ({ src }: any) => <img alt="" src={src} data-testid="image-avatar" />,
+    SubscriptionBadge: ({ tier }: any) => <span data-testid="tier-badge">{tier}</span>,
+    StatusBadge: ({ label }: any) => <span data-testid="status-badge">{label}</span>,
+    UnreadBadge: ({ count }: any) => <span data-testid="unread">{count}</span>,
+}));
+jest.mock('@chatic/design-system-patterns-mobile', () => ({
     CollapsibleSection: ({ actions, children, count, open, onOpenChange }: any) => (
         <section data-count={count ?? ''} data-open={open === undefined ? '' : String(open)}>
             <button data-testid="section-toggle" onClick={() => onOpenChange?.(!open)} />
@@ -97,16 +104,6 @@ jest.mock('@chatic/web-ui-kit', () => ({
             {children}
         </section>
     ),
-    DefaultAvatar: ({ variant }: any) => <div data-testid="default-avatar" data-variant={variant} />,
-    IconBell: () => <i />,
-    IconBellOff: ({ role, 'aria-label': label }: any) => <i role={role} aria-label={label} />,
-    IconEdit: ({ role, 'aria-label': label }: any) => <i role={role} aria-label={label} />,
-    IconChatAdd: () => <i />,
-    IconLeave: () => <i />,
-    IconTrash: () => <i />,
-    IconPin: ({ role, 'aria-label': label }: any) => <i role={role} aria-label={label} />,
-    IconPlus: () => <i />,
-    ImageAvatar: ({ src }: any) => <img alt="" src={src} data-testid="image-avatar" />,
     ListRow: ({ leading, title, subtitle, subtitleIcon, trailing, onClick }: any) => (
         <div onClick={onClick}>
             <div data-testid="row-leading">{leading}</div>
@@ -116,7 +113,6 @@ jest.mock('@chatic/web-ui-kit', () => ({
             <div data-testid="row-trailing">{trailing}</div>
         </div>
     ),
-    SubscriptionBadge: ({ tier }: any) => <span data-testid="tier-badge">{tier}</span>,
     SwipeActionRow: ({ leadingActions = [], trailingActions = [], children }: any) => (
         <div data-testid="swipe-row">
             {children}
@@ -132,8 +128,16 @@ jest.mock('@chatic/web-ui-kit', () => ({
             ))}
         </div>
     ),
-    StatusBadge: ({ label }: any) => <span data-testid="status-badge">{label}</span>,
-    UnreadBadge: ({ count }: any) => <span data-testid="unread">{count}</span>,
+}));
+jest.mock('@chatic/design-system-assets/icons', () => ({
+    IconBell: () => <i />,
+    IconBellOff: ({ role, 'aria-label': label }: any) => <i role={role} aria-label={label} />,
+    IconEdit: ({ role, 'aria-label': label }: any) => <i role={role} aria-label={label} />,
+    IconChatAdd: () => <i />,
+    IconLeave: () => <i />,
+    IconTrash: () => <i />,
+    IconPin: ({ role, 'aria-label': label }: any) => <i role={role} aria-label={label} />,
+    IconPlus: () => <i />,
 }));
 
 jest.mock('../../../runtime/logging/divergenceReporter', () => ({ divergenceReporter: { unread: jest.fn() } }));

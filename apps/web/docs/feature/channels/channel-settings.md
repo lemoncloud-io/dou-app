@@ -3,7 +3,7 @@
 [`ChannelSettingsPage`](../../../src/app/features/channels/pages/ChannelSettingsPage.tsx) is the
 room's settings screen and the four dialogs it opens. One page serves group rooms, 1:1 rooms and the
 self chat: the sections it draws and the dialog a row opens are branches inside it, not separate
-screens. Everything visual is `@chatic/web-ui-kit` — `ListRow`, `GroupLabel`, `BottomSheet` and
+screens. Everything visual is the mobile design system (`@chatic/design-system-*-mobile`) — `ListRow`, `GroupLabel`, `BottomSheet` and
 `SheetOption`, `StatusBadge`, `Divider`, the avatars and `ModalTopBar`.
 
 What varies by stereo — the title chain, the avatar rule, the peer, the re-invite CTA — is decided

@@ -14,11 +14,8 @@
     // tsconfig.storybook.json directly; the reference is for the type check, not for it.
     "references": [
         {
-            "path": "./tsconfig.lib.json"
-        },
-        {
             "path": "./tsconfig.storybook.json"
         }
     ],
-    "extends": "../../tsconfig.base.json"
+    "extends": "../../../tsconfig.base.json"
 }

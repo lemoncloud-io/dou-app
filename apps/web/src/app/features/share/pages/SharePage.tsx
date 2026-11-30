@@ -3,15 +3,9 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import {
-    IconChevronRight,
-    IconClose,
-    IconSend,
-    IconSpinner,
-    ListRow,
-    ModalTopBar,
-    PickedFileStrip,
-} from '@chatic/web-ui-kit';
+import { ListRow, ModalTopBar } from '@chatic/design-system-patterns-mobile';
+import { PickedFileStrip } from '@chatic/design-system-chat-mobile';
+import { IconChevronRight, IconClose, IconSend, IconSpinner } from '@chatic/design-system-assets/icons';
 import { IMAGE_MESSAGE_SLOT_MAX, judgeChatAttachments, type ShellFileRef } from '@chatic/runtime-react';
 
 import { ROUTES } from '../../../routes/paths';

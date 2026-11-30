@@ -10,7 +10,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@chatic/design-system-primitives';
-import { BottomSheet } from '@chatic/web-ui-kit';
+import { BottomSheet } from '@chatic/design-system-patterns-mobile';
 
 import { useRecentEmojiStore } from '../stores/useRecentEmojiStore';
 import { EMOJI_CATEGORIES, emojiNameKey } from '../utils/emoji';

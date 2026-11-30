@@ -6,7 +6,10 @@ import { ChevronRight } from 'lucide-react';
 
 import { logger } from '@chatic/bridges';
 import { useNavigateWithTransition } from '@chatic/shared';
-import { ChatRoomHeader, DateDivider, DefaultAvatar, EmptyState, IconClock, MessageInput } from '@chatic/web-ui-kit';
+import { DefaultAvatar, MessageInput } from '@chatic/design-system-components-mobile';
+import { ChatRoomHeader, EmptyState } from '@chatic/design-system-patterns-mobile';
+import { DateDivider } from '@chatic/design-system-chat-mobile';
+import { IconClock } from '@chatic/design-system-assets/icons';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { cn } from '@chatic/design-system-primitives';
 

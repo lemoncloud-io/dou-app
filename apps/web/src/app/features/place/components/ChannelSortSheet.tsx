@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { runtime } from '@chatic/runtime-react';
 
-import { BottomSheet, SheetOption } from '@chatic/web-ui-kit';
+import { BottomSheet, SheetOption } from '@chatic/design-system-patterns-mobile';
 
 import { useChannelSort } from '../../../hooks';
 import { placeScopeKey } from '@chatic/shared';
