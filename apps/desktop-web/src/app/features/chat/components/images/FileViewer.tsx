@@ -10,6 +10,7 @@ import {
     HTML_PREVIEW_MAX_BYTES,
     TEXT_PREVIEW_MAX_BYTES,
     canPreview,
+    drawPreviewDiagrams,
     fetchFileBytes,
     htmlPreviewDocument,
     readTextPreview,
@@ -58,7 +59,12 @@ export const FileViewer = ({ file, author, onClose, onSave, onLoadError, local }
                 const start = local ?? (await fetchFileBytes(file.url, controller.signal, HTML_PREVIEW_MAX_BYTES + 1));
                 const size = Math.max(file.size ?? 0, start.size);
                 const page = await readTextPreview(start, size, HTML_PREVIEW_MAX_BYTES);
-                return page.truncated ? { state: 'too-large' } : { state: 'html', doc: htmlPreviewDocument(page.text) };
+                return page.truncated
+                    ? { state: 'too-large' }
+                    : {
+                          state: 'html',
+                          doc: htmlPreviewDocument(await drawPreviewDiagrams(page.text, { signal: controller.signal })),
+                      };
             }
             if (preview === 'text') {
                 const start = local ?? (await fetchFileBytes(file.url, controller.signal, TEXT_PREVIEW_MAX_BYTES));

@@ -11,6 +11,7 @@ export * from './systemMessage';
 export * from './unreadIndicator';
 export * from './chatImages';
 export * from './imageActions';
+export * from './diagramPreview';
 export * from './filePreview';
 export * from './keyboard';
 export * from './railOrder';
