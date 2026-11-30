@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { toast } from '@chatic/ui-kit/components/ui/use-toast';
+import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { logger } from '@chatic/bridges';
 
 import type { ClientChatView } from '../types';

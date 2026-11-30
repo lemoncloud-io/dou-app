@@ -2,7 +2,7 @@ import { useCallback, useId, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CircleCheck } from 'lucide-react';
 
-import { cn, toast } from '@chatic/ui-kit';
+import { cn, toast } from '@chatic/design-system-primitives';
 import { type Theme, useTheme } from '@chatic/design-system-theme';
 
 import {

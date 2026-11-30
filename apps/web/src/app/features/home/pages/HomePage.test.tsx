@@ -117,7 +117,7 @@ jest.mock('@chatic/web-ui-kit', () => ({
     SubscriptionBadge: ({ tier }: { tier: string }) => <span data-testid="tier-badge">{tier}</span>,
     SubscriptionBadgeSkeleton: () => <span data-testid="tier-badge-skeleton" />,
 }));
-jest.mock('@chatic/ui-kit/components/ui/dropdown-menu', () => ({
+jest.mock('@chatic/design-system-primitives/components/ui/dropdown-menu', () => ({
     DropdownMenu: ({ children }: any) => <div>{children}</div>,
     DropdownMenuContent: ({ children }: any) => <div>{children}</div>,
     DropdownMenuItem: ({ children, disabled, onClick }: any) => (
@@ -128,7 +128,9 @@ jest.mock('@chatic/ui-kit/components/ui/dropdown-menu', () => ({
     DropdownMenuTrigger: ({ children }: any) => <div>{children}</div>,
 }));
 const toastMock = jest.fn();
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast: toastMock }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
+    useToast: () => ({ toast: toastMock }),
+}));
 jest.mock('../../../utils/buildEnv', () => ({ isDevBuild: () => false }));
 
 jest.mock('../../../hooks', () => ({

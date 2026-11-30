@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { cn, Input, Label } from '@chatic/ui-kit';
+import { cn, Input, Label } from '@chatic/design-system-primitives';
 
 import { CHANNEL_NAME_MAX } from '../utils';
 

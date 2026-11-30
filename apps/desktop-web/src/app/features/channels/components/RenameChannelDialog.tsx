@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button, Dialog, DialogContent, DialogTitle, DialogFooter } from '@chatic/ui-kit';
+import { Button, Dialog, DialogContent, DialogTitle, DialogFooter } from '@chatic/design-system-primitives';
 
 import { useDesktopChannelMutations, toastFailure } from '../../../shared';
 import { CHANNEL_NAME_MAX, CHANNEL_NAME_MIN, channelActionErrorKey } from '../utils';

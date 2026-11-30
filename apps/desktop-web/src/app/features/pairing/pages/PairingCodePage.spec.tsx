@@ -54,7 +54,7 @@ vi.mock('@chatic/runtime-react', async () =>
 vi.mock('qrcode.react', () => ({
     QRCodeSVG: ({ value }: { value: string }) => <svg data-testid="pairing-qr" data-value={value} />,
 }));
-vi.mock('@chatic/ui-kit/components/ui/use-toast', async importOriginal => ({
+vi.mock('@chatic/design-system-primitives/components/ui/use-toast', async importOriginal => ({
     ...(await importOriginal<object>()),
     toast: env.toast,
 }));

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 import { SettingsNavRow, SettingsRowGroup } from '@chatic/design-system-components-desktop';
 
 import { notifyModesFor, type ChannelNotifyMode } from '../stores';

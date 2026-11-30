@@ -13,7 +13,7 @@ import {
     AlertDialogDescription,
     AlertDialogFooter,
     AlertDialogTitle,
-} from '@chatic/ui-kit';
+} from '@chatic/design-system-primitives';
 
 import { useUnsendableFilesStore, type RefusedFile } from '../../hooks';
 import { formatFileSize } from '../../utils';

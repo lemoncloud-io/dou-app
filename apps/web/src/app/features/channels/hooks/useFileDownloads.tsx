@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import { runtime, isPendingUploadSlot, type ChatFileSlot, type DomainChat } from '@chatic/runtime-react';
 import { logger } from '@chatic/bridges';
-import { ToastAction } from '@chatic/ui-kit/components/ui/toast';
-import { toast } from '@chatic/ui-kit/components/ui/use-toast';
+import { ToastAction } from '@chatic/design-system-primitives/components/ui/toast';
+import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { messageFileKind, type MessageFileDownloadState } from '@chatic/web-ui-kit';
 
 import { appBridge } from '../../../bridge/appBridge';

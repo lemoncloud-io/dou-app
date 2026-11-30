@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 
-import { toast } from '@chatic/ui-kit/components/ui/use-toast';
+import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { useFreshAudioAddress } from '../hooks/useFreshAudioAddress';
 import { useRoomAudioStore } from '../stores/roomAudioStore';

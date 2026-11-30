@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 
 import { runtime } from '@chatic/runtime-react';
-import { TooltipProvider } from '@chatic/ui-kit';
+import { TooltipProvider } from '@chatic/design-system-primitives';
 
 import { useInviteLoginPageStore } from '../features/auth/stores/useInviteLoginPageStore';
 import { AppRouter } from '../routes';

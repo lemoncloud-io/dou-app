@@ -2,16 +2,16 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { DomainIssuedWebhook, WebhookIssueInput } from '@chatic/runtime-react';
-import { Button } from '@chatic/ui-kit/components/ui/button';
+import { Button } from '@chatic/design-system-primitives/components/ui/button';
 import {
     Dialog,
     DialogContent,
     DialogDescription,
     DialogFooter,
     DialogTitle,
-} from '@chatic/ui-kit/components/ui/dialog';
-import { Input } from '@chatic/ui-kit/components/ui/input';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+} from '@chatic/design-system-primitives/components/ui/dialog';
+import { Input } from '@chatic/design-system-primitives/components/ui/input';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import type { WebhookExpiryPresetId } from '../utils/webhookExpiry';
 import { expiresAtForPreset, WEBHOOK_EXPIRY_PRESETS } from '../utils/webhookExpiry';

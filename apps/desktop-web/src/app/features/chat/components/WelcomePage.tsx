@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Check, ChevronRight, Hash, MessageCircle, Sparkles, User, UserPlus, type LucideIcon } from 'lucide-react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 import { PANE_HEADER, PANEL_TITLE } from '@chatic/design-system-components-desktop';
 import { welcomeProgress, type WelcomeSignals, type WelcomeStepKey } from '../utils';

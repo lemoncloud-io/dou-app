@@ -2,8 +2,8 @@ import { useTranslation } from 'react-i18next';
 
 import { RefreshCw } from 'lucide-react';
 
-import { cn } from '@chatic/ui-kit';
-import { Button } from '@chatic/ui-kit/components/ui/button';
+import { cn } from '@chatic/design-system-primitives';
+import { Button } from '@chatic/design-system-primitives/components/ui/button';
 
 import type { JSX } from 'react';
 

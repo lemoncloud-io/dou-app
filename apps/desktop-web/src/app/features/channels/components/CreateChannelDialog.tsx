@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { cn, Button, toast, Dialog, DialogContent, DialogTitle, DialogFooter } from '@chatic/ui-kit';
+import { cn, Button, toast, Dialog, DialogContent, DialogTitle, DialogFooter } from '@chatic/design-system-primitives';
 
 import { MobileAppPointer, radioGroupOptions, useDesktopChannelMutations, toastFailure } from '../../../shared';
 import { useCreateChannelDialogStore } from '../stores';

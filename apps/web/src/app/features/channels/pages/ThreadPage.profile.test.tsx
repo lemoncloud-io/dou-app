@@ -32,7 +32,7 @@ jest.mock('@chatic/runtime-react', () =>
         },
     })
 );
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast: jest.fn() }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast: jest.fn() }));
 jest.mock('@chatic/web-ui-kit', () => ({
     ChatRoomHeader: () => null,
     MessageInput: () => null,

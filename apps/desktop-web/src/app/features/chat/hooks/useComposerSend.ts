@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { runtime } from '@chatic/runtime-react';
-import { toast } from '@chatic/ui-kit';
+import { toast } from '@chatic/design-system-primitives';
 
 import type { ChatMentionBody, DomainChat } from '@chatic/runtime-react';
 

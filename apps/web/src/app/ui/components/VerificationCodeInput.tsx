@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 import { VERIFICATION_CODE_LENGTH } from '../../utils';
 import { isDevBuild } from '../../utils/buildEnv';

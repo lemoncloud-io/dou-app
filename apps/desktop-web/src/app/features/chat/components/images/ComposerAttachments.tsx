@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { FileText, Film, Pause, Play, X } from 'lucide-react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 import { Hint } from '@chatic/design-system-components-desktop';
 
 import type { ComposerAttachment } from '../../hooks';

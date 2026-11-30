@@ -59,7 +59,7 @@
             "path": "../../libs/storage/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/ui-kit/tsconfig.lib.json"
+            "path": "../../libs/design-system/primitives/tsconfig.lib.json"
         },
         {
             "path": "../../libs/perf/tsconfig.lib.json"

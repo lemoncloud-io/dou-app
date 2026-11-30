@@ -11,7 +11,7 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
-} from '@chatic/ui-kit';
+} from '@chatic/design-system-primitives';
 
 import type { ChannelMember } from '../hooks';
 import { UserProfilePopover, avatarStyle, displayName, useDisplayProfile } from '../../../shared';

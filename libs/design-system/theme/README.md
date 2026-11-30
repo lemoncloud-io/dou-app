@@ -41,7 +41,7 @@ grep -rn "vite-ui-theme" --include='*.ts' --include='*.tsx' --include='*.html' a
 ```
 
 This lib **owns no colour.** The palette is CSS — the `light` / `dark` class is the only thing it
-emits, and what that class means belongs to each app's stylesheet and to `@chatic/ui-kit`. It also
+emits, and what that class means belongs to each app's stylesheet and to `@chatic/design-system-primitives`. It also
 does not own **first paint** (each app's `index.html`), the `theme-color` meta tag (`apps/web`'s
 `ThemeApplier`, `apps/desktop-web`'s pre-paint script), or any persistence beyond `localStorage` —
 settings with lanes and shell hydration are `@chatic/config`'s.
@@ -79,7 +79,7 @@ settings with lanes and shell hydration are `@chatic/config`'s.
 writing the shared `localStorage` key, applying the resolved class to `<html>`, mirroring the choice
 to a native shell, and the `useTheme` hook with its `isDarkTheme` derivation.
 
-**Out** — colour tokens and every rule keyed on `.dark` (each app's stylesheet, `@chatic/ui-kit`), the
+**Out** — colour tokens and every rule keyed on `.dark` (each app's stylesheet, `@chatic/design-system-primitives`), the
 pre-paint script (each app's `index.html`), the `theme-color` meta tag, native preference storage and
 the bridge transport (`@chatic/bridges`), lane-aware settings and shell hydration
 (`@chatic/config`, ADR-0079), and `apps/web`'s theme entirely.

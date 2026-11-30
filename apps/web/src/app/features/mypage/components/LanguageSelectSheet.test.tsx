@@ -8,8 +8,8 @@ const onClose = jest.fn();
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 jest.mock('lucide-react', () => ({ Check: () => null, X: () => null }));
-jest.mock('@chatic/ui-kit', () => ({ cn: (...names: unknown[]) => names.filter(Boolean).join(' ') }));
-jest.mock('@chatic/ui-kit/components/ui/sheet', () => ({
+jest.mock('@chatic/design-system-primitives', () => ({ cn: (...names: unknown[]) => names.filter(Boolean).join(' ') }));
+jest.mock('@chatic/design-system-primitives/components/ui/sheet', () => ({
     Sheet: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
     SheetContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
     SheetTitle: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,

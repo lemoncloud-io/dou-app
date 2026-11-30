@@ -353,7 +353,7 @@ the logout one plays nothing more, so one logout warns once.
 slots), `Switch`, `IconChevronRight`, `IconSettings` — all from
 [`@chatic/web-ui-kit`](../../../../../libs/web-ui-kit/README.md). `PageHeader` is the app's own, from
 `ui/components`. When a screen needs a primitive the design system lacks, it is defined in the
-library first and imported, never written locally and never reached for through `@chatic/ui-kit`.
+library first and imported, never written locally and never reached for through `@chatic/design-system-primitives`.
 
 **Scrolling is the page's own job.** None of these screens use a fixed-height layout with an inner
 scroller; each is `overflow-y-auto`. `/mypage` clears the floating nav with `BottomNavSpacer` at the

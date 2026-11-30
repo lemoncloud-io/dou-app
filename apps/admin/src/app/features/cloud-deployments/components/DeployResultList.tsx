@@ -1,4 +1,4 @@
-import { Badge } from '@chatic/ui-kit/components/ui/badge';
+import { Badge } from '@chatic/design-system-primitives/components/ui/badge';
 
 import type { DeployResult, DeploySummary } from '../lib/runDeploys';
 import type { GoodsTarget } from '../lib/goodsTarget';

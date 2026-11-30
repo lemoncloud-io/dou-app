@@ -4,7 +4,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../../../i18n';
 
 const toast = vi.hoisted(() => vi.fn());
-vi.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast }));
+vi.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast }));
 
 import { useImageAttachments, useUnsendableFilesStore } from './useImageAttachments';
 

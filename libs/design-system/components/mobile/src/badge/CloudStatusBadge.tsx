@@ -1,4 +1,4 @@
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 import { IconAlert } from '@chatic/design-system-assets/icons';
 

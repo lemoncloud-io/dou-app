@@ -1,8 +1,8 @@
-import { Button } from '@chatic/ui-kit/components/ui/button';
-import { Checkbox } from '@chatic/ui-kit/components/ui/checkbox';
-import { Input } from '@chatic/ui-kit/components/ui/input';
-import { Label } from '@chatic/ui-kit/components/ui/label';
-import { Switch } from '@chatic/ui-kit/components/ui/switch';
+import { Button } from '@chatic/design-system-primitives/components/ui/button';
+import { Checkbox } from '@chatic/design-system-primitives/components/ui/checkbox';
+import { Input } from '@chatic/design-system-primitives/components/ui/input';
+import { Label } from '@chatic/design-system-primitives/components/ui/label';
+import { Switch } from '@chatic/design-system-primitives/components/ui/switch';
 
 import { CLOUD_SERVICES, type CloudService } from '../lib/cloudGroups';
 import { CLOUD_STAGE_FILTERS, DEFAULT_BRANCH, type CloudStageFilter } from '../lib/deployPlan';

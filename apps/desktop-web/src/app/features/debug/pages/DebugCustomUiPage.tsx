@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { Button } from '@chatic/ui-kit';
+import { Button } from '@chatic/design-system-primitives';
 
 import { getCustomUiApi, type CustomUiStatus } from '@chatic/host-web-desktop-shell';
 

@@ -21,7 +21,7 @@
     "include": ["src/**/*.js", "src/**/*.jsx", "src/**/*.ts", "src/**/*.tsx"],
     "references": [
         {
-            "path": "../ui-kit/tsconfig.lib.json"
+            "path": "../design-system/primitives/tsconfig.lib.json"
         }
     ]
 }

@@ -12,7 +12,7 @@ const toast = jest.fn();
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en' } }),
 }));
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 jest.mock('../hooks/useChannelWebhooks', () => ({ useChannelWebhooks: () => hookValue }));
 jest.mock('./IssueWebhookDialog', () => ({
     IssueWebhookDialog: (p: any) => <div data-testid="issue" data-open={String(p.open)} />,

@@ -4,7 +4,7 @@ import { isRouteErrorResponse, useRouteError } from 'react-router-dom';
 import { AlertTriangle, Home, RefreshCw, ServerCrash } from 'lucide-react';
 
 import { Logo } from '@chatic/assets';
-import { Button } from '@chatic/ui-kit/components/ui/button';
+import { Button } from '@chatic/design-system-primitives/components/ui/button';
 
 import { useErrorScreenText } from './useErrorScreenText';
 import { NotFoundPage } from './NotFoundPage';

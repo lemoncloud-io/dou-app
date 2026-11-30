@@ -7,7 +7,7 @@ import { unzipSync } from 'fflate';
 import type { ReactNode } from 'react';
 
 import type { DomainChat } from '@chatic/runtime-react';
-import { TooltipProvider, toast } from '@chatic/ui-kit';
+import { TooltipProvider, toast } from '@chatic/design-system-primitives';
 
 import { downloadImages } from '../../utils';
 import type * as Utils from '../../utils';
@@ -15,7 +15,7 @@ import { MessageFiles } from './MessageFiles';
 
 import '../../../../../i18n';
 
-vi.mock('@chatic/ui-kit/components/ui/use-toast', async importOriginal => ({
+vi.mock('@chatic/design-system-primitives/components/ui/use-toast', async importOriginal => ({
     ...(await importOriginal<object>()),
     toast: vi.fn(),
 }));

@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react';
 
 import { ChevronRight } from 'lucide-react';
 
-import { Switch } from '@chatic/ui-kit';
+import { Switch } from '@chatic/design-system-primitives';
 
 const GROUP = 'overflow-hidden rounded-xl border border-border bg-card divide-y divide-border';
 

@@ -29,7 +29,9 @@ jest.mock('@chatic/runtime-react', () =>
         },
     })
 );
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast: toastMock }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
+    useToast: () => ({ toast: toastMock }),
+}));
 jest.mock('./useSubscriptionIap', () => ({
     useSubscriptionIap: () => ({ restorePurchases: restorePurchasesMock }),
 }));

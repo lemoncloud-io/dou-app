@@ -6,7 +6,7 @@ import type { MembershipView, ProductView } from '@lemoncloud/chatic-backend-api
 
 import { logger } from '@chatic/bridges';
 import { useNavigateWithTransition } from '@chatic/shared';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import {
     FloatingButton,
     IconBack,

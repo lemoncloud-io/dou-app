@@ -32,7 +32,9 @@ jest.mock('@chatic/bridges', () => ({
         error: (...args: unknown[]) => logError(...args),
     },
 }));
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast: (...args: unknown[]) => toast(...args) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
+    toast: (...args: unknown[]) => toast(...args),
+}));
 jest.mock('../../../runtime/backgroundRefresh', () => ({
     requestBackgroundRefresh: () => requestBackgroundRefresh(),
 }));

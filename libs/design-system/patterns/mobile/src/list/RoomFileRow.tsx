@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 import { AudioSeekBar, formatAudioClock, Checkbox } from '@chatic/design-system-components-mobile';
 import { IconMore, IconPauseSolid, IconPlaySolid } from '@chatic/design-system-assets/icons';

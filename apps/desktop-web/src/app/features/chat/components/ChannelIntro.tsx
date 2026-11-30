@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Hash, PenLine, Settings, Star, StickyNote, UserPlus } from 'lucide-react';
 
-import { cn, Avatar, AvatarFallback, AvatarImage } from '@chatic/ui-kit';
+import { cn, Avatar, AvatarFallback, AvatarImage } from '@chatic/design-system-primitives';
 
 import { avatarStyle, focusComposer } from '../../../shared';
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 export const IncomingTemplateBar = ({ templateId }: { templateId: string }) => {
     const [asked, setAsked] = useState(false);

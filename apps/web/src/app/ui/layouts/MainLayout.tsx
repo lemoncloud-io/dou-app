@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import { Outlet } from 'react-router-dom';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 import { useBackHandler } from '../../hooks/useBackHandler';
 

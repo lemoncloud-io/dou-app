@@ -1,6 +1,11 @@
 import { useCallback, useRef, useState } from 'react';
 
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@chatic/ui-kit/components/ui/dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogTitle,
+    DialogDescription,
+} from '@chatic/design-system-primitives/components/ui/dialog';
 
 import { useOnboardingNavigation, useOnboardingSteps } from '../hooks';
 import { OnboardingContent } from './OnboardingContent';

@@ -4,8 +4,13 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useTheme } from '../../hooks';
 
 import { CloudLogo } from './CloudLogo';
-import { Button } from '@chatic/ui-kit/components/ui/button';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@chatic/ui-kit/components/ui/tooltip';
+import { Button } from '@chatic/design-system-primitives/components/ui/button';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from '@chatic/design-system-primitives/components/ui/tooltip';
 
 import type { JSX, ReactNode } from 'react';
 

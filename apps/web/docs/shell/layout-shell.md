@@ -145,7 +145,7 @@ breathing room (`FloatingButton`'s `pb-4`):
 
 A footer that adds its own inset inside one of these primitives pads it twice.
 
-A centred card (`dialog` / `alert-dialog`'s default variant in `libs/ui-kit`) has the same problem
+A centred card (`dialog` / `alert-dialog`'s default variant in `libs/design-system/primitives`) has the same problem
 the other way up: centred on the whole window, its field and buttons sat behind the keyboard. Its
 `top` is `calc(50% - var(--keyboard-height) / 2)` — the middle of what the keyboard leaves — and its
 height cap takes the keyboard off too. A host that sets no `--keyboard-height` (a browser, the desktop
@@ -157,7 +157,7 @@ Tapping empty space closes the keyboard on every screen — [keyboard-dismiss.md
 
 ## Snackbar clearance (`--toast-lift`)
 
-The snackbar (`@chatic/ui-kit`'s `Toaster`, mounted once in `AppRuntime`) rests at the bottom, 16px
+The snackbar (`@chatic/design-system-primitives`'s `Toaster`, mounted once in `AppRuntime`) rests at the bottom, 16px
 above the taller of `--safe-bottom` and `--keyboard-height`, plus a fixed floor of 80px (`TOAST_MIN_LIFT_PX`, the tab bar's geometry) so the toast is at the same height on screens with their own button rows too. `AppRuntime` sits above the router, so
 the toaster cannot tell what is pinned to the bottom. Each bar tells it instead, by calling the
 kit's `useToastLift(px)` with its own height while it is mounted:
@@ -313,20 +313,20 @@ Half-open like a book, iPhone Duo's inner display folds down the middle of that 
 moves off the fold: the column, its tab bar and a notice dialog stay centred across it. Moving them
 to the trailing side would push them past the column's edge into the margin.
 
-| Surface                                    | How it gets the cap                                                                   |
-| ------------------------------------------ | ------------------------------------------------------------------------------------- |
-| A route screen in normal flow              | the shell's own `w-full max-w-app mx-auto` — the page declares nothing                |
-| A route screen taken out of flow (`fixed`) | `fixedViewportScreen` (`KeyboardAwareLayout.tsx`) = `fixed inset-0 mx-auto max-w-app` |
-| A bottom sheet                             | `libs/ui-kit`'s `sheet` (`side="bottom"`) — `mx-auto max-w-[var(--app-width,100%)]`   |
-| A fullscreen / slide-up dialog             | `libs/ui-kit`'s `dialog` `fullscreen`/`slide-up` variants — the same cap              |
-| A notice dialog                            | `dialog` / `alert-dialog` default variant — its own width, NOT the column (below)     |
-| A global floating bar                      | `FloatingTabBar` (web-ui-kit) reads the same variable directly                        |
+| Surface                                    | How it gets the cap                                                                                   |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| A route screen in normal flow              | the shell's own `w-full max-w-app mx-auto` — the page declares nothing                                |
+| A route screen taken out of flow (`fixed`) | `fixedViewportScreen` (`KeyboardAwareLayout.tsx`) = `fixed inset-0 mx-auto max-w-app`                 |
+| A bottom sheet                             | `libs/design-system/primitives`'s `sheet` (`side="bottom"`) — `mx-auto max-w-[var(--app-width,100%)]` |
+| A fullscreen / slide-up dialog             | `libs/design-system/primitives`'s `dialog` `fullscreen`/`slide-up` variants — the same cap            |
+| A notice dialog                            | `dialog` / `alert-dialog` default variant — its own width, NOT the column (below)                     |
+| A global floating bar                      | `FloatingTabBar` (web-ui-kit) reads the same variable directly                                        |
 
 The number lives in exactly one place — `libs/design-system/tokens/mobile/src/light.css`, which
 `apps/web/src/styles.css` imports — because everything above it is
 either laid out in-flow under the shell (which owns the cap once) or `fixed` and portalled to
 `document.body` (which escapes the shell and has to re-declare the cap for itself). The libraries
-that re-declare it (`libs/ui-kit`, `libs/web-ui-kit`) are shared with `apps/desktop-web`, so they read
+that re-declare it (`libs/design-system/primitives`, `libs/web-ui-kit`) are shared with `apps/desktop-web`, so they read
 the variable rather than a literal number and fall back to `100%` — a host that never sets
 `--app-width` is unaffected.
 
@@ -355,7 +355,7 @@ Bottom sheets do **not** opt out. They follow the column, so on a wide display t
 rather than across the whole width.
 
 ```bash
-grep -rn "var(--app-width" libs/ui-kit/src libs/web-ui-kit/src --include='*.tsx' | grep -v test
+grep -rn "var(--app-width" libs/design-system/primitives/src libs/web-ui-kit/src --include='*.tsx' | grep -v test
 ```
 
 A caller that adds `max-w-full`, `max-w-none`, or `m-0` on top of one of these primitives strips the

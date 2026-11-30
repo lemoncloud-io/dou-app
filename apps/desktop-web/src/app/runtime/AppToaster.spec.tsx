@@ -1,7 +1,7 @@
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { toast, useToast, type ToastActionElement } from '@chatic/ui-kit';
+import { toast, useToast, type ToastActionElement } from '@chatic/design-system-primitives';
 
 import i18n from '../../i18n';
 import { AppToaster } from './AppToaster';

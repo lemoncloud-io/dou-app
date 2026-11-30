@@ -672,7 +672,7 @@
     "libs/transport/src/http/HttpManager.ts": {"comments":1},
     "libs/transport/src/index.ts": {"comments":1},
     "libs/transport/src/socket/SocketManager.ts": {"asAny":8},
-    "libs/ui-kit/src/components/ui/use-toast.ts": {"useEffect":1},
+    "libs/design-system/primitives/src/components/ui/use-toast.ts": {"useEffect":1},
     "scripts/__tests__/check-code-korean.test.js": {"comments":1},
     "scripts/__tests__/check-doc-korean.test.js": {"comments":1},
     "scripts/__tests__/check-doc-links.test.js": {"comments":2},

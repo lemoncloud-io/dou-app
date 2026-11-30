@@ -12,7 +12,7 @@ import {
     DropdownMenuLabel,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
-} from '@chatic/ui-kit';
+} from '@chatic/design-system-primitives';
 
 import {
     isDndActive,

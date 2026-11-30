@@ -27,7 +27,7 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
-} from '@chatic/ui-kit';
+} from '@chatic/design-system-primitives';
 import { Hint } from '@chatic/design-system-components-desktop';
 
 import { formatFileSize, formatPlaybackTime, splitFileName } from '../../utils';
