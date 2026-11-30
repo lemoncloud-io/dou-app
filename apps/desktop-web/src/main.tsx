@@ -5,11 +5,13 @@ import * as ReactDOM from 'react-dom/client';
 import { logger } from '@chatic/bridges';
 import { migrateLegacyPhoneCountry } from '@chatic/shared/phone';
 import { startRuntime } from '@chatic/runtime-hybrid-web';
+import { runtime } from '@chatic/runtime-react';
 
 import { desktopStores } from './config/adapters';
 import { desktopWeb } from './config/desktop-web';
 import { configureAppStores } from './app/storage';
 import { applyAppearance, useAppearancePrefsStore } from './app/shared/stores/useAppearancePrefsStore';
+import { clearComposerDrafts } from './app/shared/stores/useComposerDraftStore';
 
 import App from './app/app';
 
@@ -25,6 +27,8 @@ try {
 }
 
 migrateLegacyPhoneCountry(desktopStores.webLocal);
+
+runtime.session.registerSessionLogoutCallback(clearComposerDrafts);
 
 applyAppearance(useAppearancePrefsStore.getState());
 

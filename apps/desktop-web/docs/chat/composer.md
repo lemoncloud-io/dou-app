@@ -142,7 +142,8 @@ lengthened to four backticks, and the reader pairs fences by length so the block
   caret inactive. Carried-over bold or italic is dropped so the next message starts plain.
 - A draft is saved per channel (a thread has its own) as the wire string a send would deliver. An empty
   document removes the entry instead of leaving an empty key behind. The editor loads the channel's
-  draft after it mounts, which is why focus work waits a tick.
+  draft after it mounts, which is why focus work waits a tick. Drafts are stored on the device, at
+  most 50, and every sign-out empties them ([storage](../storage/README.md#why-a-store-lives-where-it-does)).
 - Shortcuts read `event.code`, because macOS Option remaps `key`. ⌘B and ⌘I are bound explicitly: the
   desktop shell does not fire Lexical's built-in ones reliably. The shortcuts are ⌘B bold, ⌘I italic,
   ⌘⇧X strikethrough, ⌘⇧C inline code and ⌘⇧⌥C code block.

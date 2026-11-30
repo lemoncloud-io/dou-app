@@ -25,6 +25,7 @@ import {
     useReadCursorStore,
     useSelectedChannelStore,
 } from '../../../shared';
+import { hasComposerDraft } from '@chatic/composer-drafts';
 import { SearchDialog } from '../../search';
 import { ChannelActionDialogs, useChannelActions } from '../../channels';
 import { useDmIdentities, useLastChat } from '../hooks';
@@ -92,7 +93,7 @@ const ChannelRow = memo(function ChannelRow({
     const indicator = unreadIndicator({ unread, isDm: isDmBucket(channel), isActive });
     const [wantsPreview, setWantsPreview] = useState(false);
     const lastChat = useLastChat(wantsPreview ? id : '', lastChatNoOf(channel));
-    const hasDraft = useComposerDraftStore(s => !isActive && !!s.drafts[id]?.trim());
+    const hasDraft = useComposerDraftStore(s => !isActive && hasComposerDraft(s, id));
     const joinNotify = channel.$join?.notify;
     const isDm = isNotifyDm(channel);
     const notifyMode = useNotificationPrefsStore(s =>
