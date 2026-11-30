@@ -2,7 +2,7 @@
 
 [`ChannelRoomPage`](../../../src/app/features/channels/pages/ChannelRoomPage.tsx) is the container:
 it owns data, derivation and orchestration (send, read, scroll, gestures) and nothing visual.
-Everything drawn comes from `@chatic/web-ui-kit` primitives, assembled here — `ChatRoomHeader`,
+Everything drawn comes from the mobile design system (`@chatic/design-system-*-mobile`) primitives, assembled here — `ChatRoomHeader`,
 `DateDivider`, `SystemNotice`, `SystemMessage`, `MessageRow`, `MessageBubble`, `ReadReceipt`,
 `MessageInput`, `FloatingDateChip`, `JumpPill`.
 
@@ -100,7 +100,7 @@ target, or the gesture would eat taps on them.
 in `blocks$`, or as JSON in `content`. Only a webhook send is a card: a person who pastes a Block Kit
 payload into the composer wrote text, and a card from them would look exactly like an integration's
 alert, so `resolveChatBlocks` reads no blocks from any other `stereo` and their message stays the
-bubble they sent. `resolveChatBlocks` + `hasDrawableBlocks` (both from `@chatic/block-kit`, so the
+bubble they sent. `resolveChatBlocks` + `hasDrawableBlocks` (both from `@chatic/design-system-chat-core`, so the
 row and the renderer cannot disagree) decide whether the row draws
 a `BlockKitMessage` card instead of a bubble. Nothing drawable falls back to the plain body in a
 bubble. Three states never reach the card: a tombstone, a pending send and a failed send — the
@@ -782,7 +782,7 @@ flashed a message nobody had asked for that time.
   constraint is why `orderMemberIds`, `systemMessage`, `messageTokens` (now in
   `@chatic/data`, where the room media index reads links with it) and `displayName` exist as pure modules, and why paging and scrolling live in `useChats` and
   `useChatScroll`.
-- A webhook card's badge, accent colour and source link are pinned by `@chatic/block-kit`'s
+- A webhook card's badge, accent colour and source link are pinned by `@chatic/design-system-chat-core`'s
   `cardAccent.spec.ts`, `sourceLink.spec.ts` and `BlockKitMessage.spec.tsx`, and in this row by
   `ChannelMessageRow.test.tsx` (`source$` badge and accent, `source$: null`, the link as the last line,
   an `attach$`-only message read as its summary).

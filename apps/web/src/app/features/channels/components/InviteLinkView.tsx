@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/bridges';
 import { runtime } from '@chatic/runtime-react';
-import { Button, IconClose, InviteLinkCard } from '@chatic/web-ui-kit';
+import { Button } from '@chatic/design-system-components-mobile';
+import { InviteLinkCard } from '@chatic/design-system-patterns-mobile';
+import { IconClose } from '@chatic/design-system-assets/icons';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { PageHeader } from '../../../ui/components';

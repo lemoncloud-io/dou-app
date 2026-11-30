@@ -11,13 +11,13 @@ import { useNavigateWithTransition } from '../../../navigation/usePageTransition
 import { runtime, canModifyMessage, isInJoinWindow } from '@chatic/runtime-react';
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import {
-    ChatRoomHeader,
     ComposerLockButton,
     DefaultAvatar,
     ImageAvatar,
     MessageInput,
     type MessageInputProps,
-} from '@chatic/web-ui-kit';
+} from '@chatic/design-system-components-mobile';
+import { ChatRoomHeader } from '@chatic/design-system-patterns-mobile';
 
 import { ChannelMessageRow, type MessageSender } from '../components/ChannelMessageRow';
 import { ComposerEditBar } from '../components/ComposerEditBar';

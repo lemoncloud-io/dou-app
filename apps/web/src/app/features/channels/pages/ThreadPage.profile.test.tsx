@@ -33,11 +33,13 @@ jest.mock('@chatic/runtime-react', () =>
     })
 );
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast: jest.fn() }));
-jest.mock('@chatic/web-ui-kit', () => ({
-    ChatRoomHeader: () => null,
+jest.mock('@chatic/design-system-components-mobile', () => ({
     MessageInput: () => null,
     ImageAvatar: () => <img alt="" />,
     DefaultAvatar: () => <div />,
+}));
+jest.mock('@chatic/design-system-patterns-mobile', () => ({
+    ChatRoomHeader: () => null,
 }));
 jest.mock('../components/ChannelMessageRow', () => ({
     ChannelMessageRow: ({ message, onOpenProfile, ownerDisplayName, ownerAvatar }: any) => (

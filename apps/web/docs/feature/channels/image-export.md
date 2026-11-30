@@ -246,7 +246,7 @@ npx jest --config apps/web/jest.config.js apps/web/src/app/bridge/shellCapabilit
   apps/web/src/app/features/channels/lib/browserMediaExport apps/web/src/app/features/channels/lib/browserShare \
   apps/web/src/app/features/channels/hooks/useImageExports \
   apps/web/src/app/features/channels/components/SaveShareButtons
-npx nx test @chatic/web-ui-kit -- MediaViewer
+npx nx test @chatic/design-system-patterns-mobile -- MediaViewer
 ```
 
 On a device, against the transfer test server (`scripts/upload-test-server.js`, whose GET scenarios

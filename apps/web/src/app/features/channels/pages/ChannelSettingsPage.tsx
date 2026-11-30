@@ -6,7 +6,9 @@ import { useLocation, useParams } from 'react-router-dom';
 import { logger } from '@chatic/bridges';
 import { runtime, type DomainPlace } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
-import { DefaultAvatar, Divider, GroupLabel, IconChevronRight, ImageAvatar, ListRow, Switch } from '@chatic/web-ui-kit';
+import { DefaultAvatar, Divider, ImageAvatar, Switch } from '@chatic/design-system-components-mobile';
+import { GroupLabel, ListRow } from '@chatic/design-system-patterns-mobile';
+import { IconChevronRight } from '@chatic/design-system-assets/icons';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { useActivePlaceName } from '../../../hooks';

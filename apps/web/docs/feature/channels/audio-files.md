@@ -44,7 +44,7 @@ that a bubble shows the size alone.
 
 ## The bubble — `components/MessageAudioBubble.tsx`
 
-`MessageImages` draws every audio upload as `AudioMessageBubble` (`@chatic/web-ui-kit`), in every state:
+`MessageImages` draws every audio upload as `AudioMessageBubble` (`@chatic/design-system-chat-mobile`), in every state:
 
 | State          | When                                                                         | What it shows                                                       |
 | -------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------- |

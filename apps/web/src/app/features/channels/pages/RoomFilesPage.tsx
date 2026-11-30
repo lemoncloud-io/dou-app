@@ -6,18 +6,10 @@ import { runtime } from '@chatic/runtime-react';
 import { ToastAction } from '@chatic/design-system-primitives/components/ui/toast';
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
+import { formatAudioClock, formatAudioSize, SearchInput } from '@chatic/design-system-components-mobile';
 import {
     FileSelectionActionBar,
     FileSelectionHeader,
-    formatAudioClock,
-    formatAudioSize,
-    IconAudioWave,
-    IconCopy,
-    IconDownload,
-    IconFileGeneric,
-    IconLink,
-    IconShare,
-    IconTrash,
     MediaViewer,
     MonthGroupHeader,
     RoomFileMoreSheet,
@@ -25,10 +17,18 @@ import {
     RoomFilesHeader,
     RoomFilesTabs,
     RoomMediaGrid,
-    SearchInput,
     type FileSelectionAction,
     type RoomFileMoreAction,
-} from '@chatic/web-ui-kit';
+} from '@chatic/design-system-patterns-mobile';
+import {
+    IconAudioWave,
+    IconCopy,
+    IconDownload,
+    IconFileGeneric,
+    IconLink,
+    IconShare,
+    IconTrash,
+} from '@chatic/design-system-assets/icons';
 
 import { toCloudId } from '../../../hooks/useCloudScope';
 import { ROUTES } from '../../../routes/paths';

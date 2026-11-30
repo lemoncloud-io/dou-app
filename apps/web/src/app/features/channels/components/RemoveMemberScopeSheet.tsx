@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@chatic/design-system-primitives';
-import { BottomSheet, Button, ListRow } from '@chatic/web-ui-kit';
+import { Button } from '@chatic/design-system-components-mobile';
+import { BottomSheet, ListRow } from '@chatic/design-system-patterns-mobile';
 
 export type RemoveMemberScope = 'room' | 'place';
 

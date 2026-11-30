@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
-import { DefaultAvatar, ImageAvatar, NotificationRow, NotificationTypeChip } from '@chatic/web-ui-kit';
+import { DefaultAvatar, ImageAvatar, NotificationTypeChip } from '@chatic/design-system-components-mobile';
+import { NotificationRow } from '@chatic/design-system-patterns-mobile';
 
 import type { NotificationItem } from '../../../utils/notifications';
 import { notificationRowParts, splitMentions } from '../utils/rowParts';

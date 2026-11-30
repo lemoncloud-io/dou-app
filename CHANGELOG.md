@@ -1,5 +1,152 @@
 # Changelog
 
+## [2026-11-30] - root@0.177.1, @chatic/web@0.103.1, @chatic/landing@0.19.6, @chatic/desktop-web@0.62.1
+
+### Features
+
+- (desktop-tauri) sign in through schemes of its own
+- (desktop-tauri) open the room when an OS notification is clicked
+- (desktop-tauri) hand the sidecar push to the web or the OS
+- (dou-cli) forward FCM tokens and pushes to the shell
+- (desktop-tauri) build unsigned dmg and NSIS installers
+- (desktop-tauri) supervise the dou-cli sidecar and pipe MCP to it
+- (dou-cli) exit with the parent pipe and build a single-executable sidecar
+- (desktop-tauri) mini-app sub WebView parity and --mini-app
+- (desktop-tauri) capture crate, dou-shellctl and harness docs
+- (desktop-tauri) wire profile, app source, logs and shell.sock
+- (desktop-tauri) add tray, shortcut, agent state push, updater env
+- (desktop-tauri) load the web directly with an offline fallback
+- (desktop-tauri) answer OAuthLogin and FetchUrlMetadata in the Tauri shell
+- (desktop-tauri) update the app from a signed feed and stop the smoke app on Windows
+- (desktop-tauri) open mini-app pages in a window of their own
+- (desktop-tauri) show OS notifications for the web's ShowNotification
+- (desktop-tauri) bundle the macOS app with the dou-mcp launcher beside it
+- (desktop-tauri) run the Rust engine and MCP in the app with an Agent window
+- (desktop-tauri) keep the web session in an encrypted vault
+- (desktop-tauri) answer the web bridge from Rust
+- (desktop-tauri) scaffold the Tauri shell that loads the deployed web
+- (desktop-native) add serve, mcp, owner and perm commands
+- (desktop-native) add auth, pairing, socket client and CLI
+- (desktop-native) add the HTTP signer, request builder and client
+- (desktop-native) add the Rust workspace, CI and the signing vectors
+
+### Bug Fixes
+
+- (desktop-tauri) read the Electron updater handlers from libs/host
+- (dou-cli) keep serving MCP when the push start throws
+- (desktop-tauri) register only the deep link scheme of the stage
+- (desktop-tauri) keep running when the last window closes
+- (desktop-tauri) let the bundled dou-cli sidecar allocate JIT memory
+- (desktop-tauri) keep a release main window on the DoU web
+- (dou-cli) start the session and socket slots when serving
+- (desktop-tauri) gate the unix-only sink test helper
+- (dou-cli) bundle the sidecar as CommonJS
+- (dou-cli) run npx through node on Windows in the sidecar build
+- (desktop-tauri) pin the sidecar source, match web address to stage
+- (desktop-tauri) keep draining sidecar output that is not UTF-8
+- (desktop-tauri) real context for mini-app pages, add host docs
+- (desktop-tauri) tighten an old profile folder and test the line cap
+- (desktop-tauri) address review findings on the shell harness
+- (desktop-tauri) reopen a closed main window from tray and shortcut
+- (desktop-tauri) cap bridge messages, narrow sub-webview and CSP
+- (desktop-native) gate the cli like MCP and cap the control server
+- (unfurl) refuse more IPv6 and IPv4 special ranges and test the resolver wiring
+- (desktop-tauri) refuse private resolved addresses and keep the sign-in start on a stray link
+- (desktop-tauri) keep the cloud choice in the Agent window and switch cloud by restarting
+- (desktop-native) follow the outbox to its new home in libs/runtime
+- (desktop-tauri) keep the update state recoverable after a failed install
+- (desktop-tauri) tie each mini-app window to its own view id
+- (desktop-tauri) pin the approve-page script to the installed origin and test the cloud id check
+- (desktop-tauri) deliver bridge replies only to the web origin and keep the session until a new pairing lands
+- (desktop-tauri) point the engine at the live relay and log pairing failures
+- (desktop-native) keep the repo lint gate off the Rust project
+- (desktop-native) bind control sockets inside a private directory
+- (desktop-native) act on review findings for control, socket and MCP
+- (desktop-native) keep the Rust targets out of the repo-wide gate
+
+### Documentation
+
+- (adr) match the desktop v2 records to what develop gets
+- (adr) record that desktop v2 receives FCM in the sidecar
+- (desktop-tauri) end the agent and shell docs with a newline
+- (adr) mark ADR-0384 and engine README as amended by 0387
+- (adr) note the shell still depends on frozen crates
+- (adr) desktop v2 runs the TS runtime in Node, Rust is the shell
+- (desktop-tauri) drop the bench script header comment
+- (desktop-tauri) index bench scripts, never kill foreign processes
+- (desktop) document csp build for custom web url, fix newlines
+- (desktop-tauri) measure the Tauri shell against Electron
+- (adr) record the desktop native decisions 1, 2, 8 and 22
+
+### Refactor
+
+- share the dou-cli build options and the notification text clip
+- (push-desktop) take the Electron hooks from an injected host
+- (desktop-native) move serve into a dou-app crate for embedding
+
+### Chores
+
+- (desktop-native) remove the parked Rust engine
+- (desktop-tauri) park shell harness modules before wiring
+
+### Other
+
+- ci: (desktop-tauri) build the installers when a sidecar library changes
+- ci: (desktop-tauri) bake the FCM values into the sidecar build
+- ci: (desktop-tauri) check the sidecar inside the built dmg
+- ci: (desktop) restore caches on pull requests and save them only outside them
+- test: (desktop-tauri) smoke the reviewed-only sub-webview scope
+- ci: (desktop-tauri) build the dou-cli sidecar from the same checkout
+- test: (dou-cli) cover starting the session and sockets for serve
+- ci: (desktop-tauri) point the sidecar source at the fixed dou-cli
+- test: (desktop-tauri) guard origin and command drift, wire updater env
+- style: (desktop-tauri) satisfy the curly rule in the check script and the agent window
+- ci: (desktop-tauri) build and smoke the shell on macOS and Windows
+- style: (desktop-native) end project.json with a newline
+- test: (desktop-native) pin the private-directory check for sockets
+
+## [2026-11-30] - No version updates
+
+### Bug Fixes
+
+- (data) drop a device.sync signal instead of throwing on a closed socket
+
+## [2026-11-30] - No version updates
+
+### Bug Fixes
+
+- (ratchet) let a folder key follow the files moved out of it
+
+### Refactor
+
+- (design-system) move block-kit to design-system/chat/core
+
+### Other
+
+- test: (design-system) type check the chat core specs
+
+## [2026-11-30] - No version updates
+
+### Bug Fixes
+
+- (agent-tools) fail closed to tier off without settings
+
+## [2026-11-30] - root@0.177.0, @chatic/desktop-web@0.62.0
+
+### Features
+
+- (desktop-web) open the Tauri app from the sign-in hand-off
+
+### Other
+
+- test: (desktop-web) cover the app link and split the failure case
+
+## [2026-11-30] - No version updates
+
+### Refactor
+
+- (shared) dissolve @chatic/shared into its owning packages
+
 ## [2026-11-30] - No version updates
 
 ### Refactor

@@ -5,15 +5,21 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemberProfileDialog } from './MemberProfileDialog';
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
-jest.mock('@chatic/web-ui-kit', () => ({
+jest.mock('@chatic/design-system-components-mobile', () => ({
     ProfileAvatar: ({ alt }: { alt?: string }) => <div data-testid="avatar" aria-label={alt} />,
+    Button: ({ children, disabled, onClick }: any) => (
+        <button data-testid="scope-next" disabled={disabled} onClick={onClick}>
+            {children}
+        </button>
+    ),
+}));
+jest.mock('@chatic/design-system-patterns-mobile', () => ({
     ModalTopBar: ({ title }: { title?: string }) => <div>{title}</div>,
     ListRow: ({ title, onClick, ...rest }: { title: React.ReactNode; onClick?: () => void; role?: string }) => (
         <button onClick={onClick} role={rest.role} aria-checked={(rest as any)['aria-checked']}>
             {title}
         </button>
     ),
-    IconCheck: () => <span data-testid="owner-check" />,
     BottomSheet: ({ open, title, children, footer }: any) =>
         open ? (
             <div role="dialog" aria-label={title}>
@@ -21,11 +27,9 @@ jest.mock('@chatic/web-ui-kit', () => ({
                 {footer}
             </div>
         ) : null,
-    Button: ({ children, disabled, onClick }: any) => (
-        <button data-testid="scope-next" disabled={disabled} onClick={onClick}>
-            {children}
-        </button>
-    ),
+}));
+jest.mock('@chatic/design-system-assets/icons', () => ({
+    IconCheck: () => <span data-testid="owner-check" />,
 }));
 
 const member = { id: 'u1', name: '김두유', avatar: null };

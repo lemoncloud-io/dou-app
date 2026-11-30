@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { CARD_ACCENT_MIN_CONTRAST, contrastRatio, resolveCardAccent } from '@chatic/block-kit';
+import { CARD_ACCENT_MIN_CONTRAST, contrastRatio, resolveCardAccent } from '@chatic/design-system-chat-core';
 
 import { contrast } from './app/shared/theme/shellPalette';
 import { avatarStyle } from './app/shared/utils/avatarColor';

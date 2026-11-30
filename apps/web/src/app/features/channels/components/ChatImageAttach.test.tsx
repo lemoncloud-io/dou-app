@@ -5,7 +5,7 @@ import { useRef } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
 import type { ChatAttachmentSource } from '@chatic/runtime-react';
-import { IDENTITY_PHOTO_EDIT, SLIDE_MS, type PhotoEdit } from '@chatic/web-ui-kit';
+import { IDENTITY_PHOTO_EDIT, SLIDE_MS, type PhotoEdit } from '@chatic/design-system-patterns-mobile';
 
 import type { AttachmentPick, AttachmentPicker } from '../../../bridge/attachmentPicker';
 import type { CameraAccess, CameraAccessGate } from '../../../bridge/cameraAccess';

@@ -6,7 +6,9 @@ import { useNavigateWithTransition } from '../../../navigation/usePageTransition
 import { runtime } from '@chatic/runtime-react';
 import { haptics } from '../../../bridge/haptics';
 import { useDeviceInfo } from '../../../hooks/useDeviceInfo';
-import { IconChevronRight, IconSpinner, ListRow, MenuCard, Switch } from '@chatic/web-ui-kit';
+import { Switch } from '@chatic/design-system-components-mobile';
+import { ListRow, MenuCard } from '@chatic/design-system-patterns-mobile';
+import { IconChevronRight, IconSpinner } from '@chatic/design-system-assets/icons';
 
 import { AppIconSelectSheet, LanguageSelectSheet, LogoutDialog, PairingLogoutDialog } from '../components';
 import { useAppIcon, useClearLocalCaches, useLanguagePreference } from '../hooks';

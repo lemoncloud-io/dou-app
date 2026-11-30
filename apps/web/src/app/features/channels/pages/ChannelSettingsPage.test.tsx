@@ -88,7 +88,16 @@ jest.mock('../../../ui/components/PlaceProfileCreateDialog', () => ({
     },
 }));
 
-jest.mock('@chatic/web-ui-kit', () => ({
+jest.mock('@chatic/design-system-components-mobile', () => ({
+    Switch: ({ checked, onCheckedChange, label }: any) => (
+        <input type="checkbox" aria-label={label} checked={checked} onChange={e => onCheckedChange(e.target.checked)} />
+    ),
+    Divider: () => <hr />,
+    ChatAvatar: () => <div data-testid="chat-avatar" />,
+    DefaultAvatar: ({ variant }: any) => <div data-testid="default-avatar" data-variant={variant} />,
+    ImageAvatar: ({ alt }: any) => <img alt={alt} />,
+}));
+jest.mock('@chatic/design-system-patterns-mobile', () => ({
     ListRow: ({ title, leading, trailing, onClick, destructive }: any) => {
         const body = (
             <>
@@ -106,10 +115,6 @@ jest.mock('@chatic/web-ui-kit', () => ({
         );
     },
     GroupLabel: ({ label }: any) => <p>{label}</p>,
-    Switch: ({ checked, onCheckedChange, label }: any) => (
-        <input type="checkbox" aria-label={label} checked={checked} onChange={e => onCheckedChange(e.target.checked)} />
-    ),
-    IconChevronRight: () => <span data-testid="chevron" />,
     BottomSheet: ({ open, title, children }: any) =>
         open ? (
             <div role="dialog" aria-label={title}>
@@ -121,10 +126,9 @@ jest.mock('@chatic/web-ui-kit', () => ({
             {label}
         </button>
     ),
-    Divider: () => <hr />,
-    ChatAvatar: () => <div data-testid="chat-avatar" />,
-    DefaultAvatar: ({ variant }: any) => <div data-testid="default-avatar" data-variant={variant} />,
-    ImageAvatar: ({ alt }: any) => <img alt={alt} />,
+}));
+jest.mock('@chatic/design-system-assets/icons', () => ({
+    IconChevronRight: () => <span data-testid="chevron" />,
 }));
 
 jest.mock('../components/ChannelWebhooksSection', () => ({

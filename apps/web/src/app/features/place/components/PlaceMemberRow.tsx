@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
-import { Button, DefaultAvatar, ImageAvatar, ListRow, StatusBadge } from '@chatic/web-ui-kit';
+import { Button, DefaultAvatar, ImageAvatar, StatusBadge } from '@chatic/design-system-components-mobile';
+import { ListRow } from '@chatic/design-system-patterns-mobile';
 
 interface PlaceMemberRowProps {
     name: string;

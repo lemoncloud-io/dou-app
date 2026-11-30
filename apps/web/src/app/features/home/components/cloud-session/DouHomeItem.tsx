@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@chatic/design-system-primitives';
-import { IconCheckCircleSolid, douLogo } from '@chatic/web-ui-kit';
+import { IconCheckCircleSolid } from '@chatic/design-system-assets/icons';
+import { douLogo } from '@chatic/design-system-assets/images';
 
 import { CloudUnreadBadge } from './CloudUnreadBadge';
 import { SELECTED_HIGHLIGHT } from './shared';

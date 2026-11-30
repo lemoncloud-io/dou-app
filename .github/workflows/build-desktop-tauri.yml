@@ -1,0 +1,183 @@
+name: build-desktop-tauri
+
+on:
+    workflow_dispatch:
+        inputs:
+            stage:
+                description: Stage the installers talk to
+                type: choice
+                options:
+                    - dev
+                    - prod
+                default: dev
+    pull_request:
+        paths:
+            - apps/desktop-tauri/**
+            - apps/dou-cli/**
+            - libs/**
+            - package.json
+            - yarn.lock
+            - .github/workflows/build-desktop-tauri.yml
+
+permissions:
+    contents: read
+
+concurrency:
+    group: build-desktop-tauri-${{ github.ref }}
+    cancel-in-progress: true
+
+env:
+    SKIP_MOBILE_POD: '1'
+    BUILD_STAGE: ${{ github.event_name == 'workflow_dispatch' && inputs.stage || 'dev' }}
+
+jobs:
+    affected:
+        name: does the change reach the installers
+        runs-on: ubuntu-latest
+        outputs:
+            build: ${{ steps.affected.outputs.build }}
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+
+            - uses: actions/setup-node@v4
+              if: github.event_name == 'pull_request'
+              with:
+                  node-version-file: .nvmrc
+                  cache: yarn
+
+            - if: github.event_name == 'pull_request'
+              run: yarn install --frozen-lockfile --ignore-scripts
+
+            - name: ask nx whether dou-cli or the shell is affected
+              id: affected
+              shell: bash
+              env:
+                  EVENT: ${{ github.event_name }}
+                  BASE_REF: ${{ github.base_ref }}
+              run: |
+                  if [ "$EVENT" != pull_request ]; then
+                      echo 'build=true' >>"$GITHUB_OUTPUT"
+                      exit 0
+                  fi
+                  direct='^(apps/desktop-tauri/|apps/dou-cli/|package\.json$|yarn\.lock$|\.github/workflows/build-desktop-tauri\.yml$)'
+                  if git diff --name-only "origin/$BASE_REF...HEAD" | grep -qE "$direct"; then
+                      echo 'build=true' >>"$GITHUB_OUTPUT"
+                      exit 0
+                  fi
+                  projects="$(npx nx show projects --affected --base="origin/$BASE_REF" --head=HEAD)"
+                  if grep -qxE 'dou-cli|desktop-tauri' <<<"$projects"; then build=true; else build=false; fi
+                  echo "affected: $(tr '\n' ' ' <<<"$projects")"
+                  echo "build=$build" >>"$GITHUB_OUTPUT"
+
+    installer:
+        name: installer (${{ matrix.os }})
+        needs: affected
+        if: needs.affected.outputs.build == 'true'
+        runs-on: ${{ matrix.os }}
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - os: macos-latest
+                      bundles: dmg
+                      artifact: apps/desktop-tauri/target/release/bundle/dmg/*.dmg
+                    - os: windows-latest
+                      bundles: nsis
+                      artifact: apps/desktop-tauri/target/release/bundle/nsis/*.exe
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: pick the web address and stage
+              if: env.BUILD_STAGE == 'dev'
+              shell: bash
+              run: |
+                  echo 'DOU_WEB_URL=https://dou-dev.chatic.io' >> "$GITHUB_ENV"
+                  echo 'DOU_STAGE=dev' >> "$GITHUB_ENV"
+
+            - uses: dtolnay/rust-toolchain@stable
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  workspaces: apps/desktop-tauri
+                  save-if: ${{ github.event_name != 'pull_request' }}
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: .nvmrc
+
+            - name: Get Yarn cache path
+              id: yarn-cache-dir-path
+              shell: bash
+              run: echo "dir=$(yarn cache dir)" >> "$GITHUB_OUTPUT"
+
+            - name: Restore the yarn cache
+              id: yarn-cache
+              uses: actions/cache/restore@v4
+              with:
+                  path: ${{ steps.yarn-cache-dir-path.outputs.dir }}
+                  key: ${{ runner.os }}-desktop-yarn-${{ hashFiles('yarn.lock') }}
+                  restore-keys: |
+                      ${{ runner.os }}-desktop-yarn-
+
+            - run: yarn install --frozen-lockfile --ignore-scripts
+
+            - name: Save the yarn cache
+              if: ${{ github.event_name != 'pull_request' && steps.yarn-cache.outputs.cache-hit != 'true' }}
+              uses: actions/cache/save@v4
+              with:
+                  path: ${{ steps.yarn-cache-dir-path.outputs.dir }}
+                  key: ${{ steps.yarn-cache.outputs.cache-primary-key }}
+
+            - name: build the dou-cli sidecar
+              shell: bash
+              env:
+                  VITE_FCM_API_KEY: ${{ env.BUILD_STAGE == 'prod' && secrets.FIREBASE_PROD_API_KEY || secrets.FIREBASE_DEV_API_KEY }}
+                  VITE_FCM_PROJECT_ID: ${{ env.BUILD_STAGE == 'prod' && secrets.FIREBASE_PROD_PROJECT_ID || secrets.FIREBASE_DEV_PROJECT_ID }}
+                  VITE_FCM_SENDER_ID: ${{ env.BUILD_STAGE == 'prod' && secrets.FIREBASE_PROD_MESSAGING_SENDER_ID || secrets.FIREBASE_DEV_MESSAGING_SENDER_ID }}
+                  VITE_FCM_APP_ID: ${{ env.BUILD_STAGE == 'prod' && secrets.FIREBASE_PROD_ANDROID_APP_ID || secrets.FIREBASE_DEV_ANDROID_APP_ID }}
+                  VITE_FCM_PACKAGE: ${{ env.BUILD_STAGE == 'prod' && 'io.chatic.dou' || 'io.chatic.dou.dev' }}
+              run: |
+                  yarn nx build dou-cli
+                  node apps/dou-cli/scripts/build-sidecar.mjs "$GITHUB_WORKSPACE/apps/desktop-tauri/src-tauri/binaries"
+
+            - name: run the sidecar once
+              shell: bash
+              working-directory: apps/desktop-tauri/src-tauri/binaries
+              run: |
+                  ls
+                  for bin in ./dou-cli-*; do "$bin" --help; done
+
+            - name: stage dou-mcp
+              working-directory: apps/desktop-tauri
+              run: node scripts/stage-dou-mcp.mjs
+
+            - run: cargo install tauri-cli --locked --version '^2'
+
+            - name: build the installer
+              shell: bash
+              working-directory: apps/desktop-tauri/src-tauri
+              run: |
+                  stage_config=()
+                  if [ "$BUILD_STAGE" = prod ]; then stage_config=(--config tauri.prod.conf.json); fi
+                  cargo tauri build --bundles ${{ matrix.bundles }} --config tauri.sidecar.conf.json "${stage_config[@]}" -- --locked
+
+            - name: run the bundled sidecar once
+              if: runner.os == 'macOS'
+              shell: bash
+              run: |
+                  mnt="$(mktemp -d)"
+                  hdiutil attach -nobrowse -readonly -mountpoint "$mnt" apps/desktop-tauri/target/release/bundle/dmg/*.dmg
+                  for app in "$mnt"/*.app; do "$app/Contents/MacOS/dou-cli" --help; done
+                  hdiutil detach -force "$mnt"
+
+            - name: list the installer contents
+              shell: bash
+              run: ls -l ${{ matrix.artifact }}
+
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: dou-tauri-${{ matrix.bundles }}
+                  path: ${{ matrix.artifact }}
+                  if-no-files-found: error

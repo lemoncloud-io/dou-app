@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
-import { RoomFilesSummary } from '@chatic/web-ui-kit';
+import { RoomFilesSummary } from '@chatic/design-system-patterns-mobile';
 
 import { ROUTES } from '../../../routes/paths';
 import { useRoomMediaCounts } from '../hooks/useRoomFiles';

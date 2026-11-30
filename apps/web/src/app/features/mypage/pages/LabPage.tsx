@@ -4,7 +4,9 @@ import { FlaskConical } from 'lucide-react';
 
 import { runtime } from '@chatic/runtime-react';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import { IconChevronRight, ListRow, MenuCard, Switch } from '@chatic/web-ui-kit';
+import { Switch } from '@chatic/design-system-components-mobile';
+import { ListRow, MenuCard } from '@chatic/design-system-patterns-mobile';
+import { IconChevronRight } from '@chatic/design-system-assets/icons';
 
 import { openSubWebView, resolveSubWebViewAppUrl } from '../../../bridge';
 import { haptics } from '../../../bridge/haptics';

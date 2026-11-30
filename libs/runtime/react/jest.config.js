@@ -23,8 +23,8 @@ module.exports = {
         '^@chatic/mini-app-(protocol|host)$': '<rootDir>/../../mini-app/$1/src/index.ts',
         '^@chatic/bridge-(client|host)$': '<rootDir>/../../bridge/$1/src/index.ts',
         '^@chatic/(.*)$': '<rootDir>/../../$1/src/index.ts',
-        '\\.(css|less|scss)$': '<rootDir>/../../web-ui-kit/src/__mocks__/styleMock.js',
-        '\\.(png|jpe?g|gif|svg|webp)$': '<rootDir>/../../web-ui-kit/src/__mocks__/fileMock.js',
+        '\\.(css|less|scss)$': '<rootDir>/../../../tools/jest/styleMock.js',
+        '\\.(png|jpe?g|gif|svg|webp)$': '<rootDir>/../../../tools/jest/fileMock.js',
     },
     transform: {
         '^.+\\.[tj]sx?$': [

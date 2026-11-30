@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { IconChevronDown } from '@chatic/web-ui-kit';
+import { IconChevronDown } from '@chatic/design-system-assets/icons';
 
 import { phoneCountryDialCode, type PhoneCountry } from '@chatic/format/phone';
 import { CountrySelectSheet } from './CountrySelectSheet';

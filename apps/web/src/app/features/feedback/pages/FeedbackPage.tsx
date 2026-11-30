@@ -6,7 +6,9 @@ import { useDeviceInfo } from '../../../hooks/useDeviceInfo';
 import { prepareImage, REPORT_PHOTO } from '@chatic/host-web-browser';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { runtime } from '@chatic/runtime-react';
-import { FloatingButton, IconBack, ModalTopBar, PhotoAttachField, TextField, Textarea } from '@chatic/web-ui-kit';
+import { FloatingButton, PhotoAttachField, TextField, Textarea } from '@chatic/design-system-components-mobile';
+import { ModalTopBar } from '@chatic/design-system-patterns-mobile';
+import { IconBack } from '@chatic/design-system-assets/icons';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { KeyboardAwareLayout, fixedViewportScreen } from '../../../ui/layouts/KeyboardAwareLayout';

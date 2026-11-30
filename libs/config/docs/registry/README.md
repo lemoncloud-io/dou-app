@@ -16,7 +16,7 @@ libs/config/src/registry/
 ├── modules.ts     ALL_MODULES — the 14 domain modules, in merge order
 ├── system.ts   2  the two keys the lane machinery itself needs
 ├── env.ts     13  read-only build facts
-├── net.ts     12  endpoints, deeplink schemes, HTTP retry
+├── net.ts     13  endpoints, deeplink schemes, HTTP retry
 ├── ui.ts      16  user preferences — theme, blur, push mute, pin, sort, rail order, home sections, recent searches, photo grid columns, photo send grouping, phone country
 ├── log.ts     11  collection and upload levers, plus upload tuning
 ├── auth.ts    10  session, credential refresh and retry timing
@@ -30,7 +30,7 @@ libs/config/src/registry/
 └── checkout.ts 1  the web checkout's sandbox, a developer lever
 ```
 
-112 keys. `allModules.spec.ts` asserts that number, so it cannot drift silently — but the command is
+113 keys. `allModules.spec.ts` asserts that number, so it cannot drift silently — but the command is
 what proves it:
 
 ```bash
@@ -89,7 +89,7 @@ Measured from the source, and asserted in `allModules.spec.ts`.
 | `user`     |    4 | Settings and its notification sub-page. A hand-built row per key, not a generated one                                     |
 | `labs`     |    2 | The Lab page's Experiments card. A hand-built row per key, like `user`; `feature.placeInvite` and `feature.chatInputLock` |
 | `dev`      |   86 | The web debug overlay's `ConfigScreen`, which lists them all and edits the ones this device may write                     |
-| `internal` |   20 | Nowhere. Code reads it, or product UI writes it through a flow of its own                                                 |
+| `internal` |   21 | Nowhere. Code reads it, or product UI writes it through a flow of its own                                                 |
 
 **Declaring a surface does not create a screen.** There is no renderer that walks the registry and
 produces Settings rows. `ConfigScreen` is the one generic viewer and it covers `dev` only.

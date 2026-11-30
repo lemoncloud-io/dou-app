@@ -18,7 +18,7 @@ import {
     MSG_MENTION_CLASS,
     MSG_MENTION_SELF_CLASS,
     MSG_QUOTE_CLASS,
-} from '@chatic/block-kit';
+} from '@chatic/design-system-chat-core';
 
 import { splitFences } from '../utils';
 

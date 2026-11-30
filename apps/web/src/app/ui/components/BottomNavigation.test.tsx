@@ -15,7 +15,7 @@ jest.mock('@chatic/runtime-react', () => ({
 }));
 const mockHaptic = jest.fn();
 jest.mock('../../bridge/haptics', () => ({ haptics: { play: (kind: string) => mockHaptic(kind) } }));
-jest.mock('@chatic/web-ui-kit', () => ({
+jest.mock('@chatic/design-system-patterns-mobile', () => ({
     FloatingTabBar: ({
         items,
         onSelect,
@@ -37,6 +37,8 @@ jest.mock('@chatic/web-ui-kit', () => ({
             ))}
         </nav>
     ),
+}));
+jest.mock('@chatic/design-system-assets/icons', () => ({
     IconNavBell: () => null,
     IconNavBellSolid: () => null,
     IconNavChat: () => null,

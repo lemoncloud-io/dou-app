@@ -5,7 +5,7 @@ import { runtime, isPendingUploadSlot, type ChatFileSlot, type DomainChat } from
 import { logger } from '@chatic/bridges';
 import { ToastAction } from '@chatic/design-system-primitives/components/ui/toast';
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import { messageFileKind, type MessageFileDownloadState } from '@chatic/web-ui-kit';
+import { messageFileKind, type MessageFileDownloadState } from '@chatic/design-system-chat-mobile';
 
 import { appBridge } from '../../../bridge/appBridge';
 import { getShellDownloads } from '../../../bridge/shellDownload';

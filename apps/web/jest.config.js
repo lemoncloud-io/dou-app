@@ -15,6 +15,7 @@ module.exports = {
         '^@chatic/design-system-assets$': '<rootDir>/../../libs/design-system/assets/src/index.ts',
         '^@chatic/design-system-assets/(.*)$': '<rootDir>/../../libs/design-system/assets/src/$1/index.ts',
         '^@chatic/design-system-components$': '<rootDir>/../../libs/design-system/components/src/index.ts',
+        '^@chatic/design-system-chat-core$': '<rootDir>/../../libs/design-system/chat/core/src/index.ts',
         '^@chatic/design-system-patterns-mobile/error$':
             '<rootDir>/../../libs/design-system/patterns/mobile/src/error/index.ts',
         '^@chatic/design-system-(components|patterns|chat)-mobile$':
@@ -31,8 +32,8 @@ module.exports = {
         '^@chatic/format/phone$': '<rootDir>/../../libs/foundation/format/src/phoneNumber.ts',
         '^@chatic/format$': '<rootDir>/../../libs/foundation/format/src/index.ts',
         '^@chatic/(.*)$': '<rootDir>/../../libs/$1/src/index.ts',
-        '\\.(css|less|scss)$': '<rootDir>/../../libs/web-ui-kit/src/__mocks__/styleMock.js',
-        '\\.(png|jpe?g|gif|svg|webp)$': '<rootDir>/../../libs/web-ui-kit/src/__mocks__/fileMock.js',
+        '\\.(css|less|scss)$': '<rootDir>/../../tools/jest/styleMock.js',
+        '\\.(png|jpe?g|gif|svg|webp)$': '<rootDir>/../../tools/jest/fileMock.js',
     },
     transform: {
         '^.+\\.[tj]sx?$': [

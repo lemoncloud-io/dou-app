@@ -6,20 +6,21 @@ import { Lock, ShieldAlert } from 'lucide-react';
 
 import { runtime } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
+import { Button, IconButton } from '@chatic/design-system-components-mobile';
 import {
-    Button,
-    IconBack,
-    IconButton,
-    IconCheckCircleSolid,
-    IconChevronRight,
-    IconClockSolid,
-    IconSpinner,
     KeyValueRows,
     ModalTopBar,
     ScreenLayout,
     StatusBanner,
     type KeyValueRow,
-} from '@chatic/web-ui-kit';
+} from '@chatic/design-system-patterns-mobile';
+import {
+    IconBack,
+    IconCheckCircleSolid,
+    IconChevronRight,
+    IconClockSolid,
+    IconSpinner,
+} from '@chatic/design-system-assets/icons';
 
 import { useClouds } from '../../../hooks/useCloudCatalog';
 import { useMembershipInfo } from '../../../hooks/useMembership';

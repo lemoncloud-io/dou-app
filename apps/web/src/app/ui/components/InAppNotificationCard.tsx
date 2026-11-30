@@ -2,7 +2,7 @@ import type { JSX, KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@chatic/design-system-primitives';
-import { DefaultAvatar, ImageAvatar } from '@chatic/web-ui-kit';
+import { DefaultAvatar, ImageAvatar } from '@chatic/design-system-components-mobile';
 
 export interface InAppNotificationCardProps {
     title: string;

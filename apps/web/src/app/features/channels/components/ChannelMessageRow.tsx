@@ -8,14 +8,15 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { DefaultAvatar, ImageAvatar, MessageBubble, MessageRow, ReadReceipt } from '@chatic/web-ui-kit';
+import { DefaultAvatar, ImageAvatar, MessageBubble } from '@chatic/design-system-components-mobile';
+import { MessageRow, ReadReceipt } from '@chatic/design-system-chat-mobile';
 import {
     BlockKitMessage,
     blocksToPlainText,
     hasDrawableBlocks,
     resolveChatBlocks,
     takeSourceLink,
-} from '@chatic/block-kit';
+} from '@chatic/design-system-chat-core';
 import { cn } from '@chatic/design-system-primitives';
 import { chatMediaItems, extractFirstUrl, isMessageEdited, isWebhookChat } from '@chatic/runtime-react';
 

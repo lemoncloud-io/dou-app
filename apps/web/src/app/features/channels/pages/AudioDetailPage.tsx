@@ -4,16 +4,14 @@ import { useParams } from 'react-router-dom';
 
 import { runtime, canModifyMessage, chatMediaItems } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
+import { formatAudioMeta } from '@chatic/design-system-components-mobile';
 import {
     AudioDetailLayout,
     AudioDetailMoreSheet,
-    formatAudioMeta,
-    IconDownload,
-    IconMore,
-    IconShare,
     Waveform,
     type AudioDetailAction,
-} from '@chatic/web-ui-kit';
+} from '@chatic/design-system-patterns-mobile';
+import { IconDownload, IconMore, IconShare } from '@chatic/design-system-assets/icons';
 
 import { useCanExportImages } from '../../../bridge/shellCapabilities';
 import { toCloudId } from '../../../hooks/useCloudScope';

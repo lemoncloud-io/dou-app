@@ -10,7 +10,7 @@ looks and behaves on the reader's side.
 
 ## The card
 
-The message body is drawn by `@chatic/block-kit` (`BlockKitMessage`), through the same path as any
+The message body is drawn by `@chatic/design-system-chat-core` (`BlockKitMessage`), through the same path as any
 structured message: `resolveChatBlocks` prefers the server's `blocks$` field, then a Block Kit JSON
 payload in `content`, and a message with neither is plain text. It reads blocks only from a webhook
 send (`stereo === 'webhook'`): a person who pastes a Block Kit payload wrote text, and a card from
@@ -34,7 +34,7 @@ The design draws the card twice, a step larger for the desktop column than for t
 app asks for the larger one (`scale="desktop"`): an 18px heading (16px from level 3 down), 16px
 section text and field values, 14px for a stack trace, its fold toggle and the context line, 13px for
 a field's caption. The sizes are written out in
-`@chatic/block-kit` rather than taken from this app's type tokens, which name the same steps as
+`@chatic/design-system-chat-core` rather than taken from this app's type tokens, which name the same steps as
 apps/web's at different sizes — so a card body reads larger than an ordinary message's 15px, which
 is what the design asks for.
 

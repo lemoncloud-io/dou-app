@@ -65,6 +65,19 @@ describe('dou-cli commands', () => {
         });
     });
 
+    it('asks for sockets only when it serves', async () => {
+        const served = harness();
+        const stopServing = new AbortController();
+        stopServing.abort();
+        await runCli(['serve'], { ...served, signal: stopServing.signal });
+        expect(served.boot).toHaveBeenCalledWith(expect.objectContaining({ sockets: true }));
+        for (const command of ['whoami', 'clouds']) {
+            const h = harness();
+            await runCli([command], h);
+            expect(h.boot).toHaveBeenCalledWith(expect.objectContaining({ sockets: false }));
+        }
+    });
+
     it('boots with the profile given', async () => {
         const h = harness();
         await runCli(['--profile', '/tmp/dou-x', 'whoami'], h);
@@ -106,6 +119,37 @@ describe('dou-cli commands', () => {
                 env: expect.objectContaining({ VITE_ENV: 'staging', VITE_OAUTH_ENDPOINT: 'https://oauth.example.com' }),
             })
         );
+    });
+
+    it('serve hands onReady the profile and the same env map the boot got', async () => {
+        const h = harness();
+        const directory = mkdtempSync(join(tmpdir(), 'dou-cli-env-'));
+        const path = join(directory, '.env');
+        writeFileSync(path, 'VITE_FCM_PACKAGE=io.example\n');
+        const controller = new AbortController();
+        const onReady = jest.fn();
+        try {
+            const done = runCli(['--env-file', path, '--profile', directory, 'serve'], {
+                ...h,
+                signal: controller.signal,
+                hooks: { onReady },
+            });
+            await new Promise(resolve => setImmediate(resolve));
+            controller.abort();
+            await done;
+        } finally {
+            rmSync(directory, { recursive: true, force: true });
+        }
+        expect(onReady).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.any(String),
+            expect.objectContaining({ VITE_FCM_PACKAGE: 'io.example' })
+        );
+    });
+
+    it('accepts --parent-pipe in front of a command', async () => {
+        const h = harness();
+        await expect(runCli(['--parent-pipe', 'whoami'], h)).resolves.toBe(0);
     });
 
     it('an unknown command prints usage and exits 2', async () => {

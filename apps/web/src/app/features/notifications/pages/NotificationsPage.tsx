@@ -5,14 +5,9 @@ import { useNavigationType } from 'react-router-dom';
 import { runtime } from '@chatic/runtime-react';
 import { cn } from '@chatic/design-system-primitives';
 
-import {
-    AlertDialog,
-    FilterChip,
-    IconEmptyState,
-    IconNavBell,
-    SegmentedTabs,
-    SelectionActionBar,
-} from '@chatic/web-ui-kit';
+import { FilterChip } from '@chatic/design-system-components-mobile';
+import { AlertDialog, IconEmptyState, SegmentedTabs, SelectionActionBar } from '@chatic/design-system-patterns-mobile';
+import { IconNavBell } from '@chatic/design-system-assets/icons';
 
 import { haptics } from '../../../bridge/haptics';
 import { takeScroll, toCloudId, useScopedNotifications, useScrollChrome, useScrollRestoration } from '../../../hooks';

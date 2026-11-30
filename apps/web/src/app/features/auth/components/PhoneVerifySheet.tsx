@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
-import { BottomSheet, Button } from '@chatic/web-ui-kit';
+import { Button } from '@chatic/design-system-components-mobile';
+import { BottomSheet } from '@chatic/design-system-patterns-mobile';
 
 import { usePhoneVerify, type PhoneVerifyShellProps } from '../hooks/usePhoneVerify';
 import { PhoneVerifyFields } from './PhoneVerifyFields';

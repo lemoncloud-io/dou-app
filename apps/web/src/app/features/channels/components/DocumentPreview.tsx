@@ -4,7 +4,11 @@ import { Download, Share } from 'lucide-react';
 
 import type { ChatFileSlot } from '@chatic/runtime-react';
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import { DocumentViewer, MediaViewerActionButton, type DocumentViewerStatus } from '@chatic/web-ui-kit';
+import {
+    DocumentViewer,
+    MediaViewerActionButton,
+    type DocumentViewerStatus,
+} from '@chatic/design-system-patterns-mobile';
 
 import { freshFileUrl, useFileDownloads } from '../hooks/useFileDownloads';
 import { canShareFilesInBrowser, shareFileInBrowser } from '../lib/browserShare';

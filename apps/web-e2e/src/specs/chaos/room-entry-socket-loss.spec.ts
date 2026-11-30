@@ -37,3 +37,41 @@ test(
         await expect(roomRow(page, MINA.nick)).toHaveCount(1);
     }
 );
+
+for (const closeAfterMs of [0, 5, 10]) {
+    test(
+        `the relay closing ${closeAfterMs} ms after a room is tapped leaves the room open, not the error screen`,
+        { tag: '@chaos' },
+        async ({ page, backend, evidence }) => {
+            await page.addInitScript(() => {
+                const NativeWebSocket = window.WebSocket;
+                const relaySockets: WebSocket[] = [];
+                (window as unknown as { __e2eRelaySockets: WebSocket[] }).__e2eRelaySockets = relaySockets;
+                window.WebSocket = class extends NativeWebSocket {
+                    constructor(url: string | URL, protocols?: string | string[]) {
+                        super(url, protocols);
+                        if (!String(url).includes(location.host)) relaySockets.push(this);
+                    }
+                } as typeof WebSocket;
+            });
+            const room = dmRoom();
+            backend.useSocket(roomsSocket(backend, [room]));
+            await page.goto('/');
+            await expect(home(page)).toBeVisible();
+            await expect(roomRow(page, MINA.nick)).toBeVisible();
+
+            await roomRow(page, MINA.nick).evaluate((row, delay) => {
+                (row as HTMLElement).click();
+                setTimeout(() => {
+                    const sockets = (window as unknown as { __e2eRelaySockets: WebSocket[] }).__e2eRelaySockets;
+                    for (const socket of sockets) socket.close(4000, 'e2e: the network went away');
+                }, delay);
+            }, closeAfterMs);
+
+            await page.waitForTimeout(1_000);
+            await expect(composer(page)).toBeVisible();
+            await expect(page.getByRole('heading', { name: 'An Error Occurred' })).toHaveCount(0);
+            await evidence.shot('relay closed as the room opened: the room stays on screen');
+        }
+    );
+}

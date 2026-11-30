@@ -1,4 +1,4 @@
-import { LinkPreviewCard } from '@chatic/web-ui-kit';
+import { LinkPreviewCard } from '@chatic/design-system-chat-mobile';
 
 import { useUrlMetadata } from '../hooks/useUrlMetadata';
 import { openExternalUrl } from '../utils/openExternalUrl';

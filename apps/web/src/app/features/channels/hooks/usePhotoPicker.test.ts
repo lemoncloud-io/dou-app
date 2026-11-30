@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
 import type { OnListPhotosPayload } from '@chatic/bridge-messages';
-import { IDENTITY_PHOTO_EDIT, type PhotoEdit } from '@chatic/web-ui-kit';
+import { IDENTITY_PHOTO_EDIT, type PhotoEdit } from '@chatic/design-system-patterns-mobile';
 
 import type { PhotoLibrary } from '../../../bridge/photoLibrary';
 import type { EditRendition } from '../utils/bakePhotoEdit';

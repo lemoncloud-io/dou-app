@@ -7,7 +7,7 @@ jest.mock('react-i18next', () => ({
         t: (key: string, vars?: Record<string, string>) => (vars?.time ? `${key}:${vars.time}` : key),
     }),
 }));
-jest.mock('@chatic/web-ui-kit', () => ({
+jest.mock('@chatic/design-system-assets/icons', () => ({
     IconChevronRight: () => <span />,
 }));
 

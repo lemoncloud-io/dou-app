@@ -16,9 +16,6 @@
             "path": "./libs/design-system/primitives"
         },
         {
-            "path": "./libs/web-ui-kit"
-        },
-        {
             "path": "./libs/design-system/theme"
         },
         {
@@ -71,9 +68,6 @@
         },
         {
             "path": "./apps/block-kit-builder"
-        },
-        {
-            "path": "./libs/block-kit"
         },
         {
             "path": "./libs/config"
@@ -254,6 +248,9 @@
         },
         {
             "path": "./libs/design-system/chat/mobile"
+        },
+        {
+            "path": "./libs/design-system/chat/core"
         },
         {
             "path": "./apps/dou-cli"

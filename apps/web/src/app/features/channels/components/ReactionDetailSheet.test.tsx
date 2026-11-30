@@ -15,7 +15,11 @@ jest.mock('@chatic/design-system-primitives', () => ({ cn: (...args: unknown[]) 
 
 const mockCommits = { count: 0 };
 
-jest.mock('@chatic/web-ui-kit', () => ({
+jest.mock('@chatic/design-system-components-mobile', () => ({
+    ImageAvatar: ({ src }: any) => <img data-testid="image-avatar" src={src} alt="" />,
+    DefaultAvatar: () => <div data-testid="default-avatar" />,
+}));
+jest.mock('@chatic/design-system-patterns-mobile', () => ({
     BottomSheet: ({ open, children, className }: any) => {
         mockCommits.count += 1;
         return open ? (
@@ -24,8 +28,8 @@ jest.mock('@chatic/web-ui-kit', () => ({
             </div>
         ) : null;
     },
-    ImageAvatar: ({ src }: any) => <img data-testid="image-avatar" src={src} alt="" />,
-    DefaultAvatar: () => <div data-testid="default-avatar" />,
+}));
+jest.mock('@chatic/design-system-chat-mobile', () => ({
     ReactionChip: ({ emoji, count, mine, selected, ...rest }: any) => (
         <button {...rest} data-mine={!!mine} data-selected={!!selected}>
             <span>{emoji}</span>

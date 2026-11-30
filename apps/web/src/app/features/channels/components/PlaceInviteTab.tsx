@@ -5,7 +5,8 @@ import { logger } from '@chatic/bridges';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
-import { FloatingButton, SearchInput, SelectableUserItem, SelectedAvatarRow } from '@chatic/web-ui-kit';
+import { FloatingButton, SearchInput } from '@chatic/design-system-components-mobile';
+import { SelectableUserItem, SelectedAvatarRow } from '@chatic/design-system-patterns-mobile';
 
 import { KeyboardSafeAreaSpacer } from '../../../ui/layouts/KeyboardSafeAreaSpacer';
 

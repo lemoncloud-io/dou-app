@@ -72,21 +72,11 @@ jest.mock('@chatic/runtime-react', () =>
     })
 );
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast: jest.fn() }));
-jest.mock('@chatic/web-ui-kit', () => ({
+jest.mock('@chatic/design-system-components-mobile', () => ({
     AvatarGroup: () => null,
-    ChatRoomHeader: () => null,
     ComposerLockButton: ({ onClick, label }: any) => <button aria-label={label} onClick={onClick} />,
-    DateDivider: () => null,
     DefaultAvatar: () => null,
-    FloatingDateChip: () => null,
-    JumpPill: ({ label, onClick }: { label: string; onClick: () => void }) => (
-        <button data-testid="jump-pill" onClick={onClick}>
-            {label}
-        </button>
-    ),
     ImageAvatar: () => null,
-    SystemNotice: () => null,
-    UnreadDivider: ({ label }: any) => <div role="separator" aria-label={label} />,
     MessageInput: ({ onSend, value, onChange, inputRef, sendReady, disabled, placeholder, leadingSlot }: any) => (
         <>
             {leadingSlot}
@@ -102,6 +92,20 @@ jest.mock('@chatic/web-ui-kit', () => ({
             <button data-testid="send-typed" onClick={() => onSend(value)} />
         </>
     ),
+}));
+jest.mock('@chatic/design-system-patterns-mobile', () => ({
+    ChatRoomHeader: () => null,
+}));
+jest.mock('@chatic/design-system-chat-mobile', () => ({
+    DateDivider: () => null,
+    FloatingDateChip: () => null,
+    JumpPill: ({ label, onClick }: { label: string; onClick: () => void }) => (
+        <button data-testid="jump-pill" onClick={onClick}>
+            {label}
+        </button>
+    ),
+    SystemNotice: () => null,
+    UnreadDivider: ({ label }: any) => <div role="separator" aria-label={label} />,
 }));
 jest.mock('../../../bridge', () => ({ appBridge: {} }));
 jest.mock('../../../runtime/logging/pushEntryRegistry', () => ({ pushEntryRegistry: { consume: () => null } }));

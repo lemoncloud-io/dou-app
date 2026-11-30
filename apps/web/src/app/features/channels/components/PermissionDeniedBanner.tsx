@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { runtime } from '@chatic/runtime-react';
-import { IconChevronRight, IconDangerCircle } from '@chatic/web-ui-kit';
+import { IconChevronRight, IconDangerCircle } from '@chatic/design-system-assets/icons';
 
 export const PermissionDeniedBanner = () => {
     const { t } = useTranslation();

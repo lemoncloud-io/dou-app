@@ -351,7 +351,7 @@ the logout one plays nothing more, so one logout warns once.
 
 `MenuCard` (rounded card with an optional section header), `ListRow` (leading/trailing/subtitle
 slots), `Switch`, `IconChevronRight`, `IconSettings` — all from
-[`@chatic/web-ui-kit`](../../../../../libs/web-ui-kit/README.md). `PageHeader` is the app's own, from
+[the mobile design system](../../../../../libs/design-system/components/mobile/docs/guide/README.md). `PageHeader` is the app's own, from
 `ui/components`. When a screen needs a primitive the design system lacks, it is defined in the
 library first and imported, never written locally and never reached for through `@chatic/design-system-primitives`.
 

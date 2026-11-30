@@ -10,7 +10,8 @@ import {
 } from '@chatic/design-system-primitives/components/ui/dialog';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { cn } from '@chatic/design-system-primitives';
-import { FloatingButton, ModalTopBar, ScreenLayout, TextField } from '@chatic/web-ui-kit';
+import { FloatingButton, TextField } from '@chatic/design-system-components-mobile';
+import { ModalTopBar, ScreenLayout } from '@chatic/design-system-patterns-mobile';
 
 import { InlineAction } from '../../../ui/components/InlineAction';
 import { formatCountdown, isValidEmail, VERIFICATION_CODE_LENGTH, VERIFICATION_TIMER_SECONDS } from '../../../utils';

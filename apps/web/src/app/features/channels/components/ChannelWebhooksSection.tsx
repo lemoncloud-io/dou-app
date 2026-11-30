@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { isWebhookExpired, type DomainWebhook } from '@chatic/runtime-react';
-import { BottomSheet, GroupLabel, ListRow } from '@chatic/web-ui-kit';
+import { BottomSheet, GroupLabel, ListRow } from '@chatic/design-system-patterns-mobile';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { useChannelWebhooks } from '../hooks/useChannelWebhooks';

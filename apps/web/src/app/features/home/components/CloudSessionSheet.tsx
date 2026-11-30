@@ -11,7 +11,8 @@ import { runtime } from '@chatic/runtime-react';
 import { useCloudSessionCatalog } from '../../../hooks/useCloudCatalog';
 import { useJoinedCloudIds } from '../../../hooks/useJoinedCloudIds';
 
-import { BottomSheet, CollapsibleSection, Divider } from '@chatic/web-ui-kit';
+import { Divider } from '@chatic/design-system-components-mobile';
+import { BottomSheet, CollapsibleSection } from '@chatic/design-system-patterns-mobile';
 
 import type { CloudView } from '@lemoncloud/chatic-backend-api';
 

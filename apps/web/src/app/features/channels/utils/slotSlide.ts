@@ -1,4 +1,4 @@
-import { SLIDE_MS, slideEase } from '@chatic/web-ui-kit';
+import { SLIDE_MS, slideEase } from '@chatic/design-system-patterns-mobile';
 
 export interface SlotSlideHooks {
     draw: (position: number) => void;

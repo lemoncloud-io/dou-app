@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { X } from 'lucide-react';
 
-import { FloatingButton } from '@chatic/web-ui-kit';
+import { FloatingButton } from '@chatic/design-system-components-mobile';
 import {
     Dialog,
     DialogContent,
