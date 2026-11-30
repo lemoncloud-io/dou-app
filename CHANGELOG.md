@@ -4,6 +4,12 @@
 
 ### Refactor
 
+- (db) remove the @chatic/db root entry
+
+## [2026-11-30] - No version updates
+
+### Refactor
+
 - (composer-drafts,web,desktop-web) keep composer drafts in one shared store
 
 ## [2026-11-30] - No version updates
