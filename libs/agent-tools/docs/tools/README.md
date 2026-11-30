@@ -1,6 +1,6 @@
 # Tools
 
-Names, schemas and outputs follow the parked Rust `dou-mcp` crate, so existing MCP clients keep working.
+Names and schemas follow the parked Rust `dou-mcp` crate, and so do outputs with one exception: `clouds_list` reports the relay as `default`, the runtime relay slot, where the crate reported `relay`.
 
 | Tool              | Needs               | What it does                                                                                  |
 | ----------------- | ------------------- | --------------------------------------------------------------------------------------------- |
