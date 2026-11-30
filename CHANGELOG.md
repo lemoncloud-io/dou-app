@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026-11-30] - No version updates
+
+### Bug Fixes
+
+- (agent-tools) fail closed to tier off without settings
+
 ## [2026-11-30] - root@0.177.0, @chatic/desktop-web@0.62.0
 
 ### Features
