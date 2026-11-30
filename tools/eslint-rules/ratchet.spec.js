@@ -70,6 +70,16 @@ new RuleTester({
             options,
         },
         {
+            code: '/** Opens a mini app. */\nexport function open() {}',
+            filename: at('libs/mini-app/sdk/src/open.ts'),
+            options,
+        },
+        {
+            code: '/** Opens a mini app. */\nexport function open() {}',
+            filename: at('libs/mini-app/devtools/src/open.ts'),
+            options,
+        },
+        {
             code: '// ratchet-allow asAny -- the third-party typings omit this overload\nconst v = (window as any).x;',
             filename: at('libs/a/src/new.ts'),
             options,
