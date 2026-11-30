@@ -237,7 +237,7 @@ mod tests {
         let redirect = url.query_pairs().find(|(k, _)| k == "redirect").unwrap().1;
         assert_eq!(
             redirect,
-            "https://desktop.dou.chatic.io/auth/oauth-response?nonce=n0nce&provider=google"
+            "https://desktop.dou.chatic.io/auth/oauth-response?nonce=n0nce&provider=google&app=tauri"
         );
     }
 
@@ -265,7 +265,7 @@ mod tests {
         assert!(
             receive(
                 &pending,
-                "chatic://oauth?provider=google&code=c&nonce=n",
+                "dou-tauri://oauth?provider=google&code=c&nonce=n",
                 "macos",
                 2
             )
@@ -276,7 +276,7 @@ mod tests {
     #[test]
     fn a_matching_deeplink_answers_the_code_once() {
         let (pending, _) = started("google");
-        let link = "chatic://oauth?provider=google&code=the-code&nonce=n0nce";
+        let link = "dou-tauri://oauth?provider=google&code=the-code&nonce=n0nce";
         let event = receive(&pending, link, "macos", 2_000).unwrap();
         assert_eq!(
             event,
@@ -288,11 +288,11 @@ mod tests {
     #[test]
     fn a_deeplink_that_does_not_match_the_start_is_refused() {
         for link in [
-            "chatic://oauth?provider=apple&code=c&nonce=n0nce",
-            "chatic://oauth?provider=google&code=c",
-            "chatic://oauth?provider=google&code=c&nonce=other",
-            "chatic://oauth?provider=google&nonce=n0nce",
-            "chatic://open?provider=google&code=c&nonce=n0nce",
+            "dou-tauri://oauth?provider=apple&code=c&nonce=n0nce",
+            "dou-tauri://oauth?provider=google&code=c",
+            "dou-tauri://oauth?provider=google&code=c&nonce=other",
+            "dou-tauri://oauth?provider=google&nonce=n0nce",
+            "dou-tauri://open?provider=google&code=c&nonce=n0nce",
             "https://evil.test/?provider=google&code=c&nonce=n0nce",
         ] {
             let (pending, _) = started("google");
@@ -302,7 +302,7 @@ mod tests {
 
     #[test]
     fn a_deeplink_without_a_start_or_after_ten_minutes_is_refused() {
-        let link = "chatic-dev://oauth?provider=google&code=c&nonce=n0nce";
+        let link = "dou-tauri-dev://oauth?provider=google&code=c&nonce=n0nce";
         assert!(receive(&Pending::default(), link, "macos", 2_000).is_none());
         let (pending, _) = started("google");
         assert!(receive(&pending, link, "macos", 1_000 + 10 * 60 * 1000).is_none());

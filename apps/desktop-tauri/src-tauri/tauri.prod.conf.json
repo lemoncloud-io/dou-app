@@ -3,7 +3,7 @@
     "identifier": "io.chatic.desktop.tauri.prod",
     "plugins": {
         "deep-link": {
-            "desktop": { "schemes": ["chatic"] }
+            "desktop": { "schemes": ["dou-tauri"] }
         }
     }
 }

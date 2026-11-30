@@ -2,7 +2,7 @@ use std::fs::{File, TryLockError};
 use std::io;
 use std::path::{Path, PathBuf};
 
-pub const SCHEMES: [&str; 2] = ["chatic", "chatic-dev"];
+pub const SCHEMES: [&str; 2] = ::oauth::SCHEMES;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Cli {
@@ -247,15 +247,15 @@ mod tests {
     fn deep_links_are_collected_and_other_arguments_are_ignored() {
         let cli = parse_args(&args(&[
             "dou",
-            "chatic://login?code=1",
+            "dou-tauri://login?code=1",
             "https://x",
             "--other",
         ]))
         .expect("parse");
-        assert_eq!(cli.deep_links, ["chatic://login?code=1"]);
-        assert!(is_deep_link("chatic-dev://a"));
+        assert_eq!(cli.deep_links, ["dou-tauri://login?code=1"]);
+        assert!(is_deep_link("dou-tauri-dev://a"));
         assert!(!is_deep_link("chaticx://a"));
-        assert!(!is_deep_link("chatic:/a"));
+        assert!(!is_deep_link("dou-tauri:/a"));
     }
 
     #[test]

@@ -3,16 +3,17 @@ use std::sync::{Mutex, MutexGuard};
 use url::Url;
 
 pub const START_TTL_MS: u64 = 10 * 60 * 1000;
-pub const SCHEMES: [&str; 2] = ["chatic", "chatic-dev"];
+pub const SCHEMES: [&str; 2] = ["dou-tauri", "dou-tauri-dev"];
 
 pub fn scheme_for(stage: &str) -> &'static str {
     if stage == "prod" {
-        "chatic"
+        "dou-tauri"
     } else {
-        "chatic-dev"
+        "dou-tauri-dev"
     }
 }
 const HANDOFF_PATH: &str = "/auth/oauth-response";
+pub const HANDOFF_APP: &str = "tauri";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Provider {
@@ -56,7 +57,8 @@ pub fn authorize_url(relay: &str, handoff_origin: &str, start: &Start) -> Option
     handoff
         .query_pairs_mut()
         .append_pair("nonce", &start.nonce)
-        .append_pair("provider", start.provider.as_str());
+        .append_pair("provider", start.provider.as_str())
+        .append_pair("app", HANDOFF_APP);
     let mut url = relay
         .join(&format!("/oauth/{}/authorize", start.provider.as_str()))
         .ok()?;
@@ -164,10 +166,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_prod_owns_the_chatic_scheme() {
-        assert_eq!(scheme_for("prod"), "chatic");
-        assert_eq!(scheme_for("dev"), "chatic-dev");
-        assert_eq!(scheme_for("local"), "chatic-dev");
+    fn the_electron_schemes_are_not_taken() {
+        assert!(parse_deeplink("chatic://oauth?provider=google&code=c&nonce=n").is_none());
+        assert!(parse_deeplink("chatic-dev://oauth?provider=google&code=c&nonce=n").is_none());
+    }
+
+    #[test]
+    fn only_prod_owns_the_dou_tauri_scheme() {
+        assert_eq!(scheme_for("prod"), "dou-tauri");
+        assert_eq!(scheme_for("dev"), "dou-tauri-dev");
+        assert_eq!(scheme_for("local"), "dou-tauri-dev");
     }
 
     fn start() -> Start {
@@ -219,7 +227,8 @@ mod tests {
             pairs,
             [
                 ("nonce".into(), "abc123".into()),
-                ("provider".into(), "google".into())
+                ("provider".into(), "google".into()),
+                ("app".into(), "tauri".into())
             ]
         );
     }
@@ -234,12 +243,12 @@ mod tests {
     #[test]
     fn a_deeplink_of_either_scheme_parses() {
         let expected = link(Provider::Apple, Some("n1"));
-        for scheme in ["chatic", "chatic-dev"] {
+        for scheme in ["dou-tauri", "dou-tauri-dev"] {
             let raw = format!("{scheme}://oauth?provider=apple&code=the-code&nonce=n1");
             assert_eq!(parse_deeplink(&raw), Some(expected.clone()), "{raw}");
         }
         assert_eq!(
-            parse_deeplink("chatic://oauth/?provider=google&code=c"),
+            parse_deeplink("dou-tauri://oauth/?provider=google&code=c"),
             Some(Deeplink {
                 provider: Provider::Google,
                 code: "c".into(),
@@ -252,13 +261,13 @@ mod tests {
     fn anything_else_does_not_parse() {
         for raw in [
             "https://oauth?provider=google&code=c",
-            "chatic://open?provider=google&code=c",
-            "chatic://oauth/x?provider=google&code=c",
-            "chatic://user@oauth?provider=google&code=c",
-            "chatic://oauth?provider=google",
-            "chatic://oauth?provider=google&code=",
-            "chatic://oauth?provider=kakao&code=c",
-            "chatic://oauth?code=c",
+            "dou-tauri://open?provider=google&code=c",
+            "dou-tauri://oauth/x?provider=google&code=c",
+            "dou-tauri://user@oauth?provider=google&code=c",
+            "dou-tauri://oauth?provider=google",
+            "dou-tauri://oauth?provider=google&code=",
+            "dou-tauri://oauth?provider=kakao&code=c",
+            "dou-tauri://oauth?code=c",
             "not a url",
         ] {
             assert_eq!(parse_deeplink(raw), None, "{raw}");
@@ -268,7 +277,8 @@ mod tests {
     #[test]
     fn a_repeated_query_key_does_not_override_the_first() {
         let parsed =
-            parse_deeplink("chatic://oauth?provider=google&code=a&code=b&nonce=x&nonce=y").unwrap();
+            parse_deeplink("dou-tauri://oauth?provider=google&code=a&code=b&nonce=x&nonce=y")
+                .unwrap();
         assert_eq!(
             (parsed.code.as_str(), parsed.nonce.as_deref()),
             ("a", Some("x"))

@@ -131,7 +131,7 @@ measure() {
     if [ "$DRY" = 0 ] && [ -f "$dir/start_ms.txt" ]; then echo "start_ms_median $(median <"$dir/start_ms.txt") (runs: $(wc -l <"$dir/start_ms.txt" | tr -d ' '))"; fi
 }
 
-handlers() { local s; for s in chatic chatic-dev; do echo "$s=$("$OUT/win" scheme "$s")"; done; }
+handlers() { local s; for s in chatic chatic-dev dou-tauri dou-tauri-dev; do echo "$s=$("$OUT/win" scheme "$s")"; done; }
 
 run mkdir -p "$OUT"
 if [ "$DRY" = 1 ]; then
