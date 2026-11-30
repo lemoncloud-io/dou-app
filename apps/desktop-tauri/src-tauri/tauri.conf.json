@@ -16,7 +16,7 @@
     },
     "plugins": {
         "deep-link": {
-            "desktop": { "schemes": ["chatic", "chatic-dev"] }
+            "desktop": { "schemes": ["dou-tauri-dev"] }
         },
         "updater": {
             "pubkey": "",

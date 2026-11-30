@@ -109,16 +109,40 @@ pub fn take_links(app: &AppHandle, urls: impl IntoIterator<Item = url::Url>) {
     for url in urls {
         if let Some(data) = receive(&pending, url.as_str(), std::env::consts::OS, now_ms()) {
             push_event(app, "OnOAuthLogin", data);
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.unminimize();
-                let _ = window.show();
-                let _ = window.set_focus();
-            }
+            crate::shell_ui::show_main(app);
         }
     }
 }
 
+fn schemes_in(deep_link: &Value) -> Vec<String> {
+    let desktop = &deep_link["desktop"];
+    let protocols: Vec<&Value> = match desktop.as_array() {
+        Some(list) => list.iter().collect(),
+        None => vec![desktop],
+    };
+    protocols
+        .into_iter()
+        .filter_map(|protocol| protocol["schemes"].as_array())
+        .flatten()
+        .filter_map(|scheme| scheme.as_str().map(str::to_string))
+        .collect()
+}
+
 pub fn listen(app: &AppHandle) {
+    let stage = crate::bridge::build_stage();
+    let wanted = ::oauth::scheme_for(stage);
+    let registered = app
+        .config()
+        .plugins
+        .0
+        .get("deep-link")
+        .map(schemes_in)
+        .unwrap_or_default();
+    if !registered.iter().any(|scheme| scheme == wanted) {
+        crate::logs::shell(&format!(
+            "this build registers {registered:?}, but a sign-in on the {stage} stage returns to {wanted}://, so it cannot complete"
+        ));
+    }
     #[cfg(any(windows, target_os = "linux"))]
     let _ = app.deep_link().register_all();
     let handle = app.clone();
@@ -160,6 +184,28 @@ pub fn register(host: &mut BridgeHost, context: &Context) {
 mod tests {
     use super::*;
 
+    #[test]
+    fn each_config_registers_the_scheme_of_its_stage() {
+        let config = |text: &str| serde_json::from_str::<Value>(text).expect("config");
+        let base = config(include_str!("../../tauri.conf.json"));
+        let prod = config(include_str!("../../tauri.prod.conf.json"));
+        assert_eq!(
+            schemes_in(&base["plugins"]["deep-link"]),
+            [::oauth::scheme_for("dev")]
+        );
+        assert_eq!(
+            schemes_in(&prod["plugins"]["deep-link"]),
+            [::oauth::scheme_for("prod")]
+        );
+    }
+
+    #[test]
+    fn a_list_of_desktop_protocols_is_read_too() {
+        let plugin = json!({ "desktop": [{ "schemes": ["a"] }, { "schemes": ["b"] }] });
+        assert_eq!(schemes_in(&plugin), ["a", "b"]);
+        assert!(schemes_in(&json!({})).is_empty());
+    }
+
     fn endpoints() -> Endpoints {
         Endpoints {
             relay: "https://oauth2.eureka.codes".into(),
@@ -191,7 +237,7 @@ mod tests {
         let redirect = url.query_pairs().find(|(k, _)| k == "redirect").unwrap().1;
         assert_eq!(
             redirect,
-            "https://desktop.dou.chatic.io/auth/oauth-response?nonce=n0nce&provider=google"
+            "https://desktop.dou.chatic.io/auth/oauth-response?nonce=n0nce&provider=google&app=tauri"
         );
     }
 
@@ -219,7 +265,7 @@ mod tests {
         assert!(
             receive(
                 &pending,
-                "chatic://oauth?provider=google&code=c&nonce=n",
+                "dou-tauri://oauth?provider=google&code=c&nonce=n",
                 "macos",
                 2
             )
@@ -230,7 +276,7 @@ mod tests {
     #[test]
     fn a_matching_deeplink_answers_the_code_once() {
         let (pending, _) = started("google");
-        let link = "chatic://oauth?provider=google&code=the-code&nonce=n0nce";
+        let link = "dou-tauri://oauth?provider=google&code=the-code&nonce=n0nce";
         let event = receive(&pending, link, "macos", 2_000).unwrap();
         assert_eq!(
             event,
@@ -242,11 +288,11 @@ mod tests {
     #[test]
     fn a_deeplink_that_does_not_match_the_start_is_refused() {
         for link in [
-            "chatic://oauth?provider=apple&code=c&nonce=n0nce",
-            "chatic://oauth?provider=google&code=c",
-            "chatic://oauth?provider=google&code=c&nonce=other",
-            "chatic://oauth?provider=google&nonce=n0nce",
-            "chatic://open?provider=google&code=c&nonce=n0nce",
+            "dou-tauri://oauth?provider=apple&code=c&nonce=n0nce",
+            "dou-tauri://oauth?provider=google&code=c",
+            "dou-tauri://oauth?provider=google&code=c&nonce=other",
+            "dou-tauri://oauth?provider=google&nonce=n0nce",
+            "dou-tauri://open?provider=google&code=c&nonce=n0nce",
             "https://evil.test/?provider=google&code=c&nonce=n0nce",
         ] {
             let (pending, _) = started("google");
@@ -256,7 +302,7 @@ mod tests {
 
     #[test]
     fn a_deeplink_without_a_start_or_after_ten_minutes_is_refused() {
-        let link = "chatic-dev://oauth?provider=google&code=c&nonce=n0nce";
+        let link = "dou-tauri-dev://oauth?provider=google&code=c&nonce=n0nce";
         assert!(receive(&Pending::default(), link, "macos", 2_000).is_none());
         let (pending, _) = started("google");
         assert!(receive(&pending, link, "macos", 1_000 + 10 * 60 * 1000).is_none());
