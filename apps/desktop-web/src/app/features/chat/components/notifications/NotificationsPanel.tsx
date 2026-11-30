@@ -18,7 +18,7 @@ import {
     TabsTrigger,
     ToastAction,
     toast,
-} from '@chatic/ui-kit';
+} from '@chatic/design-system-primitives';
 
 import {
     INBOX_SORTS,

@@ -12,7 +12,7 @@ vi.mock('../../../shared', async () => ({
     ...(await vi.importActual<typeof SharedModule>('../../../shared')),
     useDesktopChannelMutations: () => ({ ...mutations, isMutating: false }),
 }));
-vi.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast: vi.fn() }));
+vi.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast: vi.fn() }));
 
 import '../../../../i18n';
 import { useComposerFocusStore } from '../../../shared';

@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { Check, Copy } from 'lucide-react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 export const CopyPayloadButton = ({ json }: { json: string }) => {
     const [copied, setCopied] = useState(false);

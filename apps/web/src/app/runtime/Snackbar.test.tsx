@@ -1,7 +1,12 @@
 import { act, render, screen } from '@testing-library/react';
 
-import { SNACKBAR_OFFSET, TOAST_MIN_LIFT_PX, Toaster, useToastLift } from '@chatic/ui-kit/components/ui/toaster';
-import { toast } from '@chatic/ui-kit/components/ui/use-toast';
+import {
+    SNACKBAR_OFFSET,
+    TOAST_MIN_LIFT_PX,
+    Toaster,
+    useToastLift,
+} from '@chatic/design-system-primitives/components/ui/toaster';
+import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 describe('snackbar (ui-kit Toaster in apps/web)', () => {
     const raise = () => act(() => void toast({ title: 'Place notifications are off.' }));

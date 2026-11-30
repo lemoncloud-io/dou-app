@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { isWebhookExpired, type DomainWebhook } from '@chatic/runtime-react';
 import { BottomSheet, GroupLabel, ListRow } from '@chatic/web-ui-kit';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { useChannelWebhooks } from '../hooks/useChannelWebhooks';
 import { expiresAtForPreset, WEBHOOK_EXPIRY_PRESETS } from '../utils/webhookExpiry';

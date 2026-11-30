@@ -18,7 +18,7 @@ vi.mock('../utils/signInNotice', () => ({
         return notice;
     },
 }));
-vi.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast: state.toast }));
+vi.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast: state.toast }));
 vi.mock('../hooks/useSignOutGuest', () => ({ useSignOutGuest: () => state.signOut }));
 vi.mock('../../../shared', () => ({
     isPlaceholderName: (name?: string) => !name,

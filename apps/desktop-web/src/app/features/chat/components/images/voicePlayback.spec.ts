@@ -1,13 +1,13 @@
 import { act, cleanup, fireEvent, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { toast } from '@chatic/ui-kit';
+import { toast } from '@chatic/design-system-primitives';
 
 import { useVoicePlayback, voiceElementFor } from './voicePlayback';
 
 import '../../../../../i18n';
 
-vi.mock('@chatic/ui-kit/components/ui/use-toast', async importOriginal => ({
+vi.mock('@chatic/design-system-primitives/components/ui/use-toast', async importOriginal => ({
     ...(await importOriginal<object>()),
     toast: vi.fn(),
 }));

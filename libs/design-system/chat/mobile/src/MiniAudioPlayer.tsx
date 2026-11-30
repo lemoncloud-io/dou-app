@@ -1,4 +1,4 @@
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 import { formatAudioClock, PlaybackRateChip } from '@chatic/design-system-components-mobile';
 import { IconClose, IconPauseSolid, IconPlaySolid } from '@chatic/design-system-assets/icons';

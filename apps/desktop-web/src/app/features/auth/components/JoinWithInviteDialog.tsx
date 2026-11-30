@@ -1,7 +1,15 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, DialogFooter, Input } from '@chatic/ui-kit';
+import {
+    Button,
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+    DialogFooter,
+    Input,
+} from '@chatic/design-system-primitives';
 
 import { useInviteLogin } from '../hooks/useInviteLogin';
 import { useJoinDialogStore } from '../stores';

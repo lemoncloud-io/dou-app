@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
-import { Button, Avatar, AvatarFallback, AvatarImage } from '@chatic/ui-kit';
+import { Button, Avatar, AvatarFallback, AvatarImage } from '@chatic/design-system-primitives';
 import { SettingsNavRow, SettingsRowGroup } from '@chatic/design-system-components-desktop';
 
 import { isPlaceholderName, PageShell, useRelayAccount } from '../../../shared';

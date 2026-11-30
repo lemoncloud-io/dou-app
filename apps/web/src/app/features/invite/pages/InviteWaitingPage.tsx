@@ -7,8 +7,8 @@ import { ChevronRight } from 'lucide-react';
 import { logger } from '@chatic/bridges';
 import { useNavigateWithTransition } from '@chatic/shared';
 import { ChatRoomHeader, DateDivider, DefaultAvatar, EmptyState, IconClock, MessageInput } from '@chatic/web-ui-kit';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
-import { cn } from '@chatic/ui-kit';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
+import { cn } from '@chatic/design-system-primitives';
 
 import { useMyProfile, useRelayInviteMutations, useSentInviteLog } from '../../../hooks';
 import { useInviteCountdown } from '@chatic/design-system-components';

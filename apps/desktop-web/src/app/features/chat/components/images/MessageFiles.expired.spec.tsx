@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import type { ReactNode } from 'react';
 
 import type { DomainChat } from '@chatic/runtime-react';
-import { TooltipProvider } from '@chatic/ui-kit';
+import { TooltipProvider } from '@chatic/design-system-primitives';
 
 import { downloadImage } from '../../utils';
 import type * as Utils from '../../utils';

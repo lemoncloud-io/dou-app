@@ -1,4 +1,4 @@
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 const SIZE = { sm: 36, md: 40, lg: 46, xl: 86 } as const;
 

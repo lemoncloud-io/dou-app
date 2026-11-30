@@ -7,7 +7,7 @@ import { logger } from '@chatic/bridges';
 import { runtime, type DomainPlace } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '@chatic/shared';
 import { DefaultAvatar, Divider, GroupLabel, IconChevronRight, ImageAvatar, ListRow, Switch } from '@chatic/web-ui-kit';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { useActivePlaceName } from '../../../hooks';
 import { PlaceProfileCreateDialog } from '../../../ui/components/PlaceProfileCreateDialog';

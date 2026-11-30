@@ -4,7 +4,7 @@
 > · Scope: `libs/ui-kit/src/utils/openerFocus.tsx` · `libs/ui-kit/src/components/ui/dialog.tsx` ·
 > `libs/ui-kit/src/components/ui/alert-dialog.tsx` · consumers: apps/desktop-web, apps/web,
 > apps/admin
-> · The module doc is [`libs/ui-kit/README.md`](../../libs/ui-kit/README.md)
+> · The module doc is [`libs/ui-kit/README.md`](../../libs/design-system/primitives/README.md)
 
 ## Context
 

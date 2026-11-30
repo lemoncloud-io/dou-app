@@ -2,7 +2,15 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/bridges';
-import { Button, Dialog, DialogContent, DialogTitle, DialogFooter, Input, Label } from '@chatic/ui-kit';
+import {
+    Button,
+    Dialog,
+    DialogContent,
+    DialogTitle,
+    DialogFooter,
+    Input,
+    Label,
+} from '@chatic/design-system-primitives';
 
 import {
     CLOUD_NAME_MAX,

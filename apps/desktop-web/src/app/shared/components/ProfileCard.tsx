@@ -5,7 +5,14 @@ import { Check, Copy, MessageCircle, StickyNote } from 'lucide-react';
 
 import { runtime } from '@chatic/runtime-react';
 
-import { Avatar, AvatarFallback, AvatarImage, Popover, PopoverContent, PopoverTrigger } from '@chatic/ui-kit';
+import {
+    Avatar,
+    AvatarFallback,
+    AvatarImage,
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from '@chatic/design-system-primitives';
 import { useCopyToClipboard } from '@chatic/design-system-components-desktop';
 
 import { useDisplayProfile, useStartDm, useUser } from '../hooks';

@@ -7,7 +7,7 @@ import type { DownloadProgress, DownloadResult } from '../../../runtime/transfer
 import { resetFileDownloads, useFileDownloads } from './useFileDownloads';
 
 const toast = jest.fn();
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast: (arg: unknown) => toast(arg) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast: (arg: unknown) => toast(arg) }));
 const mockTranslate = jest.fn((key: string, _vars?: Record<string, unknown>) => key);
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (key: string, vars?: Record<string, unknown>) => mockTranslate(key, vars) }),

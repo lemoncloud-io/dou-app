@@ -11,7 +11,7 @@ jest.mock('../../../bridge/shareIntake', () => ({
     releaseShareIntake: jest.fn().mockResolvedValue(undefined),
 }));
 const mockToast = jest.fn();
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
     useToast: () => ({ toast: mockToast }),
     toast: (...args: unknown[]) => mockToast(...args),
 }));

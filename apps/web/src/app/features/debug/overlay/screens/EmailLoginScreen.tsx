@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { runtime } from '@chatic/runtime-react';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
-import { Input } from '@chatic/ui-kit/components/ui/input';
+import { Input } from '@chatic/design-system-primitives/components/ui/input';
 import { useEmailLoginScreenStrings } from '../../i18n/screens/EmailLoginScreen';
 import { ROUTES } from '../../../../routes/paths';
 

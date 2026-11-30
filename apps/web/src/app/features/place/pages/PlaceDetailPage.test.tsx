@@ -41,7 +41,7 @@ jest.mock('@chatic/shared', () => ({
     useNavigateWithTransition: () => navigate,
 }));
 jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn() } }));
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 jest.mock('../../../hooks', () => ({ useHomeChannels: () => ({ channels: mockChannels, isLoading: false }) }));
 jest.mock('../../../runtime/useLogoutCloudSession', () => ({ useLogoutCloudSession: () => ({ logoutCloudSession }) }));
 

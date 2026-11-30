@@ -15,7 +15,7 @@ import {
     DialogTitle,
     Input,
     toast,
-} from '@chatic/ui-kit';
+} from '@chatic/design-system-primitives';
 
 import {
     MobileAppPointer,

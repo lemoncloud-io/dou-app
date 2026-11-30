@@ -11,7 +11,7 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     Textarea,
-} from '@chatic/ui-kit';
+} from '@chatic/design-system-primitives';
 
 describe('kit target sizes and control edges', () => {
     it('draws the small button at the 36px floor', () => {

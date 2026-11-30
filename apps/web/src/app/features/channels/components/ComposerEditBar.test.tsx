@@ -5,7 +5,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { ComposerEditBar, type ComposerEditState } from './ComposerEditBar';
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
-jest.mock('@chatic/ui-kit', () => ({ cn: (...args: unknown[]) => args.filter(Boolean).join(' ') }));
+jest.mock('@chatic/design-system-primitives', () => ({ cn: (...args: unknown[]) => args.filter(Boolean).join(' ') }));
 
 const edit = (overrides: Partial<ComposerEditState> = {}): ComposerEditState => ({
     targetId: 'ch-1:4',

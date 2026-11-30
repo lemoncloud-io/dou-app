@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Download, Share } from 'lucide-react';
 
 import type { ChatFileSlot } from '@chatic/runtime-react';
-import { toast } from '@chatic/ui-kit/components/ui/use-toast';
+import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { DocumentViewer, MediaViewerActionButton, type DocumentViewerStatus } from '@chatic/web-ui-kit';
 
 import { freshFileUrl, useFileDownloads } from '../hooks/useFileDownloads';

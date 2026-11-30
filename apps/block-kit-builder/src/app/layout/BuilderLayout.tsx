@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 
 import { Toaster } from 'sonner';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 import { useTheme } from '@chatic/design-system-theme';
 
 import { PaneDivider } from './PaneDivider';

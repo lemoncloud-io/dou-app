@@ -2,7 +2,7 @@ import { useEffect, type RefObject } from 'react';
 import { Pencil, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 export interface ComposerEditState {
     targetId: string;

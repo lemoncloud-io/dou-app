@@ -21,7 +21,9 @@ vi.mock('@chatic/runtime-react', async () =>
         },
     })
 );
-vi.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast: (...args: unknown[]) => env.toast(...args) }));
+vi.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
+    toast: (...args: unknown[]) => env.toast(...args),
+}));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('../shared', () => ({ useAccountResetOnLogout: () => ({ resetAccount: env.resetAccount }) }));
 

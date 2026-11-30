@@ -12,7 +12,7 @@ import {
     TOAST_DURATION_MS,
     setToastLimit,
     useToast,
-} from '@chatic/ui-kit';
+} from '@chatic/design-system-primitives';
 
 const ICONS = {
     default: <CheckCircle2 className="mt-px size-[18px] shrink-0 text-main-accent" aria-hidden />,

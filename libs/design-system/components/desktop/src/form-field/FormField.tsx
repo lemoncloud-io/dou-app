@@ -1,6 +1,6 @@
 import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 
-import { Label } from '@chatic/ui-kit';
+import { Label } from '@chatic/design-system-primitives';
 
 export const FormField = ({
     label,

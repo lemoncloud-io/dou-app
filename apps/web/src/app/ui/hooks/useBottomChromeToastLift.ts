@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from 'react';
 
-import { useToastLift } from '@chatic/ui-kit/components/ui/toaster';
+import { useToastLift } from '@chatic/design-system-primitives/components/ui/toaster';
 
 const rootVar = (name: string): number =>
     parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;

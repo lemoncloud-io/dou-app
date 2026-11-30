@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 import { Checkbox } from '@chatic/design-system-components-mobile';
 import type { PhotoItemKind } from './types';

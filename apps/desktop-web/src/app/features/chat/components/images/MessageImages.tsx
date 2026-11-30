@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { DomainChat } from '@chatic/runtime-react';
-import { cn, toast } from '@chatic/ui-kit';
+import { cn, toast } from '@chatic/design-system-primitives';
 
 import { ConfirmDialog } from '../../../channels';
 import { useChatImages, useFreshAddress, useImageAddressRefresh, useRunWithFreshAddress } from '../../hooks';

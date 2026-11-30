@@ -26,7 +26,9 @@ jest.mock('react-i18next', () => ({
         t: (key: string, values?: Record<string, unknown>) => (values?.name ? `${key}:${values.name}` : key),
     }),
 }));
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast: mockToast }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
+    useToast: () => ({ toast: mockToast }),
+}));
 jest.mock('@chatic/shared', () => ({
     ...jest.requireActual('@chatic/shared'),
     useNavigateWithTransition: () => mockNavigate,

@@ -51,7 +51,7 @@
             "path": "../../libs/design-system/patterns/desktop/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/ui-kit/tsconfig.lib.json"
+            "path": "../../libs/design-system/primitives/tsconfig.lib.json"
         },
         {
             "path": "../../libs/bridges/tsconfig.lib.json"

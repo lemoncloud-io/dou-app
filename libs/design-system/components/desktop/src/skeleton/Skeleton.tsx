@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 interface SkeletonProps {
     className?: string;

@@ -9,8 +9,8 @@ const onOpenChange = jest.fn();
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'ko' } }) }));
 jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn() } }));
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
-jest.mock('@chatic/ui-kit/components/ui/sheet', () => ({
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/sheet', () => ({
     Sheet: ({ open, children }: any) => (open ? <div>{children}</div> : null),
     SheetContent: ({ children }: any) => <div>{children}</div>,
     SheetTitle: ({ children }: any) => <div>{children}</div>,

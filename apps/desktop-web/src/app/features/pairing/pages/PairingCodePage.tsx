@@ -5,7 +5,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 
 import { logger } from '@chatic/bridges';
-import { cn, Button, toast } from '@chatic/ui-kit';
+import { cn, Button, toast } from '@chatic/design-system-primitives';
 import { runtime } from '@chatic/runtime-react';
 
 import { isRelayGuest } from '../../../shared';

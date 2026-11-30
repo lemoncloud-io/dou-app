@@ -2,9 +2,16 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { formatDate } from '@chatic/shared';
-import { Button } from '@chatic/ui-kit/components/ui/button';
-import { Skeleton } from '@chatic/ui-kit/components/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@chatic/ui-kit/components/ui/table';
+import { Button } from '@chatic/design-system-primitives/components/ui/button';
+import { Skeleton } from '@chatic/design-system-primitives/components/ui/skeleton';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@chatic/design-system-primitives/components/ui/table';
 
 import { openingStage, relayTargetFor, type ServiceStage } from '../../../config/stageEndpoints';
 import { RegisterUserDialog } from '../components/RegisterUserDialog';

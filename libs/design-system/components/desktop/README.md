@@ -6,9 +6,9 @@ screens share: Escape to close, roving focus, listbox keys, media queries, scrol
 viewport and copy to clipboard. They came from `apps/desktop-web/src/app/shared`, which keeps the
 pieces that call the runtime, the desktop shell or carry app copy.
 
-| Tags                                           | Depends on                                                          |
-| ---------------------------------------------- | ------------------------------------------------------------------- |
-| `layer:ui` `platform:web` `formfactor:desktop` | `@chatic/ui-kit` (Radix primitives and `cn`), `lucide-react` icons. |
+| Tags                                           | Depends on                                                                            |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `layer:ui` `platform:web` `formfactor:desktop` | `@chatic/design-system-primitives` (Radix primitives and `cn`), `lucide-react` icons. |
 
 The classes are not self-contained. Colours come from `@chatic/design-system-tokens-desktop`
 (`desktopColors`); the type scale (`text-micro`, `text-callout`, `text-caption`, `text-heading`), `z-raised`

@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 export interface ListRowProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title'> {
     leading?: React.ReactNode;

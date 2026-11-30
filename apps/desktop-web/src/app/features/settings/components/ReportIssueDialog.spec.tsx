@@ -9,7 +9,7 @@ const toast = vi.hoisted(() => vi.fn());
 vi.mock('@chatic/runtime-react', async () =>
     (await import('@chatic/runtime-react/testing')).fakeRuntimeModule({ report: { reportIssue } })
 );
-vi.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast }));
+vi.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast }));
 
 import '../../../../i18n';
 import { ReportIssueDialog } from './ReportIssueDialog';

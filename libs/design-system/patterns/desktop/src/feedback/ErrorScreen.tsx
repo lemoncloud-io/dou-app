@@ -1,4 +1,4 @@
-import { Button } from '@chatic/ui-kit';
+import { Button } from '@chatic/design-system-primitives';
 
 interface ErrorScreenProps {
     title: string;

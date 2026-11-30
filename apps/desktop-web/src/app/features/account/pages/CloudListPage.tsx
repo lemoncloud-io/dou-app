@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
-import { Button } from '@chatic/ui-kit';
+import { Button } from '@chatic/design-system-primitives';
 import { SettingsNavRow, SettingsRowGroup } from '@chatic/design-system-components-desktop';
 
 import { PageShell, useCloudSessionCatalog } from '../../../shared';

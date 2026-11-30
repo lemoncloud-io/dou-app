@@ -1,4 +1,11 @@
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@chatic/ui-kit/components/ui/table';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@chatic/design-system-primitives/components/ui/table';
 
 import { useT } from '../../../i18n';
 import { typeBadgeClass } from '../lib/badgeClass';

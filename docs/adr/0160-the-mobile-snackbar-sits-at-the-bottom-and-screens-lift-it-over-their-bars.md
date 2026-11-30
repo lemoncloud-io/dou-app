@@ -9,7 +9,7 @@
 > · Amends: [ADR-0155](./0155-the-viewer-offers-save-and-share-when-the-handshake-lists-both.md)'s
 > premise that a toast slides in at the top — its buttons stay at the bottom, now with the snackbar
 > lifted above them
-> · The module docs are [ui-kit](../../libs/ui-kit/README.md) and
+> · The module docs are [ui-kit](../../libs/design-system/primitives/README.md) and
 > [apps/web layout shell](../../apps/web/docs/shell/layout-shell.md#snackbar-clearance---toast-lift)
 
 ## Context

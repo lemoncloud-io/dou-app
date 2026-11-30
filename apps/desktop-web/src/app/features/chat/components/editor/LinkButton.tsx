@@ -14,7 +14,15 @@ import {
 } from 'lexical';
 import { Link } from 'lucide-react';
 
-import { Button, Dialog, DialogContent, DialogFooter, DialogTitle, Input, Label } from '@chatic/ui-kit';
+import {
+    Button,
+    Dialog,
+    DialogContent,
+    DialogFooter,
+    DialogTitle,
+    Input,
+    Label,
+} from '@chatic/design-system-primitives';
 import { Hint } from '@chatic/design-system-components-desktop';
 
 import { isLabelledLinkAddress, toLabelledLinkWords } from '../../../../shared';
