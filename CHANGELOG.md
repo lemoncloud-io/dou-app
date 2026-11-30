@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026-11-30] - root@0.176.2, @chatic/desktop-web@0.61.4
+
+### Bug Fixes
+
+- (desktop-web) wait for the socket to verify before asking for an older page
+
 ## [2026-11-30] - No version updates
 
 ### Documentation
