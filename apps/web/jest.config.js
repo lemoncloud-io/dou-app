@@ -3,7 +3,8 @@ module.exports = {
     setupFiles: ['<rootDir>/jest.setup.ts'],
     transformIgnorePatterns: ['node_modules/(?!(@chatic|@lemoncloud|uuid)/)'],
     moduleNameMapper: {
-        '^@chatic/ui-kit/(.*)$': '<rootDir>/../../libs/ui-kit/src/$1',
+        '^@chatic/design-system-primitives$': '<rootDir>/../../libs/design-system/primitives/src/index.ts',
+        '^@chatic/design-system-primitives/(.*)$': '<rootDir>/../../libs/design-system/primitives/src/$1',
         '^@chatic/assets$': '<rootDir>/__mocks__/assetsMock.js',
         '/utils/buildEnv$': '<rootDir>/__mocks__/buildEnvMock.js',
         '^@chatic/config/(.*)$': '<rootDir>/../../libs/config/src/$1/index.ts',

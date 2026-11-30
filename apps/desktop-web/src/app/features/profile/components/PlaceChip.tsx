@@ -1,6 +1,6 @@
 import { MapPin } from 'lucide-react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 interface PlaceChipProps {
     name: string;

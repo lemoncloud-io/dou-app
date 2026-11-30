@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 import { ALT_KEY as ALT, MOD_KEY as MOD, useMessageJumpStore } from '../../../shared';
 import { useModifierHold } from '../hooks/useModifierHold';

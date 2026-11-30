@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Switch } from '@chatic/ui-kit';
+import { Switch } from '@chatic/design-system-primitives';
 
 import { useNotificationPrefsStore } from '../../../shared';
 

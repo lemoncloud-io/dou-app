@@ -19,7 +19,7 @@ import {
     Input,
     Label,
     toast,
-} from '@chatic/ui-kit';
+} from '@chatic/design-system-primitives';
 
 import { toastFailure } from '../../../shared';
 import { useCreatePlaceDialogStore } from '../stores';

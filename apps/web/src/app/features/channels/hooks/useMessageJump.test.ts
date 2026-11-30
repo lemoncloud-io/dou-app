@@ -5,7 +5,9 @@ import { useMessageJump } from './useMessageJump';
 import type { ClientChatView } from '../types';
 
 const toast = jest.fn();
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast: (...args: unknown[]) => toast(...args) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
+    toast: (...args: unknown[]) => toast(...args),
+}));
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (key: string, fallback?: string) => fallback ?? key }),
 }));

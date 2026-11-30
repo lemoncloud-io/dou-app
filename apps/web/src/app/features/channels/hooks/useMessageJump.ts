@@ -3,11 +3,11 @@ import type { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { isInJoinWindow } from '@chatic/runtime-react';
-import { toast } from '@chatic/ui-kit/components/ui/use-toast';
+import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { isJumpTargetFor, useMessageJumpStore } from '../../../stores/useMessageJumpStore';
 import type { ClientChatView } from '../types';
-import type { LoadMoreOptions } from './useChats';
+import type { LoadMoreOptions } from './useRoomChats';
 
 const MAX_JUMP_PAGES = 8;
 const HIGHLIGHT_MS = 2000;

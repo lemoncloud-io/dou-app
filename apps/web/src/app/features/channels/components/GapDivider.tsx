@@ -2,7 +2,7 @@ import { Loader2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { ChatGapSide } from '../hooks/useChats';
+import type { ChatGapSide } from '../hooks/useRoomChats';
 
 interface GapDividerProps {
     status?: 'loading' | 'failed';

@@ -2,7 +2,7 @@ import { useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/bridges';
-import { useToast } from '@chatic/ui-kit';
+import { useToast } from '@chatic/design-system-primitives';
 import { runtime } from '@chatic/runtime-react';
 import { serverErrorText, toastFailure } from '../utils';
 

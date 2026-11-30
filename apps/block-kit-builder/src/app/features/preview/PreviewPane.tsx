@@ -1,7 +1,7 @@
 import { AlertTriangle } from 'lucide-react';
 
 import { BlockKitMessage, hasDrawableBlocks, takeSourceLink, type KnownBlock } from '@chatic/design-system-chat-core';
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 import type { PayloadParseFailure } from '../payload';
 import { DEVICE_WIDTH, type PreviewDevice } from './DeviceToggle';

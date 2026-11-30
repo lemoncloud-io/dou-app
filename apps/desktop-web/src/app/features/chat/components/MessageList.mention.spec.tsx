@@ -6,7 +6,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 
 import type { DomainChat } from '@chatic/runtime-react';
 import { MSG_MENTION_CLASS, MSG_MENTION_SELF_CLASS } from '@chatic/design-system-chat-core';
-import { TooltipProvider } from '@chatic/ui-kit';
+import { TooltipProvider } from '@chatic/design-system-primitives';
 
 vi.mock('@chatic/runtime-react', async () =>
     (await import('@chatic/runtime-react/testing')).fakeRuntimeModule({

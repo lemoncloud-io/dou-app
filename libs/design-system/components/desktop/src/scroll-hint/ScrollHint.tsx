@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronUp } from 'lucide-react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 const FADE = {
     rail: { top: 'bg-gradient-to-b from-rail', bottom: 'bg-gradient-to-t from-rail' },

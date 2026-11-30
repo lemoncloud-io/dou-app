@@ -6,6 +6,7 @@ import type { DomainChat } from '@chatic/runtime-react';
 import { runtime } from '@chatic/runtime-react';
 
 import { compareByChatNo } from '../utils/chatSort';
+import { waitForVerified } from '../utils/waitForVerified';
 
 const PAGE_SIZE = 50;
 const LOAD_MORE_SIZE = 50;
@@ -38,7 +39,7 @@ export const useChats = (channelId: string | null, latestChatNo?: number, option
     const [isLoadingOlder, setIsLoadingOlder] = useState(false);
     const [loadOlderFailed, setLoadOlderFailed] = useState(false);
 
-    const channelIdRef = useRef(channelId);
+    const scopeKeyRef = useRef(scopeKey);
     const chatsRef = useRef<DomainChat[]>(chats);
     chatsRef.current = chats;
     const pageLimitRef = useRef(pageLimit);
@@ -62,8 +63,8 @@ export const useChats = (channelId: string | null, latestChatNo?: number, option
     }
 
     useEffect(() => {
-        channelIdRef.current = channelId;
-    }, [channelId]);
+        scopeKeyRef.current = scopeKey;
+    }, [scopeKey]);
 
     useEffect(() => {
         if (scopeKey && persist) channelMemo.set(scopeKey, { pageLimit, hasMore });
@@ -151,10 +152,13 @@ export const useChats = (channelId: string | null, latestChatNo?: number, option
 
         const reqChannel = channelId;
         const reqScope = scopeKey;
+        const isCurrent = () => reqScope === scopeKeyRef.current;
         askingRef.current = reqScope;
         setLoadOlderFailed(false);
         setIsLoadingOlder(true);
         try {
+            await waitForVerified();
+            if (!isCurrent()) return true;
             let cursorNo = oldestNo;
             for (;;) {
                 const result = await chatRepository.refreshList({
@@ -162,7 +166,7 @@ export const useChats = (channelId: string | null, latestChatNo?: number, option
                     cursorNo,
                     limit: LOAD_MORE_SIZE,
                 });
-                if (reqChannel !== channelIdRef.current) return true;
+                if (!isCurrent()) return true;
                 const next = result.cursorNo ?? 0;
                 if (next > 0) floorRef.current = { scope: reqScope, no: next };
                 if (result.fetchedCount > 0) {
@@ -177,11 +181,11 @@ export const useChats = (channelId: string | null, latestChatNo?: number, option
                 cursorNo = next;
             }
         } catch {
-            if (reqChannel === channelIdRef.current) setLoadOlderFailed(true);
+            if (isCurrent()) setLoadOlderFailed(true);
             return false;
         } finally {
             if (askingRef.current === reqScope) askingRef.current = null;
-            if (reqChannel === channelIdRef.current) setIsLoadingOlder(false);
+            if (isCurrent()) setIsLoadingOlder(false);
         }
     }, [chatRepository, channelId, scopeKey, isLoadingOlder, hasMore]);
 

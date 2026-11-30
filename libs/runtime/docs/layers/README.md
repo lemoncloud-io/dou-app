@@ -39,24 +39,24 @@ flowchart TD
     Libs --> Found
 ```
 
-| Tag                  | May not depend on                                                                                                                                                                                |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `layer:core-lib`     | the contracts, the runtime, an adapter, the binding, the bridge or a UI library, directly or through another package; React or React Native                                                      |
-| `layer:contract`     | anything not tagged `layer:core-lib` or `layer:foundation`, and the bridge or a UI library through one that is; React or React Native; a value (only types) or `@chatic/bridge-messages` at all  |
-| `layer:foundation`   | anything not tagged `layer:foundation` — it knows nothing of the runtime above it                                                                                                                |
-| `layer:runtime`      | anything not tagged `layer:core-lib`, `layer:contract`, `layer:foundation` or `layer:runtime`, and the bridge or a UI library through one that is; React, React Native, `@tanstack/*` or zustand |
-| `layer:adapter`      | the binding or a UI library; React                                                                                                                                                               |
-| `layer:binding`      | an adapter — which platform fills the ports is the entry point's choice                                                                                                                          |
-| `platform:any`       | anything not tagged `platform:any`                                                                                                                                                               |
-| `platform:web`       | anything not tagged `platform:any` or `platform:web`; React Native                                                                                                                               |
-| `platform:mobile`    | anything not tagged `platform:any` or `platform:mobile`, and a `platform:web` package through one that is                                                                                        |
-| `platform:desktop`   | anything not tagged `platform:any` or `platform:desktop`                                                                                                                                         |
-| `platform:node`      | anything not tagged `platform:any` or `platform:node`; React or React Native                                                                                                                     |
-| `formfactor:any`     | a `formfactor:mobile` or `formfactor:desktop` package, directly or through another package                                                                                                       |
-| `formfactor:mobile`  | a `formfactor:desktop` package, directly or through another package                                                                                                                              |
-| `formfactor:desktop` | a `formfactor:mobile` package, directly or through another package                                                                                                                               |
-| `layer:bridge`       | — (`@chatic/bridges`, the WebView transport, with `@chatic/fake-shell` and `@chatic/chatic-apps-sdk`; tagged so the layers above can refuse it)                                                  |
-| `layer:ui`           | — (`@chatic/ui-kit`, `@chatic/web-ui-kit`, `@chatic/design-system-chat-core`, `@chatic/design-system-theme`, `@chatic/shared`, `@chatic/assets`; tagged so the runtime side can refuse them)     |
+| Tag                  | May not depend on                                                                                                                                                                                              |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `layer:core-lib`     | the contracts, the runtime, an adapter, the binding, the bridge or a UI library, directly or through another package; React or React Native                                                                    |
+| `layer:contract`     | anything not tagged `layer:core-lib` or `layer:foundation`, and the bridge or a UI library through one that is; React or React Native; a value (only types) or `@chatic/bridge-messages` at all                |
+| `layer:foundation`   | anything not tagged `layer:foundation` — it knows nothing of the runtime above it                                                                                                                              |
+| `layer:runtime`      | anything not tagged `layer:core-lib`, `layer:contract`, `layer:foundation` or `layer:runtime`, and the bridge or a UI library through one that is; React, React Native, `@tanstack/*` or zustand               |
+| `layer:adapter`      | the binding or a UI library; React                                                                                                                                                                             |
+| `layer:binding`      | an adapter — which platform fills the ports is the entry point's choice                                                                                                                                        |
+| `platform:any`       | anything not tagged `platform:any`                                                                                                                                                                             |
+| `platform:web`       | anything not tagged `platform:any` or `platform:web`; React Native                                                                                                                                             |
+| `platform:mobile`    | anything not tagged `platform:any` or `platform:mobile`, and a `platform:web` package through one that is                                                                                                      |
+| `platform:desktop`   | anything not tagged `platform:any` or `platform:desktop`                                                                                                                                                       |
+| `platform:node`      | anything not tagged `platform:any` or `platform:node`; React or React Native                                                                                                                                   |
+| `formfactor:any`     | a `formfactor:mobile` or `formfactor:desktop` package, directly or through another package                                                                                                                     |
+| `formfactor:mobile`  | a `formfactor:desktop` package, directly or through another package                                                                                                                                            |
+| `formfactor:desktop` | a `formfactor:mobile` package, directly or through another package                                                                                                                                             |
+| `layer:bridge`       | — (`@chatic/bridges`, the WebView transport, with `@chatic/fake-shell` and `@chatic/chatic-apps-sdk`; tagged so the layers above can refuse it)                                                                |
+| `layer:ui`           | — (`@chatic/design-system-primitives`, `@chatic/web-ui-kit`, `@chatic/design-system-chat-core`, `@chatic/design-system-theme`, `@chatic/shared`, `@chatic/assets`; tagged so the runtime side can refuse them) |
 
 Two packages carry `platform:any` while they are web in practice: `@chatic/db-indexeddb` (its
 phone importers moved to `@chatic/db-bridge`, so it can narrow to `web`) and `@chatic/chatic-apps-sdk` (its

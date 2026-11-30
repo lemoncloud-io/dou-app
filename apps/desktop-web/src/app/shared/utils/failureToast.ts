@@ -1,6 +1,6 @@
 import { createElement, Fragment, type ReactNode } from 'react';
 
-import { toast, type ToastActionElement } from '@chatic/ui-kit';
+import { toast, type ToastActionElement } from '@chatic/design-system-primitives';
 
 import { serverErrorText } from './errors';
 

@@ -2,7 +2,7 @@ import { ChevronLeft, Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 import { useNavigateWithTransition } from '@chatic/shared';
 
 import { KeyboardAwareLayout } from '../../../ui/layouts';

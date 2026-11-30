@@ -6,7 +6,7 @@ import { Hash, Search, User } from 'lucide-react';
 
 import { runtime } from '@chatic/runtime-react';
 import type { DomainChannel, DomainChat } from '@chatic/runtime-react';
-import { cn, Dialog, DialogContent, DialogDescription, DialogTitle } from '@chatic/ui-kit';
+import { cn, Dialog, DialogContent, DialogDescription, DialogTitle } from '@chatic/design-system-primitives';
 import { useListboxNav } from '@chatic/design-system-components-desktop';
 
 import {

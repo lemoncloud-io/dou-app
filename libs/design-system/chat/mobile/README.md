@@ -7,9 +7,9 @@ jump pill. It was `libs/web-ui-kit/src/composites/chat`.
 `apps/web` does not import this package directly: it imports `@chatic/web-ui-kit`, which re-exports it
 unchanged.
 
-| Tags                                          | Depends on                                                                                                                                                         |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `layer:ui` `platform:web` `formfactor:mobile` | `@chatic/design-system-patterns-mobile` (sheets, the slide helper), `@chatic/design-system-components-mobile`, `@chatic/ui-kit` and `@chatic/design-system-assets` |
+| Tags                                          | Depends on                                                                                                                                                                           |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `layer:ui` `platform:web` `formfactor:mobile` | `@chatic/design-system-patterns-mobile` (sheets, the slide helper), `@chatic/design-system-components-mobile`, `@chatic/design-system-primitives` and `@chatic/design-system-assets` |
 
 Block Kit rendering is the chat core layer next door, [`@chatic/design-system-chat-core`](../core/README.md).
 

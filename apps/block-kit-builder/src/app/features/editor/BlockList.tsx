@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { ChevronDown, ChevronUp, GripVertical, Trash2 } from 'lucide-react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 import { blockKindOf, describeBlock, useBuilderStore } from '../../store';
 import { BlockFields } from './BlockFields';

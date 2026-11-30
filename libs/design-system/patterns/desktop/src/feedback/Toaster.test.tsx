@@ -1,6 +1,6 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 
-import { toast, useToast } from '@chatic/ui-kit';
+import { toast, useToast } from '@chatic/design-system-primitives';
 
 import { Toaster } from './Toaster';
 

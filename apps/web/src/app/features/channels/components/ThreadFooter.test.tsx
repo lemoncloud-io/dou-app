@@ -9,7 +9,7 @@ jest.mock('react-i18next', () => ({
     }),
 }));
 
-jest.mock('@chatic/ui-kit', () => ({ cn: (...args: unknown[]) => args.filter(Boolean).join(' ') }));
+jest.mock('@chatic/design-system-primitives', () => ({ cn: (...args: unknown[]) => args.filter(Boolean).join(' ') }));
 
 jest.mock('@chatic/web-ui-kit', () => ({
     ImageAvatar: ({ src }: any) => <img data-testid="image-avatar" src={src} alt="" />,

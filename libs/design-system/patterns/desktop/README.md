@@ -2,13 +2,13 @@
 
 The screen blocks of the desktop chat surface — the page frame with its back button, the boot and page
 skeletons, the toast stack and the error screen. They compose `@chatic/design-system-components-desktop`
-and `@chatic/ui-kit`. They came from `apps/desktop-web/src/app/shared/components`. `apps/desktop-web` keeps a
+and `@chatic/design-system-primitives`. They came from `apps/desktop-web/src/app/shared/components`. `apps/desktop-web` keeps a
 thin wrapper for each one that needs the app's copy, router or logger (`PageShell`, `AppErrorBoundary`,
 `RouteFallback` in `shared/components`, `AppToaster` in `runtime`).
 
-| Tags                                           | Depends on                                                                                                      |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `layer:ui` `platform:web` `formfactor:desktop` | `@chatic/design-system-components-desktop`, `@chatic/ui-kit` (Radix primitives and `cn`), `lucide-react` icons. |
+| Tags                                           | Depends on                                                                                                                        |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `layer:ui` `platform:web` `formfactor:desktop` | `@chatic/design-system-components-desktop`, `@chatic/design-system-primitives` (Radix primitives and `cn`), `lucide-react` icons. |
 
 The classes are not self-contained, the same as in the components package: colours come from
 `@chatic/design-system-tokens-desktop`, the type scale, `z-*` names, `w-rail` and the toast animations from

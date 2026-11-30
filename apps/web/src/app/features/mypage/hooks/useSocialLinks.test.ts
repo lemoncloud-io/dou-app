@@ -27,7 +27,9 @@ jest.mock('@chatic/bridges', () => ({
 }));
 
 const toastMock = jest.fn();
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast: toastMock }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
+    useToast: () => ({ toast: toastMock }),
+}));
 
 const verifySocialMock = jest.fn();
 const confirmSocialMock = jest.fn();

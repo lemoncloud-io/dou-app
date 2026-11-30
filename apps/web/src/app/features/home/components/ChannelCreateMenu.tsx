@@ -5,7 +5,7 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
-} from '@chatic/ui-kit/components/ui/dropdown-menu';
+} from '@chatic/design-system-primitives/components/ui/dropdown-menu';
 
 import { IconChatAdd, SubscriptionBadge } from '@chatic/web-ui-kit';
 

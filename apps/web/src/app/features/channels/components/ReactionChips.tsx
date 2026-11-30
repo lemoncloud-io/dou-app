@@ -1,7 +1,7 @@
 import { useRef, type MouseEvent as ReactMouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 import { ReactionAddButton, ReactionChip } from '@chatic/web-ui-kit';
 
 import type { ReactionTally } from '../utils/foldReactions';

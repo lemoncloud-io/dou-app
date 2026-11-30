@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Users } from 'lucide-react';
 
-import { cn, Avatar, AvatarFallback, AvatarImage } from '@chatic/ui-kit';
+import { cn, Avatar, AvatarFallback, AvatarImage } from '@chatic/design-system-primitives';
 
 import { avatarStyle } from '../../../shared';
 

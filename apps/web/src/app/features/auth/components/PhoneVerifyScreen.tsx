@@ -3,7 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 
 import { FloatingButton } from '@chatic/web-ui-kit';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@chatic/ui-kit/components/ui/dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from '@chatic/design-system-primitives/components/ui/dialog';
 
 import { KeyboardSafeAreaSpacer } from '../../../ui/layouts/KeyboardSafeAreaSpacer';
 import { usePhoneVerify, type PhoneVerifyShellProps } from '../hooks/usePhoneVerify';

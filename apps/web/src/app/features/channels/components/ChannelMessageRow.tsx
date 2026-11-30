@@ -16,7 +16,7 @@ import {
     resolveChatBlocks,
     takeSourceLink,
 } from '@chatic/design-system-chat-core';
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 import { chatMediaItems, extractFirstUrl, isMessageEdited, isWebhookChat } from '@chatic/runtime-react';
 
 import { hiddenPartsOf } from '../lib/localMediaPrefs';

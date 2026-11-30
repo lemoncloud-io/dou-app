@@ -2,7 +2,7 @@ import '@testing-library/jest-dom';
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-import type { ChatGap } from '../hooks/useChats';
+import type { ChatGap } from '../hooks/useRoomChats';
 import type { DomainChat } from '../types';
 
 let mockLocationState: unknown = null;
@@ -71,7 +71,7 @@ jest.mock('@chatic/runtime-react', () =>
         },
     })
 );
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast: jest.fn() }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast: jest.fn() }));
 
 jest.mock('@chatic/web-ui-kit', () => ({
     ChatRoomHeader: ({ title, kind, hideAvatar }: any) => (
@@ -232,7 +232,7 @@ jest.mock('../hooks', () => ({
 
 import { COMPOSER_PADDING_BOTTOM } from '../hooks/useAttachPanelSlot';
 import { useComposerDraftStore } from '../stores/useComposerDraftStore';
-import { toast } from '@chatic/ui-kit/components/ui/use-toast';
+import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { useMessageJumpStore } from '../../../stores/useMessageJumpStore';
 import { ThreadPage } from './ThreadPage';

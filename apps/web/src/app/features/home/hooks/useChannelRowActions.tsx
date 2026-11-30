@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/bridges';
 import { runtime, type DomainChannel, type DomainJoin } from '@chatic/runtime-react';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { ConfirmDialog } from '../../channels/components/ConfirmDialog';
 import { useChannelMutations, useJoinMutations } from '../../channels/hooks';

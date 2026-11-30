@@ -18,7 +18,7 @@
             "path": "../../libs/design-system/theme/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/ui-kit/tsconfig.lib.json"
+            "path": "../../libs/design-system/primitives/tsconfig.lib.json"
         },
         {
             "path": "../../libs/design-system/chat/core/tsconfig.lib.json"

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 import { ProfileAvatar } from '@chatic/design-system-components-mobile';
 import { IconClose } from '@chatic/design-system-assets/icons';

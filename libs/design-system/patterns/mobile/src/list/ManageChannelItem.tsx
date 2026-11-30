@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 import { Checkbox, UnreadBadge } from '@chatic/design-system-components-mobile';
 import { IconPin } from '@chatic/design-system-assets/icons';

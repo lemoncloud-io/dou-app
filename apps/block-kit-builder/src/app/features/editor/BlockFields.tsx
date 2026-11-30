@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 
 import type { BlockTextObject, KnownBlock } from '@chatic/design-system-chat-core';
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 const INPUT = cn(
     'focus-ring block w-full resize-none overflow-hidden rounded bg-well px-2 py-1.5',

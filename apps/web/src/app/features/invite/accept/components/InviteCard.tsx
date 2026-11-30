@@ -1,6 +1,6 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 interface InviteCardProps extends HTMLAttributes<HTMLDivElement> {
     children: ReactNode;

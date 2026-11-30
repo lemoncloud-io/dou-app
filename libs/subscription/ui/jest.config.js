@@ -4,7 +4,8 @@ module.exports = {
     watchman: false,
     transformIgnorePatterns: ['node_modules/(?!(@chatic|@lemoncloud)/)'],
     moduleNameMapper: {
-        '^@chatic/ui-kit/(.*)$': '<rootDir>/../../../libs/ui-kit/src/$1',
+        '^@chatic/design-system-primitives$': '<rootDir>/../../../libs/design-system/primitives/src/index.ts',
+        '^@chatic/design-system-primitives/(.*)$': '<rootDir>/../../../libs/design-system/primitives/src/$1',
         '^@chatic/design-system-assets/(.*)$': '<rootDir>/../../../libs/design-system/assets/src/$1/index.ts',
         '^@chatic/design-system-(components|patterns|chat)-mobile$':
             '<rootDir>/../../../libs/design-system/$1/mobile/src/index.ts',

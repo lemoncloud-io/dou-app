@@ -103,11 +103,11 @@ graph TB
         DATA["data<br/>Headless Data Layer"]
         HTTP["http<br/>Request Execution & Policy"]
         CONFIG["config<br/>Runtime Settings"]
-        UIKIT["ui-kit<br/>Radix/shadcn Primitives"]
+        UIKIT["design-system-primitives<br/>Radix/shadcn Primitives"]
         WEBUIKIT["web-ui-kit<br/>Mobile Web Design System"]
         BLOCKKIT["design-system/chat/core<br/>Block Kit Reader & Renderer"]
         SHARED["shared<br/>Utils & Hooks"]
-        THEME["theme<br/>Dark / Light Mode"]
+        THEME["design-system-theme<br/>Dark / Light Mode"]
     end
 
     subgraph Runtime["Runtime Libraries"]
@@ -185,11 +185,10 @@ dou-app/
 │   ├── fake-shell/          # Fake native shell core of web-e2e; its answers back the virtual shell's
 │   ├── logger/              # Cross-platform logging core
 │   ├── policy-content/      # Legal text (terms, privacy, child safety)
-│   ├── design-system/chat/core/ # Block Kit reader and renderer for web, desktop-web and the builder
-│   ├── ui-kit/              # Generic UI components (shadcn/ui)
+│   ├── block-kit/           # Block Kit reader and renderer for web, desktop-web and the builder
 │   ├── web-ui-kit/          # Mobile-web design system components
 │   ├── shared/              # Common utilities and hooks
-│   └── theme/               # Theme provider (dark/light)
+│   └── design-system/       # Design system: tokens, assets, theme, primitives (shadcn/ui), components, patterns, chat
 ├── assets/                  # Shared images, logos, icons
 ├── tools/eslint-rules/      # The workspace's own ESLint rules (`@nx/workspace-<name>`)
 ├── tools/reviewer-eval/     # Recall of the dou-reviewer agent on past defects and clean controls
@@ -218,7 +217,7 @@ All apps share code through `@chatic/*` path aliases:
 
 ```typescript
 import { runtime } from '@chatic/runtime-react';
-import { Button } from '@chatic/ui-kit';
+import { Button } from '@chatic/design-system-primitives';
 import { ThemeProvider } from '@chatic/design-system-theme';
 ```
 

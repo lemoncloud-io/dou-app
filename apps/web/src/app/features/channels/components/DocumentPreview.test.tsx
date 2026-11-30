@@ -12,7 +12,7 @@ jest.mock('react-i18next', () => ({
     }),
 }));
 const toast = jest.fn();
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast: (arg: unknown) => toast(arg) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast: (arg: unknown) => toast(arg) }));
 
 const fetchInBrowser = jest.fn();
 jest.mock('../lib/fileDownload', () => ({

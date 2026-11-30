@@ -1,6 +1,6 @@
 import { useState, type JSX, type ReactNode } from 'react';
 
-import { Button } from '@chatic/ui-kit/components/ui/button';
+import { Button } from '@chatic/design-system-primitives/components/ui/button';
 
 import { isUsageKey, KEYS, RATES, type UsageKey } from '../lib/cost';
 import { num, pct, usd, type CostRow } from '../lib/costRows';

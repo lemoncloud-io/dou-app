@@ -44,11 +44,11 @@ Figma variables read from node `187-3` (the desktop palette):
 
 Three clients, one engine (`libs/runtime`). Presentation is rebuilt per platform.
 
-| App                      | Shape                                                                              | Theme file                                     | Kit                                                                                                                     |
-| ------------------------ | ---------------------------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `apps/desktop-web`       | Slack-style desktop, Electron shell in `apps/desktop`                              | desktop tokens via `styles.css`                | `libs/ui-kit` (shadcn/Radix) + `libs/design-system/chat/core`                                                           |
-| `apps/web`               | Phone-class mobile web inside a React Native WebView, fills a phone, caps at 600px | mobile tokens via `styles.css`                 | `libs/web-ui-kit` (Figma mobile system) + `libs/ui-kit` primitives underneath overlays + `libs/design-system/chat/core` |
-| `apps/block-kit-builder` | Three-pane authoring tool for Block Kit messages                                   | desktop token set, sage-tinted, + `syntax.css` | `libs/ui-kit` + `libs/design-system/chat/core`                                                                          |
+| App                      | Shape                                                                              | Theme file                                     | Kit                                                                                                                            |
+| ------------------------ | ---------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `apps/desktop-web`       | Slack-style desktop, Electron shell in `apps/desktop`                              | desktop tokens via `styles.css`                | `libs/design-system/primitives` (shadcn/Radix) + `libs/design-system/chat/core`                                                |
+| `apps/web`               | Phone-class mobile web inside a React Native WebView, fills a phone, caps at 600px | mobile tokens via `styles.css`                 | `libs/web-ui-kit` (Figma mobile system) + `libs/design-system/primitives` underneath overlays + `libs/design-system/chat/core` |
+| `apps/block-kit-builder` | Three-pane authoring tool for Block Kit messages                                   | desktop token set, sage-tinted, + `syntax.css` | `libs/design-system/primitives` + `libs/design-system/chat/core`                                                               |
 
 `libs/design-system/chat/core` is the one message renderer. It asks for semantic classes (`text-body`,
 `bg-well`, `border-hairline`) and each app answers with its own value, so a preview in the
@@ -191,7 +191,7 @@ Hierarchy comes from weight and tracking, not only size.
 
 A dash in the weight column means the step sets none, and the component picks it. No
 component uses an arbitrary `text-[Npx]`; a new size is a new step here, registered in
-`libs/ui-kit/src/utils/index.ts` so `cn()` keeps it apart from text colors. Desktop
+`libs/design-system/primitives/src/utils/index.ts` so `cn()` keeps it apart from text colors. Desktop
 components use these steps only, not Tailwind's `text-xs`…`text-2xl`, and take tracking
 from the step rather than an arbitrary `tracking-[…]`.
 
@@ -278,7 +278,7 @@ cannot drift from the shell. Change it in one place or not at all.
 - `w-full max-w-app mx-auto`: fill the device, cap at `--app-width` 600px — a phone's column.
   Wider displays (an unfolded foldable, iPhone Duo's inner display, a tablet) keep that column
   centred with a grey `bg-secondary` margin either side, not a stretched phone layout.
-  Overlays are portalled out of the shell, so `libs/ui-kit` and `libs/web-ui-kit` re-read
+  Overlays are portalled out of the shell, so `libs/design-system/primitives` and `libs/web-ui-kit` re-read
   the same variable.
 - Main tabs (`/`, `/mypage`) scroll the page and get the floating bottom nav. Detail
   routes are `h-dvh overflow-hidden` and own their scroll.
@@ -303,7 +303,7 @@ toggle sets the stage width. Figma frames it at 1920 with a 88px top bar and pan
 
 ## Components
 
-### `libs/ui-kit` — primitives (shadcn on Radix)
+### `libs/design-system/primitives` — primitives (shadcn on Radix)
 
 accordion, alert, alert-dialog, avatar, badge, breadcrumb, button, card, checkbox,
 command, context-menu, dialog, dropdown-menu, input, label, pagination, popover,
@@ -362,7 +362,7 @@ icons from a bold "Solar" style set; in code they are the lucide equivalents.
 - **Focus**: `.focus-ring` on every interactive element — a 2px background gap then a
   ring in `--focus-ring` (the ink lime in light mode, the fill lime in dark: 3:1 or more
   on the pane), visible only on `:focus-visible`. Every focus indicator uses it; the
-  token pairs are checked by `apps/desktop-web/src/tokenContrast.spec.ts`. `libs/ui-kit`'s
+  token pairs are checked by `apps/desktop-web/src/tokenContrast.spec.ts`. `libs/design-system/primitives`'s
   Button, Switch and dialog close button draw the same geometry (`ring-2` behind a 2px
   `ring-offset-background` gap) from `--ring`, which points at `--focus-ring`.
 - **Press**: `.tactile` scales to 0.97 over 140ms with `ease-tactile`
@@ -448,7 +448,7 @@ project CLAUDE.md). Optimistic writes render at once; nothing flashes a stale va
 | Mobile shell                        | `apps/web/src/app/ui/layouts/UnifiedLayout.tsx`, `apps/web/src/app/ui/components/{PageHeader,BottomNavigation}.tsx`                                                                               |
 | Mobile kit                          | `libs/web-ui-kit/README.md`                                                                                                                                                                       |
 | Builder                             | `apps/block-kit-builder/src/{styles,syntax}.css`, `apps/block-kit-builder/src/app/layout/BuilderLayout.tsx`                                                                                       |
-| Primitives                          | `libs/ui-kit/src/components/ui/`                                                                                                                                                                  |
+| Primitives                          | `libs/design-system/primitives/src/components/ui/`                                                                                                                                                |
 | Message renderer                    | `libs/design-system/chat/core/src/{BlockKitMessage.tsx,messageClasses.ts}`                                                                                                                        |
 | Theme switch                        | `libs/design-system/theme/src/`, ADR-0054                                                                                                                                                         |
 | Layout decisions                    | `docs/adr/0011-*.md` (mobile shell), `0014` / `0021` / `0023` / `0024` (Figma refinements), `0083-desktop-favorites-*`                                                                            |

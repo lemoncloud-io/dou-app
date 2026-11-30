@@ -1,8 +1,13 @@
 import * as React from 'react';
 
-import { Sheet as Root, SheetContent, SheetDescription, SheetTitle } from '@chatic/ui-kit/components/ui/sheet';
+import {
+    Sheet as Root,
+    SheetContent,
+    SheetDescription,
+    SheetTitle,
+} from '@chatic/design-system-primitives/components/ui/sheet';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 import { IconClose } from '@chatic/design-system-assets/icons';
 import { canStartDrag, clampDragOffset, isPastDragSlop, shouldDismissOnRelease } from './sheetDrag';

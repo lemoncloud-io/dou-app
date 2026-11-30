@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigationType } from 'react-router-dom';
 
 import { runtime } from '@chatic/runtime-react';
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 import {
     AlertDialog,

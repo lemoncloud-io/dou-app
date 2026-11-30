@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { ChevronDown } from 'lucide-react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 import { useSidebarSectionsStore } from '../stores';
 import { SortableList, type SortableItem } from './SortableList';

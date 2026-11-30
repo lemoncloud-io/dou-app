@@ -76,7 +76,7 @@ it opened is on screen. The grouped timestamp in a message's left gutter shows o
 ## Focus when something opens or closes
 
 - **Dialogs** (every ui-kit `Dialog` and `AlertDialog`) return focus to whatever held it when they
-  opened (ADR-0131; `libs/ui-kit/README.md`). This covers the Quick Switcher, search, the viewer and
+  opened (ADR-0131; `libs/design-system/primitives/README.md`). This covers the Quick Switcher, search, the viewer and
   every confirm.
 - **When that opener is gone**, focus goes to the room's message box instead. Onboarding opens from
   state with nothing focused, and Add Members can outlive its opener (the intro's actions leave once

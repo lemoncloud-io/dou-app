@@ -1,6 +1,6 @@
 import { useId, useState, type Ref } from 'react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 import { IconAlert, IconImage, IconPlaySolid, IconSpinner } from '@chatic/design-system-assets/icons';
 

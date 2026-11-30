@@ -4,6 +4,7 @@ import type { RuntimeOverrides as Overrides } from '@chatic/runtime/testing';
 
 import * as facade from '../facade';
 import { createChannelMutationsHook } from '../data/hooks/useChannelMutations';
+import { createChatFeedHook, type ChatFeedGroups } from '../data/hooks/useChatFeed';
 import { createSwitchGuardHook } from '../data/hooks/useSwitchGuard';
 import { createCloudCatalogRelayResyncHook } from '../data/hooks/useCloudCatalogRelayResync';
 import { createCloudSessionCatalogHook } from '../data/hooks/useCloudSessionCatalog';
@@ -54,6 +55,7 @@ export const fakeRuntime = (overrides: RuntimeOverrides = {}): Runtime => {
             useCloudSessionCatalog: createCloudSessionCatalogHook(groupsOf),
             useCloudCatalogRelayResync: createCloudCatalogRelayResyncHook(groupsOf),
             useStartDm: createStartDmHook(groupsOf),
+            useChatFeed: createChatFeedHook(() => (built.runtime ?? facade) as unknown as ChatFeedGroups),
         },
     };
     built.runtime = fakeRuntimeOf(source as Runtime, overrides);

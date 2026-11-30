@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
-import { cn, Button } from '@chatic/ui-kit';
+import { cn, Button } from '@chatic/design-system-primitives';
 import { runtime } from '@chatic/runtime-react';
 import { SettingsNavRow, SettingsRowGroup, SettingsSwitchRow } from '@chatic/design-system-components-desktop';
 

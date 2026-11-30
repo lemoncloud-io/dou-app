@@ -23,7 +23,7 @@ import {
     AlertDialogDescription,
     AlertDialogFooter,
     AlertDialogTitle,
-} from '@chatic/ui-kit';
+} from '@chatic/design-system-primitives';
 
 import { useJoinDialogStore } from '../../auth';
 import { PairingLogoutDialog } from '../../pairing/components/PairingLogoutDialog';

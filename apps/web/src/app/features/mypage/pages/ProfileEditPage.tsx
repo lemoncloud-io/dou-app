@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/bridges';
 import { useNavigateWithTransition } from '@chatic/shared';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { AVATAR_IMAGE, prepareImage } from '@chatic/shared';
 
 import { FloatingButton, ProfileAvatar, Text, TextField } from '@chatic/web-ui-kit';

@@ -21,7 +21,7 @@ jest.mock('@chatic/runtime-react', () => ({
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k}:${JSON.stringify(o)}` : k) }),
 }));
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 jest.mock('../hooks', () => ({ useCachedCloudNames: () => ({ '1000002': 'Lemon' }) }));
 jest.mock('./useSessionLogout', () => ({ useSessionLogout: () => mockLogout }));
 

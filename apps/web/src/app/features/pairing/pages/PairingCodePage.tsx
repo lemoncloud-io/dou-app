@@ -6,8 +6,8 @@ import { Navigate, useLocation } from 'react-router-dom';
 
 import { runtime } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '@chatic/shared';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
-import { cn } from '@chatic/ui-kit';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
+import { cn } from '@chatic/design-system-primitives';
 
 import { useDevicePairingEnabled, useIsAccountGuest } from '../../../hooks';
 import { canGoBackInApp } from '../../../navigation';

@@ -1,4 +1,4 @@
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 import { PreviewImage } from './PreviewImage';
 import type { PhotoItemKind } from './types';

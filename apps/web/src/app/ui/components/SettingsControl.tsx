@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import { Moon, Settings, Sun } from 'lucide-react';
 
-import { Button } from '@chatic/ui-kit/components/ui/button';
-import { Card } from '@chatic/ui-kit/components/ui/card';
+import { Button } from '@chatic/design-system-primitives/components/ui/button';
+import { Card } from '@chatic/design-system-primitives/components/ui/card';
 
 import { useTheme } from '../../hooks';
 
