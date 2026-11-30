@@ -1,6 +1,6 @@
 # http — routes, the relay transport, and two late-bound registries
 
-[`libs/http`](../../../http/README.md) owns the executor: building a request, retrying it,
+[`libs/foundation/http`](../../../foundation/http/README.md) owns the executor: building a request, retrying it,
 classifying what came back. This folder owns everything that executor cannot know on its own — which
 host a route resolves to, which transport signs it, whether the signing credential has already
 lapsed, and what the app should do when the server refuses for good.
@@ -188,12 +188,12 @@ runtime.session.authFailureReaction.register((error, message) => showBanner(mess
 - `getHttpManager()` and `resetHttpManager()` are the lazy-singleton pair; `resetGateways()` is the second half of the same teardown.
 - `credentialRecoveryWiring.test.ts` (in @chatic/runtime's `src/`, where the boot wiring lives) is the contract for the boot wiring: recovery answers `false` before boot, and all three routes reach the relay renewer after it.
 - `SessionCredentialAdapter` is not exported. Test it through `getHttpManager()` with a fake freshness, or through `credentialRecovery` directly.
-- Redaction lives in [`libs/logger`](../../../logger/README.md) (`redactSensitive`, `truncate`); this file only decides which fields to pass through it.
+- Redaction lives in [`libs/foundation/logger`](../../../foundation/logger/README.md) (`redactSensitive`, `truncate`); this file only decides which fields to pass through it.
 
 ## Further reading
 
 - [auth docs/socket/](../../../auth/docs/socket/README.md) — what `recover()` actually runs, and why relay answers for every route
 - [`libs/session`](../../../session/README.md) — `credentialFreshness`, the source of `isStale`
 - [docs/data/](../../../runtime/docs/engine/data.md) — the data sources built over these gateways
-- [`libs/http`](../../../http/README.md) — the executor, retry, bypass and error classification
-- [`libs/config`](../../../config/README.md) — where the three endpoints come from
+- [`libs/foundation/http`](../../../foundation/http/README.md) — the executor, retry, bypass and error classification
+- [`libs/foundation/config`](../../../foundation/config/README.md) — where the three endpoints come from

@@ -1,7 +1,7 @@
 # ADR-0079: Config is owned by one registry — the `@chatic/config` lane resolver
 
 > Status: **Accepted** · Written: 2026-09-08 · Implementation: **Steps 1–7 complete** (2026-09-09, progress in
-> [libs/config/docs/architecture.md §Implementation checklist](../../libs/config/README.md) — path kept
+> [libs/config/docs/architecture.md §Implementation checklist](../../libs/foundation/config/README.md) — path kept
 > for reference; the file does not exist in this tree)
 > Scope: `libs/web-config` → `libs/config` (new — delete old — **the actual importer is only 8 files in
 > `libs/runtime`**; mentions of `apps/desktop-web` · `libs/shared` · `libs/http` are comments) ·
@@ -64,7 +64,7 @@ The same concept is split into two: web has `PREFERENCES` + `usePreferenceStore`
 
 ### 2. `web-config` is config in name only
 
-[env.ts](../../libs/config/src/registry/env.ts) — 193 lines, entirely env parsing, exporting values as
+[env.ts](../../libs/foundation/config/src/registry/env.ts) — 193 lines, entirely env parsing, exporting values as
 `export const` — **freezes at import time, so runtime changes are structurally impossible.** So the two
 values that must change at runtime (`getDynamicRelayBackend` · `getDynamicRelayWss`) are patched as
 getter exceptions. It is not that there is no observer — **the place that needed an observer has been
@@ -429,7 +429,7 @@ non-React consumers (`boot` · `transport` · the log pipeline) can read it.
 ### Decision 8 — the outside world is reached only through one `ConfigRuntimePorts`
 
 The interface lives in one module, `ports.ts`, and **a missing member means "not wired"** — following
-the convention already used by [`HttpRuntimePorts`](../../libs/http/src/ports.ts) (decision 12).
+the convention already used by [`HttpRuntimePorts`](../../libs/foundation/http/src/ports.ts) (decision 12).
 
 ```ts
 export interface ConfigRuntimePorts {
@@ -596,7 +596,7 @@ name, across `apps` + `libs`), and config takes all its names from this table.
 | `*Policy`       | 5     | `UploadRetryPolicy` · `SessionStalenessPolicy`                  | **`ConfigLanePolicy`** — lane table + eligibility |
 | `*Registry`     | 4     | `CredentialRecoveryRegistry` · `AuthIdRegistry`                 | **`ConfigRegistry`** — key meaning                |
 | `*Resolver`     | 1     | (a weak precedent)                                              | **`ConfigResolver`** — lane fold                  |
-| `ports.ts`      | 1     | [`HttpRuntimePorts`](../../libs/http/src/ports.ts)              | **`ConfigRuntimePorts`** (decision 8)             |
+| `ports.ts`      | 1     | [`HttpRuntimePorts`](../../libs/foundation/http/src/ports.ts)   | **`ConfigRuntimePorts`** (decision 8)             |
 | `*Seam`         | 0     | —                                                               | **not used**                                      |
 | `*Strategy`     | 0     | —                                                               | **not used**                                      |
 
@@ -689,7 +689,7 @@ union then.
 #### The stage vocabulary is already two, in fact
 
 Separate from `VITE_ENV`, there is
-[`Env`](../../libs/bridge-messages/src/types/model/device.ts:4), and `deviceInfoStore` casts
+[`Env`](../../libs/foundation/bridge-messages/src/types/model/device.ts:4), and `deviceInfoStore` casts
 `window.CHATIC_APP_STAGE` to that type.
 
 | Source                          | Values                           | Consumer                           |
@@ -713,7 +713,7 @@ differs. Today the code using each value never meets the other, so this doesn't 
 
 #### Duplicating `Stage`/`Platform` is a cost worth accepting
 
-[`Platform`](../../libs/bridge-messages/src/types/model/common.ts:2)
+[`Platform`](../../libs/foundation/bridge-messages/src/types/model/common.ts:2)
 (`'ios'|'android'|'windows'|'macos'|'web'`), which `byPlatform` uses, also lives in `app-messages`. For
 config to keep decision 1's "zero dependencies," **it must declare its own union, and then the
 definition exists twice in the repo.**

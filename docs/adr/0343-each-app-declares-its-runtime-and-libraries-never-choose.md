@@ -11,7 +11,7 @@
 > [libs/runtime-client § The runtime declaration](../../libs/runtime/docs/api/README.md#the-runtime-declaration),
 > the adapters in [libs/runtime-web](../../libs/runtime-web/README.md#the-adapters) and
 > [libs/runtime-mobile](../../libs/runtime-mobile/README.md#the-adapters), the toggles in
-> [libs/config docs/registry](../../libs/config/docs/registry/README.md#port-choices--port)
+> [libs/config docs/registry](../../libs/foundation/config/docs/registry/README.md#port-choices--port)
 > · Builds on: [ADR-0301](./0301-the-runtime-splits-into-contracts-assembly-and-platform-adapters-held-by-lint.md)
 > (contracts, assembly and adapters) and
 > [ADR-0324](./0324-the-host-declares-what-it-can-do-and-features-reach-it-through-ports.md) (the host

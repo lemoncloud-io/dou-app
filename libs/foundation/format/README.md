@@ -6,7 +6,7 @@ front end reads the same rules from here — landing, mobile, web, desktop-web a
 decode the same link to different servers or call the same number valid in one and not the other.
 
 Tags: `layer:foundation` · `platform:any` · `formfactor:any`. Foundation, because it depends on nothing
-but [`@chatic/config`](../../config/README.md) (the phone helpers remember the last country picked),
+but [`@chatic/config`](../config/README.md) (the phone helpers remember the last country picked),
 `libphonenumber-js` and `i18next` (the locale date labels read its current language). It has no React, no DOM it cannot do without and no React Native, so a phone shell and
 a browser load it as it is. Folders and tags follow
 [ADR-0377](../../../docs/adr/0377-every-project-carries-a-layer-a-platform-and-a-form-factor-tag-and-folders-group-families.md).

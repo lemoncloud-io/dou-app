@@ -63,7 +63,7 @@ the uploader, and when they drift apart there's no single place to look.
 **⑤ Mobile storage bypasses the @mmkv module.** [persistence.ts](../../apps/mobile/src/app/services/log/uploadQueue/persistence.ts)
 calls `createMMKV()` directly.
 
-**⑥ pub/sub has a hidden listener.** In [runtime.ts:17](../../libs/logger/src/runtime.ts:17), `CoreLogger` holds a
+**⑥ pub/sub has a hidden listener.** In [runtime.ts:17](../../libs/foundation/logger/src/runtime.ts:17), `CoreLogger` holds a
 `fallback: ConsoleLogSink`, so when there are 0 subscribers, the console still prints even though nobody subscribed.
 This fallback is also why `standDownNativeRelay` unsubscribes nothing and just "sits still" — reducing the
 subscriber count would resurrect the console.
@@ -129,7 +129,7 @@ already paid for.
 
 - **Never call `logger`.** A listener runs synchronously inside `LogHub.publish`. If a listener logs, it re-enters
   immediately, an infinite recursion. Report failures with `console` only.
-- **Never mutate the entry.** [LogHub.publish](../../libs/logger/src/core/LogHub.ts) passes the **same object
+- **Never mutate the entry.** [LogHub.publish](../../libs/foundation/logger/src/core/LogHub.ts) passes the **same object
   reference** to every listener. If one listener touches `entry`, every listener after it sees the corruption. Treat
   it as read-only.
 - **Swallow your own failures.** The hub isolates listeners with `try/catch`, but that's _to protect the other
@@ -160,7 +160,7 @@ Every period does the same thing: **pull from storage → if empty, do nothing a
 empty array, `send` is never called. The same applies when storage isn't even reachable (a failed bridge round trip
 in hybrid) — nothing was ever released, so nothing is lost, and the next period tries again.
 
-Today's [LogUploadScheduler.ts:255](../../libs/logger/src/upload/LogUploadScheduler.ts:255) already does this. It's
+Today's [LogUploadScheduler.ts:255](../../libs/foundation/logger/src/upload/LogUploadScheduler.ts:255) already does this. It's
 written down here because it's **the kind of rule that quietly disappears during a rewrite.** Drop it and an idle
 device fires empty requests at the server every period.
 

@@ -31,10 +31,10 @@ and their copy; the runtime metric collectors.
   [mypage](../mypage/README.md). This feature exports `useDebugUnlock` and the dialog; it does not
   own the screen they are mounted on.
 - **The entry code and the stage policy.** Both are registry keys in
-  [`@chatic/config`](../../../../../libs/config/README.md) (`debug.entryCode`,
+  [`@chatic/config`](../../../../../libs/foundation/config/README.md) (`debug.entryCode`,
   `debug.overlayEnabled`).
 - **The log buffer itself.** The Log Buffer screen is a viewer;
-  [`@chatic/logger`](../../../../../libs/logger/README.md) owns the queue, the listeners and the
+  [`@chatic/logger`](../../../../../libs/foundation/logger/README.md) owns the queue, the listeners and the
   upload.
 - **Push tap routing.** `app/bridge/navigation/` resolves an `OnNavigate` into a route — see
   [bridge/push-navigation.md](../../bridge/push-navigation.md). The Push screen only observes.
@@ -483,4 +483,4 @@ Nothing else. The registry, the menu, the tab strip and the size rules all deriv
   Info screens.
 - [mypage](../mypage/README.md) — the Lab page that hosts the tap target.
 - [bridge/push-navigation.md](../../bridge/push-navigation.md) — what happens after a push is tapped.
-- [`@chatic/config`](../../../../../libs/config/README.md) · [`@chatic/logger`](../../../../../libs/logger/README.md)
+- [`@chatic/config`](../../../../../libs/foundation/config/README.md) · [`@chatic/logger`](../../../../../libs/foundation/logger/README.md)

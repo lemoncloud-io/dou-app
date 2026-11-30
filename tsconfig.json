@@ -10,7 +10,7 @@
             "path": "./apps/web"
         },
         {
-            "path": "./libs/bridge-messages"
+            "path": "./libs/foundation/bridge-messages"
         },
         {
             "path": "./libs/design-system/primitives"
@@ -58,22 +58,22 @@
             "path": "./apps/desktop-web"
         },
         {
-            "path": "./libs/logger"
+            "path": "./libs/foundation/logger"
         },
         {
             "path": "./apps/admin"
         },
         {
-            "path": "./libs/http"
+            "path": "./libs/foundation/http"
         },
         {
             "path": "./apps/block-kit-builder"
         },
         {
-            "path": "./libs/config"
+            "path": "./libs/foundation/config"
         },
         {
-            "path": "./libs/perf"
+            "path": "./libs/foundation/perf"
         },
         {
             "path": "./libs/session"

@@ -3,8 +3,8 @@ module.exports = {
     testEnvironment: '<rootDir>/../../../tools/jest/jsdom-environment.js',
     watchman: false,
     moduleNameMapper: {
-        '^@chatic/config/(.*)$': '<rootDir>/../../config/src/$1/index.ts',
-        '^@chatic/(.*)$': '<rootDir>/../../$1/src/index.ts',
+        '^@chatic/config/(.*)$': '<rootDir>/../config/src/$1/index.ts',
+        '^@chatic/(.*)$': ['<rootDir>/../../$1/src/index.ts', '<rootDir>/../../foundation/$1/src/index.ts'],
     },
     transform: {
         '^.+\\.[tj]sx?$': [

@@ -7,7 +7,10 @@ module.exports = {
             '<rootDir>/../../../../libs/design-system/components/desktop/src/index.ts',
         '^@chatic/design-system-primitives$': '<rootDir>/../../../../libs/design-system/primitives/src/index.ts',
         '^@chatic/design-system-primitives/(.*)$': '<rootDir>/../../../../libs/design-system/primitives/src/$1',
-        '^@chatic/(.*)$': '<rootDir>/../../../../libs/$1/src/index.ts',
+        '^@chatic/(.*)$': [
+            '<rootDir>/../../../../libs/$1/src/index.ts',
+            '<rootDir>/../../../../libs/foundation/$1/src/index.ts',
+        ],
     },
     transform: {
         '^.+\\.[tj]sx?$': [

@@ -79,7 +79,7 @@ effect without the person relaunching the app.
 Every native log entry carries it as the `sessionOwner` context field (`nativeLogContext.ts`), so a
 run's entries say which side held the session. The log-pipeline copies of the shell's `boot` and
 `first_screen` traces carry `session_owner` too, but from what the app answered the page's hello
-(`settledSessionOwner`), so a launch whose runtime could not start counts as the page's (libs/perf
+(`settledSessionOwner`), so a launch whose runtime could not start counts as the page's (libs/foundation/perf
 README, `ambientAttributes`).
 
 ### The switch

@@ -5,7 +5,7 @@ module.exports = {
         '^@chatic/data-(model|api|local|repositories)$': '<rootDir>/../$1/src/index.ts',
         '^@chatic/storage-(compose|memory|web-local|web-session|vault-bridge)$':
             '<rootDir>/../../storage/$1/src/index.ts',
-        '^@chatic/(.*)$': '<rootDir>/../../$1/src/index.ts',
+        '^@chatic/(.*)$': ['<rootDir>/../../$1/src/index.ts', '<rootDir>/../../foundation/$1/src/index.ts'],
     },
 
     transform: {

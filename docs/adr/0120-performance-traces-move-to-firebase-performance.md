@@ -7,7 +7,7 @@
 > · Supersedes in part: [ADR-0071](./0071-performance-budget-and-metric-events-over-the-log-pipeline.md)
 > decisions 2 (sampling), 3 (transport) and the runtime budget table of decision 1. Its endpoints and
 > targets stand.
-> · The module docs are [libs/perf](../../libs/perf/README.md),
+> · The module docs are [libs/perf](../../libs/foundation/perf/README.md),
 > [apps/web/docs/observability/performance.md](../../apps/web/docs/observability/performance.md) and
 > [apps/mobile/docs/boot/boot-metrics.md](../../apps/mobile/docs/boot/boot-metrics.md)
 

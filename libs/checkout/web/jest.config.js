@@ -3,7 +3,7 @@ module.exports = {
     watchman: false,
     transformIgnorePatterns: ['node_modules/(?!(@chatic|@lemoncloud|uuid)/)'],
     moduleNameMapper: {
-        '^@chatic/(.*)$': '<rootDir>/../../$1/src/index.ts',
+        '^@chatic/(.*)$': ['<rootDir>/../../$1/src/index.ts', '<rootDir>/../../foundation/$1/src/index.ts'],
     },
     transform: {
         '^.+\\.[tj]sx?$': [

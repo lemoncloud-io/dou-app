@@ -28,13 +28,13 @@
             "path": "../../db/indexeddb/tsconfig.lib.json"
         },
         {
-            "path": "../../http/tsconfig.lib.json"
+            "path": "../../foundation/http/tsconfig.lib.json"
         },
         {
-            "path": "../../config/tsconfig.lib.json"
+            "path": "../../foundation/config/tsconfig.lib.json"
         },
         {
-            "path": "../../perf/tsconfig.lib.json"
+            "path": "../../foundation/perf/tsconfig.lib.json"
         },
         {
             "path": "../../data/tsconfig.lib.json"

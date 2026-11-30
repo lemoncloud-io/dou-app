@@ -14,13 +14,13 @@
     // dependencies through references, or their sources come in as unlisted files (TS6307).
     "references": [
         {
-            "path": "../logger/tsconfig.lib.json"
+            "path": "../foundation/logger/tsconfig.lib.json"
         },
         {
             "path": "../data/tsconfig.lib.json"
         },
         {
-            "path": "../perf/tsconfig.lib.json"
+            "path": "../foundation/perf/tsconfig.lib.json"
         },
         {
             "path": "../session/tsconfig.lib.json"

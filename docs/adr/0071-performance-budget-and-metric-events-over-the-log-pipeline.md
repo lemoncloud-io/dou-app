@@ -24,8 +24,8 @@ automatically alerting on missed targets or gating releases.
 | Boot instrumentation  | [`BootMetricsService`](../../apps/mobile/src/app/services/perf/BootMetricsService.ts) — merges 6 native milestones with a web snapshot, 50 entries in MMKV. `totalMs` is the timestamp when `WebAppReady` is received                                               |
 | Boot metric transport | **Already reaches the server.** `BootMetricsService.ts:152` emits `logService.info('PERF', 'Boot record persisted (cold, total 1099ms)')`, and the ADR-0063 pipe (app charge queue → web Fetch/Ack → `POST /hello/report-bulk`) carries it                          |
 | Standard metrics      | [`webVitals.ts`](../../apps/web/src/app/utils/webVitals.ts) — **already collects** LCP/FCP/INP/CLS/TTFB via `web-vitals@5.1`. But `reportVital` only puts them in an in-memory overlay store and logs to the DEV console — **not a single line reaches the server** |
-| Transport pipe        | `createLogUploadQueue` + `LogUploadScheduler` — 60s interval · 50-entry batches · backoff `[5s, 30s, 120s]` · gives up after 5 tries ([uploadPolicy.ts](../../libs/logger/src/upload/uploadPolicy.ts))                                                              |
-| Analysis axes         | [`LogContext`](../../libs/logger/src/core/types.ts) **automatically carries** `runId`, `appVersion`, `webVersion`, `os`, `osVersion`, `model`, `route`, `sid`, `cid`, `uid` on every entry                                                                          |
+| Transport pipe        | `createLogUploadQueue` + `LogUploadScheduler` — 60s interval · 50-entry batches · backoff `[5s, 30s, 120s]` · gives up after 5 tries ([uploadPolicy.ts](../../libs/foundation/logger/src/upload/uploadPolicy.ts))                                                   |
+| Analysis axes         | [`LogContext`](../../libs/foundation/logger/src/core/types.ts) **automatically carries** `runId`, `appVersion`, `webVersion`, `os`, `osVersion`, `model`, `route`, `sid`, `cid`, `uid` on every entry                                                               |
 | Session identity      | The native shell injects `runId` into the web via `window.CHATIC_APP_RUN_ID` ([injectionScripts.ts:92](../../apps/mobile/src/app/webview/utils/injectionScripts.ts:92)) — web and native **share the same `runId`**                                                 |
 
 ### Gaps
@@ -48,7 +48,7 @@ automatically alerting on missed targets or gating releases.
   out of scope for this round." 0065 is not yet merged into develop, and `libs/perf` does not exist
   yet.
 - **`LogUploadQueue`'s drop priority is `['debug', 'info', 'warn', 'error']`**
-  ([LogUploadQueue.ts:57](../../libs/logger/src/upload/LogUploadQueue.ts:57)). Under backpressure
+  ([LogUploadQueue.ts:57](../../libs/foundation/logger/src/upload/LogUploadQueue.ts:57)). Under backpressure
   (500 entries / 512KB), `info` is the second tier dropped after `debug`.
 - **Web deploys before the app** — any new bridge message needs a one-time `NOT_FOUND` learned
   fallback.

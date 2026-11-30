@@ -10,7 +10,7 @@
     // The same sibling projects tsconfig.lib.json references.
     "references": [
         {
-            "path": "../bridge-messages/tsconfig.lib.json"
+            "path": "../foundation/bridge-messages/tsconfig.lib.json"
         },
         {
             "path": "../data/tsconfig.lib.json"
@@ -19,7 +19,7 @@
             "path": "../db/bridge/tsconfig.lib.json"
         },
         {
-            "path": "../config/tsconfig.lib.json"
+            "path": "../foundation/config/tsconfig.lib.json"
         },
         {
             "path": "../runtime-core/tsconfig.lib.json"

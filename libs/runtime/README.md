@@ -50,9 +50,9 @@ This lib is the **composition root**. It builds and wires; the managers it assem
 live elsewhere and do not leak to apps: the socket and HTTP managers
 ([`libs/transport`](../transport/README.md)), the socket transport and its auth controller
 (`@lemoncloud/chatic-sockets-lib`), the data layer ([`libs/data`](../data/README.md)), the HTTP
-executor ([`libs/http`](../http/README.md)), the storage adapters ([`libs/db`](../db/README.md)),
-the HMAC signer (in [`libs/auth`](../auth/docs/socket/signing.md#the-formula)) and the logging core ([`libs/logger`](../logger/README.md)).
-[`libs/config`](../config/README.md) is the one exception an app's declaration part touches directly — it
+executor ([`libs/foundation/http`](../foundation/http/README.md)), the storage adapters ([`libs/db`](../db/README.md)),
+the HMAC signer (in [`libs/auth`](../auth/docs/socket/signing.md#the-formula)) and the logging core ([`libs/foundation/logger`](../foundation/logger/README.md)).
+[`libs/foundation/config`](../foundation/config/README.md) is the one exception an app's declaration part touches directly — it
 builds config's ports, which `startRuntime` hands to `config.init()` before this lib boots; the call part
 reads and writes settings through `runtime.settings`.
 
@@ -154,10 +154,10 @@ login/logout/switch use cases, device pairing, socket authentication wiring and 
 ([`libs/auth`](../auth/README.md)); the socket transport and its `AuthController`
 (`@lemoncloud/chatic-sockets-lib`); repositories, data sources and mappers
 ([`libs/data`](../data/README.md)); the HTTP executor, retry and error classification
-([`libs/http`](../http/README.md)); IndexedDB, native SQLite and Web Storage adapters
+([`libs/foundation/http`](../foundation/http/README.md)); IndexedDB, native SQLite and Web Storage adapters
 ([`libs/db`](../db/README.md)); the HMAC signature itself ([`libs/auth`](../auth/docs/socket/signing.md#the-formula)); the log entry
-contract and its uploader ([`libs/logger`](../logger/README.md)); the settings registry
-([`libs/config`](../config/README.md)); and everything a screen does with any of it.
+contract and its uploader ([`libs/foundation/logger`](../foundation/logger/README.md)); the settings registry
+([`libs/foundation/config`](../foundation/config/README.md)); and everything a screen does with any of it.
 
 ## Structure
 

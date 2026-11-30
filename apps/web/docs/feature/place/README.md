@@ -273,7 +273,7 @@ sends only what changed:
 ### The channel sort preference
 
 Sort is a client preference with no server side. It is stored as the `ui.channelSort` setting
-(`persist: 'local'`, `writableBy: ['local']`) through [`@chatic/config`](../../../../../libs/config/README.md),
+(`persist: 'local'`, `writableBy: ['local']`) through [`@chatic/config`](../../../../../libs/foundation/config/README.md),
 not in a bespoke store: one key holds a map from scope to method, and `setChannelSort` merges so
 changing one place never drops another's.
 

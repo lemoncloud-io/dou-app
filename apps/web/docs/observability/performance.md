@@ -1,6 +1,6 @@
 # Performance traces in the web
 
-How this app wires [`@chatic/perf`](../../../../libs/perf/README.md): where its traces go, and the
+How this app wires [`@chatic/perf`](../../../../libs/foundation/perf/README.md): where its traces go, and the
 one trace it owns end to end, `chat_room_open`. The trace API, its limits and the backends are
 documented in the lib.
 
@@ -198,7 +198,7 @@ fast but took long to become current.
 
 It begins with `chat_room_open`, in `roomOpenTrace.begin` — or natively, for a tap, and is handed over
 as `OnNavigate.perfTrace.syncId` (a hand-over without it has the web start it at the hand-over). It is published at once as the **active** `chat_room_sync` for the channel (see
-[`@chatic/perf`](../../../../libs/perf/README.md)), because the sync that marks its phases runs in
+[`@chatic/perf`](../../../../libs/foundation/perf/README.md)), because the sync that marks its phases runs in
 `libs/runtime`, which cannot reach the web.
 
 The room page takes it only through the slot's claim of the matching `chat_room_open`, in the same
@@ -286,7 +286,7 @@ src/app/features/channels/hooks/useRoomSyncTrace src/app/features/channels/hooks
   `npx jest src/roomFeed` from `libs/sync`;
   `npx jest src/socket/socketVerifyTrace src/socket/SocketManager` from `libs/transport`;
   `npx jest src/repositories/ChatRepository src/outbox/stateOutbox` from `libs/data`;
-  `npx jest src/activeTraces src/pageHides` from `libs/perf`; and `npx jest src/app/services/perf` from
+  `npx jest src/activeTraces src/pageHides` from `libs/foundation/perf`; and `npx jest src/app/services/perf` from
   `apps/mobile` (`first_screen`).
 - On a device build with Firebase debug logging on (see the lib README), open a room from the list,
   then tap a notification with the app closed. Each should log one `chat_room_open` trace, with

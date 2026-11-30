@@ -28,10 +28,10 @@ grep -rhoE "from '@chatic/[a-z-]+'" --include='*.ts' --include='*.tsx' apps/mobi
 ```
 
 Twenty workspace packages, and `@chatic/bridge-messages` is imported about as often as the rest together.
-[`@chatic/bridge-messages`](../../libs/bridge-messages/README.md) declares every message name and payload;
+[`@chatic/bridge-messages`](../../libs/foundation/bridge-messages/README.md) declares every message name and payload;
 [`@chatic/bridges`](../../libs/bridges/README.md) owns the transport, the reply matching and the
-timeouts on both sides of the boundary; [`@chatic/logger`](../../libs/logger/README.md) owns the log
-entry contract and the upload queue; [`@chatic/perf`](../../libs/perf/README.md) the performance
+timeouts on both sides of the boundary; [`@chatic/logger`](../../libs/foundation/logger/README.md) owns the log
+entry contract and the upload queue; [`@chatic/perf`](../../libs/foundation/perf/README.md) the performance
 traces; [`@chatic/mini-app-protocol`](../../libs/mini-app/protocol/README.md) and `@chatic/chatic-apps-sdk` supply the small
 shared pieces, [`@chatic/host-web-browser`](../../libs/host/web/browser/README.md#store-links) the store links, and the User-Agent prefixes this app stamps on its WebView are declared in
 `@chatic/bridge-messages`. [`@chatic/runtime-mobile`](../../libs/runtime-mobile/README.md) and
@@ -96,9 +96,9 @@ and system bars; the build, run and store-deploy pipelines.
 
 **Out** — screens, navigation between them, data fetching, product state and the debug panel UI
 (`apps/web`); message names and payload shapes
-([`@chatic/bridge-messages`](../../libs/bridge-messages/README.md)); the transport and reply bookkeeping
+([`@chatic/bridge-messages`](../../libs/foundation/bridge-messages/README.md)); the transport and reply bookkeeping
 ([`@chatic/bridges`](../../libs/bridges/README.md)); log entry shape, masking and the upload queue
-([`@chatic/logger`](../../libs/logger/README.md)); the same messages answered on desktop
+([`@chatic/logger`](../../libs/foundation/logger/README.md)); the same messages answered on desktop
 (`apps/desktop`).
 
 ## Structure
@@ -263,7 +263,7 @@ is the bridge's job, not this app's.
 ### 2. Adding a native capability
 
 Declare the request and response types in
-[`@chatic/bridge-messages`](../../libs/bridge-messages/README.md). Write the service under
+[`@chatic/bridge-messages`](../../libs/foundation/bridge-messages/README.md). Write the service under
 `services/<domain>/` (or in [`@chatic/host-mobile`](../../libs/host/mobile/README.md) when another
 mobile app could use it), register it in `services/provider.ts`, and add a handler hook under
 `webview/hooks/` wired into `useWebMessageRouter`. If it needs the OS, add the TypeScript module under
@@ -273,7 +273,7 @@ and Swift under `ios/Bridges/`. See [docs/native/README.md](./docs/native/README
 
 A new message has to be decided in every shell, not only this one: each shell's bridge contract
 suite fails until the request is handled there or listed as unsupported with a reason — step 5 of
-[adding a message](../../libs/bridge-messages/README.md#adding-a-message), and
+[adding a message](../../libs/foundation/bridge-messages/README.md#adding-a-message), and
 [docs/webview/README.md](./docs/webview/README.md#the-bridge-contract) for this shell's suite.
 
 ### 3. A push arrives
@@ -295,7 +295,7 @@ durable store on the device besides MMKV. See [docs/storage/cache.md](./docs/sto
 The web posts `SendLog`, one entry at a time, and `useLogHandler` puts it into the logger hub, where
 the store's subscription picks it up like any native entry. `useLogStoreHandler` is read-only:
 `FetchLogUploadQueue` is non-destructive by contract, and `ack` is what releases entries. See
-[`@chatic/logger`](../../libs/logger/README.md).
+[`@chatic/logger`](../../libs/foundation/logger/README.md).
 
 ### 6. Shipping a build
 

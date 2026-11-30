@@ -35,7 +35,7 @@
             "path": "../../libs/auth/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/config/tsconfig.lib.json"
+            "path": "../foundation/config/tsconfig.lib.json"
         },
         {
             "path": "../../libs/storage/tsconfig.lib.json"
@@ -47,7 +47,7 @@
             "path": "../../libs/session/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/logger/tsconfig.lib.json"
+            "path": "../foundation/logger/tsconfig.lib.json"
         }
     ]
 }

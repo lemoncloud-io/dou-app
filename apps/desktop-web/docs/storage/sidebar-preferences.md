@@ -20,7 +20,7 @@ apart, so neither imports the other's copy.
 ## Rules
 
 1. **This folder validates the product shape; `@chatic/config` validates only JSON.** The registry in
-   `libs/config/src/registry/ui.ts` declares the three keys as `type: 'json'`, and that check ends at "this
+   `libs/foundation/config/src/registry/ui.ts` declares the three keys as `type: 'json'`, and that check ends at "this
    parses". That a value must be a map of `cid:sid` keys to non-empty id arrays (or, for the rail order,
    cloud ids and place ids per cloud) is knowledge this folder holds, applied to the already-decoded value.
 2. **A per-place key is `<cid>:<sid>`, and a half-formed one is never written.** A site id is unique only

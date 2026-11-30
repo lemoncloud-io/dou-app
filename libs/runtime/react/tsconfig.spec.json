@@ -23,16 +23,16 @@
             "path": "../../storage/tsconfig.lib.json"
         },
         {
-            "path": "../../http/tsconfig.lib.json"
+            "path": "../../foundation/http/tsconfig.lib.json"
         },
         {
-            "path": "../../config/tsconfig.lib.json"
+            "path": "../../foundation/config/tsconfig.lib.json"
         },
         {
-            "path": "../../logger/tsconfig.lib.json"
+            "path": "../../foundation/logger/tsconfig.lib.json"
         },
         {
-            "path": "../../bridge-messages/tsconfig.lib.json"
+            "path": "../../foundation/bridge-messages/tsconfig.lib.json"
         },
         {
             "path": "../../data/tsconfig.lib.json"
@@ -53,7 +53,7 @@
             "path": "../../bridges/tsconfig.lib.json"
         },
         {
-            "path": "../../perf/tsconfig.lib.json"
+            "path": "../../foundation/perf/tsconfig.lib.json"
         },
         {
             "path": "../../host/web/browser/tsconfig.lib.json"

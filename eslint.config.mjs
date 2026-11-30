@@ -14,10 +14,11 @@ import hostFactsAllowlist from './tools/eslint-rules/host-facts-allowlist.js';
  * nothing, loading the config fails rather than letting every tag through unchecked.
  */
 const LOG_AREAS = (() => {
-    const source = readFileSync(new URL('./libs/logger/src/core/areas.ts', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('./libs/foundation/logger/src/core/areas.ts', import.meta.url), 'utf8');
     const body = source.match(/export const LOG_AREAS = \[([\s\S]*?)\] as const;/)?.[1] ?? '';
     const areas = [...body.matchAll(/'([a-z0-9_]+)'/g)].map(match => match[1]);
-    if (!areas.length) throw new Error('eslint.config.mjs: no LOG_AREAS found in libs/logger/src/core/areas.ts');
+    if (!areas.length)
+        throw new Error('eslint.config.mjs: no LOG_AREAS found in libs/foundation/logger/src/core/areas.ts');
     return new Set(areas);
 })();
 

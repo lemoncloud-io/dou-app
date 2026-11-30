@@ -32,7 +32,7 @@ Meanwhile the report breadcrumb reads the same buffer non-destructively via `fet
 destructive**, so a crash right after a flush finds the breadcrumb nearly blank.
 
 Worse, the `debug` entries that were swept up are immediately discarded by the filter in `pushAll`
-([LogUploadQueue.ts](../../libs/logger/src/upload/LogUploadQueue.ts)) → **gone from the server and gone from the
+([LogUploadQueue.ts](../../libs/foundation/logger/src/upload/LogUploadQueue.ts)) → **gone from the server and gone from the
 buffer, pure loss.**
 
 ### ② Per-entry relaying plus no level filter pushes out logs that have no second copy
@@ -75,9 +75,9 @@ thing.
 
 ### Reusable existing assets
 
-- `createLogUploadQueue` · `createLogUploadScheduler` (`libs/logger` — [LogUploadQueue.ts](../../libs/logger/src/upload/LogUploadQueue.ts)) —
+- `createLogUploadQueue` · `createLogUploadScheduler` (`libs/logger` — [LogUploadQueue.ts](../../libs/foundation/logger/src/upload/LogUploadQueue.ts)) —
   currently used only by `apps/web`. Mobile has never used it in its entire history.
-- The `LogSource` port ([types.ts](../../libs/logger/src/core/types.ts)) plus the ADR-0097 §4 principle: **"the
+- The `LogSource` port ([types.ts](../../libs/foundation/logger/src/core/types.ts)) plus the ADR-0097 §4 principle: **"the
   merged buffer's owner is always the outermost shell."**
 - `PendingReportQueueService`'s Fetch/Ack two-step idiom and its MMKV persistence pattern.
 
@@ -141,7 +141,7 @@ Duplicate charges (retries after a lost response) are already blocked by the id 
 ### 5. Split the rhythm into two
 
 The current scheduler calls the queue synchronously (`nextBatch` · `remove` · `sendableSize` —
-[LogUploadScheduler.ts](../../libs/logger/src/upload/LogUploadScheduler.ts)). The bridge is asynchronous, so in
+[LogUploadScheduler.ts](../../libs/foundation/logger/src/upload/LogUploadScheduler.ts)). The bridge is asynchronous, so in
 hybrid the web cannot synchronously know the app queue's size. So the triggers are split into two rhythms.
 
 | Rhythm                             | Trigger                                                              | Who decides                               |

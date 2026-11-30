@@ -4,7 +4,7 @@ module.exports = {
     watchman: false,
     transformIgnorePatterns: ['node_modules/(?!(@chatic|@lemoncloud|uuid)/)'],
     moduleNameMapper: {
-        '^@chatic/config/(.*)$': '<rootDir>/../config/src/$1/index.ts',
+        '^@chatic/config/(.*)$': '<rootDir>/../foundation/config/src/$1/index.ts',
         '^@chatic/session/(.*)$': '<rootDir>/../session/src/$1',
         '^@chatic/transport/(.*)$': '<rootDir>/../transport/src/$1',
         '^@chatic/runtime-core/(.*)$': '<rootDir>/../runtime/src/engine/$1',
@@ -19,7 +19,7 @@ module.exports = {
         '^@chatic/host-node$': '<rootDir>/../host/node/src/index.ts',
         '^@chatic/data-(model|api|local|repositories)$': '<rootDir>/../data/$1/src/index.ts',
         '^@chatic/storage-(compose|memory|web-local|web-session|vault-bridge)$': '<rootDir>/../storage/$1/src/index.ts',
-        '^@chatic/(.*)$': '<rootDir>/../$1/src/index.ts',
+        '^@chatic/(.*)$': ['<rootDir>/../$1/src/index.ts', '<rootDir>/../foundation/$1/src/index.ts'],
     },
     transform: {
         '^.+\\.[tj]sx?$': [

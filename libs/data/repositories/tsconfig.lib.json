@@ -30,13 +30,13 @@
             "path": "../local/tsconfig.lib.json"
         },
         {
-            "path": "../../http/tsconfig.lib.json"
+            "path": "../../foundation/http/tsconfig.lib.json"
         },
         {
-            "path": "../../logger/tsconfig.lib.json"
+            "path": "../../foundation/logger/tsconfig.lib.json"
         },
         {
-            "path": "../../bridge-messages/tsconfig.lib.json"
+            "path": "../../foundation/bridge-messages/tsconfig.lib.json"
         }
     ]
 }

@@ -4,7 +4,7 @@ The device vault is a storage medium the shell keeps for the web: a small key-va
 Keychain or Android Keystore protects, for the values that must not sit in WebView storage (the
 session's secrets). The web keeps a copy in memory and reads it synchronously; three bridge messages
 fill that copy at boot and write it back. The contract — payloads, reasons, `reset` — is
-`libs/bridge-messages/src/types/model/storage.ts`; this page is how the phone keeps it.
+`libs/foundation/bridge-messages/src/types/model/storage.ts`; this page is how the phone keeps it.
 
 | File                                                                                             | Role                                                              |
 | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |

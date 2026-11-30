@@ -12,7 +12,7 @@
     "include": ["src/**/*.js", "src/**/*.jsx", "src/**/*.ts", "src/**/*.tsx"],
     "references": [
         {
-            "path": "../../libs/config/tsconfig.lib.json"
+            "path": "../../libs/foundation/config/tsconfig.lib.json"
         },
         {
             "path": "../../libs/foundation/format/tsconfig.lib.json"
@@ -27,7 +27,7 @@
             "path": "../../libs/host/web/desktop-shell/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/bridge-messages/tsconfig.lib.json"
+            "path": "../../libs/foundation/bridge-messages/tsconfig.lib.json"
         },
         {
             "path": "../../libs/design-system/chat/core/tsconfig.lib.json"

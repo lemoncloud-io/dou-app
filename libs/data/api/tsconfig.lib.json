@@ -24,7 +24,7 @@
             "path": "../model/tsconfig.lib.json"
         },
         {
-            "path": "../../http/tsconfig.lib.json"
+            "path": "../../foundation/http/tsconfig.lib.json"
         }
     ]
 }

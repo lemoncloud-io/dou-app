@@ -7,7 +7,7 @@ on:
             - apps/dou-cli/**
             - apps/desktop/src/main/**
             - libs/host/desktop/**
-            - libs/bridge-messages/**
+            - libs/foundation/bridge-messages/**
             - .github/workflows/desktop-tauri.yml
     push:
         branches:

@@ -5,7 +5,7 @@ in the same upload queue, through the same `report-bulk` request. What makes the
 `kind` (`trace` · `sample` · `event`), their numbers as structured fields the server aggregates, a
 queue share of their own, and a sampling policy that decides which runs send them. The entry contract
 and the sampling mechanism are `@chatic/logger`'s
-([docs/sampling](../../../../libs/logger/docs/sampling/README.md)); this document is how this app
+([docs/sampling](../../../../libs/foundation/logger/docs/sampling/README.md)); this document is how this app
 wires them. Code: `src/app/runtime/telemetry/`.
 
 ## Boot (`main.tsx`)

@@ -403,7 +403,7 @@ sheet and `useClearLocalCaches` for the clear-cache row.
   [`useMyUser.test.ts`](../../../src/app/hooks/useMyUser.test.ts) (roles, missing relay session, no
   role assigned); the on-screen behaviour while a cloud is connected needs a real account.
 - **`useDevicePushMute` has no read endpoint behind it.** The displayed state is the `ui.pushMuted`
-  config key ([`@chatic/config`](../../../../../libs/config/README.md)); each toggle writes
+  config key ([`@chatic/config`](../../../../../libs/foundation/config/README.md)); each toggle writes
   optimistically, sends `device.update-remote`, then reconciles to the server's echo or rolls back
   with a toast. The toggle is supported only under the push-registration gate — the push port has a
   `deviceToken` and the shell injected its platform — and is disabled anywhere else, where the device

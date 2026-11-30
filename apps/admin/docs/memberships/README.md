@@ -136,7 +136,7 @@ pre-refund row until the index catches up, so reselect or refresh to see `expire
 
 **Types are declared locally.** The installed backend package predates the web subscription. It has
 no refund body or `SubscriptionView`, its `MembershipPlatform` has no `portone`, and its
-`MembershipStatus` has no `pending`. So `libs/http` declares `SubscriptionRefundBody` and
+`MembershipStatus` has no `pending`. So `libs/foundation/http` declares `SubscriptionRefundBody` and
 `AdminSubscriptionView` itself, and the console compares `platform`/`status` as strings. Once the
 package is bumped, these give way to its own types.
 

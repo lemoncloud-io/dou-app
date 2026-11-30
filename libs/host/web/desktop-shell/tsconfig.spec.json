@@ -20,7 +20,7 @@
             "path": "../../../bridges/tsconfig.lib.json"
         },
         {
-            "path": "../../../bridge-messages/tsconfig.lib.json"
+            "path": "../../../foundation/bridge-messages/tsconfig.lib.json"
         },
         {
             "path": "../../../data/tsconfig.lib.json"

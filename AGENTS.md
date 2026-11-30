@@ -28,7 +28,7 @@ Where a task runs, on which model and effort: [`placement.md`](./docs/config/ski
 
 - Repository hook: `apps/web/src/app/features/pairing/hooks/usePairingDevices.ts`
 - Screen: `apps/web/src/app/features/mypage/pages/NotificationSettingsPage.tsx` and its `.test.tsx`
-- Bridge message: [`libs/bridge-messages/README.md` § Adding a message](./libs/bridge-messages/README.md#adding-a-message), e.g. `SetBadgeCount` in `src/types/`
+- Bridge message: [`libs/foundation/bridge-messages/README.md` § Adding a message](./libs/foundation/bridge-messages/README.md#adding-a-message), e.g. `SetBadgeCount` in `src/types/`
 - e2e scenario: `apps/web-e2e/src/specs/room-mute.spec.ts`
 
 ## Machine-checked rules

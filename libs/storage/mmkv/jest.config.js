@@ -5,7 +5,7 @@ module.exports = {
     moduleNameMapper: {
         '^@chatic/storage-(compose|memory|web-local|web-session|vault-bridge)$':
             '<rootDir>/../../storage/$1/src/index.ts',
-        '^@chatic/(.*)$': '<rootDir>/../../$1/src/index.ts',
+        '^@chatic/(.*)$': ['<rootDir>/../../$1/src/index.ts', '<rootDir>/../../foundation/$1/src/index.ts'],
     },
     transform: {
         '^.+\\.[tj]sx?$': [

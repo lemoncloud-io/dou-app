@@ -24,7 +24,7 @@ sits in the client.
 
 Each sentence below that says "this lib" means the two packages together.
 
-[`@chatic/bridge-messages`](../bridge-messages/README.md) is the other half of the boundary. **That package
+[`@chatic/bridge-messages`](../foundation/bridge-messages/README.md) is the other half of the boundary. **That package
 declares what a message is; this one decides what happens to it.** Every cross-boundary type —
 including `BridgeError`, which this lib constructs on both sides but does not declare — lives over
 there, because the installed native shell has to be able to build one and it compiles against the
@@ -55,8 +55,8 @@ the named imports, none of which this package owns. `src/index.ts` re-exports th
 resolve to symbols declared here, `isNative` (69) and `webClient` (28) are almost all of them.
 
 What this lib does **not** own: message names, payload shapes and the request→reply map
-([`@chatic/bridge-messages`](../bridge-messages/README.md)); the log entry contract, the hub, masking and
-the upload queue ([`@chatic/logger`](../logger/README.md)); the handlers that answer messages
+([`@chatic/bridge-messages`](../foundation/bridge-messages/README.md)); the log entry contract, the hub, masking and
+the upload queue ([`@chatic/logger`](../foundation/logger/README.md)); the handlers that answer messages
 (`apps/mobile/src/app/webview/hooks/useWebMessageRouter.ts`,
 `apps/desktop/src/main/bridgeHandlers.ts`); and the injection that puts a channel on `window` in
 the first place — each shell does that for itself.
@@ -115,8 +115,8 @@ shell's boot globals and capability declaration it is built from; the protocol v
 web→native log relay (`setupBridgeLogger`, `createNativeForwarder`, `appLogInfoCodec`).
 
 **Out** — the message vocabulary and every cross-boundary type
-([`@chatic/bridge-messages`](../bridge-messages/README.md)); the logging core this package re-exports
-([`@chatic/logger`](../logger/README.md)); the handlers (`apps/mobile`, `apps/desktop`); the channel
+([`@chatic/bridge-messages`](../foundation/bridge-messages/README.md)); the logging core this package re-exports
+([`@chatic/logger`](../foundation/logger/README.md)); the handlers (`apps/mobile`, `apps/desktop`); the channel
 injection (each shell's preload or injected script); and the console listener, which moved to
 `apps/web` because choosing which sinks run is an app decision, not a bridging one.
 
