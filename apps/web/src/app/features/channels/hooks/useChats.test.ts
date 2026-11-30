@@ -56,6 +56,7 @@ const coverage = (() => {
     };
 })();
 const userObserveList = jest.fn();
+const retryPrime = jest.fn();
 
 const chat = (fields: Partial<DomainChat>): DomainChat => fields as unknown as DomainChat;
 
@@ -94,6 +95,7 @@ beforeEach(() => {
     (runtime.session.useSessionSelection as jest.Mock).mockReturnValue({ selectedCloudId: 'cloud-a' });
     (runtime.session.useUidInCloud as jest.Mock).mockReturnValue('me');
     (runtime.connection.useRuntimeSocketState as jest.Mock).mockReturnValue({ isVerified: true });
+    (runtime.sync.useChatSync as jest.Mock).mockReturnValue({ prime: 'ready', retryPrime });
 });
 
 describe('useChats — 메시지 매핑/정렬/페이징', () => {
@@ -155,9 +157,14 @@ describe('useChats — 메시지 매핑/정렬/페이징', () => {
     });
 
     it('메시지가 없고 로딩이 끝나면 isEmpty=true', () => {
+        jest.useFakeTimers();
         seedChats([]);
         const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
+        act(() => {
+            jest.advanceTimersByTime(600);
+        });
         expect(result.current.isEmpty).toBe(true);
+        jest.useRealTimers();
     });
 
     it('입장 시 직접 refreshList를 호출하지 않는다 (초기 로드는 sync 계층이 소유)', () => {
@@ -1142,5 +1149,140 @@ describe('useChats — catching up to the channel record', () => {
         renderHook(() => useChats({ channelId: 'c1', limit: 100, channelChatNo: 5 }));
 
         expect(lastHeadRefresh()).toMatchObject({ cachedNewestNo: 0, isCacheRead: false });
+    });
+});
+
+describe('useChats — a room with nothing cached', () => {
+    const useSync = runtime.sync.useChatSync as jest.Mock;
+    const prime = (status: 'pending' | 'ready' | 'failed') => useSync.mockReturnValue({ prime: status, retryPrime });
+
+    beforeEach(() => {
+        jest.useFakeTimers();
+        seedChats([]);
+    });
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
+    it('keeps loading, not empty, while the first page is on its way', () => {
+        prime('pending');
+        const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
+
+        act(() => {
+            jest.advanceTimersByTime(10_000);
+        });
+
+        expect(result.current.isLoading).toBe(true);
+        expect(result.current.isEmpty).toBe(false);
+        expect(result.current.loadFailed).toBe(false);
+    });
+
+    it('trusts the empty room once the first page is in and the list had time to read it back', () => {
+        prime('pending');
+        const { result, rerender } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
+
+        prime('ready');
+        rerender();
+        expect(result.current.isLoading).toBe(true);
+        expect(result.current.isEmpty).toBe(false);
+
+        act(() => {
+            jest.advanceTimersByTime(600);
+        });
+        expect(result.current.isLoading).toBe(false);
+        expect(result.current.isEmpty).toBe(true);
+        expect(result.current.loadFailed).toBe(false);
+    });
+
+    it('reports a failed first page, neither loading nor empty, and hands the retry to the prime', () => {
+        prime('failed');
+        const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
+
+        expect(result.current.isLoading).toBe(false);
+        expect(result.current.isEmpty).toBe(false);
+        expect(result.current.loadFailed).toBe(true);
+
+        act(() => result.current.retryLoad());
+        expect(retryPrime).toHaveBeenCalledTimes(1);
+    });
+
+    it('gives up waiting on a socket that never verifies', () => {
+        prime('pending');
+        (runtime.connection.useRuntimeSocketState as jest.Mock).mockReturnValue({ isVerified: false });
+        const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
+        expect(result.current.isLoading).toBe(true);
+
+        act(() => {
+            jest.advanceTimersByTime(4000);
+        });
+
+        expect(result.current.isLoading).toBe(false);
+        expect(result.current.loadFailed).toBe(true);
+    });
+
+    it('shows cached messages at once, whatever the prime says', () => {
+        prime('failed');
+        seedChats([chat({ id: 'a', chatNo: 1, ownerId: 'u1', stereo: 'user', createdAtMs: 100 })]);
+        const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
+
+        expect(result.current.isLoading).toBe(false);
+        expect(result.current.loadFailed).toBe(false);
+        expect(result.current.messages).toHaveLength(1);
+    });
+
+    it('reports the cache read as done at the first emission, for the room-open trace, while the feed still waits', () => {
+        prime('pending');
+        const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
+
+        expect(result.current.isCacheLoading).toBe(false);
+        expect(result.current.isLoading).toBe(true);
+    });
+
+    it('treats rows cached before the join window as a read room, empty at once', () => {
+        prime('pending');
+        seedChats([chat({ id: 'old', chatNo: 3, ownerId: 'u1', stereo: 'user', createdAtMs: 100 })]);
+        const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100, joinedNo: 7 }));
+
+        expect(result.current.isLoading).toBe(false);
+        expect(result.current.loadFailed).toBe(false);
+        expect(result.current.isEmpty).toBe(true);
+    });
+
+    it('leaves the retry by itself once the socket verifies and the prime lands after the ceiling', () => {
+        prime('pending');
+        const socket = runtime.connection.useRuntimeSocketState as jest.Mock;
+        socket.mockReturnValue({ isVerified: false });
+        const { result, rerender } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
+        act(() => {
+            jest.advanceTimersByTime(4000);
+        });
+        expect(result.current.loadFailed).toBe(true);
+
+        socket.mockReturnValue({ isVerified: true });
+        prime('ready');
+        rerender();
+        expect(result.current.loadFailed).toBe(false);
+        expect(result.current.isLoading).toBe(true);
+
+        act(() => {
+            jest.advanceTimersByTime(600);
+        });
+        expect(result.current.isEmpty).toBe(true);
+    });
+
+    it('does not carry a settled empty room over to the next room', () => {
+        prime('ready');
+        const { result, rerender } = renderHook(({ channelId }) => useChats({ channelId, limit: 100 }), {
+            initialProps: { channelId: 'c1' },
+        });
+        act(() => {
+            jest.advanceTimersByTime(600);
+        });
+        expect(result.current.isEmpty).toBe(true);
+
+        rerender({ channelId: 'c2' });
+
+        expect(result.current.isEmpty).toBe(false);
+        expect(result.current.isLoading).toBe(true);
     });
 });

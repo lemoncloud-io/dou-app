@@ -196,7 +196,7 @@ jest.mock('../hooks', () => ({
         mockChatParams = params;
         return {
             rawChats: mockChats,
-            isLoading: mockIsLoading,
+            isCacheLoading: mockIsLoading,
             hasMore: mockHasMore,
             isLoadingMore: false,
             loadMore: mockLoadMore,
