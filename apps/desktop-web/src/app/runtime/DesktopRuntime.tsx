@@ -25,7 +25,6 @@ import {
     useChatOutbox,
     useCloudPushBadgeStore,
     useRetainLeavingCloudBadge,
-    useSocketWakeRecovery,
     useSocketWedgeReload,
     useUnreadStore,
     startSocketFrameLog,
@@ -49,7 +48,7 @@ const DesktopNotifications = () => {
     useInboxCapture();
     useMyThreadsCapture();
     useRefreshOnPush();
-    useSocketWakeRecovery();
+    runtime.connection.useSocketWakeRecovery({ enabled: runtime.appShell.ownsWindow });
     useSocketWedgeReload();
     useChatOutbox();
     return null;
