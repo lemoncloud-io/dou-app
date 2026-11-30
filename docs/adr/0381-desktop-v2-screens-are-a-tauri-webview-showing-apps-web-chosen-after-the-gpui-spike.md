@@ -1,7 +1,7 @@
 # ADR-0381: Desktop v2 screens are a Tauri webview showing apps/web, chosen after the GPUI spike
 
-> Status: Accepted · Decided: 2026-11-26 · Implemented: `feat/desktop-native-engine` (the headless engine and local MCP)
-> · Scope: `apps/desktop-native/`
+> Status: Accepted · Decided: 2026-11-26 · Implemented: `apps/desktop-tauri/` (the GPUI spike on `feat/desktop-native-engine` never reached develop)
+> · Scope: `apps/desktop-tauri/`, planned as `apps/desktop-native/`
 
 ## Context
 

@@ -1,6 +1,7 @@
 # ADR-0387: Desktop v2 runs the TS runtime in Node and Rust is the shell and harness
 
-> Status: Accepted · Decided: 2026-11-27 · Supersedes: ADR-0382 · Amends: ADR-0380, ADR-0384 · Scope: `apps/desktop-native/`, `apps/desktop-tauri/`
+> Status: Accepted · Decided: 2026-11-27 · Supersedes: ADR-0382 · Amends: ADR-0380, ADR-0384 · Scope: `apps/desktop-tauri/`, `apps/dou-cli/`
+> · On develop: the parked crates, `apps/desktop-native/` and its CI never landed; they stay on the unmerged branch `feat/desktop-native-engine`, so point 1 and the last consequence apply to that branch only
 
 ## Context
 

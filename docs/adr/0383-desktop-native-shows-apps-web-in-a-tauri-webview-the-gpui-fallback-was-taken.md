@@ -1,7 +1,7 @@
 # ADR-0383: Desktop native shows apps/web in a Tauri webview; the GPUI fallback was taken
 
-> Status: Accepted · Decided: 2026-11-26 · Implemented: `feat/desktop-native-engine` (the headless engine and local MCP)
-> · Scope: `apps/desktop-native/`
+> Status: Accepted, amended by ADR-0387 (the engine behind the webview is the TS runtime in Node, not Rust) · Decided: 2026-11-26 · Implemented: `apps/desktop-tauri/` (the Rust engine on `feat/desktop-native-engine` never reached develop)
+> · Scope: `apps/desktop-tauri/`, planned as `apps/desktop-native/`
 
 ## Context
 

@@ -1,7 +1,7 @@
 # ADR-0380: Desktop v2 is a native app that sits beside the Electron desktop
 
-> Status: Accepted, amended by ADR-0387 (the engine is the TS runtime in Node, not Rust) · Decided: 2026-11-26 · Implemented: `feat/desktop-native-engine` (the headless engine and local MCP)
-> · Scope: `apps/desktop-native/`
+> Status: Accepted, amended by ADR-0387 (the engine is the TS runtime in Node, not Rust) · Decided: 2026-11-26 · Implemented: `apps/desktop-tauri/` (`apps/desktop-native/` and its branch `feat/desktop-native-engine` never reached develop)
+> · Scope: `apps/desktop-tauri/`, planned as `apps/desktop-native/`
 
 ## Context
 
