@@ -95,7 +95,10 @@ impl Host for ShellHost {
         let (source, saved) = if wanted.is_empty() || wanted == "default" {
             (AppSource::Default, None)
         } else {
-            (AppSource::parse_main(wanted)?, Some(wanted.to_string()))
+            (
+                AppSource::parse_main(wanted, "shell.sock", "keeping the running source")?,
+                Some(wanted.to_string()),
+            )
         };
         let path = running.paths.app_json();
         let mut config = AppConfig::load(&path);
