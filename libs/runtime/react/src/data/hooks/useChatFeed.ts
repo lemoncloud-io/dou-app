@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { waitUntilVerified } from '@chatic/runtime/api/connection';
 import {
     chatGapKey,
     isInJoinWindow,
@@ -41,6 +42,7 @@ const NO_CHATS: DomainChat[] = [];
 
 export interface LoadMoreOptions {
     immediate?: boolean;
+    waitForSocketMs?: number;
 }
 
 export interface ChatFeedParams {
@@ -49,25 +51,50 @@ export interface ChatFeedParams {
     joinedNo?: number;
     readingHistoryRef?: { readonly current: boolean };
     includeUnsent?: boolean;
+    windowMemory?: ChatFeedWindowMemory;
+    pagePastEmpty?: boolean;
+    headChatNo?: number;
 }
+
+export type ChatFeedWindowMemory = 'none' | 'read' | 'readWrite';
+
+interface RememberedWindow {
+    pageLimit: number;
+    hasMore: boolean;
+}
+
+const rememberedWindows = new Map<string, RememberedWindow>();
 
 export interface ChatFeedGroups {
     data: { useRuntimeRepositories: typeof useRuntimeRepositories };
     session: { useSessionSelection: typeof useSessionSelection; useUidInCloud: typeof useUidInCloud };
-    connection: { useCloudVerified: typeof useCloudVerified; useRuntimeSocketState: typeof useRuntimeSocketState };
+    connection: {
+        useCloudVerified: typeof useCloudVerified;
+        useRuntimeSocketState: typeof useRuntimeSocketState;
+        waitUntilVerified: typeof waitUntilVerified;
+    };
     sync: { useChatSync: typeof useChatSync };
 }
 
 const liveChatFeedGroups = (): ChatFeedGroups => ({
     data: { useRuntimeRepositories },
     session: { useSessionSelection, useUidInCloud },
-    connection: { useCloudVerified, useRuntimeSocketState },
+    connection: { useCloudVerified, useRuntimeSocketState, waitUntilVerified },
     sync: { useChatSync },
 });
 
 const useChatFeedOver = (
     runtime: ChatFeedGroups,
-    { channelId, limit, joinedNo, readingHistoryRef, includeUnsent = false }: ChatFeedParams
+    {
+        channelId,
+        limit,
+        joinedNo,
+        readingHistoryRef,
+        includeUnsent = false,
+        windowMemory = 'none',
+        pagePastEmpty = false,
+        headChatNo,
+    }: ChatFeedParams
 ) => {
     const { chat: chatRepository } = runtime.data.useRuntimeRepositories();
     const cid = runtime.session.useSessionSelection().selectedCloudId || RELAY_CLOUD_ID;
@@ -76,17 +103,25 @@ const useChatFeedOver = (
 
     const { prime, retryPrime } = runtime.sync.useChatSync(channelId);
 
+    const uid = runtime.session.useUidInCloud(cid);
+    const coverageKey = channelId ? `${cid}|${uid ?? ''}|${channelId}` : null;
+    const readsMemory = windowMemory !== 'none';
+    const rememberedOf = (key: string | null): RememberedWindow | undefined =>
+        readsMemory && key ? rememberedWindows.get(key) : undefined;
     const [cachedChats, setCachedChats] = useState<DomainChat[]>([]);
-    const [windowChannelId, setWindowChannelId] = useState<string | null>(null);
+    const [windowScope, setWindowScope] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [isLoadingMore, setIsLoadingMore] = useState(false);
-    const [hasMore, setHasMore] = useState(true);
-    const [pageLimit, setPageLimit] = useState(limit);
+    const [hasMore, setHasMore] = useState(() => rememberedOf(coverageKey)?.hasMore ?? true);
+    const [pageLimit, setPageLimit] = useState(() => rememberedOf(coverageKey)?.pageLimit ?? limit);
     const [jumpLimit, setJumpLimit] = useState(0);
     const observeLimit = Math.max(pageLimit, jumpLimit);
     const [isBackingOff, setIsBackingOff] = useState(false);
-    const uid = runtime.session.useUidInCloud(cid);
-    const coverageKey = channelId ? `${cid}|${uid ?? ''}|${channelId}` : null;
+    const [loadMoreFailed, setLoadMoreFailed] = useState(false);
+    const coverageKeyRef = useRef(coverageKey);
+    coverageKeyRef.current = coverageKey;
+    const rememberedOfRef = useRef(rememberedOf);
+    rememberedOfRef.current = rememberedOf;
     const [coverage, setCoverage] = useState<{ key: string; covered: readonly FeedRange[] } | null>(null);
     const coveredRef = useRef<readonly FeedRange[]>(NOTHING_COVERED);
     const covered = coverage && coverage.key === coverageKey ? coverage.covered : NOTHING_COVERED;
@@ -112,8 +147,11 @@ const useChatFeedOver = (
     const retryTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const newestNoRef = useRef(0);
     const generationRef = useRef(0);
+    const floorRef = useRef<{ scope: string | null; no: number }>({ scope: null, no: 0 });
+    const headChatNoRef = useRef(headChatNo);
+    headChatNoRef.current = headChatNo;
 
-    const isOtherChannelWindow = windowChannelId !== null && windowChannelId !== channelId;
+    const isOtherChannelWindow = windowScope !== null && windowScope !== coverageKey;
     const windowChats = isOtherChannelWindow ? NO_CHATS : cachedChats;
     const isWindowLoading = isLoading || isOtherChannelWindow;
     const chats = useMemo(() => windowChats.filter(chat => isInJoinWindow(chat, joinedNo)), [windowChats, joinedNo]);
@@ -164,18 +202,27 @@ const useChatFeedOver = (
     useEffect(() => {
         generationRef.current += 1;
         setCachedChats([]);
-        setWindowChannelId(null);
+        setWindowScope(null);
         setIsLoading(true);
-        setHasMore(true);
-        setPageLimit(limit);
+        const restored = rememberedOfRef.current(coverageKey);
+        setHasMore(restored?.hasMore ?? true);
+        setPageLimit(restored?.pageLimit ?? limit);
         setJumpLimit(0);
+        setLoadMoreFailed(false);
         releasePaging();
         endBackoff();
         lastCursorRef.current = null;
         newestNoRef.current = 0;
         rangeInFlightRef.current = new Set();
         setGapStatus(new Map());
-    }, [channelId, limit, releasePaging, endBackoff]);
+    }, [coverageKey, limit, readsMemory, releasePaging, endBackoff]);
+
+    // ratchet-allow useEffect -- keeps how far back a room was paged, for the next visit, when the app asks
+    useEffect(() => {
+        if (windowMemory === 'readWrite' && coverageKey && windowScope === coverageKey) {
+            rememberedWindows.set(coverageKey, { pageLimit, hasMore });
+        }
+    }, [windowMemory, coverageKey, windowScope, pageLimit, hasMore]);
 
     useEffect(
         () => () => {
@@ -194,7 +241,7 @@ const useChatFeedOver = (
         return chatRepository.observeList(query, result => {
             const list = result?.list ?? [];
             setCachedChats(list);
-            setWindowChannelId(channelId);
+            setWindowScope(coverageKey);
             setIsLoading(false);
 
             let newestNo = 0;
@@ -212,7 +259,17 @@ const useChatFeedOver = (
 
             if (awaitingLimitRef.current !== null && observeLimit >= awaitingLimitRef.current) settlePage();
         });
-    }, [chatRepository, channelId, observeLimit, limit, includeUnsent, readingHistoryRef, growWindow, settlePage]);
+    }, [
+        chatRepository,
+        channelId,
+        coverageKey,
+        observeLimit,
+        limit,
+        includeUnsent,
+        readingHistoryRef,
+        growWindow,
+        settlePage,
+    ]);
 
     const [emptySettled, setEmptySettled] = useState<{ scope: string; as: 'empty' | 'failed' } | null>(null);
     const isColdWindow = !!coverageKey && !isWindowLoading && windowChats.length === 0;
@@ -238,62 +295,102 @@ const useChatFeedOver = (
     }, [retryPrime]);
 
     const loadMore = useCallback(
-        async ({ immediate = false }: LoadMoreOptions = {}) => {
-            if (!channelId || !isVerified || !hasMore || loadingMoreRef.current) return;
-            if (backingOffRef.current && !immediate) return;
+        async ({ immediate = false, waitForSocketMs }: LoadMoreOptions = {}): Promise<boolean> => {
+            const waitsForSocket = waitForSocketMs !== undefined;
+            if (!channelId || !hasMore || loadingMoreRef.current) return true;
+            if (!isVerified && !waitsForSocket) return true;
+            if (backingOffRef.current && !immediate) return true;
             let oldestNo = Infinity;
             for (const chat of chatsRef.current) {
                 if (chat.chatNo && chat.chatNo > 0 && chat.chatNo < oldestNo) oldestNo = chat.chatNo;
             }
-            if (!Number.isFinite(oldestNo)) return;
+            const oldestRowNo = oldestNo;
+            const scope = coverageKeyRef.current;
+            if (pagePastEmpty) {
+                if (floorRef.current.scope === scope && floorRef.current.no > 0) {
+                    oldestNo = Math.min(oldestNo, floorRef.current.no);
+                }
+                if (!Number.isFinite(oldestNo) && headChatNoRef.current) oldestNo = headChatNoRef.current + 1;
+            }
+            if (!Number.isFinite(oldestNo)) return true;
             if (oldestNo <= (joinedNo ?? 0) + 1) {
                 setHasMore(false);
-                return;
+                return true;
             }
             if (oldestNo === lastCursorRef.current) {
                 setHasMore(false);
-                return;
+                return true;
             }
 
             const generation = generationRef.current;
             loadingMoreRef.current = true;
             setIsLoadingMore(true);
+            setLoadMoreFailed(false);
 
             const pageLow = Math.max(1, oldestNo - LOAD_MORE_SIZE);
             if (uncoveredIn(coveredRef.current, pageLow, oldestNo - 1).length === 0) {
                 const below = await chatRepository
                     .cacheReadList({ channelId, cursorNo: oldestNo, limit: 1 })
                     .catch(() => null);
-                if (generation !== generationRef.current) return;
+                if (generation !== generationRef.current) return true;
                 if ((below?.list?.[0]?.chatNo ?? 0) >= pageLow) {
                     pendingPageRef.current = { cursorNo: oldestNo, isLast: pageLow <= (joinedNo ?? 0) + 1 };
                     awaitingLimitRef.current = observeLimitRef.current + LOAD_MORE_SIZE;
                     growWindow(LOAD_MORE_SIZE);
                     clearTimeout(landTimerRef.current);
                     landTimerRef.current = setTimeout(releasePaging, WINDOW_LAND_TIMEOUT_MS);
-                    return;
+                    return true;
                 }
             }
 
+            if (waitsForSocket) {
+                await runtime.connection.waitUntilVerified(null, waitForSocketMs);
+                if (generation !== generationRef.current) return true;
+            }
+
             try {
-                const result = await chatRepository.refreshList(
-                    { channelId, cursorNo: oldestNo, limit: LOAD_MORE_SIZE },
-                    { cursorIsRow: true }
-                );
-                if (generation !== generationRef.current) return;
+                let cursorNo = oldestNo;
+                let result =
+                    oldestNo === oldestRowNo
+                        ? await chatRepository.refreshList(
+                              { channelId, cursorNo, limit: LOAD_MORE_SIZE },
+                              { cursorIsRow: true }
+                          )
+                        : await chatRepository.refreshList({ channelId, cursorNo, limit: LOAD_MORE_SIZE });
+                const noteFloor = () => {
+                    if (pagePastEmpty && (result.cursorNo ?? 0) > 0) {
+                        floorRef.current = { scope, no: result.cursorNo ?? 0 };
+                    }
+                };
+                noteFloor();
+                while (
+                    pagePastEmpty &&
+                    result.fetchedCount === 0 &&
+                    (result.cursorNo ?? 0) > 0 &&
+                    (result.cursorNo ?? 0) < cursorNo &&
+                    generation === generationRef.current
+                ) {
+                    cursorNo = result.cursorNo ?? 0;
+                    result = await chatRepository.refreshList({ channelId, cursorNo, limit: LOAD_MORE_SIZE });
+                    noteFloor();
+                }
+                if (generation !== generationRef.current) return true;
                 endBackoff();
+                setLoadMoreFailed(false);
                 if (result.fetchedCount === 0) {
                     setHasMore(false);
                     releasePaging();
-                    return;
+                    return true;
                 }
                 pendingPageRef.current = { cursorNo: oldestNo, isLast: result.cursorNo === 0 };
                 awaitingLimitRef.current = observeLimitRef.current + result.fetchedCount;
                 growWindow(result.fetchedCount);
                 clearTimeout(landTimerRef.current);
                 landTimerRef.current = setTimeout(releasePaging, WINDOW_LAND_TIMEOUT_MS);
+                return true;
             } catch {
-                if (generation !== generationRef.current) return;
+                if (generation !== generationRef.current) return true;
+                setLoadMoreFailed(true);
                 failuresRef.current += 1;
                 const wait = Math.min(LOAD_MORE_RETRY_MAX_MS, LOAD_MORE_RETRY_BASE_MS * 2 ** (failuresRef.current - 1));
                 backingOffRef.current = true;
@@ -304,9 +401,21 @@ const useChatFeedOver = (
                     setIsBackingOff(false);
                 }, wait);
                 releasePaging();
+                return false;
             }
         },
-        [chatRepository, channelId, hasMore, isBackingOff, isVerified, joinedNo, growWindow, releasePaging, endBackoff]
+        [
+            chatRepository,
+            channelId,
+            hasMore,
+            isBackingOff,
+            isVerified,
+            joinedNo,
+            pagePastEmpty,
+            growWindow,
+            releasePaging,
+            endBackoff,
+        ]
     );
 
     const loadUntil = useCallback((targetNo: number): boolean => {
@@ -435,12 +544,13 @@ const useChatFeedOver = (
     return {
         chats,
         cachedNewestNo,
-        isCacheRead: !isLoading && windowChannelId === channelId,
+        isCacheRead: !isLoading && windowScope === coverageKey,
         isLoading: isFeedLoading,
         isCacheLoading: isWindowLoading,
         loadFailed,
         retryLoad,
         isLoadingMore,
+        loadMoreFailed,
         hasMore,
         canLoadMore: isVerified,
         isThreadStartLoaded: !hasMore || chats.length < pageLimit,

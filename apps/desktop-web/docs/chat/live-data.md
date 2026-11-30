@@ -17,11 +17,11 @@ read the engine's caches; fetching is owned by the runtime's sync layer. The hoo
   deregisters the observer. On a switch the old cloud's read resolved after the new subscription had
   painted and overwrote it, and nothing re-emitted until the next cache write, so sending a message
   seemed to fix it. Every observing hook ignores an answer that arrives after its own teardown
-  (`useChannels`, `usePlaces`, `usePlaceProfiles`, `useChats`). `usePlaces` also filters at render to
+  (`useChannels`, `usePlaces`, `usePlaceProfiles`); for `useChats` the data source drops it. `usePlaces` also filters at render to
   the current cloud's rows, since the reset runs in an effect and one render would still hold the old
   places.
 - **Module state is session-only memo, not a store.** The author-name memo (`useAuthorNames`) and a
-  room's paging depth (`useChats`) only record what the cache already resolved or how far the person
+  room's paging depth (the runtime feed's `windowMemory`) only record what the cache already resolved or how far the person
   paged, so a revisit paints on the first frame. They are never persisted; the cache stays the source.
 
 ## The channel list
@@ -52,7 +52,13 @@ filed under every place.
 
 ## The message feed
 
-`useChats` observes a channel's newest `limit` rows, descending by `chat_no`, and widens the window by
+`useChats` is a binder over the runtime's room feed, `runtime.data.useChatFeed`
+([runtime data docs](../../../../libs/runtime/docs/data/README.md#the-room-feed--usechatfeed)), the same
+core apps/web builds its room on. The desktop picks its policy by parameter: unsent rows in the window
+(`includeUnsent`), the paging depth remembered per cloud, account and channel (`windowMemory`, read only for
+the thread panel), and paging past runs of deleted messages from the channel head (`pagePastEmpty`,
+`headChatNo`). What stays in the binder is the sort, `loadOlder`'s result for the thread root lookup, and the
+freshness bridge to the channel record below. The feed observes a channel's newest `limit` rows, descending by `chat_no`, and widens the window by
 `LOAD_MORE_SIZE` for each older page, so the freshly cached page is read back in. Paging past deleted
 messages is in [feed-windowing.md](./feed-windowing.md).
 
@@ -75,11 +81,19 @@ messages is in [feed-windowing.md](./feed-windowing.md).
   that never ends.
 - **Duplicate older-page requests are blocked with refs, not state.** A scroll handler fires every frame
   at the top, and the thread panel's pager calls again before any render hands new state, so two calls
-  in a tick both saw "not loading". The request in flight is named by scope, so a page still out for the
-  channel just left does not block the one now on screen, and a landed page is not asked for again while
+  in a tick both saw "not loading". A change of channel, cloud or account starts the window over, so a page
+  still out for the room just left neither blocks the one now on screen nor lands in it, and a landed page is not asked for again while
   the widened window has not been read back (the oldest row is still the old cursor).
 - **A second consumer does not save the depth.** The thread panel reads the same channel with
-  `persist: false`, so paging a thread's replies back does not widen the room the next time it opens.
+  `persist: false` (`windowMemory: 'read'`): it starts from the depth the room remembers, and paging a
+  thread's replies back does not widen the room the next time it opens.
+- **The window stays its size while the room is read.** New messages push the oldest rows out instead
+  of widening the window (`readingHistoryRef` is fixed), so a room left open all day does not grow.
+- **An older page waits for the socket, not the other way round.** `loadOlder` asks the feed to wait up
+  to 5 seconds for the socket to verify before it goes to the server (`waitForSocketMs`); a page the cache
+  can already show does not wait. A change of room, cloud or account during the wait drops the request,
+  and a socket still not verified after it asks anyway, so a refusal shows as a failure with a retry
+  ([feed-scrolling.md](./feed-scrolling.md)).
 
 ## Background channels
 

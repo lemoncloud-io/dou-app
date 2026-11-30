@@ -3,7 +3,7 @@ export { useRuntimeRepositories } from './hooks/useRuntimeRepositories';
 export { useChannelMutations } from './hooks/useChannelMutations';
 export type { ChannelMutationKey, ChannelMutationsPending, ChannelNotifyInput } from './hooks/useChannelMutations';
 export { useChatFeed } from './hooks/useChatFeed';
-export type { ChatFeed, ChatFeedParams, LoadMoreOptions } from './hooks/useChatFeed';
+export type { ChatFeed, ChatFeedParams, ChatFeedWindowMemory, LoadMoreOptions } from './hooks/useChatFeed';
 export { useChatMutations } from './hooks/useChatMutations';
 export type { ChatMutationsOptions, ChatSendTrace } from './hooks/useChatMutations';
 export { useCreatePlace } from './hooks/useCreatePlace';

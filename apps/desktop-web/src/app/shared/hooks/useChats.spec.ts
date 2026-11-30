@@ -22,7 +22,12 @@ const observeList = vi.fn((_query: unknown, onChange: (result: { list: Row[] }) 
     return () => undefined;
 });
 const refreshList = vi.fn((_query: unknown) => Promise.resolve({ fetchedCount: 0 }));
-const repositories = { chat: { observeList, refreshList } };
+const observeFeedCoverage = vi.fn((_channelId: string, onChange: (covered: Array<[number, number]>) => void) => {
+    onChange([]);
+    return () => undefined;
+});
+const cacheReadList = vi.fn(() => Promise.resolve({ list: [] }));
+const repositories = { chat: { observeList, refreshList, observeFeedCoverage, cacheReadList } };
 const warn = vi.fn();
 
 vi.mock('@chatic/bridges', () => ({ logger: { warn: (...args: unknown[]) => warn(...args) } }));
@@ -33,9 +38,11 @@ vi.mock('@chatic/runtime-react', async () =>
         session: {
             useSessionIdentity: () => ({ userId: 'me' }),
             useSessionSelection: () => ({ selectedCloudId: state.cloudId }),
+            useUidInCloud: () => 'me',
         },
         connection: {
             useRuntimeSocketState: () => ({ isVerified: state.isVerified }),
+            useCloudVerified: () => state.isVerified,
             waitUntilVerified: () => state.verified,
         },
         sync: { useChatSync: () => ({ prime: state.prime, retryPrime: state.retryPrime }) },
@@ -209,7 +216,10 @@ describe('useChats loadOlder', () => {
             verify(true);
             await page;
         });
-        expect(refreshList).toHaveBeenCalledWith({ channelId: 'C-unverified', cursorNo: 60, limit: 50 });
+        expect(refreshList).toHaveBeenCalledWith(
+            { channelId: 'C-unverified', cursorNo: 60, limit: 50 },
+            { cursorIsRow: true }
+        );
     });
 
     it("drops the old channel's page when the room changes while the socket is being verified", async () => {
@@ -267,7 +277,10 @@ describe('useChats loadOlder', () => {
             ok = await result.current.loadOlder();
         });
 
-        expect(refreshList).toHaveBeenCalledWith({ channelId: 'C-timeout', cursorNo: 60, limit: 50 });
+        expect(refreshList).toHaveBeenCalledWith(
+            { channelId: 'C-timeout', cursorNo: 60, limit: 50 },
+            { cursorIsRow: true }
+        );
         expect(ok).toBe(false);
         expect(result.current.loadOlderFailed).toBe(true);
     });
@@ -282,7 +295,10 @@ describe('useChats loadOlder', () => {
         });
 
         expect(ok).toBe(true);
-        expect(refreshList).toHaveBeenCalledWith({ channelId: 'C-page', cursorNo: 60, limit: 50 });
+        expect(refreshList).toHaveBeenCalledWith(
+            { channelId: 'C-page', cursorNo: 60, limit: 50 },
+            { cursorIsRow: true }
+        );
     });
 
     it('resolves true and stops paging when the server has nothing older', async () => {
@@ -323,11 +339,19 @@ describe('useChats loadOlder', () => {
         expect(refreshList).toHaveBeenCalledTimes(1);
 
         state.deferEmission = false;
+        state.rows = [
+            { id: 'C-gap:10', channelId: 'C-gap', chatNo: 10 },
+            { id: 'C1:60', channelId: 'C1', chatNo: 60 },
+        ];
         act(() => state.flushEmission());
         await act(async () => {
             await result.current.loadOlder();
         });
         expect(refreshList).toHaveBeenCalledTimes(2);
+        expect(refreshList).toHaveBeenLastCalledWith(
+            { channelId: 'C-gap', cursorNo: 10, limit: 50 },
+            { cursorIsRow: true }
+        );
     });
 
     it("asks for the new channel's page while the old channel's page is still in flight", async () => {
@@ -340,13 +364,19 @@ describe('useChats loadOlder', () => {
         await act(async () => {
             oldPage = result.current.loadOlder();
         });
-        expect(refreshList).toHaveBeenCalledWith({ channelId: 'C-from', cursorNo: 60, limit: 50 });
+        expect(refreshList).toHaveBeenCalledWith(
+            { channelId: 'C-from', cursorNo: 60, limit: 50 },
+            { cursorIsRow: true }
+        );
         rerender({ id: 'C-to' });
         await act(async () => {
             await result.current.loadOlder();
         });
 
-        expect(refreshList).toHaveBeenLastCalledWith({ channelId: 'C-to', cursorNo: 60, limit: 50 });
+        expect(refreshList).toHaveBeenLastCalledWith(
+            { channelId: 'C-to', cursorNo: 60, limit: 50 },
+            { cursorIsRow: true }
+        );
         await act(async () => {
             landOldPage({ fetchedCount: 50 });
             await oldPage;
@@ -392,7 +422,11 @@ describe('useChats loadOlder', () => {
             await result.current.loadOlder();
         });
 
-        expect(refreshList).toHaveBeenNthCalledWith(1, { channelId: 'C-deleted', cursorNo: 60, limit: 50 });
+        expect(refreshList).toHaveBeenNthCalledWith(
+            1,
+            { channelId: 'C-deleted', cursorNo: 60, limit: 50 },
+            { cursorIsRow: true }
+        );
         expect(refreshList).toHaveBeenNthCalledWith(2, { channelId: 'C-deleted', cursorNo: 10, limit: 50 });
         expect(result.current.hasMore).toBe(false);
     });
@@ -567,5 +601,35 @@ describe('useChats window depth', () => {
         const inB = renderHook(() => useChats('C-self'));
 
         expect(inB.result.current.hasMore).toBe(true);
+    });
+
+    it('starts over when the cloud changes in place under the same channel id, and leaves the new cloud memory alone', async () => {
+        refreshList.mockResolvedValue({ fetchedCount: 0 });
+        const { result, rerender } = renderHook(() => useChats('C-same'));
+        await act(async () => {
+            await result.current.loadOlder();
+        });
+        expect(result.current.hasMore).toBe(false);
+
+        state.cloudId = 'cloud-b';
+        rerender();
+        expect(result.current.hasMore).toBe(true);
+        expect(lastLimit()).toBe(50);
+
+        const reopened = renderHook(() => useChats('C-same'));
+        expect(reopened.result.current.hasMore).toBe(true);
+    });
+
+    it('starts the thread panel from the depth the room remembers, without saving its own', async () => {
+        refreshList.mockResolvedValue({ fetchedCount: 50 });
+        const room = renderHook(() => useChats('C-deep'));
+        await act(async () => {
+            await room.result.current.loadOlder();
+        });
+        expect(lastLimit()).toBe(100);
+
+        renderHook(() => useChats('C-deep', undefined, { persist: false }));
+
+        expect(lastLimit()).toBe(100);
     });
 });
