@@ -2,6 +2,16 @@
 
 ## [2026-11-30] - No version updates
 
+### Refactor
+
+- (features) move composer drafts and sidebar preferences into each app
+
+### Chores
+
+- (ratchet) key the moved pinned-channels spec where git pairs its rename
+
+## [2026-11-30] - No version updates
+
 ### Bug Fixes
 
 - (build) declare @testing-library/user-event, which only storybook pulled in
