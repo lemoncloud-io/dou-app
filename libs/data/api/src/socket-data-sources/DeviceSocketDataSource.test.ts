@@ -39,6 +39,15 @@ describe('DeviceSocketDataSource', () => {
         expect(result).toBeUndefined();
     });
 
+    it('syncDevice drops the signal instead of throwing when the socket closed before the caller saw it', () => {
+        mockGateways.device.active.sync.mockImplementation(() => {
+            throw new Error('503 SOCKET NOT CONNECTED - WebSocketTransport.send()');
+        });
+
+        expect(() => dataSource.syncDevice({ status: 'green' })).not.toThrow();
+        expect(mockGateways.device.active.sync).toHaveBeenCalledWith({ status: 'green' });
+    });
+
     it('updateRemoteDevice always delegates to the relay slot (the policy is pinned in the data source, regardless of an active cloud)', async () => {
         mockGateways.device.relay.updateRemote.mockResolvedValue({ muted: true } as any);
 

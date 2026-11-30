@@ -30,8 +30,12 @@ export class DeviceSocketDataSource implements IDeviceSocketDataSource {
         return this.gateway.active.read(payload);
     }
 
-    public syncDevice(payload: DeviceSyncInput) {
-        this.gateway.active.sync(payload);
+    public syncDevice(payload: DeviceSyncInput): void {
+        try {
+            this.gateway.active.sync(payload);
+        } catch {
+            return;
+        }
     }
 
     public async updateRemoteDevice(payload: DeviceUpdateRemoteInput): Promise<DevicePushView> {
