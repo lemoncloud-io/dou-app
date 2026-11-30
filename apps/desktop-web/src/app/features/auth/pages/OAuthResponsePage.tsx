@@ -22,6 +22,7 @@ export const OAuthResponsePage = () => {
     const code = params.get('code') ?? '';
     const provider = params.get('provider') || 'google';
     const nonce = params.get('nonce') ?? '';
+    const app = params.get('app');
     const isComplete = code.length > 0 && nonce.length > 0;
     const completesInPlace = runtime.signIn.relayOAuth?.returnedCode === 'complete';
 
@@ -36,12 +37,12 @@ export const OAuthResponsePage = () => {
             });
             return;
         }
-        const url = buildOAuthDeeplink(provider, code, nonce);
+        const url = buildOAuthDeeplink(provider, code, nonce, app);
         setDeeplink(url);
         if (tabStore.get(HANDOFF_SENT_KEY) === nonce) return;
         tabStore.set(HANDOFF_SENT_KEY, nonce);
         window.location.replace(url);
-    }, [isComplete, provider, code, nonce, completeFromHandoff, navigate, completesInPlace]);
+    }, [isComplete, provider, code, nonce, app, completeFromHandoff, navigate, completesInPlace]);
 
     const failed = !isComplete || isError;
     const inApp = completesInPlace;
@@ -66,7 +67,7 @@ export const OAuthResponsePage = () => {
                         </Button>
                     ) : (
                         <Button size="lg" asChild>
-                            <a href={buildAppDeeplink()}>{t('auth.social.openApp')}</a>
+                            <a href={buildAppDeeplink(app)}>{t('auth.social.openApp')}</a>
                         </Button>
                     )
                 ) : (

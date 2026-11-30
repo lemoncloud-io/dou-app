@@ -9,7 +9,10 @@ const completeFromHandoff = vi.fn();
 vi.mock('@chatic/runtime-react', async () => {
     const { browserSignIn, fakeRuntimeModule } = await import('@chatic/runtime-react/testing');
     return fakeRuntimeModule({
-        settings: { get: () => 'chatic-dev' },
+        settings: {
+            get: (key: string) =>
+                ({ 'net.deeplink.desktopProtocol': 'chatic-dev', 'net.deeplink.tauriProtocol': 'dou-tauri-dev' })[key],
+        },
         get signIn() {
             return {
                 ...browserSignIn(),
@@ -141,6 +144,23 @@ describe('OAuthResponsePage', () => {
             expect(screen.queryByRole('button', { name: i18n.t('auth.social.backToWelcome') })).toBeNull();
             const open = screen.getByRole('link', { name: i18n.t('auth.social.openApp') });
             expect(open.getAttribute('href')).toBe('chatic-dev://open');
+        });
+
+        it('opens the Tauri app when the hand-off names it, and points its failure back there', () => {
+            render(page('code=abc&provider=google&nonce=n1&app=tauri'));
+
+            expect(new URL(replace.mock.calls[0][0]).protocol).toBe('dou-tauri-dev:');
+
+            render(page('code=abc&provider=google&app=tauri'));
+
+            const links = screen.getAllByRole('link', { name: i18n.t('auth.social.openApp') });
+            expect(links.at(-1)?.getAttribute('href')).toBe('dou-tauri-dev://open');
+        });
+
+        it('opens the channel app for an app name it does not know', () => {
+            render(page('code=abc&provider=google&nonce=n1&app=evil'));
+
+            expect(new URL(replace.mock.calls[0][0]).protocol).toBe('chatic-dev:');
         });
     });
 });
