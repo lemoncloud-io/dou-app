@@ -89,9 +89,9 @@ const FeatureCard = ({
                 className={`flex-1 flex flex-col justify-center px-0 md:px-7 py-4 md:py-0
                              ${imageRight ? 'md:order-1' : ''}`}
             >
-                <h3 className="font-heading font-bold text-navy text-[28px] md:text-[38px] tracking-[-0.95px] mb-3 md:mb-4 text-center">
+                <h2 className="font-heading font-bold text-navy text-[28px] md:text-[38px] tracking-[-0.95px] mb-3 md:mb-4 text-center">
                     {t(`features.${featureKey}.title`)}
-                </h3>
+                </h2>
                 <p className="text-desc-alt text-base md:text-lg tracking-[-0.27px] md:tracking-[-0.36px] leading-relaxed text-center">
                     {t(`features.${featureKey}.description`)}
                 </p>

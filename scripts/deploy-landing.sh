@@ -216,6 +216,8 @@ sync_static_assets() {
         --exclude "index.html" \
         --exclude "*/index.html" \
         --exclude "shell.html" \
+        --exclude ".DS_Store" \
+        --exclude "*/.DS_Store" \
         --exclude "version.json" \
         --exclude "*.css" \
         --exclude "*.js" \
