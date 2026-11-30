@@ -112,6 +112,7 @@ const GROUPS: Record<string, readonly string[]> = {
         'useReclaimOwnedClouds',
         'useRuntimeSocketState',
         'useSlotVerified',
+        'useSocketWakeRecovery',
         'useVerifiedClouds',
         'waitUntilVerified',
     ],

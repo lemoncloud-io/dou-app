@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 import { runtime } from '@chatic/runtime-react';
 
 import { useRelaySessionGuard } from '../hooks/useRelaySessionGuard';
-import { useSocketWakeRecovery } from '../hooks/useSocketWakeRecovery';
 
 type UserRepository = ReturnType<typeof runtime.data.useRuntimeRepositories>['user'];
 
@@ -38,7 +37,7 @@ export const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
 
     useRelaySessionGuard(isAuthenticated);
 
-    useSocketWakeRecovery(isAuthenticated);
+    runtime.connection.useSocketWakeRecovery({ enabled: isAuthenticated });
 
     const {
         data: profile,
