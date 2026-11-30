@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026-11-30] - root@0.179.0, @chatic/landing@0.20.0
+
+### Features
+
+- (landing) prerender pages for search engines and answer engines
+
 ## [2026-11-30] - root@0.178.0, @chatic/desktop-web@0.63.0
 
 ### Features
