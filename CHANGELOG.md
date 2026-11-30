@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026-11-30] - root@0.178.0, @chatic/desktop-web@0.63.0
+
+### Features
+
+- (desktop-web) draw Mermaid diagrams in the HTML file preview
+
 ## [2026-11-30] - No version updates
 
 ### Refactor
