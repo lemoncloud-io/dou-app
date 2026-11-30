@@ -158,7 +158,7 @@ export const ThreadPage = () => {
     );
     const {
         rawChats,
-        isLoading,
+        isCacheLoading: isLoading,
         hasMore,
         isLoadingMore,
         loadMore,

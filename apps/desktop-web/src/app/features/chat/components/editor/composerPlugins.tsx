@@ -304,7 +304,7 @@ export const FormatShortcutsPlugin = () => {
 export const ChannelDraftPlugin = ({ channelId }: { channelId: string }) => {
     const [editor] = useLexicalComposerContext();
     useEffect(() => {
-        const draft = useComposerDraftStore.getState().drafts[channelId] ?? '';
+        const draft = useComposerDraftStore.getState().texts[channelId] ?? '';
         const skipped = useComposerFocusStore.getState().skipNext;
         const panel = document.activeElement?.closest('[data-trailing-panel]');
         const focus = !skipped && !(panel && !panel.contains(editor.getRootElement()));

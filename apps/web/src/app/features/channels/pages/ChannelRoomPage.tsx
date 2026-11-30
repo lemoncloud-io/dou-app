@@ -90,6 +90,7 @@ import {
     useStartDm,
 } from '../hooks';
 import type { ClientChatView } from '../types';
+import { FeedLoadFailed } from '../components/FeedLoadFailed';
 import { GapDivider } from '../components/GapDivider';
 import { chatGapKey, type ChatGap } from '../hooks/useChats';
 import { copyMessageToClipboard } from '../utils/copyMessageToClipboard';
@@ -323,7 +324,10 @@ export const ChannelRoomPage = () => {
         messages,
         rawChats,
         isLoading: isChatLoading,
+        isCacheLoading: isChatCacheLoading,
         isEmpty: isChatEmpty,
+        loadFailed: isChatLoadFailed,
+        retryLoad: retryChatLoad,
         isLoadingMore,
         hasMore,
         canLoadMore,
@@ -377,7 +381,7 @@ export const ChannelRoomPage = () => {
     useRoomOpenTrace({
         channelId,
         isRoomLoading,
-        isChatLoading,
+        isChatLoading: isChatCacheLoading,
         messageCount: messages.length,
         atThreadStart: hasThreadStart,
     });
@@ -1070,6 +1074,13 @@ export const ChannelRoomPage = () => {
                             <RoomSkeleton />
                             {headerSpacer}
                         </>
+                    ) : isChatLoadFailed ? (
+                        <div
+                            className="flex min-h-full flex-1 flex-col items-center justify-center"
+                            style={{ paddingTop: headerHeight + 8 }}
+                        >
+                            <FeedLoadFailed onRetry={retryChatLoad} />
+                        </div>
                     ) : isChatEmpty ? (
                         <div className="flex min-h-full flex-1 flex-col" style={{ paddingTop: headerHeight + 8 }}>
                             <DateDivider label={formatDateSeparator(new Date())} />

@@ -529,7 +529,9 @@ Each conversation keeps what was left unsent in its composer (ADR-0183). The key
 id, or `channelId#rootNo` for a thread, so a thread's draft is its own and not the room's.
 
 - **The text** lives in `useComposerDraftStore` (`stores/useComposerDraftStore.ts`), persisted on the
-  device as `chatic.composer.drafts`, so it outlives a restart. The room and the thread read and write
+  device as `chatic.composer.drafts`, so it outlives a restart. The rules (empty drops, the cap, held
+  files never stored) are the shared [`@chatic/composer-drafts`](../../../../../libs/features/composer-drafts/README.md);
+  the app file only picks the device storage and the held-file type. The room and the thread read and write
   it through `useComposerDraft(scope)` in place of `useState('')`: opening a conversation shows its
   draft, and a route that moves to another room or thread without remounting the page (a push banner
   tapped mid-sentence) shows that one's. An empty draft is not kept, so clearing the field after a send

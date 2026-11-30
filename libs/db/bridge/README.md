@@ -15,7 +15,7 @@ phone's own process.
 | `NativeCacheMetricsSource` | `DbMetricsSource`: per-operation counts and times of the bridge calls    |
 | `CacheBridgeClient`        | the client the tables are handed                                         |
 
-How the store behaves: [`@chatic/db` § The native store](../README.md#the-native-store).
+How the store behaves: [`libs/db` § The native store](../README.md#the-native-store).
 
 ## How to verify
 

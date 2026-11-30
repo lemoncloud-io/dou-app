@@ -1,19 +1,12 @@
-import { create } from 'zustand';
+import { createComposerDraftStore } from '@chatic/composer-drafts';
+import { asDomStorage } from '@chatic/storage';
 
-interface ComposerDraftState {
-    drafts: Record<string, string>;
-    setDraft: (channelId: string, text: string) => void;
-    clearDraft: (channelId: string) => void;
-}
+import { deviceStore } from '../../storage';
 
-export const useComposerDraftStore = create<ComposerDraftState>(set => ({
-    drafts: {},
-    setDraft: (channelId, text) =>
-        set(state => (state.drafts[channelId] === text ? state : { drafts: { ...state.drafts, [channelId]: text } })),
-    clearDraft: channelId =>
-        set(state => {
-            const drafts = { ...state.drafts };
-            delete drafts[channelId];
-            return { drafts };
-        }),
-}));
+export const COMPOSER_DRAFTS_STORAGE_KEY = 'chatic.composer.drafts';
+
+export const useComposerDraftStore = createComposerDraftStore({
+    persist: { name: COMPOSER_DRAFTS_STORAGE_KEY, storage: asDomStorage(deviceStore) },
+});
+
+export const clearComposerDrafts = (): void => useComposerDraftStore.getState().clearAll();

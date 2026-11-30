@@ -2,6 +2,28 @@
 
 ## [2026-11-30] - No version updates
 
+### Bug Fixes
+
+- (web/channels) keep a cold room loading until its first page, and offer a retry when it fails
+
+### Other
+
+- test: (web-e2e) map the refused-first-page chaos scenario to the channels feature
+
+## [2026-11-30] - No version updates
+
+### Refactor
+
+- (db) remove the @chatic/db root entry
+
+## [2026-11-30] - No version updates
+
+### Refactor
+
+- (composer-drafts,web,desktop-web) keep composer drafts in one shared store
+
+## [2026-11-30] - No version updates
+
 ### Refactor
 
 - (design-system) move @chatic/theme to @chatic/design-system-theme

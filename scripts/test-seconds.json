@@ -6,7 +6,6 @@
     "@chatic/checkout-store": 2,
     "@chatic/config": 4,
     "@chatic/data": 11,
-    "@chatic/db": 11,
     "@chatic/design-system-assets": 6,
     "@chatic/design-system-chat-core": 9,
     "@chatic/design-system-chat-mobile": 15,
