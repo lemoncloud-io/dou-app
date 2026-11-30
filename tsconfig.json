@@ -172,9 +172,6 @@
             "path": "./libs/foundation/format"
         },
         {
-            "path": "./libs/features/preferences"
-        },
-        {
             "path": "./libs/storage/file"
         },
         {
@@ -260,9 +257,6 @@
         },
         {
             "path": "./libs/chatic-apps-sdk"
-        },
-        {
-            "path": "./libs/features/composer-drafts"
         }
     ]
 }

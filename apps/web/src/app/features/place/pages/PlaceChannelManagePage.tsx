@@ -10,7 +10,8 @@ import { Badge, Button, DefaultAvatar, ImageAvatar } from '@chatic/design-system
 import { ManageChannelItem } from '@chatic/design-system-patterns-mobile';
 
 import { PageHeader } from '../../../ui';
-import { placeScopeKey, usePinnedChannels } from '@chatic/preferences';
+import { placeScopeKey } from '../../../stores/placeScope';
+import { usePinnedChannels } from '../../../stores/pinnedChannels';
 import { DEFAULT_CHANNEL_SORT } from '../../../stores/preferenceKeys';
 import { ConfirmDialog } from '../../channels/components';
 import { useChannelMutations, useDmPeers, type DmPeer } from '../../channels/hooks';

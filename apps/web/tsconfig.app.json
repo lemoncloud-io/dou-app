@@ -47,9 +47,6 @@
             "path": "../../libs/policy-content/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/features/composer-drafts/tsconfig.lib.json"
-        },
-        {
             "path": "../../libs/design-system/components/tsconfig.lib.json"
         },
         {
@@ -96,9 +93,6 @@
         },
         {
             "path": "../../libs/mini-app/protocol/tsconfig.lib.json"
-        },
-        {
-            "path": "../../libs/features/preferences/tsconfig.lib.json"
         },
         {
             "path": "../../libs/subscription/tsconfig.lib.json"

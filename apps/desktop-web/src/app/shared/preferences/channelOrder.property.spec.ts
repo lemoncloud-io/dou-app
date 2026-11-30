@@ -1,9 +1,11 @@
+import { describe, expect, it, vi } from 'vitest';
 import * as fc from 'fast-check';
 
 import { applyChannelOrder, moveChannel, normalizeChannelOrder } from './channelOrder';
 
-jest.mock('@chatic/config', () => ({ config: { get: jest.fn(), set: jest.fn() } }));
-jest.mock('@chatic/config/react', () => ({ useConfigValue: jest.fn() }));
+vi.mock('@chatic/runtime-react', () => ({
+    runtime: { settings: { get: vi.fn(), set: vi.fn(), useConfigValue: vi.fn() } },
+}));
 
 const RUNS = { numRuns: 200, seed: 1123 };
 

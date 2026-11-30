@@ -18,8 +18,8 @@ vi.mock('../../../shared', async () => ({
 }));
 
 const cloudOrder = vi.hoisted(() => ({ ids: [] as string[] }));
-vi.mock('@chatic/preferences', async () => ({
-    ...(await vi.importActual<object>('@chatic/preferences')),
+vi.mock('../../../shared/preferences', async () => ({
+    ...(await vi.importActual<object>('../../../shared/preferences')),
     useCloudOrder: () => ({ storedIds: cloudOrder.ids, set: vi.fn() }),
 }));
 

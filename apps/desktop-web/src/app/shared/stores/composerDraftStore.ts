@@ -18,12 +18,12 @@ interface PersistedComposerDrafts {
     texts: Record<string, string>;
 }
 
-export interface ComposerDraftPersistence {
+interface ComposerDraftPersistence {
     name: string;
     storage: StateStorage;
 }
 
-export interface ComposerDraftStoreOptions {
+interface ComposerDraftStoreOptions {
     persist?: ComposerDraftPersistence;
     max?: number;
 }

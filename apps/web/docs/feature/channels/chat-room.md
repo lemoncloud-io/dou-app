@@ -530,7 +530,7 @@ id, or `channelId#rootNo` for a thread, so a thread's draft is its own and not t
 
 - **The text** lives in `useComposerDraftStore` (`stores/useComposerDraftStore.ts`), persisted on the
   device as `chatic.composer.drafts`, so it outlives a restart. The rules (empty drops, the cap, held
-  files never stored) are the shared [`@chatic/composer-drafts`](../../../../../libs/features/composer-drafts/README.md);
+  files never stored) are `createComposerDraftStore` in `stores/composerDraftStore.ts`;
   the app file only picks the device storage and the held-file type. The room and the thread read and write
   it through `useComposerDraft(scope)` in place of `useState('')`: opening a conversation shows its
   draft, and a route that moves to another room or thread without remounting the page (a push banner

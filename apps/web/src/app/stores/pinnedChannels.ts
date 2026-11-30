@@ -1,7 +1,6 @@
 import { useCallback, useMemo } from 'react';
 
-import { config } from '@chatic/config';
-import { useConfigValue } from '@chatic/config/react';
+import { runtime } from '@chatic/runtime-react';
 
 import { isPlaceScopeKey } from './placeScope';
 
@@ -25,7 +24,7 @@ export const parsePinnedChannels = (raw: string): Record<string, string[]> => {
 };
 
 export const setChannelPinned = (scope: string, channelId: string, pinned: boolean): void => {
-    const current = normalizePinnedChannels(config.get('ui.pinnedChannels'));
+    const current = normalizePinnedChannels(runtime.settings.get('ui.pinnedChannels'));
     const existingIds = current[scope] ?? [];
     const channelIds = pinned ? [...new Set([...existingIds, channelId])] : existingIds.filter(id => id !== channelId);
 
@@ -33,11 +32,11 @@ export const setChannelPinned = (scope: string, channelId: string, pinned: boole
     if (channelIds.length > 0) next[scope] = channelIds;
     else delete next[scope];
 
-    config.set('ui.pinnedChannels', next, { lane: 'local' });
+    runtime.settings.set('ui.pinnedChannels', next, { lane: 'local' });
 };
 
 export const setPinnedChannelOrder = (scope: string, channelIds: string[]): void => {
-    const current = normalizePinnedChannels(config.get('ui.pinnedChannels'));
+    const current = normalizePinnedChannels(runtime.settings.get('ui.pinnedChannels'));
     const stored = current[scope] ?? [];
     const known = new Set(stored);
     const reordered = [...new Set(channelIds)].filter(id => known.has(id));
@@ -49,11 +48,11 @@ export const setPinnedChannelOrder = (scope: string, channelIds: string[]): void
     if (nextIds.length > 0) next[scope] = nextIds;
     else delete next[scope];
 
-    config.set('ui.pinnedChannels', next, { lane: 'local' });
+    runtime.settings.set('ui.pinnedChannels', next, { lane: 'local' });
 };
 
 export const usePinnedChannels = (scope: string | null) => {
-    const raw = useConfigValue<Record<string, string[]>>('ui.pinnedChannels');
+    const raw = runtime.settings.useConfigValue<Record<string, string[]>>('ui.pinnedChannels');
     const pinnedIds = useMemo(() => (scope ? (normalizePinnedChannels(raw ?? {})[scope] ?? []) : []), [raw, scope]);
 
     const toggle = useCallback(

@@ -54,9 +54,8 @@ Key names did not change when the app moved onto them, so nothing stored before 
   hard-reloads to re-read IndexedDB, so the overlay has to survive a reload but start closed after a full
   restart.
 - **Composer drafts persist on the device** as `chatic.composer.drafts`, so a relaunch reopens a channel
-  or thread with what was left unsent. The rules are the shared
-  [`@chatic/composer-drafts`](../../../../libs/features/composer-drafts/README.md), the same as the phone
-  web's: an emptied field drops its draft, at most 50 conversations keep one (the oldest write dropped
+  or thread with what was left unsent. The rules are `createComposerDraftStore` in
+  `src/app/shared/stores/composerDraftStore.ts`, this app's own copy of the phone web's: an emptied field drops its draft, at most 50 conversations keep one (the oldest write dropped
   first), and storage that fails costs the draft, never the composer. They are account-scoped: every
   sign-out empties them — `main.tsx` registers `clearComposerDrafts` with the runtime's logout
   callbacks, which also run on a sign-out the server forces, and `useAccountResetOnLogout` empties them
@@ -83,6 +82,9 @@ Key names did not change when the app moved onto them, so nothing stored before 
 - **Reading preferences** hydrate synchronously, so `main.tsx` applies them before the first render and
   the app never paints at the wrong size. A stored palette this build does not know, malformed custom
   colours, or Custom with none saved read as Mist, so the shell and the picker agree.
+- **Sidebar pins and orders are `@chatic/config` keys on the `local` lane** (`ui.pinnedChannels`,
+  `ui.channelOrder`, `ui.railOrder`), read and written through `src/app/shared/preferences/`; the shapes and
+  rules are in [Sidebar preferences](./sidebar-preferences.md).
 
 ## Adding state
 

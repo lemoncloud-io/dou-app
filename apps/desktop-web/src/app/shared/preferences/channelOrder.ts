@@ -1,7 +1,6 @@
 import { useCallback, useMemo } from 'react';
 
-import { config } from '@chatic/config';
-import { useConfigValue } from '@chatic/config/react';
+import { runtime } from '@chatic/runtime-react';
 
 import { isPlaceScopeKey } from './placeScope';
 
@@ -43,16 +42,16 @@ export const moveChannel = (
 };
 
 export const setChannelOrder = (scope: string, channelIds: string[]): void => {
-    const current = normalizeChannelOrder(config.get('ui.channelOrder'));
+    const current = normalizeChannelOrder(runtime.settings.get('ui.channelOrder'));
     const orderedIds = [...new Set(channelIds)];
     const next = { ...current };
     if (orderedIds.length > 0) next[scope] = orderedIds;
     else delete next[scope];
-    config.set('ui.channelOrder', next, { lane: 'local' });
+    runtime.settings.set('ui.channelOrder', next, { lane: 'local' });
 };
 
 export const useChannelOrder = (scope: string | null) => {
-    const raw = useConfigValue<Record<string, string[]>>('ui.channelOrder');
+    const raw = runtime.settings.useConfigValue<Record<string, string[]>>('ui.channelOrder');
     const storedIds = useMemo(() => (scope ? (normalizeChannelOrder(raw ?? {})[scope] ?? []) : []), [raw, scope]);
 
     const set = useCallback(

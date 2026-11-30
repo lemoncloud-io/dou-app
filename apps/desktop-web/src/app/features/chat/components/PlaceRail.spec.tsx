@@ -24,8 +24,8 @@ vi.mock('../../channels', async () => ({
     ).useSendInviteStore,
 }));
 const placeOrder = vi.hoisted(() => ({ byCloud: {} as Record<string, string[]>, set: vi.fn(), cloudId: '' }));
-vi.mock('@chatic/preferences', async () => ({
-    ...(await vi.importActual<object>('@chatic/preferences')),
+vi.mock('../../../shared/preferences', async () => ({
+    ...(await vi.importActual<object>('../../../shared/preferences')),
     usePlaceOrder: (cloudId: string | null) => {
         placeOrder.cloudId = cloudId ?? '';
         return { storedIds: placeOrder.byCloud[cloudId ?? ''] ?? [], set: placeOrder.set };

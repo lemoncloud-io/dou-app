@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { DomainPlace } from '@chatic/runtime-react';
-import { useCloudOrder, usePlaceOrder } from '@chatic/preferences';
+import { useCloudOrder, usePlaceOrder } from '../../../shared/preferences';
 
 import type { RailCloud } from '../../../shared';
 import { useComposerFocusStore } from '../../../shared';

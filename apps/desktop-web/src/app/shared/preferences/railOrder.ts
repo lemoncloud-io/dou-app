@@ -1,9 +1,8 @@
 import { useCallback, useMemo } from 'react';
 
-import { config } from '@chatic/config';
-import { useConfigValue } from '@chatic/config/react';
+import { runtime } from '@chatic/runtime-react';
 
-export interface RailOrder {
+interface RailOrder {
     clouds: string[];
     places: Record<string, string[]>;
 }
@@ -39,11 +38,13 @@ const keepUnshown = (stored: readonly string[], shown: readonly string[]): strin
 };
 
 const writeRailOrder = (change: (current: RailOrder) => RailOrder): void => {
-    config.set('ui.railOrder', change(normalizeRailOrder(config.get('ui.railOrder'))), { lane: 'local' });
+    runtime.settings.set('ui.railOrder', change(normalizeRailOrder(runtime.settings.get('ui.railOrder'))), {
+        lane: 'local',
+    });
 };
 
 export const useCloudOrder = () => {
-    const raw = useConfigValue<unknown>('ui.railOrder');
+    const raw = runtime.settings.useConfigValue<unknown>('ui.railOrder');
     const storedIds = useMemo(() => normalizeRailOrder(raw).clouds, [raw]);
 
     const set = useCallback((cloudIds: string[]) => {
@@ -54,7 +55,7 @@ export const useCloudOrder = () => {
 };
 
 export const usePlaceOrder = (cloudId: string | null) => {
-    const raw = useConfigValue<unknown>('ui.railOrder');
+    const raw = runtime.settings.useConfigValue<unknown>('ui.railOrder');
     const storedIds = useMemo(() => (cloudId ? (normalizeRailOrder(raw).places[cloudId] ?? []) : []), [raw, cloudId]);
 
     const set = useCallback(
