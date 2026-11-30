@@ -4,6 +4,20 @@
 
 ### Bug Fixes
 
+- (ratchet) let a folder key follow the files moved out of it
+
+### Refactor
+
+- (design-system) move block-kit to design-system/chat/core
+
+### Other
+
+- test: (design-system) type check the chat core specs
+
+## [2026-11-30] - No version updates
+
+### Bug Fixes
+
 - (agent-tools) fail closed to tier off without settings
 
 ## [2026-11-30] - root@0.177.0, @chatic/desktop-web@0.62.0
