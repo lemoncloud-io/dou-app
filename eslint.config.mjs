@@ -143,7 +143,7 @@ const REPO_ROOT = path.dirname(fileURLToPath(import.meta.url));
  *   they used to take from it, is `@chatic/logger`'s. (The message vocabulary,
  *   `@chatic/bridge-messages`, is `layer:foundation`: it carries no transport.)
  * - `layer:ui` — the component libraries and what draws with them: `@chatic/ui-kit`,
- *   `@chatic/web-ui-kit`, `@chatic/design-system-chat-core` and `@chatic/theme`. The runtime side — core libs,
+ *   `@chatic/web-ui-kit`, `@chatic/design-system-chat-core` and `@chatic/design-system-theme`. The runtime side — core libs,
  *   the runtime and the adapters — may not depend on one; a UI library is the apps'
  *   and the React surface's to render, `@chatic/shared` and `@chatic/assets` included.
  * - `platform:*` — where a package runs: `any`, `web`, `mobile`, `desktop`, `node`. One depends on

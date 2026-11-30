@@ -9,7 +9,7 @@ vi.mock('../../../config/subscriptionServer', () => ({
         return stage.open;
     },
 }));
-vi.mock('@chatic/theme', () => ({ useTheme: () => ({ theme: 'light', setTheme: () => undefined }) }));
+vi.mock('@chatic/design-system-theme', () => ({ useTheme: () => ({ theme: 'light', setTheme: () => undefined }) }));
 
 const { Header } = await import('./Header');
 

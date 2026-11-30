@@ -668,7 +668,7 @@
     "libs/shared/src/phone/useOtpExpiryCountdown.ts": {"useEffect":1},
     "libs/storage/compose/src/tolerantStore.ts": {"comments":3},
     "libs/sync/src/index.ts": {"comments":1},
-    "libs/theme/src/provider/ThemeProvider.tsx": {"useEffect":3},
+    "libs/design-system/theme/src/provider/ThemeProvider.tsx": {"useEffect":3},
     "libs/transport/src/http/HttpManager.ts": {"comments":1},
     "libs/transport/src/index.ts": {"comments":1},
     "libs/transport/src/socket/SocketManager.ts": {"asAny":8},
