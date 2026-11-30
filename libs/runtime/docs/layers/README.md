@@ -58,8 +58,8 @@ flowchart TD
 | `layer:bridge`       | — (`@chatic/bridges`, the WebView transport, with `@chatic/fake-shell` and `@chatic/chatic-apps-sdk`; tagged so the layers above can refuse it)                                                  |
 | `layer:ui`           | — (`@chatic/ui-kit`, `@chatic/web-ui-kit`, `@chatic/block-kit`, `@chatic/design-system-theme`, `@chatic/shared`, `@chatic/assets`; tagged so the runtime side can refuse them)                   |
 
-Two packages carry `platform:any` while part of them is web, until each is split: `@chatic/db` (its
-IndexedDB and Web Storage engines sit beside the bridge one) and `@chatic/chatic-apps-sdk` (its
+Two packages carry `platform:any` while they are web in practice: `@chatic/db-indexeddb` (its
+phone importers moved to `@chatic/db-bridge`, so it can narrow to `web`) and `@chatic/chatic-apps-sdk` (its
 `mock` entry reads `window`, `document` and `navigator`). And `@chatic/shared` is `platform:web`, but
 the mobile and desktop shells read its sub-webview trust rules and link helpers; those imports carry an
 `eslint-disable-next-line @nx/enforce-module-boundaries` with the reason, until the helpers move to
@@ -73,8 +73,8 @@ to hand that declaration API on beside its own adapters; it never reaches an ada
 itself for their one edge into it. They hold no code and go when their last consumer moves.
 
 An adapter is not banned React Native by its layer: the native adapter, `@chatic/runtime-mobile`, is
-made of React Native modules, so that is its platform tag's decision. `@chatic/db`, the cache engines
-the adapters build on, is tagged `layer:adapter` too: nothing in the runtime may reach it, and the
+made of React Native modules, so that is its platform tag's decision. The `db/*` packages, the cache engines
+the adapters build on, are tagged `layer:adapter` too: nothing in the runtime may reach it, and the
 React surface's one integration test that builds an IndexedDB engine says so where it imports it.
 
 `@chatic/bridges` is refused by tag, not by a lint pattern in each package: the core libs and the

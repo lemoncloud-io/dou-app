@@ -25,7 +25,7 @@
             "path": "../../storage/tsconfig.lib.json"
         },
         {
-            "path": "../../db/tsconfig.lib.json"
+            "path": "../../db/indexeddb/tsconfig.lib.json"
         },
         {
             "path": "../../http/tsconfig.lib.json"

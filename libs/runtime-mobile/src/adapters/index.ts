@@ -1,6 +1,6 @@
 import type { Adapter, PortName } from '@chatic/runtime-client';
 import type { RuntimePorts } from '@chatic/runtime-core';
-import type { CacheBridgeClient } from '@chatic/db';
+import type { CacheBridgeClient } from '@chatic/db-bridge';
 
 import { nativeAuthPorts } from '../auth';
 import { loadNativeSession } from '../boot';

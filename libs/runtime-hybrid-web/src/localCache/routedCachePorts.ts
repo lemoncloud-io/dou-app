@@ -8,7 +8,7 @@ import type {
     ICacheMetricsSource,
     DbPort,
 } from '@chatic/data';
-import { NativeCacheMetricsSource } from '@chatic/db';
+import { NativeCacheMetricsSource } from '@chatic/db-bridge';
 import { logger } from '@chatic/logger';
 import type { SearchableWebCacheStore, WebCacheStore } from '@chatic/runtime-web';
 

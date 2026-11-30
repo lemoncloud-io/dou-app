@@ -10,7 +10,7 @@ import { DataManager } from '@chatic/runtime-core/data/DataManager';
 import { localCachePlatform } from '@chatic/runtime-core/data/localCachePlatform';
 import { runtimeStores } from '@chatic/runtime-core/storage/runtimeStores';
 // eslint-disable-next-line @nx/enforce-module-boundaries
-import { IndexedDBAdapter, IndexedDBDatabase } from '@chatic/db';
+import { IndexedDBAdapter, IndexedDBDatabase } from '@chatic/db-indexeddb';
 import { MemoryStore } from '@chatic/storage';
 import { getGlobalSessionContext, getUidInCloud } from '@chatic/session/store';
 import { SocketManager } from '@chatic/transport/socket/SocketManager';

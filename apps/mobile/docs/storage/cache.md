@@ -88,7 +88,7 @@ sequenceDiagram
 How each cache message is answered lives in `services/cache/cacheMessages.ts`
 (`createCacheMessageHandlers`), not in the hooks. The WebView's hooks hand the page's messages to it,
 and a runtime in this process reaches the same SQLite through it too:
-`createInProcessCacheClient` turns the handlers into a `CacheBridgeClient` — the one method `@chatic/db`'s
+`createInProcessCacheClient` turns the handlers into a `CacheBridgeClient` — the one method `@chatic/db-bridge`'s
 `NativeDBAdapter` and `NativeGlobalSearchSource` need of a bridge — so the runtime runs the page's own
 adapters, with their read sharing and metrics, without the WebView in between. A page and the runtime
 therefore cannot read or write the cache differently.
@@ -165,7 +165,7 @@ a time turned into real cost — 50 chat rows saved as 51 round trips.
   no fallback. A cache message newer than shells still in use is a different case — the web ships
   ahead of the app — and is sent only to a shell whose handshake lists it in `supportedWebMessages`,
   with a web-side path for the rest, as the room media index reads below are — see
-  [`@chatic/db`](../../../../libs/db/README.md).
+  [`libs/db`](../../../../libs/db/README.md).
 
 ## Room media index (`chat_media`, migration 12)
 

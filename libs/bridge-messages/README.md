@@ -42,7 +42,7 @@ What this package does **not** own: delivery, request/reply matching, readiness 
 timeouts ([`@chatic/bridges`](../bridges/README.md)); the handlers that answer these messages
 (`apps/mobile/src/app/webview/hooks/useWebMessageRouter.ts`,
 `apps/desktop/src/main/bridgeHandlers.ts`); the storage engines behind the cache messages
-([`@chatic/db`](../db/README.md)); which cache domain is routed to which engine
+([`libs/db`](../db/README.md)); which cache domain is routed to which engine
 ([`@chatic/runtime`](../runtime/README.md)); the `LogEntry` contract that `AppLogInfo`
 mirrors on the wire ([`@chatic/logger`](../logger/README.md)).
 
@@ -98,7 +98,7 @@ the envelopes around them (`BaseMessage`, `WebDefaultMessage`, `AppDefaultMessag
 
 **Out** — everything that runs. Transport, matching, buffering, timeouts and teardown are
 [`@chatic/bridges`](../bridges/README.md). The handlers are the shells (`apps/mobile`,
-`apps/desktop`). The cache engines the cache messages reach are [`@chatic/db`](../db/README.md), and
+`apps/desktop`). The cache engines the cache messages reach are [`libs/db`](../db/README.md), and
 the routing decision in front of them is [`@chatic/runtime`](../runtime/README.md).
 
 ## Message catalogue
