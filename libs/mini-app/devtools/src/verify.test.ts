@@ -114,7 +114,7 @@ describe('formatVerify', () => {
     });
 });
 
-const MOCK = resolve(__dirname, '../../chatic-apps-sdk/src/mock.ts');
+const MOCK = resolve(__dirname, '../../sdk/src/mock.ts');
 
 describe('verify', () => {
     it('says one thing to fix once, however many scenarios met it', async () => {

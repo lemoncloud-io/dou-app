@@ -2,7 +2,7 @@
 
 > Status: Accepted · Decided: 2026-11-19 · Implemented: `feat/chatic-apps-sdk-devtools`
 > · Scope: `libs/chatic-apps-devtools` (new)
-> · The tools' own documentation is [libs/chatic-apps-devtools/README.md](../../libs/chatic-apps-devtools/README.md)
+> · The tools' own documentation is [libs/chatic-apps-devtools/README.md](../../libs/mini-app/devtools/README.md)
 > · Related: [ADR-0281](./0281-sub-webview-pages-talk-through-chatic-apps-sdk-kept-beside-the-app.md),
 > which rejected a CLI for the SDK; this record reopens that part and keeps the rest
 

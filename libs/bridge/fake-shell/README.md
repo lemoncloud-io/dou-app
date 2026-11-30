@@ -7,10 +7,10 @@ caller supplies the transport — how a message reaches the page and how the pag
 
 Two callers, and only these two:
 
-| Caller                                                     | Uses                                                                                    |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| [`apps/web-e2e`](../../apps/web-e2e/README.md)             | The core, with a Playwright transport: `page.exposeFunction` in, `page.evaluate` out    |
-| [`apps/shell-adapter`](../../apps/shell-adapter/README.md) | The handler tables only (`bootHandlers`, `MemoryCache`), as the virtual shell's answers |
+| Caller                                                        | Uses                                                                                    |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [`apps/web-e2e`](../../../apps/web-e2e/README.md)             | The core, with a Playwright transport: `page.exposeFunction` in, `page.evaluate` out    |
+| [`apps/shell-adapter`](../../../apps/shell-adapter/README.md) | The handler tables only (`bootHandlers`, `MemoryCache`), as the virtual shell's answers |
 
 **Product code never imports this.** It is not in the `@chatic/bridges` barrel, which ships in the web
 and the app, and nothing outside the two callers may depend on it. No lint rule enforces that; it is

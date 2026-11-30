@@ -156,7 +156,7 @@ describe('ratchet source counts', () => {
 
     it('does not count exempt comments', () => {
         const counts = countFile(
-            'libs/chatic-apps-sdk/src/open.ts',
+            'libs/mini-app/sdk/src/open.ts',
             [
                 '/* SPDX-License-Identifier: Apache-2.0 */',
                 '/// <reference types="node" />',

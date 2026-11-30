@@ -61,12 +61,12 @@ new RuleTester({
         },
         {
             code: '/** Opens a mini app. */\nexport function open() {}',
-            filename: at('libs/chatic-apps-sdk/src/open.ts'),
+            filename: at('libs/mini-app/sdk/src/open.ts'),
             options,
         },
         {
             code: '/** Opens a mini app. */\nexport function open() {}',
-            filename: at('libs/chatic-apps-devtools/src/open.ts'),
+            filename: at('libs/mini-app/devtools/src/open.ts'),
             options,
         },
         {
@@ -197,7 +197,7 @@ new RuleTester({
         },
         {
             code: '/** Test files of a published package are not its public API. */\nit("opens", () => {});',
-            filename: at('libs/chatic-apps-sdk/src/open.spec.ts'),
+            filename: at('libs/mini-app/sdk/src/open.spec.ts'),
             options,
             errors: [over('comments', 1, 0)],
         },

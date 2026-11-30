@@ -582,8 +582,8 @@ mock은 앱처럼 응답하고 — 기본 호출과 넘겨준 `permissions`에 �
 명세되어 있다.
 
 ```bash
-npx jest --config libs/chatic-apps-sdk/jest.config.js
-npx tsc -b libs/chatic-apps-sdk/tsconfig.json
+npx jest --config libs/mini-app/sdk/jest.config.js
+npx tsc -b libs/mini-app/sdk/tsconfig.json
 npx nx build @chatic/chatic-apps-sdk      # dist/libs/chatic-apps-sdk, ready to publish
 ```
 

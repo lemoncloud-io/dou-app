@@ -33,7 +33,7 @@ when the rule arrived (2026-11-23); a file with no entry — every new file — 
 
 Not counted as comments, because they are not prose:
 
-- `/** */` blocks in the non-test sources of `libs/chatic-apps-sdk` and `libs/chatic-apps-devtools` — the
+- `/** */` blocks in the non-test sources of `libs/mini-app/sdk` and `libs/mini-app/devtools` — the
   public API reference of the two packages published to npm;
 - `eslint-disable` / `eslint-enable` with a `-- reason`;
 - a license header: the file's first comment, before any code, naming a license or copyright;

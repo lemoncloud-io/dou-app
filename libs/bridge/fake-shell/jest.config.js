@@ -2,11 +2,11 @@ module.exports = {
     testEnvironment: 'node',
     transformIgnorePatterns: ['node_modules/(?!(@chatic|@lemoncloud)/)'],
     moduleNameMapper: {
-        '^@chatic/bridge-(client|host)$': '<rootDir>/../bridge/$1/src/index.ts',
+        '^@chatic/bridge-(client|host)$': '<rootDir>/../$1/src/index.ts',
         '^@chatic/(.*)$': [
-            '<rootDir>/../$1/src/index.ts',
-            '<rootDir>/../foundation/$1/src/index.ts',
-            '<rootDir>/../core/$1/src/index.ts',
+            '<rootDir>/../../$1/src/index.ts',
+            '<rootDir>/../../foundation/$1/src/index.ts',
+            '<rootDir>/../../core/$1/src/index.ts',
         ],
     },
     transform: {
@@ -14,7 +14,7 @@ module.exports = {
             'ts-jest',
             {
                 tsconfig: '<rootDir>/tsconfig.spec.json',
-                astTransformers: { before: ['<rootDir>/../../tools/jest/import-meta-transformer.js'] },
+                astTransformers: { before: ['<rootDir>/../../../tools/jest/import-meta-transformer.js'] },
             },
         ],
     },

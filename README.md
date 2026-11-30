@@ -164,31 +164,38 @@ dou-app/
 │   │   └── src/
 │   └── desktop/             # Electron shell (hosts desktop-web)
 ├── libs/
-│   ├── data/                # Headless data layer (models, cache, repositories)
-│   ├── db/                  # Cache storage engines (IndexedDB / native SQLite)
-│   ├── http/                # Request execution, retry & logging policy
-│   ├── config/              # Runtime settings facade
+│   ├── foundation/          # Platform-free basics
+│   │   ├── config/          # Runtime settings facade
+│   │   ├── logger/          # Cross-platform logging core
+│   │   ├── http/            # Request execution, retry & logging policy
+│   │   ├── perf/            # Performance traces and their backends
+│   │   ├── format/          # Pure value-to-value helpers (links, phone numbers, dates)
+│   │   └── bridge-messages/ # Bridge message vocabulary (web <-> native)
+│   ├── contracts/ports/     # Contracts between the runtime, the features and the platform
+│   ├── core/                # Headless app logic
+│   │   ├── session/         # Session state: tokens, selected cloud and site, identity
+│   │   ├── transport/       # Socket slots and the HTTP manager
+│   │   ├── sync/            # Keeps the cache current
+│   │   ├── auth/            # Login, cloud entry, renewal, pairing, logout; the HMAC signer
+│   │   ├── subscription/    # Subscription rules that run no payment
+│   │   └── data/            # Headless data layer: model, api, local, repositories
+│   ├── db/                  # Cache storage engines (IndexedDB / native SQLite / memory)
 │   ├── storage/             # Key-value stores split by where a value lives
-│   ├── perf/                # Performance traces and their backends
-│   ├── session/             # Session state: tokens, selected cloud and site, identity
-│   ├── transport/           # Socket slots and the HTTP manager
-│   ├── sync/                # Keeps the cache current
-│   ├── auth/                # Login, cloud entry, renewal, pairing, logout; the HMAC signer
-│   ├── runtime-core/        # Re-exports @chatic/runtime's engine and remote, until its consumers move
-│   ├── runtime-web/         # Web adapter for the runtime
-│   ├── runtime-mobile/      # Native adapter for the runtime (React Native)
-│   ├── runtime-client/      # Re-exports @chatic/runtime's app API and declaration, until its consumers move
-│   ├── runtime/             # The headless runtime: engine, remote, app API, declaration; react/ is runtime-react
-│   ├── bridges/             # WebView transport between web and native shell; the host profile
-│   ├── bridge-messages/     # Bridge message vocabulary (web <-> native)
-│   ├── chatic-apps-sdk/     # The library sub WebView pages talk to the app with (published)
-│   ├── fake-shell/          # Fake native shell core of web-e2e; its answers back the virtual shell's
-│   ├── logger/              # Cross-platform logging core
+│   ├── runtime/             # The headless runtime
+│   │   ├── core/            # Engine, remote, app API, declaration (@chatic/runtime)
+│   │   ├── react/           # React bindings (@chatic/runtime-react)
+│   │   └── adapters/        # web, hybrid-web, mobile and node adapters
+│   ├── host/                # Host capabilities per platform (web, mobile, desktop, node)
+│   ├── bridge/              # WebView bridge: client, host and the fake shell behind web-e2e
+│   ├── mini-app/            # Sub WebView pages: protocol, host, sdk (published) and devtools
+│   ├── push/                # Push handling for mobile and desktop
+│   ├── sign-in/             # Social sign-in for the React Native app
+│   ├── checkout/            # Checkout store and web checkout
+│   ├── agent-tools/         # MCP tool list for AI agents and its permission gate
+│   ├── design-system/       # Design system: tokens, assets, theme, primitives (shadcn/ui), components, patterns, chat
 │   ├── policy-content/      # Legal text (terms, privacy, child safety)
-│   ├── block-kit/           # Block Kit reader and renderer for web, desktop-web and the builder
-│   ├── web-ui-kit/          # Mobile-web design system components
-│   ├── shared/              # Common utilities and hooks
-│   └── design-system/       # Design system: tokens, assets, theme, primitives (shadcn/ui), components, patterns, chat
+│   ├── subscription/ui/     # Subscription screen cards for the mobile form factor
+│   └── …                    # Re-export entries kept until their consumers move: data, storage, bridges, runtime-core, runtime-client, web-checkout
 ├── assets/                  # Shared images, logos, icons
 ├── tools/eslint-rules/      # The workspace's own ESLint rules (`@nx/workspace-<name>`)
 ├── tools/reviewer-eval/     # Recall of the dou-reviewer agent on past defects and clean controls

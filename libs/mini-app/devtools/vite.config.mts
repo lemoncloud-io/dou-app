@@ -11,11 +11,11 @@ import dts from 'vite-plugin-dts';
  * declaration file for the API: the SDK types it names (the mock's data) end up copied in, or imported
  * by the SDK's published name — never by a path into this repository.
  */
-const outDir = '../../dist/libs/chatic-apps-devtools';
+const outDir = '../../../dist/libs/chatic-apps-devtools';
 
 export default defineConfig({
     root: __dirname,
-    cacheDir: '../../node_modules/.vite/libs/chatic-apps-devtools',
+    cacheDir: '../../../node_modules/.vite/libs/chatic-apps-devtools',
     build: {
         outDir,
         emptyOutDir: true,

@@ -469,7 +469,7 @@ const WEB_STORAGE_BAN_SCOPE = {
         'apps/*-e2e/**',
         'apps/shell-adapter/**',
         'libs/storage/**',
-        'libs/chatic-apps-sdk/**',
+        'libs/mini-app/sdk/**',
     ],
 };
 

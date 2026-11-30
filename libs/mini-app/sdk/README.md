@@ -605,8 +605,8 @@ its transform nor CI type checks the app; dropping or retyping a field of an app
 [mini-app-protocol.md](https://github.com/lemoncloud-io/dou-app/blob/develop/apps/mobile/docs/webview/mini-app-protocol.md).
 
 ```bash
-npx jest --config libs/chatic-apps-sdk/jest.config.js
-npx tsc -b libs/chatic-apps-sdk/tsconfig.json
+npx jest --config libs/mini-app/sdk/jest.config.js
+npx tsc -b libs/mini-app/sdk/tsconfig.json
 npx nx build @chatic/chatic-apps-sdk      # dist/libs/chatic-apps-sdk, ready to publish
 ```
 

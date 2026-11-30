@@ -4,7 +4,7 @@
 > · Scope: `libs/chatic-apps-sdk/README.ko.md`, `docs/guide/README.ko.md`,
 > `docs/guide/agent-rules.ko.md`, `src/docs.pairing.test.ts`, `vite.config.mts`, `package.publish.json`;
 > `scripts/check-doc-korean.js`, `AGENTS.md` § Language
-> · The module doc is [libs/chatic-apps-sdk docs](../../libs/chatic-apps-sdk/docs/README.md)
+> · The module doc is [libs/chatic-apps-sdk docs](../../libs/mini-app/sdk/docs/README.md)
 
 ## Context
 

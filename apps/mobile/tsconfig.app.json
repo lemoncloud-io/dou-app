@@ -31,7 +31,7 @@
             "path": "../../libs/foundation/config/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/chatic-apps-sdk/tsconfig.lib.json"
+            "path": "../../libs/mini-app/sdk/tsconfig.lib.json"
         },
         {
             "path": "../../libs/bridges/tsconfig.lib.json"

@@ -62,7 +62,7 @@ the upload queue ([`@chatic/logger`](../foundation/logger/README.md)); the handl
 the first place — each shell does that for itself.
 
 `AppBridgeHost` has one host outside a shell, through
-[`libs/fake-shell`](../fake-shell/README.md): `apps/web-e2e` runs it in a Node test process as the
+[`libs/bridge/fake-shell`](../bridge/fake-shell/README.md): `apps/web-e2e` runs it in a Node test process as the
 fake native shell its browser tests talk to. That is why it must stay free of React Native
 dependencies, and must not assume a DOM — the e2e host has none.
 

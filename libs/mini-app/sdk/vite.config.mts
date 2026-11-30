@@ -5,7 +5,7 @@ import { defineConfig } from 'vite';
 import dts from 'vite-plugin-dts';
 import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
 
-const outDir = '../../dist/libs/chatic-apps-sdk';
+const outDir = '../../../dist/libs/chatic-apps-sdk';
 
 /**
  * The published package: ES modules and CommonJS for the main entry and `./mock`, each with one
@@ -16,7 +16,7 @@ const outDir = '../../dist/libs/chatic-apps-sdk';
  */
 export default defineConfig({
     root: __dirname,
-    cacheDir: '../../node_modules/.vite/libs/chatic-apps-sdk',
+    cacheDir: '../../../node_modules/.vite/libs/chatic-apps-sdk',
     plugins: [
         nxViteTsPaths(),
         dts({

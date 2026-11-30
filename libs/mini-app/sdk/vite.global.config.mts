@@ -8,10 +8,10 @@ import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
  */
 export default defineConfig({
     root: __dirname,
-    cacheDir: '../../node_modules/.vite/libs/chatic-apps-sdk-global',
+    cacheDir: '../../../node_modules/.vite/libs/chatic-apps-sdk-global',
     plugins: [nxViteTsPaths()],
     build: {
-        outDir: '../../dist/libs/chatic-apps-sdk',
+        outDir: '../../../dist/libs/chatic-apps-sdk',
         emptyOutDir: false,
         reportCompressedSize: false,
         lib: {

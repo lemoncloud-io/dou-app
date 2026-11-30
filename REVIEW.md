@@ -62,7 +62,7 @@ twelve weeks (`review-items.mjs --stale 12`) unless its risk is still live. Meas
 
 ## Every host answers a changed bridge message exactly once
 
-- paths: `apps/mobile/src/app/webview/**`, `apps/mobile/android/app/src/main/java/**`, `apps/desktop/src/main/bridgeHandlers*`, `libs/fake-shell/src/**`
+- paths: `apps/mobile/src/app/webview/**`, `apps/mobile/android/app/src/main/java/**`, `apps/desktop/src/main/bridgeHandlers*`, `libs/bridge/fake-shell/src/**`
 - check: Phone app, desktop, fake shell and sub view each answer the message once, or list it as unsupported; the
   shells' contract tests pass.
 - from: 0fa0f321f, ed2c20875, e059d6812

@@ -94,7 +94,7 @@
             "path": "./apps/desktop-web-e2e"
         },
         {
-            "path": "./libs/fake-shell"
+            "path": "./libs/bridge/fake-shell"
         },
         {
             "path": "./apps/shell-adapter"
@@ -226,7 +226,7 @@
             "path": "./libs/runtime/adapters/mobile"
         },
         {
-            "path": "./libs/chatic-apps-devtools"
+            "path": "./libs/mini-app/devtools"
         },
         {
             "path": "./libs/design-system/assets"
@@ -256,7 +256,7 @@
             "path": "./apps/dou-cli"
         },
         {
-            "path": "./libs/chatic-apps-sdk"
+            "path": "./libs/mini-app/sdk"
         }
     ]
 }

@@ -51,10 +51,10 @@ describe('check-doc-korean', () => {
 
     it("is exempt for the mini app packages' Korean author documents", () => {
         for (const file of [
-            'libs/chatic-apps-sdk/README.ko.md',
-            'libs/chatic-apps-devtools/README.ko.md',
-            'libs/chatic-apps-sdk/docs/guide/README.ko.md',
-            'libs/chatic-apps-sdk/docs/guide/agent-rules.ko.md',
+            'libs/mini-app/sdk/README.ko.md',
+            'libs/mini-app/devtools/README.ko.md',
+            'libs/mini-app/sdk/docs/guide/README.ko.md',
+            'libs/mini-app/sdk/docs/guide/agent-rules.ko.md',
         ]) {
             expect(check('이 문서는 미니앱 작성자를 위한 한국어판이다.', file)).toEqual([]);
         }
@@ -65,9 +65,9 @@ describe('check-doc-korean', () => {
             'libs/data/README.ko.md',
             'docs/guide.ko.md',
             'libs/chatic-apps-devtools-extra/README.ko.md',
-            'libs/chatic-apps-devtools/README.md',
-            'libs/chatic-apps-sdk/README.md',
-            'libs/chatic-apps-sdk/docs/guide/README.md',
+            'libs/mini-app/devtools/README.md',
+            'libs/mini-app/sdk/README.md',
+            'libs/mini-app/sdk/docs/guide/README.md',
         ]) {
             expect(check('이 문서는 한글로 작성되었습니다.', file)).toHaveLength(1);
         }
