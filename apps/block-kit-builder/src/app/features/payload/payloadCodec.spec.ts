@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { toBlocks, type KnownBlock } from '@chatic/block-kit';
+import { toBlocks, type KnownBlock } from '@chatic/design-system-chat-core';
 
 import { blocksToPayloadJson, payloadJsonToBlocks } from './payloadCodec';
 

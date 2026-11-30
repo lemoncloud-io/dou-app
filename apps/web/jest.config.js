@@ -15,6 +15,7 @@ module.exports = {
         '^@chatic/design-system-assets$': '<rootDir>/../../libs/design-system/assets/src/index.ts',
         '^@chatic/design-system-assets/(.*)$': '<rootDir>/../../libs/design-system/assets/src/$1/index.ts',
         '^@chatic/design-system-components$': '<rootDir>/../../libs/design-system/components/src/index.ts',
+        '^@chatic/design-system-chat-core$': '<rootDir>/../../libs/design-system/chat/core/src/index.ts',
         '^@chatic/design-system-patterns-mobile/error$':
             '<rootDir>/../../libs/design-system/patterns/mobile/src/error/index.ts',
         '^@chatic/design-system-(components|patterns|chat)-mobile$':

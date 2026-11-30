@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { $createParagraphNode, $createTextNode, $getRoot, createEditor } from 'lexical';
 
-import { MSG_BOLD_CLASS, MSG_CODE_BLOCK_CLASS } from '@chatic/block-kit';
+import { MSG_BOLD_CLASS, MSG_CODE_BLOCK_CLASS } from '@chatic/design-system-chat-core';
 
 import { COMPOSER_NODES, $exportWireMarkdown } from './editor';
 import { RichText } from './RichText';

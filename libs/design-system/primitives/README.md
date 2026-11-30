@@ -116,7 +116,7 @@ and the dialog focus helpers (`utils/openerFocus.tsx`).
 
 **Out** — the DoU mobile design system, its token sheet and its icons (`libs/web-ui-kit`); the
 Tailwind config and CSS custom properties that give these classes values (each host app); screens,
-routing, data and translation (the apps); the block renderer (`libs/block-kit`).
+routing, data and translation (the apps); the block renderer (`libs/design-system/chat/core`).
 
 ## Structure
 

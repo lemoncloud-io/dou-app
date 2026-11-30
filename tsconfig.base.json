@@ -24,7 +24,6 @@
         "experimentalDecorators": true,
         "baseUrl": ".",
         "paths": {
-            "@chatic/block-kit": ["libs/block-kit/src/index.ts"],
             "@chatic/bridge-messages": ["libs/bridge-messages/src/index.ts"],
             "@chatic/bridge-messages/testing": ["libs/bridge-messages/src/testing/index.ts"],
             "@chatic/bridge-client": ["libs/bridge/client/src/index.ts"],
@@ -126,6 +125,7 @@
             "@chatic/design-system-assets": ["libs/design-system/assets/src/index.ts"],
             "@chatic/design-system-assets/icons": ["libs/design-system/assets/src/icons/index.ts"],
             "@chatic/design-system-assets/images": ["libs/design-system/assets/src/images/index.ts"],
+            "@chatic/design-system-chat-core": ["libs/design-system/chat/core/src/index.ts"],
             "@chatic/design-system-chat-mobile": ["libs/design-system/chat/mobile/src/index.ts"],
             "@chatic/design-system-components": ["libs/design-system/components/src/index.ts"],
             "@chatic/design-system-components-desktop": ["libs/design-system/components/desktop/src/index.ts"],

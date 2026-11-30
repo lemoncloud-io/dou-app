@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 
-import type { BlockTextObject, KnownBlock } from '@chatic/block-kit';
+import type { BlockTextObject, KnownBlock } from '@chatic/design-system-chat-core';
 import { cn } from '@chatic/design-system-primitives';
 
 const INPUT = cn(

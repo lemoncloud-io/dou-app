@@ -47,7 +47,7 @@
             "path": "../../libs/design-system/components/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/block-kit/tsconfig.lib.json"
+            "path": "../../libs/design-system/chat/core/tsconfig.lib.json"
         },
         {
             "path": "../../libs/web-ui-kit/tsconfig.lib.json"

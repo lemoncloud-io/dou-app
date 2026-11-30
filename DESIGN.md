@@ -44,13 +44,13 @@ Figma variables read from node `187-3` (the desktop palette):
 
 Three clients, one engine (`libs/runtime`). Presentation is rebuilt per platform.
 
-| App                      | Shape                                                                              | Theme file                                     | Kit                                                                                                              |
-| ------------------------ | ---------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `apps/desktop-web`       | Slack-style desktop, Electron shell in `apps/desktop`                              | desktop tokens via `styles.css`                | `libs/design-system/primitives` (shadcn/Radix) + `libs/block-kit`                                                |
-| `apps/web`               | Phone-class mobile web inside a React Native WebView, fills a phone, caps at 600px | mobile tokens via `styles.css`                 | `libs/web-ui-kit` (Figma mobile system) + `libs/design-system/primitives` underneath overlays + `libs/block-kit` |
-| `apps/block-kit-builder` | Three-pane authoring tool for Block Kit messages                                   | desktop token set, sage-tinted, + `syntax.css` | `libs/design-system/primitives` + `libs/block-kit`                                                               |
+| App                      | Shape                                                                              | Theme file                                     | Kit                                                                                                                            |
+| ------------------------ | ---------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `apps/desktop-web`       | Slack-style desktop, Electron shell in `apps/desktop`                              | desktop tokens via `styles.css`                | `libs/design-system/primitives` (shadcn/Radix) + `libs/design-system/chat/core`                                                |
+| `apps/web`               | Phone-class mobile web inside a React Native WebView, fills a phone, caps at 600px | mobile tokens via `styles.css`                 | `libs/web-ui-kit` (Figma mobile system) + `libs/design-system/primitives` underneath overlays + `libs/design-system/chat/core` |
+| `apps/block-kit-builder` | Three-pane authoring tool for Block Kit messages                                   | desktop token set, sage-tinted, + `syntax.css` | `libs/design-system/primitives` + `libs/design-system/chat/core`                                                               |
 
-`libs/block-kit` is the one message renderer. It asks for semantic classes (`text-body`,
+`libs/design-system/chat/core` is the one message renderer. It asks for semantic classes (`text-body`,
 `bg-well`, `border-hairline`) and each app answers with its own value, so a preview in the
 builder cannot drift from a real message in a channel.
 
@@ -73,7 +73,7 @@ White on `#B0EA10` is 1.6:1, so:
 - **On dark surfaces** the fill already reads as text, so `--primary-ink` equals
   `--primary`.
 
-`libs/block-kit` resolves mentions to `primary-ink`, never `primary`. The kit's `link`
+`libs/design-system/chat/core` resolves mentions to `primary-ink`, never `primary`. The kit's `link`
 button variant is `primary-ink` and underlined at rest; a checked Switch keeps the lime
 fill but takes a `primary-ink` edge and a `primary-foreground` thumb, so its state does
 not rest on the fill's 1.44:1 against white.
@@ -92,7 +92,7 @@ dark pane) and is underlined at rest. Sharing the accent made a link and a butto
 same colour, which spends the one thing the accent is for, and colour alone cannot carry
 "this is a link" inside body text (WCAG 1.4.1). Mobile web already read links as blue
 (`--point-blue` `#2A7EF4`); desktop's is a darker blue because that one measures 3.6:1 on
-white, under the body-text floor. `libs/block-kit` links take `--link` too when the card has no
+white, under the body-text floor. `libs/design-system/chat/core` links take `--link` too when the card has no
 accent, so every app that renders blocks defines `--link` (web keeps its blue, the builder
 previews desktop's). A webhook card whose sender gave a `color` overrides it: its links take the
 card's accent (`--block-kit-link`, computed per theme to 4.5:1 — see the renderer below). Block
@@ -323,7 +323,7 @@ ListSection, ListRow, FloatingTabBar, MessageRow, DateDivider, EmptyState). Stat
 slot based, i18n-agnostic, tokens only. Button system is `solid | outline | ghost` ×
 `green | black | gray`, full pill, 50px tall at md / lg. Details in the lib README.
 
-### `libs/block-kit` — the message renderer
+### `libs/design-system/chat/core` — the message renderer
 
 `BlockKitMessage` plus `messageClasses.ts`: bold, inline code on `bg-well`, code block
 with hairline border, quote with a lime left rule, mention `bg-primary/10
@@ -423,7 +423,7 @@ project CLAUDE.md). Optimistic writes render at once; nothing flashes a stale va
   the common files when mobile and desktop share the value) and in that layer's colour map in the
   same commit.
 - Give a new control `focus-ring tactile` and a 36px target.
-- Render message bodies through `libs/block-kit`; extend `messageClasses.ts` rather than
+- Render message bodies through `libs/design-system/chat/core`; extend `messageClasses.ts` rather than
   restyling in the app.
 - Add a Storybook story and test beside any new `libs/web-ui-kit` component.
 
@@ -449,6 +449,6 @@ project CLAUDE.md). Optimistic writes render at once; nothing flashes a stale va
 | Mobile kit                          | `libs/web-ui-kit/README.md`                                                                                                                                                                       |
 | Builder                             | `apps/block-kit-builder/src/{styles,syntax}.css`, `apps/block-kit-builder/src/app/layout/BuilderLayout.tsx`                                                                                       |
 | Primitives                          | `libs/design-system/primitives/src/components/ui/`                                                                                                                                                |
-| Message renderer                    | `libs/block-kit/src/{BlockKitMessage.tsx,messageClasses.ts}`                                                                                                                                      |
+| Message renderer                    | `libs/design-system/chat/core/src/{BlockKitMessage.tsx,messageClasses.ts}`                                                                                                                        |
 | Theme switch                        | `libs/design-system/theme/src/`, ADR-0054                                                                                                                                                         |
 | Layout decisions                    | `docs/adr/0011-*.md` (mobile shell), `0014` / `0021` / `0023` / `0024` (Figma refinements), `0083-desktop-favorites-*`                                                                            |

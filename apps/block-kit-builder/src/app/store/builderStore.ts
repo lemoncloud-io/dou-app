@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-import type { KnownBlock } from '@chatic/block-kit';
+import type { KnownBlock } from '@chatic/design-system-chat-core';
 
 import { deviceStore, persistStorageOver } from '../storage';
 import { createBlock, type BlockKind } from './blockFactory';

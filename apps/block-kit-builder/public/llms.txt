@@ -11,7 +11,7 @@ The format is a subset of Slack Block Kit. This tool builds that payload; it doe
 
 - **Compose** — start from a template or stack blocks one by one. Drag to reorder.
 - **Message** — drawn with the **same renderer** as a real DoU message. That is why the preview
-  cannot drift from the real thing: there is one renderer (`libs/block-kit`), shared by three apps.
+  cannot drift from the real thing: there is one renderer (`libs/design-system/chat/core`), shared by three apps.
 - **Payload** — the JSON the blocks compile to. Editable both ways, and copyable.
 
 ## Supported blocks (four)
@@ -43,7 +43,7 @@ Error · Attendance · Deployment.
 
 The sender (`chatic-socials-api` / webhook) sends it. The client reads `chat.blocks$` first, then a
 `{"blocks":[...]}` JSON body in `content`, then plain text. It does not look at `contentType`. The
-reading rules live with the renderer, in `libs/block-kit` of the dou-app repository.
+reading rules live with the renderer, in `libs/design-system/chat/core` of the dou-app repository.
 
 ## Related
 

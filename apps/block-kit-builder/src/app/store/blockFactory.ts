@@ -1,4 +1,4 @@
-import type { KnownBlock } from '@chatic/block-kit';
+import type { KnownBlock } from '@chatic/design-system-chat-core';
 
 export type BlockKind = 'header' | 'section' | 'fields' | 'divider' | 'context';
 

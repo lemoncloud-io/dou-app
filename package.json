@@ -25,7 +25,7 @@
     "hooks:install": "node scripts/install-claude-hooks.js",
     "generate:emoji-names": "node scripts/generate-emoji-names.js",
     "generate:app-icons": "node scripts/generate-app-icons.js",
-    "block-kit:test": "cd libs/block-kit && ../../node_modules/.bin/vitest run",
+    "block-kit:test": "cd libs/design-system/chat/core && ../../../../node_modules/.bin/vitest run",
     "trace": "node scripts/trace-report.js",
     "prettier": "prettier --config ./.prettierrc --write \"**/*.{js,jsx,ts,json,tsx,scss,css,html}\"",
     "prettier:staged": "prettier --config ./.prettierrc --write $(git diff --name-only --cached --diff-filter=AM | egrep '^(.*).(.ts*|.js*|.html|.json|.css|.scss)$')",

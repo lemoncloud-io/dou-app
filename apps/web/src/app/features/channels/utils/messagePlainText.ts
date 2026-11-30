@@ -1,4 +1,4 @@
-import { blocksToPlainText, parseBlocks } from '@chatic/block-kit';
+import { blocksToPlainText, parseBlocks } from '@chatic/design-system-chat-core';
 import { isWebhookChat, toPlainPreview, toPlainText } from '@chatic/runtime-react';
 
 export const messagePlainText = (content?: string): string => {

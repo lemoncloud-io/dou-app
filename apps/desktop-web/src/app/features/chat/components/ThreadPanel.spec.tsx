@@ -74,7 +74,7 @@ import '../../../../i18n';
 import { ThreadPanel } from './ThreadPanel';
 import { useThreadStore } from '../stores';
 import { isThreadUnread, useMyThreadsStore } from '../../../shared';
-import { WEBHOOK_BLOCKS_ERROR_REPORT, WEBHOOK_SEND_ERROR_REPORT } from '@chatic/block-kit';
+import { WEBHOOK_BLOCKS_ERROR_REPORT, WEBHOOK_SEND_ERROR_REPORT } from '@chatic/design-system-chat-core';
 
 Element.prototype.scrollIntoView = vi.fn();
 

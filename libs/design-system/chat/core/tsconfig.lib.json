@@ -1,5 +1,5 @@
 {
-    "extends": "../../tsconfig.base.json",
+    "extends": "../../../../tsconfig.base.json",
     "compilerOptions": {
         "outDir": "dist",
         "types": ["node", "@nx/react/typings/cssmodule.d.ts", "@nx/react/typings/image.d.ts"],
@@ -21,7 +21,7 @@
     "include": ["src/**/*.js", "src/**/*.jsx", "src/**/*.ts", "src/**/*.tsx"],
     "references": [
         {
-            "path": "../design-system/primitives/tsconfig.lib.json"
+            "path": "../../primitives/tsconfig.lib.json"
         }
     ]
 }

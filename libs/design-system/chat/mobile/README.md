@@ -11,7 +11,7 @@ unchanged.
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `layer:ui` `platform:web` `formfactor:mobile` | `@chatic/design-system-patterns-mobile` (sheets, the slide helper), `@chatic/design-system-components-mobile`, `@chatic/design-system-primitives` and `@chatic/design-system-assets` |
 
-Block Kit rendering (`libs/block-kit`) is not here yet; the chat core layer is a later step.
+Block Kit rendering is the chat core layer next door, [`@chatic/design-system-chat-core`](../core/README.md).
 
 ## Layout
 
