@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { CircleCheck } from 'lucide-react';
 
 import { cn, toast } from '@chatic/ui-kit';
-import { type Theme, useTheme } from '@chatic/theme';
+import { type Theme, useTheme } from '@chatic/design-system-theme';
 
 import {
     radioGroupOptions,

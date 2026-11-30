@@ -80,8 +80,9 @@ until its `<img>` has decoded; the tray tracks that itself rather than decoding 
 time. A video's or document's tile shows a kind icon, its name and its size.
 
 Each channel and each thread has its own tray, kept outside the pane, so switching channels or
-leaving for another page and coming back finds the files where they were — as the typed draft is
-kept. It is in memory only (a page `File` cannot be stored), so it lasts as long as the window.
+leaving for another page and coming back finds the files where they were. Unlike the typed draft,
+which is stored on the device, the tray is in memory only (a page `File` cannot be stored), so it lasts
+as long as the window.
 Every picked file gets an object URL, revoked on remove and on clear (a send clears the tray); the
 URL stays alive while its tray waits in another conversation, or the tile would come back blank.
 

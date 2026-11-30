@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import type { IWebBridgeClient } from '@chatic/bridges';
 import type { GlobalCacheContextQuery, GlobalCacheSearchQuery, DbSearchSource } from '@chatic/data';
 import { NativeGlobalSearchSource } from '@chatic/db-bridge';
-import { IndexedDBAdapter, IndexedDBDatabase, IndexedDbGlobalSearchSource } from '@chatic/db-indexeddb';
+import { IndexedDBAdapter, IndexedDBDatabase, IndexedDbGlobalSearchSource } from '.';
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 if (typeof globalThis.structuredClone !== 'function') {

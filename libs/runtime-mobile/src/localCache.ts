@@ -1,7 +1,7 @@
 import type { CacheType } from '@chatic/bridge-messages';
 import type { CacheStorage, DataContextProvider, DbPort } from '@chatic/data';
-import { NativeCacheMetricsSource, NativeDBAdapter, NativeGlobalSearchSource } from '@chatic/db';
-import type { CacheBridgeClient } from '@chatic/db';
+import { NativeCacheMetricsSource, NativeDBAdapter, NativeGlobalSearchSource } from '@chatic/db-bridge';
+import type { CacheBridgeClient } from '@chatic/db-bridge';
 
 export const NATIVE_CACHE_ROUTE = 'native';
 

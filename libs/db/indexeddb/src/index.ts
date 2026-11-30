@@ -3,3 +3,4 @@ export { ChatQueryExecutor } from './ChatQueryExecutor';
 export { IndexedDBAdapter, isQuotaExceededError } from './IndexedDBAdapter';
 export type { IndexedDBAdapterOptions } from './IndexedDBAdapter';
 export { IndexedDbGlobalSearchSource } from './IndexedDbGlobalSearchSource';
+export { WebStorageAdapter } from './webStorageAdapter';
