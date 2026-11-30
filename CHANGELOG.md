@@ -1,5 +1,16 @@
 # Changelog
 
+## [2026-11-30] - No version updates
+
+### Bug Fixes
+
+- (build) declare @testing-library/user-event, which only storybook pulled in
+
+### Refactor
+
+- (design-system) remove the mobile Storybook and its stories
+- (design-system) replace @chatic/web-ui-kit with direct design-system imports
+
 ## [2026-11-30] - root@0.177.1, @chatic/web@0.103.1, @chatic/landing@0.19.6, @chatic/desktop-web@0.62.1
 
 ### Features
