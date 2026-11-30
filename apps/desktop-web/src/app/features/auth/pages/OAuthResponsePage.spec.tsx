@@ -146,15 +146,17 @@ describe('OAuthResponsePage', () => {
             expect(open.getAttribute('href')).toBe('chatic-dev://open');
         });
 
-        it('opens the Tauri app when the hand-off names it, and points its failure back there', () => {
+        it('opens the Tauri app when the hand-off names it', () => {
             render(page('code=abc&provider=google&nonce=n1&app=tauri'));
 
             expect(new URL(replace.mock.calls[0][0]).protocol).toBe('dou-tauri-dev:');
+        });
 
+        it('points a failed Tauri hand-off back to the Tauri app', () => {
             render(page('code=abc&provider=google&app=tauri'));
 
-            const links = screen.getAllByRole('link', { name: i18n.t('auth.social.openApp') });
-            expect(links.at(-1)?.getAttribute('href')).toBe('dou-tauri-dev://open');
+            const open = screen.getByRole('link', { name: i18n.t('auth.social.openApp') });
+            expect(open.getAttribute('href')).toBe('dou-tauri-dev://open');
         });
 
         it('opens the channel app for an app name it does not know', () => {
