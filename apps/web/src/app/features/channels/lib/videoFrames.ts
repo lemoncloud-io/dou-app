@@ -1,4 +1,4 @@
-import type { VideoFrame } from '@chatic/shared';
+import type { VideoFrame } from '@chatic/host-web-browser';
 
 import type { ImageCache } from './imageCache';
 

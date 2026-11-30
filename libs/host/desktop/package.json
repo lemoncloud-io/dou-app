@@ -1,0 +1,30 @@
+{
+    "name": "@chatic/host-desktop",
+    "version": "0.0.1",
+    "private": true,
+    "main": "./src/index.ts",
+    "types": "./src/index.ts",
+    "exports": {
+        ".": {
+            "types": "./src/index.ts",
+            "import": "./src/index.ts",
+            "default": "./src/index.ts"
+        },
+        "./downloadsContract": {
+            "types": "./src/downloadsContract.ts",
+            "import": "./src/downloadsContract.ts",
+            "default": "./src/downloadsContract.ts"
+        },
+        "./loginItemContract": {
+            "types": "./src/loginItemContract.ts",
+            "import": "./src/loginItemContract.ts",
+            "default": "./src/loginItemContract.ts"
+        },
+        "./updater": {
+            "types": "./src/updater.ts",
+            "import": "./src/updater.ts",
+            "default": "./src/updater.ts"
+        },
+        "./package.json": "./package.json"
+    }
+}

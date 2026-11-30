@@ -1,6 +1,6 @@
 import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 interface PaneDividerProps {
     value: number;

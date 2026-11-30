@@ -100,7 +100,7 @@ target, or the gesture would eat taps on them.
 in `blocks$`, or as JSON in `content`. Only a webhook send is a card: a person who pastes a Block Kit
 payload into the composer wrote text, and a card from them would look exactly like an integration's
 alert, so `resolveChatBlocks` reads no blocks from any other `stereo` and their message stays the
-bubble they sent. `resolveChatBlocks` + `hasDrawableBlocks` (both from `@chatic/block-kit`, so the
+bubble they sent. `resolveChatBlocks` + `hasDrawableBlocks` (both from `@chatic/design-system-chat-core`, so the
 row and the renderer cannot disagree) decide whether the row draws
 a `BlockKitMessage` card instead of a bubble. Nothing drawable falls back to the plain body in a
 bubble. Three states never reach the card: a tombstone, a pending send and a failed send — the
@@ -529,7 +529,9 @@ Each conversation keeps what was left unsent in its composer (ADR-0183). The key
 id, or `channelId#rootNo` for a thread, so a thread's draft is its own and not the room's.
 
 - **The text** lives in `useComposerDraftStore` (`stores/useComposerDraftStore.ts`), persisted on the
-  device as `chatic.composer.drafts`, so it outlives a restart. The room and the thread read and write
+  device as `chatic.composer.drafts`, so it outlives a restart. The rules (empty drops, the cap, held
+  files never stored) are the shared [`@chatic/composer-drafts`](../../../../../libs/features/composer-drafts/README.md);
+  the app file only picks the device storage and the held-file type. The room and the thread read and write
   it through `useComposerDraft(scope)` in place of `useState('')`: opening a conversation shows its
   draft, and a route that moves to another room or thread without remounting the page (a push banner
   tapped mid-sentence) shows that one's. An empty draft is not kept, so clearing the field after a send
@@ -654,7 +656,16 @@ network page here, and the oldest drawn one stands in.
   coming back in from the home list is a fresh look at what is new.
 - Until the room has decided, the first page's bottom pin is held (`suppressAutoScroll`): the pin is
   deferred to a frame after every effect and would undo a landing decided in the same flush. With
-  nothing unread, the room pins itself to the newest message once it has decided.
+  nothing unread, the room pins itself to the newest message once it has decided (`landAtBottom`).
+- That landing pin stands down for a reader who has already scrolled away from the bottom since the
+  room drew its first rows, checked when it is asked for and again in the frame that would move the
+  list. The decision waits for my join and the channel, which can arrive after the rows are on screen;
+  a reader who started scrolling up in that gap was thrown back to the newest message, and an older
+  page asked for at the top then landed off screen. A refused older page was never asked for again,
+  because the retry after the backoff only fires while the reader is still near the top. A
+  remembered offset put back on entry is the hook's own scroll, not the reader's, so it does not
+  stand the pin down; and a pin asked for in one room is dropped if the page has moved to another
+  before its frame runs.
 - After landing — at the first unread or at a mention — the latest pill counts from the entry cursor
   for that first stay away from the bottom (`awayFromCursor`), so it says how many unread messages are
   below rather than none.
@@ -771,7 +782,7 @@ flashed a message nobody had asked for that time.
   constraint is why `orderMemberIds`, `systemMessage`, `messageTokens` (now in
   `@chatic/data`, where the room media index reads links with it) and `displayName` exist as pure modules, and why paging and scrolling live in `useChats` and
   `useChatScroll`.
-- A webhook card's badge, accent colour and source link are pinned by `@chatic/block-kit`'s
+- A webhook card's badge, accent colour and source link are pinned by `@chatic/design-system-chat-core`'s
   `cardAccent.spec.ts`, `sourceLink.spec.ts` and `BlockKitMessage.spec.tsx`, and in this row by
   `ChannelMessageRow.test.tsx` (`source$` badge and accent, `source$: null`, the link as the last line,
   an `attach$`-only message read as its summary).

@@ -27,7 +27,7 @@ overlapping.
   status bar. A native→web path such as `OnThemeChanged` **does not exist.**
 - **There is no theme-specific bridge message.** It rides on the general-purpose
   `SavePreference`/`FetchPreference` with `key: 'theme'`.
-- The separate implementation [`libs/theme`](../../libs/theme) is used only by `admin`, `desktop-web`,
+- The separate implementation [`libs/theme`](../../libs/design-system/theme) is used only by `admin`, `desktop-web`,
   and `landing` — `apps/web` no longer uses it.
 
 ### Confirmed flaws
@@ -52,7 +52,7 @@ overlapping.
    `#121212` painted first.** This matches the reported symptom exactly.
 
     MMKV itself supports a synchronous read
-    ([`MmkvStorage.ts:26`](../../apps/mobile/src/app/database/mmkv/MmkvStorage.ts) `getString`). The
+    ([`MmkvStorage.ts:27`](../../libs/storage/mmkv/src/MmkvStorage.ts) `getString`). The
     asynchrony is not a storage limitation — it comes from the layer that wraps it in a `Promise`.
 
 3. **`SystemBars` only reacts to a value change → the cause of it not sticking after returning from

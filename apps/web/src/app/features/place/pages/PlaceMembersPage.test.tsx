@@ -28,12 +28,12 @@ jest.mock('react-i18next', () => ({
             options && 'name' in options ? `${key}:${options.name}` : key,
     }),
 }));
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
 }));
 jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn() } }));
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
         session: {

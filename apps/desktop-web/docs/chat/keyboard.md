@@ -5,7 +5,7 @@ a key, where focus goes when something closes, and controls that wait for hover.
 
 ## The feed is one tab stop
 
-`useRovingFocus` (`shared/hooks/useRovingFocus.ts`) runs on the feed (`MessageList`). ADR-0132 records
+`useRovingFocus` (`@chatic/design-system-components-desktop`) runs on the feed (`MessageList`). ADR-0132 records
 the decision.
 
 - Each message row is a `data-roving-item` rendered with `tabIndex={-1}`, and each author block
@@ -65,7 +65,7 @@ it opened is on screen. The grouped timestamp in a message's left gutter shows o
 
 ## One key, one layer
 
-- `useEscapeClose` (`shared/hooks/useEscapeClose.ts`) closes a panel on Escape, but not an Escape that
+- `useEscapeClose` (`@chatic/design-system-components-desktop`) closes a panel on Escape, but not an Escape that
   something above it already handled (`defaultPrevented`). Escape in the inline message editor
   cancels the edit and used to close the thread panel as well. The editor takes the key itself, from
   the body, a toolbar button or Cancel alike; an Escape the emoji picker or the mention list took
@@ -76,7 +76,7 @@ it opened is on screen. The grouped timestamp in a message's left gutter shows o
 ## Focus when something opens or closes
 
 - **Dialogs** (every ui-kit `Dialog` and `AlertDialog`) return focus to whatever held it when they
-  opened (ADR-0131; `libs/ui-kit/README.md`). This covers the Quick Switcher, search, the viewer and
+  opened (ADR-0131; `libs/design-system/primitives/README.md`). This covers the Quick Switcher, search, the viewer and
   every confirm.
 - **When that opener is gone**, focus goes to the room's message box instead. Onboarding opens from
   state with nothing focused, and Add Members can outlive its opener (the intro's actions leave once

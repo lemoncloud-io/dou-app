@@ -84,7 +84,7 @@ comes after the clouds. A dropdown row does not drag, so the order can no longer
 desktop; the stored order is still honoured.
 
 The order is a preference of this device, not of the account: it is stored in the local config
-record `ui.railOrder` (`useCloudOrder`, `@chatic/shared`) and nothing is sent to the server, so
+record `ui.railOrder` (`useCloudOrder`, `@chatic/preferences`) and nothing is sent to the server, so
 another device and the mobile app keep their own. A cloud the stored order does not name yet is
 listed after the ones it does. A stored id whose cloud is not listed is skipped but kept: the list
 can be partial (see the reload item below). Logging out
@@ -250,12 +250,16 @@ is verified. The read goes out as soon as a stored session exists, which at star
 be before that socket has finished its handshake. The catalog is relay-signed HTTP, the signing
 credential lives about an hour, and a lapsed one is renewed only through the relay socket — so a read
 sent in that window fails on a session that is healthy a few seconds later, and the rail would keep
-a reload item that one press clears. `useCloudSessionCatalog` re-reads when the socket verifies
-after a failure, or when a read fails with the socket already verified. If that re-read fails too,
-the item stays until it is pressed or the socket verifies again (after a drop or a wake); the hook
-does not retry on a timer. One case adds a read: a component that mounts while the failure stands
-reads on mount as every consumer does, and when that fails it is a new failure to that component, so
-it is re-read once as well. That is bounded by the number of mounts, not a loop.
+a reload item that one press clears. `runtime.data.useCloudCatalogRelayResync()`, mounted once in
+`DesktopRuntime` as apps/web mounts it in `AppRuntime`, re-reads when the socket verifies after a
+failure, or when a read fails with the socket already verified. If that re-read fails too, the item
+stays until it is pressed or the socket verifies again (after a drop or a wake); nothing retries on a
+timer. The catalog hook itself never retries, so how many components read the catalog does not
+change how many re-reads go out.
+
+A guest account (or no relay account at all) owns no cloud, so the catalog answers it with an empty
+list and does not ask the relay, under a key of its own so the signed-in account's list is read fresh
+after sign-in.
 
 The rows stay as they are. react-query keeps the last good list when a refresh fails, so a cloud
 that was shown keeps showing, and the reload item says the list may be out of date. Only a first

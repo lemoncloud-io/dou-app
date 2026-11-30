@@ -28,14 +28,14 @@ jest.mock('@chatic/runtime-react', () =>
         },
     })
 );
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
 }));
 jest.mock('react-router-dom', () => ({ useLocation: () => ({ state: mockRouteState }) }));
 jest.mock('../../../ui/components', () => ({ PageHeader: (p: any) => <div>{p.title}</div> }));
 
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 jest.mock('../../../hooks', () => ({
     useMyProfile: () => ({ profile: { nick: '보낸이' } }),
     useRelayInviteMutations: () => ({ createInvite }),

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import type { KnownBlock } from '@chatic/block-kit';
+import type { KnownBlock } from '@chatic/design-system-chat-core';
 
 import { useBuilderStore } from './builderStore';
 

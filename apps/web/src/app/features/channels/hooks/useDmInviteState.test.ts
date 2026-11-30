@@ -16,7 +16,7 @@ jest.mock('../../../hooks', () => ({
 }));
 
 let mockIsExpired = false;
-jest.mock('../../invite/hooks/useInviteCountdown', () => ({
+jest.mock('@chatic/design-system-components', () => ({
     useInviteCountdown: (expiredAt?: number) =>
         expiredAt ? { days: 0, hours: 1, minutes: 0, seconds: 0, isExpired: mockIsExpired, isImminent: false } : null,
 }));

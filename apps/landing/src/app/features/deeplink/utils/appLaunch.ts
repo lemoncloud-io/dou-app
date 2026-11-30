@@ -1,4 +1,4 @@
-import { isEncodedInviteUrl } from '@chatic/shared';
+import { isEncodedInviteUrl } from '@chatic/format';
 
 import { isNewPattern } from '../hooks/useWebRedirect';
 

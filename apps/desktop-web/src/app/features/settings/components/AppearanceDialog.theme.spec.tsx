@@ -4,11 +4,11 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 
 const toast = vi.hoisted(() => vi.fn());
 
-vi.mock('@chatic/ui-kit/components/ui/use-toast', async importOriginal => ({
+vi.mock('@chatic/design-system-primitives/components/ui/use-toast', async importOriginal => ({
     ...(await importOriginal<object>()),
     toast,
 }));
-vi.mock('@chatic/theme', () => ({
+vi.mock('@chatic/design-system-theme', () => ({
     useTheme: () => ({ theme: 'light', setTheme: vi.fn() }),
 }));
 

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/bridges';
 import { runtime } from '@chatic/runtime-react';
-import { toast } from '@chatic/ui-kit';
+import { toast } from '@chatic/design-system-primitives';
 
 import type { LinkedAccountsView, LinkVerifiedView } from '@lemoncloud/chatic-backend-api';
 

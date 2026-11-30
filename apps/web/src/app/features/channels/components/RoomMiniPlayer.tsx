@@ -1,7 +1,7 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { MiniAudioPlayer } from '@chatic/web-ui-kit';
 
 import { ROUTES } from '../../../routes/paths';

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 import { CloudAvatar, IconCheckCircleSolid } from '@chatic/web-ui-kit';
 import type { DomainCloud } from '@chatic/runtime-react';
 

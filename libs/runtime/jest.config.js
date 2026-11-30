@@ -4,7 +4,8 @@ module.exports = {
     testEnvironment: 'node',
     transformIgnorePatterns: ['node_modules/(?!(@chatic|@lemoncloud|uuid)/)'],
     moduleNameMapper: {
-        '^@chatic/ui-kit/(.*)$': '<rootDir>/../ui-kit/src/$1',
+        '^@chatic/design-system-primitives$': '<rootDir>/../design-system/primitives/src/index.ts',
+        '^@chatic/design-system-primitives/(.*)$': '<rootDir>/../design-system/primitives/src/$1',
         '^@chatic/assets$': '<rootDir>/__mocks__/assetsMock.js',
         '^@chatic/config/(.*)$': '<rootDir>/../config/src/$1/index.ts',
         // the real module. Production code imports the barrels alone; eslint keeps it that way.

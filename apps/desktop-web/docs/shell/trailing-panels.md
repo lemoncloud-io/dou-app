@@ -20,7 +20,7 @@ stopped to check a name lost the conversation they were in. Opening any other pa
 closes both, as before.
 
 The panel underneath is remounted, not kept alive: a hidden panel would still answer Escape. The
-thread's reply box keeps its draft (drafts live in `useComposerDraftStore`) and takes focus again,
+thread's reply box keeps its draft (drafts live in `useComposerDraftStore`, see [storage](../storage/README.md)) and takes focus again,
 but its scroll position starts over.
 
 ## Width

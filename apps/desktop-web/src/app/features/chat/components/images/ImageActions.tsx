@@ -3,9 +3,15 @@ import { useTranslation } from 'react-i18next';
 
 import { Copy, Download, Forward, Link2, MessageSquareReply, MoreVertical, Trash2 } from 'lucide-react';
 
-import { cn, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@chatic/ui-kit';
+import {
+    cn,
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@chatic/design-system-primitives';
 
-import { Hint } from '../../../../shared';
+import { Hint } from '@chatic/design-system-components-desktop';
 
 interface ImageActionsProps {
     onDownload: () => void;

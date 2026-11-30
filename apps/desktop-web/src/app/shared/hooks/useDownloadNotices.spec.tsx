@@ -1,11 +1,11 @@
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { TOAST_DURATION_MS, Toaster } from '@chatic/ui-kit';
+import { TOAST_DURATION_MS, Toaster } from '@chatic/design-system-primitives';
 
 import '../../../i18n';
 
-import type { DownloadDone } from '../utils/electronApi';
+import type { DownloadDone } from '@chatic/host-web-desktop-shell';
 import { useDownloadNotices } from './useDownloadNotices';
 
 let emit: (done: DownloadDone) => void;

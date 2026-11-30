@@ -16,9 +16,9 @@ import { logger } from '@chatic/bridges';
 
 import { useStackNavigate } from '../../../navigation';
 import { pushEntryRegistry } from '../../../runtime/logging/pushEntryRegistry';
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { runtime, canModifyMessage, isMentioningViewer, type DomainChannel } from '@chatic/runtime-react';
-import { toast } from '@chatic/ui-kit/components/ui/use-toast';
+import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import {
     AvatarGroup,
     ChatRoomHeader,
@@ -90,8 +90,9 @@ import {
     useStartDm,
 } from '../hooks';
 import type { ClientChatView } from '../types';
+import { FeedLoadFailed } from '../components/FeedLoadFailed';
 import { GapDivider } from '../components/GapDivider';
-import { chatGapKey, type ChatGap } from '../hooks/useChats';
+import { chatGapKey, type ChatGap } from '../hooks/useRoomChats';
 import { copyMessageToClipboard } from '../utils/copyMessageToClipboard';
 import { canOpenMessageActions, hasMessageText } from '../utils/messageActions';
 import { resolveUserName, type DisplayNameSources } from '../utils/displayName';
@@ -323,7 +324,10 @@ export const ChannelRoomPage = () => {
         messages,
         rawChats,
         isLoading: isChatLoading,
+        isCacheLoading: isChatCacheLoading,
         isEmpty: isChatEmpty,
+        loadFailed: isChatLoadFailed,
+        retryLoad: retryChatLoad,
         isLoadingMore,
         hasMore,
         canLoadMore,
@@ -377,7 +381,7 @@ export const ChannelRoomPage = () => {
     useRoomOpenTrace({
         channelId,
         isRoomLoading,
-        isChatLoading,
+        isChatLoading: isChatCacheLoading,
         messageCount: messages.length,
         atThreadStart: hasThreadStart,
     });
@@ -466,6 +470,7 @@ export const ChannelRoomPage = () => {
         handleScroll: handleChatScroll,
         isAwayFromBottom,
         scrollToBottom: scrollChatToBottom,
+        landAtBottom,
         hasPendingRestore: hasPendingScrollRestore,
     } = useChatScroll({
         messages,
@@ -596,7 +601,7 @@ export const ChannelRoomPage = () => {
         entry.decided = true;
         setLandingPending(false);
         if (at.kind !== 'at') {
-            if (!entry.skipLanding) scrollChatToBottom();
+            if (!entry.skipLanding) landAtBottom();
             return;
         }
         const cursor = entry.cursor;
@@ -613,7 +618,7 @@ export const ChannelRoomPage = () => {
         useMessageJumpStore
             .getState()
             .request(stableChannelId, at.chatNo, { highlight: false, block: 'start', quiet: true });
-    }, [stableChannelId, myJoin, channel, messages, hasMore, loadUntil, firstMentionNo, scrollChatToBottom]);
+    }, [stableChannelId, myJoin, channel, messages, hasMore, loadUntil, firstMentionNo, landAtBottom]);
 
     const handleMessagesScroll = useCallback(() => {
         handleChatScroll();
@@ -1069,6 +1074,13 @@ export const ChannelRoomPage = () => {
                             <RoomSkeleton />
                             {headerSpacer}
                         </>
+                    ) : isChatLoadFailed ? (
+                        <div
+                            className="flex min-h-full flex-1 flex-col items-center justify-center"
+                            style={{ paddingTop: headerHeight + 8 }}
+                        >
+                            <FeedLoadFailed onRetry={retryChatLoad} />
+                        </div>
                     ) : isChatEmpty ? (
                         <div className="flex min-h-full flex-1 flex-col" style={{ paddingTop: headerHeight + 8 }}>
                             <DateDivider label={formatDateSeparator(new Date())} />

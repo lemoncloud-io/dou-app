@@ -7,8 +7,8 @@ import {
     AlertDialogDescription,
     AlertDialogCancel,
     AlertDialogAction,
-} from '@chatic/ui-kit/components/ui/alert-dialog';
-import { cn } from '@chatic/ui-kit';
+} from '@chatic/design-system-primitives/components/ui/alert-dialog';
+import { cn } from '@chatic/design-system-primitives';
 
 interface ConfirmDialogProps {
     open: boolean;

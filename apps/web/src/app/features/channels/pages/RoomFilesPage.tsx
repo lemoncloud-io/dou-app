@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
 
 import { runtime } from '@chatic/runtime-react';
-import { ToastAction } from '@chatic/ui-kit/components/ui/toast';
-import { toast } from '@chatic/ui-kit/components/ui/use-toast';
-import { useNavigateWithTransition } from '@chatic/shared';
+import { ToastAction } from '@chatic/design-system-primitives/components/ui/toast';
+import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import {
     FileSelectionActionBar,
     FileSelectionHeader,

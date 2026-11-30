@@ -2,11 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/bridges';
-import { cn } from '@chatic/ui-kit';
-import { AVATAR_IMAGE, prepareImage, useNavigateWithTransition } from '@chatic/shared';
+import { cn } from '@chatic/design-system-primitives';
+import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 
 import { AlertDialog, FloatingButton, ModalTopBar, ProfileAvatar, Text, TextField, Toast } from '@chatic/web-ui-kit';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@chatic/ui-kit/components/ui/dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from '@chatic/design-system-primitives/components/ui/dialog';
 
 import { KeyboardSafeAreaSpacer } from '../../../ui/layouts/KeyboardSafeAreaSpacer';
 import { ROUTES } from '../../../routes/paths';

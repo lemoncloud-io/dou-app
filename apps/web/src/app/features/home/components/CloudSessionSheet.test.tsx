@@ -9,13 +9,16 @@ import { useCloudPushMarkStore } from '../stores/useCloudPushMarkStore';
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 const navigate = jest.fn();
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('@chatic/runtime-react/react-utils', () => ({
+    ...jest.requireActual('@chatic/runtime-react/react-utils'),
     useInterval: () => undefined,
+}));
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
 }));
 const toast = jest.fn();
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 jest.mock('@chatic/bridges', () => ({ logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
 
 const switchCloud = jest.fn().mockResolvedValue(undefined);

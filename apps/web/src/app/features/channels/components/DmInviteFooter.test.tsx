@@ -12,7 +12,7 @@ jest.mock('@chatic/web-ui-kit', () => ({
 }));
 
 import { DmInviteFooter } from './DmInviteFooter';
-import type { InviteCountdown } from '../../invite/hooks/useInviteCountdown';
+import type { InviteCountdown } from '@chatic/design-system-components';
 
 const countdown = (over: Partial<InviteCountdown> = {}): InviteCountdown => ({
     days: 0,

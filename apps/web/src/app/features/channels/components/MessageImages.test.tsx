@@ -17,7 +17,7 @@ let mockNative = false;
 const mockDownload = jest.fn();
 jest.mock('../lib/fileDownload', () => ({ downloadInBrowser: (...args: unknown[]) => mockDownload(...args) }));
 const toast = jest.fn();
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast: (arg: unknown) => toast(arg) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast: (arg: unknown) => toast(arg) }));
 const mockSendProgress = new Map<string, (number | undefined)[]>();
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
@@ -30,8 +30,8 @@ jest.mock('@chatic/runtime-react', () =>
     })
 );
 const mockNavigate = jest.fn();
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => mockNavigate,
 }));
 const refresh = jest.fn().mockResolvedValue(true);

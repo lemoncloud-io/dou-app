@@ -52,16 +52,34 @@
             "path": "../../libs/host/mobile/tsconfig.lib.json"
         },
         {
+            "path": "../../libs/storage/mmkv/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/storage/keychain/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/db/sqlite/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/db/sqlite-op/tsconfig.lib.json"
+        },
+        {
             "path": "../../libs/perf/tsconfig.lib.json"
         },
         {
             "path": "../../libs/data/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/db/tsconfig.lib.json"
+            "path": "../../libs/db/bridge/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/shared/tsconfig.lib.json"
+            "path": "../../libs/host/web/browser/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/mini-app/protocol/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/mini-app/host/tsconfig.lib.json"
         },
         {
             "path": "../../libs/logger/tsconfig.lib.json"

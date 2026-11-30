@@ -15,12 +15,9 @@ jest.mock('react-i18next', () => ({
     }),
 }));
 jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn(), warn: jest.fn() } }));
-jest.mock('@chatic/shared', () => ({
-    useNavigateWithTransition: () => navigate,
-    AVATAR_IMAGE: {},
-    prepareImage: jest.fn(),
-}));
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
+jest.mock('../../../navigation/usePageTransition', () => ({ useNavigateWithTransition: () => navigate }));
+jest.mock('@chatic/host-web-browser', () => ({ AVATAR_IMAGE: {}, prepareImage: jest.fn() }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 jest.mock('../hooks', () => ({ useUpdateProfile: () => ({ mutateAsync: updateProfile, isPending: false }) }));
 jest.mock('../../../hooks', () => ({ useMyUser: () => ({ name: 'Raine', photo: '' }) }));
 jest.mock('../../../bridge/haptics', () => ({ haptics: { play: (kind: string) => mockHaptic(kind) } }));

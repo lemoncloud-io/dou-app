@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 import { runtime, pushCloudIdOf, RELAY_CLOUD_ID } from '@chatic/runtime-react';
-import { toast } from '@chatic/ui-kit';
+import { toast } from '@chatic/design-system-primitives';
 
 import {
     buildOpenDeeplink,

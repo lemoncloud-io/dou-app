@@ -29,15 +29,15 @@
 
 DoU is an Nx monorepo powering a real-time messaging and community platform — web, mobile, desktop, and admin interfaces and the libraries they share, from a single codebase. `npx nx show projects` lists every project.
 
-| App                   | Description                                            | Stack                              |
-| --------------------- | ------------------------------------------------------ | ---------------------------------- |
-| **Web**               | Main user-facing web app                               | React 19 + Vite + Tailwind CSS     |
-| **Admin**             | Admin dashboard                                        | React 19 + Vite + Tailwind CSS     |
-| **Mobile**            | iOS & Android native app — WebView shell around Web    | React Native 0.83 + WebView bridge |
-| **Landing**           | Marketing site, policy pages & invite-link bounce page | React 19 + Vite                    |
-| **Desktop**           | Electron shell around Desktop Web                      | Electron + electron-vite           |
-| **Desktop Web**       | Web client rendered inside the Desktop Electron shell  | React 19 + Vite + Tailwind CSS     |
-| **Block Kit Builder** | Visual editor for `@chatic/block-kit` message blocks   | React 19 + Vite + Tailwind CSS     |
+| App                   | Description                                                        | Stack                              |
+| --------------------- | ------------------------------------------------------------------ | ---------------------------------- |
+| **Web**               | Main user-facing web app                                           | React 19 + Vite + Tailwind CSS     |
+| **Admin**             | Admin dashboard                                                    | React 19 + Vite + Tailwind CSS     |
+| **Mobile**            | iOS & Android native app — WebView shell around Web                | React Native 0.83 + WebView bridge |
+| **Landing**           | Marketing site, policy pages & invite-link bounce page             | React 19 + Vite                    |
+| **Desktop**           | Electron shell around Desktop Web                                  | Electron + electron-vite           |
+| **Desktop Web**       | Web client rendered inside the Desktop Electron shell              | React 19 + Vite + Tailwind CSS     |
+| **Block Kit Builder** | Visual editor for `@chatic/design-system-chat-core` message blocks | React 19 + Vite + Tailwind CSS     |
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -103,11 +103,11 @@ graph TB
         DATA["data<br/>Headless Data Layer"]
         HTTP["http<br/>Request Execution & Policy"]
         CONFIG["config<br/>Runtime Settings"]
-        UIKIT["ui-kit<br/>Radix/shadcn Primitives"]
+        UIKIT["design-system-primitives<br/>Radix/shadcn Primitives"]
         WEBUIKIT["web-ui-kit<br/>Mobile Web Design System"]
-        BLOCKKIT["block-kit<br/>Block Kit Reader & Renderer"]
+        BLOCKKIT["design-system/chat/core<br/>Block Kit Reader & Renderer"]
         SHARED["shared<br/>Utils & Hooks"]
-        THEME["theme<br/>Dark / Light Mode"]
+        THEME["design-system-theme<br/>Dark / Light Mode"]
     end
 
     subgraph Runtime["Runtime Libraries"]
@@ -186,10 +186,9 @@ dou-app/
 │   ├── logger/              # Cross-platform logging core
 │   ├── policy-content/      # Legal text (terms, privacy, child safety)
 │   ├── block-kit/           # Block Kit reader and renderer for web, desktop-web and the builder
-│   ├── ui-kit/              # Generic UI components (shadcn/ui)
 │   ├── web-ui-kit/          # Mobile-web design system components
 │   ├── shared/              # Common utilities and hooks
-│   └── theme/               # Theme provider (dark/light)
+│   └── design-system/       # Design system: tokens, assets, theme, primitives (shadcn/ui), components, patterns, chat
 ├── assets/                  # Shared images, logos, icons
 ├── tools/eslint-rules/      # The workspace's own ESLint rules (`@nx/workspace-<name>`)
 ├── tools/reviewer-eval/     # Recall of the dou-reviewer agent on past defects and clean controls
@@ -218,15 +217,15 @@ All apps share code through `@chatic/*` path aliases:
 
 ```typescript
 import { runtime } from '@chatic/runtime-react';
-import { Button } from '@chatic/ui-kit';
-import { ThemeProvider } from '@chatic/theme';
+import { Button } from '@chatic/design-system-primitives';
+import { ThemeProvider } from '@chatic/design-system-theme';
 ```
 
 An app reaches the runtime in two parts. Its declaration — `src/config/` and the entry point — names
 one adapter per port from `@chatic/runtime-web` or `@chatic/runtime-mobile` and starts the runtime. In
 the web apps everything else imports only `@chatic/runtime-react`: the domain names, `runtime.settings` for
 config, `runtime.<port>` for what the host can do, and the hooks; lint keeps `@chatic/config`,
-`@chatic/data`, `@chatic/db` and the adapter packages out of it. See
+`@chatic/data`, the `@chatic/db-*` engines and the adapter packages out of it. See
 [the runtime declaration](./libs/runtime/docs/declare/README.md#the-runtime-declaration).
 
 Before editing a lib, read its own `README.md` — each one documents what it owns and, where a

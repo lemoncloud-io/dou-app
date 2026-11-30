@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@chatic/ui-kit';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@chatic/design-system-primitives';
 
 import { useAppearanceDialogStore } from '../stores/useAppearanceDialogStore';
 import { AppearanceControls } from './AppearanceControls';

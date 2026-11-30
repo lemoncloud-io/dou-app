@@ -14,7 +14,6 @@ const calls: string[] = [];
 
 jest.mock('../../../hooks', () => ({
     useUpdateCloudProfile: () => ({ mutateAsync: updateCloudName }),
-    useCreatePlace: () => ({ createPlace }),
     useSetMyPlaceProfile: () => setMyPlaceProfile,
     usePickImage: () => ({ open: jest.fn(), inputProps: { type: 'file', hidden: true } }),
 }));
@@ -24,14 +23,15 @@ jest.mock('@chatic/runtime-react', () =>
         session: {
             useSessionSelection: () => ({ selectedCloudId: 'cloud-1', selectedSiteId: 'previous-site' }),
         },
+        data: { useCreatePlace: () => ({ createPlace }) },
     })
 );
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
 }));
 jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn() } }));
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 
 const type = (value: string) => fireEvent.change(screen.getByRole('textbox'), { target: { value } });

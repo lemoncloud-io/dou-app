@@ -1,4 +1,4 @@
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 import { Badge, type BadgeProps } from './Badge';
 

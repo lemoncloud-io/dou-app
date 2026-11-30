@@ -23,8 +23,8 @@ import {
     AlertDialogFooter,
     AlertDialogHeader,
     AlertDialogTitle,
-} from '@chatic/ui-kit';
-import { useCloudOrder } from '@chatic/shared';
+} from '@chatic/design-system-primitives';
+import { useCloudOrder } from '@chatic/preferences';
 
 import {
     cloudTiles,

@@ -1,6 +1,6 @@
 import { createElement } from 'react';
 
-import { toast } from '@chatic/ui-kit';
+import { toast } from '@chatic/design-system-primitives';
 
 import { MobileAppPointer, isExpiredCloud, type RailCloud } from '../../../shared';
 

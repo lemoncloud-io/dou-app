@@ -145,7 +145,7 @@ policy's place), the deep-link bounce page, the `.well-known` association files,
 (`index.html`, `sitemap.xml`, `robots.txt`, OG images), and the account surface: buying and managing a
 subscription bought outside the stores.
 
-**Out** — policy content (`libs/policy-content`), theming (`libs/theme`), shared illustrations and
+**Out** — policy content (`libs/policy-content`), theming (`libs/design-system/theme`), shared illustrations and
 icons (`assets`), everything a signed-in user does with the product (`apps/web`), and the payment
 providers, the social sign-in and the subscription server themselves — the account surface reaches them
 through its HTTP port (see [The server](#the-server)).
@@ -159,7 +159,7 @@ flowchart TD
     App --> TP[ThemeProvider]
     App --> R[routes/index.tsx → Router]
     R --> CR[CommonRoutes]
-    R -->|error screen| SH[["@chatic/shared"]]
+    R -->|error screen| SH[["@chatic/design-system-components"]]
     R --> AS
     CR -->|index| HO[home]
     CR -->|s/* · i/* · apps/*| DL[deeplink]
@@ -170,7 +170,7 @@ flowchart TD
     HO --> CFG[config/ · links, stage]
     DL --> CFG
     PO --> PC[["@chatic/policy-content"]]
-    TP --> TH[["@chatic/theme"]]
+    TP --> TH[["@chatic/design-system-theme"]]
     HO --> AS[["@chatic/assets"]]
     DL --> AS
     DL --> SH
@@ -180,7 +180,7 @@ flowchart TD
     class PC,TH,AS,SH,BR,RQ ext;
 ```
 
-The dashed arrow out of `@chatic/theme` is the one the diagram cannot explain: **no file in this app
+The dashed arrow out of `@chatic/design-system-theme` is the one the diagram cannot explain: **no file in this app
 imports `@chatic/bridges`, `@chatic/logger` or `@chatic/bridge-messages`** — see
 [Dependencies](#dependencies-why-a-marketing-site-pulls-a-bridge-and-a-logger).
 
@@ -535,16 +535,16 @@ first opened.
 The runtime is declared in `src/config/landing.ts` (`landingRuntime`), one adapter per port and no
 alternatives, so every port is fixed to what the account surface ran before the declaration existed:
 
-| Port         | Adapter                     | What it is                                                                                        |
-| ------------ | --------------------------- | ------------------------------------------------------------------------------------------------- |
-| `storage`    | `storage.landing-tab`       | the session in the tab's `sessionStorage` (`tabStore`, both ports); device state in `deviceStore` |
-| `transport`  | `transport.browser`         | `navigator.onLine`, the user agent and the page's own `WebSocket`                                 |
-| `auth`       | `auth.location`             | `location.search`, and `location.replace('/?…')` at the end of a session                          |
-| `cache`      | `cache.landing-web-storage` | IndexedDB, and a tab's invited clouds in `tabStore` — the page's cache routing                    |
-| `foreground` | `foreground.visibility`     | the document's `visibilityState`                                                                  |
+| Port         | Adapter                  | What it is                                                                                        |
+| ------------ | ------------------------ | ------------------------------------------------------------------------------------------------- |
+| `storage`    | `storage.landing-tab`    | the session in the tab's `sessionStorage` (`tabStore`, both ports); device state in `deviceStore` |
+| `transport`  | `transport.browser`      | `navigator.onLine`, the user agent and the page's own `WebSocket`                                 |
+| `auth`       | `auth.location`          | `location.search`, and `location.replace('/?…')` at the end of a session                          |
+| `db`         | `db.landing-web-storage` | IndexedDB, and a tab's invited clouds in `tabStore` — the page's cache routing                    |
+| `foreground` | `foreground.visibility`  | the document's `visibilityState`                                                                  |
 
-`storage` and `cache` are the site's own adapters (`src/config/adapters/`), not runtime-web's
-`storage.tab` and `cache.web-storage`: those keep the same rows, but over store objects of their own,
+`storage` and `db` are the site's own adapters (`src/config/adapters/`), not runtime-web's
+`storage.tab` and `db.web-storage`: those keep the same rows, but over store objects of their own,
 and the site's must be the objects `src/app/storage/` hands out — where site data is blocked those
 stores are page memory, and one `tabStore` holds the session, config's session lane, the cache's tab
 rows and what the subscription pages carry across a provider's page together. The declaration also
@@ -583,7 +583,7 @@ names the country and the currency and never a provider — the last boundary co
 - **The card dialog.** `CardEntryWindow`, mounted at the route root when the server port is in use, is
   where the dollar provider's field goes. The port asks for it through `cardEntry.ts`, a channel
   that names no provider; `stripeWindow.ts` fills the request in and is the one place
-  `@stripe/stripe-js` is imported (both in `@chatic/web-checkout`, the second behind its `windows` entry). Under the field the dialog states the recurring charge — the amount,
+  `@stripe/stripe-js` is imported (both in `@chatic/checkout-web`, the second behind its `windows` entry). Under the field the dialog states the recurring charge — the amount,
   when it first falls, monthly after, and how to cancel — and the card is registered (`confirmSetup`)
   only once that is ticked. A field to fix keeps the dialog open; a refused card ends it as a failed
   window and a 3-D Secure check not completed as a closed one (`stripeResult.ts`), so W-09 reads them as
@@ -632,8 +632,9 @@ gateway names the eight `/subscriptions/0/*` requests and declares their shapes,
 `SubscriptionRepository` (`fetchMembershipInfo`, `startSubscription`, `cancelSubscription`, …) is what
 `lib/port/http/runtime.ts` hands the port as its `SubscriptionApi`. The translation into the screens' view types, the rules around the calls and the provider windows
 (`paymentPort.ts`, `wire.ts`, `errors.ts`, `portOneWindow.ts`, `stripeWindow.ts`) live in
-[`@chatic/web-checkout`](../../libs/web-checkout/README.md), which the web app's shell-only checkout uses
-too. What stays in this app is sign-in (`createHttpPort.ts` adds `startSignIn`, `completeSignIn` and
+[`@chatic/checkout-web`](../../libs/checkout/web/README.md) and the rules in
+[`@chatic/subscription`](../../libs/subscription/README.md), both imported through `@chatic/web-checkout`, which the
+web app's shell-only checkout uses too. What stays in this app is sign-in (`createHttpPort.ts` adds `startSignIn`, `completeSignIn` and
 `signOut` to the library's port), the screens and their words.
 
 The subscription has no read of its own. The membership (`GET /memberships/0/mine`) carries the record
@@ -657,7 +658,7 @@ missed results first, so one read answers both the account and its subscription 
 - A store's record (`apple`, `google`) comes on the membership too, and is not the web subscription: a
   store-billed account reads as having none here (`webSubscriptionOf` in `wire.ts`).
 
-What the screens get from the server differs from the tests' fake server in a few places, all in `@chatic/web-checkout`'s `wire.ts`:
+What the screens get from the server differs from the tests' fake server in a few places, all in `@chatic/checkout-web`'s `wire.ts`:
 
 - The web products are `dou-web-tier-0N` on the server and `pro-tier-0N` on the screens, matched by tier.
 - The server keeps one subscription per account. A first payment it has not settled reads `pending`:
@@ -824,23 +825,22 @@ declaration in `src/config/`, with
 surface also imports `@tanstack/react-query`, `@radix-ui/react-dialog`, `clsx` and `tailwind-merge` from
 the workspace root, inside its own chunk. The table is about the public pages.
 
-| Library                   | Reached how               | Used for                                                                               |
-| ------------------------- | ------------------------- | -------------------------------------------------------------------------------------- |
-| `@chatic/policy-content`  | direct, 1 file            | the three policy tables and their types                                                |
-| `@chatic/theme`           | direct, 2 files           | `ThemeProvider` in `app.tsx`, the theme toggle in `Header`                             |
-| `@chatic/assets`          | direct, 6 files           | illustrations and icons (also a Vite alias to `assets/src`)                            |
-| `@chatic/shared`          | direct, 4 files           | invite-link decoding, the sub WebView link reader, the error screen's English defaults |
-| `@chatic/bridges`         | via `theme` and `shared`  | nothing here calls it                                                                  |
-| `@chatic/logger`          | transitive, via `bridges` | nothing here calls it                                                                  |
-| `@chatic/bridge-messages` | transitive, via `bridges` | nothing here calls it                                                                  |
-| `@chatic/ui-kit`          | transitive, via `shared`  | nothing here calls it                                                                  |
-| `@chatic/config`          | direct, 1 file            | `src/config/`: the session runtime's config ports                                      |
-| `@chatic/runtime-web`     | direct, 2 files           | `src/config/`: the session runtime's declaration, its adapters and its start           |
-| `@chatic/runtime-react`   | direct, 3 files           | the account surface's HTTP port (sign-in, session, repository); the start's one write  |
+| Library                                                                           | Reached how               | Used for                                                                               |
+| --------------------------------------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------- |
+| `@chatic/policy-content`                                                          | direct, 1 file            | the three policy tables and their types                                                |
+| `@chatic/design-system-theme`                                                     | direct, 2 files           | `ThemeProvider` in `app.tsx`, the theme toggle in `Header`                             |
+| `@chatic/assets`                                                                  | direct, 6 files           | illustrations and icons (also a Vite alias to `assets/src`)                            |
+| `@chatic/format`, `@chatic/mini-app-protocol`, `@chatic/design-system-components` | direct, 4 files           | invite-link decoding, the sub WebView link reader, the error screen's English defaults |
+| `@chatic/bridges`                                                                 | via `theme`               | nothing here calls it                                                                  |
+| `@chatic/logger`                                                                  | transitive, via `bridges` | nothing here calls it                                                                  |
+| `@chatic/bridge-messages`                                                         | transitive, via `bridges` | nothing here calls it                                                                  |
+| `@chatic/config`                                                                  | direct, 1 file            | `src/config/`: the session runtime's config ports                                      |
+| `@chatic/runtime-web`                                                             | direct, 2 files           | `src/config/`: the session runtime's declaration, its adapters and its start           |
+| `@chatic/runtime-react`                                                           | direct, 3 files           | the account surface's HTTP port (sign-in, session, repository); the start's one write  |
 
 `shared` is a wide barrel and this app takes two pure functions and one table of strings from it; the
 libraries behind it are in the graph for the rest of that barrel. On the theme's side, the bridge chain
-hangs off one import inside `libs/theme/src/provider/ThemeProvider.tsx`:
+hangs off one import inside `libs/design-system/theme/src/provider/ThemeProvider.tsx`:
 
 ```ts
 import { isNative, webClient } from '@chatic/bridges';
@@ -855,7 +855,7 @@ internally.
 **So the finding is: the bridge, the logger and the message types are inherited, not needed.** They ship in the bundle
 and no landing code path reaches them. This is worth knowing for two reasons. Bundle size on a page
 whose job is to load fast for a stranger is a real cost. And the lever is not in this app — trimming
-it means making `libs/theme`'s native sync optional, not editing anything under `apps/landing`.
+it means making `libs/design-system/theme`'s native sync optional, not editing anything under `apps/landing`.
 
 ```bash
 grep -rn "@chatic/bridges\|@chatic/logger\|@chatic/bridge-messages" apps/landing/src   # 0 hits
@@ -961,7 +961,7 @@ dialog after 2.5s only if the page is still in the foreground — a page that we
 handed the user to the app. A tapped launch on
 Android uses the Play Store as its intent fallback instead of this page, since the tap already asked
 for the app. For "Continue in browser", `useWebRedirect` decodes an `/i?t=...` link with
-`@chatic/shared`'s `decodeInviteLink` and rewrites it, or a `/s?code=...` link,
+`@chatic/format`'s `decodeInviteLink` and rewrites it, or a `/s?code=...` link,
 into `https://dou.chatic.io/auth/login?code=...&provider=invite&version=2&...` — appending `relay=1`
 when the link carries no backend address, or `_backend=<url>` when it does.
 
@@ -1076,6 +1076,7 @@ yarn landing:start                                        # http://localhost:500
 Then the boundary commands in [Layering](#layering).
 
 Nothing imports this app, so a change here reaches no other project — the reverse is not true:
-`libs/policy-content`, `libs/theme`, `libs/shared`, `assets`, and — for the account surface's HTTP port —
+`libs/policy-content`, `libs/design-system/theme`, `libs/foundation/format`, `libs/mini-app/protocol`,
+`libs/design-system/components`, `assets`, and — for the account surface's HTTP port —
 `libs/config` and `libs/runtime` all reach it, and `tsconfig.app.json` and `tsconfig.spec.json`
 both reference exactly those six.

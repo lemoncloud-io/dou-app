@@ -1,3 +1,4 @@
+import { formatListTime } from '@chatic/format/locale-date';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate } from 'react-router-dom';
@@ -5,9 +6,9 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { runtime } from '@chatic/runtime-react';
-import { Button } from '@chatic/ui-kit';
+import { Button } from '@chatic/design-system-primitives';
 
-import { PageShell, formatListTime, isRelayGuest, toastFailure, useCloudSessionCatalog } from '../../../shared';
+import { PageShell, isRelayGuest, toastFailure, useCloudSessionCatalog } from '../../../shared';
 import { ConfirmDialog } from '../../channels/components/ConfirmDialog';
 import { canApprovePairing, isDevicePairingEnabled } from '../utils/devicePairing';
 import { devicesKeys, pairingsKeys } from '../utils/queryKeys';

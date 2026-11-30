@@ -2,7 +2,7 @@ import '@testing-library/jest-dom';
 
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
-import { toast } from '@chatic/ui-kit/components/ui/use-toast';
+import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import type { ClientChatView, DomainChannel } from '../types';
 
@@ -12,6 +12,7 @@ let mockMyJoin: Record<string, unknown> | null = null;
 let mockNavigationType = 'PUSH';
 let mockPendingRestore = false;
 const mockScrollToBottom = jest.fn();
+const mockLandAtBottom = jest.fn();
 let mockSelectedCloudId = 'cloud-a';
 let mockChannelId = 'ch1';
 let mockActiveMemberIds: string[] = [];
@@ -22,6 +23,8 @@ const mockDeleteMessage = jest.fn();
 const mockUseJoinPositions = jest.fn();
 let mockGaps: { olderNo: number; newerNo: number; missing: number }[] = [];
 const mockFillGap = jest.fn();
+let mockLoadFailed = false;
+const mockRetryLoad = jest.fn();
 const mockUidInCloud: Record<string, string> = { 'cloud-a': 'uid-a', 'cloud-b': 'uid-b' };
 
 let mockSearch = '';
@@ -46,8 +49,8 @@ jest.mock('@chatic/bridges', () => ({
     isNative: () => false,
     liveShellValue: () => undefined,
 }));
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => jest.fn(),
 }));
 jest.mock('@chatic/runtime-react', () =>
@@ -68,7 +71,7 @@ jest.mock('@chatic/runtime-react', () =>
         },
     })
 );
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast: jest.fn() }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast: jest.fn() }));
 jest.mock('@chatic/web-ui-kit', () => ({
     AvatarGroup: () => null,
     ChatRoomHeader: () => null,
@@ -238,7 +241,9 @@ jest.mock('../hooks', () => ({
         messages: mockMessages,
         rawChats: [],
         isLoading: false,
-        isEmpty: mockMessages.length === 0,
+        isEmpty: !mockLoadFailed && mockMessages.length === 0,
+        loadFailed: mockLoadFailed,
+        retryLoad: mockRetryLoad,
         isLoadingMore: false,
         hasMore: false,
         loadMore: jest.fn(),
@@ -256,6 +261,7 @@ jest.mock('../hooks', () => ({
             containerRef: { current: null },
             handleScroll: jest.fn(),
             scrollToBottom: mockScrollToBottom,
+            landAtBottom: mockLandAtBottom,
             hasPendingRestore: () => mockPendingRestore,
         };
     },
@@ -299,6 +305,7 @@ beforeEach(() => {
     mockNavigationType = 'PUSH';
     mockPendingRestore = false;
     mockScrollToBottom.mockReset();
+    mockLandAtBottom.mockReset();
     useMessageJumpStore.setState({ target: null });
     mockGaps = [];
     mockFillGap.mockReset();
@@ -320,6 +327,26 @@ beforeEach(() => {
     mockAttachReady = false;
     (toast as jest.Mock).mockClear();
     mockJumpPill = null;
+    mockLoadFailed = false;
+    mockRetryLoad.mockReset();
+});
+
+describe('ChannelRoomPage — a room whose first page did not load', () => {
+    it('offers a retry instead of the empty-room intro, and hands the tap to the feed', () => {
+        mockLoadFailed = true;
+        render(<ChannelRoomPage />);
+
+        const retry = screen.getByRole('button', { name: 'chat.room.loadFailed' });
+        fireEvent.click(retry);
+
+        expect(mockRetryLoad).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows the empty-room intro, not the retry, for a room that loaded empty', () => {
+        render(<ChannelRoomPage />);
+
+        expect(screen.queryByRole('button', { name: 'chat.room.loadFailed' })).not.toBeInTheDocument();
+    });
 });
 
 describe('ChannelRoomPage — jump pills', () => {
@@ -379,7 +406,7 @@ describe('ChannelRoomPage — unread on entry', () => {
 
         expect(screen.queryByRole('separator', { name: 'chat.room.unreadDivider' })).not.toBeInTheDocument();
         expect(useMessageJumpStore.getState().target).toBeNull();
-        expect(mockScrollToBottom).toHaveBeenCalled();
+        expect(mockLandAtBottom).toHaveBeenCalled();
     });
 
     it('lands even with a remembered offset when entered anew, not by a back press', () => {

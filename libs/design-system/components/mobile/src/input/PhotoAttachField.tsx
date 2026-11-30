@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 import { IconClose, IconGalleryAdd } from '@chatic/design-system-assets/icons';
 

@@ -10,7 +10,7 @@ const STORE_IAP = 'Store purchases happen on the phones only';
 const DESKTOP_APP_EVENTS = {
     OnReceiveNotification: { emittedBy: ['main/shellEvents.ts'], test: 'main/shellEvents.test.ts' },
     OnFetchFcmToken: { emittedBy: ['main/shellEvents.ts'], test: 'main/shellEvents.test.ts' },
-    OnUpdateStatus: { emittedBy: ['main/updater.ts'], test: 'main/updater.test.ts' },
+    OnUpdateStatus: { emittedBy: ['@chatic/host-desktop/updater.ts'], test: 'main/updater.test.ts' },
     OnBackPressed: { notEmitted: 'No hardware back button; the renderer handles keyboard and mouse back itself' },
     OnNavigate: { notEmitted: "Deeplinks reach the web as OnReceiveNotification's data.deeplink, which it routes" },
     OnBackgroundStatusChanged: {
@@ -41,6 +41,7 @@ const DESKTOP_APP_EVENTS = {
 } satisfies Record<string, Decision>;
 
 const SRC = join(__dirname, '..');
+const HOST_DESKTOP = join(__dirname, '../../../../libs/host/desktop/src');
 const DECIDED: Record<string, Decision> = DESKTOP_APP_EVENTS;
 const EMITTED = Object.entries(DECIDED).filter(
     (entry): entry is [string, Extract<Decision, { emittedBy: string[] }>] => 'emittedBy' in entry[1]
@@ -74,7 +75,12 @@ describe('desktop app → web event inventory', () => {
             )
         );
 
-        expect(pushEventSites(SRC)).toEqual(declared);
+        const sites = pushEventSites(SRC);
+        for (const [type, files] of Object.entries(pushEventSites(HOST_DESKTOP))) {
+            sites[type] = [...(sites[type] ?? []), ...files.map(file => `@chatic/host-desktop/${file}`)].sort();
+        }
+
+        expect(sites).toEqual(declared);
     });
 
     it.each(EMITTED)('triggers %s from a colocated test', (type, { test }) => {

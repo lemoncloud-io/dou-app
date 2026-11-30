@@ -22,7 +22,7 @@ calls that enter a cloud, can fail.
   "still signs".
 - A failed refresh just waits for the next edge. Ending the session after a terminal `expired` is the
   socket layer's job, after a confirmation window, and is not this hook's.
-- `useCloudCatalogRelayResync` (in `app/hooks/useCloudCatalog.ts`) is the matching repair for the cloud
+- `runtime.data.useCloudCatalogRelayResync()`, mounted once in `AppRuntime`, is the matching repair for the cloud
   catalog. A user returning after more than an hour boots with an expired credential, so the catalog's
   boot read and its one retry fail before the handshake and nothing would read it again. The hook
   re-reads once each time the relay socket verifies with a failure standing, and once when a read fails
@@ -48,6 +48,10 @@ After a WebView suspension a socket can be a half-open zombie; waiting for the k
 notice delays recovery. On every foreground signal the hook asks the runtime to recover the sockets
 and to refresh the background clouds.
 
+- The hook is the runtime's `runtime.connection.useSocketWakeRecovery`
+  ([connection docs](../../../../libs/runtime/docs/connection/README.md#waking-the-sockets)); the app file
+  only sets the web policy: the shell's foreground message as the signal (`signals: 'none'`, no window
+  listeners), the resume pass that also pings verified sockets, and the background refresh.
 - Foreground arrives twice (native message and `visibilitychange`), so kicks are throttled to one per
   five seconds.
 - The recovery is a no-op for a slot not yet booted, so mounting it before login is inert.

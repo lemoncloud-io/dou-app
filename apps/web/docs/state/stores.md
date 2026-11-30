@@ -49,7 +49,7 @@ value is stored:
   should have, so that product-shape validation lives here.
 
 The per-place pin and order primitives moved further out, to
-[`@chatic/shared`](../../../../libs/shared/README.md)'s `libs/shared/src/preferences/` — not to
+[`@chatic/preferences`](../../../../libs/features/preferences/README.md) — not to
 this folder — because desktop-web needs to read the exact same record apps/web writes:
 `placeScopeKey`/`isPlaceScopeKey` (`placeScope.ts`), `normalizePinnedChannels`/`setChannelPinned`/
 `setPinnedChannelOrder`/`usePinnedChannels(scope)` (`pinnedChannels.ts`), and the parallel
@@ -65,8 +65,8 @@ this folder — because desktop-web needs to read the exact same record apps/web
 | `ui.onboardingCompleted`    | `isFirstRun` (opposite polarity)      | `useOnboarding` (`app/hooks`)                                |
 | `ui.pushMuted`              | `pushMuted`                           | `useDevicePushMute` (`features/mypage/hooks`)                |
 | `ui.channelSort`            | `channelSort`                         | `useChannelSort` (`app/hooks`)                               |
-| `ui.pinnedChannels`         | `pinnedChannels`                      | `usePinnedChannels` (`@chatic/shared`)                       |
-| `ui.channelOrder`           | — (new registry key, no legacy field) | `useChannelOrder` (`@chatic/shared`)                         |
+| `ui.pinnedChannels`         | `pinnedChannels`                      | `usePinnedChannels` (`@chatic/preferences`)                  |
+| `ui.channelOrder`           | — (new registry key, no legacy field) | `useChannelOrder` (`@chatic/preferences`)                    |
 | `ui.homeSectionsCollapsed`  | — (new registry key, no legacy field) | `useHomeSections` (`features/home/hooks`)                    |
 | `ui.photoGridColumns`       | — (new registry key, no legacy field) | `usePhotoGridColumns` (`features/channels/hooks`)            |
 | `ui.photoSendGrouped`       | — (new registry key, no legacy field) | `usePhotoSendGrouping` (`features/channels/hooks`)           |
@@ -105,7 +105,7 @@ to how apps/web sits on top of it:
 2. **`ui.theme` is the one exception.** Its storage key is not `@chatic/config`'s namespaced key
    (`@chatic/config.ui.theme`) — it is still the legacy `vite-ui-theme`, because five apps
    (web, desktop-web, admin, block-kit-builder) read and write that exact key directly
-   in their pre-paint scripts, and `@chatic/theme`'s `ThemeProvider` does too. `syncThemeFromSharedKey()`
+   in their pre-paint scripts, and `@chatic/design-system-theme`'s `ThemeProvider` does too. `syncThemeFromSharedKey()`
    in `app/config/themeSharedKeySync.ts` re-mirrors `vite-ui-theme` into `ui.theme`'s
    namespaced storage on every boot, and `useTheme.ts`'s `setTheme` writes `vite-ui-theme` directly
    in addition to calling `runtime.settings.set()`. Full detail in [theme.md](../shell/theme.md).

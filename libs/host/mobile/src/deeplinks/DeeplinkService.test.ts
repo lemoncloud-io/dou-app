@@ -20,11 +20,6 @@ jest.mock('react-native', () => ({
     },
 }));
 
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('../../../../shared/src/utils/inviteLink'),
-    ...jest.requireActual('../../../../shared/src/utils/subWebViewLink'),
-}));
-
 jest.mock('react-native-config', () => ({
     default: {
         VITE_ENV: 'DEV',

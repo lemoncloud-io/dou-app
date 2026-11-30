@@ -1,12 +1,11 @@
 import { useEffect, useMemo } from 'react';
 
 import { runtime } from '@chatic/runtime-react';
-import { TooltipProvider } from '@chatic/ui-kit';
+import { TooltipProvider } from '@chatic/design-system-primitives';
 
 import { useInviteLoginPageStore } from '../features/auth/stores/useInviteLoginPageStore';
 import { AppRouter } from '../routes';
 import {
-    AppToaster,
     ConnectionBanner,
     UpdateBanner,
     useClouds,
@@ -26,11 +25,11 @@ import {
     useChatOutbox,
     useCloudPushBadgeStore,
     useRetainLeavingCloudBadge,
-    useSocketWakeRecovery,
     useSocketWedgeReload,
     useUnreadStore,
     startSocketFrameLog,
 } from '../shared';
+import { AppToaster } from './AppToaster';
 import { BackgroundCloudsRunner } from './BackgroundCloudsRunner';
 import { BackgroundSyncRunner } from './BackgroundSyncRunner';
 import { useRealtimeProfileSync } from './useRealtimeProfileSync';
@@ -49,7 +48,7 @@ const DesktopNotifications = () => {
     useInboxCapture();
     useMyThreadsCapture();
     useRefreshOnPush();
-    useSocketWakeRecovery();
+    runtime.connection.useSocketWakeRecovery({ enabled: runtime.appShell.ownsWindow });
     useSocketWedgeReload();
     useChatOutbox();
     return null;
@@ -94,6 +93,7 @@ export const DesktopRuntime = () => {
     }, []);
 
     useRelayCredentialRefresh();
+    runtime.data.useCloudCatalogRelayResync();
 
     runtime.session.useCloudCredentialGuard();
     usePairedCloudSignOut();

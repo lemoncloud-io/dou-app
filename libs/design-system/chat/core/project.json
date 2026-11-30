@@ -1,0 +1,7 @@
+{
+    "name": "@chatic/design-system-chat-core",
+    "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+    "sourceRoot": "libs/design-system/chat/core/src",
+    "projectType": "library",
+    "tags": ["layer:ui", "platform:web", "formfactor:any"]
+}

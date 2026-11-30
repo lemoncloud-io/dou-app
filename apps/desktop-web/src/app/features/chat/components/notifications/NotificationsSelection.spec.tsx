@@ -5,17 +5,12 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 import type { DomainChannel } from '@chatic/runtime-react';
-import { TooltipProvider } from '@chatic/ui-kit';
+import { TooltipProvider } from '@chatic/design-system-primitives';
 
 import '../../../../../i18n';
 
-import {
-    AppToaster,
-    useMentionsStore,
-    useMyThreadsStore,
-    useNotificationsPanelStore,
-    type MentionItem,
-} from '../../../../shared';
+import { AppToaster } from '../../../../runtime/AppToaster';
+import { useMentionsStore, useMyThreadsStore, useNotificationsPanelStore, type MentionItem } from '../../../../shared';
 import { NotificationsPanel } from './NotificationsPanel';
 
 const wrapper = ({ children }: { children: ReactNode }) => (

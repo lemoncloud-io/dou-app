@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { Navigate, RouterProvider, createBrowserRouter } from 'react-router-dom';
 
 import { logger } from '@chatic/bridges';
-import { RouterErrorFallback } from '@chatic/shared';
+import { RouterErrorFallback } from '@chatic/design-system-patterns-mobile/error';
 import { runtime } from '@chatic/runtime-react';
 
 import { markBoot } from '../features/debug/metrics/bootMarks';

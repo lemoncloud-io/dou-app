@@ -1,3 +1,4 @@
+import { formatShortDate } from '@chatic/format/locale-date';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -5,17 +6,16 @@ import { Hash, Search, User } from 'lucide-react';
 
 import { runtime } from '@chatic/runtime-react';
 import type { DomainChannel, DomainChat } from '@chatic/runtime-react';
-import { cn, Dialog, DialogContent, DialogDescription, DialogTitle } from '@chatic/ui-kit';
+import { cn, Dialog, DialogContent, DialogDescription, DialogTitle } from '@chatic/design-system-primitives';
+import { useListboxNav } from '@chatic/design-system-components-desktop';
 
 import {
     channelKind,
     channelRef,
-    formatShortDate,
     messagePlainText,
     senderNameIn,
     useAuthorNames,
     useChannelLabels,
-    useListboxNav,
     usePlaceProfilesStore,
 } from '../../../shared';
 import { SEARCH_MAX_CHANNELS, useMessageSearch } from '../hooks';

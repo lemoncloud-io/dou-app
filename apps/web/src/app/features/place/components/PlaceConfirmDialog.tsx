@@ -8,7 +8,7 @@ import {
     AlertDialogContent,
     AlertDialogDescription,
     AlertDialogTitle,
-} from '@chatic/ui-kit/components/ui/alert-dialog';
+} from '@chatic/design-system-primitives/components/ui/alert-dialog';
 
 export const PLACE_DIALOG_TEXT = 'whitespace-pre-line break-keep [overflow-wrap:anywhere]';
 

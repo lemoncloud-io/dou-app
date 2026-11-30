@@ -4,12 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { AtSign, BellOff, Hash, Pencil, Plus, Star } from 'lucide-react';
 
 import { RELAY_CLOUD_ID, type DomainChannel, runtime } from '@chatic/runtime-react';
-import { cn, Avatar, AvatarFallback, AvatarImage } from '@chatic/ui-kit';
-import { applyChannelOrder, moveChannel, placeScopeKey, useChannelOrder, usePinnedChannels } from '@chatic/shared';
+import { cn, Avatar, AvatarFallback, AvatarImage } from '@chatic/design-system-primitives';
+import { applyChannelOrder, moveChannel, placeScopeKey, useChannelOrder, usePinnedChannels } from '@chatic/preferences';
+import { Hint, Skeleton } from '@chatic/design-system-components-desktop';
 
 import {
-    Hint,
-    Skeleton,
     avatarStyle,
     bareChannelName,
     isSelfChannel,
@@ -26,6 +25,7 @@ import {
     useReadCursorStore,
     useSelectedChannelStore,
 } from '../../../shared';
+import { hasComposerDraft } from '@chatic/composer-drafts';
 import { SearchDialog } from '../../search';
 import { ChannelActionDialogs, useChannelActions } from '../../channels';
 import { useDmIdentities, useLastChat } from '../hooks';
@@ -93,7 +93,7 @@ const ChannelRow = memo(function ChannelRow({
     const indicator = unreadIndicator({ unread, isDm: isDmBucket(channel), isActive });
     const [wantsPreview, setWantsPreview] = useState(false);
     const lastChat = useLastChat(wantsPreview ? id : '', lastChatNoOf(channel));
-    const hasDraft = useComposerDraftStore(s => !isActive && !!s.drafts[id]?.trim());
+    const hasDraft = useComposerDraftStore(s => !isActive && hasComposerDraft(s, id));
     const joinNotify = channel.$join?.notify;
     const isDm = isNotifyDm(channel);
     const notifyMode = useNotificationPrefsStore(s =>

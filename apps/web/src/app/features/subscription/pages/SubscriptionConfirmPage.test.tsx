@@ -20,12 +20,14 @@ jest.mock('react-i18next', () => ({
 jest.mock('@chatic/bridges', () => ({ ...jest.requireActual('@chatic/bridges'), logger: { warn: jest.fn() } }));
 
 const navigateMock = jest.fn();
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigateMock,
 }));
 const toastMock = jest.fn();
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast: toastMock }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
+    useToast: () => ({ toast: toastMock }),
+}));
 
 let mockParams = new URLSearchParams();
 const mockRedirect = jest.fn();

@@ -1,5 +1,281 @@
 # Changelog
 
+## [2026-11-30] - No version updates
+
+### Bug Fixes
+
+- (agent-tools) fail closed to tier off without settings
+
+## [2026-11-30] - root@0.177.0, @chatic/desktop-web@0.62.0
+
+### Features
+
+- (desktop-web) open the Tauri app from the sign-in hand-off
+
+### Other
+
+- test: (desktop-web) cover the app link and split the failure case
+
+## [2026-11-30] - No version updates
+
+### Refactor
+
+- (shared) dissolve @chatic/shared into its owning packages
+
+## [2026-11-30] - No version updates
+
+### Refactor
+
+- (data,runtime) name a chat gap in the domain model, not in runtime-react
+
+## [2026-11-30] - No version updates
+
+### Refactor
+
+- (runtime,desktop-web) build the desktop room on the shared useChatFeed core
+
+## [2026-11-30] - root@0.176.2, @chatic/desktop-web@0.61.4
+
+### Bug Fixes
+
+- (desktop-web) wait for the socket to verify before asking for an older page
+
+## [2026-11-30] - No version updates
+
+### Documentation
+
+- (design-system) name @chatic/design-system-primitives in the remaining docs
+
+### Refactor
+
+- (design-system) move @chatic/ui-kit to @chatic/design-system-primitives
+
+## [2026-11-30] - No version updates
+
+### Refactor
+
+- (runtime,web/channels) move the room feed into runtime-react as useChatFeed
+
+## [2026-11-30] - No version updates
+
+### Bug Fixes
+
+- (web/channels) keep a cold room loading until its first page, and offer a retry when it fails
+
+### Other
+
+- test: (web-e2e) map the refused-first-page chaos scenario to the channels feature
+
+## [2026-11-30] - No version updates
+
+### Refactor
+
+- (db) remove the @chatic/db root entry
+
+## [2026-11-30] - No version updates
+
+### Refactor
+
+- (composer-drafts,web,desktop-web) keep composer drafts in one shared store
+
+## [2026-11-30] - No version updates
+
+### Refactor
+
+- (design-system) move @chatic/theme to @chatic/design-system-theme
+
+## [2026-11-30] - No version updates
+
+### Refactor
+
+- (runtime,web,desktop-web,admin) wake the sockets through one runtime hook
+
+## [2026-11-30] - No version updates
+
+### Refactor
+
+- (runtime-react) lift useUpdatePlace into runtime.data
+- (design-system) share useInviteCountdown across web and desktop-web
+
+### Chores
+
+- (ratchet) drop baseline entries of the removed countdown copies
+
+## [2026-11-29] - No version updates
+
+### Refactor
+
+- (runtime-react) lift useMyProfile, useCloudSessionCatalog and useStartDm into runtime.data
+
+## [2026-11-29] - No version updates
+
+### Bug Fixes
+
+- (runtime-react) send a chat row once when its retry is repeated in flight
+
+## [2026-11-29] - No version updates
+
+### Refactor
+
+- (runtime-react) align useChannelMutations and lift it into runtime.data
+
+## [2026-11-29] - No version updates
+
+### Refactor
+
+- (runtime-react) align useChatMutations and lift it into runtime.data
+
+## [2026-11-29] - No version updates
+
+### Documentation
+
+- (runtime) name every guarded write and the current symbol count
+
+### Refactor
+
+- (runtime-react) lift the switch guard into runtime.data.useSwitchGuard
+
+## [2026-11-29] - root@0.176.1, @chatic/desktop-web@0.61.3
+
+### Refactor
+
+- (desktop-web) mount the toaster wrapper from runtime
+- (design-system) move desktop screen blocks into patterns-desktop
+
+## [2026-11-29] - No version updates
+
+### Refactor
+
+- (format) move desktop-web date and invite-phone helpers into @chatic/format
+
+## [2026-11-29] - No version updates
+
+### Refactor
+
+- (host-desktop) move the app language rule into host-desktop
+
+## [2026-11-28] - No version updates
+
+### Refactor
+
+- (host-desktop) move the permission rule into host-desktop
+
+## [2026-11-28] - No version updates
+
+### Refactor
+
+- (shared) split @chatic/shared into format, preferences and family packages
+
+## [2026-11-28] - No version updates
+
+### Refactor
+
+- (runtime-react) lift useCreatePlace into runtime.data
+
+## [2026-11-28] - No version updates
+
+### Refactor
+
+- (bridge-messages) split the cache model and both message maps by area
+
+## [2026-11-28] - No version updates
+
+### Refactor
+
+- (host-desktop) move launch at login into @chatic/host-desktop
+
+## [2026-11-28] - No version updates
+
+### Refactor
+
+- (design-system) move desktop ui parts into components-desktop
+
+## [2026-11-28] - No version updates
+
+### Refactor
+
+- (runtime,config) rename the runtime port key cache to db
+
+## [2026-11-28] - No version updates
+
+### Refactor
+
+- (host-desktop) move the download rules out of the desktop app
+
+## [2026-11-28] - No version updates
+
+### Refactor
+
+- (runtime) move the session hooks' caching rules into the headless runtime
+
+## [2026-11-28] - No version updates
+
+### Refactor
+
+- (bridges) split into bridge-client and bridge-host packages
+
+## [2026-11-28] - No version updates
+
+### Refactor
+
+- (mobile,db) move the app sqlite schema and cache services into @chatic/db-sqlite
+
+## [2026-11-28] - No version updates
+
+### Refactor
+
+- (host) move the desktop link preview fetch into libs/host/desktop
+
+## [2026-11-28] - No version updates
+
+### Refactor
+
+- (mini-app-host) move the desktop sub window decisions into the library
+
+## [2026-11-28] - No version updates
+
+### Refactor
+
+- (mobile,storage) move mmkv and keychain storage into @chatic/storage-mmkv and -keychain
+
+## [2026-11-28] - No version updates
+
+### Refactor
+
+- (libs) split web-checkout into subscription rules and checkout-web
+
+### Other
+
+- test: (subscription) compile import.meta through the shared jest transformer
+
+## [2026-11-28] - No version updates
+
+### Bug Fixes
+
+- (web/channels) keep a reader who scrolled up from being pinned back on room entry
+
+## [2026-11-28] - No version updates
+
+### Refactor
+
+- (storage) move the desktop device vault into storage-safe-storage
+
+### Other
+
+- test: (storage) keep safe-storage out of the storage jest run
+
+## [2026-11-28] - No version updates
+
+### Refactor
+
+- (host) move desktop-web host adapters to host-web-desktop-shell
+
+## [2026-11-28] - No version updates
+
+### Refactor
+
+- (mini-app) move the mini app rules into mini-app/protocol and mini-app/host
+
 ## [2026-11-27] - No version updates
 
 ### Features

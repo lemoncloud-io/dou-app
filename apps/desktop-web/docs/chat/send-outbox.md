@@ -1,7 +1,8 @@
 # Sending, retrying and the outbox
 
 Sends go through the engine's chat repository, which inserts the optimistic row and dispatches over
-the socket. The hooks are in `src/app/shared/hooks/` (`useChatMutations`, `useChatOutbox`).
+the socket. The hooks are in `src/app/shared/hooks/`: `useChatOutbox`, and `useChatMutations`, which is
+`runtime.data.useChatMutations` bound to this app's outbox (`getChatOutbox`).
 
 ## Writes name their cloud
 
@@ -12,10 +13,14 @@ cloud and the message on another cloud's socket. The cloud is captured when the 
 
 - Sends are not serialized: the optimistic row is the feedback, and a slow ack must not hold up the
   next message. Per-message state (`isPending`, `isFailed`) lives on the rows.
-- **Retry** deletes the failed row first, awaited, then sends the content fresh. If the delete fails the
+- **Retry** retires the row's queued outbox entry, deletes the failed row, awaited, then sends the content
+  fresh. Retiring the entry first keeps the automatic resend from sending the same message a second time. If the delete fails the
   resend stops and the failed row keeps its retry button; sending anyway would leave two rows for one
-  message. It builds the same payload as the automatic resend, including `contentType`: a retry that
-  dropped it re-sent a non-text message as plain text.
+  message. It builds the same fields as the automatic resend (`toSendPayload`), including `contentType`: a
+  retry that dropped it re-sent a non-text message as plain text. The retry's builder lives in the shared
+  hook and the resend's here, so the two are kept equal by hand.
+- **A double retry sends once.** A retry of a row whose retry is still out gets the first one's result; the
+  next retry after it settles goes out again.
 - **Discard** deletes the local row. A failed row exists only in the local cache, so that is the whole
   delete. It also retires any queued outbox entry for the row.
 

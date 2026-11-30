@@ -1,4 +1,4 @@
-import { formatDate } from '@chatic/shared';
+import { formatDate } from '@chatic/format';
 
 import { describeGrade, describeOverrideBadge, hasDerivationMismatch } from '../lib/membershipRow';
 

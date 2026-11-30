@@ -15,7 +15,7 @@ import { useComposerDraftStore } from '../stores/useComposerDraftStore';
 import { INPUT_CLICK_WINDOW_MS, useChatImageAttach } from './ChatImageAttach';
 
 const toast = jest.fn();
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast: (arg: unknown) => toast(arg) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast: (arg: unknown) => toast(arg) }));
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({
         t: (key: string, vars?: Record<string, unknown>) => (vars ? `${key}:${JSON.stringify(vars)}` : key),

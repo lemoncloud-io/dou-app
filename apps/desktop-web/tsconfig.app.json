@@ -15,13 +15,22 @@
             "path": "../../libs/config/tsconfig.lib.json"
         },
         {
+            "path": "../../libs/foundation/format/tsconfig.lib.json"
+        },
+        {
             "path": "../../libs/runtime-hybrid-web/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/host/web/browser/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/host/web/desktop-shell/tsconfig.lib.json"
         },
         {
             "path": "../../libs/bridge-messages/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/block-kit/tsconfig.lib.json"
+            "path": "../../libs/design-system/chat/core/tsconfig.lib.json"
         },
         {
             "path": "../../libs/storage/tsconfig.lib.json"
@@ -30,19 +39,34 @@
             "path": "../../libs/policy-content/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/ui-kit/tsconfig.lib.json"
+            "path": "../../libs/features/composer-drafts/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/design-system/components/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/design-system/components/desktop/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/design-system/patterns/desktop/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/design-system/primitives/tsconfig.lib.json"
         },
         {
             "path": "../../libs/bridges/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/shared/tsconfig.lib.json"
+            "path": "../../libs/mini-app/protocol/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/features/preferences/tsconfig.lib.json"
         },
         {
             "path": "../../libs/runtime/react/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/theme/tsconfig.lib.json"
+            "path": "../../libs/design-system/theme/tsconfig.lib.json"
         }
     ]
 }

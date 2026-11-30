@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { ImageOff } from 'lucide-react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 import type { ChatImage } from '../../utils';
 import { ImageActions } from './ImageActions';

@@ -9,7 +9,7 @@ import {
     AlertDialogDescription,
     AlertDialogTitle,
     AlertDialogFooter,
-} from '@chatic/ui-kit';
+} from '@chatic/design-system-primitives';
 
 interface ConfirmDialogProps {
     open: boolean;

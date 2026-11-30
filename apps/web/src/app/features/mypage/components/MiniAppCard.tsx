@@ -1,8 +1,8 @@
 import { Children, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { MINI_APP_LINK_LIMIT, MINI_APP_LINK_NAME_MAX, type MiniAppLink } from '@chatic/shared';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { MINI_APP_LINK_LIMIT, MINI_APP_LINK_NAME_MAX, type MiniAppLink } from '@chatic/mini-app-protocol';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { AlertDialog, BottomSheet, Button, IconChevronRight, ListRow, MenuCard, TextField } from '@chatic/web-ui-kit';
 
 import { useSubWebViewOpenScope } from '../../../bridge/shellCapabilities';

@@ -36,12 +36,12 @@ jest.mock('@chatic/runtime-react', () =>
 jest.mock('react-router-dom', () => ({ useParams: () => ({ placeId: 'p1' }) }));
 jest.mock('../../../ui', () => ({ PageHeader: ({ title }: { title: string }) => <div>header:{title}</div> }));
 jest.mock('../hooks/usePlaceOwnerProfile', () => ({ usePlaceOwnerProfile: () => mockOwner }));
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
 }));
 jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn() } }));
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 jest.mock('../../../hooks', () => ({ useHomeChannels: () => ({ channels: mockChannels, isLoading: false }) }));
 jest.mock('../../../runtime/useLogoutCloudSession', () => ({ useLogoutCloudSession: () => ({ logoutCloudSession }) }));
 

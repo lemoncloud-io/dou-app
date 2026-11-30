@@ -12,7 +12,7 @@ import {
     DialogDescription,
     DialogTitle,
     Input,
-} from '@chatic/ui-kit';
+} from '@chatic/design-system-primitives';
 import { runtime } from '@chatic/runtime-react';
 
 import {

@@ -5,7 +5,7 @@ import { shellCapabilities } from '../../../bridge/shellCapabilities';
 import { useImageExports } from './useImageExports';
 
 const toast = jest.fn();
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast: (arg: unknown) => toast(arg) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast: (arg: unknown) => toast(arg) }));
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({
         t: (key: string, values?: Record<string, unknown>) => (values ? `${key}:${JSON.stringify(values)}` : key),

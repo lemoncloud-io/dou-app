@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { SettingsRowGroup, SettingsSwitchRow } from '../../../shared';
-import { getLoginItemApi, type LaunchAtLoginState } from '../../../shared/utils/electronApi';
+import { SettingsRowGroup, SettingsSwitchRow } from '@chatic/design-system-components-desktop';
+import { getLoginItemApi, type LaunchAtLoginState } from '@chatic/host-web-desktop-shell';
 
 export const LaunchAtLoginSection = () => {
     const { t } = useTranslation();

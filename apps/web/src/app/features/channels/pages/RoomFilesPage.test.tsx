@@ -27,13 +27,15 @@ jest.mock('react-i18next', () => ({
     }),
 }));
 const mockNavigate = jest.fn();
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => mockNavigate,
 }));
 const mockToast = jest.fn();
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast: (arg: unknown) => mockToast(arg) }));
-jest.mock('@chatic/ui-kit/components/ui/toast', () => ({
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
+    toast: (arg: unknown) => mockToast(arg),
+}));
+jest.mock('@chatic/design-system-primitives/components/ui/toast', () => ({
     ToastAction: ({ children, onClick }: { children: React.ReactNode; onClick: () => void }) => (
         <button type="button" onClick={onClick}>
             {children}

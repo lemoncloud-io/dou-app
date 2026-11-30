@@ -24,11 +24,13 @@ jest.mock('react-i18next', () => ({
     ),
 }));
 jest.mock('react-router-dom', () => ({ useLocation: () => currentLocation }));
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
 }));
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast: jest.fn() }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
+    useToast: () => ({ toast: jest.fn() }),
+}));
 
 const loginRelaySocial = jest.fn();
 const createCredentialsByProvider = jest.fn();

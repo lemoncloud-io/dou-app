@@ -123,7 +123,7 @@ permission names it does not know). The manifest is read for `reviewed` and `fir
   edge and the page keeps its own controls clear with `env(safe-area-inset-*)` or the
   `--chatic-safe-area-inset-*` properties the shell sets). The desktop default is `titled`. The older names
   `standard` (= `titled`) and `fullscreen` (= `clean`) are still read (`subWebViewDisplayOf` in
-  `@chatic/shared`); a shell from before 2.29.0 shows any of the new names with its own default.
+  `@chatic/mini-app-protocol`); a shell from before 2.29.0 shows any of the new names with its own default.
 - `orientation` — `any` (follows the device), `portrait`, `landscape`.
 - `permissions` — capability names: `clipboard` → `CopyToClipboard`, `share` → `OpenShareSheet`, `openUrl` →
   `OpenURL`, `userKey` → `GetSubWebViewUserKey`; plus the runtime permissions below.

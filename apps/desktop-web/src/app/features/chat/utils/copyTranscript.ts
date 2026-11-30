@@ -1,7 +1,8 @@
-import { blocksToPlainText, resolveChatBlocks } from '@chatic/block-kit';
+import { formatClockTime, formatFullDate } from '@chatic/format/locale-date';
+import { blocksToPlainText, resolveChatBlocks } from '@chatic/design-system-chat-core';
 import type { DomainChat } from '@chatic/runtime-react';
 
-import { attachmentPreview, formatClockTime, formatFullDate } from '../../../shared/utils';
+import { attachmentPreview } from '../../../shared/utils';
 import { getTimestamp, messageKeyOf, startOfDay, type MessageRowItem } from './buildMessageRows';
 
 interface TranscriptEntry {

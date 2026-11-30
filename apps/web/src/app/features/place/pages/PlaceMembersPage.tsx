@@ -4,8 +4,8 @@ import { useParams } from 'react-router-dom';
 
 import { logger } from '@chatic/bridges';
 import { runtime, type DomainPlace, type DomainPlaceMember } from '@chatic/runtime-react';
-import { useNavigateWithTransition } from '@chatic/shared';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { GroupLabel } from '@chatic/web-ui-kit';
 
 import { useSelectedCloudId } from '../../../hooks';

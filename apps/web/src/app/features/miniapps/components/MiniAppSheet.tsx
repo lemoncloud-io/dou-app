@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { DomainMiniApp } from '@chatic/runtime-react';
-import { checkMiniAppLink } from '@chatic/shared';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { checkMiniAppLink } from '@chatic/mini-app-protocol';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { BottomSheet, Button, Switch, TextField } from '@chatic/web-ui-kit';
 
 import { saveErrorOf, saveErrorOfProblem, type MiniAppSaveError } from '../utils/saveError';

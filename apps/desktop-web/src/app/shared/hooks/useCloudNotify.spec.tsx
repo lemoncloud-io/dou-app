@@ -24,7 +24,7 @@ const repositories = vi.hoisted(() => ({
 
 vi.mock('@chatic/runtime-react', async () =>
     (await import('@chatic/runtime-react/testing')).fakeRuntimeModule({
-        data: { useRuntimeRepositories: () => repositories },
+        data: { useRuntimeRepositories: () => repositories, useSwitchGuard: () => switchGuard },
         session: {
             useSessionSelection: () => ({ selectedCloudId: 'c1', selectedSiteId: 'p1' }),
             useSessionIdentity: () => ({ userId: 'me' }),
@@ -35,13 +35,13 @@ vi.mock('@chatic/runtime-react', async () =>
 vi.mock('./usePlaces', () => ({ usePlaces: () => ({ placeIds: ['p1', 'p2', 'p3'], places: [], isLoading: false }) }));
 
 const toast = vi.hoisted(() => vi.fn());
-vi.mock('@chatic/ui-kit/components/ui/use-toast', async importOriginal => ({
+vi.mock('@chatic/design-system-primitives/components/ui/use-toast', async importOriginal => ({
     ...(await importOriginal<object>()),
     toast,
 }));
 
 const live = vi.hoisted(() => ({ placeId: 'p1' as string | null }));
-vi.mock('./switchesSettled', () => ({
+const switchGuard = vi.hoisted(() => ({
     switchesSettled: () => Promise.resolve(),
     liveSelection: () => ({ cloudId: 'c1', placeId: live.placeId }),
 }));

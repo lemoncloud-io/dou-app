@@ -14,7 +14,7 @@ const unlink = { mutateAsync: jest.fn().mockResolvedValue(undefined), isPending:
 const revoke = { mutateAsync: jest.fn().mockResolvedValue(undefined), isPending: false };
 const useApprovedPairings = jest.fn((_enabled: boolean) => pairingsQuery);
 const toast = jest.fn();
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({
@@ -23,8 +23,8 @@ jest.mock('react-i18next', () => ({
     }),
 }));
 jest.mock('react-router-dom', () => ({ Navigate: ({ to }: { to: string }) => <div data-testid="redirect">{to}</div> }));
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
 }));
 jest.mock('@chatic/web-ui-kit', () => ({

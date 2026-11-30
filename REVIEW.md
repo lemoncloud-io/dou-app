@@ -30,7 +30,7 @@ twelve weeks (`review-items.mjs --stale 12`) unless its risk is still live. Meas
 ## Logout, release and reset leave the invited-cloud records alone
 
 - paths: `apps/desktop-web/src/**/auth/**`, `apps/desktop-web/src/app/features/account/pages/**`,
-  `apps/desktop-web/src/app/shared/hooks/useAccountResetOnLogout*`, `libs/auth/src/**`, `libs/db/src/**`
+  `apps/desktop-web/src/app/shared/hooks/useAccountResetOnLogout*`, `libs/auth/src/**`, `libs/db/*/src/**`
 - diff: `(clear|reset|logout|removeAll)\w*\(.*(cloud|joined)`
 - check: Log out as a guest and as an account, sign back in, and confirm the invited clouds are still listed.
 - from: f1f31a44d, 34593aec9, ADR-0245
@@ -46,7 +46,7 @@ twelve weeks (`review-items.mjs --stale 12`) unless its risk is still live. Meas
 
 ## Installed older shells still work, or the floor is raised on purpose
 
-- paths: `apps/web/src/app/features/appUpdate/**`, `apps/web/src/app/bridge/**`, `libs/bridges/src/**`,
+- paths: `apps/web/src/app/features/appUpdate/**`, `apps/web/src/app/bridge/**`, `libs/bridge/*/src/**`, `libs/bridges/src/**`,
   `apps/desktop/src/main/bridgeHandlers*`
 - check: If the web now needs a shell handler, fake it as `NOT_FOUND` on the oldest shell above the floor and
   confirm the screen copes; otherwise the PR raises the floor and deletes the fallbacks together.
@@ -77,14 +77,14 @@ twelve weeks (`review-items.mjs --stale 12`) unless its risk is still live. Meas
 
 ## A timeout counts visible time, and a reported failure really failed
 
-- paths: `libs/bridges/src/**`, `apps/web/src/app/features/invite/**`, `apps/mobile/src/app/webview/hooks/**`
+- paths: `libs/bridge/*/src/**`, `libs/bridges/src/**`, `apps/web/src/app/features/invite/**`, `apps/mobile/src/app/webview/hooks/**`
 - check: Background the app for 15 s mid-request, and complete a native action that succeeds (SMS composer,
   clipboard); neither is reported as a failure.
 - from: 1930596d6, f24e2e23e, ADR-0211
 
 ## Invite and deep links parse in every shape they arrive in
 
-- paths: `libs/shared/src/utils/inviteLink*`, `libs/host/mobile/src/deeplinks/**`, `apps/web/src/app/routes/EncodedLinkRedirect*`,
+- paths: `libs/foundation/format/src/inviteLink*`, `libs/host/mobile/src/deeplinks/**`, `apps/web/src/app/routes/EncodedLinkRedirect*`,
   `apps/mobile/android/app/src/main/AndroidManifest.xml`, `apps/landing/src/app/features/deeplink/**`,
   `apps/desktop-web/src/app/features/auth/utils/parseInviteInput*`
 - check: Encoded links, `/s?code=`, `/i`, text glued after the token, cold and warm start on Android and iOS; run
@@ -132,7 +132,7 @@ twelve weeks (`review-items.mjs --stale 12`) unless its risk is still live. Meas
 
 ## A value sent across the bridge or a stream survives JSON and a reconnect
 
-- paths: `libs/runtime/src/engine/**`, `libs/runtime/src/remote/**`, `libs/runtime-web/src/**`, `libs/runtime-mobile/src/**`, `libs/bridges/src/**`,
+- paths: `libs/runtime/src/engine/**`, `libs/runtime/src/remote/**`, `libs/runtime-web/src/**`, `libs/runtime-mobile/src/**`, `libs/bridge/*/src/**`, `libs/bridges/src/**`,
   `libs/transport/src/**`
 - diff: `postMessage\(|\bhello\b|lastEvent\w*|handshake`
 - check: Every result type that crosses carries only JSON (a promise, Map, class or function arrives as `{}`); a
@@ -184,7 +184,7 @@ twelve weeks (`review-items.mjs --stale 12`) unless its risk is still live. Meas
 
 ## A file is judged by what it is, and its upload time by its size
 
-- paths: `libs/data/**/src/**/*ttachment*`, `libs/shared/src/**/*ttachment*`, `apps/*/src/**/upload/**`,
+- paths: `libs/data/**/src/**/*ttachment*`, `libs/host/web/browser/src/**/*ttachment*`, `apps/*/src/**/upload/**`,
   `apps/*/src/**/*Upload*`, `apps/*/src/**/xhrPut*`, `apps/*/src/**/image-send/**`
 - diff: `image/gif|application/zip|\bmimeType\b|\bthumbUrl\b`
 - check: Send a GIF (still animates in the room), a .docx the OS types as `application/zip`, and a 300 MB video on a

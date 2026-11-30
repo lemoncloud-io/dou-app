@@ -6,7 +6,8 @@ import { I18nextProvider } from 'react-i18next';
 
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-import { ErrorFallback, LoadingFallback } from '@chatic/shared';
+import { ErrorFallback } from '@chatic/design-system-patterns-mobile/error';
+import { LoadingFallback } from '@chatic/design-system-components';
 import { logger } from '@chatic/bridges';
 
 import i18n from '../i18n';

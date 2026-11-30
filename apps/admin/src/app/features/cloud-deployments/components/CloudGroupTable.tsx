@@ -1,5 +1,5 @@
-import { formatDate } from '@chatic/shared';
-import { Checkbox } from '@chatic/ui-kit/components/ui/checkbox';
+import { formatDate } from '@chatic/format';
+import { Checkbox } from '@chatic/design-system-primitives/components/ui/checkbox';
 
 import {
     CLOUD_SERVICES,

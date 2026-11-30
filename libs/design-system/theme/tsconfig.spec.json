@@ -1,0 +1,18 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "outDir": "../../../dist/out-tsc/design-system-theme-spec",
+        "tsBuildInfoFile": "../../../dist/out-tsc/design-system-theme-spec/tsconfig.spec.tsbuildinfo",
+        "jsx": "react-jsx",
+        "types": ["node", "vitest/globals"]
+    },
+    "include": ["src/**/*.ts", "src/**/*.tsx"],
+    "references": [
+        {
+            "path": "../../bridges/tsconfig.lib.json"
+        },
+        {
+            "path": "../../storage/tsconfig.lib.json"
+        }
+    ]
+}

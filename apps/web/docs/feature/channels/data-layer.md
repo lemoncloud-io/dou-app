@@ -31,7 +31,8 @@ files' seven, `useAudioWaveform`, `useChatMessage`, `useFreshAudioAddress`, `use
 ([room-files.md](./room-files.md)); and `usePeerCloudNames`, a cloud 1:1 peer's name from the user
 cache ([dm-and-self-chat.md](./dm-and-self-chat.md)). They fall
 into five groups: the observers (`useChannel`, `useChannelJoins`, `useChannelMembers`, `useChannelProfiles`,
-`useChats`), the sync registrars and refreshers (`useJoinPositions`, `useForegroundChatRefresh`,
+`useChats` — a binder in `useRoomChats.ts` over the shared feed core `runtime.data.useChatFeed`, see
+[the runtime's data docs](../../../../../libs/runtime/docs/data/README.md#the-room-feed--usechatfeed)), the sync registrars and refreshers (`useJoinPositions`, `useForegroundChatRefresh`,
 `useChannelHeadRefresh`), the screen
 mechanics (`useChatScroll`, `useReadMarker`, `useMessageJump`, `useUrlMetadata`), the four
 `use*Mutations` write hooks, and `useSendImages`.
@@ -108,6 +109,26 @@ join window filters it. When the record is ahead, it fetches the newest page thr
 
 `channel.chatNo` counts every row — reactions, revision notices and thread replies take a number too —
 so each of those costs one page read as well. The desktop app's `useChats` runs the same check.
+
+### A cold room is not an empty room
+
+The cache reads empty before a room's first page lands, so an empty window says nothing on its own.
+`useChats` reads the room's prime from `runtime.sync.useChatSync` (`pending`, `ready`, `failed`) and
+decides from it, the same rule the desktop app's feed follows:
+
+- **Cached rows show at once**, whatever the prime says: offline first, the cache is the answer.
+- **An empty window stays loading** while the prime is out. Once the prime is `ready`, the empty room is
+  trusted after `EMPTY_SETTLE_MS` (600 ms), the time the list takes to read back a page the prime just
+  wrote; only then is `isEmpty` true and the room intro drawn.
+- **A prime that failed** — or a socket that never verifies within `UNVERIFIED_CEILING_MS` (4 s) — turns
+  the room to `loadFailed`: neither loading nor empty. The room page draws `FeedLoadFailed`, a tap on it
+  calls `retryLoad`, which asks the prime again, instead of a skeleton that never ends or an intro that
+  says the room has no messages.
+- The settled answer belongs to its cloud, account and channel, so it never carries over to the next room
+  a switch without a remount opens.
+- `isCacheLoading` keeps the old meaning — the window's first read of this room — for what measures or
+  sequences the cache itself: the room-open trace marks `cache_emit` and hit or miss from it, and the
+  thread page starts its root fetch on it, alongside the prime rather than after it.
 
 ### The user cache has no sync plan
 
@@ -363,12 +384,12 @@ advances their cursor.
 Four mutation hooks, split by the repository they talk to, each with per-action pending flags so
 independent buttons only reflect their own in-flight state.
 
-| Hook                  | Actions                                                                                | Repository                   |
-| --------------------- | -------------------------------------------------------------------------------------- | ---------------------------- |
-| `useChannelMutations` | `createChannel` · `updateChannel` · `deleteChannel` · `leaveChannel` · `inviteChannel` | channel (+ join, for a kick) |
-| `useChatMutations`    | `sendMessage` · `retryMessage` · `deleteMessage`                                       | chat                         |
-| `useJoinMutations`    | `updateJoin` (my nick / notify) → `WriteReceipt` once local; refusals from `delivered` | join                         |
-| `useUserMutations`    | `requestInvite` · `requestInviteBatch`                                                 | user                         |
+| Hook                  | Actions                                                                                                     | Repository                                |
+| --------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `useChannelMutations` | `createChannel` · `updateChannel` · `deleteChannel` · `leaveChannel` · `inviteChannel` · `setChannelNotify` | channel (+ join, for a kick and a notify) |
+| `useChatMutations`    | `sendMessage` · `retryMessage` · `deleteMessage` · `editMessage` · `deleteServerMessage`                    | chat                                      |
+| `useJoinMutations`    | `updateJoin` (my nick / notify) → `WriteReceipt` once local; refusals from `delivered`                      | join                                      |
+| `useUserMutations`    | `requestInvite` · `requestInviteBatch`                                                                      | user                                      |
 
 Image messages have their own write hook, `useSendImages` (`sendImages` · `retry` · `canRetry` ·
 `discard`, on chat). It is not a `use*Mutations` sibling because it holds state beyond one request —
@@ -383,15 +404,26 @@ Worth knowing before you call them:
   a cloud switch landing in between put the row in one cloud and the message on another's socket.
   The caller reads `cid` when the user presses send: the room uses the channel row's `cid` (the
   selection only until the row has loaded), the thread the root's.
-- **A retry goes back where the message was sent.** `retryMessage(row)` deletes the failed row from
-  `row.cid`'s partition and resends to `row.cid`, carrying `parentId`, `contentType` and the mention
-  (`mention$` turned back into `mention`) across (`toResendPayload`, which also rebuilds a bare-chatNo
-  `parentId` into `<channelId>:<chatNo>`). A retry that dropped them would turn a failed thread reply
+- **A retry goes back where the message was sent.** `retryMessage(row)` deletes the failed row (`id`, else
+  `tempId`) from the partition of the row's cloud (the relay when the row names none) and resends there,
+  carrying `parentId`, `contentType` and the mention (`mention$` turned back into `mention`) across — the
+  shared hook's payload builder also rebuilds a bare-chatNo `parentId` into `<channelId>:<chatNo>`. A retry that dropped them would turn a failed thread reply
   into a top-level message, or a mention into a message that calls no one. Today only the
   room retries, and the room shows no replies, so that half is latent until a thread offers a retry.
   The payload is checked before the delete, so a row the send would refuse is kept, not removed.
+  The hook is `runtime.data.useChatMutations`, shared with desktop-web; web binds it to the `chat_send`
+  trace only. A retry also takes the row out of the app's chat outbox first, so a queued automatic resend
+  cannot send it again — desktop-web runs one, web runs none, so for web that step does nothing. A second
+  tap on retry while the first retry is still out gets the first one's result rather than sending again.
 - **`deleteMessage(cid, id)` is a cache delete** — the ✕ beside a failed send, addressed to the
   cloud the row lives in. The server delete is `deleteServerMessage`, a different action.
+- **`useChannelMutations` is shared.** It is `runtime.data.useChannelMutations`, which desktop-web calls
+  `useDesktopChannelMutations`. Each write checks its required fields first (a channel id; a stereo to
+  create; a name, desc or thumbnail to update; someone to invite) and refuses without asking the server.
+- **Creating a channel waits for a switch.** A channel is filed under the session's place, so
+  `createChannel` waits for a running place or cloud switch to settle (`runtime.data.useSwitchGuard`) and
+  refuses when the session landed somewhere other than where the call started; the dialog then shows
+  its save error.
 - **A kick writes the join row itself.** `leaveChannel({ channelId, userId })` removes someone
   else, and nothing server-side pushes a join update for the target, so the hook marks their row
   `joined: 0, reason: 'kicked'` in the same local join cache the member list observes. Without it

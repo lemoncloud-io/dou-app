@@ -26,9 +26,12 @@ jest.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k}:${JSON.stringify(o)}` : k) }),
 }));
 const navigateMock = jest.fn();
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigateMock,
+}));
+jest.mock('@chatic/preferences', () => ({
+    ...jest.requireActual('@chatic/preferences'),
     usePinnedChannels: () => ({ pinnedIds: [], toggle: jest.fn(), reorder: jest.fn() }),
 }));
 jest.mock('@chatic/runtime-react', () =>
@@ -117,7 +120,7 @@ jest.mock('@chatic/web-ui-kit', () => ({
     SubscriptionBadge: ({ tier }: { tier: string }) => <span data-testid="tier-badge">{tier}</span>,
     SubscriptionBadgeSkeleton: () => <span data-testid="tier-badge-skeleton" />,
 }));
-jest.mock('@chatic/ui-kit/components/ui/dropdown-menu', () => ({
+jest.mock('@chatic/design-system-primitives/components/ui/dropdown-menu', () => ({
     DropdownMenu: ({ children }: any) => <div>{children}</div>,
     DropdownMenuContent: ({ children }: any) => <div>{children}</div>,
     DropdownMenuItem: ({ children, disabled, onClick }: any) => (
@@ -128,7 +131,9 @@ jest.mock('@chatic/ui-kit/components/ui/dropdown-menu', () => ({
     DropdownMenuTrigger: ({ children }: any) => <div>{children}</div>,
 }));
 const toastMock = jest.fn();
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast: toastMock }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
+    useToast: () => ({ toast: toastMock }),
+}));
 jest.mock('../../../utils/buildEnv', () => ({ isDevBuild: () => false }));
 
 jest.mock('../../../hooks', () => ({

@@ -42,7 +42,7 @@ This feature does **not** own:
 - **caches, cursors, the join window and the feed predicates** — `@chatic/data`
   ([libs/data](../../../../../libs/data/README.md));
 - **presentation primitives** — `@chatic/web-ui-kit`, with Block Kit bodies drawn by
-  `@chatic/block-kit`.
+  `@chatic/design-system-chat-core`.
 
 ## Design principles
 

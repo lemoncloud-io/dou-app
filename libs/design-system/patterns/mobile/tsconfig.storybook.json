@@ -15,13 +15,16 @@
             "path": "./tsconfig.lib.json"
         },
         {
-            "path": "../../../ui-kit/tsconfig.lib.json"
+            "path": "../../../design-system/primitives/tsconfig.lib.json"
         },
         {
             "path": "../../../design-system/assets/tsconfig.lib.json"
         },
         {
             "path": "../../../design-system/components/mobile/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../subscription/ui/tsconfig.lib.json"
         }
     ]
 }

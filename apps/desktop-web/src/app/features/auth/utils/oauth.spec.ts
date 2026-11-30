@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const configValues: Record<string, unknown> = {
     'net.socialOauth.endpoint': 'https://relay.example',
     'net.deeplink.desktopProtocol': 'chatic-dev',
+    'net.deeplink.tauriProtocol': 'dou-tauri-dev',
 };
 vi.mock('@chatic/runtime-react', async () =>
     (await import('@chatic/runtime-react/testing')).fakeRuntimeModule({
@@ -10,7 +11,13 @@ vi.mock('@chatic/runtime-react', async () =>
     })
 );
 
-import { buildAuthorizeUrl, buildOAuthDeeplink, oauthProviderName, parseOAuthDeeplink } from './oauth';
+import {
+    buildAppDeeplink,
+    buildAuthorizeUrl,
+    buildOAuthDeeplink,
+    oauthProviderName,
+    parseOAuthDeeplink,
+} from './oauth';
 
 describe('parseOAuthDeeplink', () => {
     it.each(['chatic', 'chatic-dev'])('parses a %s:// deeplink', scheme => {
@@ -80,6 +87,21 @@ describe('buildOAuthDeeplink', () => {
 
     it('carries the nonce it was given', () => {
         expect(new URL(buildOAuthDeeplink('google', 'abc', 'n1')).searchParams.get('nonce')).toBe('n1');
+    });
+
+    it('opens the Tauri scheme only for the tauri app name', () => {
+        expect(buildOAuthDeeplink('google', 'abc', 'n1', 'tauri').startsWith('dou-tauri-dev://oauth?')).toBe(true);
+        expect(buildOAuthDeeplink('google', 'abc', 'n1', 'evil').startsWith('chatic-dev://oauth?')).toBe(true);
+        expect(buildOAuthDeeplink('google', 'abc', 'n1', null).startsWith('chatic-dev://oauth?')).toBe(true);
+    });
+});
+
+describe('buildAppDeeplink', () => {
+    it('opens the Tauri app only for the tauri app name', () => {
+        expect(buildAppDeeplink('tauri')).toBe('dou-tauri-dev://open');
+        expect(buildAppDeeplink('evil')).toBe('chatic-dev://open');
+        expect(buildAppDeeplink(null)).toBe('chatic-dev://open');
+        expect(buildAppDeeplink()).toBe('chatic-dev://open');
     });
 });
 

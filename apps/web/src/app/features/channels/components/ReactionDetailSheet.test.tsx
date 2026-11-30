@@ -11,7 +11,7 @@ jest.mock('react-i18next', () => ({
     }),
 }));
 
-jest.mock('@chatic/ui-kit', () => ({ cn: (...args: unknown[]) => args.filter(Boolean).join(' ') }));
+jest.mock('@chatic/design-system-primitives', () => ({ cn: (...args: unknown[]) => args.filter(Boolean).join(' ') }));
 
 const mockCommits = { count: 0 };
 

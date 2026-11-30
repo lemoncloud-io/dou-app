@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import { CheckCheck, ChevronLeft, LogOut, Star, Trash2 } from 'lucide-react';
 
-import { placeScopeKey, usePinnedChannels } from '@chatic/shared';
-import { Button } from '@chatic/ui-kit';
+import { placeScopeKey, usePinnedChannels } from '@chatic/preferences';
+import { Button } from '@chatic/design-system-primitives';
 
 import { runtime, RELAY_CLOUD_ID } from '@chatic/runtime-react';
 

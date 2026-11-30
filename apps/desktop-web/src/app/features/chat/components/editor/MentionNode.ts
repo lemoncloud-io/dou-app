@@ -8,7 +8,7 @@ import {
     type Spread,
 } from 'lexical';
 
-import { MSG_MENTION_CLASS } from '@chatic/block-kit';
+import { MSG_MENTION_CLASS } from '@chatic/design-system-chat-core';
 
 export class MentionNode extends TextNode {
     __picked?: PickedTarget;

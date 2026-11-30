@@ -18,16 +18,25 @@
     "exclude": ["node_modules", "out", "dist", "src/**/*.test.ts"],
     "references": [
         {
-            "path": "../../libs/shared"
-        },
-        {
             "path": "../../libs/bridges"
         },
         {
             "path": "../../libs/bridge-messages"
         },
         {
+            "path": "../../libs/mini-app/host/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/mini-app/protocol/tsconfig.lib.json"
+        },
+        {
             "path": "../../libs/push/desktop"
+        },
+        {
+            "path": "../../libs/host/desktop"
+        },
+        {
+            "path": "../../libs/storage/safe-storage/tsconfig.lib.json"
         }
     ]
 }

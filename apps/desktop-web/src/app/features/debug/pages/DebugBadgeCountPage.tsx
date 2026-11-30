@@ -1,7 +1,7 @@
 import { runtime } from '@chatic/runtime-react';
 import { useState } from 'react';
 
-import { Button } from '@chatic/ui-kit';
+import { Button } from '@chatic/design-system-primitives';
 
 const nowLabel = (): string => new Date().toLocaleTimeString();
 

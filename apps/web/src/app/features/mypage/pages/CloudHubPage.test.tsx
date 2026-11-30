@@ -11,8 +11,8 @@ let clouds: Partial<CloudView>[] = [];
 let hasCloudCatalog = true;
 
 jest.mock('react-router-dom', () => ({ useParams: () => ({ cloudId: 'CL1' }) }));
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
 }));
 jest.mock('../../../ui/components', () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
@@ -25,7 +25,7 @@ jest.mock('../../../hooks/useCloudCatalog', () => ({
 const toast = jest.fn();
 const retryCloudSetup = jest.fn();
 let isRetryPending = false;
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn(), info: jest.fn() } }));
 jest.mock('../hooks/useRetryCloudSetup', () => ({
     useRetryCloudSetup: () => ({ mutateAsync: retryCloudSetup, isPending: isRetryPending }),

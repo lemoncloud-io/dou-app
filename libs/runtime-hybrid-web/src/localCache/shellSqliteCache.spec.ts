@@ -1,5 +1,5 @@
 import type { DataContextProvider } from '@chatic/data';
-import type { CacheBridgeClient } from '@chatic/db';
+import type { CacheBridgeClient } from '@chatic/db-bridge';
 
 import { readNativeCacheSupport } from './nativeCacheSupport';
 import type { NativeCacheSupport } from './nativeCacheSupport';

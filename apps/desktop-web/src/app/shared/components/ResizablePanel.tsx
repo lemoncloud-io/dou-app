@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
-import { useEscapeClose } from '../hooks/useEscapeClose';
+import { useEscapeClose } from '@chatic/design-system-components-desktop';
 import { usePanelWidth } from '../hooks/usePanelWidth';
 import { focusComposerIfDropped } from '../utils/composerFocus';
 import { PanelResizeHandle } from './PanelResizeHandle';

@@ -1,3 +1,7 @@
+import { createElement, type ReactNode } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { renderHook } from '@testing-library/react';
+
 import { host } from '@chatic/runtime-client';
 
 import * as facade from '../facade';
@@ -112,5 +116,83 @@ describe('publishTestHostPorts', () => {
 
         expect(host.isPublished).toBe(false);
         expect(() => facade.signIn.kind).toThrow('before the app');
+    });
+});
+
+describe('fakeRuntime switch guard', () => {
+    it('reads the selection from the session group the test faked', () => {
+        const runtime = fakeRuntime({
+            session: { getGlobalSessionContext: () => ({ cloud: { cloudId: 'c9', siteId: 'p9' } }) },
+        });
+        const { result } = renderHook(() => runtime.data.useSwitchGuard(), {
+            wrapper: ({ children }: { children: ReactNode }) =>
+                createElement(QueryClientProvider, { client: new QueryClient() }, children),
+        });
+
+        expect(result.current.liveSelection()).toEqual({ cloudId: 'c9', placeId: 'p9' });
+    });
+
+    it('keeps a guard the test gives', () => {
+        const useSwitchGuard = () => ({ switchesSettled: async () => undefined, liveSelection: () => null });
+        const runtime = fakeRuntime({ data: { useSwitchGuard } });
+
+        expect(runtime.data.useSwitchGuard).toBe(useSwitchGuard);
+    });
+});
+
+describe('fakeRuntime channel mutations', () => {
+    it('writes through the repositories the test faked', async () => {
+        const deleteChannel = jest.fn(async () => ({ id: 'C1' }));
+        const runtime = fakeRuntime({
+            data: { useRuntimeRepositories: () => ({ channel: { deleteChannel }, join: {} }) },
+            session: { useSessionSelection: () => ({ selectedCloudId: 'c1', selectedSiteId: 'p1' }) },
+        });
+        const { result } = renderHook(() => runtime.data.useChannelMutations(), {
+            wrapper: ({ children }: { children: ReactNode }) =>
+                createElement(QueryClientProvider, { client: new QueryClient() }, children),
+        });
+
+        await result.current.deleteChannel({ channelId: 'C1' } as never);
+
+        expect(deleteChannel).toHaveBeenCalledWith({ channelId: 'C1' });
+    });
+});
+
+describe('fakeRuntime profile, catalog and DM hooks', () => {
+    const wrapper = ({ children }: { children: ReactNode }) =>
+        createElement(QueryClientProvider, { client: new QueryClient() }, children);
+
+    it('reads the profile through the repositories and session the test faked', () => {
+        const observeItem = jest.fn(() => () => undefined);
+        const runtime = fakeRuntime({
+            data: { useRuntimeRepositories: () => ({ profile: { observeItem, getMyProfile: jest.fn() } }) },
+            session: {
+                useSessionSelection: () => ({ selectedSiteId: 's1' }),
+                useSessionIdentity: () => ({ userId: 'u1' }),
+            },
+            connection: { useRuntimeSocketState: () => ({ isVerified: false }) },
+        });
+
+        renderHook(() => runtime.data.useMyProfile());
+
+        expect(observeItem).toHaveBeenCalledWith('s1@u1', expect.any(Function));
+    });
+
+    it('starts a DM through the switch guard the test gave', () => {
+        const runtime = fakeRuntime({
+            data: {
+                useRuntimeRepositories: () => ({ channel: {} }),
+                useSwitchGuard: () => ({ switchesSettled: async () => undefined, liveSelection: () => null }),
+            },
+            session: {
+                useGlobalSession: () => ({ cloud: { cloudId: 'c1' } }),
+                useSessionSelection: () => ({ selectedSiteId: null }),
+            },
+        });
+
+        const { result } = renderHook(() => runtime.data.useStartDm({ requirePlace: true }), { wrapper });
+
+        expect(result.current.isAvailable).toBe(false);
+        expect(result.current.canOpenSelf).toBe(false);
     });
 });

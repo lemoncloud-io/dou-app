@@ -5,7 +5,7 @@ it. It holds no session and sends nothing: it starts no runtime and opens no soc
 
 ## Why it works this way
 
-- **The preview is the real renderer.** `@chatic/block-kit` is imported, not reimplemented, because a
+- **The preview is the real renderer.** `@chatic/design-system-chat-core` is imported, not reimplemented, because a
   second renderer would drift from `apps/web` and `apps/desktop-web` and the preview would start lying.
   The same applies to reading: every payload and template goes through `toBlocks`, so the builder cannot
   hold a block a channel could not carry. An element the renderer cannot draw is kept as `unknown` and

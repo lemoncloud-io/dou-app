@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { toBlocks, type KnownBlock } from '@chatic/block-kit';
+import { toBlocks, type KnownBlock } from '@chatic/design-system-chat-core';
 
 import {
     BuilderRail,

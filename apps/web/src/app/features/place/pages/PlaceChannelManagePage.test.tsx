@@ -21,9 +21,12 @@ let lastChatsValue = new Map<string, any>();
 const navigate = jest.fn();
 
 jest.mock('react-router-dom', () => ({ useParams: () => ({ placeId: 'place-1' }) }));
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
+}));
+jest.mock('@chatic/preferences', () => ({
+    ...jest.requireActual('@chatic/preferences'),
     usePinnedChannels: () => ({ pinnedIds, toggle, reorder: jest.fn() }),
 }));
 jest.mock('../../invite/hooks/useInviteListRows', () => ({
@@ -40,7 +43,7 @@ jest.mock('react-i18next', () => ({
     }),
 }));
 jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn() } }));
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({

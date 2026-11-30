@@ -6,7 +6,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { $getRoot, $getSelection, $isRangeSelection, type LexicalEditor } from 'lexical';
 
 import type { DomainChat } from '@chatic/runtime-react';
-import { TooltipProvider } from '@chatic/ui-kit';
+import { TooltipProvider } from '@chatic/design-system-primitives';
 
 const updateChat = vi.hoisted(() => vi.fn());
 vi.mock('@chatic/runtime-react', async () =>
@@ -24,7 +24,7 @@ vi.mock('@chatic/runtime-react', async () =>
 );
 
 const toast = vi.hoisted(() => vi.fn());
-vi.mock('@chatic/ui-kit/components/ui/use-toast', async importOriginal => ({
+vi.mock('@chatic/design-system-primitives/components/ui/use-toast', async importOriginal => ({
     ...(await importOriginal<object>()),
     toast,
 }));
@@ -43,7 +43,7 @@ import {
     WEBHOOK_SEND_DEPLOYMENT,
     WEBHOOK_SEND_ERROR_REPORT,
     WEBHOOK_SOURCE_DEPLOYMENT,
-} from '@chatic/block-kit';
+} from '@chatic/design-system-chat-core';
 
 Element.prototype.scrollIntoView = vi.fn();
 Range.prototype.getBoundingClientRect = () => new DOMRect();

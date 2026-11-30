@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { XCircle } from 'lucide-react';
 
-import type { KnownBlock } from '@chatic/block-kit';
-import { cn } from '@chatic/ui-kit';
+import type { KnownBlock } from '@chatic/design-system-chat-core';
+import { cn } from '@chatic/design-system-primitives';
 
 import { highlightJsonLine } from './highlightJson';
 import { blocksToPayloadJson, payloadJsonToBlocks, type PayloadParseFailure } from './payloadCodec';

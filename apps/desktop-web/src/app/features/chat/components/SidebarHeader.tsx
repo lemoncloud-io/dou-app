@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next';
 
 import { Bookmark, MessagesSquare, Search, UserPen } from 'lucide-react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
-import { Skeleton } from '../../../shared';
+import { Skeleton } from '@chatic/design-system-components-desktop';
 import { SIDEBAR_ACTION_ROW } from './sidebarStyles';
 
 interface SidebarHeaderProps {

@@ -33,7 +33,10 @@
             "path": "../logger/tsconfig.lib.json"
         },
         {
-            "path": "../db/tsconfig.lib.json"
+            "path": "../db/bridge/tsconfig.lib.json"
+        },
+        {
+            "path": "../db/indexeddb/tsconfig.lib.json"
         },
         {
             "path": "../storage/tsconfig.lib.json"

@@ -52,7 +52,7 @@ Two symptoms motivate every rule below:
   user choose it — it is unreachable this release (ADR-0054).
 - New bridge message **types** — injection already covers the boot path, and native has no theme UI
   to trigger a runtime push. The existing `SavePreference` confirmation round trip is in scope.
-- `@chatic/theme` and its consumers (`admin`, `desktop-web`, `landing`).
+- `@chatic/design-system-theme` and its consumers (`admin`, `desktop-web`, `landing`).
 - The dark-only styling under `features/debug/**` (intentional).
 
 ## Scenarios
@@ -157,7 +157,7 @@ flowchart LR
 | [`stores/themeStore.ts`](../../src/app/stores/themeStore.ts)                                         | `ThemeMode` state, initialized from a synchronous MMKV read. No zustand `persist`.                                                                                                                                                                |
 | [`stores/themeMode.ts`](../../src/app/stores/themeMode.ts)                                           | The pure value model — `ThemeMode`, `DEFAULT_THEME_MODE`, `parseThemeMode`. No storage or provider dependency, so a value-only consumer (the bridge handler) does not have to pull in the services provider to be tested against the real parser. |
 | [`stores/themeStorage.ts`](../../src/app/stores/themeStorage.ts)                                     | Reads/writes the `theme` key, migrates legacy formats, folds envelope `'system'`.                                                                                                                                                                 |
-| [`database/mmkv/MmkvStorage.ts`](../../src/app/database/mmkv/MmkvStorage.ts)                         | `getSync`/`setSync` — MMKV is natively synchronous, so the existing async methods now just wrap these.                                                                                                                                            |
+| [`@chatic/storage-mmkv` `MmkvStorage.ts`](../../../../libs/storage/mmkv/src/MmkvStorage.ts)          | `getSync`/`setSync` — MMKV is natively synchronous, so the existing async methods now just wrap these.                                                                                                                                            |
 | [`services/preference/PreferenceService.ts`](../../src/app/services/preference/PreferenceService.ts) | Exposes the sync methods; `themeStore` does not bypass this service layer.                                                                                                                                                                        |
 
 [`languageStore`](../../src/app/stores/languageStore.ts) now reads synchronously the same way, because

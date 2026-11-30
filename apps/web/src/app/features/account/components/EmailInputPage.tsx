@@ -2,8 +2,8 @@ import { ChevronLeft, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { cn } from '@chatic/ui-kit';
-import { useNavigateWithTransition } from '@chatic/shared';
+import { cn } from '@chatic/design-system-primitives';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 
 import { KeyboardAwareLayout } from '../../../ui/layouts';
 import { isValidEmail } from '../../../utils';

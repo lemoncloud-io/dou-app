@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { Smartphone } from 'lucide-react';
 
-import { cn, Button } from '@chatic/ui-kit';
+import { cn, Button } from '@chatic/design-system-primitives';
 
 import {
     AppleIcon,

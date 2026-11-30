@@ -3,13 +3,14 @@
 Every tool call passes `authorize` before it reaches the backend. A refusal throws an `AgentToolError` with a code and
 never calls the backend.
 
-`settings.json` has the shape of the Rust `dou-control` settings: `{ "tier": "read", "allowRooms": [], "rateLimit": {
-"perMinute": 10, "perHour": 100 } }`. The default tier is `read`.
+`settings.json` has the shape of the Rust `dou-control` settings, for example `{ "tier": "read", "allowRooms": [],
+"rateLimit": { "perMinute": 10, "perHour": 100 } }`. The default tier is `off`: a missing file, or a file with no
+`tier`, gives `off`, as the desktop Agent window reads it, so an agent reads nothing until the owner picks a tier.
 
-| Tier | Reads | Writes |
-| --- | --- | --- |
-| `off` | refused with `tier_off` | refused with `tier_off` |
-| `read` | allowed; room content only for `allowRooms` | refused with `tier_read_only` |
+| Tier            | Reads                                       | Writes                                                |
+| --------------- | ------------------------------------------- | ----------------------------------------------------- |
+| `off`           | refused with `tier_off`                     | refused with `tier_off`                               |
+| `read`          | allowed; room content only for `allowRooms` | refused with `tier_read_only`                         |
 | `write`, `full` | allowed; room content only for `allowRooms` | allowed in `allowRooms` only, else `room_not_allowed` |
 
 - Missing or broken settings give the default; an unknown tier gives `off`.

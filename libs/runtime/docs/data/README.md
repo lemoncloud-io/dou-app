@@ -39,10 +39,44 @@ handed to the engine ([image-send.md](./image-send.md)).
 | Hook                               | Returns                                                                                                                                     |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `useRuntimeRepositories()`         | The page's graph (`PageRepositories`), bound to the current scope                                                                           |
+| `useChannelMutations()`            | Create, update, delete, leave or kick, invite and my notify setting for a channel, with a pending flag per action and `isMutating`          |
+| `useChatFeed(params)`              | One room's message window, offline first: cached rows at once, older pages, gaps, jumps, and a cold room held loading until its first page  |
+| `useChatMutations(options?)`       | Send, retry, discard and the cache delete of unsent rows, and the server edit and delete of sent ones, with their pending flags             |
+| `useCreatePlace()`                 | `{ createPlace }` — creates a place in the selected cloud; `createPlace` keeps one identity per repository graph                            |
+| `useSwitchGuard()`                 | `{ switchesSettled, liveSelection }` — a write waits for a running place or cloud switch, then checks the session landed where it was asked |
 | `useGlobalCacheSearch()`           | `{ search, resolveContext }` — a search across every cloud's partition                                                                      |
 | `useInvitedCloudNameSync()`        | Fills in an invited cloud's name once its socket verifies. Native only                                                                      |
 | `usePairedCloudNameSync()`         | Reads a paired cloud's name once per entry. Browser and shells alike                                                                        |
+| `useMyProfile()`                   | `{ profile, isLoading, load }` — my profile in the selected place, observed from the cache and read once the socket verifies                |
+| `useSaveMyProfile()`               | `{ save, isSaving }` — writes my profile in the place selected at the moment of the save                                                    |
+| `useCloudSessionCatalog()`         | The relay catalog of owned clouds, empty for a guest; `isCloudsError` (settled failure) and `isLastReadFailed` (held through a retry)       |
+| `useCloudCatalogRelayResync()`     | Re-reads a failed catalog once per relay verification. Each app mounts it once                                                              |
+| `useStartDm(options?)`             | `{ startDm, openSelf, isStarting, isAvailable, canOpenSelf }` — starts a cloud 1:1 or opens the self chat; the app navigates in `onOpen`    |
 | `useRegisterDeviceTokenMutation()` | Push registration by hand, for apps/web's push debug screen — sold through the `push` group; the runtime's own registration does not use it |
+
+`useSwitchGuard()` is for a write that must land in the place it was asked from. `switchesSettled()`
+resolves once no place switch (`SWITCH_SITE_MUTATION_KEY`) and no cloud switch (`SWITCH_CLOUD_MUTATION_KEY`) is
+running in the page's react-query client; `liveSelection()` then reads the session's cloud and place as they are
+now, not as the last render saw them. The caller compares that with where the write started and refuses it when
+the selection moved. Starting a 1:1 and creating a channel do this in both apps; desktop-web also guards
+applying a place's notification setting.
+
+`useChannelMutations` is both apps' channel writes. `createChannel` waits on `useSwitchGuard` and files the channel
+under the place the call started in. `leaveChannel` with a `userId` is a kick: after the server accepts it, the hook
+marks that member's row `joined: 0, reason: 'kicked'` in the local join cache, since the server pushes no join
+update to the person removed; a failed mark fails the call. `setChannelNotify` resolves once the join write is
+delivered. Each action checks its required fields before anything goes out and logs a failed write before it
+rethrows; a notify refused after the local write reaches the caller unlogged.
+
+`useChatMutations` sends to the cloud the caller names and retries and discards in the message's own cloud
+(`sendChatInCloud`, `getCloudRepositories`); it edits and deletes sent messages through the page's graph. Two
+app parts come in as options: `traceSend`, which times each send (apps/web's `chat_send` trace), and `outbox`, a getter for the app's automatic
+resend queue (desktop-web's). A retry and a discard retire the row's outbox entry before they delete the row, so the
+queue cannot send a message the person already resent; a retry then deletes the failed row, awaited, and sends a
+payload rebuilt from it (thread target, content type, mention). With no outbox the retire step is skipped. A
+second retry of a row whose retry is still out, from the same screen or another, gets the first one's answer
+instead of sending again; the key is the cloud and the row's id (else its temp id), and it is dropped when the
+first settles, so a retry after a failure goes out anew. A row with neither id is not held back.
 
 Both name hooks read the name from the relay, so each waits for the relay slot to be verified as well as the
 cloud's own: the active slot being verified says nothing about the relay, and the run is spent once it starts,
@@ -52,11 +86,61 @@ the phone app, decided by the injected `ReactNativeWebView` handle (can the page
 user agent, so a browser tab and the desktop shell's message handler leave the name alone; `isNativeApp()` asks
 the same question.
 
-`cloudsKeys` is the only query key left here, because the runtime is one of the things that
-invalidates it — `useLogin` does, right after a login — while the apps invalidate it after their own
+`cloudsKeys` is the only query key left here, and it lives in the headless `data` group
+(`src/api/data/queryKeys.ts`), because the runtime is one of the things that invalidates it — the login
+rule in the session group names it, and `useLogin` applies it right after a login — while the apps
+invalidate it after their own
 cloud-changing actions. The other REST hooks went down to the app layer, where their only
 consumers were screens and react-query was the whole cache; keeping a catalogue copy per app is
 deliberate duplication, and what is shared is the repository call.
+
+`useMyProfile` is a read the screen does not have to start: it observes `<place>@<user>` in the profile cache
+and, once the socket verifies, sends one `getMyProfile` for every consumer mounted together. `load()` is the
+same read on demand, answering `null` on a failure so a caller falls back to the account; writing is the
+separate `useSaveMyProfile`.
+
+`useCloudSessionCatalog` reads the whole catalog (`cloudsKeys.list({ limit: -1 })`). A guest account, or no
+relay account, owns no cloud, so it gets an empty list under a key of its own without asking the relay. The
+hook never retries: the catalog read can go out before the relay socket has renewed its credential, and
+`useCloudCatalogRelayResync`, mounted once per app, re-reads any failed catalog query when that socket
+verifies, so the number of components reading the catalog does not change how many re-reads go out.
+
+`useStartDm` waits on `useSwitchGuard` before a 1:1 and drops the start when the place or cloud moved;
+`requirePlace` makes a selected place a condition of `isAvailable`, which apps/web sets and desktop-web does
+not. What happens to the room is the app's: `onOpen` gets the room, the cloud it was started in, the caller's
+`replace` and whether the caller is still mounted, and `onError` gets the failure after the hook has logged it.
+
+### The room feed — `useChatFeed`
+
+`useChatFeed({ channelId, limit, joinedNo?, readingHistoryRef?, includeUnsent?, windowMemory?, pagePastEmpty?, headChatNo? })` is the room feed both apps/web
+and desktop-web build their room on. It observes the room's rows in the cache and answers from them first; the
+server is asked only for what the cache cannot show.
+
+- **Offline first.** `chats` is the cache window (rows the join window hides are dropped, so a member who
+  joined again does not see history from before). It shows at once, whatever the network says.
+- **A cold room is not an empty room.** An empty window waits on the room's prime (`sync.useChatSync`);
+  `isLoading` holds until the prime is ready and the list had 600 ms to read its page back, and a failed
+  prime, or a cloud socket that does not verify within 4 s, gives `loadFailed` with `retryLoad`. The wait
+  reads the slot of the cloud the prime runs on, and the prime's answer belongs to the account in that cloud.
+  Pages and gap fills go through the app graph, which uses the active socket, so they wait on that one
+  (`canLoadMore`). A page that fails resolves `loadMore` to `false` and sets `loadMoreFailed` until the
+  next attempt starts. With `waitForSocketMs`, a page the cache cannot show waits that long for the socket
+  to verify before asking the server; a change of room, cloud or account meanwhile drops it. The window re-subscribes when the cloud or the account changes under the same channel id.
+- **Policies an app picks.** `includeUnsent` also observes rows still waiting to be sent, for a feed that
+  draws its outbox in place. `windowMemory` (`'read'` or `'readWrite'`) starts a room from how far back it
+  was paged on an earlier visit, per cloud, account and channel, and with `'readWrite'` keeps its own depth
+  for the next. Everything the window holds starts over when the cloud or the account changes, though the
+  channel id stays. `pagePastEmpty` walks past pages that hold only deleted messages in one call,
+  starting from `headChatNo` when no row is shown and from the cursor the server named after that; without
+  it an empty page ends the history and the gap UI covers the rest. apps/web uses none of them;
+  desktop-web uses all three.
+- **Older pages** (`loadMore`) come from the cache when a page there was already answered, from the server
+  otherwise, with a doubling back-off after a failure. `gaps`, `fillGap`, `revalidateAround`, `fetchThrough`
+  and `isFetched` work on the feed coverage, the record of which numbers a page has answered for.
+- **What the app keeps.** Naming the senders, hiding rows the app does not draw and turning a row into its
+  view are the app's (`apps/web` `useChats`). So are the signals that only the app sees: its foreground
+  return and the channel record it reads (`cachedNewestNo` and `isCacheRead` are returned for that).
+  `isCacheLoading` is the window's first read, for whatever measures the cache itself.
 
 ## Further reading
 

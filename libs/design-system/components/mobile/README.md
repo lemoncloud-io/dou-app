@@ -7,9 +7,9 @@ component of this design system. It was `libs/web-ui-kit/src/foundations`.
 `apps/web` does not import this package directly: it imports `@chatic/web-ui-kit`, which re-exports it
 unchanged.
 
-| Tags                                          | Depends on                                                                                       |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `layer:ui` `platform:web` `formfactor:mobile` | `@chatic/ui-kit` (Radix primitives and `cn`) and `@chatic/design-system-assets` (icons, images). |
+| Tags                                          | Depends on                                                                                                         |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `layer:ui` `platform:web` `formfactor:mobile` | `@chatic/design-system-primitives` (Radix primitives and `cn`) and `@chatic/design-system-assets` (icons, images). |
 
 ## Layout
 

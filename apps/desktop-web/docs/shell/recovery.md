@@ -8,7 +8,7 @@ or a new build is offered. The pieces are in `src/app/shared/components/` and `s
 `AppErrorBoundary` wraps the whole app. Without it, two ordinary failures ended in a blank window with
 no way out: a render that throws, and (more often in the installed app) a lazy route chunk that 404s
 because the build it belongs to was replaced while the app was open. Both are fixed by reloading.
-The error screen's button does a full `window.location.reload()`, not a state reset: re-rendering the
+The screen is `ErrorScreen` from `@chatic/design-system-patterns-desktop`; its button does a full `window.location.reload()`, not a state reset: re-rendering the
 same tree after a stale chunk would land on the same error. It is a class component because React has
 no hook for catching a render error.
 
@@ -30,11 +30,16 @@ with the socket's state, and shows nothing while the status is `online`.
 Both hooks below run only where the host says the page owns its window (`appShell.ownsWindow`, see
 [host](../host/README.md)); a browser tab is never poked or reloaded.
 
-- **Wake recovery** (`useSocketWakeRecovery`). After a short sleep the socket is dead without saying
-  so. When the app comes to the foreground or the network returns, and only while the socket is
-  unverified, the hook force-closes it. The close is not a manual stop, so the SDK's reconnect
-  controller reconnects and signs in again. Wake events are coalesced to one attempt per
-  `RECOVER_THROTTLE_MS` (5 s), so rapid focus changes do not churn the socket.
+- **Wake recovery** (`runtime.connection.useSocketWakeRecovery`, mounted in `DesktopRuntime`). After a
+  sleep a socket can have stopped verifying without the page noticing. When the window regains focus,
+  the page becomes visible or the network returns, the runtime recovers every socket slot that is not
+  verified: it re-seeds an expired sign-in and redials, and leaves a socket still on its first connect
+  alone. A socket that is half-open but still reads verified is left to the keep-alive. Wake events are
+  coalesced to one attempt per five seconds, and a wake that found nothing to do still starts that
+  window, so a socket that drops just after it waits for the next wake or the wedge reload below. The
+  hook and its options are the runtime's
+  ([connection docs](../../../../libs/runtime/docs/connection/README.md#waking-the-sockets)); the desktop
+  keeps the defaults and only says where it runs.
 - **Wedge reload** (`useSocketWedgeReload`). After a long sleep the cloud-token refresh can fail and
   the socket stays unverified for good, so live messages and same-cloud banners stop until a manual
   reload; only a full reload re-bootstraps the credentials the refresh accepts. So when a socket that

@@ -3,7 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { logger } from '@chatic/bridges';
 
 import { AlertDialog, FloatingButton, ModalTopBar, ProfileAvatar, Text, TextField, Toast } from '@chatic/web-ui-kit';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@chatic/ui-kit/components/ui/dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from '@chatic/design-system-primitives/components/ui/dialog';
 
 import { PageHeader } from './PageHeader';
 import { KeyboardSafeAreaSpacer } from '../layouts/KeyboardSafeAreaSpacer';

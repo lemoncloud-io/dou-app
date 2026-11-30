@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ImagePlus } from 'lucide-react';
 
-import { AVATAR_IMAGE, prepareImage } from '@chatic/shared';
+import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
 import { logger } from '@chatic/bridges';
 import {
     Button,
@@ -16,9 +16,10 @@ import {
     AvatarFallback,
     AvatarImage,
     toast,
-} from '@chatic/ui-kit';
+} from '@chatic/design-system-primitives';
+import { FormError, FormField } from '@chatic/design-system-components-desktop';
 
-import { useRelayAccount, type RelayAccount, FormError, FormField, toastFailure } from '../../../shared';
+import { useRelayAccount, type RelayAccount, toastFailure } from '../../../shared';
 
 export const ACCOUNT_NAME_MAX = 30;
 const ACCOUNT_PHOTO_MAX_BYTES = 10 * 1024 * 1024;

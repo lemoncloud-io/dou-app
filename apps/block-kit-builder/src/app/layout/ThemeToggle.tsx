@@ -1,7 +1,7 @@
 import { Moon, Sun } from 'lucide-react';
 
-import { useTheme } from '@chatic/theme';
-import { cn } from '@chatic/ui-kit';
+import { useTheme } from '@chatic/design-system-theme';
+import { cn } from '@chatic/design-system-primitives';
 
 export const ThemeToggle = () => {
     const { isDarkTheme, setTheme } = useTheme();

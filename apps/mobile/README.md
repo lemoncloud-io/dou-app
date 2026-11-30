@@ -27,15 +27,15 @@ grep -rhoE "from '@chatic/[a-z-]+'" --include='*.ts' --include='*.tsx' apps/mobi
   | sort | uniq -c | sort -rn
 ```
 
-Fourteen workspace packages, and `@chatic/bridge-messages` is imported about as often as the rest together.
+Twenty workspace packages, and `@chatic/bridge-messages` is imported about as often as the rest together.
 [`@chatic/bridge-messages`](../../libs/bridge-messages/README.md) declares every message name and payload;
 [`@chatic/bridges`](../../libs/bridges/README.md) owns the transport, the reply matching and the
 timeouts on both sides of the boundary; [`@chatic/logger`](../../libs/logger/README.md) owns the log
 entry contract and the upload queue; [`@chatic/perf`](../../libs/perf/README.md) the performance
-traces; [`@chatic/shared`](../../libs/shared/README.md) and `@chatic/chatic-apps-sdk` supply the small
-shared pieces, and the User-Agent prefixes this app stamps on its WebView are declared in
+traces; [`@chatic/mini-app-protocol`](../../libs/mini-app/protocol/README.md) and `@chatic/chatic-apps-sdk` supply the small
+shared pieces, [`@chatic/host-web-browser`](../../libs/host/web/browser/README.md#store-links) the store links, and the User-Agent prefixes this app stamps on its WebView are declared in
 `@chatic/bridge-messages`. [`@chatic/runtime-mobile`](../../libs/runtime-mobile/README.md) and
-[`@chatic/db`](../../libs/db/README.md) are the runtime the app declares on its own storage (`src/config/mobile.ts`,
+[`libs/db`](../../libs/db/README.md) are the runtime the app declares on its own storage (`src/config/mobile.ts`,
 `services/runtime/`), and `@chatic/data` is read by tests only.
 The store purchases, push and social sign-in services are their own packages, each pulling its native
 SDK: [`@chatic/checkout-store`](../../libs/checkout/store/README.md),
@@ -45,7 +45,11 @@ in `src/config/families.ts` and builds them in `services/provider.ts`. The devic
 web asks the shell for (clipboard, contacts, photo and document picking, permissions, SMS, link
 previews, deep links, the app icon, the store version, error reports and the restart note) are
 [`@chatic/host-mobile`](../../libs/host/mobile/README.md); the app hands it its own native modules
-and storage in `services/provider.ts`.
+and storage in `services/provider.ts`. The key-value storage is
+[`@chatic/storage-mmkv`](../../libs/storage/mmkv/README.md) and the device vault
+[`@chatic/storage-keychain`](../../libs/storage/keychain/README.md); `services/provider.ts` opens both.
+The SQLite schema, data sources and cache services live in [`@chatic/db-sqlite`](../../libs/db/sqlite/README.md);
+[`@chatic/db-sqlite-op`](../../libs/db/sqlite-op/README.md) opens the file.
 
 What this app does **not** own: product screens, routing between them, data fetching and the debug
 panel UI (`apps/web`); the message vocabulary (`@chatic/bridge-messages`); the framing and the request
@@ -113,7 +117,7 @@ flowchart TD
     Handlers["webview/hooks<br/>31 handlers"]
     Services["services/<br/>21 domains"]
     BridgeTS["bridge/<br/>14 native modules"]
-    Store["database/<br/>SQLite · MMKV"]
+    Store["@chatic/db-sqlite<br/>SQLite"]
 
     Boot --> Screen --> WV
     Web -- "WebMessage" --> WV
@@ -174,12 +178,10 @@ apps/mobile/
 │       ├── webview/       101 files: AppWebView, the router, 31 handlers, injection
 │       ├── subWebView/    the second WebView, for a page on another origin — its own host, answering a
 │       │                  subset of the vocabulary
-│       ├── services/      96 files across 12 domains, assembled in provider.ts
+│       ├── services/      80 files across 11 domains, assembled in provider.ts
 │       ├── bridge/        14 modules onto native: app icon, attachment picker, back nav, badge sync,
 │       │                  boot splash, file manager, haptics, media export, photo library,
 │       │                  push marks, share intake, shared language, system bars, file transfer
-│       ├── database/      SQLite (op-sqlite) and MMKV; table names and row types in types.ts
-│       ├── data/          local data sources over the SQLite tables
 │       ├── features/      core chrome, features/main (MainScreen) and features/subWebView (its bar)
 │       ├── stores/        zustand stores, including debugSettingsStore (resolves the WebView URL)
 │       ├── hooks/         useServices, useResolvedTheme, useAppVersionCheck
@@ -285,7 +287,7 @@ knows which one it is. See [docs/push/README.md](./docs/push/README.md),
 ### 4. The web client reads or writes the cache
 
 `useCrudCacheHandler` and `useSearchCacheHandler` route to `CacheCrudService` and `CacheSearchService`
-over the SQLite data sources in `data/`. The web client holds no rows of its own — this is the only
+over the SQLite data sources in `@chatic/db-sqlite`. The web client holds no rows of its own — this is the only
 durable store on the device besides MMKV. See [docs/storage/cache.md](./docs/storage/cache.md).
 
 ### 5. A log entry crosses the boundary
@@ -322,7 +324,7 @@ Those are the detail, and this README is the map.
 ## How to verify
 
 ```bash
-npx jest --config apps/mobile/jest.config.js     # 102 spec files
+npx jest --config apps/mobile/jest.config.js     # 122 spec files
 npx tsc -b apps/mobile/tsconfig.json             # the app sources
 ```
 

@@ -26,20 +26,20 @@ There is no `api/` directory, no socket constructor, no token store and no cache
 
 What the app does **not** own:
 
-| Concern                                               | Owner                                                             |
-| ----------------------------------------------------- | ----------------------------------------------------------------- |
-| Session, auth, connection lifecycle, sync, push, boot | [`@chatic/runtime-react`](../../libs/runtime/README.md)           |
-| Repositories, local cache, observe streams            | [`@chatic/data`](../../libs/data/README.md)                       |
-| The native ↔ web message seam, and the logger facade | [`@chatic/bridges`](../../libs/bridges/README.md)                 |
-| Settings, environment, feature flags                  | [`@chatic/config`](../../libs/config/README.md)                   |
-| The logging hub, its listeners, its levels            | [`@chatic/logger`](../../libs/logger/README.md)                   |
-| Web design-system components                          | [`@chatic/web-ui-kit`](../../libs/web-ui-kit/README.md)           |
-| Cross-platform primitives, fallbacks                  | [`@chatic/shared`](../../libs/shared/README.md)                   |
-| Stores                                                | [`@chatic/storage`](../../libs/storage/README.md)                 |
-| Bridge message payload types                          | [`@chatic/bridge-messages`](../../libs/bridge-messages/README.md) |
-| HTTP request building and signing                     | [`@chatic/http`](../../libs/http/README.md)                       |
-| What the host injected at boot (the host profile)     | [`@chatic/bridges`](../../libs/bridges/README.md)                 |
-| Policy copy (terms, privacy, licenses)                | [`@chatic/policy-content`](../../libs/policy-content/README.md)   |
+| Concern                                               | Owner                                                                                                                |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Session, auth, connection lifecycle, sync, push, boot | [`@chatic/runtime-react`](../../libs/runtime/README.md)                                                              |
+| Repositories, local cache, observe streams            | [`@chatic/data`](../../libs/data/README.md)                                                                          |
+| The native ↔ web message seam, and the logger facade | [`@chatic/bridges`](../../libs/bridges/README.md)                                                                    |
+| Settings, environment, feature flags                  | [`@chatic/config`](../../libs/config/README.md)                                                                      |
+| The logging hub, its listeners, its levels            | [`@chatic/logger`](../../libs/logger/README.md)                                                                      |
+| Web design-system components                          | [`@chatic/web-ui-kit`](../../libs/web-ui-kit/README.md)                                                              |
+| Error screens, global loader, version banner          | [`@chatic/design-system-patterns-mobile`](../../libs/design-system/patterns/mobile/docs/components/error-screens.md) |
+| Stores                                                | [`@chatic/storage`](../../libs/storage/README.md)                                                                    |
+| Bridge message payload types                          | [`@chatic/bridge-messages`](../../libs/bridge-messages/README.md)                                                    |
+| HTTP request building and signing                     | [`@chatic/http`](../../libs/http/README.md)                                                                          |
+| What the host injected at boot (the host profile)     | [`@chatic/bridges`](../../libs/bridges/README.md)                                                                    |
+| Policy copy (terms, privacy, licenses)                | [`@chatic/policy-content`](../../libs/policy-content/README.md)                                                      |
 
 `@chatic/http` and `@chatic/logger` reach the app indirectly: HTTP through `@chatic/runtime-react`,
 the logger through the `logger` re-export in `@chatic/bridges`. The app imports neither package
@@ -339,7 +339,7 @@ stores chose `localStorage` or the tab by it, and config wired the shell's lane 
 | ----------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | storage                       | `storage.resolved`                                              | `storage.resolved`                                                                           |
 | transport · auth · foreground | `transport.browser` · `auth.location` · `foreground.visibility` | the same                                                                                     |
-| cache                         | `cache.web-local`                                               | `cache.web-local`                                                                            |
+| db                            | `db.web-local`                                                  | `db.web-local`                                                                               |
 | engine                        | `engine.core`                                                   | `engine.mirror` (`VITE_SESSION_MIRROR_DISABLED` stops it asking, unless the session is held) |
 | checkout                      | `checkout.host`                                                 | `checkout.host`; may switch to `.store`, `.web`, `.none`                                     |
 | the other seven host ports    | `<port>.host`                                                   | `<port>.host`; may switch to `<port>.shell`, `<port>.browser`                                |
@@ -357,7 +357,7 @@ Two adapters are this app's own (`config/adapters/`), because the library's do n
   It loads the device vault (`prepareSecretStorage`) on a launch the page owns, never on one the shell
   owns, and watches a vault that could not be read at launch so the page starts over once it can be. The
   library's `storage.vault` reads neither the late-vault mark nor what loading the vault answered.
-- **`cache.web-local`** is `webLocalCachePorts` over that same raw tab store, as the page built it before
+- **`db.web-local`** is `webLocalCachePorts` over that same raw tab store, as the page built it before
   declarations.
 
 `engine.mirror` takes the app's own settle (`config/adapters/engine.ts`), which records who holds the

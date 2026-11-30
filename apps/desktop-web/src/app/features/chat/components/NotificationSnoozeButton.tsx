@@ -1,3 +1,4 @@
+import { formatClockTime } from '@chatic/format/locale-date';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -11,10 +12,9 @@ import {
     DropdownMenuLabel,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
-} from '@chatic/ui-kit';
+} from '@chatic/design-system-primitives';
 
 import {
-    formatClockTime,
     isDndActive,
     isSnoozed,
     nextDndBoundary,

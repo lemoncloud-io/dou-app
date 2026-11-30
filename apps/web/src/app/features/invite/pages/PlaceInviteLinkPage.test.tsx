@@ -17,8 +17,8 @@ jest.mock('@chatic/runtime-react', () => {
         data: { useRuntimeRepositories: () => repositories },
     });
 });
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
 }));
 jest.mock('react-router-dom', () => ({

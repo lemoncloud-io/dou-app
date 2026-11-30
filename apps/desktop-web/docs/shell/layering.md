@@ -2,7 +2,8 @@
 
 One stacking scale, in `tailwind.config.js` (`theme.extend.zIndex`). Components use these names, not
 numeric `z-*`. ui-kit's dialogs and menus sit at 50, so everything here stays at 50 or below, except
-`z-alert`. That includes ordinary toasts: the kit puts its toast viewport at 100, and `AppToaster` brings it down to
+`z-alert`. That includes ordinary toasts: the kit puts its toast viewport at 100, and `Toaster` (`@chatic/design-system-patterns-desktop`,
+mounted by `AppToaster`) brings it down to
 `z-toast`.
 
 | Class       | Value | For                                                                                                                      |
@@ -26,7 +27,7 @@ dimmed behind its scrim. It is still announced by its live region.
 An error toast is the exception. It is most often the failure of the dialog in front of it — an
 invite code the server refused, a rename it turned down — and under the scrim it could not be read,
 so the server's own words in it (`400 INVALID - grace-timeout by invite[…]`) never reached the
-person. While an error toast raised during the dialog shows, `AppToaster` raises the viewport to
+person. While an error toast raised during the dialog shows, `Toaster` raises the viewport to
 `z-alert`. Radix's toast viewport is a dismissable-layer branch, so clicking the toast's close button
 does not count as a click outside the dialog.
 
@@ -34,7 +35,7 @@ A toast with an action lifts the same way. The image viewer's save raises "Saved
 while the viewer is still open, and under the scrim its button could not be pressed.
 
 Only a toast raised while the modal is open lifts (Radix disables pointer events on the body then,
-which `AppToaster` reads when the toast first appears). One from before the dialog stays
+which `Toaster` reads when the toast first appears). One from before the dialog stays
 under the dim: Radix gives a layer older than the modal no pointer events, so lifted it would cover
 the dialog's title with a close button that cannot be pressed. While the viewport is lifted, any
 other toast in it rises too; that is accepted, since it lasts only as long as the toast that lifted it.

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AtSign } from 'lucide-react';
 
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import {
     runtime,
     isMentioningViewer,
@@ -12,7 +12,7 @@ import {
     type DomainJoin,
 } from '@chatic/runtime-react';
 import type { MyInviteView } from '@lemoncloud/chatic-backend-api';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import {
     ActivityCountBadge,

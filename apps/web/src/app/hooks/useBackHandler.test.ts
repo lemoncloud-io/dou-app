@@ -5,8 +5,8 @@ import { useBackHandler } from './useBackHandler';
 jest.mock('react-router-dom', () => ({
     useLocation: () => ({ pathname: '/', key: 'default' }),
 }));
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
 }));
 const mockBackGesture = { setCanGoBack: jest.fn() };

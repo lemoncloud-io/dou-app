@@ -1,3 +1,4 @@
+import { formatClockTime, formatShortDate } from '@chatic/format/locale-date';
 import { Suspense, lazy, memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -29,7 +30,8 @@ import {
     PopoverContent,
     PopoverTrigger,
     toast,
-} from '@chatic/ui-kit';
+} from '@chatic/design-system-primitives';
+import { Hint, Skeleton, useMediaQuery } from '@chatic/design-system-components-desktop';
 
 import { ConfirmDialog } from '../../channels';
 import {
@@ -42,17 +44,7 @@ import {
     type MessageGroup,
     type ReactionTally,
 } from '../utils';
-import {
-    Hint,
-    Skeleton,
-    UserProfilePopover,
-    avatarStyle,
-    formatClockTime,
-    formatShortDate,
-    messagePreview,
-    useMediaQuery,
-    useSavedItemsStore,
-} from '../../../shared';
+import { UserProfilePopover, avatarStyle, messagePreview, useSavedItemsStore } from '../../../shared';
 import { useMessageActions, useReactions } from '../hooks';
 import { QUICK_REACTIONS, useRecentEmojiStore } from '../stores';
 import { EmojiPicker } from './EmojiPicker';
@@ -67,7 +59,7 @@ import {
     hasDrawableBlocks,
     resolveChatBlocks,
     takeSourceLink,
-} from '@chatic/block-kit';
+} from '@chatic/design-system-chat-core';
 
 import { RichText, type MentionResolver } from './RichText';
 

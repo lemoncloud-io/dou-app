@@ -13,16 +13,13 @@
             "path": "./libs/bridge-messages"
         },
         {
-            "path": "./libs/shared"
-        },
-        {
-            "path": "./libs/ui-kit"
+            "path": "./libs/design-system/primitives"
         },
         {
             "path": "./libs/web-ui-kit"
         },
         {
-            "path": "./libs/theme"
+            "path": "./libs/design-system/theme"
         },
         {
             "path": "./assets"
@@ -49,6 +46,12 @@
             "path": "./libs/data/repositories"
         },
         {
+            "path": "./libs/bridge/client"
+        },
+        {
+            "path": "./libs/bridge/host"
+        },
+        {
             "path": "./libs/bridges"
         },
         {
@@ -67,13 +70,7 @@
             "path": "./libs/http"
         },
         {
-            "path": "./libs/db"
-        },
-        {
             "path": "./apps/block-kit-builder"
-        },
-        {
-            "path": "./libs/block-kit"
         },
         {
             "path": "./libs/config"
@@ -124,6 +121,15 @@
             "path": "./libs/checkout/store"
         },
         {
+            "path": "./libs/checkout/web"
+        },
+        {
+            "path": "./libs/subscription"
+        },
+        {
+            "path": "./libs/subscription/ui"
+        },
+        {
             "path": "./libs/push/desktop"
         },
         {
@@ -139,6 +145,9 @@
             "path": "./libs/agent-tools"
         },
         {
+            "path": "./libs/host/desktop"
+        },
+        {
             "path": "./libs/host/node"
         },
         {
@@ -148,10 +157,25 @@
             "path": "./libs/host/web/browser"
         },
         {
+            "path": "./libs/host/web/desktop-shell"
+        },
+        {
             "path": "./libs/host/web/mobile-shell"
         },
         {
             "path": "./libs/storage/memory"
+        },
+        {
+            "path": "./libs/mini-app/protocol"
+        },
+        {
+            "path": "./libs/mini-app/host"
+        },
+        {
+            "path": "./libs/foundation/format"
+        },
+        {
+            "path": "./libs/features/preferences"
         },
         {
             "path": "./libs/storage/file"
@@ -169,7 +193,22 @@
             "path": "./libs/storage/vault-bridge"
         },
         {
+            "path": "./libs/storage/safe-storage"
+        },
+        {
+            "path": "./libs/storage/mmkv"
+        },
+        {
+            "path": "./libs/storage/keychain"
+        },
+        {
             "path": "./libs/db/memory"
+        },
+        {
+            "path": "./libs/db/sqlite"
+        },
+        {
+            "path": "./libs/db/sqlite-op"
         },
         {
             "path": "./libs/db/indexeddb"
@@ -199,19 +238,34 @@
             "path": "./libs/design-system/assets"
         },
         {
+            "path": "./libs/design-system/components"
+        },
+        {
             "path": "./libs/design-system/components/mobile"
+        },
+        {
+            "path": "./libs/design-system/components/desktop"
         },
         {
             "path": "./libs/design-system/patterns/mobile"
         },
         {
+            "path": "./libs/design-system/patterns/desktop"
+        },
+        {
             "path": "./libs/design-system/chat/mobile"
+        },
+        {
+            "path": "./libs/design-system/chat/core"
         },
         {
             "path": "./apps/dou-cli"
         },
         {
             "path": "./libs/chatic-apps-sdk"
+        },
+        {
+            "path": "./libs/features/composer-drafts"
         }
     ]
 }

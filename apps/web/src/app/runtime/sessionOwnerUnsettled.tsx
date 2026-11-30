@@ -1,7 +1,7 @@
 import * as ReactDOM from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
 
-import { ErrorFallback } from '@chatic/shared';
+import { ErrorFallback } from '@chatic/design-system-patterns-mobile/error';
 
 import i18n from '../../i18n';
 import { bootSplash } from './bootSplash';

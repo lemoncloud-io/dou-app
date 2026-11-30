@@ -63,8 +63,10 @@ was made from, and so it did not open.
 
 Writes the server files under the session's place therefore wait for every place or cloud switch to
 settle before they go out (`switchesSettled`), and go out only if the session landed in the place they
-were asked from (`liveSelection`); otherwise the write is refused. Starting a 1:1 (`useStartDm`) and
-creating a channel (`useDesktopChannelMutations`) do this. The wait sits in the hook, so no button has
+were asked from (`liveSelection`); otherwise the write is refused. Both come from
+`runtime.data.useSwitchGuard()`, which apps/web uses the same way. Starting a 1:1 (`useStartDm`),
+creating a channel (`useDesktopChannelMutations`) and applying a place's notification setting
+(`usePlaceNotifyApply`) do this. apps/web creates channels through the same hook, so it waits too. The wait sits in the hook, so no button has
 to be locked during a switch: the dialog reads "Creating..." until the switch lands and the channel
 is made.
 
@@ -190,7 +192,7 @@ place anybody made (`isManagedPlace`).
 keeps the 20-character cap and the photo the 10 MB one, read and resized the same way as in the
 create form. Save stays off until something differs from the place, and while a photo is being read.
 
-Only what changed is sent (`useUpdatePlace`): a name left alone is not written again, and a removed
+Only what changed is sent (`runtime.data.useUpdatePlace`, shared with web): a name left alone is not written again, and a removed
 photo goes out as an empty one, the value the web app sends for the same edit. The repository writes the change
 into the place cache before the server answers, so the tile changes at once, and puts the old row
 back if the server refuses. A refusal keeps the dialog open with what was typed and says whether

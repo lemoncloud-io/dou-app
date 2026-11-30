@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
 
 import { runtime } from '@chatic/runtime-react';
-import { useNavigateWithTransition } from '@chatic/shared';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { MenuCard } from '@chatic/web-ui-kit';
 
 import { useCloudName, useDevicePairingEnabled, useIsAccountGuest } from '../../../hooks';

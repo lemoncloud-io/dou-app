@@ -2,18 +2,12 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 
-import { Button } from '@chatic/ui-kit';
+import { Button } from '@chatic/design-system-primitives';
 
 import { runtime } from '@chatic/runtime-react';
+import { SettingsNavRow, SettingsRowGroup } from '@chatic/design-system-components-desktop';
 
-import {
-    PageShell,
-    SettingsNavRow,
-    SettingsRowGroup,
-    useCloudSessionCatalog,
-    useCloudSwitchFlow,
-    usePlaces,
-} from '../../../shared';
+import { PageShell, useCloudSessionCatalog, useCloudSwitchFlow, usePlaces } from '../../../shared';
 
 export const CloudPlacesPage = () => {
     const { t } = useTranslation();

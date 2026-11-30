@@ -80,8 +80,9 @@ until its `<img>` has decoded; the tray tracks that itself rather than decoding 
 time. A video's or document's tile shows a kind icon, its name and its size.
 
 Each channel and each thread has its own tray, kept outside the pane, so switching channels or
-leaving for another page and coming back finds the files where they were — as the typed draft is
-kept. It is in memory only (a page `File` cannot be stored), so it lasts as long as the window.
+leaving for another page and coming back finds the files where they were. Unlike the typed draft,
+which is stored on the device, the tray is in memory only (a page `File` cannot be stored), so it lasts
+as long as the window.
 Every picked file gets an object URL, revoked on remove and on clear (a send clears the tray); the
 URL stays alive while its tray waits in another conversation, or the tile would come back blank.
 
@@ -149,8 +150,8 @@ closes, otherwise it faded out from under the menu. The viewer keeps the three i
 "Download all" (in the feed and in the viewer) saves each image of the message in turn
 (`downloadImages`). In the desktop app every image save goes straight into the Downloads folder,
 with no dialog, and a name already there gets a number ("image (1).png"). The shell does this
-(`apps/desktop/src/main/downloads.ts`): Electron's default is a save dialog per file, so saving six
-images opened six dialogs. Only a PNG, JPEG, GIF or WebP whose name has the matching extension skips
+([`@chatic/host-desktop`](../../../../libs/host/desktop/README.md#downloads)): Electron's default is
+a save dialog per file, so saving six images opened six dialogs. Only a PNG, JPEG, GIF or WebP whose name has the matching extension skips
 the dialog; any other file still asks, so a script in the page cannot drop an executable unseen. In
 a browser, Chrome may ask once whether the site may download several files.
 

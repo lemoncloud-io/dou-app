@@ -1,3 +1,4 @@
+import { parseInvitePhone } from '@chatic/format/phone';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -14,15 +15,14 @@ import {
     Input,
     Label,
     toast,
-} from '@chatic/ui-kit';
+} from '@chatic/design-system-primitives';
+import { useCopyToClipboard } from '@chatic/design-system-components-desktop';
 
 import {
     classifyWireError,
     extractErrorMessage,
     isRelayGuest,
-    parseInvitePhone,
     socketErrorStatus,
-    useCopyToClipboard,
     useDesktopInviteMutations,
     useWelcomeStore,
     welcomeKey,

@@ -26,7 +26,7 @@ The target structure is:
 `apps/web/src/app/runtime/logging/logUploader.ts:206` performs queue push, storage persist, native charge, and
 upload notify in sequence. That's not 3 listeners — it's "1 listener wrapping 4 procedures."
 
-**② `apps/web` doesn't own the web's console listener.** [setupBridgeLogger.ts](../../libs/bridges/src/logger/setupBridgeLogger.ts)
+**② `apps/web` doesn't own the web's console listener.** [setupBridgeLogger.ts](../../libs/bridge/client/src/logger/setupBridgeLogger.ts)
 branches on `isNative()` to attach the console/native sinks. The web listener lives in `libs/bridges`.
 
 **③ There are 2 web→native paths.** Per-entry `nativeForwarder` (bridges) and batched `LogChargePump` (web)
@@ -575,7 +575,7 @@ phrase "implemented separately," but leaves identical code duplicated twice. Not
 - **Unsent web logs are lost on a webview refresh.** Since the web accumulates nothing in hybrid, there's no copy
   beyond whatever already made it onto the bridge right after publishing. The reasoning is that being per-entry
   keeps the window as narrow as one entry.
-- **mmkv re-entrancy risk appears.** [MmkvStorage:27](../../apps/mobile/src/app/database/mmkv/MmkvStorage.ts:27)
+- **mmkv re-entrancy risk appears.** [MmkvStorage](../../libs/storage/mmkv/src/MmkvStorage.ts)
   takes an `ILogService` in its constructor and logs storage failures via `logService.error`. If the log storer
   listener uses this as-is, a loop runs: `storage failure → log published → hub → storer listener → storage
 failure`. Today's direct `createMMKV()` call happens (intentionally or not) to avoid this loop. **Reuse the @mmkv

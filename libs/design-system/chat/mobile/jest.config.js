@@ -3,11 +3,13 @@ module.exports = {
     setupFilesAfterEnv: ['<rootDir>/src/test-setup.ts'],
     transformIgnorePatterns: ['node_modules/(?!(@chatic|@lemoncloud)/)'],
     moduleNameMapper: {
-        '^@chatic/ui-kit/(.*)$': '<rootDir>/../../../../libs/ui-kit/src/$1',
+        '^@chatic/design-system-primitives$': '<rootDir>/../../../../libs/design-system/primitives/src/index.ts',
+        '^@chatic/design-system-primitives/(.*)$': '<rootDir>/../../../../libs/design-system/primitives/src/$1',
         '^@chatic/design-system-assets/(.*)$': '<rootDir>/../../../../libs/design-system/assets/src/$1/index.ts',
         '^@chatic/design-system-(components|patterns|chat)-mobile$':
             '<rootDir>/../../../../libs/design-system/$1/mobile/src/index.ts',
         '^@chatic/design-system-(.*)$': '<rootDir>/../../../../libs/design-system/$1/src/index.ts',
+        '^@chatic/subscription-ui$': '<rootDir>/../../../../libs/subscription/ui/src/index.ts',
         '^@chatic/(.*)$': '<rootDir>/../../../../libs/$1/src/index.ts',
         '\\.(css|less|scss)$': '<rootDir>/src/__mocks__/styleMock.js',
         '\\.(png|jpe?g|gif|svg|webp)$': '<rootDir>/src/__mocks__/fileMock.js',

@@ -19,8 +19,8 @@ jest.mock('@chatic/bridges', () => ({
     logger: { error: jest.fn() },
     liveShellValue: () => undefined,
 }));
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => jest.fn(),
 }));
 jest.mock('@chatic/runtime-react', () =>
@@ -32,7 +32,7 @@ jest.mock('@chatic/runtime-react', () =>
         },
     })
 );
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast: jest.fn() }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast: jest.fn() }));
 jest.mock('@chatic/web-ui-kit', () => ({
     ChatRoomHeader: () => null,
     MessageInput: () => null,
@@ -103,7 +103,7 @@ jest.mock('../hooks', () => ({
     useChatMutations: () => ({ sendMessage: jest.fn() }),
     useChats: () => ({
         rawChats: mockChats,
-        isLoading: false,
+        isCacheLoading: false,
         hasMore: false,
         isLoadingMore: false,
         loadMore: jest.fn(),

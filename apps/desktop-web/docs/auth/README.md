@@ -24,7 +24,7 @@ embedded Electron window. The relay returns to the hand-off page, `/auth/oauth-r
 opens `chatic://oauth?provider=&code=&nonce=` (`chatic-dev:` on the dev channel) to wake the app. The
 app exchanges the code and replaces whatever session was on the device.
 
-The host-specific steps are the `signIn` port's `relayOAuth` (`src/config/adapters/signIn.ts`):
+The host-specific steps are the `signIn` port's `relayOAuth` (`desktopShellSignIn` and `desktopBrowserSignIn` in `@chatic/host-web-desktop-shell`, declared in `src/config/adapters/signIn.ts`):
 `openAuthorize` sends the person to the relay — the system browser from the app, the tab itself in a
 browser — `returnedCode` tells the hand-off page whether to exchange the code where it landed (`complete`,
 the app window) or hand it back through the deeplink (`handoff`, the system browser), and
@@ -90,6 +90,13 @@ nothing until its start has run, and a read taken before that would fall back to
 scheme and hand a dev build off to the production app, the one direction this rule exists to
 prevent. Receiving is looser than launching: a link of either scheme parses, since opening one is
 harmless.
+
+The Tauri desktop app (desktop v2) has schemes of its own, `dou-tauri-dev:` and `dou-tauri:`
+(`net.deeplink.tauriProtocol`, by stage the same way), so it and the Electron app of the same channel can be
+installed side by side. It adds `app=tauri` to the hand-off address it sends to the relay, and the page opens
+the Tauri scheme for that value only; any other value opens the channel's Electron scheme. The page must be
+deployed before a Tauri build that sends `app=tauri`: an older page ignores it and hands the sign-in to the
+Electron app.
 
 The device is registered first. The backend's sign-in contract expects a device session,
 so tapping Google with no session registers the device (the same registration as the guest start)

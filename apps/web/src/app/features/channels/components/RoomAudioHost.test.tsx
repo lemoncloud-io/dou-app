@@ -10,7 +10,9 @@ jest.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (key: string) => key }),
 }));
 const mockToast = jest.fn();
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast: (arg: unknown) => mockToast(arg) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
+    toast: (arg: unknown) => mockToast(arg),
+}));
 const mockGetChat = jest.fn();
 const mockGetCloudRepositories = jest.fn((_cid: string) => ({ chat: { getChat: mockGetChat } }));
 jest.mock('@chatic/runtime-react', () =>

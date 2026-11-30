@@ -7,9 +7,9 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 
 import { logger } from '@chatic/bridges';
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { runtime, canModifyMessage, isInJoinWindow } from '@chatic/runtime-react';
-import { toast } from '@chatic/ui-kit/components/ui/use-toast';
+import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import {
     ChatRoomHeader,
     ComposerLockButton,
@@ -25,7 +25,7 @@ import { GapDivider } from '../components/GapDivider';
 import { useChatImageAttach } from '../components/ChatImageAttach';
 import { COMPOSER_PADDING_BOTTOM } from '../hooks/useAttachPanelSlot';
 import { useVoiceMessage } from '../hooks/useVoiceMessage';
-import { chatGapKey, type ChatGap, type ChatGapSide } from '../hooks/useChats';
+import { chatGapKey, type ChatGap, type ChatGapSide } from '../hooks/useRoomChats';
 import { useComposerDraft } from '../hooks/useComposerDraft';
 import { useMentionComposer } from '../hooks/useMentionComposer';
 import { MentionSuggestions } from '../components/MentionSuggestions';
@@ -158,7 +158,7 @@ export const ThreadPage = () => {
     );
     const {
         rawChats,
-        isLoading,
+        isCacheLoading: isLoading,
         hasMore,
         isLoadingMore,
         loadMore,

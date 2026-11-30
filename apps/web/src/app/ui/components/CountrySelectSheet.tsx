@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { BottomSheet, IconCheck, SearchInput } from '@chatic/web-ui-kit';
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
-import { listPhoneCountries, type PhoneCountry } from '@chatic/shared/phone';
+import { listPhoneCountries, type PhoneCountry } from '@chatic/format/phone';
 
 interface CountrySelectSheetProps {
     open: boolean;

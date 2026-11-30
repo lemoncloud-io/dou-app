@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderHook, waitFor } from '@testing-library/react';
 
+import { useComposerDraftStore } from '../stores/useComposerDraftStore';
 import { useAccountResetOnLogout } from './useAccountResetOnLogout';
 
 const repos = Object.fromEntries(
@@ -65,6 +66,17 @@ describe('useAccountResetOnLogout', () => {
 
         expect(removeItemSpy).toHaveBeenCalledWith('chatic-my-threads');
         removeItemSpy.mockRestore();
+    });
+
+    it('lets the composer drafts go, in memory and on the device — the next account must not see them', async () => {
+        useComposerDraftStore.getState().setText('ch-1', 'half a thought');
+        expect(localStorage.getItem('chatic.composer.drafts')).not.toBeNull();
+
+        const { result } = renderHook(() => useAccountResetOnLogout());
+        await result.current.resetAccount();
+
+        expect(useComposerDraftStore.getState().texts).toEqual({});
+        expect(localStorage.getItem('chatic.composer.drafts')).toBeNull();
     });
 
     it('forgets which account the cloud records were reconciled for, so the next one is a new account', async () => {

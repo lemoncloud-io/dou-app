@@ -1,20 +1,13 @@
+import { formatHourMinute, parseHourMinute } from '@chatic/format/locale-date';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
-import { cn, Button } from '@chatic/ui-kit';
+import { cn, Button } from '@chatic/design-system-primitives';
 import { runtime } from '@chatic/runtime-react';
+import { SettingsNavRow, SettingsRowGroup, SettingsSwitchRow } from '@chatic/design-system-components-desktop';
 
-import {
-    PageShell,
-    SettingsNavRow,
-    SettingsRowGroup,
-    SettingsSwitchRow,
-    formatHourMinute,
-    parseHourMinute,
-    useNotificationPrefsStore,
-    VersionInfo,
-} from '../../../shared';
+import { PageShell, useNotificationPrefsStore, VersionInfo } from '../../../shared';
 import { NotificationSnoozeButton } from '../../chat/components/NotificationSnoozeButton';
 import { canApprovePairing } from '../../pairing/utils/devicePairing';
 import { useOnboardingStore, useShortcutsDialogStore } from '../../chat/stores';

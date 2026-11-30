@@ -43,7 +43,7 @@ Sheets, dialogs, full-screen viewers and the helpers they share.
 ## Dialogs
 
 - `AlertDialog`: with no cancel label it is a single full-width confirm. Copy uses `white-space: pre-line`, so `\n`
-  in a translation is a deliberate break. It uses the raw Radix `Cancel` and `Action`, not `libs/ui-kit`'s
+  in a translation is a deliberate break. It uses the raw Radix `Cancel` and `Action`, not `libs/design-system/primitives`'s
   wrappers (see the shared rules in the [component notes index](../../../../components/mobile/docs/components/README.md#rules-every-component-follows)).
 - `UnsendableFilesDialog`: when `restCount` is 0 the two buttons become one OK. `reason` honours `\n`. A long
   batch scrolls inside the dialog rather than pushing the buttons off screen. It is not built on `AlertDialog`

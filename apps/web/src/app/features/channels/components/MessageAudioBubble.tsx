@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import type { ChatFileSlot } from '@chatic/runtime-react';
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import {
     AudioMessageBubble,
     FailedSendActions,

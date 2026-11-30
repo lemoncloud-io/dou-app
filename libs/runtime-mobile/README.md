@@ -56,7 +56,7 @@ process.
 | `foregroundAppState`                      | `foreground.app-state` | `nativeForegroundPorts()`                                                                                                                  |
 | `authMobile({ leaveToHome })`             | `auth.mobile`          | `nativeAuthPorts` over the built `plain` store                                                                                             |
 | `storageMobileVault({ vault, files, … })` | `storage.mobile-vault` | `nativeStoragePorts`, loaded by `loadNativeSession` — steps 2 and 3 below, so a vault with no session throws `NativeRuntimeNoSessionError` |
-| `cacheMobileSqlite(client)`               | `cache.mobile-sqlite`  | `nativeLocalCachePorts(client)`                                                                                                            |
+| `cacheMobileSqlite(client)`               | `db.mobile-sqlite`     | `nativeLocalCachePorts(client)`                                                                                                            |
 
 `storageMobileVault`'s `onLoad` hears how the load went — the vault's first answer and the
 secret-storage step's row (`NativeSessionLoad`) — once the vault holds a session, and is not called when
@@ -82,7 +82,7 @@ The ports the adapters fill, the same in every React Native app:
 | `RuntimePorts.foreground` | `nativeForegroundPorts()` | `AppState`: in front unless `background`; a subscriber hears only a change of that answer                                     |
 | `RuntimePorts.auth`       | `nativeAuthPorts()`       | the parameters the last session ended with, carried in the plain store to the next boot; the app's `leaveToHome`              |
 
-`storage` and `cache` are the app's: they sit on native modules the app links (its keychain item, its
+`storage` and `db` are the app's: they sit on native modules the app links (its keychain item, its
 MMKV files, its SQLite), and the app opens those. What is the same for any app that keeps its state that
 way is here, as the builders above — `nativeStoragePorts` and `nativeLocalCachePorts` for the two ports,
 over `nativeSecretStore` and `keyValueStoreOn`; `apps/mobile` puts them together in
@@ -118,7 +118,7 @@ store over a different channel, not a new store:
   is handed as they are. The app's own MMKV wrapper JSON-encodes, and a store's `clear` empties its
   whole file, so the runtime never shares a file with the app's other values.
 - **The cache is the app's database through the page's adapters.** `NativeDBAdapter` and
-  `NativeGlobalSearchSource` (`@chatic/db`) take any `CacheBridgeClient` — one `request`, one answer.
+  `NativeGlobalSearchSource` (`@chatic/db-bridge`) take any `CacheBridgeClient` — one `request`, one answer.
   The app builds one over the very handlers that answer the WebView's cache messages, so a page and this
   runtime cannot read or write the cache differently, and the adapters keep their read sharing and
   their metrics. Every domain routes to the database: a page falls back to its own storage only when
@@ -231,11 +231,9 @@ has to build the string itself.
   that runs the runtime, and pass what they build into the assembly.
 - Its own source compiles without the DOM's types or Node's (`tsconfig.lib.json`); React Native's own
   types supply its globals.
-- One exception it carries knowingly: the cache ports import the `@chatic/db` barrel, which also holds
-  the page's IndexedDB and Web Storage engines and reaches `@chatic/bridges`. db is tagged
-  `platform:any` until it is split into its web and bridge engines (bridges is genuinely both sides), so
-  the `platform:mobile` rule cannot see that edge, and db is compiled with the DOM's
-  types (this package type-checks it only through `skipLibCheck`). What runs here is `NativeDBAdapter`,
+- The cache ports import `@chatic/db-bridge` alone, not the page's IndexedDB and Web Storage engines. It
+  reaches `@chatic/bridges` (genuinely both sides) and is compiled with the DOM's types (this package
+  type-checks it only through `skipLibCheck`). What runs here is `NativeDBAdapter`,
   `NativeGlobalSearchSource` and the metrics source, which touch no page global — the device check
   covers them — and a DOM use added to `BaseDbAdapter` or those three would fail on a device first.
 - Its tests run in jest's `node` environment with each React Native module replaced by the test's own

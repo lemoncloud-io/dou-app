@@ -1,4 +1,4 @@
-import { isPlaceScopeKey } from '@chatic/shared';
+import { isPlaceScopeKey } from '@chatic/preferences';
 
 import type { ChannelSortMethod, HomeSectionId, Theme } from './preferenceKeys';
 

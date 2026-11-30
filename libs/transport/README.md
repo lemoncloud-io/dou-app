@@ -102,4 +102,4 @@ npx tsc -b libs/transport/tsconfig.json
 ```
 
 The jest config maps `@chatic/assets`, styles and images the way @chatic/runtime's does: modules this
-lib reaches still import the `@chatic/shared` barrel, and that barrel carries React components.
+lib reaches import packages that carry React components.

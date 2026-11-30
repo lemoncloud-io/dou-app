@@ -31,7 +31,16 @@ const {
 } = require('../mobile-release/version');
 const { parseReplacers, applyReplacers, teamNotes, checkStoreNotes } = require('../mobile-release/notes');
 const { buildPlan, pickPr, summarize, parseArgs, unitBetween, resolveBuild } = require('../mobile-release/plan');
-const { releaseBody, prComment, finish, marker, tagMessage, parseTagMessage } = require('../mobile-release/finish');
+const {
+    releaseBody,
+    prComment,
+    finish,
+    marker,
+    tagMessage,
+    parseTagMessage,
+    envRow,
+    parseRows,
+} = require('../mobile-release/finish');
 const release = require('../mobile-release/release');
 const { injectIosVersion } = require('../mobile-release/ios-version');
 const store = require('../mobile-release/store');
@@ -596,6 +605,37 @@ describe('mobile-release plan', () => {
         );
     });
 
+    it('릴리스 브랜치 빌드는 그 브랜치의 마지막 같은 minor 태그에서 patch만 올린다', async () => {
+        run(['tag', '-a', 'mobile-v0.33.0-100', shas.lib, '-m', 'dev']);
+        try {
+            const first = await buildPlan({ prodTags: [], prs: false, branch: 'release/mobile-0.33' }, deps());
+            expect(first.release).toEqual(
+                expect.objectContaining({ unit: 'patch', version: '0.33.1', build: 101, branch: 'release/mobile-0.33' })
+            );
+            expect(summarize(first)).toContain('(release branch release/mobile-0.33, patch only)');
+            run(['tag', '-a', 'mobile-v0.33.1-101', shas.app, '-m', 'dev']);
+            const next = await buildPlan(
+                { prodTags: [], prs: false, branch: 'release/mobile-0.33', bump: 'patch' },
+                deps()
+            );
+            expect(next.release.version).toBe('0.33.2');
+            await expect(
+                buildPlan({ prodTags: [], prs: false, branch: 'release/mobile-0.33', bump: 'minor' }, deps())
+            ).rejects.toThrow('always patch');
+            await expect(
+                buildPlan({ prodTags: [], prs: false, branch: 'release/mobile-0.33', version: '0.40.0' }, deps())
+            ).rejects.toThrow('drop --version');
+            await expect(
+                buildPlan({ prodTags: [], prs: false, branch: 'release/mobile-0.34' }, deps())
+            ).rejects.toThrow('has no mobile-v0.34.* tag');
+            const develop = await buildPlan({ prodTags: [], prs: false, branch: 'develop' }, deps());
+            expect(develop.release.branch).toBe('develop');
+        } finally {
+            run(['tag', '-d', 'mobile-v0.33.0-100']);
+            run(['tag', '-d', 'mobile-v0.33.1-101']);
+        }
+    });
+
     it('prod 릴리스가 있으면 그 태그가 기준 버전이다', async () => {
         run(['tag', '-a', 'mobile-v0.32.6-100', shas.lib, '-m', 'prod']);
         try {
@@ -628,6 +668,31 @@ describe('mobile-release plan', () => {
                 'develop'
             ).number
         ).toBe(2);
+    });
+
+    it('prod 노트 범위는 직전 prod 릴리스부터 이 태그까지로, 사이의 dev 빌드를 모두 담는다', async () => {
+        run(['tag', '-a', 'mobile-v0.32.6-100', shas.lib, '-m', 'dev']);
+        run(['tag', '-a', 'mobile-v0.32.6-101', shas.app, '-m', 'dev']);
+        try {
+            const dev = await buildPlan({ prodTags: [], forTag: 'mobile-v0.32.6-101' }, deps());
+            expect(dev.prs.map(pr => pr.number)).toEqual([8]);
+            const prod = await buildPlan({ prodTags: [], forTag: 'mobile-v0.32.6-101', env: 'prod' }, deps());
+            expect(prod.env).toBe('prod');
+            expect(prod.prs.map(pr => pr.number)).toEqual([7, 8]);
+            expect(prod.ranges.notes).toBe(`${shas.bump}..${shas.app}`);
+            expect(summarize(prod)).toContain('(since the last prod release)');
+            const afterProd = await buildPlan(
+                { prodTags: ['mobile-v0.32.6-100'], forTag: 'mobile-v0.32.6-101', env: 'prod' },
+                deps()
+            );
+            expect(afterProd.prs.map(pr => pr.number)).toEqual([8]);
+            await expect(buildPlan({ prodTags: [], env: 'prod' }, deps())).rejects.toThrow('needs --tag');
+            expect(parseArgs(['--env', 'prod', '--tag', 'mobile-v0.32.6-101'])).toEqual(
+                expect.objectContaining({ env: 'prod', forTag: 'mobile-v0.32.6-101' })
+            );
+        } finally {
+            run(['tag', '-d', 'mobile-v0.32.6-100', 'mobile-v0.32.6-101']);
+        }
     });
 
     it('태그 하나의 노트를 그 태그를 빼고 다시 만든다', async () => {
@@ -697,12 +762,20 @@ describe('mobile-release finish', () => {
         expect(message).toContain('results: ios=failed, android=uploaded');
         expect(parseTagMessage(message)).toEqual({
             env: 'dev',
+            branch: 'develop',
             platforms: ['android'],
             requested: ['ios', 'android'],
             results: { ios: 'failed', android: 'uploaded' },
             storeNotes: 'Fixes.\nMore fixes.',
         });
-        expect(parseTagMessage('')).toEqual({ env: null, platforms: [], requested: [], results: {}, storeNotes: '' });
+        expect(parseTagMessage('')).toEqual({
+            env: null,
+            branch: 'develop',
+            platforms: [],
+            requested: [],
+            results: {},
+            storeNotes: '',
+        });
     });
 
     it('results 줄이 없는 태그는 platforms · requested에서 결과를 만든다', () => {
@@ -713,11 +786,15 @@ describe('mobile-release finish', () => {
     it('릴리스 본문은 영어로, 플랫폼별 결과·두 노트·버전 근거·비교 링크를 넣는다', () => {
         const body = releaseBody({
             plan,
-            env: 'dev',
-            results: { ios: 'incomplete', android: 'uploaded' },
-            actor: '@me',
-            runUrl: 'R',
-            uploadedAt: 'T',
+            rows: [
+                envRow({
+                    env: 'dev',
+                    results: { ios: 'incomplete', android: 'uploaded' },
+                    actor: '@me',
+                    runUrl: 'R',
+                    uploadedAt: 'T',
+                }),
+            ],
             storeNotes: 'Fixes.',
             teamNotes: '',
         });
@@ -737,27 +814,45 @@ describe('mobile-release finish', () => {
         );
     });
 
-    const fakeDeps = ({ tagSha = 'c0ffee', existingRelease = false, comments = {} } = {}) => {
+    const devRow = envRow({
+        env: 'dev',
+        results: { ios: 'failed', android: 'uploaded' },
+        actor: '@dev',
+        runUrl: 'D',
+        uploadedAt: 'T',
+    });
+    const planCalls = [];
+    const fakeDeps = ({ tagSha = 'c0ffee', existingBody = null, comments = {} } = {}) => {
+        planCalls.length = 0;
         const calls = [];
+        const written = {};
         return {
             calls,
+            written,
             deps: {
                 git: args =>
                     args[2] === '--format=%(contents)' ? message : args[2] && args[2].includes('taggerdate') ? 'T' : '',
                 tryGit: () => tagSha,
                 gh: async args => {
                     calls.push(args);
-                    if (args[0] === 'release' && args[1] === 'view' && !args.includes('--jq') && !existingRelease) {
-                        throw new Error('none');
+                    if (args[0] === 'release' && args[1] === 'view' && args.includes('--jq')) return 'https://rel\n';
+                    if (args[0] === 'release' && args[1] === 'view') {
+                        if (existingBody === null) throw new Error('none');
+                        return JSON.stringify({ body: existingBody, isPrerelease: true });
                     }
-                    if (args[0] === 'release' && args[1] === 'view') return 'https://rel\n';
                     if (args[0] === 'api' && args[1] === '--paginate') {
                         return comments[/issues\/(\d+)/.exec(args[2])[1]] || '';
                     }
                     return '';
                 },
-                plan: async () => plan,
-                writeFile: () => undefined,
+                plan: async (...args) => {
+                    planCalls.push(args);
+                    return plan;
+                },
+                now: () => 'NOW',
+                writeFile: (file, text) => {
+                    written[file] = text;
+                },
                 log: () => undefined,
             },
         };
@@ -770,6 +865,7 @@ describe('mobile-release finish', () => {
         expect(result.body).toContain('## Store notes\n\nFixes.\nMore fixes.');
         expect(result.results).toEqual({ ios: 'failed', android: 'uploaded' });
         expect(result.cardNotes).toBe(plan.cardNotes);
+        expect(result.branch).toBe('develop');
         const create = calls.find(call => call[0] === 'release' && call[1] === 'create');
         expect(create).toEqual(expect.arrayContaining(['--prerelease', '--latest=false', '--verify-tag']));
         const posts = calls.filter(call => call.includes('POST'));
@@ -779,7 +875,7 @@ describe('mobile-release finish', () => {
     });
 
     it('다시 돌리면 릴리스를 만들지 않고 고치고, 받은 플랫폼별 결과를 쓴다', async () => {
-        const { calls, deps } = fakeDeps({ existingRelease: true });
+        const { calls, deps } = fakeDeps({ existingBody: `x\n${devRow}\n` });
         const result = await finish(
             {
                 ...options,
@@ -797,10 +893,60 @@ describe('mobile-release finish', () => {
         expect(result.cardNotes).toBe('Hand-written notes');
     });
 
-    it('태그가 없거나 이름이 틀리거나 prod거나 올라간 플랫폼이 없으면 실패한다', async () => {
+    it('prod는 dev 행을 남긴 채 prod 행을 더하고, 정식 릴리스로 바꾸되 Latest는 가져가지 않는다', async () => {
+        const { calls, deps } = fakeDeps({ existingBody: `| Env |\n${devRow}\n` });
+        const result = await finish(
+            {
+                ...options,
+                env: 'prod',
+                platforms: 'ios=uploaded,android=uploaded',
+                actor: 'me',
+                storeNotes: 'Prod notes.',
+            },
+            deps
+        );
+        expect(result.body).toContain('## Store notes\n\nFixes.\nMore fixes.\n\n## Prod store notes\n\nProd notes.');
+        expect(planCalls).toEqual([['mobile-v0.33.0-100', 'prod']]);
+        const table = result.body.split('\n').filter(line => /^\| (dev|prod) \|/.test(line));
+        expect(table).toEqual([devRow, '| prod | NOW | uploaded | uploaded | @me | - |']);
+        const edit = calls.find(call => call[0] === 'release' && call[1] === 'edit');
+        expect(edit).toEqual(expect.arrayContaining(['--prerelease=false', '--latest=false']));
+        expect(calls.some(call => call[1] === 'create')).toBe(false);
+        expect(calls.some(call => call.some(arg => arg === '--latest' || arg === '--latest=true'))).toBe(false);
+        const posts = calls.filter(call => call.includes('POST'));
+        expect(posts.map(call => call[5])).toEqual([
+            `body=${marker(plan.release.tag, 'prod')}\nShipped in prod 0.33.0 (100) · https://rel`,
+            `body=${marker(plan.release.tag, 'prod')}\nShipped in prod 0.33.0 (100) · https://rel`,
+        ]);
+        expect(result.results).toEqual({ ios: 'uploaded', android: 'uploaded' });
+    });
+
+    it('prod를 다시 돌리면 기록된 prod 행을 그대로 쓰고, dev를 다시 돌려도 prod 행은 남는다', async () => {
+        const prodRow = '| prod | P | uploaded | failed | @me | [run](R) |';
+        const recorded = `${devRow}\n${prodRow}\n\n## Store notes\n\nX\n\n## Prod store notes\n\nProd notes.\n\n## Version\n\nv`;
+        const again = await finish({ ...options, env: 'prod' }, fakeDeps({ existingBody: recorded }).deps);
+        expect(again.results).toEqual({ android: 'failed', ios: 'uploaded' });
+        expect(again.body).toContain(prodRow);
+        expect(again.body).toContain('## Prod store notes\n\nProd notes.\n\n## Version');
+        const dev = await finish(options, fakeDeps({ existingBody: recorded }).deps);
+        expect(dev.body).toContain(prodRow);
+        expect(dev.body).toContain('## Prod store notes\n\nProd notes.');
+        await expect(
+            finish({ ...options, env: 'prod' }, fakeDeps({ existingBody: `${devRow}\n${prodRow}` }).deps)
+        ).rejects.toThrow('Pass the prod store notes');
+        expect(parseRows(`${devRow}\n${prodRow}`).prod.results).toEqual({ ios: 'uploaded', android: 'failed' });
+    });
+
+    it('태그가 없거나 이름이 틀리거나 올라간 플랫폼이 없거나, dev 기록 없이 prod를 마무리하면 실패한다', async () => {
         await expect(finish(options, fakeDeps({ tagSha: null }).deps)).rejects.toThrow('does not exist');
         await expect(finish({ ...options, tag: 'v1.0.0' }, fakeDeps().deps)).rejects.toThrow('not a mobile-v');
-        await expect(finish({ ...options, env: 'prod' }, fakeDeps().deps)).rejects.toThrow('env=dev only');
+        await expect(finish({ ...options, env: 'prod', platforms: 'ios' }, fakeDeps().deps)).rejects.toThrow(
+            'no GitHub release with a dev upload'
+        );
+        await expect(finish({ ...options, env: 'prod' }, fakeDeps({ existingBody: devRow }).deps)).rejects.toThrow(
+            'Pass the prod upload results'
+        );
+        await expect(finish({ ...options, env: 'qa' }, fakeDeps().deps)).rejects.toThrow('env must be');
         await expect(finish({ ...options, platforms: 'ios=failed' }, fakeDeps().deps)).rejects.toThrow(
             'no uploaded platform'
         );
@@ -932,13 +1078,15 @@ describe('mobile-release local release', () => {
         branch = 'develop',
         dirty = '',
         runStatus = [0, 0],
-        activeRuns = [],
         tagExists = false,
         tagsAfter = [],
         storeBuild = '99',
         storeStatus = 0,
         head = 'c0ffee00',
         existingTag = null,
+        releaseBody = null,
+        branchOnOrigin = false,
+        contained = false,
     } = {}) => {
         const calls = [];
         const plans = [];
@@ -962,11 +1110,16 @@ describe('mobile-release local release', () => {
                 },
                 tryGit: args => {
                     if (args[0] === 'rev-list') return existingTag ? existingTag.sha : null;
+                    if (args[0] === 'ls-remote') return branchOnOrigin ? '' : null;
+                    if (args[0] === 'merge-base') return contained ? '' : null;
                     return tagExists ? 'x' : null;
                 },
                 gh: async args => {
                     calls.push(['gh', ...args]);
-                    if (args[0] === 'run') return JSON.stringify(activeRuns);
+                    if (args[0] === 'release' && args[1] === 'view') {
+                        if (releaseBody === null) throw new Error('release not found');
+                        return JSON.stringify({ body: releaseBody, isPrerelease: true });
+                    }
                     return '';
                 },
                 exists: () => false,
@@ -981,6 +1134,23 @@ describe('mobile-release local release', () => {
                 },
                 summarize: () => 'summary',
                 log: () => undefined,
+                pods: {
+                    root,
+                    treeGuard: {
+                        snapshot: () => ({}),
+                        restore: () => {
+                            calls.push(['pods', 'restore']);
+                            return [];
+                        },
+                        changedSince: () => [],
+                    },
+                    ensurePods: async () => {
+                        calls.push(['pods', 'install']);
+                    },
+                    signals: { on: () => undefined, off: () => undefined },
+                    exit: () => undefined,
+                    log: () => undefined,
+                },
                 store: {
                     root: '/repo',
                     tmpdir: () => '/tmp',
@@ -1011,7 +1181,6 @@ describe('mobile-release local release', () => {
         for (const [setup, name] of [
             [{ branch: 'feat/x' }, 'branch'],
             [{ dirty: ' M a' }, 'clean tree'],
-            [{ activeRuns: [{ status: 'in_progress', url: 'u' }] }, 'no remote run'],
             [{ tagExists: true }, 'already exists'],
         ]) {
             const { calls, deps } = localDeps(setup);
@@ -1039,11 +1208,20 @@ describe('mobile-release local release', () => {
         expect(calls.filter(call => call[0] === 'store').map(call => call[1])).toEqual(['ios', 'android']);
         const runs = calls.filter(call => call[0] === 'run');
         expect(runs.map(call => call[2])).toEqual(['ios', 'android']);
-        expect(runs[0][runs[0].length - 1]).toEqual({ VERSION_NAME: '0.33.0', BUILD_NUMBER: '100' });
+        expect(runs[0][runs[0].length - 1]).toEqual({
+            VERSION_NAME: '0.33.0',
+            BUILD_NUMBER: '100',
+            LANG: 'en_US.UTF-8',
+            LC_ALL: 'en_US.UTF-8',
+        });
+        expect(runs[1][runs[1].length - 1]).toEqual({ VERSION_NAME: '0.33.0', BUILD_NUMBER: '100' });
+        const order = calls.filter(call => call[0] === 'pods' || call[0] === 'run').map(call => call[1]);
+        expect(order).toEqual(['install', './scripts/deploy-mobile.sh', 'restore', './scripts/deploy-mobile.sh']);
         const tag = calls.find(call => call[1] === 'tag' && call[2] === '-a');
         expect(tag.slice(0, 6)).toEqual(['git', 'tag', '-a', '--cleanup=verbatim', 'mobile-v0.33.0-100', 'c0ffee00']);
         expect(parseTagMessage(tag[7])).toEqual({
             env: 'dev',
+            branch: 'develop',
             platforms: ['ios', 'android'],
             requested: ['ios', 'android'],
             results: { ios: 'uploaded', android: 'uploaded' },
@@ -1060,6 +1238,29 @@ describe('mobile-release local release', () => {
             '-f',
             'tag=mobile-v0.33.0-100',
         ]);
+    });
+
+    it('iOS pod 설치가 실패하면 업로드하지 않고, 다음 플랫폼도 태그도 없이 파일을 되돌린다', async () => {
+        const { calls, deps } = localDeps();
+        deps.pods.ensurePods = async () => {
+            calls.push(['pods', 'install']);
+            throw Object.assign(new Error('pod install failed.'), { fix: ['Read /x/release-pod-install.log'] });
+        };
+        await expect(release.releaseDev({ platform: 'all', storeNotes: 'Fixes.' }, deps)).rejects.toThrow(
+            'ios pods not ready (pod install failed. Read /x/release-pod-install.log); nothing reached the store'
+        );
+        expect(calls.some(call => call[0] === 'run')).toBe(false);
+        expect(calls).toContainEqual(['pods', 'restore']);
+        expect(calls.some(call => call[1] === 'tag' && call[2] === '-a')).toBe(false);
+    });
+
+    it('--dry-run은 iOS가 있으면 pod 설치와 되돌리기 단계를 보여 주고, 설치하지는 않는다', async () => {
+        const { calls, deps } = localDeps();
+        const logs = [];
+        deps.log = line => logs.push(line);
+        await release.releaseDev({ platform: 'ios', storeNotes: 'Fixes.', dryRun: true }, deps);
+        expect(logs.join('\n')).toContain('ios: pod install (UTF-8 locale) when Pods are missing or out of date');
+        expect(calls.some(call => call[0] === 'pods')).toBe(false);
     });
 
     it('첫 플랫폼이 실패하고 스토어에도 없으면 다음을 올리지 않고 태그도 없다', async () => {
@@ -1146,8 +1347,289 @@ describe('mobile-release local release', () => {
         expect(dry.calls.some(call => call[0] === 'run')).toBe(false);
     });
 
-    it('prod는 아직 거부한다', async () => {
-        await expect(release.run(['prod'], localDeps().deps)).rejects.toThrow('release branches');
+    it('릴리스 브랜치에서는 dev 빌드를 받고, 그 브랜치를 계획과 태그 메시지에 넘긴다', async () => {
+        const { calls, plans, deps } = localDeps({ branch: 'release/mobile-0.33' });
+        await release.releaseDev({ platform: 'android', storeNotes: 'Fixes.' }, deps);
+        expect(plans[0]).toEqual(expect.objectContaining({ branch: 'release/mobile-0.33' }));
+        expect(calls).toContainEqual(['git', 'fetch', '--quiet', 'origin', 'release/mobile-0.33', expect.any(String)]);
+        const tag = calls.find(call => call[1] === 'tag' && call[2] === '-a');
+        expect(parseTagMessage(tag[7]).branch).toBe('release/mobile-0.33');
+        const other = localDeps({ branch: 'release/0.33' });
+        await expect(release.releaseDev({ platform: 'android', storeNotes: 'Fixes.' }, other.deps)).rejects.toThrow(
+            'branch'
+        );
+    });
+
+    describe('prod', () => {
+        const devTag = {
+            sha: 'feed0000',
+            message: tagMessage({
+                version: '0.33.0',
+                build: 121,
+                env: 'dev',
+                results: { ios: 'uploaded', android: 'uploaded' },
+                sha: 'feed0000',
+                storeNotes: 'Dev notes.',
+            }),
+        };
+        const devRelease = `| Env |\n${envRow({ env: 'dev', results: { ios: 'uploaded', android: 'uploaded' }, actor: '-', uploadedAt: 'T' })}`;
+        const prodDeps = (extra = {}) =>
+            localDeps({ existingTag: devTag, head: 'feed0000', releaseBody: devRelease, storeBuild: '120', ...extra });
+        const options = { platform: 'android', tag: 'mobile-v0.33.0-121', storeNotes: 'Prod notes.' };
+
+        beforeAll(() => {
+            fs.writeFileSync(path.join(root, 'apps/mobile/fastlane/play-service-account-prod.json'), 'placeholder');
+        });
+
+        it('dev 기록이 없는 태그는 거부한다', async () => {
+            for (const extra of [
+                { releaseBody: null },
+                { existingTag: { ...devTag, message: devTag.message.replace('android=uploaded', 'android=failed') } },
+            ]) {
+                const { calls, deps } = prodDeps(extra);
+                await expect(release.releaseProd(options, deps)).rejects.toThrow('dev record');
+                expect(calls.some(call => call[0] === 'run' || call[0] === 'store')).toBe(false);
+            }
+            await expect(release.releaseProd({ platform: 'android' }, prodDeps().deps)).rejects.toThrow(
+                'prod needs --tag'
+            );
+        });
+
+        it('태그의 커밋·버전·빌드 번호를 그대로 쓰고, 첫 prod는 릴리스 브랜치를 태그 커밋에서 딴다', async () => {
+            const { calls, plans, deps } = prodDeps();
+            const result = await release.releaseProd(options, deps);
+            expect(plans).toHaveLength(0);
+            expect(calls.filter(call => call[0] === 'store')).toEqual([
+                ['store', 'android', 'latest_build', 'env:prod', expect.any(String)],
+            ]);
+            const runs = calls.filter(call => call[0] === 'run');
+            expect(runs.map(call => call.slice(1, 5))).toEqual([
+                ['./scripts/deploy-mobile.sh', 'android', 'prod', '-m'],
+            ]);
+            expect(runs[0]).toContain('Prod notes.');
+            expect(runs[0]).not.toContain('Dev notes.');
+            expect(runs[0][runs[0].length - 1]).toEqual({ VERSION_NAME: '0.33.0', BUILD_NUMBER: '121' });
+            expect(calls).toContainEqual(['git', 'push', 'origin', 'feed0000:refs/heads/release/mobile-0.33']);
+            expect(calls.some(call => call[1] === 'tag' && call[2] === '-a')).toBe(false);
+            expect(calls.find(call => call[1] === 'workflow')).toEqual(
+                expect.arrayContaining([
+                    'tag=mobile-v0.33.0-121',
+                    'env=prod',
+                    'platform=android=uploaded',
+                    'store_notes=Prod notes.',
+                ])
+            );
+            expect(result.results).toEqual({ android: 'uploaded' });
+        });
+
+        it('릴리스 브랜치가 있으면 태그 커밋이 들어 있을 때만 올리고, 브랜치는 다시 만들지 않는다', async () => {
+            const onBranch = prodDeps({ branchOnOrigin: true, contained: true });
+            await release.releaseProd(options, onBranch.deps);
+            expect(onBranch.calls.some(call => call[1] === 'push')).toBe(false);
+            const offBranch = prodDeps({ branchOnOrigin: true, contained: false });
+            await expect(release.releaseProd(options, offBranch.deps)).rejects.toThrow('release branch');
+            expect(offBranch.calls.some(call => call[0] === 'run')).toBe(false);
+        });
+
+        it('prod 스토어 최신 번호가 태그 번호 이상이면 멈춘다', async () => {
+            for (const storeBuild of ['121', '130']) {
+                const { calls, deps } = prodDeps({ storeBuild });
+                await expect(release.releaseProd(options, deps)).rejects.toThrow('not below 121');
+                expect(calls.some(call => call[0] === 'run')).toBe(false);
+            }
+        });
+
+        it('submit을 주면 심사 제출 전 단계라며 멈춘다', async () => {
+            const { calls, deps } = prodDeps();
+            await expect(release.releaseProd({ ...options, submit: true }, deps)).rejects.toThrow('not automated yet');
+            expect(calls).toHaveLength(0);
+            expect(release.parseArgs(['prod', 'android', '--tag', 'x', '--submit'])).toEqual(
+                expect.objectContaining({ command: 'prod', platform: 'android', tag: 'x', submit: true })
+            );
+        });
+
+        it('--dry-run은 스토어를 읽지 않고, 올리지도 브랜치를 만들지도 않는다', async () => {
+            const { calls, deps } = prodDeps();
+            const logs = [];
+            deps.log = line => logs.push(line);
+            expect((await release.releaseProd({ ...options, dryRun: true }, deps)).dryRun).toBe(true);
+            expect(calls.some(call => call[0] === 'run' || call[0] === 'store' || call[1] === 'push')).toBe(false);
+            const text = logs.join('\n');
+            expect(text).toContain('fastlane android latest_build env:prod');
+            expect(text).toContain('VERSION_NAME=0.33.0 BUILD_NUMBER=121 ./scripts/deploy-mobile.sh android prod');
+            expect(text).toContain('git push origin feed0000:refs/heads/release/mobile-0.33');
+        });
+
+        it('이미 prod에 올라간 플랫폼은 건너뛰고, 다시 올린 결과를 기록된 prod 결과와 합친다', async () => {
+            const prodRow = envRow({
+                env: 'prod',
+                results: { ios: 'uploaded', android: 'failed' },
+                actor: '-',
+                uploadedAt: 'P',
+            });
+            const { calls, deps } = prodDeps({
+                releaseBody: `${devRelease}\n${prodRow}`,
+                branchOnOrigin: true,
+                contained: true,
+            });
+            await release.releaseProd({ tag: 'mobile-v0.33.0-121', storeNotes: 'Prod notes.' }, deps);
+            expect(calls.filter(call => call[0] === 'run').map(call => call[2])).toEqual(['android']);
+            expect(calls.find(call => call[1] === 'workflow')).toEqual(
+                expect.arrayContaining(['platform=ios=uploaded, android=uploaded'])
+            );
+            const done = prodDeps({
+                releaseBody: `${devRelease}\n${prodRow.replace('| failed |', '| uploaded |')}`,
+                branchOnOrigin: true,
+                contained: true,
+            });
+            await expect(
+                release.releaseProd({ tag: 'mobile-v0.33.0-121', storeNotes: 'Prod notes.' }, done.deps)
+            ).rejects.toThrow('nothing to upload');
+        });
+
+        it('prod 스토어 노트가 없으면 dry run이어도 멈추고, dev 노트로 채우지 않는다', async () => {
+            for (const extra of [{}, { storeNotes: '  ' }, { dryRun: true }]) {
+                const { calls, deps } = prodDeps();
+                const run = { platform: 'android', tag: 'mobile-v0.33.0-121', ...extra };
+                await expect(release.releaseProd(run, deps)).rejects.toThrow('prod needs store notes');
+                expect(calls.some(call => call[0] === 'run' || call[0] === 'store' || call[1] === 'push')).toBe(false);
+            }
+            expect(release.parseArgs(['prod', '--store-notes', 'x']).storeNotes).toBe('x');
+        });
+
+        it('태그 커밋에 있지 않으면 멈춘다', async () => {
+            const { deps } = prodDeps({ head: 'c0ffee00' });
+            await expect(release.releaseProd(options, deps)).rejects.toThrow('at the tag');
+        });
+    });
+});
+
+describe('mobile-release pods', () => {
+    const { EventEmitter } = require('events');
+    const { withIosPods } = require('../mobile-release/pods');
+    const treeGuard = require('../mobile-verify/treeGuard');
+    const LOCK = 'apps/mobile/ios/Podfile.lock';
+    const PBX = 'apps/mobile/ios/Chatic.xcodeproj/project.pbxproj';
+    let root;
+    const write = (file, text) => {
+        fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+        fs.writeFileSync(path.join(root, file), text);
+    };
+    const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+    const git = args => execFileSync('git', args, { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] });
+
+    beforeEach(() => {
+        root = fs.mkdtempSync(path.join(os.tmpdir(), 'mobile-release-pods-'));
+        git(['init', '-q']);
+        git(['config', 'user.email', 'test@example.com']);
+        git(['config', 'user.name', 'tester']);
+        write(LOCK, 'hermes-engine: committed\n');
+        write(PBX, 'groups: committed\n');
+        git(['add', '-A']);
+        git(['commit', '-q', '-m', 'init']);
+    });
+    afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
+
+    const podDeps = overrides => {
+        const logs = [];
+        const exits = [];
+        const signals = new EventEmitter();
+        const deps = {
+            root,
+            treeGuard,
+            ensurePods: async () => write(LOCK, 'hermes-engine: installed\n'),
+            signals,
+            exit: code => exits.push(code),
+            log: line => logs.push(line),
+            ...overrides,
+        };
+        return { deps, logs, exits, signals };
+    };
+    const rewriteDuringBuild = status => () => {
+        write(PBX, 'groups: reordered\n');
+        write('apps/mobile/ios/build/leftover.txt', 'x');
+        return status;
+    };
+
+    it('업로드가 성공하면 Manifest.lock으로 바꾼 Podfile.lock과 pbxproj를 커밋된 바이트로 되돌리고, 새 파일은 알리기만 한다', async () => {
+        const { deps, logs, signals } = podDeps();
+        let lockDuringBuild = null;
+        const result = await withIosPods(() => {
+            lockDuringBuild = read(LOCK);
+            return rewriteDuringBuild(0)();
+        }, deps);
+        expect(result).toEqual({ status: 0 });
+        expect(lockDuringBuild).toBe('hermes-engine: installed\n');
+        expect(read(LOCK)).toBe('hermes-engine: committed\n');
+        expect(read(PBX)).toBe('groups: committed\n');
+        expect(fs.existsSync(path.join(root, 'apps/mobile/ios/build/leftover.txt'))).toBe(true);
+        expect(logs.join('\n')).toContain(`Restored what the iOS build rewrote: ${LOCK}, ${PBX}`);
+        expect(logs.join('\n')).toContain('left as is): apps/mobile/ios/build/leftover.txt');
+        expect(signals.listenerCount('SIGINT') + signals.listenerCount('SIGTERM')).toBe(0);
+    });
+
+    it('업로드가 실패해도 되돌린다', async () => {
+        const { deps } = podDeps();
+        const result = await withIosPods(rewriteDuringBuild(1), deps);
+        expect(result).toEqual({ status: 1 });
+        expect(read(LOCK)).toBe('hermes-engine: committed\n');
+        expect(read(PBX)).toBe('groups: committed\n');
+    });
+
+    it('업로드가 예외로 끝나도 되돌린다', async () => {
+        const { deps } = podDeps();
+        await expect(
+            withIosPods(() => {
+                write(PBX, 'groups: reordered\n');
+                throw new Error('spawn failed');
+            }, deps)
+        ).rejects.toThrow('spawn failed');
+        expect(read(LOCK)).toBe('hermes-engine: committed\n');
+        expect(read(PBX)).toBe('groups: committed\n');
+    });
+
+    it('pod 설치가 실패하면 업로드하지 않고, 설치가 남긴 변경을 되돌린다', async () => {
+        const { deps } = podDeps({
+            ensurePods: async () => {
+                write(LOCK, 'hermes-engine: half\n');
+                write(PBX, 'groups: half\n');
+                throw Object.assign(new Error('pod install failed.'), { fix: ['Read /x/log', 'Then retry'] });
+            },
+        });
+        let uploaded = false;
+        const result = await withIosPods(() => {
+            uploaded = true;
+            return 0;
+        }, deps);
+        expect(uploaded).toBe(false);
+        expect(result).toEqual({ status: null, error: 'ios pods not ready (pod install failed. Read /x/log)' });
+        expect(read(LOCK)).toBe('hermes-engine: committed\n');
+        expect(read(PBX)).toBe('groups: committed\n');
+    });
+
+    it('SIGINT·SIGTERM을 받으면 바로 되돌리고 그 신호의 종료 코드로 끝낸다', async () => {
+        for (const [signal, code] of [
+            ['SIGINT', 130],
+            ['SIGTERM', 143],
+        ]) {
+            const { deps, exits, signals } = podDeps();
+            let restoredAtSignal = null;
+            await withIosPods(() => {
+                write(PBX, 'groups: reordered\n');
+                signals.emit(signal);
+                restoredAtSignal = read(LOCK) === 'hermes-engine: committed\n' && read(PBX) === 'groups: committed\n';
+                return 1;
+            }, deps);
+            expect(restoredAtSignal).toBe(true);
+            expect(exits).toEqual([code]);
+        }
+    });
+
+    it('개발자가 커밋하지 않은 Podfile.lock 수정은 그 바이트 그대로 되돌린다', async () => {
+        write(LOCK, 'hermes-engine: my edit\n');
+        const { deps } = podDeps();
+        await withIosPods(() => 0, deps);
+        expect(read(LOCK)).toBe('hermes-engine: my edit\n');
     });
 });
 

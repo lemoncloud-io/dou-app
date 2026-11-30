@@ -14,7 +14,12 @@ import {
 } from '@lexical/markdown';
 import type { Klass, LexicalNode } from 'lexical';
 
-import { MSG_BOLD_CLASS, MSG_CODE_BLOCK_CLASS, MSG_CODE_INLINE_CLASS, MSG_QUOTE_CLASS } from '@chatic/block-kit';
+import {
+    MSG_BOLD_CLASS,
+    MSG_CODE_BLOCK_CLASS,
+    MSG_CODE_INLINE_CLASS,
+    MSG_QUOTE_CLASS,
+} from '@chatic/design-system-chat-core';
 import { LABELLED_LINK_SOURCE, toLabelledLinkWords } from '../../../../shared';
 import { MentionNode } from './MentionNode';
 

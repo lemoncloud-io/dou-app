@@ -1,6 +1,6 @@
 import type { Adapter, PortName } from '@chatic/runtime-client';
 import type { RuntimePorts } from '@chatic/runtime-core';
-import type { CacheBridgeClient } from '@chatic/db';
+import type { CacheBridgeClient } from '@chatic/db-bridge';
 
 import { nativeAuthPorts } from '../auth';
 import { loadNativeSession } from '../boot';
@@ -66,8 +66,8 @@ export const storageMobileVault = ({
     },
 });
 
-export const cacheMobileSqlite = (client: CacheBridgeClient): MobileAdapter<'cache'> => ({
-    id: 'cache.mobile-sqlite',
-    port: 'cache',
+export const cacheMobileSqlite = (client: CacheBridgeClient): MobileAdapter<'db'> => ({
+    id: 'db.mobile-sqlite',
+    port: 'db',
     create: () => nativeLocalCachePorts(client),
 });

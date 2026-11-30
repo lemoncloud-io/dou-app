@@ -5,11 +5,11 @@ import { useParams } from 'react-router-dom';
 import { logger } from '@chatic/bridges';
 import { runtime, type DomainChannel, type DomainChat } from '@chatic/runtime-react';
 
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { Badge, Button, DefaultAvatar, ImageAvatar, ManageChannelItem } from '@chatic/web-ui-kit';
 
 import { PageHeader } from '../../../ui';
-import { placeScopeKey, usePinnedChannels } from '@chatic/shared';
+import { placeScopeKey, usePinnedChannels } from '@chatic/preferences';
 import { DEFAULT_CHANNEL_SORT } from '../../../stores/preferenceKeys';
 import { ConfirmDialog } from '../../channels/components';
 import { useChannelMutations, useDmPeers, type DmPeer } from '../../channels/hooks';
@@ -30,7 +30,7 @@ import {
     resolveChannelTitle,
 } from '../../channels/lib';
 import { sortChannels } from '../../../utils/sortChannels';
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { toCloudId } from '../../../hooks/useCloudScope';
 import { ROUTES } from '../../../routes/paths';
 import { InviteChannelRow } from '../../invite/components/InviteChannelRow';

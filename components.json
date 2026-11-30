@@ -10,11 +10,11 @@
         "cssVariables": true
     },
     "aliases": {
-        "components": "@chatic/ui-kit/components",
-        "utils": "@chatic/ui-kit",
-        "ui": "@chatic/ui-kit/components/ui",
-        "lib": "@chatic/ui-kit/utils",
-        "hooks": "@chatic/ui-kit/hooks"
+        "components": "@chatic/design-system-primitives/components",
+        "utils": "@chatic/design-system-primitives",
+        "ui": "@chatic/design-system-primitives/components/ui",
+        "lib": "@chatic/design-system-primitives/utils",
+        "hooks": "@chatic/design-system-primitives/hooks"
     },
     "iconLibrary": "lucide"
 }

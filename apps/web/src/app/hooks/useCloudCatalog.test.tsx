@@ -27,21 +27,7 @@ jest.mock('@chatic/runtime-react', () =>
 
 jest.mock('./useMyUser', () => ({ useIsAccountGuest: () => mockIsAccountGuest }));
 
-import { useCloudCatalogRelayResync, useClouds, useCloudSessionCatalog } from './useCloudCatalog';
-
-const setup = () => {
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const wrapper = ({ children }: { children: ReactNode }) =>
-        createElement(QueryClientProvider, { client: queryClient }, children);
-    const hook = renderHook(
-        () => {
-            useCloudCatalogRelayResync();
-            return useCloudSessionCatalog();
-        },
-        { wrapper }
-    );
-    return { queryClient, ...hook };
-};
+import { useClouds } from './useCloudCatalog';
 
 beforeEach(() => {
     relayVerified = false;
@@ -97,78 +83,6 @@ describe('useClouds', () => {
         rerender();
 
         await waitFor(() => expect(result.current.data?.list).toEqual([{ id: 'c1' }]));
-        expect(mockFetchCloudCatalog).toHaveBeenCalledTimes(1);
-    });
-});
-
-describe('useCloudCatalogRelayResync', () => {
-    it('re-fetches a failed catalog when the relay socket verifies', async () => {
-        mockFetchCloudCatalog
-            .mockRejectedValueOnce(new Error('Network Error'))
-            .mockResolvedValueOnce({ list: [{ id: 'c1', name: 'Cloud' }] });
-        const { result, rerender } = setup();
-        await waitFor(() => expect(result.current.isCloudsError).toBe(true));
-
-        relayVerified = true;
-        rerender();
-
-        await waitFor(() => expect(result.current.clouds).toEqual([{ id: 'c1', name: 'Cloud' }]));
-        expect(mockFetchCloudCatalog).toHaveBeenCalledTimes(2);
-    });
-
-    it('re-fetches a read that was still in flight at the edge and failed afterwards', async () => {
-        let failInFlightRead!: (error: Error) => void;
-        mockFetchCloudCatalog
-            .mockImplementationOnce(() => new Promise((_, reject) => (failInFlightRead = reject)))
-            .mockResolvedValueOnce({ list: [{ id: 'c1' }] });
-        const { result, rerender } = setup();
-        await waitFor(() => expect(mockFetchCloudCatalog).toHaveBeenCalledTimes(1));
-
-        relayVerified = true;
-        rerender();
-        await act(async () => failInFlightRead(new Error('Network Error')));
-
-        await waitFor(() => expect(result.current.clouds).toEqual([{ id: 'c1' }]));
-        expect(mockFetchCloudCatalog).toHaveBeenCalledTimes(2);
-    });
-
-    it('re-fetches once per verification, not again when the re-read fails too', async () => {
-        mockFetchCloudCatalog.mockRejectedValue(new Error('Network Error'));
-        const { result, rerender } = setup();
-        await waitFor(() => expect(result.current.isCloudsError).toBe(true));
-
-        relayVerified = true;
-        rerender();
-        await waitFor(() => expect(mockFetchCloudCatalog).toHaveBeenCalledTimes(2));
-        await waitFor(() => expect(result.current.isCloudsError).toBe(true));
-        await act(async () => new Promise(resolve => setTimeout(resolve, 50)));
-        expect(mockFetchCloudCatalog).toHaveBeenCalledTimes(2);
-
-        relayVerified = false;
-        rerender();
-        relayVerified = true;
-        rerender();
-        await waitFor(() => expect(mockFetchCloudCatalog).toHaveBeenCalledTimes(3));
-    });
-
-    it('leaves a catalog that already answered alone on the edge', async () => {
-        mockFetchCloudCatalog.mockResolvedValue({ list: [{ id: 'c1' }] });
-        const { result, rerender } = setup();
-        await waitFor(() => expect(result.current.hasCloudCatalog).toBe(true));
-
-        relayVerified = true;
-        rerender();
-        await act(async () => undefined);
-
-        expect(mockFetchCloudCatalog).toHaveBeenCalledTimes(1);
-    });
-
-    it('does not re-fetch while the relay socket stays unverified', async () => {
-        mockFetchCloudCatalog.mockRejectedValue(new Error('Network Error'));
-        const { result, rerender } = setup();
-        await waitFor(() => expect(result.current.isCloudsError).toBe(true));
-        rerender();
-        await act(async () => undefined);
         expect(mockFetchCloudCatalog).toHaveBeenCalledTimes(1);
     });
 });

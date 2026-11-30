@@ -12,7 +12,7 @@ import {
     DialogContent,
     DialogDescription,
     DialogTitle,
-} from '@chatic/ui-kit';
+} from '@chatic/design-system-primitives';
 
 const StateDialog = ({ withField = false }: { withField?: boolean }) => {
     const [open, setOpen] = useState(false);

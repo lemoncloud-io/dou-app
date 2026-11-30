@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 
 import * as ReactDOM from 'react-dom/client';
 
-import { ThemeProvider } from '@chatic/theme';
+import { ThemeProvider } from '@chatic/design-system-theme';
 
 import { App } from './app/app';
 import './syntax.css';

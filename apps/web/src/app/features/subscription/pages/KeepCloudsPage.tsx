@@ -5,8 +5,8 @@ import { Navigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle } from 'lucide-react';
 
 import { logger } from '@chatic/bridges';
-import { useNavigateWithTransition } from '@chatic/shared';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import {
     AlertDialog,
     CloudAvatar,

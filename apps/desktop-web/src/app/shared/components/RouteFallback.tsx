@@ -1,7 +1,7 @@
-import { LoadingFallback } from '@chatic/shared';
+import { useTranslation } from 'react-i18next';
 
-import { AppShellSkeleton } from './AppShellSkeleton';
-import { PageSkeleton } from './PageSkeleton';
+import { PageSkeleton, ShellSkeleton } from '@chatic/design-system-patterns-desktop';
+import { LoadingFallback } from '@chatic/design-system-components';
 
 interface RouteFallbackProps {
     pathname: string;
@@ -9,6 +9,8 @@ interface RouteFallbackProps {
 }
 
 export const RouteFallback = ({ pathname, isAuthenticated }: RouteFallbackProps) => {
+    const { t } = useTranslation();
     if (!isAuthenticated) return <LoadingFallback />;
-    return pathname === '/' ? <AppShellSkeleton /> : <PageSkeleton />;
+    const label = t('common.loading');
+    return pathname === '/' ? <ShellSkeleton label={label} /> : <PageSkeleton label={label} />;
 };

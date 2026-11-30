@@ -14,16 +14,20 @@ const updatePlace = jest.fn();
 const toast = jest.fn();
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
+}));
+jest.mock('@chatic/host-web-browser', () => ({
+    ...jest.requireActual('@chatic/host-web-browser'),
     prepareImage: jest.fn(),
 }));
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
         data: {
             useRuntimeRepositories: () => ({ place: { observeItem } }),
+            useUpdatePlace: () => ({ updatePlace, isPending: false }),
         },
     })
 );
@@ -40,7 +44,6 @@ jest.mock('../../../ui/layouts', () => ({
 }));
 let mockKeyboardOpen = false;
 jest.mock('../../../ui/hooks', () => ({ useKeyboardOpen: () => mockKeyboardOpen }));
-jest.mock('../../home', () => ({ useUpdatePlace: () => ({ updatePlace, isPending: false }) }));
 
 import { PlaceEditPage } from './PlaceEditPage';
 
@@ -101,7 +104,6 @@ describe('PlaceEditPage — 소개 문구', () => {
         await waitFor(() => expect(updatePlace).toHaveBeenCalled());
         expect(updatePlace).toHaveBeenCalledWith({
             id: 'p1',
-            sid: 'p1',
             name: '우리 플레이스',
             desc: '바뀐 소개',
         });

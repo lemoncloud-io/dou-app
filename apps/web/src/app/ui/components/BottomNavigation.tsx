@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 
-import { useToastLift } from '@chatic/ui-kit/components/ui/toaster';
+import { useToastLift } from '@chatic/design-system-primitives/components/ui/toaster';
 import {
     FloatingTabBar,
     IconNavBell,
@@ -15,7 +15,7 @@ import {
 } from '@chatic/web-ui-kit';
 
 import { runtime } from '@chatic/runtime-react';
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../navigation/usePageTransition';
 import { haptics } from '../../bridge/haptics';
 import { ROUTES } from '../../routes/paths';
 import { useKeyboardOpen } from '../hooks/useKeyboardOpen';

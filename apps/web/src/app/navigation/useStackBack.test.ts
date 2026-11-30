@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react';
 
 import { backIsTheAppsToSpend, useStackBack } from './useStackBack';
 
-jest.mock('@chatic/shared', () => ({ useNavigateWithTransition: () => navigate }));
+jest.mock('./usePageTransition', () => ({ useNavigateWithTransition: () => navigate }));
 
 const navigate = jest.fn((_to: number) => Promise.resolve());
 

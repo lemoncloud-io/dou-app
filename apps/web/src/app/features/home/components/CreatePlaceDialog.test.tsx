@@ -16,9 +16,13 @@ let profileStep: {
 } | null = null;
 
 jest.mock('../../../hooks', () => ({
-    useCreatePlace: () => ({ createPlace: createPlaceMock }),
     useSetMyPlaceProfile: () => setMyPlaceProfileMock,
 }));
+jest.mock('@chatic/runtime-react', () =>
+    require('@chatic/runtime-react/testing').fakeRuntimeModule({
+        data: { useCreatePlace: () => ({ createPlace: createPlaceMock }) },
+    })
+);
 jest.mock('../../../ui/components/PlaceProfileCreateDialog', () => ({
     PlaceProfileCreateDialog: (props: NonNullable<typeof profileStep>) => {
         profileStep = props;
@@ -26,7 +30,7 @@ jest.mock('../../../ui/components/PlaceProfileCreateDialog', () => ({
     },
 }));
 jest.mock('../../../runtime/useSiteSwitch', () => ({ useSiteSwitch: () => ({ switchSite: switchSiteMock }) }));
-jest.mock('@chatic/shared', () => ({ prepareImage: jest.fn() }));
+jest.mock('@chatic/host-web-browser', () => ({ prepareImage: jest.fn() }));
 jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn() } }));
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string) => k }),

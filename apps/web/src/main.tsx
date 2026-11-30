@@ -6,7 +6,7 @@ import '@lemoncloud/page-transition-core/styles.css';
 import './pageTransitions.css';
 
 import { logger, setupBridgeLogger, webClient } from '@chatic/bridges';
-import { migrateLegacyPhoneCountry } from '@chatic/shared/phone';
+import { migrateLegacyPhoneCountry } from '@chatic/format/phone';
 import { runtime } from '@chatic/runtime-react';
 import {
     LATE_VAULT_MARK,
@@ -180,7 +180,7 @@ const startApp = (owner: Exclude<SessionOwnerChoice, { sessionOwner: null }>): v
 
 void started.then(
     ({ owner = { sessionOwner: 'web' }, choices, engineChoice }) => {
-        recordPortChoices({ storage: choices.storage.id, cache: choices.cache.id, engine: engineChoice.id });
+        recordPortChoices({ storage: choices.storage.id, cache: choices.db.id, engine: engineChoice.id });
         migrateLegacyPhoneCountry(stores.webLocal);
         setLaunchSessionOwner(owner.sessionOwner ?? undefined);
         if (owner.sessionOwner === null) {

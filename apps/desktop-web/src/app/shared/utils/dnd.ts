@@ -1,5 +1,5 @@
+import { parseHourMinute } from '@chatic/format/locale-date';
 import type { QuietHours } from '../stores';
-import { parseHourMinute } from './formatDate';
 
 export const isWithinQuietHours = (q: QuietHours | null | undefined, now: Date): boolean => {
     if (!q) return false;

@@ -111,7 +111,7 @@ open.
   that needs a development build mocks it itself. `webVitalsStore` stays in the barrel because it holds
   the values the debug overlay reads and touches no build-time env.
 - For the same reason, specs and a few components import `PageHeader` and friends by concrete file
-  path rather than through the `ui/components` or `ui/layouts` barrels, which reach `libs/shared` and
+  path rather than through the `ui/components` or `ui/layouts` barrels, which reach the design-system packages and
   `web-core`.
 
 ## Smaller component notes

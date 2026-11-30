@@ -2,14 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { runtime, RELAY_CLOUD_ID } from '@chatic/runtime-react';
-import { placeScopeKey, usePinnedChannels } from '@chatic/shared';
+import { placeScopeKey, usePinnedChannels } from '@chatic/preferences';
 
 import { Hash, PanelLeft, Plus, Search, Star, Ticket, User } from 'lucide-react';
 import type { ChatMentionBody, DomainChannel, DomainChat } from '@chatic/runtime-react';
-import { cn, Button } from '@chatic/ui-kit';
+import { cn, Button } from '@chatic/design-system-primitives';
+import { Hint, PANE_HEADER, PANE_TITLE } from '@chatic/design-system-components-desktop';
 
 import {
-    Hint,
     MOD_KEY,
     channelKind,
     dmCounterpartId,
@@ -30,8 +30,6 @@ import {
     useReadReceipts,
     useSelectedChannelStore,
     useSiteProfileMap,
-    PANE_HEADER,
-    PANE_TITLE,
 } from '../../../shared';
 import type { ChannelMember } from '../../channels';
 import { useChannelActions, useChannelSettingsStore } from '../../channels';

@@ -53,7 +53,7 @@ jest.mock('@chatic/web-ui-kit', () => ({
     DefaultAvatar: ({ size }: any) => <div data-testid="default-avatar" data-size={size} />,
 }));
 
-jest.mock('@chatic/ui-kit', () => ({ cn: (...args: unknown[]) => args.filter(Boolean).join(' ') }));
+jest.mock('@chatic/design-system-primitives', () => ({ cn: (...args: unknown[]) => args.filter(Boolean).join(' ') }));
 
 const mockOpenTile = jest.fn();
 jest.mock('./MessageImages', () => {
@@ -73,7 +73,7 @@ jest.mock('./MessageImages', () => {
     };
 });
 
-jest.mock('@chatic/ui-kit/components/ui/dropdown-menu', () => ({
+jest.mock('@chatic/design-system-primitives/components/ui/dropdown-menu', () => ({
     DropdownMenu: ({ children }: any) => <div>{children}</div>,
     DropdownMenuContent: ({ children }: any) => <div>{children}</div>,
     DropdownMenuItem: ({ children }: any) => <div>{children}</div>,

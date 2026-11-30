@@ -28,7 +28,6 @@ package is a file move:
 | `deeplinks.ts`                                           | Protocol client, `second-instance`, `open-url`, cold-start link               |
 | `bridgeIpc.ts`                                           | The bridge's IPC pair                                                         |
 | `customUiIpc.ts` · `loginItemIpc.ts` · `downloadsIpc.ts` | The desktop-only IPC channels; `downloadsIpc.ts` also handles `will-download` |
-| `sessionPermissions.ts`                                  | Permission requests                                                           |
 | `osNotifications.ts`                                     | OS notifications, badge, the macOS first-launch registration                  |
 | `deviceVault.ts`                                         | The device vault on electron `safeStorage`                                    |
 | `deviceId.ts`                                            | The installation's device id                                                  |
@@ -44,7 +43,8 @@ behind `fromTrustedFrame` (`src/main/ipcSenderGate.ts`): only a frame whose orig
 `desktop-web` origin (or the active custom UI bundle) is answered. Anything else is dropped unanswered.
 
 Handled requests, all registered in `src/main/bridgeHandlers.ts` except the two update ones
-(`src/main/updater.ts`) and `WebAppReady` / `Ping` (inside `AppBridgeHost`):
+(`startUpdater` in [`@chatic/host-desktop`](../../libs/host/desktop/README.md#updates)) and `WebAppReady` / `Ping`
+(inside `AppBridgeHost`):
 
 | Request                                       | What the shell does                                            |
 | --------------------------------------------- | -------------------------------------------------------------- |
@@ -70,7 +70,8 @@ an update that did not apply. The log starts over at a launch that finds it past
 write is ignored: the log can never fail an update.
 
 The handshake (`WebAppReady`) also says `subWebViewOpenScope: 'anyHttps'` — set by
-`DESKTOP_MAIN_HOST_OPTIONS` in `bridgeHandlers.ts`, which `mainWindow.ts` and the contract suite both use.
+`DESKTOP_MAIN_HOST_OPTIONS` in `bridgeHandlers.ts` from `@chatic/mini-app-host`'s
+`DESKTOP_SUB_WEBVIEW_OPEN_SCOPE`, which `mainWindow.ts` and the contract suite both use.
 
 ## Back and Forward
 
@@ -84,12 +85,14 @@ the page, which answers them along with the keys, and handling them here too wou
 ## Downloads
 
 Every download the app's own page starts is reported back to it when it ends
-(`chatic-download:done`, `downloadsContract.ts`): the saved file's name, completed or interrupted —
+(`chatic-download:done`): the saved file's name, completed or interrupted —
 a cancelled save dialog is not reported. A completed one carries an id; the page shows the file in
 Finder or Explorer by sending that id back (`chatic-download:reveal`), behind the same trusted-frame
-gate as every renderer channel. The shell keeps the last 50 finished paths (`createDownloadLog` in
-`downloads.ts`) and never takes a path from the page, so the page can reveal only what the shell
-itself saved. An image whose name matches its type still saves into Downloads with no dialog.
+gate as every renderer channel. The shell keeps the last 50 finished paths and never takes a path
+from the page, so the page can reveal only what the shell itself saved. An image whose name matches
+its type still saves into Downloads with no dialog. The rules (the channel names and payload, the
+path log, the name picking) live in [`@chatic/host-desktop`](../../libs/host/desktop/README.md#downloads);
+`src/main/downloadsIpc.ts` wires them to `will-download` and the IPC.
 
 ## Sub view
 
@@ -100,9 +103,8 @@ phone shell's sub WebView, and pages talk to it the same way: what a page and th
 other is the protocol in `apps/mobile/docs/webview/mini-app-protocol.md`, whose desktop section
 lists what differs.
 
-**What opens** is the shared rule `libs/shared/src/utils/subWebViewTrust.ts` — the one file of
-`@chatic/shared` the main bundle aliases (`electron.vite.config.ts`), since the barrel carries React.
-Any plain https URL opens, in one of three tiers: `firstParty` (the hub, `https://apps.chatic.io` and
+**What opens** is `checkDesktopSubWebViewOpen` in `@chatic/mini-app-host`, over the trust tiers of
+`@chatic/mini-app-protocol` (`subWebViewTrustOf`). Any plain https URL opens, in one of three tiers: `firstParty` (the hub, `https://apps.chatic.io` and
 `https://apps-dev.chatic.io` exactly), `reviewed` (one label under those domains — the phone shell's
 allowlist) and `external` (anything else: a link a cloud's owner registered). Userinfo, a port, a
 backslash, whitespace, control characters and IP literals are refused as `NOT_ALLOWED`. The phone
@@ -145,9 +147,14 @@ never on the command line, where the names in it would be readable by any proces
 That preload imports nothing the main preload does: the two are
 built together, and a shared module becomes a chunk a sandboxed preload cannot load.
 
-The decisions live in electron-free modules (`DesktopSubWebViewService.ts`,
-`desktopSubWebViewPolicy.ts`, `desktopSubBridgeHost.ts`); `desktopSubWebViewWindow.ts` wires them to
-electron and runs under jest against a fake electron (`desktopSubWebView.test.ts`).
+The decisions — what an open request may open and in which tier, where a navigation goes, which
+frames load, whose messages are heard, what a manifest gives the bar — are
+[`@chatic/mini-app-host`](../../libs/mini-app/host/README.md)'s (`desktop/desktopSubWebViewPolicy.ts`),
+aliased into the main bundle with `@chatic/mini-app-protocol` beneath it. What stays here is
+electron's side: the one open view (`DesktopSubWebViewService.ts`), the page view's session,
+preferences, boot script and layout (`desktopSubWebViewSetup.ts`), the page's bridge
+(`desktopSubBridgeHost.ts`) and the chrome; `desktopSubWebViewWindow.ts` wires them to electron and
+runs under jest against a fake electron (`desktopSubWebView.test.ts`).
 
 ## Injected globals
 
@@ -169,7 +176,8 @@ The preload (`src/preload/index.ts`) sets these on `window` before the page runs
 
 ## Device vault (`nativeSecure`)
 
-`src/main/secureStorage/` (interfaces in `types.ts`). One JSON `Record<string, string>`, encrypted with Electron
+[`@chatic/storage-safe-storage`](../../libs/storage/safe-storage/README.md); `src/main/deviceVault.ts` hands it
+electron's `safeStorage`, the `userData` folder and the platform. One JSON `Record<string, string>`, encrypted with Electron
 `safeStorage` (Keychain on macOS, DPAPI on Windows, Secret Service or KWallet on Linux) into
 `userData/secrets.bin`.
 
@@ -255,7 +263,9 @@ A downloaded ZIP replaces the remote web, so every step assumes the archive is h
   `will-redirect` covers server redirects, which neither of the others see.
 - **Permissions.** The page is remote content, so everything the app does not use is denied rather than
   Electron's allow-all default. Notifications and sanitized clipboard writes are granted; fullscreen only to
-  trusted origins (without it a video's fullscreen button silently does nothing).
+  trusted origins (without it a video's fullscreen button silently does nothing). The rule lives in
+  [`@chatic/host-desktop`](../../libs/host/desktop/README.md#permissions); `index.ts` binds it to the default
+  session with `isTrustedUrl` from `webUrl.ts`.
 - **Sandbox.** The renderer is sandboxed with context isolation and the preload uses no Node: values arrive as
   `additionalArguments` and base64 goes through `src/preload/base64.ts` (`btoa` throws on non-Latin-1 text and
   there is no `Buffer`). Everything injected into the page is base64 and decoded inside the snippet, because
@@ -265,7 +275,9 @@ A downloaded ZIP replaces the remote web, so every step assumes the archive is h
 - **Channel-scoped settings stay off the bridge.** Custom UI and launch-at-login have their own IPC channels (and
   `electronAPI` entries) because the bridge vocabulary is shared with the phone, and a desktop-only setting must
   not bump the bridge version. Launch-at-login is read back from the OS rather than echoed: macOS 13+ can answer
-  `requires-approval` and leave it off.
+  `requires-approval` and leave it off. The rule and the contract live in
+  [`@chatic/host-desktop`](../../libs/host/desktop/README.md#launch-at-login); `src/main/loginItemIpc.ts` wires
+  them to the IPC.
 - **Dev channel isolation.** An unpackaged or dev-channel shell gets its own app name, `userData`, single-instance
   lock and deep-link scheme (`chatic-dev`), otherwise it collides with the installed app (the second instance
   quits silently, and OAuth hand-offs relaunch the production app instead of the one under test).
@@ -299,15 +311,14 @@ A downloaded ZIP replaces the remote web, so every step assumes the archive is h
   could drop an executable into Downloads. Names in flight count as taken, since `will-download` asks for a path
   before any byte is written. The origin check reads the top-level page, which is fine while the app embeds no
   other origin.
-- **Link previews (`FetchUrlMetadata`)** run in main (CORS), and anyone can make a message contain any URL, so the
-  fetch is guarded against reaching the internal network: http(s) only, private, loopback and link-local hosts
-  (IPv4, IPv6, mapped and compatible forms, single-label names, `.local`/`.internal`) refused before every request,
-  redirects followed by hand (at most five) so each hop is checked first, a 3 s total timeout, a 256 KB read cap,
-  and only an https image URL returned. Not covered: a public name that resolves to a private address (DNS
-  rebinding), since the check sees the name.
+- **Link previews (`FetchUrlMetadata`)** run in main (CORS) through
+  [`@chatic/host-desktop`](../../libs/host/desktop/README.md), which guards the fetch against reaching the internal
+  network; `src/main/unfurl.ts` only re-exports it.
 - **Language** is the OS locale's bare language subtag (`ja`, `zh`), as the phone injects it, not a `PageLanguage`
   value (`jp`, `cn`); inventing the mapping here would make the two clients disagree. Menu labels follow the OS
-  locale too, since the in-app language choice never reaches main.
+  locale too, since the in-app language choice never reaches main. The rule lives in
+  [`@chatic/host-desktop`](../../libs/host/desktop/README.md#app-language); `src/main/appLanguage.ts` only
+  re-exports it.
 - **Menu shortcuts shown but not registered** (Back, Forward, shortcuts sheet, zoom reset) are the keys the page
   binds itself; a registered accelerator would swallow the key before the page sees it.
 

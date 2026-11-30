@@ -1,4 +1,4 @@
-import { Badge } from '@chatic/ui-kit/components/ui/badge';
+import { Badge } from '@chatic/design-system-primitives/components/ui/badge';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -8,7 +8,7 @@ import {
     AlertDialogFooter,
     AlertDialogHeader,
     AlertDialogTitle,
-} from '@chatic/ui-kit/components/ui/alert-dialog';
+} from '@chatic/design-system-primitives/components/ui/alert-dialog';
 
 import { CLOUD_SERVICES, type CloudService } from '../lib/cloudGroups';
 import { DEFAULT_BRANCH, normalizeBranch } from '../lib/deployPlan';

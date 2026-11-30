@@ -22,7 +22,7 @@ import {
     type ChatAttachmentSource,
     type ChatMentionBody,
 } from '@chatic/runtime-react';
-import { toast } from '@chatic/ui-kit/components/ui/use-toast';
+import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import {
     AlertDialog,
     AttachPanel,

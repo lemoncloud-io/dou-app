@@ -20,8 +20,8 @@ let mockSelection: { selectedCloudId: string | null; selectedSiteId: string | nu
 let mockLive: { cloudId: string | null; siteId: string | null } = { cloudId: 'cloud-a', siteId: 'p1' };
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
 }));
 jest.mock('@chatic/bridges', () => ({
@@ -32,7 +32,9 @@ jest.mock('@chatic/bridges', () => ({
         error: (...args: unknown[]) => logError(...args),
     },
 }));
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast: (...args: unknown[]) => toast(...args) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
+    toast: (...args: unknown[]) => toast(...args),
+}));
 jest.mock('../../../runtime/backgroundRefresh', () => ({
     requestBackgroundRefresh: () => requestBackgroundRefresh(),
 }));
@@ -44,6 +46,7 @@ jest.mock('@chatic/runtime-react', () =>
             SWITCH_SITE_MUTATION_KEY: ['session', 'switch-site'],
             SWITCH_CLOUD_MUTATION_KEY: ['session', 'switch-cloud'],
             useSessionSelection: () => mockSelection,
+            useGlobalSession: () => ({ cloud: { cloudId: mockSelection.selectedCloudId } }),
             getGlobalSessionContext: () => ({ cloud: { ...mockLive } }),
         },
     })

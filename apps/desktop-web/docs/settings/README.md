@@ -61,7 +61,7 @@ the only place these are set.
 
 ## Appearance: display mode and theme
 
-**Display mode** is light, dark or system (`@chatic/theme` puts `light` or `dark` on the root).
+**Display mode** is light, dark or system (`@chatic/design-system-theme` puts `light` or `dark` on the root).
 
 **Theme** picks one of six preset shell palettes (Mist, the default, Midnight, Forest, Ocean, Plum and
 Lemon) or Custom.
@@ -157,7 +157,7 @@ in `apps/desktop` (Sub view), and what the page receives is in the sub WebView p
 - **Where it appears.** Only in a shell whose handshake says `subWebViewOpenScope: 'anyHttps'`. The
   web ships before the shell, so it asks rather than assuming: `utils/subWebViewShell.ts` reads
   `runtime.links.subWebView` (`null` in a plain browser), whose desktop shell implementation
-  (`src/config/adapters/links.ts`) sends the one `WebAppReady` desktop-web sends, answered with no side
+  (`desktopShellLinks` in `@chatic/host-web-desktop-shell`) sends the one `WebAppReady` desktop-web sends, answered with no side
   effect. A plain browser, an older shell and the phone do not show it. Neither does the Default Cloud
   (Home), which is the relay's and has no owner and no mini app link. It is also hidden on production:
   mini apps are not released there yet, so the section shows only when `VITE_ENV` is `LOCAL` or `DEV`
@@ -173,7 +173,7 @@ in `apps/desktop` (Sub view), and what the page receives is in the sub WebView p
   from the relay again rather than trusting the cache — the owner may have changed it from another
   device, and nothing tells this one; a cloud switch while that read is out opens nothing, and a read
   that fails is a failure toast.
-- **What a page receives.** `MiniAppLaunchParams` (`@chatic/shared`): the cloud, the open place, my id
+- **What a page receives.** `MiniAppLaunchParams` (`@chatic/mini-app-protocol`): the cloud, the open place, my id
   in this cloud, and my name, which is my place nick (under my id in this cloud, else my account id),
   else the cloud profile's name. Only the hub is also told whether I own the cloud; its `miniApps` list
   is always empty now that the cloud has one link instead of a list. A second press while the request
@@ -184,7 +184,7 @@ in `apps/desktop` (Sub view), and what the page receives is in the sub WebView p
   reads the link from the relay again, not from the cache, and opens a dialog on what it holds — a read
   that fails opens no dialog and says so, so the owner never overwrites a link they cannot see. The
   dialog takes one address,
-  checked by `checkMiniAppUrl` (`@chatic/shared`) before it is sent: an address the shell opens by its
+  checked by `checkMiniAppUrl` (`@chatic/mini-app-protocol`) before it is sent: an address the shell opens by its
   trust rule, so a saved link is never one the shell would refuse. An address on the hub's own hosts,
   any path, is refused with its own message: a page there would be told the owner flag, and its close
   result read as the hub's. Save sends `PUT /clouds/:id { miniAppUrl }`; with a link set the dialog

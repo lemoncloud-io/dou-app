@@ -127,7 +127,7 @@ const REPO_ROOT = path.dirname(fileURLToPath(import.meta.url));
  *   same tag: each re-exports part of `@chatic/runtime` under its old name, so the allow-list names
  *   `layer:runtime` itself for their one edge into it. No UI library, react-query or zustand.
  * - `layer:adapter` — the packages that fill the ports for one platform (`@chatic/runtime-web`,
- *   `@chatic/runtime-mobile`, `@chatic/web-checkout`), and the cache engines they build on (`@chatic/db`: IndexedDB, the
+ *   `@chatic/runtime-mobile`, `@chatic/web-checkout`), and the cache engines they build on (`@chatic/db-*`: IndexedDB, the
  *   shell's SQLite over the bridge, Web Storage). Nothing in the runtime depends on them; they never reach up into the
  *   binding, and a port is not UI, so no React either. They do depend on `layer:runtime`: an
  *   app's declaration (`defineRuntime`, `startRuntime`) lives there, and each adapter package hands
@@ -135,17 +135,17 @@ const REPO_ROOT = path.dirname(fileURLToPath(import.meta.url));
  *   other way — `layer:runtime`'s allow-list has no `layer:adapter`.
  * - `layer:binding` — `@chatic/runtime-react`, what React apps import: the headless runtime plus the hooks.
  *   It never imports an adapter directly (an allow-list): which platform fills the ports is the entry's.
- * - `layer:bridge` — `@chatic/bridges` (with `@chatic/fake-shell` and `@chatic/chatic-apps-sdk`), the transport across the WebView boundary: the web-side
- *   client, the shell-side host and the `webClient` singleton. The core libs and the runtime may not
+ * - `layer:bridge` — `@chatic/bridge-client`, `@chatic/bridge-host`, their old entry `@chatic/bridges`, `@chatic/fake-shell`, `@chatic/chatic-apps-sdk`:
+ *   the transport across the WebView boundary — the web-side client, the shell-side host and the `webClient` singleton. The core libs and the runtime may not
  *   depend on it: none of what they hold — the session, the sockets, sync, the data layer, the
  *   assembly — is specific to a WebView, and an import of it would tie them to that boundary. What a
  *   page's bridge answers reaches them through a port its adapter fills, and `logger`, the one name
  *   they used to take from it, is `@chatic/logger`'s. (The message vocabulary,
  *   `@chatic/bridge-messages`, is `layer:foundation`: it carries no transport.)
- * - `layer:ui` — the component libraries and what draws with them: `@chatic/ui-kit`,
- *   `@chatic/web-ui-kit`, `@chatic/block-kit` and `@chatic/theme`. The runtime side — core libs,
+ * - `layer:ui` — the component libraries and what draws with them: `@chatic/design-system-primitives`,
+ *   `@chatic/web-ui-kit`, `@chatic/design-system-chat-core` and `@chatic/design-system-theme`. The runtime side — core libs,
  *   the runtime and the adapters — may not depend on one; a UI library is the apps'
- *   and the React surface's to render, `@chatic/shared` and `@chatic/assets` included.
+ *   and the React surface's to render, `@chatic/assets` included.
  * - `platform:*` — where a package runs: `any`, `web`, `mobile`, `desktop`, `node`. One depends on
  *   `platform:any` and its own platform only; `web` may not pull React Native in, `node` neither React nor React
  *   Native, and `mobile` may not reach a `web` package through a lib in between either. `formfactor:mobile` and `formfactor:desktop`
@@ -408,7 +408,8 @@ const ADAPTER_MESSAGE =
     "Import the runtime from @chatic/runtime-react. Which adapter fills a port is the app's declaration's choice, in src/config/, started from main.tsx.";
 const DB_MESSAGE =
     "The cache engine is the app's declaration's choice, in src/config/. Read the cache through `runtime` from @chatic/runtime-react.";
-const UI_KIT_MESSAGE = 'Import from @chatic/ui-kit, its entry; its folders are not its public surface (ADR-0377).';
+const UI_KIT_MESSAGE =
+    'Import from @chatic/design-system-primitives, its entry; its folders are not its public surface (ADR-0377).';
 const HOST_MESSAGE = 'Read the host ports as `runtime.<port>` from @chatic/runtime-react; @chatic/host is gone.';
 const BINDING_MESSAGE =
     'A React app imports the runtime from @chatic/runtime-react (and its fake from @chatic/runtime-react/testing): the same `runtime` with the hook groups on it. @chatic/runtime is the headless entry, for consumers with no React.';
@@ -429,7 +430,6 @@ const APP_CALL_PART_PATHS = [
     { name: '@chatic/runtime-web', message: ADAPTER_MESSAGE },
     { name: '@chatic/runtime-hybrid-web', message: ADAPTER_MESSAGE },
     { name: '@chatic/runtime-mobile', message: ADAPTER_MESSAGE },
-    { name: '@chatic/db', message: DB_MESSAGE },
     { name: '@chatic/runtime', message: BINDING_MESSAGE },
 ];
 
@@ -442,7 +442,7 @@ const APP_CALL_PART_PATTERNS = [
         group: ['@chatic/runtime-web/*', '@chatic/runtime-hybrid-web/*', '@chatic/runtime-mobile/*'],
         message: ADAPTER_MESSAGE,
     },
-    { group: ['@chatic/db/*'], message: DB_MESSAGE },
+    { group: ['@chatic/db-*'], message: DB_MESSAGE },
     { group: ['@chatic/runtime/*'], message: BINDING_MESSAGE },
 ];
 
@@ -524,7 +524,7 @@ const PERSIST_WITHOUT_STORAGE = {
 // ignore the app's TooltipProvider — desktop-web hints go through `Hint`.
 const NATIVE_TITLE_TOOLTIP = {
     selector: "JSXOpeningElement[name.name=/^[a-z]/] > JSXAttribute[name.name='title']",
-    message: 'Use `Hint` (apps/desktop-web shared/components) instead of a native `title` tooltip.',
+    message: 'Use `Hint` from @chatic/design-system-components-desktop instead of a native `title` tooltip.',
 };
 
 /** What nx's `flat/react` preset lists under one of the `no-restricted-*` rules, severity left off. */
@@ -741,7 +741,10 @@ export default [
                 'error',
                 {
                     paths: APP_CALL_PART_PATHS,
-                    patterns: [...APP_CALL_PART_PATTERNS, { group: ['@chatic/ui-kit/*'], message: UI_KIT_MESSAGE }],
+                    patterns: [
+                        ...APP_CALL_PART_PATTERNS,
+                        { group: ['@chatic/design-system-primitives/*'], message: UI_KIT_MESSAGE },
+                    ],
                 },
             ],
         },
@@ -791,7 +794,7 @@ export default [
     },
     {
         // Asking the host what it is — `isNative()`, a `CHATIC_APP_*` global — belongs to
-        // `@chatic/bridges`; features reach the host through the ports the app's runtime declaration
+        // `@chatic/bridge-client`; features reach the host through the ports the app's runtime declaration
         // publishes (`runtime.<port>`). The rule
         // says why; the allow-list (tools/eslint-rules/host-facts-allowlist.js) starts with every file
         // that did it and shrinks as each domain moves onto its port. Tests and fakes play the host on
@@ -847,7 +850,11 @@ export default [
     {
         // No native `title` tooltip in desktop-web — every .tsx file, tests included.
         basePath: REPO_ROOT,
-        files: ['apps/desktop-web/src/**/*.tsx'],
+        files: [
+            'apps/desktop-web/src/**/*.tsx',
+            'libs/design-system/components/desktop/src/**/*.tsx',
+            'libs/design-system/patterns/desktop/src/**/*.tsx',
+        ],
         rules: {
             'no-restricted-syntax': ['error', NATIVE_TITLE_TOOLTIP],
         },

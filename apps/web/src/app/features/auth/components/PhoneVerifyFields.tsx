@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { AlertDialog, TextField } from '@chatic/web-ui-kit';
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 import { formatCountdown } from '../../../utils';
 import { CountrySelect } from '../../../ui/components/CountrySelect';

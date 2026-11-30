@@ -989,6 +989,7 @@
             "tapToRetry": "Tap to retry",
             "newMessages": "{{count}} new messages",
             "retry": "Retry",
+            "loadFailed": "Couldn't load the messages. Tap to try again.",
             "delete": "Delete",
             "failed": "Failed",
             "syncing": "Syncing...",

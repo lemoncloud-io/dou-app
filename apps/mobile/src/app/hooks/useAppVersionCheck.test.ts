@@ -14,7 +14,7 @@ jest.mock('../utils', () => ({
     t: (key: string) => key,
 }));
 
-jest.mock('@chatic/shared', () => ({
+jest.mock('@chatic/host-web-browser', () => ({
     STORE_URLS: {
         ios: 'https://apps.apple.com/app/id6758658673',
         android: 'https://play.google.com/store/apps/details?id=io.chatic.dou',

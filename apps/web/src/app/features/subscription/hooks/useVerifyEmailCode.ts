@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 
 import { runtime } from '@chatic/runtime-react';
 import { logger } from '@chatic/bridges';
-import { useCustomMutation } from '@chatic/shared';
+import { useCustomMutation } from '@chatic/runtime-react/react-utils';
 
 import { IS_DEV } from '../consts';
 import { isEmailAlreadyRegistered } from '../lib';
