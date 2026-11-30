@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@chatic/web-ui-kit';
+import { Button } from '@chatic/design-system-components-mobile';
 
 import type { RegistrationOutcome } from '@chatic/web-checkout';
 

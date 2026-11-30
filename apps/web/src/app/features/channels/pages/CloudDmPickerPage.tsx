@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import { runtime } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
-import { DefaultAvatar, ImageAvatar, ListRow, SearchInput, Text } from '@chatic/web-ui-kit';
+import { DefaultAvatar, ImageAvatar, SearchInput, Text } from '@chatic/design-system-components-mobile';
+import { ListRow } from '@chatic/design-system-patterns-mobile';
 
 import { useSelectedCloudId } from '../../../hooks';
 import { ROUTES } from '../../../routes/paths';

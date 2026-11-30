@@ -1,14 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@chatic/design-system-primitives';
-import {
-    CloudAvatar,
-    CloudStatusBadge,
-    type CloudStatusVariant,
-    IconCheckCircleSolid,
-    IconChevronRight,
-    IconSpinner,
-} from '@chatic/web-ui-kit';
+import { CloudAvatar, CloudStatusBadge, type CloudStatusVariant } from '@chatic/design-system-components-mobile';
+import { IconCheckCircleSolid, IconChevronRight, IconSpinner } from '@chatic/design-system-assets/icons';
 import type { CloudView } from '@lemoncloud/chatic-backend-api';
 
 import { type CloudRowState, isCloudEnterable, needsCloudAttention, resolveCloudRowState } from '../../../../utils';

@@ -20,7 +20,7 @@ jest.mock('./IssueWebhookDialog', () => ({
 jest.mock('./ConfirmDialog', () => ({
     ConfirmDialog: (p: any) => (p.open ? <button onClick={p.onConfirm}>{`confirm:${p.confirmLabel}`}</button> : null),
 }));
-jest.mock('@chatic/web-ui-kit', () => ({
+jest.mock('@chatic/design-system-patterns-mobile', () => ({
     GroupLabel: ({ label }: any) => <p>{label}</p>,
     ListRow: ({ title, subtitle, trailing, onClick }: any) => {
         const body = (

@@ -6,7 +6,7 @@ import type { OnAudioRecordingEndedPayload } from '@chatic/bridge-messages';
 import type { ChatAttachmentSource } from '@chatic/runtime-react';
 import { cn } from '@chatic/design-system-primitives';
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import { AlertDialog, BottomSheet, formatVideoDuration } from '@chatic/web-ui-kit';
+import { AlertDialog, BottomSheet, formatVideoDuration } from '@chatic/design-system-patterns-mobile';
 
 import { appBridge } from '../../../bridge/appBridge';
 import { toShellFile } from '../../../bridge/attachmentPicker';

@@ -5,7 +5,8 @@ import { useParams } from 'react-router-dom';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { runtime } from '@chatic/runtime-react';
 
-import { IconChevronRight, ListRow, MenuCard } from '@chatic/web-ui-kit';
+import { ListRow, MenuCard } from '@chatic/design-system-patterns-mobile';
+import { IconChevronRight } from '@chatic/design-system-assets/icons';
 
 import { PageHeader } from '../../../ui';
 import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpacer';

@@ -20,8 +20,7 @@ jest.mock('@chatic/runtime-react', () =>
     })
 );
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
-jest.mock('@chatic/web-ui-kit', () => ({
-    IconChevronRight: () => null,
+jest.mock('@chatic/design-system-components-mobile', () => ({
     Switch: ({
         checked,
         onCheckedChange,
@@ -39,6 +38,8 @@ jest.mock('@chatic/web-ui-kit', () => ({
             onClick={() => onCheckedChange(!checked)}
         />
     ),
+}));
+jest.mock('@chatic/design-system-patterns-mobile', () => ({
     MenuCard: ({ title, children }: { title?: string; children: React.ReactNode }) => (
         <section aria-label={title}>{children}</section>
     ),
@@ -60,6 +61,9 @@ jest.mock('@chatic/web-ui-kit', () => ({
             {trailing}
         </>
     ),
+}));
+jest.mock('@chatic/design-system-assets/icons', () => ({
+    IconChevronRight: () => null,
 }));
 jest.mock('../../../bridge', () => ({
     openSubWebView: (...args: unknown[]) => openSubWebView(...args),

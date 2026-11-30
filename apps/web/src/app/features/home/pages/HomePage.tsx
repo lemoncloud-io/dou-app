@@ -10,16 +10,9 @@ import { useCloudSessionCatalog } from '../../../hooks/useCloudCatalog';
 import { useJoinedCloudIds } from '../../../hooks/useJoinedCloudIds';
 import { useMembershipInfo } from '../../../hooks/useMembership';
 
-import {
-    AppHeader,
-    EmptyState,
-    IconChevronRight,
-    ProfileAvatar,
-    PullToRefresh,
-    SegmentedTabs,
-    SubscriptionBadge,
-    SubscriptionBadgeSkeleton,
-} from '@chatic/web-ui-kit';
+import { ProfileAvatar, SubscriptionBadge, SubscriptionBadgeSkeleton } from '@chatic/design-system-components-mobile';
+import { AppHeader, EmptyState, PullToRefresh, SegmentedTabs } from '@chatic/design-system-patterns-mobile';
+import { IconChevronRight } from '@chatic/design-system-assets/icons';
 
 import {
     DropdownMenu,

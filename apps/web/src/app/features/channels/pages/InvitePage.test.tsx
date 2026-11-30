@@ -65,8 +65,25 @@ jest.mock('../components/AddFriendSheet', () => ({
 jest.mock('../components/PermissionDeniedBanner', () => ({
     PermissionDeniedBanner: () => <div data-testid="permission-banner" />,
 }));
-jest.mock('@chatic/web-ui-kit', () => ({
-    IconLink: () => <span />,
+jest.mock('@chatic/design-system-components-mobile', () => ({
+    SearchInput: ({ value, onChange, trailing }: any) => (
+        <div>
+            <input aria-label="search" value={value} onChange={e => onChange(e.target.value)} />
+            {trailing}
+        </div>
+    ),
+    Button: ({ children, onClick, loading }: any) => (
+        <button data-testid="link-cta" disabled={loading} onClick={onClick}>
+            {children}
+        </button>
+    ),
+    FloatingButton: ({ label, onClick, loading, disabled }: any) => (
+        <button data-testid="cta" disabled={disabled || loading} onClick={onClick}>
+            {label}
+        </button>
+    ),
+}));
+jest.mock('@chatic/design-system-patterns-mobile', () => ({
     AlertDialog: ({ open, title, confirmLabel, onConfirm }: any) =>
         open ? (
             <div role="alertdialog">
@@ -88,12 +105,6 @@ jest.mock('@chatic/web-ui-kit', () => ({
             ))}
         </div>
     ),
-    SearchInput: ({ value, onChange, trailing }: any) => (
-        <div>
-            <input aria-label="search" value={value} onChange={e => onChange(e.target.value)} />
-            {trailing}
-        </div>
-    ),
     SelectableUserItem: ({ name, subtitle, checked, onToggle, disabled }: any) => (
         <button
             data-testid={`user-${name}`}
@@ -105,16 +116,9 @@ jest.mock('@chatic/web-ui-kit', () => ({
         </button>
     ),
     SelectedAvatarRow: ({ items }: any) => <div data-testid="selected-row">{items.length}</div>,
-    Button: ({ children, onClick, loading }: any) => (
-        <button data-testid="link-cta" disabled={loading} onClick={onClick}>
-            {children}
-        </button>
-    ),
-    FloatingButton: ({ label, onClick, loading, disabled }: any) => (
-        <button data-testid="cta" disabled={disabled || loading} onClick={onClick}>
-            {label}
-        </button>
-    ),
+}));
+jest.mock('@chatic/design-system-assets/icons', () => ({
+    IconLink: () => <span />,
 }));
 
 import { InvitePage } from './InvitePage';

@@ -27,7 +27,7 @@ jest.mock('../../../navigation/usePageTransition', () => ({
     ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
 }));
-jest.mock('@chatic/web-ui-kit', () => ({
+jest.mock('@chatic/design-system-patterns-mobile', () => ({
     MenuCard: ({ children }: { children: React.ReactNode }) => <div data-testid="menu-card">{children}</div>,
 }));
 jest.mock('@chatic/runtime-react', () =>

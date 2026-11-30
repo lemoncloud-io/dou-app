@@ -5,11 +5,11 @@ channels, read as `hsl(var(--token))`), plus the Tailwind colour maps that turn 
 
 Three projects, one per form factor:
 
-| Project                                | Folder     | Tags                                           | Holds                                                      |
-| -------------------------------------- | ---------- | ---------------------------------------------- | ---------------------------------------------------------- |
-| `@chatic/design-system-tokens`         | `.`        | `layer:ui` `platform:web` `formfactor:any`     | values mobile and desktop share, per theme                 |
-| `@chatic/design-system-tokens-mobile`  | `mobile/`  | `layer:ui` `platform:web` `formfactor:mobile`  | `apps/web` and `libs/web-ui-kit` (the phone-class surface) |
-| `@chatic/design-system-tokens-desktop` | `desktop/` | `layer:ui` `platform:web` `formfactor:desktop` | `apps/desktop-web` (the desktop shell)                     |
+| Project                                | Folder     | Tags                                           | Holds                                      |
+| -------------------------------------- | ---------- | ---------------------------------------------- | ------------------------------------------ |
+| `@chatic/design-system-tokens`         | `.`        | `layer:ui` `platform:web` `formfactor:any`     | values mobile and desktop share, per theme |
+| `@chatic/design-system-tokens-mobile`  | `mobile/`  | `layer:ui` `platform:web` `formfactor:mobile`  | `apps/web` (the phone-class surface)       |
+| `@chatic/design-system-tokens-desktop` | `desktop/` | `layer:ui` `platform:web` `formfactor:desktop` | `apps/desktop-web` (the desktop shell)     |
 
 What stays the same across form factors is brand, behaviour and accessibility; what differs is
 density and layout. A value lives in the common layer only when mobile and desktop hold exactly the
@@ -44,8 +44,8 @@ const { mobileColors, radius } = require('../../libs/design-system/tokens/mobile
 
 The imports are relative paths because `libs/design-system/*` is outside the yarn workspaces, so
 there is no `node_modules/@chatic/…` link for Vite's CSS resolver or `require` to follow. That breaks
-the rule that a package can move without its importers changing; when `libs/web-ui-kit` moves under
-`libs/design-system/`, these paths move with it, or the family joins the workspaces and the imports
+the rule that a package can move without its importers changing; when the family moves, these paths move with
+it, or the family joins the workspaces and the imports
 become package names. Nx still sees the
 dependency through the `require` in the Tailwind config, so a token change marks the app affected.
 The colour maps are `.cjs` so that the apps' Tailwind content globs (which take in every dependency's
@@ -61,8 +61,7 @@ light block before any dark block, which keeps the cascade the one the apps had 
 both blocks inline.
 
 The same holds for anything layered on top: a host that overrides a token in `:root` after importing
-an entry has to restate its dark value in a later `.dark` block (see
-`libs/web-ui-kit/src/resources/styles/tokens.css`).
+an entry has to restate its dark value in a later `.dark` block.
 
 ## Adding or changing a token
 

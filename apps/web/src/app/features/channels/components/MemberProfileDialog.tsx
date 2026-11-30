@@ -7,7 +7,9 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@chatic/design-system-primitives/components/ui/dialog';
-import { IconCheck, ListRow, ModalTopBar, ProfileAvatar } from '@chatic/web-ui-kit';
+import { ProfileAvatar } from '@chatic/design-system-components-mobile';
+import { ListRow, ModalTopBar } from '@chatic/design-system-patterns-mobile';
+import { IconCheck } from '@chatic/design-system-assets/icons';
 
 import { ConfirmDialog } from './ConfirmDialog';
 import { RemoveMemberScopeSheet, type RemoveMemberScope } from './RemoveMemberScopeSheet';

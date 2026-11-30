@@ -41,13 +41,13 @@ This feature does **not** own:
 - **push routing into a room or a thread** — [bridge/push-navigation.md](../../bridge/push-navigation.md);
 - **caches, cursors, the join window and the feed predicates** — `@chatic/data`
   ([libs/data](../../../../../libs/data/README.md));
-- **presentation primitives** — `@chatic/web-ui-kit`, with Block Kit bodies drawn by
+- **presentation primitives** — the mobile design system (`@chatic/design-system-*-mobile`), with Block Kit bodies drawn by
   `@chatic/design-system-chat-core`.
 
 ## Design principles
 
 1. **A page owns data and orchestration; a component owns how it looks.** Every visible element
-   comes from `@chatic/web-ui-kit`, assembled here. A screen never invents a colour or a glyph.
+   comes from the mobile design system (`@chatic/design-system-*-mobile`), assembled here. A screen never invents a colour or a glyph.
 2. **One page per surface, not per stereo.** `ChannelRoomPage` serves group, 1:1 and self rooms;
    the differences are variants and gates passed into components. Scrolling, keyboard handling,
    grouping, reactions, threads, read cursors and paging are identical across all three, and
@@ -151,7 +151,7 @@ npx tsc -p apps/web/tsconfig.app.json --noEmit
 Traps that apply here:
 
 - The app type-checks against the **built** `.d.ts` of the libraries, not their sources, so a change
-  to `@chatic/web-ui-kit` or `@chatic/data` needs that library built first or the app reports
+  to a design-system package or `@chatic/data` needs that library built first or the app reports
   "property does not exist". A stale `dist`/`out-tsc` produces phantom `TS6305` errors; delete the
   `*.tsbuildinfo` files under it and build again.
 - Jest does not type-check — a broken fixture surfaces at runtime as "… is not a function".

@@ -6,7 +6,8 @@ import type { DomainMiniApp } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { cn } from '@chatic/design-system-primitives';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import { Button, IconChevronRight, IconNavMiniAppSolid } from '@chatic/web-ui-kit';
+import { Button } from '@chatic/design-system-components-mobile';
+import { IconChevronRight, IconNavMiniAppSolid } from '@chatic/design-system-assets/icons';
 
 import { ROUTES } from '../../../routes/paths';
 import { BottomNavSpacer } from '../../../ui/components/BottomNavSpacer';

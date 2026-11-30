@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@chatic/design-system-primitives';
-import { DefaultAvatar, ImageAvatar, ListRow, StatusBadge } from '@chatic/web-ui-kit';
+import { DefaultAvatar, ImageAvatar, StatusBadge } from '@chatic/design-system-components-mobile';
+import { ListRow } from '@chatic/design-system-patterns-mobile';
 
 interface Member {
     id: string;

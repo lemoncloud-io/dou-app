@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import { runtime, type DomainPlace } from '@chatic/runtime-react';
 
-import { IconPlus, ImageAvatar, PlaceChip } from '@chatic/web-ui-kit';
+import { ImageAvatar, PlaceChip } from '@chatic/design-system-components-mobile';
+import { IconPlus } from '@chatic/design-system-assets/icons';
 
 import { haptics } from '../../../bridge/haptics';
 import { resolvePlaceDisplayName } from '../../../utils';

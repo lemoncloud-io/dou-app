@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { BottomSheet, SheetOption } from '@chatic/web-ui-kit';
+import { BottomSheet, SheetOption } from '@chatic/design-system-patterns-mobile';
 
 import { NOTIFY_LEVEL_LABEL_KEY, type NotifyLevel } from '../utils/notifyLevel';
 

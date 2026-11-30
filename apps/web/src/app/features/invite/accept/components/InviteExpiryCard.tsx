@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
-import { IconClockSolid, Text } from '@chatic/web-ui-kit';
+import { Text } from '@chatic/design-system-components-mobile';
+import { IconClockSolid } from '@chatic/design-system-assets/icons';
 
 import { InviteCard } from './InviteCard';
 import type { InviteCountdown } from '@chatic/design-system-components';

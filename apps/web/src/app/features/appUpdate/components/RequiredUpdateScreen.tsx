@@ -2,7 +2,7 @@ import { useLayoutEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { runtime } from '@chatic/runtime-react';
-import { Button } from '@chatic/web-ui-kit';
+import { Button } from '@chatic/design-system-components-mobile';
 
 import { bootSplash } from '../../../runtime/bootSplash';
 

@@ -107,7 +107,7 @@ jest.mock('../../../hooks', () => ({
     useChannelSort: () => ({ channelSort: {}, setChannelSort: jest.fn() }),
 }));
 
-jest.mock('@chatic/web-ui-kit', () => ({
+jest.mock('@chatic/design-system-components-mobile', () => ({
     Badge: ({ children }: any) => <span>{children}</span>,
     Button: ({ children, onClick, disabled }: any) => (
         <button type="button" onClick={onClick} disabled={disabled}>
@@ -116,6 +116,8 @@ jest.mock('@chatic/web-ui-kit', () => ({
     ),
     DefaultAvatar: ({ variant }: any) => <div data-testid="default-avatar" data-variant={variant} />,
     ImageAvatar: ({ alt }: any) => <img alt={alt} />,
+}));
+jest.mock('@chatic/design-system-patterns-mobile', () => ({
     ManageChannelItem: ({ title, subtitle, selectable, checked, onToggle, pinned, onTogglePin, selectLabel }: any) => (
         <div>
             {subtitle && <p data-testid={`subtitle:${selectLabel}`}>{subtitle}</p>}

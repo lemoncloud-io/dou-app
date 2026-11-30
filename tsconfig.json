@@ -16,9 +16,6 @@
             "path": "./libs/design-system/primitives"
         },
         {
-            "path": "./libs/web-ui-kit"
-        },
-        {
             "path": "./libs/design-system/theme"
         },
         {

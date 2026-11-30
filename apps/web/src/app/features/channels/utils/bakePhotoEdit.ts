@@ -5,7 +5,12 @@ import {
     type DecodedImage,
     type UploadableType,
 } from '@chatic/host-web-browser';
-import { IDENTITY_PHOTO_EDIT, planPhotoEdit, type PhotoEdit, type PhotoEditPlan } from '@chatic/web-ui-kit';
+import {
+    IDENTITY_PHOTO_EDIT,
+    planPhotoEdit,
+    type PhotoEdit,
+    type PhotoEditPlan,
+} from '@chatic/design-system-patterns-mobile';
 
 export const EDIT_RENDITION_MAX_EDGE = 2048;
 

@@ -51,10 +51,17 @@ jest.mock('../hooks', () => ({
         useChannelProfiles(sid, ids, interval),
     useUserRecords: jest.requireActual('../hooks/useUserRecords').useUserRecords,
 }));
-jest.mock('@chatic/web-ui-kit', () => ({
+jest.mock('@chatic/design-system-components-mobile', () => ({
     SearchInput: ({ value, onChange }: any) => (
         <input aria-label="search" value={value} onChange={e => onChange(e.target.value)} />
     ),
+    FloatingButton: ({ label, onClick, loading, disabled }: any) => (
+        <button data-testid="cta" disabled={disabled || loading} onClick={onClick}>
+            {label}
+        </button>
+    ),
+}));
+jest.mock('@chatic/design-system-patterns-mobile', () => ({
     SelectableUserItem: ({ name, avatarSrc, checked, onToggle, disabled }: any) => (
         <button
             data-testid={`cand-${name}`}
@@ -66,11 +73,6 @@ jest.mock('@chatic/web-ui-kit', () => ({
         </button>
     ),
     SelectedAvatarRow: ({ items }: any) => <div data-testid="selected-row">{items.length}</div>,
-    FloatingButton: ({ label, onClick, loading, disabled }: any) => (
-        <button data-testid="cta" disabled={disabled || loading} onClick={onClick}>
-            {label}
-        </button>
-    ),
 }));
 
 import { PlaceInviteTab } from './PlaceInviteTab';

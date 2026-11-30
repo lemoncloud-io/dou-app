@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import { runtime, chatMediaItems, isPendingUploadSlot, type DomainChat } from '@chatic/runtime-react';
 import { cn } from '@chatic/design-system-primitives';
-import { MediaViewer, MESSAGE_IMAGE_VISIBLE_MAX, MessageFileCard, MessageMediaTiles } from '@chatic/web-ui-kit';
+import { MediaViewer } from '@chatic/design-system-patterns-mobile';
+import { MESSAGE_IMAGE_VISIBLE_MAX, MessageFileCard, MessageMediaTiles } from '@chatic/design-system-chat-mobile';
 
 import { useCachedImages, type CachedImage, type CachedImageRequest } from '../hooks/useCachedImages';
 import { useFileDownloads } from '../hooks/useFileDownloads';

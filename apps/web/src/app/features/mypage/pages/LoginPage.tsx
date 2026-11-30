@@ -5,7 +5,7 @@ import { useLocation } from 'react-router-dom';
 
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { cn } from '@chatic/design-system-primitives';
-import { BrandMark } from '@chatic/web-ui-kit';
+import { BrandMark } from '@chatic/design-system-components-mobile';
 import { runtime } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 

@@ -73,12 +73,7 @@ jest.mock('@chatic/runtime-react', () =>
 );
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast: jest.fn() }));
 
-jest.mock('@chatic/web-ui-kit', () => ({
-    ChatRoomHeader: ({ title, kind, hideAvatar }: any) => (
-        <div data-testid="header" data-kind={kind} data-hide-avatar={!!hideAvatar}>
-            {title}
-        </div>
-    ),
+jest.mock('@chatic/design-system-components-mobile', () => ({
     ComposerLockButton: ({ onClick, label }: any) => <button aria-label={label} onClick={onClick} />,
     MessageInput: ({ placeholder, disabled, onSend, value, onChange, inputRef, sendReady, leadingSlot }: any) => (
         <div data-testid="composer" data-disabled={String(!!disabled)}>
@@ -96,6 +91,13 @@ jest.mock('@chatic/web-ui-kit', () => ({
     ),
     ImageAvatar: ({ src }: any) => <img data-testid="root-avatar" src={src} alt="" />,
     DefaultAvatar: () => <div data-testid="root-default-avatar" />,
+}));
+jest.mock('@chatic/design-system-patterns-mobile', () => ({
+    ChatRoomHeader: ({ title, kind, hideAvatar }: any) => (
+        <div data-testid="header" data-kind={kind} data-hide-avatar={!!hideAvatar}>
+            {title}
+        </div>
+    ),
 }));
 
 jest.mock('../components/ChannelMessageRow', () => ({

@@ -33,7 +33,7 @@ What the app does **not** own:
 | The native ↔ web message seam, and the logger facade | [`@chatic/bridges`](../../libs/bridges/README.md)                                                                    |
 | Settings, environment, feature flags                  | [`@chatic/config`](../../libs/config/README.md)                                                                      |
 | The logging hub, its listeners, its levels            | [`@chatic/logger`](../../libs/logger/README.md)                                                                      |
-| Web design-system components                          | [`@chatic/web-ui-kit`](../../libs/web-ui-kit/README.md)                                                              |
+| Web design-system components                          | [mobile design system](../../libs/design-system/components/mobile/docs/guide/README.md)                              |
 | Error screens, global loader, version banner          | [`@chatic/design-system-patterns-mobile`](../../libs/design-system/patterns/mobile/docs/components/error-screens.md) |
 | Stores                                                | [`@chatic/storage`](../../libs/storage/README.md)                                                                    |
 | Bridge message payload types                          | [`@chatic/bridge-messages`](../../libs/bridge-messages/README.md)                                                    |
@@ -86,7 +86,7 @@ resources; the app side of the native bridge; the debug overlay; boot wiring in 
 - The native message transport and the logger facade —
   [`@chatic/bridges`](../../libs/bridges/README.md).
 - Settings resolution and storage — [`@chatic/config`](../../libs/config/README.md).
-- Reusable components and tokens — [`@chatic/web-ui-kit`](../../libs/web-ui-kit/README.md).
+- Reusable components and tokens — [the mobile design system](../../libs/design-system/components/mobile/docs/guide/README.md).
 - The native shell itself — `apps/mobile`. The desktop shell — `apps/desktop-web`.
 
 ## Structure

@@ -16,7 +16,7 @@ import {
     type PhotoGridRange,
     type PhotoItem,
     type PhotoItemKind,
-} from '@chatic/web-ui-kit';
+} from '@chatic/design-system-patterns-mobile';
 
 import { photoLibrary, photoPreviewSrc, type PhotoLibrary } from '../../../bridge/photoLibrary';
 import { bakePhotoEdit, makeEditRendition, type EditRendition } from '../utils/bakePhotoEdit';

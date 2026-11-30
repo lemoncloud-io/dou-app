@@ -5,16 +5,9 @@ import { logger } from '@chatic/bridges';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { runtime } from '@chatic/runtime-react';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import {
-    FloatingButton,
-    IconBack,
-    IconButton,
-    ModalTopBar,
-    ProfileAvatar,
-    ScreenLayout,
-    Text,
-    TextField,
-} from '@chatic/web-ui-kit';
+import { FloatingButton, IconButton, ProfileAvatar, Text, TextField } from '@chatic/design-system-components-mobile';
+import { ModalTopBar, ScreenLayout } from '@chatic/design-system-patterns-mobile';
+import { IconBack } from '@chatic/design-system-assets/icons';
 
 import { usePickImage, useSetMyPlaceProfile, useUpdateCloudProfile } from '../../../hooks';
 import { useSiteSwitch } from '../../../runtime/useSiteSwitch';

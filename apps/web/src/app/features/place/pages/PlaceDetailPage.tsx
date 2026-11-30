@@ -11,12 +11,11 @@ import {
     DefaultAvatar,
     Divider,
     ImageAvatar,
-    InfoField,
-    ListRow,
     ProfileAvatar,
     StatusBadge,
     Text,
-} from '@chatic/web-ui-kit';
+} from '@chatic/design-system-components-mobile';
+import { InfoField, ListRow } from '@chatic/design-system-patterns-mobile';
 
 import { useHomeChannels } from '../../../hooks';
 import { ROUTES } from '../../../routes/paths';

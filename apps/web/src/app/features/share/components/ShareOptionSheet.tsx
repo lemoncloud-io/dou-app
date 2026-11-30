@@ -1,4 +1,5 @@
-import { BottomSheet, IconCheck, ListRow } from '@chatic/web-ui-kit';
+import { BottomSheet, ListRow } from '@chatic/design-system-patterns-mobile';
+import { IconCheck } from '@chatic/design-system-assets/icons';
 
 import type { ShareOption } from '../hooks/useShareCloud';
 

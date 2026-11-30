@@ -1,4 +1,4 @@
-import { CloudAvatar } from '@chatic/web-ui-kit';
+import { CloudAvatar } from '@chatic/design-system-components-mobile';
 
 interface CloudIdentityProps {
     name: string;

@@ -2,7 +2,7 @@ import { useEffect, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
-import { MiniAudioPlayer } from '@chatic/web-ui-kit';
+import { MiniAudioPlayer } from '@chatic/design-system-chat-mobile';
 
 import { ROUTES } from '../../../routes/paths';
 import { useMessageJumpStore } from '../../../stores/useMessageJumpStore';

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 
 import { runtime } from '@chatic/runtime-react';
-import { prefersReducedMotion, type AttachPanelHandle } from '@chatic/web-ui-kit';
+import { prefersReducedMotion } from '@chatic/design-system-patterns-mobile';
+import { type AttachPanelHandle } from '@chatic/design-system-chat-mobile';
 
 import { KEYBOARD_MIN_PX } from '../../../ui/hooks/useKeyboardOpen';
 import { createSlotSlide, type SlotSlide } from '../utils/slotSlide';

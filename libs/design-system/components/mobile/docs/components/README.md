@@ -38,7 +38,7 @@ The rules below hold for all three packages.
   through `useToastLift` while mounted, so a toast a press raises does not land on the button just pressed.
 - Reduced motion: slides, fades and the strips' open and close are instant under `prefers-reduced-motion`.
 - Colours come from tokens. `--warning` is declared by `apps/web` but not by this kit's token sheet, so the
-  warning tones carry an inline fallback to keep Storybook correct.
+  warning tones carry an inline fallback.
 - Full-screen and dialog pieces are built on `@radix-ui/react-dialog` or the raw Radix alert dialog directly, not
   on `libs/design-system/primitives`'s styled wrappers: those add a centred card, padding or classes that the kit would spend its
   whole className undoing, and the styled `Cancel` / `Action` inject classes through a `Slot` that concatenates

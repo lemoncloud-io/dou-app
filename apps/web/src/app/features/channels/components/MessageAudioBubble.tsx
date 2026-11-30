@@ -2,13 +2,8 @@ import { useTranslation } from 'react-i18next';
 
 import type { ChatFileSlot } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
-import {
-    AudioMessageBubble,
-    FailedSendActions,
-    formatAudioMeta,
-    formatAudioSize,
-    type AudioMessageBubbleState,
-} from '@chatic/web-ui-kit';
+import { formatAudioMeta, formatAudioSize } from '@chatic/design-system-components-mobile';
+import { AudioMessageBubble, FailedSendActions, type AudioMessageBubbleState } from '@chatic/design-system-chat-mobile';
 
 import { ROUTES } from '../../../routes/paths';
 import { useFileDownloads } from '../hooks/useFileDownloads';

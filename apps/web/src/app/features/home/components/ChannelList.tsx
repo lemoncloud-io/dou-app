@@ -17,21 +17,18 @@ import { useToast } from '@chatic/design-system-primitives/components/ui/use-toa
 import {
     ActivityCountBadge,
     Badge,
-    CollapsibleSection,
     DefaultAvatar,
-    IconBell,
-    IconBellOff,
-    IconEdit,
-    IconLeave,
-    IconPin,
-    IconTrash,
     ImageAvatar,
+    UnreadBadge,
+} from '@chatic/design-system-components-mobile';
+import {
+    CollapsibleSection,
     ListRow,
     SwipeActionRow,
-    UnreadBadge,
     type SwipeAction,
     type SwipeSide,
-} from '@chatic/web-ui-kit';
+} from '@chatic/design-system-patterns-mobile';
+import { IconBell, IconBellOff, IconEdit, IconLeave, IconPin, IconTrash } from '@chatic/design-system-assets/icons';
 
 import { useDmPeers, type DmPeer } from '../../channels/hooks';
 import { useLastChatSenders } from '../hooks/useLastChatSenders';

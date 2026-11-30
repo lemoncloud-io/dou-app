@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/bridges';
 import { runtime } from '@chatic/runtime-react';
-import { AlertDialog } from '@chatic/web-ui-kit';
+import { AlertDialog } from '@chatic/design-system-patterns-mobile';
 
 import { InviteAcceptLoading } from './InviteAcceptLoading';
 import { InviteAcceptScreen } from './InviteAcceptScreen';

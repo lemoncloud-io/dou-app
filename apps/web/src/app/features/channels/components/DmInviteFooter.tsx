@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { IconChevronRight } from '@chatic/web-ui-kit';
+import { IconChevronRight } from '@chatic/design-system-assets/icons';
 
 import type { InviteCountdown } from '@chatic/design-system-components';
 import { formatCountdownClock } from '../../invite/utils/countdownClock';

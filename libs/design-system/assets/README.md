@@ -17,14 +17,13 @@ src/images/   brand marks and illustrations, exported as bundler-resolved URLs
 | `@chatic/design-system-assets/icons`  | icons only       |
 | `@chatic/design-system-assets/images` | images only      |
 
-`@chatic/web-ui-kit` re-exports both from its `resources/icons` and `resources/assets`, so its
-components and `apps/web` keep their imports. Not to be confused with `@chatic/assets` in the
+The mobile components and `apps/web` import both entries directly. Not to be confused with `@chatic/assets` in the
 repository's root `assets/` folder, which holds the images `apps/web`, `apps/landing` and
 `apps/desktop-web` import directly.
 
 ## Rules
 
-- `src/icons/index.ts` is the only file here or in `@chatic/web-ui-kit` that imports `lucide-react`.
+- `src/icons/index.ts` is the only file here or in the mobile design system that imports `lucide-react`.
   Mobile components import `Icon*` aliases, so swapping the icon library there touches that file and
   nothing else.
 - A Figma-exported glyph is one component per file, fills `currentColor`, takes `size` in pixels, and

@@ -50,7 +50,16 @@
             "path": "../../libs/design-system/chat/core/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/web-ui-kit/tsconfig.lib.json"
+            "path": "../../libs/design-system/assets/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/design-system/components/mobile/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/design-system/patterns/mobile/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/design-system/chat/mobile/tsconfig.lib.json"
         },
         {
             "path": "../../assets/tsconfig.lib.json"

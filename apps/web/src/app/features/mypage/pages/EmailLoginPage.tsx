@@ -7,7 +7,7 @@ import { useLocation } from 'react-router-dom';
 import { runtime } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import { FloatingButton, TextField } from '@chatic/web-ui-kit';
+import { FloatingButton, TextField } from '@chatic/design-system-components-mobile';
 import { logger } from '@chatic/bridges';
 
 import { KeyboardAwareLayout } from '../../../ui/layouts';

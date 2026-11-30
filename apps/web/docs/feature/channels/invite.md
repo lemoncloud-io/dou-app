@@ -25,7 +25,7 @@ Two pages (the tab shell and the link page), five components (the place tab, the
 one pure module — `deviceContact.ts` for the name and phone chains, the second line, the sort order
 and the search text. Numbers are read with `@chatic/format/phone`, the same module the
 relay invite's field uses ([auth/international-phone-input.md](../auth/international-phone-input.md)).
-The pickers, the search input and the link card are `@chatic/web-ui-kit`.
+The pickers, the search input and the link card are the mobile design system (`@chatic/design-system-*-mobile`).
 
 **The contact tab, the sheet and the link view are also the place invite's**
 ([invite/place-invite.md](../invite/place-invite.md)), which binds them to a place instead of a room.

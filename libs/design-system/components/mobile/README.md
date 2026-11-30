@@ -4,7 +4,7 @@ The single-purpose pieces of the mobile chat surface — buttons, inputs, avatar
 message bubble, the audio bar, the brand mark, the toast. Each draws one thing and composes no other
 component of this design system. It was `libs/web-ui-kit/src/foundations`.
 
-`apps/web` does not import this package directly: it imports `@chatic/web-ui-kit`, which re-exports it
+`apps/web` imports this package directly; until it was removed, `@chatic/web-ui-kit` re-exported it
 unchanged.
 
 | Tags                                          | Depends on                                                                                                         |
@@ -21,7 +21,7 @@ unchanged.
 
 The design rules — stateless and slot-based, no copy, semantic tokens only, one icon source, layers
 pointing down, a test and a story for every component — are written once, in
-[`libs/web-ui-kit`](../../../web-ui-kit/README.md#design-principles), and hold here unchanged. The
+[the mobile design system guide](./docs/guide/README.md#design-principles), and hold here unchanged. The
 component notes are in [`docs/components`](./docs/components/README.md).
 
 ## Verify
@@ -29,6 +29,3 @@ component notes are in [`docs/components`](./docs/components/README.md).
 ```bash
 npx nx run-many -t lint,typecheck,test -p @chatic/design-system-components-mobile
 ```
-
-The stories render in the `web-ui-kit` Storybook (`npx nx storybook web-ui-kit`), whose
-`.storybook/main.ts` and `tailwind.config.js` list this package's `src`.

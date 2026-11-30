@@ -2,8 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 
 import { useToastLift } from '@chatic/design-system-primitives/components/ui/toaster';
+import { FloatingTabBar } from '@chatic/design-system-patterns-mobile';
 import {
-    FloatingTabBar,
     IconNavBell,
     IconNavBellSolid,
     IconNavChat,
@@ -12,7 +12,7 @@ import {
     IconNavMiniAppSolid,
     IconNavMy,
     IconNavMySolid,
-} from '@chatic/web-ui-kit';
+} from '@chatic/design-system-assets/icons';
 
 import { runtime } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../navigation/usePageTransition';

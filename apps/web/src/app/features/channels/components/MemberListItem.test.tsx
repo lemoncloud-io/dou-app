@@ -6,7 +6,16 @@ import { MemberListItem } from './MemberListItem';
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 
-jest.mock('@chatic/web-ui-kit', () => ({
+jest.mock('@chatic/design-system-components-mobile', () => ({
+    StatusBadge: ({ label, variant }: any) => (
+        <span data-testid="badge" data-variant={variant}>
+            {label}
+        </span>
+    ),
+    DefaultAvatar: () => <div data-testid="default-avatar" />,
+    ImageAvatar: ({ src, alt }: any) => <img data-testid="image-avatar" src={src} alt={alt} />,
+}));
+jest.mock('@chatic/design-system-patterns-mobile', () => ({
     ListRow: ({ leading, title, onClick }: any) =>
         onClick ? (
             <button type="button" onClick={onClick}>
@@ -19,13 +28,6 @@ jest.mock('@chatic/web-ui-kit', () => ({
                 {title}
             </div>
         ),
-    StatusBadge: ({ label, variant }: any) => (
-        <span data-testid="badge" data-variant={variant}>
-            {label}
-        </span>
-    ),
-    DefaultAvatar: () => <div data-testid="default-avatar" />,
-    ImageAvatar: ({ src, alt }: any) => <img data-testid="image-avatar" src={src} alt={alt} />,
 }));
 
 const member = { id: 'u1', name: '레모닝', avatar: null };

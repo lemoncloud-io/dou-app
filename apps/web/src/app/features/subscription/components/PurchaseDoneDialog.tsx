@@ -6,7 +6,8 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@chatic/design-system-primitives/components/ui/dialog';
-import { Button, KeyValueRows, ModalTopBar, ScreenLayout, type KeyValueRow } from '@chatic/web-ui-kit';
+import { Button } from '@chatic/design-system-components-mobile';
+import { KeyValueRows, ModalTopBar, ScreenLayout, type KeyValueRow } from '@chatic/design-system-patterns-mobile';
 import type { MembershipView } from '@lemoncloud/chatic-backend-api';
 
 import { formatDate, platformLabelKey, type TierChangeKind } from '../lib';

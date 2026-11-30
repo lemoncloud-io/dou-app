@@ -23,16 +23,11 @@ import {
     type ChatMentionBody,
 } from '@chatic/runtime-react';
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
+import { formatAudioMeta, ComposerAttachButton } from '@chatic/design-system-components-mobile';
 import {
     AlertDialog,
-    AttachPanel,
-    AttachSourceSheet,
-    AudioSendSheet,
-    formatAudioMeta,
-    ComposerAttachButton,
     PhotoEditor,
     PhotoGridSheet,
-    PickedFileStrip,
     RecentPhotoStrip,
     SelectedPhotoStrip,
     UnsendableFilesDialog,
@@ -40,8 +35,14 @@ import {
     type PhotoEdit,
     type PhotoEditorItem,
     type PhotoItem,
+} from '@chatic/design-system-patterns-mobile';
+import {
+    AttachPanel,
+    AttachSourceSheet,
+    AudioSendSheet,
+    PickedFileStrip,
     type PickedFileItem,
-} from '@chatic/web-ui-kit';
+} from '@chatic/design-system-chat-mobile';
 
 import { appBridge } from '../../../bridge/appBridge';
 import {

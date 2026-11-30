@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { BottomSheet, DefaultAvatar, ImageAvatar, ReactionChip } from '@chatic/web-ui-kit';
+import { DefaultAvatar, ImageAvatar } from '@chatic/design-system-components-mobile';
+import { BottomSheet } from '@chatic/design-system-patterns-mobile';
+import { ReactionChip } from '@chatic/design-system-chat-mobile';
 
 import { emojiNameKey } from '../utils/emoji';
 import type { ReactionTally } from '../utils/foldReactions';

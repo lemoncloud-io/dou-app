@@ -8,7 +8,8 @@ import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
-import { AlertDialog, FloatingButton, ProfileAvatar, Text, TextField, Textarea } from '@chatic/web-ui-kit';
+import { FloatingButton, ProfileAvatar, Text, TextField, Textarea } from '@chatic/design-system-components-mobile';
+import { AlertDialog } from '@chatic/design-system-patterns-mobile';
 
 import { PageHeader } from '../../../ui';
 import { useKeyboardOpen } from '../../../ui/hooks';

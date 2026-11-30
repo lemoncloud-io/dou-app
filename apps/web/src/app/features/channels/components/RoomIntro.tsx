@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
-import { IconChevronRight, SystemMessage } from '@chatic/web-ui-kit';
+import { SystemMessage } from '@chatic/design-system-chat-mobile';
+import { IconChevronRight } from '@chatic/design-system-assets/icons';
 
 export type RoomIntroVariant = 'self' | 'dm' | 'group';
 

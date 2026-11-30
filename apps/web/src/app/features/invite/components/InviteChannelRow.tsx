@@ -2,7 +2,8 @@ import { useTranslation } from 'react-i18next';
 
 import type { MyInviteView } from '@lemoncloud/chatic-backend-api';
 
-import { DefaultAvatar, ListRow, StatusBadge } from '@chatic/web-ui-kit';
+import { DefaultAvatar, StatusBadge } from '@chatic/design-system-components-mobile';
+import { ListRow } from '@chatic/design-system-patterns-mobile';
 import { cn } from '@chatic/design-system-primitives';
 
 import { resolveInviteRowBadge } from '../utils/inviteStatus';

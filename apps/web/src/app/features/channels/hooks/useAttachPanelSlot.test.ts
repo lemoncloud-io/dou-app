@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 
-import { SLIDE_MS } from '@chatic/web-ui-kit';
+import { SLIDE_MS } from '@chatic/design-system-patterns-mobile';
 
 import {
     ATTACH_INSET_VAR,

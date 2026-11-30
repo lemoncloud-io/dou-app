@@ -1,15 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@chatic/design-system-primitives';
-import {
-    BottomSheet,
-    IconCopy,
-    IconDownload,
-    IconEmojiAdd,
-    IconSpinner,
-    IconThread,
-    SheetAction,
-} from '@chatic/web-ui-kit';
+import { BottomSheet, SheetAction } from '@chatic/design-system-patterns-mobile';
+import { IconCopy, IconDownload, IconEmojiAdd, IconSpinner, IconThread } from '@chatic/design-system-assets/icons';
 import { Pencil, Share, Trash2 } from 'lucide-react';
 
 import { useCanExportImages } from '../../../bridge/shellCapabilities';

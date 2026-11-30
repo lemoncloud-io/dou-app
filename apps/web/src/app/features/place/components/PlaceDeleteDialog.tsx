@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { IconUsersGroup } from '@chatic/web-ui-kit';
+import { IconUsersGroup } from '@chatic/design-system-assets/icons';
 
 import { PlaceConfirmDialog } from './PlaceConfirmDialog';
 

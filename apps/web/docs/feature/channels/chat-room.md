@@ -2,7 +2,7 @@
 
 [`ChannelRoomPage`](../../../src/app/features/channels/pages/ChannelRoomPage.tsx) is the container:
 it owns data, derivation and orchestration (send, read, scroll, gestures) and nothing visual.
-Everything drawn comes from `@chatic/web-ui-kit` primitives, assembled here — `ChatRoomHeader`,
+Everything drawn comes from the mobile design system (`@chatic/design-system-*-mobile`) primitives, assembled here — `ChatRoomHeader`,
 `DateDivider`, `SystemNotice`, `SystemMessage`, `MessageRow`, `MessageBubble`, `ReadReceipt`,
 `MessageInput`, `FloatingDateChip`, `JumpPill`.
 

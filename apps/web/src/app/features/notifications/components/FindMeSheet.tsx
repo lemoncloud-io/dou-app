@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { AlertDialog, BottomSheet, FilterChip, SelectionActionBar } from '@chatic/web-ui-kit';
+import { FilterChip } from '@chatic/design-system-components-mobile';
+import { AlertDialog, BottomSheet, SelectionActionBar } from '@chatic/design-system-patterns-mobile';
 
 import { haptics } from '../../../bridge/haptics';
 import { useScopedNotifications } from '../../../hooks';

@@ -17,7 +17,7 @@ jest.mock('@chatic/runtime-react', () => {
         },
     });
 });
-jest.mock('@chatic/web-ui-kit', () => ({
+jest.mock('@chatic/design-system-assets/icons', () => ({
     IconChevronRight: () => <span />,
     IconDangerCircle: () => <span />,
 }));

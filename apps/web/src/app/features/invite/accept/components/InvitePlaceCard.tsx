@@ -1,4 +1,5 @@
-import { IconImageSolid, Text } from '@chatic/web-ui-kit';
+import { Text } from '@chatic/design-system-components-mobile';
+import { IconImageSolid } from '@chatic/design-system-assets/icons';
 
 import { InviteCard } from './InviteCard';
 

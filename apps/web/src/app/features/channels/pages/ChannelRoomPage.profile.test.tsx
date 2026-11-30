@@ -51,18 +51,22 @@ jest.mock('@chatic/runtime-react', () =>
     })
 );
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast: jest.fn() }));
-jest.mock('@chatic/web-ui-kit', () => ({
+jest.mock('@chatic/design-system-components-mobile', () => ({
     AvatarGroup: () => null,
+    DefaultAvatar: () => null,
+    ImageAvatar: () => null,
+    MessageInput: () => null,
+}));
+jest.mock('@chatic/design-system-patterns-mobile', () => ({
     ChatRoomHeader: (props: any) => {
         mockHeaderProps = props;
         return null;
     },
+}));
+jest.mock('@chatic/design-system-chat-mobile', () => ({
     DateDivider: () => null,
-    DefaultAvatar: () => null,
     FloatingDateChip: () => null,
-    ImageAvatar: () => null,
     SystemNotice: () => null,
-    MessageInput: () => null,
 }));
 jest.mock('../../../bridge', () => ({ appBridge: {} }));
 jest.mock('../../../runtime/logging/pushEntryRegistry', () => ({ pushEntryRegistry: { consume: () => null } }));

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
-import { IconPlus, SubscriptionBadge } from '@chatic/web-ui-kit';
+import { SubscriptionBadge } from '@chatic/design-system-components-mobile';
+import { IconPlus } from '@chatic/design-system-assets/icons';
 
 export const AddAccountButton = ({ onClick }: { onClick: () => void }) => {
     const { t } = useTranslation();

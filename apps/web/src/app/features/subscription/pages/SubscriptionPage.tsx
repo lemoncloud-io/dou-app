@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 
 import { runtime } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
-import { Button, IconBack, IconButton, IconSpinner, KeyValueRows, ModalTopBar, ScreenLayout } from '@chatic/web-ui-kit';
+import { Button, IconButton } from '@chatic/design-system-components-mobile';
+import { KeyValueRows, ModalTopBar, ScreenLayout } from '@chatic/design-system-patterns-mobile';
+import { IconBack, IconSpinner } from '@chatic/design-system-assets/icons';
 
 import { useMembershipInfo } from '../../../hooks/useMembership';
 import { ROUTES } from '../../../routes/paths';

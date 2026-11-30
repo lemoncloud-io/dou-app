@@ -21,9 +21,8 @@ jest.mock('react-i18next', () => ({
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
     useToast: () => ({ toast: mockToast }),
 }));
-jest.mock('@chatic/web-ui-kit', () => ({
-    ...jest.requireActual('@chatic/web-ui-kit'),
-    IconChevronRight: () => null,
+jest.mock('@chatic/design-system-patterns-mobile', () => ({
+    ...jest.requireActual('@chatic/design-system-patterns-mobile'),
     MenuCard: ({ title, children }: { title?: string; children: React.ReactNode }) => (
         <section aria-label={title}>{children}</section>
     ),
@@ -32,6 +31,10 @@ jest.mock('@chatic/web-ui-kit', () => ({
             {title} {subtitle}
         </button>
     ),
+}));
+jest.mock('@chatic/design-system-assets/icons', () => ({
+    ...jest.requireActual('@chatic/design-system-assets/icons'),
+    IconChevronRight: () => null,
 }));
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
