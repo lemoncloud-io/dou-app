@@ -4,6 +4,12 @@
 
 ### Bug Fixes
 
+- (data) drop a device.sync signal instead of throwing on a closed socket
+
+## [2026-11-30] - No version updates
+
+### Bug Fixes
+
 - (ratchet) let a folder key follow the files moved out of it
 
 ### Refactor
