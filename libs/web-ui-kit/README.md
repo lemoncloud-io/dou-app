@@ -5,9 +5,9 @@ blocks `apps/web` renders — headers, list rows, chat bubbles, bottom sheets, a
 they are coloured from and the icon set they draw — and exports every one of them through a single
 barrel.
 
-It is not the repo's generic component library. That is [`libs/ui-kit`](../design-system/primitives), and the line
+It is not the repo's generic component library. That is [`libs/design-system/primitives`](../design-system/primitives), and the line
 between the two is the first thing to get right — see [The boundary with
-`libs/ui-kit`](#the-boundary-with-libsui-kit).
+`libs/design-system/primitives`](#the-boundary-with-libsui-kit).
 
 ## Where the components live
 
@@ -48,11 +48,11 @@ and it does not translate. Text and avatars arrive as props or slots, open/expan
 the host, and `aria-label` defaults are English strings a caller overrides. Everything above that —
 the screens, the hooks, the i18n catalogue — is `apps/web`.
 
-## The boundary with `libs/ui-kit`
+## The boundary with `libs/design-system/primitives`
 
 Two component libraries sit side by side, and the split is not by quality or by age. It is this:
 
-|                    | `libs/ui-kit`                                                            | `libs/web-ui-kit` (here)                                       |
+|                    | `libs/design-system/primitives`                                          | `libs/web-ui-kit` (here)                                       |
 | ------------------ | ------------------------------------------------------------------------ | -------------------------------------------------------------- |
 | What it is         | 21 shadcn/ui primitives under `src/components/ui/`, plus the `cn` helper | The DoU mobile design system                                   |
 | Named after        | The interaction — `dialog`, `sheet`, `popover`, `tabs`                   | The place on screen — `AppHeader`, `ChatRoomHeader`, `ListRow` |
@@ -72,7 +72,7 @@ It is also a thin arrow. Production code here reaches into `ui-kit` for **3 of i
 in 4 files:
 
 ```bash
-grep -rn "@chatic/ui-kit/components" libs/design-system/{components,patterns,chat}/mobile/src --include='*.tsx' | grep -v '\.stories\.'
+grep -rn "@chatic/design-system-primitives/components" libs/design-system/{components,patterns,chat}/mobile/src --include='*.tsx' | grep -v '\.stories\.'
 ```
 
 `alert-dialog` and `sheet` (overlay), `dropdown-menu` (both headers). Every one of them is pulled in
@@ -87,10 +87,10 @@ Every bar this kit pins to the bottom of the screen (`FloatingButton`, the photo
 `MediaViewer`'s and `DocumentViewer`'s action bars, `PhotoEditor`'s toolbar, `AttachPanel`) publishes its height through it,
 so the app's snackbar rests above the bar instead of on its buttons.
 
-`cn` is the one other thing taken from that package, through its barrel `@chatic/ui-kit` — 123 files import it:
+`cn` is the one other thing taken from that package, through its barrel `@chatic/design-system-primitives` — 118 files import it:
 
 ```bash
-grep -rln "from '@chatic/ui-kit'" libs/design-system/{components,patterns,chat}/mobile/src | wc -l
+grep -rln "from '@chatic/design-system-primitives'" libs/design-system/{components,patterns,chat}/mobile/src | wc -l
 ```
 
 ## Design principles
@@ -134,8 +134,8 @@ grep -rln "from '@chatic/ui-kit'" libs/design-system/{components,patterns,chat}/
 **In** — Figma-spec components for the mobile web app, the semantic token sheet they resolve against,
 the icon aliases and brand assets they draw, and the Storybook showcase that renders all of it.
 
-**Out** — the shadcn/ui primitives (`libs/ui-kit`); anything `apps/desktop-web` or `apps/admin`
-renders (they use `libs/ui-kit` directly and import nothing from here); screen composition, routing,
+**Out** — the shadcn/ui primitives (`libs/design-system/primitives`); anything `apps/desktop-web` or `apps/admin`
+renders (they use `libs/design-system/primitives` directly and import nothing from here); screen composition, routing,
 data and translation (`apps/web`); the block-renderer components (`libs/block-kit`).
 
 ## Structure
@@ -156,8 +156,8 @@ flowchart TD
     F["components × 44<br/><i>@chatic/design-system-components-mobile — button · input · avatar · badge · …</i>"]:::found
     R["@chatic/design-system-assets<br/><i>75 icons · 7 images</i>"]:::res
 
-    UK["@chatic/ui-kit<br/><i>3 of 21 primitives</i>"]:::ext
-    CN["@chatic/ui-kit<br/><i>cn</i>"]:::ext
+    UK["@chatic/design-system-primitives<br/><i>3 of 21 primitives</i>"]:::ext
+    CN["@chatic/design-system-primitives<br/><i>cn</i>"]:::ext
 
     App -->|"barrel only"| W
     W --> CH
@@ -184,7 +184,7 @@ each other exactly once, `ListSection` → `SectionHeader`.
 flowchart TD
     Q1{"Would another app<br/>name it without saying DoU?"}
     Q2{"Does it compose<br/>other components?"}
-    UK["libs/ui-kit<br/>shadcn primitive"]
+    UK["libs/design-system/primitives<br/>shadcn primitive"]
     CO["composites/&lt;group&gt;"]
     FO["foundations/&lt;group&gt;"]
 
@@ -391,10 +391,10 @@ keep importing from there. Never import `lucide-react` from a component.
 
 ### 3. Reaching for a Radix primitive
 
-Import it from `@chatic/ui-kit/components/ui/<name>` and restyle the content node. If the styled
+Import it from `@chatic/design-system-primitives/components/ui/<name>` and restyle the content node. If the styled
 wrapper's own classes fight the Figma layout — the concatenation problem `AlertDialog.tsx` hit — drop
 to `@radix-ui/react-<name>` for that node only and leave a comment saying why. Do not restyle the
-primitive inside `libs/ui-kit`: three other consumers render it.
+primitive inside `libs/design-system/primitives`: three other consumers render it.
 
 ### 4. Picking an avatar
 
@@ -456,7 +456,7 @@ Each of the three packages has its own `jest.config.js`: it runs jsdom, register
 `@testing-library/jest-dom` through `src/test-setup.ts`, and maps CSS and image imports to the stubs
 in `src/__mocks__/`. This package keeps its `src/__mocks__/` because other projects' jest configs
 point at it; it has no tests of its own any more. Each package's jest config also maps `@chatic/*` to lib sources
-directly, so a change in `libs/ui-kit` is picked up with no build step. Assert behaviour and
+directly, so a change in `libs/design-system/primitives` is picked up with no build step. Assert behaviour and
 accessible names; leave pixel values to the story.
 
 ## How to verify

@@ -44,11 +44,11 @@ Figma variables read from node `187-3` (the desktop palette):
 
 Three clients, one engine (`libs/runtime`). Presentation is rebuilt per platform.
 
-| App                      | Shape                                                                              | Theme file                                     | Kit                                                                                                                         |
-| ------------------------ | ---------------------------------------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `apps/desktop-web`       | Slack-style desktop, Electron shell in `apps/desktop`                              | desktop tokens via `styles.css`                | `libs/design-system/primitives` (shadcn/Radix) + `libs/block-kit`                                                           |
-| `apps/web`               | Phone-class mobile web inside a React Native WebView, fills a phone, caps at 600px | mobile tokens via `styles.css`                 | `libs/web-ui-kit` (Figma mobile system) + `libs/design-system/primitives` primitives underneath overlays + `libs/block-kit` |
-| `apps/block-kit-builder` | Three-pane authoring tool for Block Kit messages                                   | desktop token set, sage-tinted, + `syntax.css` | `libs/design-system/primitives` + `libs/block-kit`                                                                          |
+| App                      | Shape                                                                              | Theme file                                     | Kit                                                                                                              |
+| ------------------------ | ---------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `apps/desktop-web`       | Slack-style desktop, Electron shell in `apps/desktop`                              | desktop tokens via `styles.css`                | `libs/design-system/primitives` (shadcn/Radix) + `libs/block-kit`                                                |
+| `apps/web`               | Phone-class mobile web inside a React Native WebView, fills a phone, caps at 600px | mobile tokens via `styles.css`                 | `libs/web-ui-kit` (Figma mobile system) + `libs/design-system/primitives` underneath overlays + `libs/block-kit` |
+| `apps/block-kit-builder` | Three-pane authoring tool for Block Kit messages                                   | desktop token set, sage-tinted, + `syntax.css` | `libs/design-system/primitives` + `libs/block-kit`                                                               |
 
 `libs/block-kit` is the one message renderer. It asks for semantic classes (`text-body`,
 `bg-well`, `border-hairline`) and each app answers with its own value, so a preview in the
