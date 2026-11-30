@@ -1,5 +1,15 @@
 # Changelog
 
+## [2026-11-30] - root@0.177.0, @chatic/desktop-web@0.62.0
+
+### Features
+
+- (desktop-web) open the Tauri app from the sign-in hand-off
+
+### Other
+
+- test: (desktop-web) cover the app link and split the failure case
+
 ## [2026-11-30] - No version updates
 
 ### Refactor
