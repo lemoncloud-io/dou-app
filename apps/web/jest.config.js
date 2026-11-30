@@ -14,6 +14,7 @@ module.exports = {
         '^@chatic/runtime-react$': '<rootDir>/../../libs/runtime/react/src/index.ts',
         '^@chatic/design-system-assets$': '<rootDir>/../../libs/design-system/assets/src/index.ts',
         '^@chatic/design-system-assets/(.*)$': '<rootDir>/../../libs/design-system/assets/src/$1/index.ts',
+        '^@chatic/design-system-components$': '<rootDir>/../../libs/design-system/components/src/index.ts',
         '^@chatic/design-system-chat-core$': '<rootDir>/../../libs/design-system/chat/core/src/index.ts',
         '^@chatic/design-system-(components|patterns|chat)-mobile$':
             '<rootDir>/../../libs/design-system/$1/mobile/src/index.ts',

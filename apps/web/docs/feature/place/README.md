@@ -18,7 +18,7 @@ one-button `PlaceNoticeDialog`, and `PlaceDeletedNotice`, which the private shel
 screen; two hooks (`usePlaceOwnerProfile`, `usePlaceMembers`) and a `lib/` of two pure functions:
 `orderPlaceMembers` (the member screen's order) and `placeActionFailure` (which sentence a failed
 leave, delete or removal gets). The dialogs set Korean so a line wraps between words, never inside
-one, and keep the line breaks the copy carries (`PLACE_DIALOG_TEXT`). There is no `types/`: the edit path reuses `useUpdatePlace`, the profile form is the shared
+one, and keep the line breaks the copy carries (`PLACE_DIALOG_TEXT`). There is no `types/`: the edit path reuses `runtime.data.useUpdatePlace`, the profile form is the shared
 `ui/components/PlaceProfileForm`, and the place record is typed by `MySiteView` from the backend
 package.
 
@@ -305,9 +305,9 @@ and the only thing in the way was one local type. Adding the next field follows 
 1. **Check the wire.** `PlaceBodyData` (request) and `MySiteView` (response) usually declare the
    field already. `DomainPlace` inherits it, the mapper spreads rather than whitelists, and the
    local cache stores whole JSON — so nothing in `@chatic/data` needs a change.
-2. **Open the app's own payload type.** `UpdatePlacePayload` in
-   `features/home/hooks/useUpdatePlace.ts` is the narrow point. A field missing there is a field the
-   screen cannot send.
+2. **Open the shared input type.** `UpdatePlaceInput` of `runtime.data.useUpdatePlace`
+   (`@chatic/runtime-react`, shared with desktop-web) is the narrow point. A field missing there is a
+   field neither app can send.
 3. **Add it to `PlaceEditPage`** — state, a seed inside the existing latch block, a `isXDirty` flag
    folded into `isDirty`, and `...(isXDirty && { x })` in the payload.
 4. **Add the row to `PlaceDetailPage`** with `InfoField`, guarded on a truthy value so an empty one
@@ -349,8 +349,7 @@ Traps:
 - **An owner cloud session is not reproducible locally.** The photo avatar, the owner name label and
   the owner row only render with a real owner session; the unit tests are the coverage for those
   four combinations.
-- **This group imports from other features.** `PlaceEditPage` takes `useUpdatePlace` from
-  `features/home`; the channel-management screen takes `ConfirmDialog` and `lastChatPreview`, and the member and
+- **This group imports from other features.** The channel-management screen takes `ConfirmDialog` and `lastChatPreview`, and the member and
   information screens the profile hook, the room-title chain and the display-name chain, from
   `features/channels`. That contradicts the app rule that two features sharing something promote it
   to `app/hooks/` — treat it as debt, not as precedent.

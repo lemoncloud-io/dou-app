@@ -244,6 +244,9 @@
             "path": "./libs/design-system/assets"
         },
         {
+            "path": "./libs/design-system/components"
+        },
+        {
             "path": "./libs/design-system/components/mobile"
         },
         {

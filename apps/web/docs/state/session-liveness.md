@@ -48,6 +48,10 @@ After a WebView suspension a socket can be a half-open zombie; waiting for the k
 notice delays recovery. On every foreground signal the hook asks the runtime to recover the sockets
 and to refresh the background clouds.
 
+- The hook is the runtime's `runtime.connection.useSocketWakeRecovery`
+  ([connection docs](../../../../libs/runtime/docs/connection/README.md#waking-the-sockets)); the app file
+  only sets the web policy: the shell's foreground message as the signal (`signals: 'none'`, no window
+  listeners), the resume pass that also pings verified sockets, and the background refresh.
 - Foreground arrives twice (native message and `visibilitychange`), so kicks are throttled to one per
   five seconds.
 - The recovery is a no-op for a slot not yet booted, so mounting it before login is inert.
