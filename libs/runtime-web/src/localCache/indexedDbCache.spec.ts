@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 
 import type { DataContextProvider } from '@chatic/data';
-import { IndexedDBDatabase } from '@chatic/db';
+import { IndexedDBDatabase } from '@chatic/db-indexeddb';
 
 import { indexedDbCache, sharedIndexedDbDatabase } from './indexedDbCache';
 

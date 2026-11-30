@@ -73,9 +73,6 @@
             "path": "./libs/http"
         },
         {
-            "path": "./libs/db"
-        },
-        {
             "path": "./apps/block-kit-builder"
         },
         {
@@ -269,6 +266,9 @@
         },
         {
             "path": "./libs/chatic-apps-sdk"
+        },
+        {
+            "path": "./libs/features/composer-drafts"
         }
     ]
 }

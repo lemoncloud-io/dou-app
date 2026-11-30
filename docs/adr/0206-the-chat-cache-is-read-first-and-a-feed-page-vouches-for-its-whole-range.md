@@ -3,7 +3,7 @@
 > Status: Accepted · Decided: 2026-10-15 · Implemented: `fix/chat-feed-gap-fill`
 > · Scope: `libs/data/src/repositories/{ChatRepository.ts,feedCoverage.ts,ChannelRepository.ts}`
 > · `libs/data/src/local/data-sources/ChatLocalDataSource.ts`
-> · `apps/web/src/app/features/channels/{hooks/useChats.ts,hooks/useChatScroll.ts,hooks/useMessageJump.ts,components/GapDivider.tsx,pages/ChannelRoomPage.tsx,pages/ThreadPage.tsx}`
+> · `libs/runtime/react/src/data/hooks/useChatFeed.ts` · `apps/web/src/app/features/channels/{hooks/useRoomChats.ts,hooks/useChatScroll.ts,hooks/useMessageJump.ts,components/GapDivider.tsx,pages/ChannelRoomPage.tsx,pages/ThreadPage.tsx}`
 > · The record is now read as a stream, `ChatRepository.observeFeedCoverage` with `uncoveredIn`,
 > where it was `uncoveredFeed`; the decision is unchanged
 > · The module docs are [libs/data repositories](../../libs/data/docs/repositories/README.md#what-a-feed-page-proves)

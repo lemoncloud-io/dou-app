@@ -708,7 +708,7 @@
     "libs/db/indexeddb/src/IndexedDbGlobalSearchSource.ts": 29,
     "libs/db/bridge/src/NativeGlobalSearchSource.test.ts": 8,
     "libs/db/bridge/src/NativeGlobalSearchSource.ts": 28,
-    "libs/db/src/globalCacheSearch.contract.test.ts": 6,
+    "libs/db/indexeddb/src/globalCacheSearch.contract.test.ts": 6,
     "libs/data/local/src/tables/KeyValueTable.test.ts": 7,
     "libs/data/local/src/tables/KeyValueTable.ts": 9,
     "libs/db/sqlite/src/cache/CacheCrudService.test.ts": 10,

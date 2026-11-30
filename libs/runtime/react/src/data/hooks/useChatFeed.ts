@@ -1,19 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import {
-    runtime,
-    isInJoinWindow,
-    uncoveredIn,
-    type DomainChat,
-    type DomainUser,
-    type FeedRange,
-} from '@chatic/runtime-react';
+import { isInJoinWindow, RELAY_CLOUD_ID, uncoveredIn, type DomainChat, type FeedRange } from '@chatic/data';
 
-import { useSelectedCloudId } from '../../../hooks/useCloudScope';
-import { isFeedVisible, isOwnSystemChat } from '../../../utils';
-import type { ClientChatView } from '../types';
-import { useChannelHeadRefresh } from './useChannelHeadRefresh';
-import { useForegroundChatRefresh } from './useForegroundChatRefresh';
+import { useCloudVerified } from '../../connection/hooks/useCloudVerified';
+import { useRuntimeSocketState } from '../../connection/hooks/useRuntimeSocketState';
+import { useSessionSelection } from '../../session/hooks/session/readers/useSessionSelection';
+import { useUidInCloud } from '../../session/hooks/session/readers/useUidInCloud';
+import { useChatSync } from '../../socket/sync/hooks/useSyncTarget';
+import { useRuntimeRepositories } from './useRuntimeRepositories';
 
 const LOAD_MORE_SIZE = 50;
 
@@ -23,6 +17,10 @@ const LOAD_MORE_RETRY_BASE_MS = 2000;
 const LOAD_MORE_RETRY_MAX_MS = 30000;
 
 const WINDOW_LAND_TIMEOUT_MS = 5000;
+
+const EMPTY_SETTLE_MS = 600;
+
+const UNVERIFIED_CEILING_MS = 4000;
 
 const RUN_STARTED_AT = Date.now();
 
@@ -46,29 +44,41 @@ export interface LoadMoreOptions {
     immediate?: boolean;
 }
 
-interface UseChatsParams {
+export interface ChatFeedParams {
     channelId: string;
     limit: number;
     joinedNo?: number;
     readingHistoryRef?: { readonly current: boolean };
-    channelChatNo?: number;
+    includeUnsent?: boolean;
 }
 
-const nameOf = (chat: DomainChat, userMap: Map<string, DomainUser>): string =>
-    userMap.get(chat.ownerId ?? '')?.name ?? chat.owner$?.name ?? chat.ownerId ?? '';
+export interface ChatFeedGroups {
+    data: { useRuntimeRepositories: typeof useRuntimeRepositories };
+    session: { useSessionSelection: typeof useSessionSelection; useUidInCloud: typeof useUidInCloud };
+    connection: { useCloudVerified: typeof useCloudVerified; useRuntimeSocketState: typeof useRuntimeSocketState };
+    sync: { useChatSync: typeof useChatSync };
+}
 
-export const useChats = ({ channelId, limit, joinedNo, readingHistoryRef, channelChatNo }: UseChatsParams) => {
-    const { chat: chatRepository, user: userRepository } = runtime.data.useRuntimeRepositories();
-    const { userId } = runtime.session.useSessionIdentity();
+const liveChatFeedGroups = (): ChatFeedGroups => ({
+    data: { useRuntimeRepositories },
+    session: { useSessionSelection, useUidInCloud },
+    connection: { useCloudVerified, useRuntimeSocketState },
+    sync: { useChatSync },
+});
+
+const useChatFeedOver = (
+    runtime: ChatFeedGroups,
+    { channelId, limit, joinedNo, readingHistoryRef, includeUnsent = false }: ChatFeedParams
+) => {
+    const { chat: chatRepository } = runtime.data.useRuntimeRepositories();
+    const cid = runtime.session.useSessionSelection().selectedCloudId || RELAY_CLOUD_ID;
     const { isVerified } = runtime.connection.useRuntimeSocketState();
-    const myUid = userId ?? '';
+    const isPrimeSlotVerified = runtime.connection.useCloudVerified(cid);
 
-    runtime.sync.useChatSync(channelId);
-    useForegroundChatRefresh(channelId);
+    const { prime, retryPrime } = runtime.sync.useChatSync(channelId);
 
     const [cachedChats, setCachedChats] = useState<DomainChat[]>([]);
     const [windowChannelId, setWindowChannelId] = useState<string | null>(null);
-    const [users, setUsers] = useState<DomainUser[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isLoadingMore, setIsLoadingMore] = useState(false);
     const [hasMore, setHasMore] = useState(true);
@@ -76,7 +86,6 @@ export const useChats = ({ channelId, limit, joinedNo, readingHistoryRef, channe
     const [jumpLimit, setJumpLimit] = useState(0);
     const observeLimit = Math.max(pageLimit, jumpLimit);
     const [isBackingOff, setIsBackingOff] = useState(false);
-    const cid = useSelectedCloudId();
     const uid = runtime.session.useUidInCloud(cid);
     const coverageKey = channelId ? `${cid}|${uid ?? ''}|${channelId}` : null;
     const [coverage, setCoverage] = useState<{ key: string; covered: readonly FeedRange[] } | null>(null);
@@ -114,12 +123,6 @@ export const useChats = ({ channelId, limit, joinedNo, readingHistoryRef, channe
         () => windowChats.reduce((max, chat) => (chat.chatNo && chat.chatNo > max ? chat.chatNo : max), 0),
         [windowChats]
     );
-    useChannelHeadRefresh({
-        channelId,
-        channelChatNo,
-        cachedNewestNo,
-        isCacheRead: !isLoading && windowChannelId === channelId,
-    });
 
     const chatsRef = useRef<DomainChat[]>(chats);
     chatsRef.current = chats;
@@ -186,7 +189,10 @@ export const useChats = ({ channelId, limit, joinedNo, readingHistoryRef, channe
 
     useEffect(() => {
         if (!channelId) return;
-        return chatRepository.observeList({ channelId, limit: observeLimit }, result => {
+        const query = includeUnsent
+            ? { channelId, limit: observeLimit, includeUnsent }
+            : { channelId, limit: observeLimit };
+        return chatRepository.observeList(query, result => {
             const list = result?.list ?? [];
             setCachedChats(list);
             setWindowChannelId(channelId);
@@ -207,38 +213,30 @@ export const useChats = ({ channelId, limit, joinedNo, readingHistoryRef, channe
 
             if (awaitingLimitRef.current !== null && observeLimit >= awaitingLimitRef.current) settlePage();
         });
-    }, [chatRepository, channelId, observeLimit, limit, readingHistoryRef, growWindow, settlePage]);
+    }, [chatRepository, channelId, observeLimit, limit, includeUnsent, readingHistoryRef, growWindow, settlePage]);
 
+    const [emptySettled, setEmptySettled] = useState<{ scope: string; as: 'empty' | 'failed' } | null>(null);
+    const isColdWindow = !!coverageKey && !isWindowLoading && windowChats.length === 0;
+    const coldWait = isColdWindow && prime !== 'failed';
+    const waitsOnSocket = prime === 'pending' && !isPrimeSlotVerified;
+    // ratchet-allow useEffect -- a cold room trusts an empty cache only after its prime settles, on a timer
     useEffect(() => {
-        if (!channelId) return;
-        return userRepository.observeList({ channelId }, result => setUsers(result?.list ?? []));
-    }, [userRepository, channelId]);
+        if (!coldWait || !coverageKey || (prime === 'pending' && !waitsOnSocket)) return;
+        const as = prime === 'ready' ? 'empty' : 'failed';
+        const timer = setTimeout(
+            () => setEmptySettled({ scope: coverageKey, as }),
+            as === 'empty' ? EMPTY_SETTLE_MS : UNVERIFIED_CEILING_MS
+        );
+        return () => clearTimeout(timer);
+    }, [coldWait, coverageKey, prime, waitsOnSocket]);
+    const settledAs = emptySettled?.scope === coverageKey ? emptySettled.as : null;
+    const loadFailed = isColdWindow && (prime === 'failed' || (prime === 'pending' && settledAs === 'failed'));
+    const isFeedLoading = isWindowLoading || (coldWait && !loadFailed && !(prime === 'ready' && settledAs === 'empty'));
 
-    const userMap = useMemo(() => {
-        const map = new Map<string, DomainUser>();
-        for (const user of users) if (user.id) map.set(user.id, user);
-        return map;
-    }, [users]);
-
-    const messages = useMemo<ClientChatView[]>(() => {
-        const sortKey = (chat: DomainChat): number =>
-            chat.chatNo && chat.chatNo > 0 ? chat.chatNo : Number.POSITIVE_INFINITY;
-        return chats
-            .filter(chat => !isOwnSystemChat(chat, myUid) && isFeedVisible(chat))
-            .sort((a, b) => {
-                const aNo = sortKey(a);
-                const bNo = sortKey(b);
-                if (aNo !== bNo) return aNo - bNo;
-                return (a.createdAtMs ?? 0) - (b.createdAtMs ?? 0);
-            })
-            .map(chat => ({
-                ...chat,
-                isOwner: !!chat.ownerId && chat.ownerId === myUid,
-                isSystem: chat.stereo === 'system',
-                ownerName: nameOf(chat, userMap),
-                timestamp: new Date(chat.createdAtMs ?? chat.createdAt ?? 0),
-            }));
-    }, [chats, userMap, myUid]);
+    const retryLoad = useCallback(() => {
+        setEmptySettled(null);
+        retryPrime();
+    }, [retryPrime]);
 
     const loadMore = useCallback(
         async ({ immediate = false }: LoadMoreOptions = {}) => {
@@ -436,10 +434,13 @@ export const useChats = ({ channelId, limit, joinedNo, readingHistoryRef, channe
     );
 
     return {
-        messages,
-        rawChats: chats,
-        isLoading: isWindowLoading,
-        isEmpty: !isWindowLoading && messages.length === 0,
+        chats,
+        cachedNewestNo,
+        isCacheRead: !isLoading && windowChannelId === channelId,
+        isLoading: isFeedLoading,
+        isCacheLoading: isWindowLoading,
+        loadFailed,
+        retryLoad,
         isLoadingMore,
         hasMore,
         canLoadMore: isVerified,
@@ -454,3 +455,12 @@ export const useChats = ({ channelId, limit, joinedNo, readingHistoryRef, channe
         isFetched,
     };
 };
+
+export const createChatFeedHook =
+    (groups: () => ChatFeedGroups) =>
+    (params: ChatFeedParams): ReturnType<typeof useChatFeedOver> =>
+        useChatFeedOver(groups(), params);
+
+export const useChatFeed = createChatFeedHook(liveChatFeedGroups);
+
+export type ChatFeed = ReturnType<typeof useChatFeed>;

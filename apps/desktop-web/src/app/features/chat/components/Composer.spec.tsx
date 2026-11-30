@@ -176,13 +176,13 @@ describe('Composer empty code block', () => {
     afterEach(cleanup);
 
     it('neither keeps it as a draft nor offers to send it', async () => {
-        useComposerDraftStore.setState({ drafts: { E1: '```\n```' } });
+        useComposerDraftStore.setState({ texts: { E1: '```\n```' } });
         const onSend = vi.fn();
         const { container } = render(<Composer onSend={onSend} channelId="E1" />, { wrapper });
         await settle();
 
         expect(container.querySelector('[data-composer-input] code')).not.toBeNull();
-        expect(useComposerDraftStore.getState().drafts.E1).toBeUndefined();
+        expect(useComposerDraftStore.getState().texts.E1).toBeUndefined();
         const send = screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement;
         expect(send.disabled).toBe(true);
         await act(async () => fireEvent.click(send));
@@ -193,7 +193,7 @@ describe('Composer empty code block', () => {
 describe('Composer send', () => {
     afterEach(cleanup);
     beforeEach(() => {
-        useComposerDraftStore.setState({ drafts: {} });
+        useComposerDraftStore.setState({ texts: {} });
     });
 
     const picked = (): ComposerAttachment => {
@@ -227,7 +227,7 @@ describe('Composer send', () => {
     });
 
     it('hands the text and the files up together', async () => {
-        useComposerDraftStore.setState({ drafts: { 'ch-1': 'caption' } });
+        useComposerDraftStore.setState({ texts: { 'ch-1': 'caption' } });
         const attachment = picked();
         const onSend = renderComposer([attachment]);
         await screen.findByText('caption');
@@ -240,7 +240,7 @@ describe('Composer send', () => {
     it.each(['snake_case_name', 'a * b', '\\\\server\\share'])(
         'sends %j without adding or dropping backslashes',
         async text => {
-            useComposerDraftStore.setState({ drafts: { 'ch-1': text } });
+            useComposerDraftStore.setState({ texts: { 'ch-1': text } });
             const onSend = renderComposer([]);
             await waitFor(() => expect((sendButton() as HTMLButtonElement).disabled).toBe(false));
 
@@ -317,7 +317,7 @@ describe('Composer compact', () => {
 });
 
 describe('Composer layout', () => {
-    beforeEach(() => useComposerDraftStore.setState({ drafts: {} }));
+    beforeEach(() => useComposerDraftStore.setState({ texts: {} }));
     afterEach(cleanup);
 
     const mount = async () => {
@@ -398,7 +398,7 @@ describe('Composer layout', () => {
         const link = input.querySelector('a');
         expect(link?.textContent).toBe('the docs');
         expect(link?.getAttribute('href')).toBe('https://example.com/a');
-        expect(useComposerDraftStore.getState().drafts.L1).toBe('[the docs](https://example.com/a)');
+        expect(useComposerDraftStore.getState().texts.L1).toBe('[the docs](https://example.com/a)');
         expect(screen.queryByRole('dialog', { name: 'Add link' })).toBeNull();
     });
 
@@ -407,7 +407,7 @@ describe('Composer layout', () => {
 
         await addLink({ link: 'example.com/a' });
 
-        expect(useComposerDraftStore.getState().drafts.L1).toBe('https://example.com/a');
+        expect(useComposerDraftStore.getState().texts.L1).toBe('https://example.com/a');
     });
 
     it('keeps Save off until the address can be a link', async () => {

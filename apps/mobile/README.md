@@ -35,7 +35,7 @@ entry contract and the upload queue; [`@chatic/perf`](../../libs/perf/README.md)
 traces; [`@chatic/shared`](../../libs/shared/README.md) and `@chatic/chatic-apps-sdk` supply the small
 shared pieces, and the User-Agent prefixes this app stamps on its WebView are declared in
 `@chatic/bridge-messages`. [`@chatic/runtime-mobile`](../../libs/runtime-mobile/README.md) and
-[`@chatic/db`](../../libs/db/README.md) are the runtime the app declares on its own storage (`src/config/mobile.ts`,
+[`libs/db`](../../libs/db/README.md) are the runtime the app declares on its own storage (`src/config/mobile.ts`,
 `services/runtime/`), and `@chatic/data` is read by tests only.
 The store purchases, push and social sign-in services are their own packages, each pulling its native
 SDK: [`@chatic/checkout-store`](../../libs/checkout/store/README.md),

@@ -68,9 +68,9 @@ const ComposerInner = ({
 }: ComposerProps) => {
     const { t } = useTranslation();
     const [editor] = useLexicalComposerContext();
-    const setDraft = useComposerDraftStore(s => s.setDraft);
-    const clearDraft = useComposerDraftStore(s => s.clearDraft);
-    const hasText = useComposerDraftStore(s => (s.drafts[channelId] ?? '').trim().length > 0);
+    const setDraft = useComposerDraftStore(s => s.setText);
+    const clearDraft = useComposerDraftStore(s => s.clear);
+    const hasText = useComposerDraftStore(s => (s.texts[channelId] ?? '').trim().length > 0);
     const placeholderText = placeholder ?? t('chat.composer.placeholder');
 
     const handleChange = useCallback(

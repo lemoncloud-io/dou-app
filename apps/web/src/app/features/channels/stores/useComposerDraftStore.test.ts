@@ -1,12 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 
 import { useComposerDraft } from '../hooks/useComposerDraft';
-import {
-    clearComposerDrafts,
-    COMPOSER_DRAFT_MAX,
-    hasComposerDraft,
-    useComposerDraftStore,
-} from './useComposerDraftStore';
+import { clearComposerDrafts, useComposerDraftStore } from './useComposerDraftStore';
 
 const texts = () => useComposerDraftStore.getState().texts;
 
@@ -16,7 +11,7 @@ beforeEach(() => {
     jest.restoreAllMocks();
 });
 
-describe('useComposerDraftStore', () => {
+describe('useComposerDraftStore — the web policy', () => {
     it('keeps a draft per conversation and persists it on the device', () => {
         useComposerDraftStore.getState().setText('c1', 'hello');
         useComposerDraftStore.getState().setText('c1#5', 'reply');
@@ -26,38 +21,6 @@ describe('useComposerDraftStore', () => {
             c1: 'hello',
             'c1#5': 'reply',
         });
-    });
-
-    it('drops a draft emptied in the field, and keeps the state when nothing changes', () => {
-        useComposerDraftStore.getState().setText('c1', 'hello');
-        useComposerDraftStore.getState().setText('c1', '');
-        expect(texts()).toEqual({});
-
-        const before = useComposerDraftStore.getState();
-        useComposerDraftStore.getState().setText('c2', '');
-        useComposerDraftStore.getState().clear('c3');
-        expect(useComposerDraftStore.getState()).toBe(before);
-    });
-
-    it('clears one conversation, leaving the rest', () => {
-        useComposerDraftStore.getState().setText('c1', 'a');
-        useComposerDraftStore.getState().setText('c2', 'b');
-
-        useComposerDraftStore.getState().clear('c1');
-
-        expect(texts()).toEqual({ c2: 'b' });
-    });
-
-    it('keeps the newest drafts past the cap, a write moving a conversation to the newest end', () => {
-        for (let i = 0; i < COMPOSER_DRAFT_MAX; i += 1) useComposerDraftStore.getState().setText(`c${i}`, 'x');
-        useComposerDraftStore.getState().setText('c0', 'again');
-
-        useComposerDraftStore.getState().setText('new', 'y');
-
-        expect(Object.keys(texts())).toHaveLength(COMPOSER_DRAFT_MAX);
-        expect(texts()['c0']).toBe('again');
-        expect(texts()['c1']).toBeUndefined();
-        expect(texts()['new']).toBe('y');
     });
 
     it('keeps working in memory when the device storage refuses the write', () => {
@@ -81,18 +44,6 @@ describe('useComposerDraftStore', () => {
 
         useComposerDraftStore.getState().setHeld('c1', []);
         expect(useComposerDraftStore.getState().held).toEqual({});
-    });
-
-    it('tells a conversation with a draft: text that is not blank, or a waiting file', () => {
-        useComposerDraftStore.getState().setText('typed', 'hi');
-        useComposerDraftStore.getState().setText('blank', '   ');
-        useComposerDraftStore.getState().setHeld('file', [{ id: 'held-1', source: new File(['x'], 'a.pdf') }]);
-        const state = useComposerDraftStore.getState();
-
-        expect(hasComposerDraft(state, 'typed')).toBe(true);
-        expect(hasComposerDraft(state, 'file')).toBe(true);
-        expect(hasComposerDraft(state, 'blank')).toBe(false);
-        expect(hasComposerDraft(state, 'none')).toBe(false);
     });
 
     it('lets every draft go at sign-out, the waiting files included', () => {

@@ -31,7 +31,8 @@ files' seven, `useAudioWaveform`, `useChatMessage`, `useFreshAudioAddress`, `use
 ([room-files.md](./room-files.md)); and `usePeerCloudNames`, a cloud 1:1 peer's name from the user
 cache ([dm-and-self-chat.md](./dm-and-self-chat.md)). They fall
 into five groups: the observers (`useChannel`, `useChannelJoins`, `useChannelMembers`, `useChannelProfiles`,
-`useChats`), the sync registrars and refreshers (`useJoinPositions`, `useForegroundChatRefresh`,
+`useChats` — a binder in `useRoomChats.ts` over the shared feed core `runtime.data.useChatFeed`, see
+[the runtime's data docs](../../../../../libs/runtime/docs/data/README.md#the-room-feed--usechatfeed)), the sync registrars and refreshers (`useJoinPositions`, `useForegroundChatRefresh`,
 `useChannelHeadRefresh`), the screen
 mechanics (`useChatScroll`, `useReadMarker`, `useMessageJump`, `useUrlMetadata`), the four
 `use*Mutations` write hooks, and `useSendImages`.
@@ -108,6 +109,26 @@ join window filters it. When the record is ahead, it fetches the newest page thr
 
 `channel.chatNo` counts every row — reactions, revision notices and thread replies take a number too —
 so each of those costs one page read as well. The desktop app's `useChats` runs the same check.
+
+### A cold room is not an empty room
+
+The cache reads empty before a room's first page lands, so an empty window says nothing on its own.
+`useChats` reads the room's prime from `runtime.sync.useChatSync` (`pending`, `ready`, `failed`) and
+decides from it, the same rule the desktop app's feed follows:
+
+- **Cached rows show at once**, whatever the prime says: offline first, the cache is the answer.
+- **An empty window stays loading** while the prime is out. Once the prime is `ready`, the empty room is
+  trusted after `EMPTY_SETTLE_MS` (600 ms), the time the list takes to read back a page the prime just
+  wrote; only then is `isEmpty` true and the room intro drawn.
+- **A prime that failed** — or a socket that never verifies within `UNVERIFIED_CEILING_MS` (4 s) — turns
+  the room to `loadFailed`: neither loading nor empty. The room page draws `FeedLoadFailed`, a tap on it
+  calls `retryLoad`, which asks the prime again, instead of a skeleton that never ends or an intro that
+  says the room has no messages.
+- The settled answer belongs to its cloud, account and channel, so it never carries over to the next room
+  a switch without a remount opens.
+- `isCacheLoading` keeps the old meaning — the window's first read of this room — for what measures or
+  sequences the cache itself: the room-open trace marks `cache_emit` and hit or miss from it, and the
+  thread page starts its root fetch on it, alongside the prime rather than after it.
 
 ### The user cache has no sync plan
 

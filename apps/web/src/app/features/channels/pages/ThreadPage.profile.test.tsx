@@ -103,7 +103,7 @@ jest.mock('../hooks', () => ({
     useChatMutations: () => ({ sendMessage: jest.fn() }),
     useChats: () => ({
         rawChats: mockChats,
-        isLoading: false,
+        isCacheLoading: false,
         hasMore: false,
         isLoadingMore: false,
         loadMore: jest.fn(),
