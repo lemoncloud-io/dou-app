@@ -31,7 +31,7 @@
             "path": "../bridges/tsconfig.lib.json"
         },
         {
-            "path": "../db/tsconfig.lib.json"
+            "path": "../db/bridge/tsconfig.lib.json"
         },
         {
             "path": "../runtime-core/tsconfig.lib.json"

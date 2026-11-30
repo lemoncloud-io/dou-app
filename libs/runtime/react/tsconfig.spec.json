@@ -17,7 +17,7 @@
             "path": "../../runtime-core/tsconfig.lib.json"
         },
         {
-            "path": "../../db/tsconfig.lib.json"
+            "path": "../../db/indexeddb/tsconfig.lib.json"
         },
         {
             "path": "../../storage/tsconfig.lib.json"

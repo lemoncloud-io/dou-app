@@ -73,9 +73,6 @@
             "path": "./libs/http"
         },
         {
-            "path": "./libs/db"
-        },
-        {
             "path": "./apps/block-kit-builder"
         },
         {

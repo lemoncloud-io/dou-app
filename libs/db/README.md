@@ -1,4 +1,4 @@
-# @chatic/db
+# libs/db — the cache engines
 
 **The storage engine behind the cache.** It holds the three `CacheStorage` implementations an app can
 be given — browser IndexedDB, the native shell's SQLite over a WebView bridge, and a browser Web
@@ -9,8 +9,9 @@ call instrumentation.
 Every interface in that list is declared by `@chatic/data`, not here. This lib is the half that knows
 how bytes actually land.
 
-`memory/` beside `src/` is its own project, the first of the `db/*` family:
-[`@chatic/db-memory`](./memory/README.md). This project's Jest config skips it.
+`libs/db` is a folder of packages, not a package: each engine is its own project in the `db/*` family
+(see [Directories](#directories--the-db-family)). The old `@chatic/db` entry that re-exported them is gone;
+import the family package that holds the name.
 
 ## Purpose
 
@@ -18,16 +19,16 @@ how bytes actually land.
 `libs/data/src/local/ports/` owns — `CacheStorage<TType>`, `IIndexedDB`, `IndexedDbQueryExecutor`,
 `IGlobalCacheSearchSource` and `ICacheMetricsSource` — and exports nothing else of consequence.
 
-The reach is three files. Three places outside this lib import `@chatic/db` at all — two of them
-build engines — and nothing imports past the barrel:
+Outside the family, four places import a web or bridge engine at all — three of them build engines:
 
 ```bash
-grep -rn "@chatic/db" --include='*.ts' --include='*.tsx' apps libs | grep -v node_modules
+grep -rnE "@chatic/db-(indexeddb|bridge)" --include='*.ts' --include='*.tsx' apps libs | grep -v node_modules
 ```
 
-Outside tests, they are the web cache ports in `libs/runtime-web` (`src/localCache/`) — the page's
-answer to `@chatic/data`'s `LocalCachePorts` — and the native ones in `libs/runtime-mobile`
-(`src/localCache.ts`), the answer of a runtime inside the phone app. (`apps/mobile` imports one type,
+Outside tests, they are the browser cache in `libs/runtime-web` (`src/localCache/indexedDbCache.ts`) — the
+page's answer to `@chatic/data`'s `LocalCachePorts` —, the shell SQLite cache in `libs/runtime-hybrid-web`
+(`src/localCache/shellSqliteCache.ts`, with the metrics source in `routedCachePorts.ts`), and the native ones
+in `libs/runtime-mobile` (`src/localCache.ts`), the answer of a runtime inside the phone app. (`apps/mobile` imports one type,
 `CacheBridgeClient`, to build the client the native ones are given.) Screens, repositories and data
 sources see a `CacheStorage` and never learn which engine answered.
 
@@ -44,10 +45,10 @@ imports them as runtime functions.
 
 1. **The port belongs to the consumer; the implementation belongs here.** All five interfaces live in
    `@chatic/data`. Plugging a different engine in — React Native, a memory store for a test — is an
-   `@chatic/db` change and nothing else.
+   `db/*` change and nothing else.
 2. **An engine class is constructed in the cache ports.** The web and native cache ports call `new`
    on everything here; every other consumer holds an interface. A screen or a repository that imports
-   a class from this barrel has broken the rule, and the grep above is how you see it.
+   a class from a `db/*` package has broken the rule, and the grep above is how you see it.
 3. **The dependency runs one way.** `db → data` and `db → bridges`. `@chatic/data` does not know this
    package exists, so there is no cycle. The arrow into `data` is types **plus pure policy
    functions**, not type-only — the engine calls domain policy rather than reimplementing it.
@@ -116,10 +117,8 @@ flowchart TD
 
     DS -->|"CacheStorage only"| IDB
     DS -->|"CacheStorage only"| NDB
-    DS -->|"CacheStorage only"| WSA
     LF -.->|"new — the only caller"| IDB
     LF -.->|"new"| NDB
-    LF -.->|"new — the only caller"| WSA
     LF -.->|"new"| Search
     LN -.->|"new"| NDB
     LN -.->|"new"| Search
@@ -170,16 +169,15 @@ sequenceDiagram
 
 ### Directories — the `db/*` family
 
-`src/` is now the old entry: `src/index.ts` re-exports, under the names it always had, what the family
-packages beside it hold ([ADR-0375](../../docs/adr/0375-platform-implementations-live-in-libs-as-families-of-one-port.md)).
-Importers do not change; a new implementation imports the family package it needs.
+Each engine is a package of its own ([ADR-0375](../../docs/adr/0375-platform-implementations-live-in-libs-as-families-of-one-port.md)),
+and importers name the one they need. The old `@chatic/db` entry re-exported them under one name; it is
+gone, and its own code (`WebStorageAdapter` and the search contract test) moved into `indexeddb/`.
 
 ```text
 libs/db/
-├── src/          @chatic/db — the old entry: re-exports, WebStorageAdapter over a DOM Storage,
-│                 and the contract test that pins the two search sources together
 ├── indexeddb/    @chatic/db-indexeddb — IndexedDBDatabase, IndexedDBAdapter, ChatQueryExecutor,
-│                 IndexedDbGlobalSearchSource
+│                 IndexedDbGlobalSearchSource, WebStorageAdapter over a DOM Storage, and the
+│                 contract test that pins the two search sources together
 ├── bridge/       @chatic/db-bridge — NativeDBAdapter, CacheBridgeClient, nativeCacheMetrics,
 │                 NativeGlobalSearchSource
 ├── memory/       @chatic/db-memory — the volatile db port, for Node and tests
@@ -196,9 +194,9 @@ libs/db/
 | [`@chatic/db-sqlite`](./sqlite/README.md)       | adapter | any      |
 | [`@chatic/db-sqlite-op`](./sqlite-op/README.md) | adapter | mobile   |
 
-`indexeddb` stays `platform:any` for now, as `@chatic/db` always was: the phone runtime and app import
-`@chatic/db`, and a `platform:mobile` project may not reach a `web` one. It narrows to `web` once they
-import `@chatic/db-bridge` directly.
+`indexeddb` stays `platform:any` for now, as the old `@chatic/db` entry was. The phone runtime and app
+now import `@chatic/db-bridge` alone, so nothing `platform:mobile` reaches it any more and it can narrow
+to `web`.
 
 **Two pieces left this package for `@chatic/data` (`data/local`, `tables/`).** `BaseDbAdapter` — scope
 resolution and the defaults every table inherits — is domain policy over the `DbTable` contract, and
@@ -377,25 +375,32 @@ implementations. A semantic change made to one and not the other fails there.
 the classes here are constructor arguments for one set of ports, not an API.
 
 ```ts
-// libs/runtime-hybrid-web/src/localCache/index.ts — the only importer in the repo, outside tests
-import { ChatQueryExecutor, IndexedDBAdapter, IndexedDBDatabase, NativeDBAdapter, WebStorageAdapter } from '@chatic/db';
+// libs/runtime-web/src/localCache/indexedDbCache.ts — the browser cache
+import {
+    ChatQueryExecutor,
+    IndexedDBAdapter,
+    IndexedDBDatabase,
+    IndexedDbGlobalSearchSource,
+} from '@chatic/db-indexeddb';
 
-export const webLocalCachePorts = (tab: KeyValueStore): LocalCachePorts => ({
-    route: type => resolveCacheBackendFor(type, { bridge: hostProfile().bridge, support: getNativeCacheSupport() }),
-    storage: (type, route, contextProvider, options) => {
-        switch (route) {
-            case 'native':
-                return new NativeDBAdapter(webClient, type, contextProvider);
-            case 'session': // invited clouds in a plain browser tab
-                return createTabStorageAdapter(type, contextProvider, tab);
-            case 'web':
-            default:
-                return createIndexedDBAdapter(type, contextProvider, options?.maxChatsPerChannel);
-        }
-    },
-    // …routed, globalSearch, metrics
+export const indexedDbCache = ({ database = sharedIndexedDbDatabase } = {}) => ({
+    storage: (type, contextProvider, options) =>
+        type === 'chat'
+            ? new IndexedDBAdapter(database(), 'chat', contextProvider, {
+                  executor: new ChatQueryExecutor(),
+                  maxChatsPerChannel: options?.maxChatsPerChannel,
+              })
+            : new IndexedDBAdapter(database(), type, contextProvider),
+    globalSearch: () => new IndexedDbGlobalSearchSource(database()),
 });
+
+// libs/runtime-hybrid-web/src/localCache/shellSqliteCache.ts — the shell's SQLite over the bridge
+import { NativeDBAdapter, NativeGlobalSearchSource } from '@chatic/db-bridge';
 ```
+
+Invited clouds in a plain browser tab are kept by `@chatic/data`'s `KeyValueTable` over the storage port's
+`tab` store (`libs/runtime-web/src/localCache/webStorageCache.ts`). `WebStorageAdapter`, the same table over a
+DOM `Storage`, has no consumer today.
 
 The `contextProvider` is required, not optional: it is what makes principle 4 work. In production the
 provider an adapter receives is a snapshot of one scope — `createCacheStorages` in `@chatic/data`
@@ -410,7 +415,7 @@ DataManager                                  @chatic/runtime
        ├─ route(type)                        once per domain per session — the routing decision, made by the platform
        ├─ storage(type, route, provider)     webLocalCachePorts (an app's cache adapter), @chatic/runtime-hybrid-web:
        │                                     new IndexedDBAdapter(sharedDb, …) | new NativeDBAdapter(webClient, …)
-       │                                     | new WebStorageAdapter(tab, …) (invited clouds in a plain tab)
+       │                                     | new KeyValueTable(tabStore, …) (invited clouds in a plain tab)
        │    └─ getSharedDatabase()           one IndexedDBDatabase, shared by every web-backed adapter
        ├─ globalSearch()                     IndexedDbGlobalSearchSource | NativeGlobalSearchSource
        └─ metrics()                          NativeCacheMetricsSource
@@ -485,8 +490,8 @@ behaviour — anything that needs TTL enforcement has to build the judgement poi
 told the batch saved and one row simply is not there. The items themselves are not logged; they are
 domain content.
 
-**`WebStorageAdapter` is for rows that must not outlive the tab.** Its one user is the plain-browser
-`invitecloud` domain, kept in `sessionStorage`: a tab's guest identity lives there, and an invited
+**A tab table is for rows that must not outlive the tab.** Its one user is the plain-browser
+`invitecloud` domain (today through `KeyValueTable`; `WebStorageAdapter` behaves the same), kept in `sessionStorage`: a tab's guest identity lives there, and an invited
 cloud is entered on that guest's grant, so a row that outlived the tab would name a cloud nobody left
 can enter. Each partition is one key holding every row as one JSON object, read and rewritten whole,
 so it only suits a handful of rows with no paging; query options are not interpreted. It announces
@@ -501,8 +506,8 @@ written. If one message appears twice in a batch, the last copy wins, for its en
 ## How to verify
 
 ```bash
-npx tsc -b libs/db/tsconfig.json --force      # the lib and the tests, via project references
-npx nx run-many -t test --projects='@chatic/db*'   # the old entry and every family package
+npx tsc -b libs/db/indexeddb/tsconfig.json libs/db/bridge/tsconfig.json --force   # libs and tests, via project references
+npx nx run-many -t test --projects='@chatic/db-*'   # every family package
 ```
 
 - Type checking must be `tsc -b`. Inside `libs/db`, `tsc --noEmit` checks zero files and succeeds, so
@@ -510,8 +515,8 @@ npx nx run-many -t test --projects='@chatic/db*'   # the old entry and every fam
 - **`tsconfig.json` references both sub-projects on purpose.** Jest does not type check — the base
   sets `isolatedModules` and ts-jest transpiles — so without the spec reference a mock that has
   drifted from the class it imitates surfaces only as `… is not a function` at runtime, if at all.
-  `nx typecheck @chatic/db` builds `./tsconfig.json` with no argument, which is how CI picks the
-  specs up.
+  `nx typecheck @chatic/db-indexeddb` builds `./tsconfig.json` with no argument, which is how CI picks
+  the specs up.
 - `tsconfig.spec.json` must not set `module: "commonjs"`. The base sets `moduleResolution: bundler`,
   which rejects it with TS5095 and makes the config uncompilable. Its `references` must mirror
   `tsconfig.lib.json` exactly, or composite dependencies arrive as unlisted files (TS6307).
@@ -522,7 +527,7 @@ npx nx run-many -t test --projects='@chatic/db*'   # the old entry and every fam
 - **This lib keeps module state, and a spec that does not clear it leaks into the next one.** The
   metrics totals need `resetNativeCacheMetrics()`.
 - A stale `dist`/`out-tsc` produces phantom errors after a directory moves. Force-delete both
-  (`rm -rf libs/db/dist libs/db/out-tsc`) and look again.
-- Downstream: `@chatic/runtime` is the only direct dependent; through it a changed barrel
+  (`rm -rf libs/db/*/dist libs/db/*/out-tsc`) and look again.
+- Downstream: the runtime adapters are the direct dependents; through them a changed
   identifier reaches `web`, `desktop-web` and `admin`. `.github/workflows/verify.yml`
   type checks `@chatic/runtime`, `web`, `desktop-web` and `admin`.

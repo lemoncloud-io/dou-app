@@ -569,7 +569,7 @@
     "libs/db/sqlite/src/dataSources/MetaDataSource.test.ts": {"asAny":1},
     "libs/db/sqlite/src/dataSources/ProfileDataSource.test.ts": {"asAny":2},
     "libs/db/sqlite/src/dataSources/fetchManyByIds.ts": {"asAny":1},
-    "libs/db/src/globalCacheSearch.contract.test.ts": {"asAny":4},
+    "libs/db/indexeddb/src/globalCacheSearch.contract.test.ts": {"asAny":4},
     "libs/design-system/chat/mobile/src/AttachPanel.stories.tsx": {"useEffect":1},
     "libs/design-system/chat/mobile/src/AttachPanel.tsx": {"useEffect":1},
     "libs/design-system/chat/mobile/src/AudioMessageBubble.stories.tsx": {"useEffect":2},
