@@ -70,7 +70,7 @@
             "path": "../../libs/data/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/db/tsconfig.lib.json"
+            "path": "../../libs/db/bridge/tsconfig.lib.json"
         },
         {
             "path": "../../libs/host/web/browser/tsconfig.lib.json"

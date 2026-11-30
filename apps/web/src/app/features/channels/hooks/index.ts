@@ -11,7 +11,7 @@ export * from './useReadMarker';
 export * from './useChatScroll';
 export * from './useChannelMutations';
 export * from './useJoinMutations';
-export * from './useChats';
+export * from './useRoomChats';
 export * from './useMessageJump';
 export * from './useForegroundChatRefresh';
 export * from './useChannelHeadRefresh';

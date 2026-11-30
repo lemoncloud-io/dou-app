@@ -219,14 +219,14 @@ All apps share code through `@chatic/*` path aliases:
 ```typescript
 import { runtime } from '@chatic/runtime-react';
 import { Button } from '@chatic/ui-kit';
-import { ThemeProvider } from '@chatic/theme';
+import { ThemeProvider } from '@chatic/design-system-theme';
 ```
 
 An app reaches the runtime in two parts. Its declaration — `src/config/` and the entry point — names
 one adapter per port from `@chatic/runtime-web` or `@chatic/runtime-mobile` and starts the runtime. In
 the web apps everything else imports only `@chatic/runtime-react`: the domain names, `runtime.settings` for
 config, `runtime.<port>` for what the host can do, and the hooks; lint keeps `@chatic/config`,
-`@chatic/data`, `@chatic/db` and the adapter packages out of it. See
+`@chatic/data`, the `@chatic/db-*` engines and the adapter packages out of it. See
 [the runtime declaration](./libs/runtime/docs/declare/README.md#the-runtime-declaration).
 
 Before editing a lib, read its own `README.md` — each one documents what it owns and, where a

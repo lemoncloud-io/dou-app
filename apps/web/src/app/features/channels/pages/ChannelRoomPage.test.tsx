@@ -23,6 +23,8 @@ const mockDeleteMessage = jest.fn();
 const mockUseJoinPositions = jest.fn();
 let mockGaps: { olderNo: number; newerNo: number; missing: number }[] = [];
 const mockFillGap = jest.fn();
+let mockLoadFailed = false;
+const mockRetryLoad = jest.fn();
 const mockUidInCloud: Record<string, string> = { 'cloud-a': 'uid-a', 'cloud-b': 'uid-b' };
 
 let mockSearch = '';
@@ -239,7 +241,9 @@ jest.mock('../hooks', () => ({
         messages: mockMessages,
         rawChats: [],
         isLoading: false,
-        isEmpty: mockMessages.length === 0,
+        isEmpty: !mockLoadFailed && mockMessages.length === 0,
+        loadFailed: mockLoadFailed,
+        retryLoad: mockRetryLoad,
         isLoadingMore: false,
         hasMore: false,
         loadMore: jest.fn(),
@@ -323,6 +327,26 @@ beforeEach(() => {
     mockAttachReady = false;
     (toast as jest.Mock).mockClear();
     mockJumpPill = null;
+    mockLoadFailed = false;
+    mockRetryLoad.mockReset();
+});
+
+describe('ChannelRoomPage — a room whose first page did not load', () => {
+    it('offers a retry instead of the empty-room intro, and hands the tap to the feed', () => {
+        mockLoadFailed = true;
+        render(<ChannelRoomPage />);
+
+        const retry = screen.getByRole('button', { name: 'chat.room.loadFailed' });
+        fireEvent.click(retry);
+
+        expect(mockRetryLoad).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows the empty-room intro, not the retry, for a room that loaded empty', () => {
+        render(<ChannelRoomPage />);
+
+        expect(screen.queryByRole('button', { name: 'chat.room.loadFailed' })).not.toBeInTheDocument();
+    });
 });
 
 describe('ChannelRoomPage — jump pills', () => {

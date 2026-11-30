@@ -52,7 +52,7 @@ Two symptoms motivate every rule below:
   user choose it — it is unreachable this release (ADR-0054).
 - New bridge message **types** — injection already covers the boot path, and native has no theme UI
   to trigger a runtime push. The existing `SavePreference` confirmation round trip is in scope.
-- `@chatic/theme` and its consumers (`admin`, `desktop-web`, `landing`).
+- `@chatic/design-system-theme` and its consumers (`admin`, `desktop-web`, `landing`).
 - The dark-only styling under `features/debug/**` (intentional).
 
 ## Scenarios

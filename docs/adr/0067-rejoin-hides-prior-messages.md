@@ -16,7 +16,7 @@ and renders a local cache.
 
 ### Why the server fix never reaches the screen
 
-The message stream is [`useChats`](../../apps/web/src/app/features/channels/hooks/useChats.ts)'s
+The message stream is [`useChats`](../../libs/runtime/react/src/data/hooks/useChatFeed.ts)'s
 `chatRepository.observeList` — a cache subscription. And nowhere on the departure path is the chat cache cleared:
 
 - [`ChannelRepository.leaveChannel`](../../libs/data/repositories/src/ChannelRepository.ts) only clears the

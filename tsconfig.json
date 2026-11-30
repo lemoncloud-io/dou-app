@@ -19,7 +19,7 @@
             "path": "./libs/web-ui-kit"
         },
         {
-            "path": "./libs/theme"
+            "path": "./libs/design-system/theme"
         },
         {
             "path": "./assets"
@@ -68,9 +68,6 @@
         },
         {
             "path": "./libs/http"
-        },
-        {
-            "path": "./libs/db"
         },
         {
             "path": "./apps/block-kit-builder"
@@ -266,6 +263,9 @@
         },
         {
             "path": "./libs/chatic-apps-sdk"
+        },
+        {
+            "path": "./libs/features/composer-drafts"
         }
     ]
 }

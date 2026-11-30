@@ -112,6 +112,7 @@ const GROUPS: Record<string, readonly string[]> = {
         'useReclaimOwnedClouds',
         'useRuntimeSocketState',
         'useSlotVerified',
+        'useSocketWakeRecovery',
         'useVerifiedClouds',
         'waitUntilVerified',
     ],
@@ -122,6 +123,7 @@ const GROUPS: Record<string, readonly string[]> = {
         'getAcceptorId',
         'getCacheMetricsSource',
         'getCloudRepositories',
+        'chatGapKey',
         'globalCacheRefKey',
         'isAcceptedBy',
         'recoverInvitedCloudIfMissing',
@@ -131,6 +133,7 @@ const GROUPS: Record<string, readonly string[]> = {
         'syncInvitedCloudName',
         'syncPairedCloudName',
         'useChannelMutations',
+        'useChatFeed',
         'useChatMutations',
         'useCloudCatalogRelayResync',
         'useCloudSessionCatalog',
@@ -189,7 +192,7 @@ const GROUPS: Record<string, readonly string[]> = {
     ],
 };
 
-const REACT_ADDITION = /^(use[A-Z]|Runtime(Auth|Connection)Host$|globalCacheRefKey$)/;
+const REACT_ADDITION = /^(use[A-Z]|Runtime(Auth|Connection)Host$|globalCacheRefKey$|chatGapKey$)/;
 
 const PORTS = ['appShell', 'checkout', 'diagnostics', 'files', 'links', 'media', 'signIn'] as const;
 

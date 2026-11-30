@@ -56,7 +56,7 @@
             "path": "../../assets/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/theme/tsconfig.lib.json"
+            "path": "../../libs/design-system/theme/tsconfig.lib.json"
         }
     ]
 }

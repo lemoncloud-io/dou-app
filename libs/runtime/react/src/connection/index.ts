@@ -8,3 +8,9 @@ export { useCloudVerified } from './hooks/useCloudVerified';
 export { useVerifiedClouds } from './hooks/useVerifiedClouds';
 export { useBackgroundClouds } from './hooks/useBackgroundClouds';
 export { useReclaimOwnedClouds } from './hooks/useReclaimOwnedClouds';
+export { useSocketWakeRecovery } from './hooks/useSocketWakeRecovery';
+export type {
+    SocketWakeRecoveryMode,
+    SocketWakeRecoveryOptions,
+    SocketWakeSignals,
+} from './hooks/useSocketWakeRecovery';

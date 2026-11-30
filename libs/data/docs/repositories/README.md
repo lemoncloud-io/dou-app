@@ -166,7 +166,7 @@ classDiagram
 
 `CacheStorage` and `ScopedCacheStorage` belong to this lib — interfaces `ports/` declares, plus the
 slot that builds one adapter per partition (`createScopedCacheStorage`). The adapters below it
-are owned by `@chatic/db`, and which domain gets which adapter is decided by `libs/runtime`.
+are owned by the `db/*` packages, and which domain gets which adapter is decided by `libs/runtime`.
 
 ## Repository wiring
 

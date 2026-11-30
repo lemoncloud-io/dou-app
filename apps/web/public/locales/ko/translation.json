@@ -989,6 +989,7 @@
             "tapToRetry": "탭하여 다시 보내기",
             "newMessages": "새 메시지 {{count}}개",
             "retry": "재전송",
+            "loadFailed": "메시지를 불러오지 못했어요. 눌러서 다시 시도해 주세요.",
             "delete": "삭제",
             "failed": "전송 실패",
             "syncing": "동기화 중...",

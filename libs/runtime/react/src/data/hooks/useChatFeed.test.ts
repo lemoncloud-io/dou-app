@@ -1,31 +1,49 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
-import { runtime, type DomainChat, type DomainUser } from '@chatic/runtime-react';
+import type { DomainChat } from '@chatic/data';
 
-import { useChannelHeadRefresh } from './useChannelHeadRefresh';
-import { useChats } from './useChats';
+import { useCloudVerified } from '../../connection/hooks/useCloudVerified';
+import { useRuntimeSocketState } from '../../connection/hooks/useRuntimeSocketState';
+import { useSessionSelection } from '../../session/hooks/session/readers/useSessionSelection';
+import { useUidInCloud } from '../../session/hooks/session/readers/useUidInCloud';
+import { useChatSync } from '../../socket/sync/hooks/useSyncTarget';
+import { useChatFeed, type ChatFeedParams } from './useChatFeed';
+import { useRuntimeRepositories } from './useRuntimeRepositories';
 
-jest.mock('@chatic/runtime-react', () =>
-    require('@chatic/runtime-react/testing').fakeRuntimeModule({
-        data: {
-            useRuntimeRepositories: jest.fn(),
-        },
-        sync: {
-            useChatSync: jest.fn(),
-        },
-        session: {
-            useSessionIdentity: jest.fn(),
-            useSessionSelection: jest.fn(),
-            useUidInCloud: jest.fn(),
-        },
-        connection: {
-            useRuntimeSocketState: jest.fn(),
-        },
-    })
-);
+jest.mock('./useRuntimeRepositories', () => ({ useRuntimeRepositories: jest.fn() }));
+jest.mock('../../connection/hooks/useCloudVerified', () => ({ useCloudVerified: jest.fn() }));
+jest.mock('../../connection/hooks/useRuntimeSocketState', () => ({ useRuntimeSocketState: jest.fn() }));
+jest.mock('../../session/hooks/session/readers/useSessionSelection', () => ({ useSessionSelection: jest.fn() }));
+jest.mock('../../session/hooks/session/readers/useUidInCloud', () => ({ useUidInCloud: jest.fn() }));
+jest.mock('../../socket/sync/hooks/useSyncTarget', () => ({ useChatSync: jest.fn() }));
 
-jest.mock('./useForegroundChatRefresh', () => ({ useForegroundChatRefresh: jest.fn() }));
-jest.mock('./useChannelHeadRefresh', () => ({ useChannelHeadRefresh: jest.fn() }));
+const PRIME_CLOUD = 'cloud-a';
+const socketVerified = (isVerified: boolean) => {
+    (useRuntimeSocketState as jest.Mock).mockReturnValue({ isVerified });
+    (useCloudVerified as jest.Mock).mockImplementation((cid: string) => cid === PRIME_CLOUD && isVerified);
+};
+
+const runtime = {
+    data: { useRuntimeRepositories },
+    sync: { useChatSync },
+    session: { useSessionSelection, useUidInCloud },
+};
+
+const useChannelHeadRefresh = jest.fn();
+
+const sortKey = (chat: DomainChat): number => (chat.chatNo && chat.chatNo > 0 ? chat.chatNo : Number.POSITIVE_INFINITY);
+
+const useChats = ({ channelChatNo, ...params }: ChatFeedParams & { channelChatNo?: number }) => {
+    const { chats, cachedNewestNo, isCacheRead, ...feed } = useChatFeed(params);
+    useChannelHeadRefresh({ channelId: params.channelId, channelChatNo, cachedNewestNo, isCacheRead });
+    const messages = [...chats].sort((a, b) => sortKey(a) - sortKey(b) || (a.createdAtMs ?? 0) - (b.createdAtMs ?? 0));
+    return {
+        ...feed,
+        messages,
+        rawChats: chats,
+        isEmpty: !feed.isLoading && !feed.loadFailed && messages.length === 0,
+    };
+};
 
 const chatObserveList = jest.fn();
 const chatRefreshList = jest.fn();
@@ -55,19 +73,13 @@ const coverage = (() => {
         },
     };
 })();
-const userObserveList = jest.fn();
+const retryPrime = jest.fn();
 
 const chat = (fields: Partial<DomainChat>): DomainChat => fields as unknown as DomainChat;
 
 const seedChats = (chats: DomainChat[]) =>
     chatObserveList.mockImplementation((_query, cb) => {
         cb({ list: chats });
-        return () => undefined;
-    });
-
-const seedUsers = (users: Array<Partial<DomainUser>>) =>
-    userObserveList.mockImplementation((_query, cb) => {
-        cb({ list: users });
         return () => undefined;
     });
 
@@ -79,7 +91,6 @@ const observeCoverage = (channelId: string, callback: (covered: Array<[number, n
 
 beforeEach(() => {
     jest.clearAllMocks();
-    seedUsers([{ id: 'u1', name: 'Alice' }]);
     chatRefreshList.mockResolvedValue({ fetchedCount: 0 });
     coverage.clear();
     (runtime.data.useRuntimeRepositories as jest.Mock).mockReturnValue({
@@ -88,76 +99,23 @@ beforeEach(() => {
             refreshList: chatRefreshList,
             observeFeedCoverage: observeCoverage,
         },
-        user: { observeList: userObserveList },
     });
-    (runtime.session.useSessionIdentity as jest.Mock).mockReturnValue({ userId: 'me' });
     (runtime.session.useSessionSelection as jest.Mock).mockReturnValue({ selectedCloudId: 'cloud-a' });
     (runtime.session.useUidInCloud as jest.Mock).mockReturnValue('me');
-    (runtime.connection.useRuntimeSocketState as jest.Mock).mockReturnValue({ isVerified: true });
+    socketVerified(true);
+    (runtime.sync.useChatSync as jest.Mock).mockReturnValue({ prime: 'ready', retryPrime });
 });
 
-describe('useChats — 메시지 매핑/정렬/페이징', () => {
-    it('오래된→최신 순으로 정렬하고 소유/시스템/이름/시각을 매핑한다', () => {
-        seedChats([
-            chat({ id: 'b', chatNo: 2, ownerId: 'me', stereo: 'user', createdAtMs: 200 }),
-            chat({ id: 'a', chatNo: 1, ownerId: 'u1', stereo: 'system', createdAtMs: 100 }),
-        ]);
-
-        const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
-
-        const [first, second] = result.current.messages;
-        expect(first.chatNo).toBe(1);
-        expect(first.isOwner).toBe(false);
-        expect(first.isSystem).toBe(true);
-        expect(first.ownerName).toBe('Alice');
-        expect(first.timestamp.getTime()).toBe(100);
-
-        expect(second.chatNo).toBe(2);
-        expect(second.isOwner).toBe(true);
-        expect(second.isSystem).toBe(false);
-    });
-
-    it('내가 주체인 시스템 메시지는 목록에서 숨기고, 타인의 시스템 메시지는 유지한다', () => {
-        seedChats([
-            chat({ id: 'a', chatNo: 1, ownerId: 'u1', stereo: 'system', createdAtMs: 100 }),
-            chat({ id: 'b', chatNo: 2, ownerId: 'me', stereo: 'system', createdAtMs: 200 }),
-            chat({ id: 'c', chatNo: 3, ownerId: 'me', stereo: 'user', createdAtMs: 300 }),
-        ]);
-
-        const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
-
-        expect(result.current.messages.map(m => m.id)).toEqual(['a', 'c']);
-    });
-
-    it('리액션 이벤트와 스레드 답글은 messages에서 숨기고 rawChats에는 남긴다', () => {
-        seedChats([
-            chat({ id: 'a', chatNo: 1, ownerId: 'u1', stereo: 'user', createdAtMs: 100 }),
-            chat({ id: 'b', chatNo: 2, ownerId: 'u1', stereo: 'system', subType: 'reaction', createdAtMs: 200 }),
-            chat({ id: 'c', chatNo: 3, ownerId: 'u1', stereo: 'user', parentId: '1', createdAtMs: 300 }),
-        ]);
-
-        const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
-
-        expect(result.current.messages.map(m => m.id)).toEqual(['a']);
-        expect(result.current.rawChats.map(c => c.id)).toEqual(['a', 'b', 'c']);
-    });
-
-    it('pending(서버 chatNo 없음) 메시지는 상단이 아니라 맨 아래(최신)로 정렬한다', () => {
-        seedChats([
-            chat({ id: 'p', chatNo: 0, ownerId: 'me', stereo: 'user', isPending: true, createdAtMs: 300 }),
-            chat({ id: 'a', chatNo: 1, ownerId: 'me', stereo: 'user', createdAtMs: 100 }),
-            chat({ id: 'b', chatNo: 2, ownerId: 'me', stereo: 'user', createdAtMs: 200 }),
-        ]);
-
-        const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
-
-        expect(result.current.messages.map(m => m.id)).toEqual(['a', 'b', 'p']);
-    });
-
+describe('useChatFeed — paging', () => {
     it('메시지가 없고 로딩이 끝나면 isEmpty=true', () => {
+        jest.useFakeTimers();
         seedChats([]);
         const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
+        act(() => {
+            jest.advanceTimersByTime(600);
+        });
         expect(result.current.isEmpty).toBe(true);
+        jest.useRealTimers();
     });
 
     it('입장 시 직접 refreshList를 호출하지 않는다 (초기 로드는 sync 계층이 소유)', () => {
@@ -234,7 +192,7 @@ describe('useChats — 메시지 매핑/정렬/페이징', () => {
     });
 });
 
-describe('useChats — older pages', () => {
+describe('useChatFeed — older pages', () => {
     const lastObserveLimit = () => chatObserveList.mock.calls[chatObserveList.mock.calls.length - 1][0].limit;
 
     const deferred = <T>() => {
@@ -324,7 +282,7 @@ describe('useChats — older pages', () => {
     });
 
     it('waits for the socket to verify before asking for a page', async () => {
-        (runtime.connection.useRuntimeSocketState as jest.Mock).mockReturnValue({ isVerified: false });
+        socketVerified(false);
         seedChats([chat({ id: 'a', chatNo: 5, ownerId: 'u1' })]);
 
         const { result, rerender } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
@@ -333,7 +291,7 @@ describe('useChats — older pages', () => {
         });
         expect(chatRefreshList).not.toHaveBeenCalled();
 
-        (runtime.connection.useRuntimeSocketState as jest.Mock).mockReturnValue({ isVerified: true });
+        socketVerified(true);
         rerender();
         await act(async () => {
             await result.current.loadMore();
@@ -571,13 +529,13 @@ describe('useChats — older pages', () => {
     });
 
     it('says whether a page can be sent right now', () => {
-        (runtime.connection.useRuntimeSocketState as jest.Mock).mockReturnValue({ isVerified: false });
+        socketVerified(false);
         seedChats([]);
 
         const { result, rerender } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
         expect(result.current.canLoadMore).toBe(false);
 
-        (runtime.connection.useRuntimeSocketState as jest.Mock).mockReturnValue({ isVerified: true });
+        socketVerified(true);
         rerender();
         expect(result.current.canLoadMore).toBe(true);
     });
@@ -601,7 +559,7 @@ describe('useChats — older pages', () => {
     });
 });
 
-describe('useChats — loadUntil (점프용 캐시 윈도우 확장)', () => {
+describe('useChatFeed — loadUntil (점프용 캐시 윈도우 확장)', () => {
     const lastObserveLimit = () => chatObserveList.mock.calls[chatObserveList.mock.calls.length - 1][0].limit;
 
     it('캐시된 과거 메시지를 창 안으로 들이고, 서버를 부르지 않는다', async () => {
@@ -673,7 +631,7 @@ describe('useChats — loadUntil (점프용 캐시 윈도우 확장)', () => {
     });
 });
 
-describe('useChats — 재입장 이력 숨기기 (ADR-0067)', () => {
+describe('useChatFeed — 재입장 이력 숨기기 (ADR-0067)', () => {
     it('joinedNo 이하의 캐시 행은 피드에서 빠진다', () => {
         seedChats([
             chat({ id: 'old', chatNo: 3, ownerId: 'u1', createdAtMs: 300 }),
@@ -719,7 +677,7 @@ describe('useChats — 재입장 이력 숨기기 (ADR-0067)', () => {
     });
 });
 
-describe('useChats — gaps in the cached history', () => {
+describe('useChatFeed — gaps in the cached history', () => {
     const rows = (...numbers: number[]) => numbers.map(chatNo => chat({ id: `c1:${chatNo}`, chatNo, ownerId: 'u1' }));
     const lastObserveLimit = () => chatObserveList.mock.calls[chatObserveList.mock.calls.length - 1][0].limit;
 
@@ -789,7 +747,6 @@ describe('useChats — gaps in the cached history', () => {
         );
         (runtime.data.useRuntimeRepositories as jest.Mock).mockReturnValue({
             chat: { observeList: chatObserveList, refreshList: chatRefreshList, observeFeedCoverage },
-            user: { observeList: userObserveList },
         });
         const answers: boolean[] = [];
         const { rerender } = renderHook(() => {
@@ -812,7 +769,6 @@ describe('useChats — gaps in the cached history', () => {
         const observeFeedCoverage = jest.fn(observeCoverage);
         (runtime.data.useRuntimeRepositories as jest.Mock).mockReturnValue({
             chat: { observeList: chatObserveList, refreshList: chatRefreshList, observeFeedCoverage },
-            user: { observeList: userObserveList },
         });
         seedChats(rows(5, 40));
         const { rerender } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
@@ -836,7 +792,6 @@ describe('useChats — gaps in the cached history', () => {
                 cacheReadList: jest.fn().mockResolvedValue({ list: [chat({ id: 'c2:1400', chatNo: 1400 })] }),
                 observeFeedCoverage,
             },
-            user: { observeList: userObserveList },
         });
         const { result, rerender } = renderHook(({ channelId }) => useChats({ channelId, limit: 100 }), {
             initialProps: { channelId: 'c1' },
@@ -894,7 +849,7 @@ describe('useChats — gaps in the cached history', () => {
     });
 
     it('sends nothing before the socket can carry it', async () => {
-        (runtime.connection.useRuntimeSocketState as jest.Mock).mockReturnValue({ isVerified: false });
+        socketVerified(false);
         seedChats(rows(5, 200));
         const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
 
@@ -961,7 +916,6 @@ describe('useChats — gaps in the cached history', () => {
                     cacheReadList,
                     observeFeedCoverage: observeCoverage,
                 },
-                user: { observeList: userObserveList },
             });
             const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
 
@@ -981,7 +935,6 @@ describe('useChats — gaps in the cached history', () => {
                     cacheReadList: jest.fn().mockResolvedValue({ list: [chat({ id: 'c1:90', chatNo: 90 })] }),
                     observeFeedCoverage: observeCoverage,
                 },
-                user: { observeList: userObserveList },
             });
             const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
 
@@ -1027,7 +980,6 @@ describe('useChats — gaps in the cached history', () => {
                 cacheReadList: jest.fn().mockRejectedValue(new Error('storage busy')),
                 observeFeedCoverage: observeCoverage,
             },
-            user: { observeList: userObserveList },
         });
         const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
 
@@ -1061,7 +1013,7 @@ describe('useChats — gaps in the cached history', () => {
     });
 });
 
-describe('useChats — catching up to the channel record', () => {
+describe('useChatFeed — catching up to the channel record', () => {
     const lastHeadRefresh = () => (useChannelHeadRefresh as jest.Mock).mock.calls.at(-1)?.[0];
 
     it("hands the channel record's number and the cache's newest number to the head refresh", () => {
@@ -1142,5 +1094,180 @@ describe('useChats — catching up to the channel record', () => {
         renderHook(() => useChats({ channelId: 'c1', limit: 100, channelChatNo: 5 }));
 
         expect(lastHeadRefresh()).toMatchObject({ cachedNewestNo: 0, isCacheRead: false });
+    });
+});
+
+describe('useChatFeed — a room with nothing cached', () => {
+    const useSync = runtime.sync.useChatSync as jest.Mock;
+    const prime = (status: 'pending' | 'ready' | 'failed') => useSync.mockReturnValue({ prime: status, retryPrime });
+
+    beforeEach(() => {
+        jest.useFakeTimers();
+        seedChats([]);
+    });
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
+    it('keeps loading, not empty, while the first page is on its way', () => {
+        prime('pending');
+        const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
+
+        act(() => {
+            jest.advanceTimersByTime(10_000);
+        });
+
+        expect(result.current.isLoading).toBe(true);
+        expect(result.current.isEmpty).toBe(false);
+        expect(result.current.loadFailed).toBe(false);
+    });
+
+    it('trusts the empty room once the first page is in and the list had time to read it back', () => {
+        prime('pending');
+        const { result, rerender } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
+
+        prime('ready');
+        rerender();
+        expect(result.current.isLoading).toBe(true);
+        expect(result.current.isEmpty).toBe(false);
+
+        act(() => {
+            jest.advanceTimersByTime(600);
+        });
+        expect(result.current.isLoading).toBe(false);
+        expect(result.current.isEmpty).toBe(true);
+        expect(result.current.loadFailed).toBe(false);
+    });
+
+    it('reports a failed first page, neither loading nor empty, and hands the retry to the prime', () => {
+        prime('failed');
+        const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
+
+        expect(result.current.isLoading).toBe(false);
+        expect(result.current.isEmpty).toBe(false);
+        expect(result.current.loadFailed).toBe(true);
+
+        act(() => result.current.retryLoad());
+        expect(retryPrime).toHaveBeenCalledTimes(1);
+    });
+
+    it('gives up waiting on a socket that never verifies', () => {
+        prime('pending');
+        socketVerified(false);
+        const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
+        expect(result.current.isLoading).toBe(true);
+
+        act(() => {
+            jest.advanceTimersByTime(4000);
+        });
+
+        expect(result.current.isLoading).toBe(false);
+        expect(result.current.loadFailed).toBe(true);
+    });
+
+    it('shows cached messages at once, whatever the prime says', () => {
+        prime('failed');
+        seedChats([chat({ id: 'a', chatNo: 1, ownerId: 'u1', stereo: 'user', createdAtMs: 100 })]);
+        const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
+
+        expect(result.current.isLoading).toBe(false);
+        expect(result.current.loadFailed).toBe(false);
+        expect(result.current.messages).toHaveLength(1);
+    });
+
+    it('reports the cache read as done at the first emission, for the room-open trace, while the feed still waits', () => {
+        prime('pending');
+        const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
+
+        expect(result.current.isCacheLoading).toBe(false);
+        expect(result.current.isLoading).toBe(true);
+    });
+
+    it('treats rows cached before the join window as a read room, empty at once', () => {
+        prime('pending');
+        seedChats([chat({ id: 'old', chatNo: 3, ownerId: 'u1', stereo: 'user', createdAtMs: 100 })]);
+        const { result } = renderHook(() => useChats({ channelId: 'c1', limit: 100, joinedNo: 7 }));
+
+        expect(result.current.isLoading).toBe(false);
+        expect(result.current.loadFailed).toBe(false);
+        expect(result.current.isEmpty).toBe(true);
+    });
+
+    it('leaves the retry by itself once the socket verifies and the prime lands after the ceiling', () => {
+        prime('pending');
+        socketVerified(false);
+        const { result, rerender } = renderHook(() => useChats({ channelId: 'c1', limit: 100 }));
+        act(() => {
+            jest.advanceTimersByTime(4000);
+        });
+        expect(result.current.loadFailed).toBe(true);
+
+        socketVerified(true);
+        prime('ready');
+        rerender();
+        expect(result.current.loadFailed).toBe(false);
+        expect(result.current.isLoading).toBe(true);
+
+        act(() => {
+            jest.advanceTimersByTime(600);
+        });
+        expect(result.current.isEmpty).toBe(true);
+    });
+
+    it('does not carry a settled empty room over to the next room', () => {
+        prime('ready');
+        const { result, rerender } = renderHook(({ channelId }) => useChats({ channelId, limit: 100 }), {
+            initialProps: { channelId: 'c1' },
+        });
+        act(() => {
+            jest.advanceTimersByTime(600);
+        });
+        expect(result.current.isEmpty).toBe(true);
+
+        rerender({ channelId: 'c2' });
+
+        expect(result.current.isEmpty).toBe(false);
+        expect(result.current.isLoading).toBe(true);
+    });
+});
+
+describe('useChatFeed — what it asks the cache and which socket it waits on', () => {
+    it('observes the room with the plain query by default, and with unsent rows when asked', () => {
+        seedChats([]);
+        renderHook(() => useChatFeed({ channelId: 'c1', limit: 100 }));
+        expect(chatObserveList).toHaveBeenLastCalledWith({ channelId: 'c1', limit: 100 }, expect.any(Function));
+
+        renderHook(() => useChatFeed({ channelId: 'c1', limit: 100, includeUnsent: true }));
+        expect(chatObserveList).toHaveBeenLastCalledWith(
+            { channelId: 'c1', limit: 100, includeUnsent: true },
+            expect.any(Function)
+        );
+    });
+
+    it("waits on the prime's own cloud slot for a cold room, the relay when nothing is selected", () => {
+        seedChats([]);
+        renderHook(() => useChatFeed({ channelId: 'c1', limit: 100 }));
+        expect(useCloudVerified).toHaveBeenLastCalledWith('cloud-a');
+
+        (runtime.session.useSessionSelection as jest.Mock).mockReturnValue({ selectedCloudId: '' });
+        renderHook(() => useChatFeed({ channelId: 'c1', limit: 100 }));
+        expect(useCloudVerified).toHaveBeenLastCalledWith('default');
+    });
+
+    it('gives up on a cold room when the active socket is verified but the cloud the prime waits on is not', () => {
+        jest.useFakeTimers();
+        seedChats([]);
+        (runtime.sync.useChatSync as jest.Mock).mockReturnValue({ prime: 'pending', retryPrime: jest.fn() });
+        (useRuntimeSocketState as jest.Mock).mockReturnValue({ isVerified: true });
+        (useCloudVerified as jest.Mock).mockReturnValue(false);
+        const { result } = renderHook(() => useChatFeed({ channelId: 'c1', limit: 100 }));
+
+        act(() => {
+            jest.advanceTimersByTime(4000);
+        });
+
+        expect(result.current.loadFailed).toBe(true);
+        expect(result.current.canLoadMore).toBe(true);
+        jest.useRealTimers();
     });
 });

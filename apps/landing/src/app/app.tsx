@@ -1,6 +1,6 @@
 import { type JSX } from 'react';
 
-import { ThemeProvider } from '@chatic/theme';
+import { ThemeProvider } from '@chatic/design-system-theme';
 
 import { Router } from './routes';
 
