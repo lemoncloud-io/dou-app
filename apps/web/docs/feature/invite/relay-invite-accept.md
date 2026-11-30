@@ -228,7 +228,8 @@ Two rules keep the step from misfiring:
 
 `InviteExpiryCard` prints the time left on the link, the same card for a relay and a cloud invite. More
 than ten minutes out it reads in words from the first unit that is not zero — `1일 2시간 5분 남음`,
-`3시간 20분 남음`, `45분 남음` — and `useInviteCountdown` ticks it by the minute (`minuteUntilImminent`).
+`3시간 20분 남음`, `45분 남음` — and `useInviteCountdown` (`@chatic/design-system-components`) ticks it by the
+minute (`tick: 'minuteUntilImminent'`).
 The last ten minutes switch to a spaced clock counting by the second, `00 : 09 : 05 남음`, in red,
 and an expired link stays on `00 : 00 : 00 남음` in red. The lifetime is the record's `expiredAt`:
 links this app issues live 24 hours, and so does the server's own default, so the day unit shows only for a

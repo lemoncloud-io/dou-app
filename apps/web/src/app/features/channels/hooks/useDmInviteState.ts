@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import type { DomainChannel, DomainJoin } from '@chatic/runtime-react';
 
 import { useRelayInvites, useSentInviteLog } from '../../../hooks';
-import { useInviteCountdown, type InviteCountdown } from '../../invite/hooks/useInviteCountdown';
+import { useInviteCountdown, type InviteCountdown } from '@chatic/design-system-components';
 import { hasLeftChannel, isDmPeerMissing } from '../utils/membership';
 import { resolveDmInviteState, type DmInviteState } from '../utils/dmInviteState';
 

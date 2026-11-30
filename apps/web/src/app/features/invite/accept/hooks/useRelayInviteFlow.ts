@@ -6,7 +6,7 @@ import { logger } from '@chatic/bridges';
 import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
 
 import type { AccountLinkMode } from '../../../../hooks/useLinkAccount';
-import { useInviteCountdown, type InviteCountdown } from '../../hooks/useInviteCountdown';
+import { useInviteCountdown, type InviteCountdown } from '@chatic/design-system-components';
 import { useResolveInviteChannel, type InviteChannelSource } from './useResolveInviteChannel';
 import { useIsAccountGuest, useRelayInviteMutations, type RelayInviteView } from '../../../../hooks';
 import { useStackNavigate } from '../../../../navigation';
@@ -114,7 +114,7 @@ export const useRelayInviteFlow = (code: string): RelayInviteFlow => {
     const isGuest = useIsAccountGuest();
     const verifyMode: AccountLinkMode = isGuest || refusedAsMainUser ? 'login' : 'link';
 
-    const countdown = useInviteCountdown(invite?.expiredAt, { minuteUntilImminent: true });
+    const countdown = useInviteCountdown(invite?.expiredAt, { tick: 'minuteUntilImminent' });
 
     const latest = useRef({
         mutations,

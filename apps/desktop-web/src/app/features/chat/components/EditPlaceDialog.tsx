@@ -5,6 +5,7 @@ import { ImagePlus } from 'lucide-react';
 
 import { logger } from '@chatic/bridges';
 import type { DomainPlace } from '@chatic/runtime-react';
+import { runtime } from '@chatic/runtime-react';
 import { AVATAR_IMAGE, prepareImage } from '@chatic/shared';
 import {
     Avatar,
@@ -21,7 +22,7 @@ import {
     toast,
 } from '@chatic/ui-kit';
 
-import { useUpdatePlace, toastFailure } from '../../../shared';
+import { toastFailure } from '../../../shared';
 import { useEditPlaceDialogStore } from '../stores';
 import { PLACE_DESC_MAX, PLACE_IMAGE_MAX_BYTES, PLACE_NAME_MAX, placeFailure, type PlaceFailure } from '../utils';
 
@@ -45,7 +46,7 @@ export const EditPlaceDialog = ({ places }: EditPlaceDialogProps) => {
     const { t } = useTranslation();
     const placeId = useEditPlaceDialogStore(s => s.placeId);
     const close = useEditPlaceDialogStore(s => s.close);
-    const { updatePlace } = useUpdatePlace();
+    const { updatePlace } = runtime.data.useUpdatePlace();
     const place = placeId ? places.find(p => p.id === placeId) : undefined;
     const isOpen = !!place;
 

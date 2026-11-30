@@ -145,6 +145,7 @@ const GROUPS: Record<string, readonly string[]> = {
         'useSendImages',
         'useStartDm',
         'useSwitchGuard',
+        'useUpdatePlace',
         'waitForCloudSocket',
         'withAcceptor',
     ],

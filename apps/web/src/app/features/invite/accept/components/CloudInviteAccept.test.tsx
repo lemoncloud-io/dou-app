@@ -28,7 +28,7 @@ jest.mock('@chatic/runtime-react', () =>
 );
 jest.mock('../../../../runtime/useSessionLogout', () => ({ useSessionLogout: () => jest.fn() }));
 jest.mock('../../../../navigation', () => ({ useStackNavigate: () => jest.fn() }));
-jest.mock('../../hooks/useInviteCountdown', () => ({ useInviteCountdown: () => null }));
+jest.mock('@chatic/design-system-components', () => ({ useInviteCountdown: () => null }));
 jest.mock('../hooks', () => ({
     useInviteAccept: () => acceptState,
     resolveInviteErrorKey: (_step: string, error: Error) =>
