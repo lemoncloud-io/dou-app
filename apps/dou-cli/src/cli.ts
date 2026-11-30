@@ -20,6 +20,7 @@ export interface CommandContext {
     booted: Booted;
     hooks: ServeHooks;
     profile: string;
+    env: Record<string, string | undefined>;
 }
 
 const COMMANDS = {
@@ -31,7 +32,7 @@ const COMMANDS = {
 
 type CommandName = keyof typeof COMMANDS;
 
-const USAGE = 'usage: dou-cli [--profile <dir>] [--env-file <file>] <pair|whoami|clouds|serve>';
+const USAGE = 'usage: dou-cli [--profile <dir>] [--env-file <file>] [--parent-pipe] <pair|whoami|clouds|serve>';
 
 const isCommand = (name: string | undefined): name is CommandName => name !== undefined && name in COMMANDS;
 
@@ -57,13 +58,22 @@ export const runCli = async (argv: string[], { boot, io, signal, hooks = {} }: R
     }
     const envFile = parsed.values['env-file'];
     const profile = resolveProfile(parsed.values.profile);
+    const env = envFile ? { ...process.env, ...readEnvFile(envFile) } : process.env;
     const booted = await boot({
         profile,
         writeLine: io.out,
-        ...(envFile ? { env: { ...process.env, ...readEnvFile(envFile) } } : {}),
+        sockets: name === 'serve',
+        ...(envFile ? { env } : {}),
     });
     try {
-        return await COMMANDS[name]({ io, signal: signal ?? new AbortController().signal, booted, hooks, profile });
+        return await COMMANDS[name]({
+            io,
+            signal: signal ?? new AbortController().signal,
+            booted,
+            hooks,
+            profile,
+            env,
+        });
     } finally {
         if (name !== 'serve') await booted.stop();
     }
@@ -73,5 +83,10 @@ const parse = (argv: string[]) =>
     parseArgs({
         args: argv,
         allowPositionals: true,
-        options: { profile: { type: 'string' }, 'env-file': { type: 'string' }, help: { type: 'boolean', short: 'h' } },
+        options: {
+            profile: { type: 'string' },
+            'env-file': { type: 'string' },
+            'parent-pipe': { type: 'boolean' },
+            help: { type: 'boolean', short: 'h' },
+        },
     });
