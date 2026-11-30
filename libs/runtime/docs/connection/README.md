@@ -16,7 +16,8 @@ connection/
 ├── RuntimeConnectionHost.tsx      both hosts — one component, one switch
 └── hooks/                         useHostControllers · useRuntimeSocketState · useSlotVerified ·
                                    useCloudVerified · useVerifiedClouds · useConnectivity ·
-                                   useBackgroundClouds · useReclaimOwnedClouds
+                                   useBackgroundClouds · useReclaimOwnedClouds ·
+                                   useSocketWakeRecovery
 ```
 
 ## Usage
@@ -80,6 +81,33 @@ it. React's StrictMode runs every effect's cleanup and then the effect again on 
 an immediate withdrawal there tore the background sockets down on every page load, which also made a
 development build useless for checking that a real reload keeps them.
 
+### Waking the sockets
+
+A socket that slept can look connected while it is dead. `useSocketWakeRecovery(options)` is the one
+place an app asks the runtime to recover its sockets when the user comes back. The recovery itself is
+the runtime's (`recoverUnverifiedSockets` or `recoverSocketsOnResume`, the table below); the app only
+says when and how much, as policy:
+
+| Option                    | Default        | Means                                                                                                                                                          |
+| ------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`                 | `true`         | `false` attaches nothing and makes the returned `wake` a no-op (a signed-out console, a person's tab)                                                          |
+| `signals`                 | `'window'`     | `'window'` listens to `focus`, `online` and `visibilitychange`, skipping a hidden page; `'none'` leaves the signal to the app, which calls the returned `wake` |
+| `mode`                    | `'unverified'` | `'unverified'` recovers the slots that are not verified; `'resume'` also pings the verified ones, for a shell that suspends the page                           |
+| `refreshBackgroundClouds` | `false`        | also asks the background clouds for their delta on the same wake                                                                                               |
+| `throttleMs`              | `5000`         | wakes inside this window fold into one, since a return fires several signals at once                                                                           |
+
+The hook returns `wake`, the same function across renders. apps/web passes `signals: 'none'` and calls
+it from the shell's foreground message, with `mode: 'resume'` and the background refresh. desktop-web
+keeps the defaults, enabled only where the page owns its window; admin keeps them while signed in.
+Offline-first, a wake never blocks the screen: the cached lists keep showing while the sockets come back,
+and a failed recovery is dropped, since the next wake or the SDK's own retry tries again.
+
+A wake that finds nothing to recover still starts the throttle window, so a socket that drops a moment
+after a wake is picked up by the next wake after the window, the SDK's retry or the app's own backstop
+(desktop-web's wedge reload). A signal ignored because the page is hidden does not start the window.
+`'unverified'` leaves a socket that is half-open but still reads verified to the keep-alive; only
+`'resume'` pings verified sockets.
+
 ### Reading connection state
 
 | Hook                      | Answers                                                                     |
@@ -104,7 +132,7 @@ sockets run), which keeps the same objects until something in it changes.
 | `onServerMessage(listener)`                               | every frame the active slot receives, across reconnects                                   |
 | `observeSocketRequests(observer)`                         | every settled request, for a sampled timing                                               |
 | `getSlotStatuses()`                                       | every bound slot's status (async) — a debug screen's, not a gate                          |
-| `reconnectSocket()`                                       | closes the active socket so it redials — a wake kick                                      |
+| `reconnectSocket()`                                       | closes the active socket as a manual stop — the SDK does not redial it on its own         |
 | `recoverUnverifiedSockets()` · `recoverSocketsOnResume()` | recover the slots that are not verified; on resume, ping the verified ones too            |
 
 The socket manager is not on the surface any more: everything an app did with it is one of these.

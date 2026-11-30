@@ -7,7 +7,7 @@ import { InviteGlassSurface } from './InviteGlassSurface';
 import { InvitePlaceCard } from './InvitePlaceCard';
 import { InviteTargetCard, type InviteTargetKind } from './InviteTargetCard';
 import { InviteExpiryCard } from './InviteExpiryCard';
-import type { InviteCountdown } from '../../hooks/useInviteCountdown';
+import type { InviteCountdown } from '@chatic/design-system-components';
 
 export interface InviteAcceptScreenProps {
     inviterName?: string;

@@ -48,8 +48,8 @@ deeplink the app is opened with, an OAuth hand-off's included. `push.notificatio
 once, and each listener tells its own payloads apart. No feature subscribes to the message or sends
 `ShowNotification` itself.
 
-`ownsWindow` is why the socket wake recovery and the wedged-socket reload
-(`src/app/shared/hooks/useSocketWakeRecovery.ts`, `useSocketWedgeReload.ts`) run in the desktop app and
+`ownsWindow` is why the socket wake recovery (`runtime.connection.useSocketWakeRecovery`, enabled by it in
+`DesktopRuntime`) and the wedged-socket reload (`src/app/shared/hooks/useSocketWedgeReload.ts`) run in the desktop app and
 never in a person's tab: reloading a tab the person opened would take their place in it from them.
 
 ## Device token registration

@@ -12,7 +12,6 @@ import { AlertDialog, FloatingButton, ProfileAvatar, Text, TextField, Textarea }
 import { PageHeader } from '../../../ui';
 import { useKeyboardOpen } from '../../../ui/hooks';
 import { KeyboardAwareLayout, fixedViewportScreen } from '../../../ui/layouts';
-import { useUpdatePlace } from '../../home';
 
 import type { MySiteView } from '@lemoncloud/chatic-backend-api';
 import { runtime } from '@chatic/runtime-react';
@@ -31,7 +30,7 @@ export const PlaceEditPage = () => {
     const { placeId } = useParams<{ placeId: string }>();
     const { place: placeRepo } = runtime.data.useRuntimeRepositories();
 
-    const { updatePlace, isPending } = useUpdatePlace();
+    const { updatePlace, isPending } = runtime.data.useUpdatePlace();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const isTyping = useKeyboardOpen();
 
@@ -113,7 +112,6 @@ export const PlaceEditPage = () => {
         try {
             await updatePlace({
                 id: placeId,
-                sid: placeId,
                 name,
                 ...(isDescDirty && { desc }),
                 ...(isImageDirty && { thumbnail: imageUrl }),

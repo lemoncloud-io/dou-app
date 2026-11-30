@@ -39,6 +39,9 @@
             "path": "../../libs/policy-content/tsconfig.lib.json"
         },
         {
+            "path": "../../libs/design-system/components/tsconfig.lib.json"
+        },
+        {
             "path": "../../libs/design-system/components/desktop/tsconfig.lib.json"
         },
         {
@@ -57,7 +60,7 @@
             "path": "../../libs/runtime/react/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/theme/tsconfig.lib.json"
+            "path": "../../libs/design-system/theme/tsconfig.lib.json"
         }
     ]
 }

@@ -4,15 +4,10 @@ import { useTranslation } from 'react-i18next';
 import type { MyInviteView } from '@lemoncloud/chatic-backend-api';
 
 import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, DialogFooter, toast } from '@chatic/ui-kit';
+import { useInviteCountdown } from '@chatic/design-system-components';
 import { useCopyToClipboard } from '@chatic/design-system-components-desktop';
 
-import {
-    resolveInviteCode,
-    useDesktopInviteMutations,
-    useInviteCountdown,
-    useSelectedChannelStore,
-    toastFailure,
-} from '../../../shared';
+import { resolveInviteCode, useDesktopInviteMutations, useSelectedChannelStore, toastFailure } from '../../../shared';
 import { ConfirmDialog } from './ConfirmDialog';
 import { useInviteWaitingStore } from '../stores/useInviteWaitingStore';
 
@@ -64,7 +59,7 @@ export const InviteWaitingDialog = () => {
     }, [inviteId, refresh]);
 
     const invite = invites.find(item => item.id === inviteId);
-    const countdown = useInviteCountdown(invite?.expiredAt);
+    const countdown = useInviteCountdown(invite?.expiredAt, { tick: 'minuteWhileDays' });
     const isExpired = !!invite && (invite.state === 'expired' || !!countdown?.isExpired);
 
     const seenRef = useRef(false);

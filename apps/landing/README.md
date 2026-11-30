@@ -145,7 +145,7 @@ policy's place), the deep-link bounce page, the `.well-known` association files,
 (`index.html`, `sitemap.xml`, `robots.txt`, OG images), and the account surface: buying and managing a
 subscription bought outside the stores.
 
-**Out** — policy content (`libs/policy-content`), theming (`libs/theme`), shared illustrations and
+**Out** — policy content (`libs/policy-content`), theming (`libs/design-system/theme`), shared illustrations and
 icons (`assets`), everything a signed-in user does with the product (`apps/web`), and the payment
 providers, the social sign-in and the subscription server themselves — the account surface reaches them
 through its HTTP port (see [The server](#the-server)).
@@ -170,7 +170,7 @@ flowchart TD
     HO --> CFG[config/ · links, stage]
     DL --> CFG
     PO --> PC[["@chatic/policy-content"]]
-    TP --> TH[["@chatic/theme"]]
+    TP --> TH[["@chatic/design-system-theme"]]
     HO --> AS[["@chatic/assets"]]
     DL --> AS
     DL --> SH
@@ -180,7 +180,7 @@ flowchart TD
     class PC,TH,AS,SH,BR,RQ ext;
 ```
 
-The dashed arrow out of `@chatic/theme` is the one the diagram cannot explain: **no file in this app
+The dashed arrow out of `@chatic/design-system-theme` is the one the diagram cannot explain: **no file in this app
 imports `@chatic/bridges`, `@chatic/logger` or `@chatic/bridge-messages`** — see
 [Dependencies](#dependencies-why-a-marketing-site-pulls-a-bridge-and-a-logger).
 
@@ -825,23 +825,23 @@ declaration in `src/config/`, with
 surface also imports `@tanstack/react-query`, `@radix-ui/react-dialog`, `clsx` and `tailwind-merge` from
 the workspace root, inside its own chunk. The table is about the public pages.
 
-| Library                   | Reached how               | Used for                                                                               |
-| ------------------------- | ------------------------- | -------------------------------------------------------------------------------------- |
-| `@chatic/policy-content`  | direct, 1 file            | the three policy tables and their types                                                |
-| `@chatic/theme`           | direct, 2 files           | `ThemeProvider` in `app.tsx`, the theme toggle in `Header`                             |
-| `@chatic/assets`          | direct, 6 files           | illustrations and icons (also a Vite alias to `assets/src`)                            |
-| `@chatic/shared`          | direct, 4 files           | invite-link decoding, the sub WebView link reader, the error screen's English defaults |
-| `@chatic/bridges`         | via `theme` and `shared`  | nothing here calls it                                                                  |
-| `@chatic/logger`          | transitive, via `bridges` | nothing here calls it                                                                  |
-| `@chatic/bridge-messages` | transitive, via `bridges` | nothing here calls it                                                                  |
-| `@chatic/ui-kit`          | transitive, via `shared`  | nothing here calls it                                                                  |
-| `@chatic/config`          | direct, 1 file            | `src/config/`: the session runtime's config ports                                      |
-| `@chatic/runtime-web`     | direct, 2 files           | `src/config/`: the session runtime's declaration, its adapters and its start           |
-| `@chatic/runtime-react`   | direct, 3 files           | the account surface's HTTP port (sign-in, session, repository); the start's one write  |
+| Library                       | Reached how               | Used for                                                                               |
+| ----------------------------- | ------------------------- | -------------------------------------------------------------------------------------- |
+| `@chatic/policy-content`      | direct, 1 file            | the three policy tables and their types                                                |
+| `@chatic/design-system-theme` | direct, 2 files           | `ThemeProvider` in `app.tsx`, the theme toggle in `Header`                             |
+| `@chatic/assets`              | direct, 6 files           | illustrations and icons (also a Vite alias to `assets/src`)                            |
+| `@chatic/shared`              | direct, 4 files           | invite-link decoding, the sub WebView link reader, the error screen's English defaults |
+| `@chatic/bridges`             | via `theme` and `shared`  | nothing here calls it                                                                  |
+| `@chatic/logger`              | transitive, via `bridges` | nothing here calls it                                                                  |
+| `@chatic/bridge-messages`     | transitive, via `bridges` | nothing here calls it                                                                  |
+| `@chatic/ui-kit`              | transitive, via `shared`  | nothing here calls it                                                                  |
+| `@chatic/config`              | direct, 1 file            | `src/config/`: the session runtime's config ports                                      |
+| `@chatic/runtime-web`         | direct, 2 files           | `src/config/`: the session runtime's declaration, its adapters and its start           |
+| `@chatic/runtime-react`       | direct, 3 files           | the account surface's HTTP port (sign-in, session, repository); the start's one write  |
 
 `shared` is a wide barrel and this app takes two pure functions and one table of strings from it; the
 libraries behind it are in the graph for the rest of that barrel. On the theme's side, the bridge chain
-hangs off one import inside `libs/theme/src/provider/ThemeProvider.tsx`:
+hangs off one import inside `libs/design-system/theme/src/provider/ThemeProvider.tsx`:
 
 ```ts
 import { isNative, webClient } from '@chatic/bridges';
@@ -856,7 +856,7 @@ internally.
 **So the finding is: the bridge, the logger and the message types are inherited, not needed.** They ship in the bundle
 and no landing code path reaches them. This is worth knowing for two reasons. Bundle size on a page
 whose job is to load fast for a stranger is a real cost. And the lever is not in this app — trimming
-it means making `libs/theme`'s native sync optional, not editing anything under `apps/landing`.
+it means making `libs/design-system/theme`'s native sync optional, not editing anything under `apps/landing`.
 
 ```bash
 grep -rn "@chatic/bridges\|@chatic/logger\|@chatic/bridge-messages" apps/landing/src   # 0 hits
@@ -1077,6 +1077,6 @@ yarn landing:start                                        # http://localhost:500
 Then the boundary commands in [Layering](#layering).
 
 Nothing imports this app, so a change here reaches no other project — the reverse is not true:
-`libs/policy-content`, `libs/theme`, `libs/shared`, `assets`, and — for the account surface's HTTP port —
+`libs/policy-content`, `libs/design-system/theme`, `libs/shared`, `assets`, and — for the account surface's HTTP port —
 `libs/config` and `libs/runtime` all reach it, and `tsconfig.app.json` and `tsconfig.spec.json`
 both reference exactly those six.

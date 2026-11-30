@@ -13,6 +13,12 @@ export interface InviteCountdown {
     isImminent: boolean;
 }
 
+export type InviteCountdownTick = 'second' | 'minuteUntilImminent' | 'minuteWhileDays';
+
+export interface InviteCountdownOptions {
+    tick?: InviteCountdownTick;
+}
+
 const compute = (expiredAt: number): InviteCountdown => {
     const remaining = Math.max(0, expiredAt - Date.now());
     const totalSeconds = Math.ceil(remaining / SECOND_MS);
@@ -27,7 +33,20 @@ const compute = (expiredAt: number): InviteCountdown => {
     };
 };
 
-export const useInviteCountdown = (expiredAt?: number): InviteCountdown | null => {
+const nextDelay = (tick: InviteCountdownTick, remaining: number, current: InviteCountdown): number => {
+    if (tick === 'minuteUntilImminent' && !current.isImminent) {
+        return Math.min((remaining + SECOND_MS) % MINUTE_MS || MINUTE_MS, remaining - IMMINENT_MINUTES * MINUTE_MS);
+    }
+    if (tick === 'minuteWhileDays' && current.days > 0) {
+        return remaining % MINUTE_MS || MINUTE_MS;
+    }
+    return remaining % SECOND_MS || SECOND_MS;
+};
+
+export const useInviteCountdown = (
+    expiredAt?: number,
+    { tick = 'second' }: InviteCountdownOptions = {}
+): InviteCountdown | null => {
     const [countdown, setCountdown] = useState<InviteCountdown | null>(() => (expiredAt ? compute(expiredAt) : null));
 
     useEffect(() => {
@@ -42,14 +61,12 @@ export const useInviteCountdown = (expiredAt?: number): InviteCountdown | null =
             setCountdown(next);
             if (next.isExpired) return;
 
-            const step = next.days > 0 ? MINUTE_MS : SECOND_MS;
-            const remaining = expiredAt - Date.now();
-            timer = setTimeout(schedule, remaining % step || step);
+            timer = setTimeout(schedule, nextDelay(tick, expiredAt - Date.now(), next));
         };
         schedule();
 
         return () => clearTimeout(timer);
-    }, [expiredAt]);
+    }, [expiredAt, tick]);
 
     return countdown;
 };

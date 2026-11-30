@@ -11,7 +11,7 @@ import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
 import { cn } from '@chatic/ui-kit';
 
 import { useMyProfile, useRelayInviteMutations, useSentInviteLog } from '../../../hooks';
-import { useInviteCountdown } from '../hooks/useInviteCountdown';
+import { useInviteCountdown } from '@chatic/design-system-components';
 import { ConfirmDialog } from '../../channels/components';
 import { ROUTES } from '../../../routes/paths';
 import { getSocketErrorCode } from '../../../utils/errors';

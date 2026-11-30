@@ -113,9 +113,8 @@ deleted: the owned-cloud reclaim reads it, and a guest who signs out gets back i
 
 ## Usage
 
-The private router mounts `HomeRoutes`; `AppRuntime` mounts the three runners. Those imports, plus
-`useUpdatePlace` — which `features/place`'s edit page takes from this barrel — are the only things
-outside home that reach into it:
+The private router mounts `HomeRoutes`; `AppRuntime` mounts the three runners. Those imports are the
+only things outside home that reach into it:
 
 ```bash
 grep -rn "features/home'\|'\.\./\.\./home'" --include='*.ts' --include='*.tsx' apps/web/src

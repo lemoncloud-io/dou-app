@@ -12,7 +12,7 @@ import { useActivePlaceName, useSetMyPlaceProfile } from '../../../../hooks';
 import { useSessionLogout } from '../../../../runtime/useSessionLogout';
 import { resolveInviteErrorKey, useInviteAccept } from '../hooks';
 import { resolveCloudInviteTargetKind } from '../lib/resolveCloudInviteTargetKind';
-import { useInviteCountdown } from '../../hooks/useInviteCountdown';
+import { useInviteCountdown } from '@chatic/design-system-components';
 import type { InviteInfo, InviteParams } from '../types';
 import { useStackNavigate } from '../../../../navigation';
 import { ROUTES } from '../../../../routes/paths';
@@ -53,7 +53,7 @@ export const CloudInviteAccept = ({ params }: CloudInviteAcceptProps): JSX.Eleme
             throw error;
         }
     };
-    const countdown = useInviteCountdown(info?.expiredAt, { minuteUntilImminent: true });
+    const countdown = useInviteCountdown(info?.expiredAt, { tick: 'minuteUntilImminent' });
 
     const goHome = () => enterStack('deeplink', ROUTES.home);
     const doLogout = () => {

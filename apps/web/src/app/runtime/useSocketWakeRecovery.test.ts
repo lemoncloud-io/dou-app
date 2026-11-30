@@ -1,12 +1,15 @@
 import { renderHook } from '@testing-library/react';
 
+import { runtime } from '@chatic/runtime-react';
+
+import { useSocketWakeRecovery } from './useSocketWakeRecovery';
+
+const wake = jest.fn();
+
 jest.mock('@chatic/runtime-react', () => ({
     runtime: {
         connection: {
-            recoverSocketsOnResume: jest.fn().mockResolvedValue(undefined),
-        },
-        sync: {
-            refreshBackgroundClouds: jest.fn(),
+            useSocketWakeRecovery: jest.fn(() => wake),
         },
     },
 }));
@@ -18,67 +21,25 @@ jest.mock('../bridge', () => ({
     },
 }));
 
-import { runtime } from '@chatic/runtime-react';
+const mockCore = runtime.connection.useSocketWakeRecovery as jest.Mock;
 
-import { useSocketWakeRecovery } from './useSocketWakeRecovery';
+beforeEach(() => {
+    jest.clearAllMocks();
+    foregroundHandlers.length = 0;
+});
 
-const mockRecover = runtime.connection.recoverSocketsOnResume as jest.Mock;
-const mockRefreshBackground = runtime.sync.refreshBackgroundClouds as jest.Mock;
-
-const emitForeground = () => foregroundHandlers.forEach(handler => handler());
-
-describe('useSocketWakeRecovery — 포그라운드 웨이크 킥', () => {
-    let now = 0;
-    let dateNowSpy: jest.SpyInstance;
-
-    beforeEach(() => {
-        jest.clearAllMocks();
-        foregroundHandlers.length = 0;
-        now = 100_000;
-        dateNowSpy = jest.spyOn(Date, 'now').mockImplementation(() => now);
-    });
-
-    afterEach(() => {
-        dateNowSpy.mockRestore();
-    });
-
-    it('runs the resume pass (kick + liveness probe) on a foreground signal', () => {
+describe('useSocketWakeRecovery — web policy', () => {
+    it('asks the runtime for the resume pass with the background refresh, and no window listeners', () => {
         renderHook(() => useSocketWakeRecovery());
 
-        emitForeground();
-
-        expect(mockRecover).toHaveBeenCalledTimes(1);
+        expect(mockCore).toHaveBeenCalledWith({ signals: 'none', mode: 'resume', refreshBackgroundClouds: true });
     });
 
-    it('스로틀 창(5초) 안의 반복 신호는 한 번으로 합쳐진다', () => {
+    it('wakes the runtime on every foreground signal from the shell', () => {
         renderHook(() => useSocketWakeRecovery());
 
-        emitForeground();
-        now += 1_000;
-        emitForeground();
-        now += 3_000;
-        emitForeground();
+        foregroundHandlers.forEach(handler => handler());
 
-        expect(mockRecover).toHaveBeenCalledTimes(1);
-    });
-
-    it('스로틀 창이 지나면 다음 신호에서 다시 킥한다', () => {
-        renderHook(() => useSocketWakeRecovery());
-
-        emitForeground();
-        now += 5_001;
-        emitForeground();
-
-        expect(mockRecover).toHaveBeenCalledTimes(2);
-    });
-
-    it('asks the background clouds for their delta on the same kick, throttled with it', () => {
-        renderHook(() => useSocketWakeRecovery());
-
-        emitForeground();
-        now += 1_000;
-        emitForeground();
-
-        expect(mockRefreshBackground).toHaveBeenCalledTimes(1);
+        expect(wake).toHaveBeenCalledTimes(1);
     });
 });

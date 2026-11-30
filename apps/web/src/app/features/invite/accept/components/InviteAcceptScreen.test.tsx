@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { InviteAcceptScreen, type InviteAcceptScreenProps } from './InviteAcceptScreen';
-import type { InviteCountdown } from '../../hooks/useInviteCountdown';
+import type { InviteCountdown } from '@chatic/design-system-components';
 
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({

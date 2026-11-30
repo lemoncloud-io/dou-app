@@ -192,7 +192,7 @@ place anybody made (`isManagedPlace`).
 keeps the 20-character cap and the photo the 10 MB one, read and resized the same way as in the
 create form. Save stays off until something differs from the place, and while a photo is being read.
 
-Only what changed is sent (`useUpdatePlace`): a name left alone is not written again, and a removed
+Only what changed is sent (`runtime.data.useUpdatePlace`, shared with web): a name left alone is not written again, and a removed
 photo goes out as an empty one, the value the web app sends for the same edit. The repository writes the change
 into the place cache before the server answers, so the tile changes at once, and puts the old row
 back if the server refuses. A refusal keeps the dialog open with what was typed and says whether
