@@ -2,6 +2,16 @@
 
 ## [2026-11-30] - No version updates
 
+### Documentation
+
+- (design-system) name @chatic/design-system-primitives in the remaining docs
+
+### Refactor
+
+- (design-system) move @chatic/ui-kit to @chatic/design-system-primitives
+
+## [2026-11-30] - No version updates
+
 ### Refactor
 
 - (runtime,web/channels) move the room feed into runtime-react as useChatFeed
