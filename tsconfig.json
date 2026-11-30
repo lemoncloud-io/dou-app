@@ -269,6 +269,9 @@
         },
         {
             "path": "./libs/chatic-apps-sdk"
+        },
+        {
+            "path": "./libs/features/composer-drafts"
         }
     ]
 }
