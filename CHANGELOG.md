@@ -4,6 +4,12 @@
 
 ### Refactor
 
+- (data,runtime) name a chat gap in the domain model, not in runtime-react
+
+## [2026-11-30] - No version updates
+
+### Refactor
+
 - (runtime,desktop-web) build the desktop room on the shared useChatFeed core
 
 ## [2026-11-30] - root@0.176.2, @chatic/desktop-web@0.61.4
