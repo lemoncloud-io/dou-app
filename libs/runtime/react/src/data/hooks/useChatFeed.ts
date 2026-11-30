@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { waitUntilVerified } from '@chatic/runtime/api/connection';
 import { isInJoinWindow, RELAY_CLOUD_ID, uncoveredIn, type DomainChat, type FeedRange } from '@chatic/data';
 
 import { useCloudVerified } from '../../connection/hooks/useCloudVerified';
@@ -42,6 +43,7 @@ export const chatGapKey = (gap: Pick<ChatGap, 'olderNo' | 'newerNo'>): string =>
 
 export interface LoadMoreOptions {
     immediate?: boolean;
+    waitForSocketMs?: number;
 }
 
 export interface ChatFeedParams {
@@ -67,14 +69,18 @@ const rememberedWindows = new Map<string, RememberedWindow>();
 export interface ChatFeedGroups {
     data: { useRuntimeRepositories: typeof useRuntimeRepositories };
     session: { useSessionSelection: typeof useSessionSelection; useUidInCloud: typeof useUidInCloud };
-    connection: { useCloudVerified: typeof useCloudVerified; useRuntimeSocketState: typeof useRuntimeSocketState };
+    connection: {
+        useCloudVerified: typeof useCloudVerified;
+        useRuntimeSocketState: typeof useRuntimeSocketState;
+        waitUntilVerified: typeof waitUntilVerified;
+    };
     sync: { useChatSync: typeof useChatSync };
 }
 
 const liveChatFeedGroups = (): ChatFeedGroups => ({
     data: { useRuntimeRepositories },
     session: { useSessionSelection, useUidInCloud },
-    connection: { useCloudVerified, useRuntimeSocketState },
+    connection: { useCloudVerified, useRuntimeSocketState, waitUntilVerified },
     sync: { useChatSync },
 });
 
@@ -290,8 +296,10 @@ const useChatFeedOver = (
     }, [retryPrime]);
 
     const loadMore = useCallback(
-        async ({ immediate = false }: LoadMoreOptions = {}): Promise<boolean> => {
-            if (!channelId || !isVerified || !hasMore || loadingMoreRef.current) return true;
+        async ({ immediate = false, waitForSocketMs }: LoadMoreOptions = {}): Promise<boolean> => {
+            const waitsForSocket = waitForSocketMs !== undefined;
+            if (!channelId || !hasMore || loadingMoreRef.current) return true;
+            if (!isVerified && !waitsForSocket) return true;
             if (backingOffRef.current && !immediate) return true;
             let oldestNo = Infinity;
             for (const chat of chatsRef.current) {
@@ -334,6 +342,11 @@ const useChatFeedOver = (
                     landTimerRef.current = setTimeout(releasePaging, WINDOW_LAND_TIMEOUT_MS);
                     return true;
                 }
+            }
+
+            if (waitsForSocket) {
+                await runtime.connection.waitUntilVerified(null, waitForSocketMs);
+                if (generation !== generationRef.current) return true;
             }
 
             try {

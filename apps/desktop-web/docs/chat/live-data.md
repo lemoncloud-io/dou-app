@@ -89,8 +89,11 @@ messages is in [feed-windowing.md](./feed-windowing.md).
   thread's replies back does not widen the room the next time it opens.
 - **The window stays its size while the room is read.** New messages push the oldest rows out instead
   of widening the window (`readingHistoryRef` is fixed), so a room left open all day does not grow.
-- **An older page the socket cannot carry is refused, not skipped.** With the socket down, `loadOlder`
-  resolves `false` without asking, so the thread pager shows its retry instead of waiting forever.
+- **An older page waits for the socket, not the other way round.** `loadOlder` asks the feed to wait up
+  to 5 seconds for the socket to verify before it goes to the server (`waitForSocketMs`); a page the cache
+  can already show does not wait. A change of room, cloud or account during the wait drops the request,
+  and a socket still not verified after it asks anyway, so a refusal shows as a failure with a retry
+  ([feed-scrolling.md](./feed-scrolling.md)).
 
 ## Background channels
 

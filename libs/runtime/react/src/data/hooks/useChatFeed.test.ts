@@ -13,6 +13,7 @@ import { useRuntimeRepositories } from './useRuntimeRepositories';
 jest.mock('./useRuntimeRepositories', () => ({ useRuntimeRepositories: jest.fn() }));
 jest.mock('../../connection/hooks/useCloudVerified', () => ({ useCloudVerified: jest.fn() }));
 jest.mock('../../connection/hooks/useRuntimeSocketState', () => ({ useRuntimeSocketState: jest.fn() }));
+jest.mock('@chatic/runtime/api/connection', () => ({ waitUntilVerified: jest.fn().mockResolvedValue(true) }));
 jest.mock('../../session/hooks/session/readers/useSessionSelection', () => ({ useSessionSelection: jest.fn() }));
 jest.mock('../../session/hooks/session/readers/useUidInCloud', () => ({ useUidInCloud: jest.fn() }));
 jest.mock('../../socket/sync/hooks/useSyncTarget', () => ({ useChatSync: jest.fn() }));

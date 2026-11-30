@@ -124,7 +124,8 @@ server is asked only for what the cache cannot show.
   reads the slot of the cloud the prime runs on, and the prime's answer belongs to the account in that cloud.
   Pages and gap fills go through the app graph, which uses the active socket, so they wait on that one
   (`canLoadMore`). A page that fails resolves `loadMore` to `false` and sets `loadMoreFailed` until the
-  next attempt starts. The window re-subscribes when the cloud or the account changes under the same channel id.
+  next attempt starts. With `waitForSocketMs`, a page the cache cannot show waits that long for the socket
+  to verify before asking the server; a change of room, cloud or account meanwhile drops it. The window re-subscribes when the cloud or the account changes under the same channel id.
 - **Policies an app picks.** `includeUnsent` also observes rows still waiting to be sent, for a feed that
   draws its outbox in place. `windowMemory` (`'read'` or `'readWrite'`) starts a room from how far back it
   was paged on an earlier visit, per cloud, account and channel, and with `'readWrite'` keeps its own depth

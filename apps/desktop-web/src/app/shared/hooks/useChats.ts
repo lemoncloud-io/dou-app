@@ -7,6 +7,8 @@ import { compareByChatNo } from '../utils/chatSort';
 
 const PAGE_SIZE = 50;
 
+const SOCKET_WAIT_MS = 5000;
+
 const FIXED_WINDOW = { current: false } as const;
 
 export const useChats = (channelId: string | null, latestChatNo?: number, options: { persist?: boolean } = {}) => {
@@ -42,10 +44,9 @@ export const useChats = (channelId: string | null, latestChatNo?: number, option
 
     const messages = useMemo(() => [...chats].sort(compareByChatNo), [chats]);
 
-    const { canLoadMore } = feed;
     const loadOlder = useCallback(
-        (): Promise<boolean> => (canLoadMore ? loadMore({ immediate: true }) : Promise.resolve(false)),
-        [canLoadMore, loadMore]
+        (): Promise<boolean> => loadMore({ immediate: true, waitForSocketMs: SOCKET_WAIT_MS }),
+        [loadMore]
     );
 
     const canPage = !!latestChatNo || chats.some(chat => !!chat.chatNo && chat.chatNo > 0);
