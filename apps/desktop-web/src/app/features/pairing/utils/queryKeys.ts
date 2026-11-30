@@ -1,4 +1,4 @@
-import { createQueryKeys } from '@chatic/shared';
+import { createQueryKeys } from '@chatic/format';
 
 export const pairingsKeys = createQueryKeys('pairings');
 

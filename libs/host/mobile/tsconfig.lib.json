@@ -17,7 +17,13 @@
             "path": "../../logger/tsconfig.lib.json"
         },
         {
-            "path": "../../shared/tsconfig.lib.json"
+            "path": "../../foundation/format/tsconfig.lib.json"
+        },
+        {
+            "path": "../web/browser/tsconfig.lib.json"
+        },
+        {
+            "path": "../../mini-app/protocol/tsconfig.lib.json"
         }
     ]
 }

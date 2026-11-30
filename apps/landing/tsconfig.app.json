@@ -44,7 +44,13 @@
             "path": "../../libs/policy-content/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/shared/tsconfig.lib.json"
+            "path": "../../libs/design-system/components/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/foundation/format/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/mini-app/protocol/tsconfig.lib.json"
         },
         {
             "path": "../../assets/tsconfig.lib.json"

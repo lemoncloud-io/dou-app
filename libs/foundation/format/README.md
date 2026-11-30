@@ -22,8 +22,7 @@ a browser load it as it is. Folders and tags follow
 
 The entry `@chatic/format` holds `inviteLink`, `formatDate` and `createQueryKeys`; the phone helpers are the
 subpath `@chatic/format/phone` and the locale date labels the subpath `@chatic/format/locale-date` (see
-below). `@chatic/shared` re-exports all of it under the same names (the phone helpers through its
-`@chatic/shared/phone` subpath), so its consumers did not change. New code imports this package.
+below). Its consumers import this package.
 
 ## What the files do not tell you
 
@@ -52,12 +51,12 @@ below). `@chatic/shared` re-exports all of it under the same names (the phone he
   button says "pick one" without accusing the user of a mistake.
 - **The phone helpers are a subpath, `@chatic/format/phone`, because they carry libphonenumber's
   metadata.** An entry on an app's eager path must not pull that in, and Metro, which bundles the phone
-  shell, does not tree-shake: the invite decoder reaches the shell through `@chatic/shared`, and with the
-  phone helpers in the same entry the shell would carry the metadata too. `@chatic/shared` keeps them behind
-  its own `/phone` subpath, which the web phone screens and the desktop phone sign-in load from lazy routes.
+  shell, does not tree-shake: the invite decoder reaches the shell through this entry, and with the
+  phone helpers in it the shell would carry the metadata too. The web phone screens and the desktop phone
+  sign-in load the subpath from lazy routes.
   The alias is in `tsconfig.base.json`'s `paths`; a jest config maps it ahead of `@chatic/format`.
 - **The locale date labels are a subpath, `@chatic/format/locale-date`, because they import `i18next`.**
-  The same Metro reasoning as the phone helpers: the entry reaches the phone shell through `@chatic/shared`,
+  The same Metro reasoning as the phone helpers: the entry reaches the phone shell,
   and the shell's own code does not import i18next, so the entry must not bring it in. The labels read `i18next.language` at call time, so a label follows a
   language switch without a re-render hook, and an empty language falls back to the runtime's default
   locale. A missing or unparseable timestamp gives `''`, never `Invalid Date`. `formatListTime` prints the

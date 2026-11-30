@@ -26,20 +26,20 @@ There is no `api/` directory, no socket constructor, no token store and no cache
 
 What the app does **not** own:
 
-| Concern                                               | Owner                                                                                   |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Session, auth, connection lifecycle, sync, push, boot | [`@chatic/runtime-react`](../../libs/runtime/README.md)                                 |
-| Repositories, local cache, observe streams            | [`@chatic/data`](../../libs/data/README.md)                                             |
-| The native ↔ web message seam, and the logger facade | [`@chatic/bridges`](../../libs/bridges/README.md)                                       |
-| Settings, environment, feature flags                  | [`@chatic/config`](../../libs/config/README.md)                                         |
-| The logging hub, its listeners, its levels            | [`@chatic/logger`](../../libs/logger/README.md)                                         |
-| Web design-system components                          | [mobile design system](../../libs/design-system/components/mobile/docs/guide/README.md) |
-| Cross-platform primitives, fallbacks                  | [`@chatic/shared`](../../libs/shared/README.md)                                         |
-| Stores                                                | [`@chatic/storage`](../../libs/storage/README.md)                                       |
-| Bridge message payload types                          | [`@chatic/bridge-messages`](../../libs/bridge-messages/README.md)                       |
-| HTTP request building and signing                     | [`@chatic/http`](../../libs/http/README.md)                                             |
-| What the host injected at boot (the host profile)     | [`@chatic/bridges`](../../libs/bridges/README.md)                                       |
-| Policy copy (terms, privacy, licenses)                | [`@chatic/policy-content`](../../libs/policy-content/README.md)                         |
+| Concern                                               | Owner                                                                                                                |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Session, auth, connection lifecycle, sync, push, boot | [`@chatic/runtime-react`](../../libs/runtime/README.md)                                                              |
+| Repositories, local cache, observe streams            | [`@chatic/data`](../../libs/data/README.md)                                                                          |
+| The native ↔ web message seam, and the logger facade | [`@chatic/bridges`](../../libs/bridges/README.md)                                                                    |
+| Settings, environment, feature flags                  | [`@chatic/config`](../../libs/config/README.md)                                                                      |
+| The logging hub, its listeners, its levels            | [`@chatic/logger`](../../libs/logger/README.md)                                                                      |
+| Web design-system components                          | [mobile design system](../../libs/design-system/components/mobile/docs/guide/README.md)                              |
+| Error screens, global loader, version banner          | [`@chatic/design-system-patterns-mobile`](../../libs/design-system/patterns/mobile/docs/components/error-screens.md) |
+| Stores                                                | [`@chatic/storage`](../../libs/storage/README.md)                                                                    |
+| Bridge message payload types                          | [`@chatic/bridge-messages`](../../libs/bridge-messages/README.md)                                                    |
+| HTTP request building and signing                     | [`@chatic/http`](../../libs/http/README.md)                                                                          |
+| What the host injected at boot (the host profile)     | [`@chatic/bridges`](../../libs/bridges/README.md)                                                                    |
+| Policy copy (terms, privacy, licenses)                | [`@chatic/policy-content`](../../libs/policy-content/README.md)                                                      |
 
 `@chatic/http` and `@chatic/logger` reach the app indirectly: HTTP through `@chatic/runtime-react`,
 the logger through the `logger` re-export in `@chatic/bridges`. The app imports neither package

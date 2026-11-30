@@ -46,9 +46,10 @@ trust check and the router can use them without pulling the picker or contacts S
 their module graph. The custom scheme (`chatic` or `chatic-dev`) is read from `react-native-config`'s
 `VITE_ENV`.
 
-**The link and store-URL helpers still come from `@chatic/shared`**, which is tagged `platform:web`.
-Every import of this package therefore carries an `@nx/enforce-module-boundaries` exception with its
-reason, until those helpers move to a platform-free package.
+The link helpers come from the platform-free `@chatic/format` and `@chatic/mini-app-protocol`. **The store
+links still come from `@chatic/host-web-browser`**, which is tagged `platform:web`, so that one import
+carries an `@nx/enforce-module-boundaries` exception with its reason, until the links move to a
+platform-free package.
 
 How each service behaves where the reason is not visible in the code (permission states, the SMS URL
 per platform, the unfurl guard) is in

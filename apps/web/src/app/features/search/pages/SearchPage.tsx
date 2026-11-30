@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, Cloud, MessageSquare } from 'lucide-react';
 
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { DefaultAvatar, ImageAvatar, SearchInput, UnreadBadge } from '@chatic/design-system-components-mobile';
 import { IconImageSolid } from '@chatic/design-system-assets/icons';
 

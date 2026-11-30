@@ -30,7 +30,7 @@
             "path": "../../libs/bridge-messages/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/block-kit/tsconfig.lib.json"
+            "path": "../../libs/design-system/chat/core/tsconfig.lib.json"
         },
         {
             "path": "../../libs/storage/tsconfig.lib.json"
@@ -57,7 +57,10 @@
             "path": "../../libs/bridges/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/shared/tsconfig.lib.json"
+            "path": "../../libs/mini-app/protocol/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/features/preferences/tsconfig.lib.json"
         },
         {
             "path": "../../libs/runtime/react/tsconfig.lib.json"

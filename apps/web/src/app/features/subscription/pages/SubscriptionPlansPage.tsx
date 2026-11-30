@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { runtime } from '@chatic/runtime-react';
 import { FloatingButton, IconButton } from '@chatic/design-system-components-mobile';
 import { ModalTopBar, ScreenLayout } from '@chatic/design-system-patterns-mobile';

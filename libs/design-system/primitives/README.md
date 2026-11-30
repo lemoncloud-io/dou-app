@@ -116,7 +116,7 @@ and the dialog focus helpers (`utils/openerFocus.tsx`).
 
 **Out** — the DoU mobile design system, its token sheet and its icons (the mobile design system (`libs/design-system/*/mobile`)); the
 Tailwind config and CSS custom properties that give these classes values (each host app); screens,
-routing, data and translation (the apps); the block renderer (`libs/block-kit`).
+routing, data and translation (the apps); the block renderer (`libs/design-system/chat/core`).
 
 ## Structure
 
@@ -461,13 +461,12 @@ elsewhere on close moves it in `onCloseAutoFocus` and calls `preventDefault()`.
   passing it proves nothing. `tsconfig.json` references `tsconfig.lib.json` only; there is no
   `tsconfig.spec.json` because there are no specs.
 - A stale `dist`/`out-tsc` produces phantom errors after a file moves. `rm -rf` and look again.
-- Downstream, a changed identifier reaches `apps/web`, `apps/desktop-web`, `apps/admin`,
-  the mobile design system (`libs/design-system/*/mobile`) and `libs/shared`. `.github/workflows/verify.yml` type checks `desktop-web` (154 files, the
+- Downstream, a changed identifier reaches `apps/web`, `apps/desktop-web`, `apps/admin`
+  and the mobile design system (`libs/design-system/*/mobile`). `.github/workflows/verify.yml` type checks `desktop-web` (154 files, the
   second-largest consumer) along with the others.
 
 ```bash
 npx nx typecheck web
 npx nx typecheck desktop-web
 npx nx typecheck admin
-npx nx typecheck @chatic/shared
 ```

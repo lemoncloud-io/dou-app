@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import { formatDate } from '@chatic/shared';
+import { formatDate } from '@chatic/format';
 
 import { useAdminClouds } from '../api/membershipsQuery';
 import { describeGrade, describeOverrideBadge, hasDerivationMismatch } from '../lib/membershipRow';

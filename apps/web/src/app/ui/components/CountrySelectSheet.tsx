@@ -6,7 +6,7 @@ import { BottomSheet } from '@chatic/design-system-patterns-mobile';
 import { IconCheck } from '@chatic/design-system-assets/icons';
 import { cn } from '@chatic/design-system-primitives';
 
-import { listPhoneCountries, type PhoneCountry } from '@chatic/shared/phone';
+import { listPhoneCountries, type PhoneCountry } from '@chatic/format/phone';
 
 interface CountrySelectSheetProps {
     open: boolean;

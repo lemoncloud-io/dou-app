@@ -1,6 +1,9 @@
 import { runtime } from '@chatic/runtime-react';
 
-const protocolScheme = (): string => runtime.settings.get<string>('net.deeplink.desktopProtocol') ?? 'chatic';
+const protocolScheme = (app?: string | null): string =>
+    app === 'tauri'
+        ? (runtime.settings.get<string>('net.deeplink.tauriProtocol') ?? 'dou-tauri')
+        : (runtime.settings.get<string>('net.deeplink.desktopProtocol') ?? 'chatic');
 
 export const isSocialLoginEnabled = (): boolean => runtime.settings.get<boolean>('feature.auth.socialLogin') !== false;
 const OAUTH_DEEPLINK_SCHEMES = ['chatic:', 'chatic-dev:'];
@@ -25,10 +28,10 @@ export const buildAuthorizeUrl = (provider: OAuthProvider, nonce: string): strin
     return `${socialOauthEndpoint()}/oauth/${provider}/authorize?redirect=${encodeURIComponent(handoff.toString())}`;
 };
 
-export const buildAppDeeplink = (): string => `${protocolScheme()}://open`;
+export const buildAppDeeplink = (app?: string | null): string => `${protocolScheme(app)}://open`;
 
-export const buildOAuthDeeplink = (provider: string, code: string, nonce: string): string =>
-    `${protocolScheme()}://oauth?${new URLSearchParams({ provider, code, nonce }).toString()}`;
+export const buildOAuthDeeplink = (provider: string, code: string, nonce: string, app?: string | null): string =>
+    `${protocolScheme(app)}://oauth?${new URLSearchParams({ provider, code, nonce }).toString()}`;
 
 export interface OAuthDeeplinkPayload {
     provider: string;

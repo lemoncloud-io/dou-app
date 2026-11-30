@@ -17,8 +17,8 @@ jest.mock('@chatic/runtime-react', () =>
         },
     })
 );
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('@chatic/runtime-react/react-utils', () => ({
+    ...jest.requireActual('@chatic/runtime-react/react-utils'),
     useCustomMutation: () => ({ mutateAsync }),
 }));
 jest.mock('../consts', () => ({ IS_DEV: false }));

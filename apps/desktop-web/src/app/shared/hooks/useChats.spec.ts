@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
     emit: (_rows: Row[]) => undefined,
     deferEmission: false,
     flushEmission: () => undefined,
+    verified: Promise.resolve(true) as Promise<boolean>,
 }));
 const observeList = vi.fn((_query: unknown, onChange: (result: { list: Row[] }) => void) => {
     state.emit = rows => onChange({ list: rows });
@@ -21,7 +22,12 @@ const observeList = vi.fn((_query: unknown, onChange: (result: { list: Row[] }) 
     return () => undefined;
 });
 const refreshList = vi.fn((_query: unknown) => Promise.resolve({ fetchedCount: 0 }));
-const repositories = { chat: { observeList, refreshList } };
+const observeFeedCoverage = vi.fn((_channelId: string, onChange: (covered: Array<[number, number]>) => void) => {
+    onChange([]);
+    return () => undefined;
+});
+const cacheReadList = vi.fn(() => Promise.resolve({ list: [] }));
+const repositories = { chat: { observeList, refreshList, observeFeedCoverage, cacheReadList } };
 const warn = vi.fn();
 
 vi.mock('@chatic/bridges', () => ({ logger: { warn: (...args: unknown[]) => warn(...args) } }));
@@ -32,8 +38,13 @@ vi.mock('@chatic/runtime-react', async () =>
         session: {
             useSessionIdentity: () => ({ userId: 'me' }),
             useSessionSelection: () => ({ selectedCloudId: state.cloudId }),
+            useUidInCloud: () => 'me',
         },
-        connection: { useRuntimeSocketState: () => ({ isVerified: state.isVerified }) },
+        connection: {
+            useRuntimeSocketState: () => ({ isVerified: state.isVerified }),
+            useCloudVerified: () => state.isVerified,
+            waitUntilVerified: () => state.verified,
+        },
         sync: { useChatSync: () => ({ prime: state.prime, retryPrime: state.retryPrime }) },
     })
 );
@@ -42,6 +53,7 @@ import { useChats } from './useChats';
 
 afterEach(() => {
     state.deferEmission = false;
+    state.verified = Promise.resolve(true);
 });
 
 describe('useChats on a room with nothing cached', () => {
@@ -186,6 +198,93 @@ describe('useChats loadOlder', () => {
         refreshList.mockReset();
     });
 
+    it('waits for the socket to be verified before asking for the page', async () => {
+        let verify: (value: boolean) => void = () => undefined;
+        state.verified = new Promise(resolve => (verify = resolve));
+        refreshList.mockResolvedValue({ fetchedCount: 50 });
+        const { result } = renderHook(() => useChats('C-unverified'));
+
+        let page: Promise<boolean> | undefined;
+        await act(async () => {
+            page = result.current.loadOlder();
+        });
+        expect(refreshList).not.toHaveBeenCalled();
+        expect(result.current.isLoadingOlder).toBe(true);
+        expect(result.current.loadOlderFailed).toBe(false);
+
+        await act(async () => {
+            verify(true);
+            await page;
+        });
+        expect(refreshList).toHaveBeenCalledWith(
+            { channelId: 'C-unverified', cursorNo: 60, limit: 50 },
+            { cursorIsRow: true }
+        );
+    });
+
+    it("drops the old channel's page when the room changes while the socket is being verified", async () => {
+        let verify: (value: boolean) => void = () => undefined;
+        state.verified = new Promise(resolve => (verify = resolve));
+        refreshList.mockResolvedValue({ fetchedCount: 50 });
+        const { result, rerender } = renderHook(({ id }) => useChats(id), { initialProps: { id: 'C-left' } });
+
+        let page: Promise<boolean> | undefined;
+        await act(async () => {
+            page = result.current.loadOlder();
+        });
+        rerender({ id: 'C-entered' });
+        let ok: boolean | undefined;
+        await act(async () => {
+            verify(true);
+            ok = await page;
+        });
+
+        expect(ok).toBe(true);
+        expect(refreshList).not.toHaveBeenCalledWith(expect.objectContaining({ channelId: 'C-left' }));
+        expect(result.current.isLoadingOlder).toBe(false);
+        expect(result.current.loadOlderFailed).toBe(false);
+    });
+
+    it('drops the page when the cloud changes under the same channel id while the socket is being verified', async () => {
+        let verify: (value: boolean) => void = () => undefined;
+        state.verified = new Promise(resolve => (verify = resolve));
+        refreshList.mockResolvedValue({ fetchedCount: 50 });
+        const { result, rerender } = renderHook(() => useChats('C-shared'));
+
+        let page: Promise<boolean> | undefined;
+        await act(async () => {
+            page = result.current.loadOlder();
+        });
+        state.cloudId = 'cloud-b';
+        rerender();
+        await act(async () => {
+            verify(true);
+            await page;
+        });
+        state.cloudId = 'cloud-a';
+
+        expect(refreshList).not.toHaveBeenCalled();
+        expect(result.current.isLoadingOlder).toBe(false);
+    });
+
+    it('still asks for the page when the socket does not verify in time, and reports a failure', async () => {
+        state.verified = Promise.resolve(false);
+        refreshList.mockRejectedValue(new Error('403 NOT ALLOWED'));
+        const { result } = renderHook(() => useChats('C-timeout'));
+
+        let ok: boolean | undefined;
+        await act(async () => {
+            ok = await result.current.loadOlder();
+        });
+
+        expect(refreshList).toHaveBeenCalledWith(
+            { channelId: 'C-timeout', cursorNo: 60, limit: 50 },
+            { cursorIsRow: true }
+        );
+        expect(ok).toBe(false);
+        expect(result.current.loadOlderFailed).toBe(true);
+    });
+
     it('fetches the page before the oldest cached row and resolves true', async () => {
         refreshList.mockResolvedValue({ fetchedCount: 50 });
         const { result } = renderHook(() => useChats('C-page'));
@@ -196,7 +295,10 @@ describe('useChats loadOlder', () => {
         });
 
         expect(ok).toBe(true);
-        expect(refreshList).toHaveBeenCalledWith({ channelId: 'C-page', cursorNo: 60, limit: 50 });
+        expect(refreshList).toHaveBeenCalledWith(
+            { channelId: 'C-page', cursorNo: 60, limit: 50 },
+            { cursorIsRow: true }
+        );
     });
 
     it('resolves true and stops paging when the server has nothing older', async () => {
@@ -237,11 +339,19 @@ describe('useChats loadOlder', () => {
         expect(refreshList).toHaveBeenCalledTimes(1);
 
         state.deferEmission = false;
+        state.rows = [
+            { id: 'C-gap:10', channelId: 'C-gap', chatNo: 10 },
+            { id: 'C1:60', channelId: 'C1', chatNo: 60 },
+        ];
         act(() => state.flushEmission());
         await act(async () => {
             await result.current.loadOlder();
         });
         expect(refreshList).toHaveBeenCalledTimes(2);
+        expect(refreshList).toHaveBeenLastCalledWith(
+            { channelId: 'C-gap', cursorNo: 10, limit: 50 },
+            { cursorIsRow: true }
+        );
     });
 
     it("asks for the new channel's page while the old channel's page is still in flight", async () => {
@@ -251,15 +361,22 @@ describe('useChats loadOlder', () => {
         const { result, rerender } = renderHook(({ id }) => useChats(id), { initialProps: { id: 'C-from' } });
 
         let oldPage: Promise<boolean> | undefined;
-        act(() => {
+        await act(async () => {
             oldPage = result.current.loadOlder();
         });
+        expect(refreshList).toHaveBeenCalledWith(
+            { channelId: 'C-from', cursorNo: 60, limit: 50 },
+            { cursorIsRow: true }
+        );
         rerender({ id: 'C-to' });
         await act(async () => {
             await result.current.loadOlder();
         });
 
-        expect(refreshList).toHaveBeenLastCalledWith({ channelId: 'C-to', cursorNo: 60, limit: 50 });
+        expect(refreshList).toHaveBeenLastCalledWith(
+            { channelId: 'C-to', cursorNo: 60, limit: 50 },
+            { cursorIsRow: true }
+        );
         await act(async () => {
             landOldPage({ fetchedCount: 50 });
             await oldPage;
@@ -305,7 +422,11 @@ describe('useChats loadOlder', () => {
             await result.current.loadOlder();
         });
 
-        expect(refreshList).toHaveBeenNthCalledWith(1, { channelId: 'C-deleted', cursorNo: 60, limit: 50 });
+        expect(refreshList).toHaveBeenNthCalledWith(
+            1,
+            { channelId: 'C-deleted', cursorNo: 60, limit: 50 },
+            { cursorIsRow: true }
+        );
         expect(refreshList).toHaveBeenNthCalledWith(2, { channelId: 'C-deleted', cursorNo: 10, limit: 50 });
         expect(result.current.hasMore).toBe(false);
     });
@@ -480,5 +601,35 @@ describe('useChats window depth', () => {
         const inB = renderHook(() => useChats('C-self'));
 
         expect(inB.result.current.hasMore).toBe(true);
+    });
+
+    it('starts over when the cloud changes in place under the same channel id, and leaves the new cloud memory alone', async () => {
+        refreshList.mockResolvedValue({ fetchedCount: 0 });
+        const { result, rerender } = renderHook(() => useChats('C-same'));
+        await act(async () => {
+            await result.current.loadOlder();
+        });
+        expect(result.current.hasMore).toBe(false);
+
+        state.cloudId = 'cloud-b';
+        rerender();
+        expect(result.current.hasMore).toBe(true);
+        expect(lastLimit()).toBe(50);
+
+        const reopened = renderHook(() => useChats('C-same'));
+        expect(reopened.result.current.hasMore).toBe(true);
+    });
+
+    it('starts the thread panel from the depth the room remembers, without saving its own', async () => {
+        refreshList.mockResolvedValue({ fetchedCount: 50 });
+        const room = renderHook(() => useChats('C-deep'));
+        await act(async () => {
+            await room.result.current.loadOlder();
+        });
+        expect(lastLimit()).toBe(100);
+
+        renderHook(() => useChats('C-deep', undefined, { persist: false }));
+
+        expect(lastLimit()).toBe(100);
     });
 });

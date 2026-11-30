@@ -1,5 +1,5 @@
 import type { DomainPlace } from '@chatic/runtime-react';
-import { applyChannelOrder } from '@chatic/shared';
+import { applyChannelOrder } from '@chatic/preferences';
 
 import type { RailCloud } from '../../../shared';
 

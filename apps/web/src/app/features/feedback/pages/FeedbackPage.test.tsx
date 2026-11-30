@@ -16,9 +16,12 @@ jest.mock('@chatic/bridges', () => ({
 jest.mock('../../../hooks/useDeviceInfo', () => ({
     useDeviceInfo: () => ({ deviceInfo: null, versionInfo: null }),
 }));
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => mockNavigate,
+}));
+jest.mock('@chatic/host-web-browser', () => ({
+    ...jest.requireActual('@chatic/host-web-browser'),
     prepareImage: (file: File) => mockEncode(file),
 }));
 jest.mock('@chatic/runtime-react', () =>

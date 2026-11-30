@@ -291,7 +291,7 @@ for p in model api local repositories; do npx jest --config libs/data/$p/jest.co
 - **Each package's `tsconfig.json` covers both projects**, because its `references` name `tsconfig.lib.json` and `tsconfig.spec.json`. That matters: the lib config excludes `*.test.ts` and `__mocks__/**`, and jest does not type check at all — the base sets `isolatedModules`, so ts-jest transpiles. Without the spec project a broken test fixture (a mock missing an action, say) surfaces only as `… is not a function` at runtime. `nx typecheck @chatic/data-<package>` runs the same thing, plus every dependency's own typecheck, and all of it is green.
 - All 27 data sources have a matching test, and so do all 14 repositories. The commands above are what answer this, not this sentence.
 - Downstream check: a changed barrel identifier reaches seven projects — `apps/web`, `apps/desktop-web`,
-  `libs/runtime`, `libs/db`, `libs/block-kit`, `apps/admin` and `@chatic/mobile`.
+  `libs/runtime`, `libs/db`, `libs/design-system/chat/core`, `apps/admin` and `@chatic/mobile`.
   `.github/workflows/verify.yml` type checks every one of them except `apps/desktop-web` and
   `@chatic/mobile`, so those two are the ones to run by hand.
 - A stale `dist`/`out-tsc` produces phantom errors. After physically moving a directory, force-delete them with `rm -rf libs/data/dist libs/data/*/dist dist/out-tsc` and look again.

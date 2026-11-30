@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/bridges';
-import { AVATAR_IMAGE, prepareImage } from '@chatic/shared';
+import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
 import { FloatingButton, ProfileAvatar, Text, TextField } from '@chatic/design-system-components-mobile';
 import { ModalTopBar } from '@chatic/design-system-patterns-mobile';
 import {

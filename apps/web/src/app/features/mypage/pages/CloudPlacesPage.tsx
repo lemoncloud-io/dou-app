@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { ImageAvatar, PlaceAvatar } from '@chatic/design-system-components-mobile';
 import { ListRow } from '@chatic/design-system-patterns-mobile';
 import { IconChevronRight, IconSpinner } from '@chatic/design-system-assets/icons';

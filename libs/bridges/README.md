@@ -647,7 +647,7 @@ for p in libs/bridge/host libs/bridge/client libs/bridges; do (cd $p && npx jest
 - `setupBridgeLogger` keeps module state — a `handle` that makes it idempotent. A spec that does not
   call `teardown()` leaves the forwarder subscribed to the hub for the next one.
 - Downstream: 260 files across `apps/web`, `libs/runtime`, `apps/desktop-web`, `apps/mobile`,
-  `libs/db`, `libs/data`, `apps/admin`, `apps/desktop`, `libs/shared` and `libs/design-system/theme` import this
+  `libs/db`, `libs/data`, `apps/admin`, `apps/desktop` and `libs/design-system/theme` import this
   barrel. `.github/workflows/verify.yml` type checks all of those except `@chatic/mobile`,
   and excludes `web` from the test run — those are the ones to check by hand.
 

@@ -1,7 +1,7 @@
 import { Linking, Platform } from 'react-native';
 import DeviceInfo from 'react-native-device-info';
-// eslint-disable-next-line @nx/enforce-module-boundaries -- shared is web-only; these link and store-URL helpers move to platform-free packages (mini-app protocol, host links)
-import { getStoreUrl } from '@chatic/shared';
+// eslint-disable-next-line @nx/enforce-module-boundaries -- host-web-browser is web-only; the store links move to a platform-free host links package
+import { getStoreUrl } from '@chatic/host-web-browser';
 
 import type { Logger } from '@chatic/logger';
 import type { AppUpdateCheckResult, AppUpdatePlatform, IVersionService } from './types';

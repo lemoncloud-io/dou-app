@@ -60,11 +60,11 @@
     --input-border: 240 4% 92%; /* #EAEAEC - input/card borders */
     --focus-border: 210 5% 24%; /* #3A3C40 - focused input border */
 
-    /* Block Kit message surfaces (libs/block-kit renders with these) */
+    /* Block Kit message surfaces (libs/design-system/chat/core renders with these) */
     --hairline: 240 4% 92%; /* rule inside a message — same weight as a card border */
     --well: 240 5% 96%; /* recessed ground under a code block */
     --primary-ink: 215 90% 56%; /* = --point-blue; links/mentions in message bodies */
-    --link: 250 70% 60%; /* #6A52E0 - links in a Block Kit card (libs/block-kit), the design's purple */
+    --link: 250 70% 60%; /* #6A52E0 - links in a Block Kit card (libs/design-system/chat/core), the design's purple */
 
     /* Brand + control tokens (Figma) */
     --brand-ink: 217 63% 17%; /* #102346 - dark brand fill (avatar badge, active send) */

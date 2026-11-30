@@ -12,7 +12,7 @@ import { ROUTES } from '../../../routes/paths';
 jest.mock('../hooks', () => ({ usePlanCatalog: jest.fn() }));
 
 const navigateMock = jest.fn();
-jest.mock('@chatic/shared', () => ({ useNavigateWithTransition: () => navigateMock }));
+jest.mock('../../../navigation/usePageTransition', () => ({ useNavigateWithTransition: () => navigateMock }));
 
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({

@@ -214,7 +214,7 @@ and `SLIDE_FALLBACK_MS` (patterns, for the chat `AttachPanel` and its test):
   `ProfileAvatar`, `PlaceAvatar` and `ChatAvatar` are drawn in. It owns the stroke (see [Picking an avatar](#4-picking-an-avatar)).
 - `components/…/button/floatingPanel.ts` — the shared class string for floating surfaces.
 - `patterns/…/header/HeaderGlass.tsx` — the blurred header backdrop. Mounted while `<html>` carries
-  `data-page-transition` (set by `@chatic/shared`'s `useNavigateWithTransition`), it holds its opaque
+  `data-page-transition` (set by `apps/web`'s `useNavigateWithTransition`), it holds its opaque
   pane until the attribute comes off — 1.5s at most: WebKit paints no `backdrop-filter` inside a view
   transition's snapshots, so the frost would otherwise arrive in one frame as the slide ends. The
   attribute is not set on Android, whose Blink WebView paints the frost during the transition. It is
@@ -351,7 +351,7 @@ The host reads one token set, `@chatic/design-system-tokens-mobile`, and one col
 `mobileColors`. A token added to the mobile layer reaches it at once.
 
 One optional input arrives outside the token layer: `HeaderGlass` reads `data-page-transition` on
-`<html>`, which `@chatic/shared`'s `useNavigateWithTransition` sets while a navigation runs. A
+`<html>`, which `apps/web`'s `useNavigateWithTransition` sets while a navigation runs. A
 navigation that does not go through that hook gets glass
 headers that fade in at mount, as they did before the attribute existed.
 

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { DomainMiniApp } from '@chatic/runtime-react';
-import { checkMiniAppLink } from '@chatic/shared';
+import { checkMiniAppLink } from '@chatic/mini-app-protocol';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { Button, Switch, TextField } from '@chatic/design-system-components-mobile';
 import { BottomSheet } from '@chatic/design-system-patterns-mobile';

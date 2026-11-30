@@ -72,7 +72,7 @@ Two things are worth knowing before you grep for a caller:
 
 - `useClearCache` clears all seven repository caches, is exported from the barrel, and **nothing
   calls it today** — including logout.
-- The folder has no `utils/`. Phone parsing and validation come from `@chatic/shared/phone`, as
+- The folder has no `utils/`. Phone parsing and validation come from `@chatic/format/phone`, as
   [international-phone-input.md](./international-phone-input.md) describes; the Korean-only helper
   that used to sit in `utils/phone.ts`, tested and called by nobody, was deleted.
 

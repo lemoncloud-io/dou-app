@@ -73,7 +73,7 @@
             "path": "../../libs/db/bridge/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/shared/tsconfig.lib.json"
+            "path": "../../libs/host/web/browser/tsconfig.lib.json"
         },
         {
             "path": "../../libs/mini-app/protocol/tsconfig.lib.json"

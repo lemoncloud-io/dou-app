@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { SlidersHorizontal } from 'lucide-react';
 
 import type { DomainMiniApp } from '@chatic/runtime-react';
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { cn } from '@chatic/design-system-primitives';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { Button } from '@chatic/design-system-components-mobile';

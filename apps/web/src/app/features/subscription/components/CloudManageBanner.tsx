@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Lock, ShieldAlert } from 'lucide-react';
 
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { StatusBanner } from '@chatic/design-system-patterns-mobile';
 import { IconClockSolid } from '@chatic/design-system-assets/icons';
 

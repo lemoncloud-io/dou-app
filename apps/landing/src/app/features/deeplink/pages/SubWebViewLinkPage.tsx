@@ -1,7 +1,7 @@
 import { type JSX } from 'react';
 import { Navigate } from 'react-router-dom';
 
-import { readSubWebViewAppLink } from '@chatic/shared';
+import { readSubWebViewAppLink } from '@chatic/mini-app-protocol';
 
 import { DeepLinkPage } from './DeepLinkPage';
 

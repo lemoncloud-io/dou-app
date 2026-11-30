@@ -4,11 +4,6 @@ jest.mock('react-native-config', () => ({
     default: { VITE_ENV: 'DEV' },
 }));
 
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('../../../../foundation/format/src/inviteLink'),
-    ...jest.requireActual('../../../../mini-app/protocol/src/subWebViewLink'),
-}));
-
 const id = '3f2b8c1e-9a4d-4c7b-8e21-5d6f7a8b9c0d';
 
 describe('resolveDeepLink — share intake URL', () => {

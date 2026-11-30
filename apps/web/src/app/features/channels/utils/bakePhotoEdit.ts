@@ -1,4 +1,10 @@
-import { decodeImage, encodeTypeFor, toUploadFile, type DecodedImage, type UploadableType } from '@chatic/shared';
+import {
+    decodeImage,
+    encodeTypeFor,
+    toUploadFile,
+    type DecodedImage,
+    type UploadableType,
+} from '@chatic/host-web-browser';
 import {
     IDENTITY_PHOTO_EDIT,
     planPhotoEdit,

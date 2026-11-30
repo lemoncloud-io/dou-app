@@ -2,7 +2,7 @@ import { ChevronLeft, HelpCircle, Loader2, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 
 import { KeyboardAwareLayout } from '../../../ui/layouts';
 import { VerificationCodeInput } from '../../../ui/components/VerificationCodeInput';

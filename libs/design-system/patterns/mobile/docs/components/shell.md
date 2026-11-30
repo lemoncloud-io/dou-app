@@ -10,7 +10,7 @@
   the backdrop layer on a later composite than the one that paints the box, so the safe-area strip stayed
   unfrosted for a beat. A fully opaque pane is painted first and fades out on the same clock, so the header is
   backed by frost, the opaque pane or a mix at every moment and never shows raw message text through its thin fill.
-    - While `data-page-transition` is on `<html>` (set by `useNavigateWithTransition` in `@chatic/shared`; the
+    - While `data-page-transition` is on `<html>` (set by `useNavigateWithTransition` in `apps/web`; the
       attribute is the whole interface and the name must match there) the opaque pane holds and the fade starts when
       the transition ends. WebKit does not paint `backdrop-filter` inside view-transition snapshots, so a fade
       started during the slide would be invisible and the frost would appear in one frame afterwards. Android

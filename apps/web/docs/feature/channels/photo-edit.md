@@ -136,7 +136,7 @@ dismissed); the bytes alone when the grid closes, and when an editor opened over
 `takePicked` reads the pick one item at a time, in pick order, as it always did. A photo with an edit
 that changes something is then drawn with it, one photo at a time (`bakePhotoEdit`):
 
-1. Decoded through `decodeImage` (`@chatic/shared`), the one place EXIF orientation is applied.
+1. Decoded through `decodeImage` (`@chatic/host-web-browser`), the one place EXIF orientation is applied.
 2. Drawn into a canvas the size `planPhotoEdit` gives, through its transform — painted white first when
    the output is JPEG, which has no transparency and would turn it black.
 3. Encoded at 0.9, the quality the shell converts at, in the format `encodeTypeFor` picks: a PNG stays
@@ -169,7 +169,7 @@ what the person chose to send.
 - **An edited photo leaves its metadata behind.** A canvas carries no EXIF, so the date taken and the
   camera go with it; the location the shell removed already.
 - **Orientation in the canvas** relies on the browser drawing an `<img>` upright, which was measured in
-  Chrome only (`libs/shared/src/image/decode.ts`). It needs checking on a device in the iOS WebView.
+  Chrome only (`libs/host/web/browser/src/media/image/decode.ts`). It needs checking on a device in the iOS WebView.
 
 ## How to verify
 

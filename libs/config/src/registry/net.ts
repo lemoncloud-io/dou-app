@@ -103,6 +103,17 @@ export const netModule: ConfigRegistryModule = {
         writableBy: [],
         persist: 'none',
     },
+    'net.deeplink.tauriProtocol': {
+        title: 'Tauri desktop protocol scheme',
+        description:
+            'The custom protocol that opens the Tauri desktop app when its sign-in hand-off names it, so the Electron app of the same channel is never woken. Follows the stage like the desktop protocol.',
+        type: 'string',
+        defaultValue: 'dou-tauri',
+        byStage: { LOCAL: 'dou-tauri-dev', DEV: 'dou-tauri-dev' },
+        surface: 'internal',
+        writableBy: [],
+        persist: 'none',
+    },
     'net.retry.maxRetries': {
         title: 'HTTP retry count',
         description: 'The maximum number of times a failed request is retried.',

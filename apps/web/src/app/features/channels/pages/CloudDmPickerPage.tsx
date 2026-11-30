@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { runtime } from '@chatic/runtime-react';
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { DefaultAvatar, ImageAvatar, SearchInput, Text } from '@chatic/design-system-components-mobile';
 import { ListRow } from '@chatic/design-system-patterns-mobile';
 

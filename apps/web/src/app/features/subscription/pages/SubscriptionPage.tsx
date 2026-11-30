@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { runtime } from '@chatic/runtime-react';
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { Button, IconButton } from '@chatic/design-system-components-mobile';
 import { KeyValueRows, ModalTopBar, ScreenLayout } from '@chatic/design-system-patterns-mobile';
 import { IconBack, IconSpinner } from '@chatic/design-system-assets/icons';

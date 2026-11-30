@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { runtime } from '@chatic/runtime-react';
-import { createQueryKeys } from '@chatic/shared';
+import { createQueryKeys } from '@chatic/format';
 
 import { endpointOverrideFor, relayStageOf, type RelayStage } from '../lib/targetServer';
 

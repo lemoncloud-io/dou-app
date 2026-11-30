@@ -140,7 +140,7 @@ Conversion rules:
 **③ Encoded form** (`/i?t=<base64url(JSON)>` — the same values packed into one token)
 
 - Input: `https://app-dev.chatic.io/i?t=eyJjIjoiaW52dDo5MTA0NDc6Li4uIiwiciI6MX0`
-- Output: the same relative paths as ① and ②. The token is opened by `@chatic/shared`'s
+- Output: the same relative paths as ① and ②. The token is opened by `@chatic/format`'s
   `readInviteLink` — the one decoder landing, the web and desktop-web use too — and its payload
   states relay explicitly (`r`), so a missing address is never read as relay here.
 - **Characters glued onto the end of the token are ignored.** A link pasted into a chat can arrive
@@ -165,7 +165,7 @@ gone.
 ## Sub WebView page links
 
 `https://app.chatic.io/apps/<appId>?<query>` names an app, not a page. `resolveDeepLink` checks its
-shape with `@chatic/shared`'s `readSubWebViewAppLink` and hands it to the web as its own path,
+shape with `@chatic/mini-app-protocol`'s `readSubWebViewAppLink` and hands it to the web as its own path,
 `/apps/<appId>?<query>`, as an `OnNavigate` path. The web resolves the app id to the page's URL and
 opens it in a sub WebView over whatever it shows instead of routing — so it takes the same cold-start
 buffering, and the same "close a showing view as `system` first", as every other link. **The shell
@@ -240,6 +240,6 @@ while a real device breaks.
 - Is `OnNavigate`'s `path` shaped `pathname+search+hash`, with `cid`/`sid` (and a push tap's `chatId`)
   carried in the query?
 - Is a path that is not a route (like `/apps/<appId>?…`) written and read by one helper in
-  `@chatic/shared`, and handled in the web's `usePushNavigate` so every entry point takes it?
+  `@chatic/mini-app-protocol`, and handled in the web's `usePushNavigate` so every entry point takes it?
 - Does it still match the web's `resolvePushNavigation` contract (read `cid`/`sid`/`chatId` from the query,
   then strip them)?

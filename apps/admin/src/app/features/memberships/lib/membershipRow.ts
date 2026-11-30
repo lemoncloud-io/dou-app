@@ -1,4 +1,4 @@
-import { isAdminOverrideActive } from '@chatic/shared';
+import { isAdminOverrideActive } from '@chatic/subscription';
 
 import type { MembershipView } from '@lemoncloud/chatic-backend-api';
 

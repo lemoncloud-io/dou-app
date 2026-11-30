@@ -84,7 +84,7 @@ twelve weeks (`review-items.mjs --stale 12`) unless its risk is still live. Meas
 
 ## Invite and deep links parse in every shape they arrive in
 
-- paths: `libs/shared/src/utils/inviteLink*`, `libs/host/mobile/src/deeplinks/**`, `apps/web/src/app/routes/EncodedLinkRedirect*`,
+- paths: `libs/foundation/format/src/inviteLink*`, `libs/host/mobile/src/deeplinks/**`, `apps/web/src/app/routes/EncodedLinkRedirect*`,
   `apps/mobile/android/app/src/main/AndroidManifest.xml`, `apps/landing/src/app/features/deeplink/**`,
   `apps/desktop-web/src/app/features/auth/utils/parseInviteInput*`
 - check: Encoded links, `/s?code=`, `/i`, text glued after the token, cold and warm start on Android and iOS; run
@@ -184,7 +184,7 @@ twelve weeks (`review-items.mjs --stale 12`) unless its risk is still live. Meas
 
 ## A file is judged by what it is, and its upload time by its size
 
-- paths: `libs/data/**/src/**/*ttachment*`, `libs/shared/src/**/*ttachment*`, `apps/*/src/**/upload/**`,
+- paths: `libs/data/**/src/**/*ttachment*`, `libs/host/web/browser/src/**/*ttachment*`, `apps/*/src/**/upload/**`,
   `apps/*/src/**/*Upload*`, `apps/*/src/**/xhrPut*`, `apps/*/src/**/image-send/**`
 - diff: `image/gif|application/zip|\bmimeType\b|\bthumbUrl\b`
 - check: Send a GIF (still animates in the room), a .docx the OS types as `application/zip`, and a 300 MB video on a

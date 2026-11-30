@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ImagePlus } from 'lucide-react';
 
 import { logger } from '@chatic/bridges';
-import { AVATAR_IMAGE, prepareImage } from '@chatic/shared';
+import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
 import { runtime } from '@chatic/runtime-react';
 import {
     Avatar,

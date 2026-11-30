@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { runtime, type MembershipDropsResult } from '@chatic/runtime-react';
-import { useCustomMutation } from '@chatic/shared';
+import { useCustomMutation } from '@chatic/runtime-react/react-utils';
 
 import { productPlansKeys, subscriptionKeys } from './queryKeys';
 import { useIsAccountGuest } from './useMyUser';

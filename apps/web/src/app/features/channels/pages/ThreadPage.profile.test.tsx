@@ -19,8 +19,8 @@ jest.mock('@chatic/bridges', () => ({
     logger: { error: jest.fn() },
     liveShellValue: () => undefined,
 }));
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => jest.fn(),
 }));
 jest.mock('@chatic/runtime-react', () =>

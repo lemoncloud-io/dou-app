@@ -29,15 +29,15 @@
 
 DoU is an Nx monorepo powering a real-time messaging and community platform — web, mobile, desktop, and admin interfaces and the libraries they share, from a single codebase. `npx nx show projects` lists every project.
 
-| App                   | Description                                            | Stack                              |
-| --------------------- | ------------------------------------------------------ | ---------------------------------- |
-| **Web**               | Main user-facing web app                               | React 19 + Vite + Tailwind CSS     |
-| **Admin**             | Admin dashboard                                        | React 19 + Vite + Tailwind CSS     |
-| **Mobile**            | iOS & Android native app — WebView shell around Web    | React Native 0.83 + WebView bridge |
-| **Landing**           | Marketing site, policy pages & invite-link bounce page | React 19 + Vite                    |
-| **Desktop**           | Electron shell around Desktop Web                      | Electron + electron-vite           |
-| **Desktop Web**       | Web client rendered inside the Desktop Electron shell  | React 19 + Vite + Tailwind CSS     |
-| **Block Kit Builder** | Visual editor for `@chatic/block-kit` message blocks   | React 19 + Vite + Tailwind CSS     |
+| App                   | Description                                                        | Stack                              |
+| --------------------- | ------------------------------------------------------------------ | ---------------------------------- |
+| **Web**               | Main user-facing web app                                           | React 19 + Vite + Tailwind CSS     |
+| **Admin**             | Admin dashboard                                                    | React 19 + Vite + Tailwind CSS     |
+| **Mobile**            | iOS & Android native app — WebView shell around Web                | React Native 0.83 + WebView bridge |
+| **Landing**           | Marketing site, policy pages & invite-link bounce page             | React 19 + Vite                    |
+| **Desktop**           | Electron shell around Desktop Web                                  | Electron + electron-vite           |
+| **Desktop Web**       | Web client rendered inside the Desktop Electron shell              | React 19 + Vite + Tailwind CSS     |
+| **Block Kit Builder** | Visual editor for `@chatic/design-system-chat-core` message blocks | React 19 + Vite + Tailwind CSS     |
 
 <details>
 <summary><strong>Table of Contents</strong></summary>
@@ -105,7 +105,7 @@ graph TB
         CONFIG["config<br/>Runtime Settings"]
         UIKIT["design-system-primitives<br/>Radix/shadcn Primitives"]
         WEBUIKIT["web-ui-kit<br/>Mobile Web Design System"]
-        BLOCKKIT["block-kit<br/>Block Kit Reader & Renderer"]
+        BLOCKKIT["design-system/chat/core<br/>Block Kit Reader & Renderer"]
         SHARED["shared<br/>Utils & Hooks"]
         THEME["design-system-theme<br/>Dark / Light Mode"]
     end

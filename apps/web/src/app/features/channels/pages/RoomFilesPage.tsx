@@ -5,7 +5,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { runtime } from '@chatic/runtime-react';
 import { ToastAction } from '@chatic/design-system-primitives/components/ui/toast';
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { formatAudioClock, formatAudioSize, SearchInput } from '@chatic/design-system-components-mobile';
 import {
     FileSelectionActionBar,

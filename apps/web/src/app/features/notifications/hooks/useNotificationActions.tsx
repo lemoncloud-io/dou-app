@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { ToastAction } from '@chatic/design-system-primitives/components/ui/toast';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 
 import { haptics } from '../../../bridge/haptics';
 import { ROUTES } from '../../../routes/paths';

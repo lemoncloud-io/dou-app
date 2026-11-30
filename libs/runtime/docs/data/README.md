@@ -112,8 +112,8 @@ not. What happens to the room is the app's: `onOpen` gets the room, the cloud it
 
 ### The room feed — `useChatFeed`
 
-`useChatFeed({ channelId, limit, joinedNo?, readingHistoryRef?, includeUnsent? })` is the room feed apps/web
-builds its room on today; desktop-web moves onto it next. It observes the room's rows in the cache and answers from them first; the
+`useChatFeed({ channelId, limit, joinedNo?, readingHistoryRef?, includeUnsent?, windowMemory?, pagePastEmpty?, headChatNo? })` is the room feed both apps/web
+and desktop-web build their room on. It observes the room's rows in the cache and answers from them first; the
 server is asked only for what the cache cannot show.
 
 - **Offline first.** `chats` is the cache window (rows the join window hides are dropped, so a member who
@@ -123,8 +123,17 @@ server is asked only for what the cache cannot show.
   prime, or a cloud socket that does not verify within 4 s, gives `loadFailed` with `retryLoad`. The wait
   reads the slot of the cloud the prime runs on, and the prime's answer belongs to the account in that cloud.
   Pages and gap fills go through the app graph, which uses the active socket, so they wait on that one
-  (`canLoadMore`). `includeUnsent` also observes rows still waiting to be sent, for a feed that draws its
-  outbox in place.
+  (`canLoadMore`). A page that fails resolves `loadMore` to `false` and sets `loadMoreFailed` until the
+  next attempt starts. With `waitForSocketMs`, a page the cache cannot show waits that long for the socket
+  to verify before asking the server; a change of room, cloud or account meanwhile drops it. The window re-subscribes when the cloud or the account changes under the same channel id.
+- **Policies an app picks.** `includeUnsent` also observes rows still waiting to be sent, for a feed that
+  draws its outbox in place. `windowMemory` (`'read'` or `'readWrite'`) starts a room from how far back it
+  was paged on an earlier visit, per cloud, account and channel, and with `'readWrite'` keeps its own depth
+  for the next. Everything the window holds starts over when the cloud or the account changes, though the
+  channel id stays. `pagePastEmpty` walks past pages that hold only deleted messages in one call,
+  starting from `headChatNo` when no row is shown and from the cursor the server named after that; without
+  it an empty page ends the history and the gap UI covers the rest. apps/web uses none of them;
+  desktop-web uses all three.
 - **Older pages** (`loadMore`) come from the cache when a page there was already answered, from the server
   otherwise, with a doubling back-off after a failure. `gaps`, `fillGap`, `revalidateAround`, `fetchThrough`
   and `isFetched` work on the feed coverage, the record of which numbers a page has answered for.

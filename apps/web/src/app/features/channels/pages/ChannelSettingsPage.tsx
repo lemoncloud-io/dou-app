@@ -5,7 +5,7 @@ import { useLocation, useParams } from 'react-router-dom';
 
 import { logger } from '@chatic/bridges';
 import { runtime, type DomainPlace } from '@chatic/runtime-react';
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { DefaultAvatar, Divider, ImageAvatar, Switch } from '@chatic/design-system-components-mobile';
 import { GroupLabel, ListRow } from '@chatic/design-system-patterns-mobile';
 import { IconChevronRight } from '@chatic/design-system-assets/icons';

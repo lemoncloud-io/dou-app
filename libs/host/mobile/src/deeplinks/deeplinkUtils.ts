@@ -1,14 +1,7 @@
 import Config from 'react-native-config';
 
-// eslint-disable-next-line @nx/enforce-module-boundaries -- shared is web-only; these link and store-URL helpers move to platform-free packages (mini-app protocol, host links)
-import {
-    decodeInviteLink,
-    isEncodedInviteUrl,
-    isSubWebViewAppLinkAttempt,
-    readInviteLink,
-    readSubWebViewAppLink,
-    subWebViewLinkPath,
-} from '@chatic/shared';
+import { decodeInviteLink, isEncodedInviteUrl, readInviteLink } from '@chatic/format';
+import { isSubWebViewAppLinkAttempt, readSubWebViewAppLink, subWebViewLinkPath } from '@chatic/mini-app-protocol';
 
 import type { Logger } from '@chatic/logger';
 

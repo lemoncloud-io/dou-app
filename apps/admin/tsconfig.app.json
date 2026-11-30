@@ -24,7 +24,10 @@
             "path": "../../libs/design-system/primitives/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/shared/tsconfig.lib.json"
+            "path": "../../libs/foundation/format/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/subscription/tsconfig.lib.json"
         },
         {
             "path": "../../libs/runtime/react/tsconfig.lib.json"

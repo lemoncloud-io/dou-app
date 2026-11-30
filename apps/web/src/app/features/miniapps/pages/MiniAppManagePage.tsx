@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 
 import type { DomainMiniApp } from '@chatic/runtime-react';
-import { MINI_APP_LINK_LIMIT } from '@chatic/shared';
+import { MINI_APP_LINK_LIMIT } from '@chatic/mini-app-protocol';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { Switch } from '@chatic/design-system-components-mobile';
 import { MenuCard } from '@chatic/design-system-patterns-mobile';

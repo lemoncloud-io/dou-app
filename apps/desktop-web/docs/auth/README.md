@@ -91,6 +91,13 @@ scheme and hand a dev build off to the production app, the one direction this ru
 prevent. Receiving is looser than launching: a link of either scheme parses, since opening one is
 harmless.
 
+The Tauri desktop app (desktop v2) has schemes of its own, `dou-tauri-dev:` and `dou-tauri:`
+(`net.deeplink.tauriProtocol`, by stage the same way), so it and the Electron app of the same channel can be
+installed side by side. It adds `app=tauri` to the hand-off address it sends to the relay, and the page opens
+the Tauri scheme for that value only; any other value opens the channel's Electron scheme. The page must be
+deployed before a Tauri build that sends `app=tauri`: an older page ignores it and hands the sign-in to the
+Electron app.
+
 The device is registered first. The backend's sign-in contract expects a device session,
 so tapping Google with no session registers the device (the same registration as the guest start)
 before the browser opens, and a registration that fails stops there with the Welcome page's

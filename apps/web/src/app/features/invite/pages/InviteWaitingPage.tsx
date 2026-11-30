@@ -5,7 +5,7 @@ import { useParams } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 
 import { logger } from '@chatic/bridges';
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { DefaultAvatar, MessageInput } from '@chatic/design-system-components-mobile';
 import { ChatRoomHeader, EmptyState } from '@chatic/design-system-patterns-mobile';
 import { DateDivider } from '@chatic/design-system-chat-mobile';
@@ -18,7 +18,7 @@ import { useInviteCountdown } from '@chatic/design-system-components';
 import { ConfirmDialog } from '../../channels/components';
 import { ROUTES } from '../../../routes/paths';
 import { getSocketErrorCode } from '../../../utils/errors';
-import { readInternationalInput } from '@chatic/shared/phone';
+import { readInternationalInput } from '@chatic/format/phone';
 import { useAcceptedChannelSync } from '../hooks/useAcceptedChannelSync';
 import { useInviteWaitingStatus } from '../hooks/useInviteWaitingStatus';
 import { useLocallyCanceledInvites } from '../hooks/useLocallyCanceledInvites';

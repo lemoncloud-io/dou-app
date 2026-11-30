@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { logger } from '@chatic/bridges';
-import { formatDate } from '@chatic/shared';
+import { formatDate } from '@chatic/format';
 
 import { SERVICE_CODES, type CloudService } from '../lib/cloudGroups';
 

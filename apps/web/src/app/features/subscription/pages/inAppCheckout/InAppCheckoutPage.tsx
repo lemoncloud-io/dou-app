@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { runtime } from '@chatic/runtime-react';
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../../navigation/usePageTransition';
 import {
     BILLING_COUNTRY_OPTIONS,
     createCardEntryChannel,

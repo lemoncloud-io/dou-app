@@ -2,6 +2,70 @@
 
 ## [2026-11-30] - No version updates
 
+### Bug Fixes
+
+- (ratchet) let a folder key follow the files moved out of it
+
+### Refactor
+
+- (design-system) move block-kit to design-system/chat/core
+
+### Other
+
+- test: (design-system) type check the chat core specs
+
+## [2026-11-30] - No version updates
+
+### Bug Fixes
+
+- (agent-tools) fail closed to tier off without settings
+
+## [2026-11-30] - root@0.177.0, @chatic/desktop-web@0.62.0
+
+### Features
+
+- (desktop-web) open the Tauri app from the sign-in hand-off
+
+### Other
+
+- test: (desktop-web) cover the app link and split the failure case
+
+## [2026-11-30] - No version updates
+
+### Refactor
+
+- (shared) dissolve @chatic/shared into its owning packages
+
+## [2026-11-30] - No version updates
+
+### Refactor
+
+- (data,runtime) name a chat gap in the domain model, not in runtime-react
+
+## [2026-11-30] - No version updates
+
+### Refactor
+
+- (runtime,desktop-web) build the desktop room on the shared useChatFeed core
+
+## [2026-11-30] - root@0.176.2, @chatic/desktop-web@0.61.4
+
+### Bug Fixes
+
+- (desktop-web) wait for the socket to verify before asking for an older page
+
+## [2026-11-30] - No version updates
+
+### Documentation
+
+- (design-system) name @chatic/design-system-primitives in the remaining docs
+
+### Refactor
+
+- (design-system) move @chatic/ui-kit to @chatic/design-system-primitives
+
+## [2026-11-30] - No version updates
+
 ### Refactor
 
 - (runtime,web/channels) move the room feed into runtime-react as useChatFeed

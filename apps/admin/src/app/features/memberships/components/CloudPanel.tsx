@@ -1,4 +1,4 @@
-import { formatDate } from '@chatic/shared';
+import { formatDate } from '@chatic/format';
 import { Badge } from '@chatic/design-system-primitives/components/ui/badge';
 
 import { readAggrBuckets } from '../lib/cloudAggregation';

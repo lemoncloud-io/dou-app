@@ -4,11 +4,6 @@ jest.mock('react-native-config', () => ({
     default: { VITE_ENV: 'DEV' },
 }));
 
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('../../../../foundation/format/src/inviteLink'),
-    ...jest.requireActual('../../../../mini-app/protocol/src/subWebViewLink'),
-}));
-
 describe('resolveDeepLink — sub WebView page link', () => {
     it.each([
         ['https://app.chatic.io/apps/quiz?level=3&seed=7', '/apps/quiz?level=3&seed=7'],

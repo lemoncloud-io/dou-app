@@ -21,7 +21,7 @@ const SAMPLES = [
 
 describe('the webhook samples', () => {
     it.each(SAMPLES)('draws every block the %s sample carries', (_, __, blocks) => {
-        expect(toBlocks(blocks).some(block => block.type === 'unknown')).toBe(false);
+        expect(toBlocks([...blocks]).some(block => block.type === 'unknown')).toBe(false);
     });
 
     it.each(SAMPLES)("keeps the %s sample's source$ in step with its send body", (_, send, __, source) => {

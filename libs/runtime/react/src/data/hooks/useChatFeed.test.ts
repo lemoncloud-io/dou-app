@@ -13,6 +13,7 @@ import { useRuntimeRepositories } from './useRuntimeRepositories';
 jest.mock('./useRuntimeRepositories', () => ({ useRuntimeRepositories: jest.fn() }));
 jest.mock('../../connection/hooks/useCloudVerified', () => ({ useCloudVerified: jest.fn() }));
 jest.mock('../../connection/hooks/useRuntimeSocketState', () => ({ useRuntimeSocketState: jest.fn() }));
+jest.mock('@chatic/runtime/api/connection', () => ({ waitUntilVerified: jest.fn().mockResolvedValue(true) }));
 jest.mock('../../session/hooks/session/readers/useSessionSelection', () => ({ useSessionSelection: jest.fn() }));
 jest.mock('../../session/hooks/session/readers/useUidInCloud', () => ({ useUidInCloud: jest.fn() }));
 jest.mock('../../socket/sync/hooks/useSyncTarget', () => ({ useChatSync: jest.fn() }));
@@ -1269,5 +1270,74 @@ describe('useChatFeed — what it asks the cache and which socket it waits on', 
         expect(result.current.loadFailed).toBe(true);
         expect(result.current.canLoadMore).toBe(true);
         jest.useRealTimers();
+    });
+});
+
+describe('useChatFeed — the policies an app picks', () => {
+    beforeEach(() => {
+        socketVerified(true);
+    });
+
+    it('resolves false and keeps the failure until the next page lands', async () => {
+        seedChats([chat({ id: 'a', chatNo: 60, createdAtMs: 600 })]);
+        chatRefreshList.mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce({ fetchedCount: 0 });
+        const { result } = renderHook(() => useChatFeed({ channelId: 'c1', limit: 100 }));
+
+        let ok: boolean | undefined;
+        await act(async () => {
+            ok = await result.current.loadMore({ immediate: true });
+        });
+        expect(ok).toBe(false);
+        expect(result.current.loadMoreFailed).toBe(true);
+
+        await act(async () => {
+            ok = await result.current.loadMore({ immediate: true });
+        });
+        expect(ok).toBe(true);
+        expect(result.current.loadMoreFailed).toBe(false);
+    });
+
+    it('walks past pages of deleted messages from the channel head when asked, and remembers the floor', async () => {
+        seedChats([]);
+        chatRefreshList.mockImplementation(async (query: { cursorNo?: number }) =>
+            (query.cursorNo ?? 0) > 50
+                ? { fetchedCount: 0, cursorNo: (query.cursorNo ?? 0) - 50 }
+                : { fetchedCount: 0, cursorNo: 0 }
+        );
+        const { result } = renderHook(() =>
+            useChatFeed({ channelId: 'c1', limit: 100, pagePastEmpty: true, headChatNo: 149 })
+        );
+
+        await act(async () => {
+            await result.current.loadMore({ immediate: true });
+        });
+
+        const cursors = chatRefreshList.mock.calls.map(([query]) => (query as { cursorNo?: number }).cursorNo);
+        expect(cursors).toEqual([150, 100, 50]);
+        expect(result.current.hasMore).toBe(false);
+    });
+
+    it('stops at the first empty page by default', async () => {
+        seedChats([chat({ id: 'a', chatNo: 60, createdAtMs: 600 })]);
+        chatRefreshList.mockResolvedValue({ fetchedCount: 0, cursorNo: 10 });
+        const { result } = renderHook(() => useChatFeed({ channelId: 'c1', limit: 100 }));
+
+        await act(async () => {
+            await result.current.loadMore({ immediate: true });
+        });
+
+        expect(chatRefreshList).toHaveBeenCalledTimes(1);
+        expect(result.current.hasMore).toBe(false);
+    });
+
+    it('subscribes to the cache again when the cloud changes under the same channel id', () => {
+        seedChats([]);
+        const { rerender } = renderHook(() => useChatFeed({ channelId: 'c1', limit: 100 }));
+        const subscriptions = chatObserveList.mock.calls.length;
+
+        (runtime.session.useSessionSelection as jest.Mock).mockReturnValue({ selectedCloudId: 'cloud-b' });
+        rerender();
+
+        expect(chatObserveList.mock.calls.length).toBeGreaterThan(subscriptions);
     });
 });

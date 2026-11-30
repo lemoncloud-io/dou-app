@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { runtime, type DomainMiniApp } from '@chatic/runtime-react';
-import { buildMiniAppLaunchParams, subWebViewTrustOf, type SubWebViewTrust } from '@chatic/shared';
+import { buildMiniAppLaunchParams, subWebViewTrustOf, type SubWebViewTrust } from '@chatic/mini-app-protocol';
 
 import { openSubWebView, type SubWebViewOpening } from '../../../bridge/subWebView';
 import { miniAppHubUrl } from '../../../bridge/subWebViewApps';

@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { BOTTOM_NAV_TOAST_LIFT, BottomNavigation } from './BottomNavigation';
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-jest.mock('@chatic/shared', () => ({ useNavigateWithTransition: () => jest.fn() }));
+jest.mock('../../navigation/usePageTransition', () => ({ useNavigateWithTransition: () => jest.fn() }));
 let mockMiniAppTab = false;
 jest.mock('@chatic/runtime-react', () => ({
     runtime: {

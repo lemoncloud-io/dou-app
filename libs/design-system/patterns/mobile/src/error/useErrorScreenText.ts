@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { ERROR_MESSAGES, type ErrorMessageType } from '../consts';
+import { ERROR_MESSAGES, type ErrorMessageType } from '@chatic/design-system-components';
 
 export const useErrorScreenText = (type: ErrorMessageType) => {
     const { t } = useTranslation(undefined, { useSuspense: false });

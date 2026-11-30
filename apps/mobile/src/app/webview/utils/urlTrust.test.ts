@@ -1,7 +1,7 @@
 import { isOpenableUrl, isTrustedBridgeUrl } from './urlTrust';
 
 jest.mock('react-native-config', () => ({ default: { VITE_ENV: 'DEV' } }));
-jest.mock('@chatic/shared', () => ({ decodeInviteLink: jest.fn(), isEncodedInviteUrl: jest.fn() }));
+jest.mock('@chatic/format', () => ({ decodeInviteLink: jest.fn(), isEncodedInviteUrl: jest.fn() }));
 
 describe('isTrustedBridgeUrl', () => {
     const base = 'http://localhost:5003';
