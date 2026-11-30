@@ -24,7 +24,12 @@ runCli(process.argv.slice(2), {
     hooks: {
         onReady: async (_booted, profile, env) => {
             const stopMcp = await startMcp(profile, VERSION);
-            const stopPush = startSidecarPush({ profile, env, call: shellLink(profile), log: io.err });
+            let stopPush = (): void => undefined;
+            try {
+                stopPush = startSidecarPush({ profile, env, call: shellLink(profile), log: io.err });
+            } catch (error) {
+                io.err(`push: the start failed, push is off (${error instanceof Error ? error.name : 'error'})`);
+            }
             return async () => {
                 stopPush();
                 await stopMcp();

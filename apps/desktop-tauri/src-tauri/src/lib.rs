@@ -281,6 +281,15 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_prod_overlay_keeps_its_data_apart_from_the_dev_app() {
+        let config = |text: &str| serde_json::from_str::<serde_json::Value>(text).expect("config");
+        let base = config(include_str!("../tauri.conf.json"));
+        let prod = config(include_str!("../tauri.prod.conf.json"));
+        assert_ne!(base["identifier"], prod["identifier"]);
+        assert_ne!(base["productName"], prod["productName"]);
+    }
+
+    #[test]
     fn closing_the_last_window_keeps_running_and_an_explicit_exit_quits() {
         assert!(keeps_running(None));
         assert!(!keeps_running(Some(0)));
