@@ -97,6 +97,13 @@ short to scroll has no scroll-up to trigger a load, which is common in thread-he
 a 50-message page is replies the main feed hides), so it keeps pulling older pages until it overflows
 or history ends.
 
+That auto-fill runs as soon as the cached rows are read, which on a reload or a fresh launch is before
+the socket has signed in. The server refuses a feed request that arrives before the connection's auth
+(`403 NOT ALLOWED - denied by policy (chat.feed)`), so an older page waits until the socket is verified,
+up to 5 seconds, and then asks; the top shows the loading row meanwhile. Without the wait, a short room
+opened right after launch showed the older-page retry row although nothing had gone wrong. If the
+reader moves to another room, cloud or account during the wait, the old room's page is not asked for.
+
 Failures are shown so a room never reads as simply ended or empty:
 
 - A failed first page shows the load error with a retry, not the channel intro. An empty list after a
