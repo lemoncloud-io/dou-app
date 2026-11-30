@@ -2,6 +2,12 @@
 
 ## [2026-11-30] - No version updates
 
+### Refactor
+
+- (runtime,web/channels) move the room feed into runtime-react as useChatFeed
+
+## [2026-11-30] - No version updates
+
 ### Bug Fixes
 
 - (web/channels) keep a cold room loading until its first page, and offer a retry when it fails
