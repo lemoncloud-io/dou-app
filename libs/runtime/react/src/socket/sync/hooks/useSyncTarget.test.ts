@@ -283,6 +283,19 @@ describe('useChatSync — prime status', () => {
         expect(mockRefreshList).toHaveBeenCalledTimes(2);
     });
 
+    it('starts over at pending when another account opens the same room, and primes it for that account', async () => {
+        const { result } = renderHook(() => useChatSync('ch-1'));
+        await waitFor(() => expect(result.current.prime).toBe('ready'));
+        const primed = mockCacheReadList.mock.calls.length;
+
+        mockRefreshList.mockReturnValue(new Promise(() => undefined));
+        mockUids = { ...mockUids, default: 'relay-uid-2' };
+        emitSession();
+
+        await waitFor(() => expect(mockCacheReadList.mock.calls.length).toBeGreaterThan(primed));
+        expect(result.current.prime).toBe('pending');
+    });
+
     it('starts over at pending when another room is opened', async () => {
         const { result, rerender } = renderHook(({ id }: { id: string }) => useChatSync(id), {
             initialProps: { id: 'ch-1' },

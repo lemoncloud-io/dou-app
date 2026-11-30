@@ -92,7 +92,7 @@ import {
 import type { ClientChatView } from '../types';
 import { FeedLoadFailed } from '../components/FeedLoadFailed';
 import { GapDivider } from '../components/GapDivider';
-import { chatGapKey, type ChatGap } from '../hooks/useChats';
+import { chatGapKey, type ChatGap } from '../hooks/useRoomChats';
 import { copyMessageToClipboard } from '../utils/copyMessageToClipboard';
 import { canOpenMessageActions, hasMessageText } from '../utils/messageActions';
 import { resolveUserName, type DisplayNameSources } from '../utils/displayName';

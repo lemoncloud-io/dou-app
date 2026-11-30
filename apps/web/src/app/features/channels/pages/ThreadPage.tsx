@@ -25,7 +25,7 @@ import { GapDivider } from '../components/GapDivider';
 import { useChatImageAttach } from '../components/ChatImageAttach';
 import { COMPOSER_PADDING_BOTTOM } from '../hooks/useAttachPanelSlot';
 import { useVoiceMessage } from '../hooks/useVoiceMessage';
-import { chatGapKey, type ChatGap, type ChatGapSide } from '../hooks/useChats';
+import { chatGapKey, type ChatGap, type ChatGapSide } from '../hooks/useRoomChats';
 import { useComposerDraft } from '../hooks/useComposerDraft';
 import { useMentionComposer } from '../hooks/useMentionComposer';
 import { MentionSuggestions } from '../components/MentionSuggestions';

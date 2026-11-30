@@ -40,6 +40,7 @@ handed to the engine ([image-send.md](./image-send.md)).
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `useRuntimeRepositories()`         | The page's graph (`PageRepositories`), bound to the current scope                                                                           |
 | `useChannelMutations()`            | Create, update, delete, leave or kick, invite and my notify setting for a channel, with a pending flag per action and `isMutating`          |
+| `useChatFeed(params)`              | One room's message window, offline first: cached rows at once, older pages, gaps, jumps, and a cold room held loading until its first page  |
 | `useChatMutations(options?)`       | Send, retry, discard and the cache delete of unsent rows, and the server edit and delete of sent ones, with their pending flags             |
 | `useCreatePlace()`                 | `{ createPlace }` — creates a place in the selected cloud; `createPlace` keeps one identity per repository graph                            |
 | `useSwitchGuard()`                 | `{ switchesSettled, liveSelection }` — a write waits for a running place or cloud switch, then checks the session landed where it was asked |
@@ -108,6 +109,29 @@ verifies, so the number of components reading the catalog does not change how ma
 `requirePlace` makes a selected place a condition of `isAvailable`, which apps/web sets and desktop-web does
 not. What happens to the room is the app's: `onOpen` gets the room, the cloud it was started in, the caller's
 `replace` and whether the caller is still mounted, and `onError` gets the failure after the hook has logged it.
+
+### The room feed — `useChatFeed`
+
+`useChatFeed({ channelId, limit, joinedNo?, readingHistoryRef?, includeUnsent? })` is the room feed apps/web
+builds its room on today; desktop-web moves onto it next. It observes the room's rows in the cache and answers from them first; the
+server is asked only for what the cache cannot show.
+
+- **Offline first.** `chats` is the cache window (rows the join window hides are dropped, so a member who
+  joined again does not see history from before). It shows at once, whatever the network says.
+- **A cold room is not an empty room.** An empty window waits on the room's prime (`sync.useChatSync`);
+  `isLoading` holds until the prime is ready and the list had 600 ms to read its page back, and a failed
+  prime, or a cloud socket that does not verify within 4 s, gives `loadFailed` with `retryLoad`. The wait
+  reads the slot of the cloud the prime runs on, and the prime's answer belongs to the account in that cloud.
+  Pages and gap fills go through the app graph, which uses the active socket, so they wait on that one
+  (`canLoadMore`). `includeUnsent` also observes rows still waiting to be sent, for a feed that draws its
+  outbox in place.
+- **Older pages** (`loadMore`) come from the cache when a page there was already answered, from the server
+  otherwise, with a doubling back-off after a failure. `gaps`, `fillGap`, `revalidateAround`, `fetchThrough`
+  and `isFetched` work on the feed coverage, the record of which numbers a page has answered for.
+- **What the app keeps.** Naming the senders, hiding rows the app does not draw and turning a row into its
+  view are the app's (`apps/web` `useChats`). So are the signals that only the app sees: its foreground
+  return and the channel record it reads (`cachedNewestNo` and `isCacheRead` are returned for that).
+  `isCacheLoading` is the window's first read, for whatever measures the cache itself.
 
 ## Further reading
 
