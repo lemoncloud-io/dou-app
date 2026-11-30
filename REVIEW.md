@@ -11,7 +11,7 @@ twelve weeks (`review-items.mjs --stale 12`) unless its risk is still live. Meas
 
 ## An app updated from the previous release still boots signed in
 
-- paths: `libs/core/auth/src/session/**`, `libs/runtime/src/engine/session/**`, `libs/core/session/src/**`, `libs/runtime-mobile/src/**`
+- paths: `libs/core/auth/src/session/**`, `libs/runtime/core/src/engine/session/**`, `libs/core/session/src/**`, `libs/runtime/adapters/mobile/src/**`
 - diff: `SESSION_KEYS|secretStorage`
 - check: Seed the store the previous build wrote (vault empty with a page session, and the reverse), boot, and
   confirm the same account is signed in and no guest login replaced it.
@@ -55,7 +55,7 @@ twelve weeks (`review-items.mjs --stale 12`) unless its risk is still live. Meas
 
 ## A renamed capability or message value still reads the old spelling
 
-- paths: `libs/runtime-hybrid-web/src/hostCapabilities/**`, `libs/foundation/bridge-messages/src/**`
+- paths: `libs/runtime/adapters/hybrid-web/src/hostCapabilities/**`, `libs/foundation/bridge-messages/src/**`
 - check: Feed the values the previous release declares; the reader accepts them (with a warning) until no
   supported shell sends them.
 - from: 7c156d8d7, 3b9b63eea, ADR-0324
@@ -108,7 +108,7 @@ twelve weeks (`review-items.mjs --stale 12`) unless its risk is still live. Meas
 
 ## A boot-path change still reaches a working state
 
-- paths: `apps/web/src/main.tsx`, `apps/web/src/app/runtime/**`, `libs/runtime/src/engine/**`, `libs/runtime/src/remote/**`, `libs/core/transport/src/**`
+- paths: `apps/web/src/main.tsx`, `apps/web/src/app/runtime/**`, `libs/runtime/core/src/engine/**`, `libs/runtime/core/src/remote/**`, `libs/core/transport/src/**`
 - check: Reload, cold start after more than an hour away (stale credential), and a foreground report during the
   first connect each reach a usable home screen.
 - from: 17c13d6ce, f797bee74, a94ba9e42
@@ -132,7 +132,7 @@ twelve weeks (`review-items.mjs --stale 12`) unless its risk is still live. Meas
 
 ## A value sent across the bridge or a stream survives JSON and a reconnect
 
-- paths: `libs/runtime/src/engine/**`, `libs/runtime/src/remote/**`, `libs/runtime-web/src/**`, `libs/runtime-mobile/src/**`, `libs/bridge/*/src/**`, `libs/bridges/src/**`,
+- paths: `libs/runtime/core/src/engine/**`, `libs/runtime/core/src/remote/**`, `libs/runtime/adapters/web/src/**`, `libs/runtime/adapters/mobile/src/**`, `libs/bridge/*/src/**`, `libs/bridges/src/**`,
   `libs/core/transport/src/**`
 - diff: `postMessage\(|\bhello\b|lastEvent\w*|handshake`
 - check: Every result type that crosses carries only JSON (a promise, Map, class or function arrives as `{}`); a

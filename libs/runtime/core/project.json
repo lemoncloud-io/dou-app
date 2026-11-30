@@ -1,0 +1,8 @@
+{
+    "name": "@chatic/runtime",
+    "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+    "sourceRoot": "libs/runtime/core/src",
+    "projectType": "library",
+    "tags": ["layer:runtime", "platform:any", "formfactor:any"],
+    "targets": {}
+}

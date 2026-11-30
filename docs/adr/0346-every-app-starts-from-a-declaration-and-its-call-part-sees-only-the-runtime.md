@@ -11,10 +11,10 @@
 > `apps/desktop-web`, `apps/admin`, `apps/landing`, `apps/mobile`; the root lint config and
 > `tools/eslint-rules`
 > · The behaviour is documented in
-> [libs/runtime-client § The runtime declaration](../../libs/runtime/docs/api/README.md#the-runtime-declaration),
-> the facade in [libs/runtime](../../libs/runtime/README.md), the adapters in
-> [libs/runtime-web](../../libs/runtime-web/README.md) and
-> [libs/runtime-mobile](../../libs/runtime-mobile/README.md), and each app's declaration in its own
+> [libs/runtime-client § The runtime declaration](../../libs/runtime/core/docs/api/README.md#the-runtime-declaration),
+> the facade in [libs/runtime](../../libs/runtime/core/README.md), the adapters in
+> [libs/runtime-web](../../libs/runtime/adapters/web/README.md) and
+> [libs/runtime-mobile](../../libs/runtime/adapters/mobile/README.md), and each app's declaration in its own
 > `README.md`
 > · Builds on: [ADR-0343](./0343-each-app-declares-its-runtime-and-libraries-never-choose.md) (the
 > declaration and its toggles), and carries out its decision 6

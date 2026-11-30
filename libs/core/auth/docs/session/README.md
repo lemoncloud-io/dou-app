@@ -3,7 +3,7 @@
 Login, token exchange, cloud entry, site selection and teardown: the use cases that write the stores
 in [`@chatic/session`](../../../session/README.md). They are the only writers of those stores. What
 reads them for React — the hooks — is @chatic/runtime-react's
-([its session doc](../../../../runtime/docs/session/README.md)).
+([its session doc](../../../../runtime/core/docs/session/README.md)).
 
 ## Responsibilities
 

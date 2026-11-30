@@ -43,7 +43,7 @@ timeouts ([`@chatic/bridges`](../../bridges/README.md)); the handlers that answe
 (`apps/mobile/src/app/webview/hooks/useWebMessageRouter.ts`,
 `apps/desktop/src/main/bridgeHandlers.ts`); the storage engines behind the cache messages
 ([`libs/db`](../../db/README.md)); which cache domain is routed to which engine
-([`@chatic/runtime`](../../runtime/README.md)); the `LogEntry` contract that `AppLogInfo`
+([`@chatic/runtime`](../../runtime/core/README.md)); the `LogEntry` contract that `AppLogInfo`
 mirrors on the wire ([`@chatic/logger`](../logger/README.md)).
 
 ## Design principles
@@ -99,7 +99,7 @@ the envelopes around them (`BaseMessage`, `WebDefaultMessage`, `AppDefaultMessag
 **Out** — everything that runs. Transport, matching, buffering, timeouts and teardown are
 [`@chatic/bridges`](../../bridges/README.md). The handlers are the shells (`apps/mobile`,
 `apps/desktop`). The cache engines the cache messages reach are [`libs/db`](../../db/README.md), and
-the routing decision in front of them is [`@chatic/runtime`](../../runtime/README.md).
+the routing decision in front of them is [`@chatic/runtime`](../../runtime/core/README.md).
 
 ## Message catalogue
 
@@ -379,7 +379,7 @@ predate the rest. `supportedCacheTypes` is a name list, which a web build conver
 each". `cacheDomainVersions` is the measured per-domain contract version (ADR-0053) and wins when
 present. A host with no local cache DB — the Electron main process — sends none of them and is read
 as legacy. The full negotiation is
-[`runtime-hybrid-web`'s](../../runtime-hybrid-web/docs/cache/README.md).
+[`runtime-hybrid-web`'s](../../runtime/adapters/hybrid-web/docs/cache/README.md).
 
 ## How to verify
 

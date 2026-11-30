@@ -4,14 +4,14 @@
 exists; the **committed cloud**, on only while a cloud session is active; and a **background** slot
 for every other cloud the account belongs to, up to five. The manager sets no limit on cloud slots —
 how many there are is the binder's input, and which clouds get one is a policy of its own
-([background slots](../../../../runtime/docs/engine/connection.md#background-slots)). Almost everything that talks to a
+([background slots](../../../../runtime/core/docs/engine/connection.md#background-slots)). Almost everything that talks to a
 socket does not care which — gateways, sync and the UI address an **active facade** that resolves to
 the slot its owner points it at (`setActiveSlot`) — the committed cloud's, when there is one — and to
 relay otherwise. Only slot lifecycle, and the handful of things that must reach one specific server,
 address a slot — by its `SlotKey`, the cloud id it serves.
 
 This is the manager's side. What turns session state into slots and drives them is runtime-core's
-connection controller — [its doc](../../../../runtime/docs/engine/connection.md) covers the
+connection controller — [its doc](../../../../runtime/core/docs/engine/connection.md) covers the
 controller, the slot derivation and the binders.
 
 ## Layout
@@ -476,11 +476,11 @@ skips one failed attempt at most, but here it could log the user out over a dead
 - `utils/annotateSocketError.ts` has no test of its own; its behaviour is asserted through the facade in `SocketManager.test.ts`.
 - Close reasons are tested twice: `SocketManager.test.ts` drives each cause through a fake client that closes in the SDK's order, and `utils/closeReason.test.ts` builds the real client through the real manager, so the SDK behaviour they rest on is pinned — including a real `restart()` that leaves the socket closed until the manager reopens it.
 - The fake WebSocket those real-client tests use starts `CONNECTING` and turns `OPEN` on its `open` event, as a browser's does. One created already `OPEN` is taken as open while the transport is still storing its connect attempt, and the attempt is never cleared: every later `connect()` returns it without opening a socket.
-- No code here builds an `auth.update` packet, and nothing in the runtime may: [`authUpdateAbsence.test.ts`](../../../../runtime/src/authUpdateAbsence.test.ts) walks @chatic/runtime and every package cut from it, this one included, strips comments and fails on the string `'auth.update'`.
+- No code here builds an `auth.update` packet, and nothing in the runtime may: [`authUpdateAbsence.test.ts`](../../../../runtime/core/src/authUpdateAbsence.test.ts) walks @chatic/runtime and every package cut from it, this one included, strips comments and fails on the string `'auth.update'`.
 
 ## Further reading
 
-- [runtime-core docs/connection/](../../../../runtime/docs/engine/connection.md) — the controller, the slot derivation and the two binders that drive this manager
+- [runtime-core docs/connection/](../../../../runtime/core/docs/engine/connection.md) — the controller, the slot derivation and the two binders that drive this manager
 - [auth docs/socket/](../../../auth/docs/socket/README.md) — what `bootstrapSocketConnection` and `reauthenticateActiveSocket` do on these slots
 - [libs/core/sync](../../../sync/README.md) — the per-slot runtimes `subscribeSlotClients` exists for
 - [`libs/data`](../../../../data/README.md) — the gateways that bind to the active facade, and the relay-pinned ones

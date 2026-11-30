@@ -116,7 +116,7 @@ failures.
 
 The hooks over these — `usePairingRequest`, `useIsPairedSession`, `usePairedCloudIds`,
 `usePairedCloudNames`, `usePairingAwareLogout`, `usePairedCloudCheck` — are @chatic/runtime's
-([its session doc](../../../../runtime/docs/session/README.md#the-pairing-hooks)).
+([its session doc](../../../../runtime/core/docs/session/README.md#the-pairing-hooks)).
 
 ## Further reading
 

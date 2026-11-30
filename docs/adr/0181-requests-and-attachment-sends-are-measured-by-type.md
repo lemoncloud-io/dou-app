@@ -8,7 +8,7 @@
 > (the per-minute cap) and its first-ten consequence
 > · The module docs are [apps/web observability/performance.md](../../apps/web/docs/observability/performance.md),
 > [libs/runtime socket](../../libs/core/transport/docs/socket/README.md) and
-> [image-send](../../libs/runtime/docs/data/image-send.md)
+> [image-send](../../libs/runtime/core/docs/data/image-send.md)
 
 ## Context
 

@@ -9,7 +9,7 @@ neither imports the other.
 
 What a screen mounts to use any of this is not here. The hooks — `useLogin`, `useSwitchCloudSession`,
 the two credential guards, the pairing hooks — are @chatic/runtime's
-([its session doc](../../runtime/docs/session/README.md)).
+([its session doc](../../runtime/core/docs/session/README.md)).
 
 ## Who imports it
 

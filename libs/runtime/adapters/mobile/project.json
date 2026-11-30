@@ -1,0 +1,8 @@
+{
+    "name": "@chatic/runtime-mobile",
+    "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+    "sourceRoot": "libs/runtime/adapters/mobile/src",
+    "projectType": "library",
+    "tags": ["layer:adapter", "platform:mobile", "formfactor:any"],
+    "targets": {}
+}

@@ -51,7 +51,7 @@ match the interface, and the mapping lives in one class.
 
 ### Nothing here refreshes
 
-[`refreshAbsence.test.ts`](../../../../runtime/src/refreshAbsence.test.ts) walks @chatic/runtime and every
+[`refreshAbsence.test.ts`](../../../../runtime/core/src/refreshAbsence.test.ts) walks @chatic/runtime and every
 package cut from it, this one included, and fails if any code names a refresh endpoint. It replaced an ESLint `no-restricted-imports` rule that
 was keyed to a path string and stopped matching — silently — the moment the symbols moved, letting a
 violating file pass lint. The absence test has no path to go stale against.
@@ -194,6 +194,6 @@ runtime.session.authFailureReaction.register((error, message) => showBanner(mess
 
 - [auth docs/socket/](../../../auth/docs/socket/README.md) — what `recover()` actually runs, and why relay answers for every route
 - [`libs/core/session`](../../../session/README.md) — `credentialFreshness`, the source of `isStale`
-- [docs/data/](../../../../runtime/docs/engine/data.md) — the data sources built over these gateways
+- [docs/data/](../../../../runtime/core/docs/engine/data.md) — the data sources built over these gateways
 - [`libs/foundation/http`](../../../../foundation/http/README.md) — the executor, retry, bypass and error classification
 - [`libs/foundation/config`](../../../../foundation/config/README.md) — where the three endpoints come from

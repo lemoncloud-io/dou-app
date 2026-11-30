@@ -21,7 +21,7 @@
 >   twice).
 >
 > How storage routing actually behaves now:
-> [runtime-hybrid-web docs/cache](../../libs/runtime-hybrid-web/docs/cache/README.md)
+> [runtime-hybrid-web docs/cache](../../libs/runtime/adapters/hybrid-web/docs/cache/README.md)
 
 ## Context
 

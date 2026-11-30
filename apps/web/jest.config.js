@@ -8,7 +8,7 @@ module.exports = {
         '^@chatic/assets$': '<rootDir>/__mocks__/assetsMock.js',
         '/utils/buildEnv$': '<rootDir>/__mocks__/buildEnvMock.js',
         '^@chatic/config/(.*)$': '<rootDir>/../../libs/foundation/config/src/$1/index.ts',
-        '^@chatic/runtime/(.*)$': '<rootDir>/../../libs/runtime/src/$1',
+        '^@chatic/runtime/(.*)$': '<rootDir>/../../libs/runtime/core/src/$1',
         '^@chatic/runtime-react/react-utils$': '<rootDir>/../../libs/runtime/react/src/reactUtils/index.ts',
         '^@chatic/runtime-react/testing$': '<rootDir>/../../libs/runtime/react/src/testing/index.ts',
         '^@chatic/runtime-react$': '<rootDir>/../../libs/runtime/react/src/index.ts',
@@ -31,6 +31,8 @@ module.exports = {
         '^@chatic/bridge-(client|host)$': '<rootDir>/../../libs/bridge/$1/src/index.ts',
         '^@chatic/format/phone$': '<rootDir>/../../libs/foundation/format/src/phoneNumber.ts',
         '^@chatic/format$': '<rootDir>/../../libs/foundation/format/src/index.ts',
+        '^@chatic/runtime$': '<rootDir>/../../libs/runtime/core/src/index.ts',
+        '^@chatic/runtime-(web|hybrid-web|mobile|node)$': '<rootDir>/../../libs/runtime/adapters/$1/src/index.ts',
         '^@chatic/(.*)$': [
             '<rootDir>/../../libs/$1/src/index.ts',
             '<rootDir>/../../libs/foundation/$1/src/index.ts',

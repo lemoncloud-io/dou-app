@@ -9,7 +9,7 @@
 > · Names since renamed (medium → store, `refactor/storage-medium-to-store`): `resolveStorageStores`, the runtime's
 > `device`/`tab` stores, `TolerantStore`, `SwitchableStore`, `sessionStores`. The text below keeps the names of its time.
 > · The behaviour is documented in [libs/storage](../../libs/storage/README.md),
-> [libs/runtime](../../libs/runtime/README.md), [apps/web](../../apps/web/README.md) and
+> [libs/runtime](../../libs/runtime/core/README.md), [apps/web](../../apps/web/README.md) and
 > [apps/desktop-web docs/storage](../../apps/desktop-web/docs/storage/README.md)
 
 ## Context

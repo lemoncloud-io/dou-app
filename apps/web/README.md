@@ -28,7 +28,7 @@ What the app does **not** own:
 
 | Concern                                               | Owner                                                                                                                |
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Session, auth, connection lifecycle, sync, push, boot | [`@chatic/runtime-react`](../../libs/runtime/README.md)                                                              |
+| Session, auth, connection lifecycle, sync, push, boot | [`@chatic/runtime-react`](../../libs/runtime/core/README.md)                                                         |
 | Repositories, local cache, observe streams            | [`@chatic/data`](../../libs/data/README.md)                                                                          |
 | The native ↔ web message seam, and the logger facade | [`@chatic/bridges`](../../libs/bridges/README.md)                                                                    |
 | Settings, environment, feature flags                  | [`@chatic/config`](../../libs/foundation/config/README.md)                                                           |
@@ -81,7 +81,7 @@ resources; the app side of the native bridge; the debug overlay; boot wiring in 
 **Out** —
 
 - Session, auth, connection lifecycle, background sync, push registration, boot —
-  [`@chatic/runtime-react`](../../libs/runtime/README.md).
+  [`@chatic/runtime-react`](../../libs/runtime/core/README.md).
 - Repositories, local caches, observe streams — [`@chatic/data`](../../libs/data/README.md).
 - The native message transport and the logger facade —
   [`@chatic/bridges`](../../libs/bridges/README.md).
@@ -326,8 +326,8 @@ main.tsx
 ### The runtime declarations
 
 `main.tsx` boots from a declaration (`defineRuntime` / `startRuntime` from `@chatic/runtime-hybrid-web`, which sits on runtime-web — see
-[runtime-web § The adapters](../../libs/runtime-web/README.md#the-adapters) and
-[runtime-hybrid-web](../../libs/runtime-hybrid-web/README.md)) instead of wiring the
+[runtime-web § The adapters](../../libs/runtime/adapters/web/README.md#the-adapters) and
+[runtime-hybrid-web](../../libs/runtime/adapters/hybrid-web/README.md)) instead of wiring the
 runtime by hand. There are two, in `src/config/`, and the entry picks one once:
 
 **The rule** (`chooseWebRuntime`, `config/webRuntime.ts`): `web-hybrid` when the host profile found a

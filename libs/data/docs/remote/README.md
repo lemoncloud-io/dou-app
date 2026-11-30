@@ -149,7 +149,7 @@ made the two symmetric. The HTTP axis did not change by a single character.
 ### 2026-09-14 — the `V2` suffix is gone
 
 V1 had been gone for a long time while the whole data layer still carried `V2`, in directory names and
-identifiers alike — and `libs/runtime` already used the V2-free names, so the boundary between the
+identifiers alike — and `libs/runtime/core` already used the V2-free names, so the boundary between the
 two forced an import alias. Removing the suffix closed that split
 (ADR-0100 decisions 4 and 5).
 
@@ -169,7 +169,7 @@ two forced an import alias. Removing the suffix closed that split
 `RegisterUserV2Body`, `useWebSocketV2`, …) was never in scope and is untouched. So is the
 `apps/admin` path.
 
-Two things moved in `libs/runtime` alongside it. `factories/repositoryFactory.ts` is gone — it was
+Two things moved in `libs/runtime/core` alongside it. `factories/repositoryFactory.ts` is gone — it was
 a 30-line shell whose only job was renaming `contextProvider` to `context`, and once both sides said
 `createRepositories` it would have collided with the thing it wrapped; `DataManager` now calls
 `@chatic/data`'s `createRepositories` directly. `factories/localFactory.ts` stays, and **so does its

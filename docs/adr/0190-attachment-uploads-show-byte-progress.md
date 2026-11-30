@@ -5,7 +5,7 @@
 > (`onProgress`) · `apps/web/src/app/runtime/upload/nativePut.ts` (`running` states)
 > · `libs/runtime/react/src/data/hooks/imageSendProgress.ts` · `libs/web-ui-kit/src/composites/chat/ProgressRing.tsx`
 > · The module docs are [libs/data uploads](../../libs/data/docs/uploads/README.md),
-> [libs/runtime data/image-send.md](../../libs/runtime/docs/data/image-send.md) and
+> [libs/runtime data/image-send.md](../../libs/runtime/core/docs/data/image-send.md) and
 > [apps/web channels/image-send.md](../../apps/web/docs/feature/channels/image-send.md)
 
 ## Context

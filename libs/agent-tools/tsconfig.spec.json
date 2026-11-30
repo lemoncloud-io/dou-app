@@ -11,7 +11,7 @@
             "path": "./tsconfig.lib.json"
         },
         {
-            "path": "../../libs/runtime/tsconfig.lib.json"
+            "path": "../runtime/core/tsconfig.lib.json"
         }
     ]
 }

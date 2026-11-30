@@ -1078,5 +1078,5 @@ Then the boundary commands in [Layering](#layering).
 Nothing imports this app, so a change here reaches no other project — the reverse is not true:
 `libs/policy-content`, `libs/design-system/theme`, `libs/foundation/format`, `libs/mini-app/protocol`,
 `libs/design-system/components`, `assets`, and — for the account surface's HTTP port —
-`libs/foundation/config` and `libs/runtime` all reach it, and `tsconfig.app.json` and `tsconfig.spec.json`
+`libs/foundation/config` and `libs/runtime/core` all reach it, and `tsconfig.app.json` and `tsconfig.spec.json`
 both reference exactly those six.

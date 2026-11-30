@@ -17,7 +17,7 @@ dependency direction rather than subject: `socket/` holds the wiring and the pol
 18 tests), `session/` holds the material it reads and writes ([docs/session/](../session/README.md)),
 and the two guards that _trigger_ renewal are runtime-core classes in its `session/`, which an app
 starts through @chatic/runtime-react's hooks
-([runtime-core's session doc](../../../../runtime/docs/engine/session.md#the-credential-guards)). The renewers live
+([runtime-core's session doc](../../../../runtime/core/docs/engine/session.md#the-credential-guards)). The renewers live
 in `socket/` because `socket → session` is an existing edge and the reverse is not; putting them under
 `session/` would close a cycle.
 
@@ -32,8 +32,8 @@ in `socket/` because `socket → session` is an existing edge and the reverse is
 | The signature formula, and the backend refresh endpoint                              | `src/signing/` and the server. The SDK forwards both without reading them |
 
 **Nothing in this package calls a refresh endpoint and nothing builds an `auth.update` packet.**
-[`refreshAbsence.test.ts`](../../../../runtime/src/refreshAbsence.test.ts) and
-[`authUpdateAbsence.test.ts`](../../../../runtime/src/authUpdateAbsence.test.ts) walk @chatic/runtime's source and
+[`refreshAbsence.test.ts`](../../../../runtime/core/src/refreshAbsence.test.ts) and
+[`authUpdateAbsence.test.ts`](../../../../runtime/core/src/authUpdateAbsence.test.ts) walk @chatic/runtime's source and
 every package cut from it, this one included,
 strip comments, and fail on the string. Absence checks, not lint rules: a path-based rule was tried
 first and died silently the moment the symbols moved, letting a violating file pass.

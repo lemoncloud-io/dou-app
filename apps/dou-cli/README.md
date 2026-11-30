@@ -1,6 +1,6 @@
 # dou-cli
 
-**DoU in a Node process, with no screen.** It boots [`@chatic/runtime-node`](../../libs/runtime-node/README.md) on a profile folder, signs in by device pairing and keeps the session and sockets alive. It is the runtime behind the desktop harness and, later, the MCP server.
+**DoU in a Node process, with no screen.** It boots [`@chatic/runtime-node`](../../libs/runtime/adapters/node/README.md) on a profile folder, signs in by device pairing and keeps the session and sockets alive. It is the runtime behind the desktop harness and, later, the MCP server.
 
 Tags: `layer:app` · `platform:node` · `formfactor:any`.
 

@@ -16,7 +16,7 @@ both sides, with no image preparation). A capability the host does not have is a
 `checkout.none` (the desktop app sells nothing), and `media` and `files` to their browser side: the
 desktop app has no picker, photo library or transfer module of its own, so both sides of each are the
 page's own inputs and requests. How the ports themselves are built is in
-[`libs/runtime-hybrid-web`](../../../../libs/runtime-hybrid-web/README.md); the phone's side of the same ports is in
+[`libs/runtime/adapters/hybrid-web`](../../../../libs/runtime/adapters/hybrid-web/README.md); the phone's side of the same ports is in
 [apps/web `docs/bridge/host-ports.md`](../../../web/docs/bridge/host-ports.md).
 
 ## What the desktop app does, and the tab does not

@@ -52,7 +52,7 @@
             "path": "./libs/bridges"
         },
         {
-            "path": "./libs/runtime"
+            "path": "./libs/runtime/core"
         },
         {
             "path": "./apps/desktop-web"
@@ -136,7 +136,7 @@
             "path": "./libs/sign-in/mobile"
         },
         {
-            "path": "./libs/runtime-node"
+            "path": "./libs/runtime/adapters/node"
         },
         {
             "path": "./libs/agent-tools"
@@ -211,10 +211,10 @@
             "path": "./libs/db/bridge"
         },
         {
-            "path": "./libs/runtime-hybrid-web"
+            "path": "./libs/runtime/adapters/hybrid-web"
         },
         {
-            "path": "./libs/runtime-web"
+            "path": "./libs/runtime/adapters/web"
         },
         {
             "path": "./libs/web-checkout"
@@ -223,7 +223,7 @@
             "path": "./tools/eslint-rules"
         },
         {
-            "path": "./libs/runtime-mobile"
+            "path": "./libs/runtime/adapters/mobile"
         },
         {
             "path": "./libs/chatic-apps-devtools"

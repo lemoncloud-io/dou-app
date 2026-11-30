@@ -6,7 +6,7 @@
 > · `libs/data/src/repositories/ChatRepository.ts` (`createPendingImageChat`) · `libs/app-messages` (`PendingUploadSlot`)
 > · `apps/desktop-web/src/app/features/chat/` (composer tray, `toChatFiles`, `MessageFiles`)
 > · The module docs are [apps/desktop-web chat/images.md](../../apps/desktop-web/docs/chat/images.md)
-> and [libs/runtime image-send.md](../../libs/runtime/docs/data/image-send.md)
+> and [libs/runtime image-send.md](../../libs/runtime/core/docs/data/image-send.md)
 
 ## Context
 

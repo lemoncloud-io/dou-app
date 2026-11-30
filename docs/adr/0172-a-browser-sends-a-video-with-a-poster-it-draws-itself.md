@@ -7,7 +7,7 @@
 > `libs/app-messages` `ReadVideoFrame` · the iOS and Android `AttachmentPicker` modules
 > · Replaces the "no thumbnail" part of [ADR-0148](./0148-desktop-sends-videos-and-documents-as-they-are.md)
 > for videos; its documents are unchanged.
-> · The module docs are [libs/runtime image-send.md](../../libs/runtime/docs/data/image-send.md),
+> · The module docs are [libs/runtime image-send.md](../../libs/runtime/core/docs/data/image-send.md),
 > [apps/web channels/image-send.md](../../apps/web/docs/feature/channels/image-send.md),
 > [apps/desktop-web chat/images.md](../../apps/desktop-web/docs/chat/images.md) and
 > [apps/mobile native/attachment-picker.md](../../apps/mobile/docs/native/attachment-picker.md)

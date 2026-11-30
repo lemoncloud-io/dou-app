@@ -7,7 +7,7 @@ one of the cloud the target belongs to), **how long a target lives** (ref counti
 window), and **what a plan does with a frame** (write it into its own cloud's partition).
 
 A screen never touches any of that. It mounts a hook — `runtime.sync.useChatSync` and its two
-siblings, which live in `@chatic/runtime` ([its sync doc](../../runtime/docs/sync/README.md)).
+siblings, which live in `@chatic/runtime` ([its sync doc](../../runtime/core/docs/sync/README.md)).
 This package was cut out of @chatic/runtime as the layer above `@chatic/transport` (ADR-0253).
 
 Beside it, `BackgroundReceiver` keeps the clouds the user is **not** looking at current — their room
@@ -55,7 +55,7 @@ a delta asked for by name is announced once the rows an unread count reads are i
 `runtime.ts` is a separate file from the transport's `socket/runtime.ts` for one reason: an edge
 from the socket manager to sync closed a cycle that ran back through the data layer. Sync now sits in
 a package above the transport, so the package graph refuses that edge, and
-[`importCycleAbsence.test.ts`](../../runtime/src/importCycleAbsence.test.ts) walks this package for
+[`importCycleAbsence.test.ts`](../../runtime/core/src/importCycleAbsence.test.ts) walks this package for
 cycles inside it.
 
 ## Responsibilities
@@ -130,8 +130,8 @@ is a request or two.
 this account has there. Not the selected cloud's graph: a frame from a slot is data of that slot's
 cloud whatever the screen is showing. The graph is assembled in @chatic/runtime's `data/`, a package above
 this one, so `createRuntime()` hands it down through [`dataGraph.ts`](./src/dataGraph.ts) rather than
-sync importing `data/runtime` ([Layers](../../runtime/README.md#layers)). See
-[runtime-core docs/data/](../../runtime/docs/engine/data.md#scoped-repository-graphs) for what a scoped
+sync importing `data/runtime` ([Layers](../../runtime/core/README.md#layers)). See
+[runtime-core docs/data/](../../runtime/core/docs/engine/data.md#scoped-repository-graphs) for what a scoped
 graph is.
 
 **A failed cache write is logged, not retried here.** The sync library advances its own snapshot
@@ -453,9 +453,9 @@ that finished before it began; it sends its own.
 ## Further reading
 
 - [docs/plans/](./docs/plans/README.md) — what the SDK scheduler underneath does, and the behaviours only its source shows
-- [@chatic/runtime docs/sync/](../../runtime/docs/sync/README.md) — the registration hooks and chat prime a screen mounts
+- [@chatic/runtime docs/sync/](../../runtime/core/docs/sync/README.md) — the registration hooks and chat prime a screen mounts
 - [transport docs/socket/](../transport/docs/socket/README.md) — `subscribeSlotClients` and slot keys
-- [runtime-core docs/data/](../../runtime/docs/engine/data.md) — the scoped repository graph every plan writes through
+- [runtime-core docs/data/](../../runtime/core/docs/engine/data.md) — the scoped repository graph every plan writes through
 - [`libs/data`](../../data/README.md) — the repositories every plan callback writes through
 
 ## Testing

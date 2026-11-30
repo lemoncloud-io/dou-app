@@ -99,7 +99,7 @@ not change when cache semantics arrive.
 `DomainProduct` / `DomainMembership` mapping is future work, not something this data
 source should invent.
 
-Push-device registration does not go through `data`: `libs/runtime` calls the user gateway's
+Push-device registration does not go through `data`: `libs/runtime/core` calls the user gateway's
 `registerDevice` directly (`data/hooks/device.ts`). `UserHttpDomainGateway` picks only `list` /
 `tryProfile`; `updateProfile` had no repository caller either.
 
@@ -165,7 +165,7 @@ react-query's to cache in the app.
 Diagnostics are not domain data, but they are a data call, so routing them through a repository was the
 choice made (2026-09-02). It is a pass-through layer — no mapping, no cache, no logging.
 
-One data call still does not go through a repository: push-device registration. `libs/runtime`'s
+One data call still does not go through a repository: push-device registration. `libs/runtime/core`'s
 `data/hooks/device.ts` calls the user gateway's `registerDevice` directly, and the once-per-install gate
 lives there too. A retry, a log line or any other policy for that call belongs in that hook — there is no
 repository method it passes through.

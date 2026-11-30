@@ -202,7 +202,7 @@ quote the request it failed on.
 - **The rows survive a reload.** The web cache never evicts unsent rows (`chatNo: 0`), and the native
   cache keeps the whole row. The files do not survive: a `File` cannot be stored. That is why the app
   sweeps the leftovers when it attaches to a channel — see
-  [the image send hook](../../../runtime/docs/data/image-send.md).
+  [the image send hook](../../../runtime/core/docs/data/image-send.md).
 - **Reaching unsent rows takes two flags.** The web store appends them when asked with
   `includeUnsent`. The native store ignores that flag but honours `sort`, and ascending order puts
   `0` first. `listPendingImageChats` asks for both.

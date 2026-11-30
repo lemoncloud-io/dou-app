@@ -111,7 +111,7 @@ const REPO_ROOT = path.dirname(fileURLToPath(import.meta.url));
 
 /**
  * The direction the runtime's layers depend in, read from the `nx.tags` in each package's
- * `package.json`. `libs/runtime/docs/layers/README.md` draws the layers and says why each edge points the
+ * `package.json`. `libs/runtime/core/docs/layers/README.md` draws the layers and says why each edge points the
  * way it does; in short:
  *
  * - `layer:core-lib` — session, transport, sync, auth, data. Platform-neutral. They know nothing
@@ -121,7 +121,7 @@ const REPO_ROOT = path.dirname(fileURLToPath(import.meta.url));
  * - `layer:runtime` — `@chatic/runtime`, the headless runtime: the engine that collects the ports and
  *   assembles the runtime, the remote connection across a bridge, the app API (the engine holder, the
  *   commands and reads, the same `runtime` with no hook group) and the declaration. Its folders keep
- *   their own direction, engine ← remote ← api ← declare, held by `libs/runtime/src/layering.test.ts`.
+ *   their own direction, engine ← remote ← api ← declare, held by `libs/runtime/core/src/layering.test.ts`.
  *   It sits on the core libs, the contracts and the foundation and nothing else. An allow-list, not a
  *   deny-list; `layer:contract` is `@chatic/ports`, types only. A new dependency is tagged on purpose
  *   rather than slipping in untagged. `@chatic/runtime-core` and `@chatic/runtime-client` carry the
@@ -274,7 +274,7 @@ const RUNTIME_WIRING = {
         { object: 'authRepositorySource', name: 'provide' },
         { object: 'syncDataGraph', name: 'provide' },
     ],
-    allowedFiles: ['libs/runtime/src/engine/createRuntime.ts'],
+    allowedFiles: ['libs/runtime/core/src/engine/createRuntime.ts'],
 };
 
 const DATA_SUBPACKAGES = ['@chatic/data-model', '@chatic/data-api', '@chatic/data-local', '@chatic/data-repositories'];
@@ -315,12 +315,12 @@ const CLOSED_PATHS = [
     {
         name: '@chatic/runtime-client',
         message:
-            'Read the runtime through `runtime` from @chatic/runtime-react. @chatic/runtime-client re-exports the app API and the declaration of @chatic/runtime — see libs/runtime/README.md.',
+            'Read the runtime through `runtime` from @chatic/runtime-react. @chatic/runtime-client re-exports the app API and the declaration of @chatic/runtime — see libs/runtime/core/README.md.',
     },
     {
         name: '@chatic/runtime-core',
         message:
-            'Declare the runtime in the app src/config/ and start it with `startRuntime` from @chatic/runtime-web (a browser-only page), @chatic/runtime-hybrid-web (a page that also runs in a shell) or @chatic/runtime-mobile (React Native), and read it through `runtime` from @chatic/runtime-react. @chatic/runtime-core re-exports the engine and the remote connection of @chatic/runtime — see libs/runtime/README.md.',
+            'Declare the runtime in the app src/config/ and start it with `startRuntime` from @chatic/runtime-web (a browser-only page), @chatic/runtime-hybrid-web (a page that also runs in a shell) or @chatic/runtime-mobile (React Native), and read it through `runtime` from @chatic/runtime-react. @chatic/runtime-core re-exports the engine and the remote connection of @chatic/runtime — see libs/runtime/core/README.md.',
     },
     ...DATA_SUBPACKAGES.map(name => ({ name, message: DATA_SUBPACKAGE_MESSAGE })),
 ];
@@ -337,7 +337,7 @@ const CLOSED_PATTERNS = [
     {
         group: ['@chatic/runtime-client/*'],
         message:
-            'Read the runtime through `runtime` from @chatic/runtime-react. @chatic/runtime-client re-exports the app API and the declaration of @chatic/runtime — see libs/runtime/README.md.',
+            'Read the runtime through `runtime` from @chatic/runtime-react. @chatic/runtime-client re-exports the app API and the declaration of @chatic/runtime — see libs/runtime/core/README.md.',
     },
     {
         group: ['@chatic/session/*'],
@@ -362,7 +362,7 @@ const CLOSED_PATTERNS = [
     {
         group: ['@chatic/runtime-core/*'],
         message:
-            'Declare the runtime in the app src/config/ and start it with `startRuntime` from @chatic/runtime-web (a browser-only page), @chatic/runtime-hybrid-web (a page that also runs in a shell) or @chatic/runtime-mobile (React Native), and read it through `runtime` from @chatic/runtime-react. @chatic/runtime-core re-exports the engine and the remote connection of @chatic/runtime — see libs/runtime/README.md.',
+            'Declare the runtime in the app src/config/ and start it with `startRuntime` from @chatic/runtime-web (a browser-only page), @chatic/runtime-hybrid-web (a page that also runs in a shell) or @chatic/runtime-mobile (React Native), and read it through `runtime` from @chatic/runtime-react. @chatic/runtime-core re-exports the engine and the remote connection of @chatic/runtime — see libs/runtime/core/README.md.',
     },
 ];
 
@@ -491,7 +491,7 @@ const CORE_LIB_SOURCES = ['session', 'transport', 'sync', 'auth', 'data', 'data/
 );
 
 const PAGE_GLOBAL_MESSAGE =
-    'The core packages run outside a page too. Take what the platform answers through a port its adapter fills — see libs/runtime/README.md.';
+    'The core packages run outside a page too. Take what the platform answers through a port its adapter fills — see libs/runtime/core/README.md.';
 
 const PAGE_GLOBALS = [
     'window',

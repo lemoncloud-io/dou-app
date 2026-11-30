@@ -610,7 +610,7 @@ repo keeps logic in classes. It does not build loose sets of exported functions 
 module mocks, which is exactly `web-config`'s problem today (§Context 2).
 
 **The public surface is one facade.** Like `runtime.<group>.*`
-([app-runtime](../../libs/runtime/src/index.ts)), only `config.*` is exported, and internal classes
+([app-runtime](../../libs/runtime/core/src/index.ts)), only `config.*` is exported, and internal classes
 are not exposed in the barrel. If a consumer grabs `ConfigResolver` directly, it can bypass lane policy.
 
 #### Module layout

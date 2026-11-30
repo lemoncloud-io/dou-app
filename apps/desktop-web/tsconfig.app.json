@@ -18,7 +18,7 @@
             "path": "../../libs/foundation/format/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/runtime-hybrid-web/tsconfig.lib.json"
+            "path": "../../libs/runtime/adapters/hybrid-web/tsconfig.lib.json"
         },
         {
             "path": "../../libs/host/web/browser/tsconfig.lib.json"

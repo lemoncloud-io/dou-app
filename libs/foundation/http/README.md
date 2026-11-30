@@ -25,7 +25,7 @@ Consumers see the `@chatic/http` barrel and nothing else. `tsconfig.base.json` m
 `@chatic/http` alone — there is no `@chatic/http/*` entry, so a deep import does not resolve.
 
 What this lib does **not** own: endpoints, credentials, sessions and the log sink implementation
-(`libs/runtime`, injected as ports); domain mapping and caching (`@chatic/data`); the lemon HMAC
+(`libs/runtime/core`, injected as ports); domain mapping and caching (`@chatic/data`); the lemon HMAC
 signature ([`@chatic/auth`](../../core/auth/docs/socket/signing.md#the-formula)); the socket transport
 (`@lemoncloud/chatic-sockets-lib`).
 

@@ -34,7 +34,7 @@ timeouts on both sides of the boundary; [`@chatic/logger`](../../libs/foundation
 entry contract and the upload queue; [`@chatic/perf`](../../libs/foundation/perf/README.md) the performance
 traces; [`@chatic/mini-app-protocol`](../../libs/mini-app/protocol/README.md) and `@chatic/chatic-apps-sdk` supply the small
 shared pieces, [`@chatic/host-web-browser`](../../libs/host/web/browser/README.md#store-links) the store links, and the User-Agent prefixes this app stamps on its WebView are declared in
-`@chatic/bridge-messages`. [`@chatic/runtime-mobile`](../../libs/runtime-mobile/README.md) and
+`@chatic/bridge-messages`. [`@chatic/runtime-mobile`](../../libs/runtime/adapters/mobile/README.md) and
 [`libs/db`](../../libs/db/README.md) are the runtime the app declares on its own storage (`src/config/mobile.ts`,
 `services/runtime/`), and `@chatic/data` is read by tests only.
 The store purchases, push and social sign-in services are their own packages, each pulling its native

@@ -226,7 +226,7 @@ one adapter per port from `@chatic/runtime-web` or `@chatic/runtime-mobile` and 
 the web apps everything else imports only `@chatic/runtime-react`: the domain names, `runtime.settings` for
 config, `runtime.<port>` for what the host can do, and the hooks; lint keeps `@chatic/config`,
 `@chatic/data`, the `@chatic/db-*` engines and the adapter packages out of it. See
-[the runtime declaration](./libs/runtime/docs/declare/README.md#the-runtime-declaration).
+[the runtime declaration](./libs/runtime/core/docs/declare/README.md#the-runtime-declaration).
 
 Before editing a lib, read its own `README.md` — each one documents what it owns and, where a
 decision's reasoning matters, links back to the ADR that made it (see [`docs/adr/`](docs/adr/)).

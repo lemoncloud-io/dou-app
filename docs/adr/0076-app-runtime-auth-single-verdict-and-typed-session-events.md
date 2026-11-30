@@ -152,7 +152,7 @@ injection (storage is a module global), and every read is a `JSON.parse` (a sing
 
 ### 6. The boundary lives only in documentation — 31 of 111 public surfaces go unused by any app
 
-[public-surface.md](../../libs/runtime/README.md) admits that store writers are in
+[public-surface.md](../../libs/runtime/core/README.md) admits that store writers are in
 the barrel, then writes _"this is not an invitation for apps to manipulate the session directly."_
 But `public-surface.test.ts` **locks those symbols in as a public contract**. So the discipline is
 prose, and the test enforces the opposite direction.

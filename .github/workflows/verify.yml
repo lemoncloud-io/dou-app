@@ -389,7 +389,7 @@ jobs:
     # streamed, because Nx's replayed output of a large task was cut off and hid which test failed.
     # Refresh the seconds from a run of every project when the shards drift apart.
     #
-    # `libs/db` and the runtime package (then `libs/app-runtime`, now `libs/runtime`) ran
+    # `libs/db` and the runtime package (then `libs/app-runtime`, now `libs/runtime/core`) ran
     # through a separate step until the root
     # `workspaces` array was fixed to `libs/*` — it still named `libs/bridge` and
     # `libs/socket`, neither of which exists, so nx inferred no `test` target for them and

@@ -203,7 +203,7 @@ means "use the default the app declared for this port".
 
 This lib stores and resolves the choice and nothing more. Which adapters exist, which one is a port's
 default, and whether the host can run the one chosen are the app's declaration; the code that builds
-the port — `startRuntime` in [`@chatic/runtime-client`](../../../../runtime/docs/api/README.md#resolution) —
+the port — `startRuntime` in [`@chatic/runtime-client`](../../../../runtime/core/docs/api/README.md#resolution) —
 checks the resolved id against it and falls back to the declared default. This lib is what almost every
 package depends on and imports nothing, so it must not learn a port's meaning, an adapter or a host. The `pattern` only
 rejects an id that cannot be anybody's — a wrong shape, or another port's id — so it is demoted to the
@@ -250,7 +250,7 @@ the value. `isOverridden` is true for rows 1 to 4 only, so the boot-time state l
 - **Do not put a product entitlement here.** Place and channel counts belong to the server's product catalogue. `feature.limits.enforced` is a bypass gate, not a limit value, and `limit.*` holds only guardrails with no tier meaning — image size, resend attempts, result caps.
 - **Do not declare a `labs` key without `server` in `writableBy`.** The test catches it, but by then the design is already wrong.
 - **Do not declare a user setting as `dev`.** The unlock gate applies to `dev` and nothing else, so on a PROD build the local lane is shut and the feature has no other writer. That was a real outage shape: six `writableBy: ['local']` keys — pin, sort, recent searches, push mute, promo and update dismissal — would have been permanently dead in PROD.
-- **Do not store a setting under a key of your own.** Bypassing the registry loses the lanes, the lock and the snapshot. The `@chatic/config.` prefix is also an exception in `libs/runtime`'s logout storage sweep, so settings survive logout — a value that must not survive it is session state, not a setting.
+- **Do not store a setting under a key of your own.** Bypassing the registry loses the lanes, the lock and the snapshot. The `@chatic/config.` prefix is also an exception in `libs/runtime/core`'s logout storage sweep, so settings survive logout — a value that must not survive it is session state, not a setting.
 - **Do not expect a duplicate key to fail loudly.** It logs and the first declaration wins. The test is the gate.
 
 ## Notes for implementers and tests

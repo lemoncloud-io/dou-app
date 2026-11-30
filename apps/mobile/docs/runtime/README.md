@@ -2,7 +2,7 @@
 
 On every launch so far the page in the WebView has held the session: it signs in, keeps the tokens,
 opens the sockets and reads the cache. The app can hold it instead, in its own JS process, with
-[`@chatic/runtime-mobile`](../../../../libs/runtime-mobile/README.md) — the same runtime code a page
+[`@chatic/runtime-mobile`](../../../../libs/runtime/adapters/mobile/README.md) — the same runtime code a page
 runs, on the app's own storage and network. This document is how the app does that: who decides, how
 the runtime starts, and what it keeps running.
 
