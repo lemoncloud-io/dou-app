@@ -1,0 +1,37 @@
+# DoU
+
+> DoU is an invite-only personal messenger by LEMONCLOUD. You chat only with the people you
+> invite with a link, in clouds, places and group rooms. https://app.chatic.io/
+
+DoU does not connect you through your phone book. Every conversation starts with an invite link,
+and only friends who received the link can join it.
+
+## Key facts
+
+| Item | Value |
+|---|---|
+| Free plan | Self Chat, and chatting in a place you were invited to |
+| Pro Plan | Your own cloud and friend invites; free for 7 days for new users |
+| Group chat size | Up to 100 members |
+| Clouds and places | Up to 5 clouds and 5 places on the Pro Plan |
+| Platforms | iPhone (App Store), Android (Google Play) |
+
+## Pages
+
+- [DoU home (English)](https://app.chatic.io/): what DoU is, its plans and frequently asked questions
+- [DoU home (Korean)](https://app.chatic.io/ko): the same page in Korean
+- [Plans and pricing](https://app.chatic.io/subscription/plans): DoU cloud plans and monthly prices
+- [Terms of Service](https://app.chatic.io/policy/terms)
+- [Privacy Policy](https://app.chatic.io/policy/privacy)
+- [Child Safety and Operating Standards](https://app.chatic.io/policy/child)
+
+## Documentation
+
+- [DoU documentation](https://docs.chatic.io/): how to use DoU, step by step, in English and Korean
+- [Usage limits](https://docs.chatic.io/docs/limits): limits on places, group rooms and attachments
+- [Pricing and subscription](https://docs.chatic.io/docs/pricing-and-subscription): free features, trial, cancellation and plan changes
+
+## Related
+
+- [Chatic](https://chatic.io/): the project DoU belongs to
+- [App Store](https://apps.apple.com/app/id6758658673) · [Google Play](https://play.google.com/store/apps/details?id=io.chatic.dou)

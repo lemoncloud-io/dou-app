@@ -147,6 +147,10 @@ jobs:
               if: ${{ matrix.should_run == 'true' && steps.cache-dependencies.outputs.cache-hit != 'true' }}
               run: yarn install --frozen-lockfile
 
+            - name: Install Chromium for the landing prerender
+              if: ${{ matrix.should_run == 'true' && matrix.project == 'landing' }}
+              run: npx playwright install --with-deps chromium
+
             - name: Configure AWS Credentials
               if: ${{ matrix.should_run == 'true' }}
               uses: aws-actions/configure-aws-credentials@v4
@@ -293,6 +297,10 @@ jobs:
             - name: Install dependencies
               if: ${{ matrix.should_run == 'true' && steps.cache-dependencies.outputs.cache-hit != 'true' }}
               run: yarn install --frozen-lockfile
+
+            - name: Install Chromium for the landing prerender
+              if: ${{ matrix.should_run == 'true' && matrix.project == 'landing' }}
+              run: npx playwright install --with-deps chromium
 
             - name: Configure AWS Credentials
               if: ${{ matrix.should_run == 'true' }}

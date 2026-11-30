@@ -214,6 +214,8 @@ sync_static_assets() {
     if ! aws s3 ${AWS_PROFILE} sync "${DIST_DIR}" "${s3_target}" \
         --metadata-directive REPLACE \
         --exclude "index.html" \
+        --exclude "*/index.html" \
+        --exclude "shell.html" \
         --exclude "version.json" \
         --exclude "*.css" \
         --exclude "*.js" \
@@ -279,6 +281,37 @@ upload_index_html() {
     fi
 
     log_success "index.html uploaded"
+}
+
+upload_prerendered_pages() {
+    local bucket_name="$1"
+    local page key count=0
+
+    log_info "Uploading prerendered pages as extensionless keys (/ko, /policy/terms, ...)..."
+
+    while IFS= read -r -d '' page; do
+        key="${page#"${DIST_DIR}/"}"
+        key="${key%/index.html}"
+        if ! aws s3 ${AWS_PROFILE} cp "$page" "s3://${bucket_name}/${key}" \
+            --metadata-directive REPLACE \
+            --cache-control "${CACHE_CONTROL_NO_CACHE}" \
+            --content-type "text/html; charset=utf-8" \
+            ; then
+            log_error "Failed to upload prerendered page ${key}"
+            return 1
+        fi
+        count=$((count + 1))
+    done < <(find "${DIST_DIR}" -mindepth 2 -name index.html -not -path "*/assets/*" -print0)
+
+    if [ -f "${DIST_DIR}/shell.html" ] && ! aws s3 ${AWS_PROFILE} cp "${DIST_DIR}/shell.html" "s3://${bucket_name}/shell.html" \
+        --metadata-directive REPLACE \
+        --cache-control "${CACHE_CONTROL_NO_CACHE}" \
+        --content-type "text/html; charset=utf-8"; then
+        log_error "Failed to upload shell.html"
+        return 1
+    fi
+
+    log_success "${count} prerendered page(s) uploaded"
 }
 
 generate_version_json() {
@@ -454,6 +487,7 @@ main() {
     sync_css_js_files "$bucket_name"
     sync_asset_files "$bucket_name"
     upload_index_html "$bucket_name"
+    upload_prerendered_pages "$bucket_name"
     upload_version_json "$bucket_name"
 
     # CRITICAL: Upload .well-known files for deep linking

@@ -39,4 +39,16 @@ describe('first-visit language detection', () => {
         expect(i18n.t('footer.terms')).toBe('서비스 이용 약관');
         expect(document.documentElement.lang).toBe('ko');
     });
+
+    it('serves Korean on the /ko address to an English browser', async () => {
+        window.history.pushState({}, '', '/ko');
+        try {
+            const i18n = await detectWith(['en-US']);
+
+            expect(i18n.language).toBe('ko');
+            expect(localStorage.getItem('@landing.language')).toBeNull();
+        } finally {
+            window.history.pushState({}, '', '/');
+        }
+    });
 });

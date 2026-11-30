@@ -1,6 +1,6 @@
 import { type JSX, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 import { Logo } from '@chatic/assets';
 import { useTheme } from '@chatic/design-system-theme';
@@ -25,9 +25,15 @@ export const Header = (): JSX.Element => {
         return () => scrollContainer.removeEventListener('scroll', handleScroll);
     }, []);
 
+    const location = useLocation();
+    const navigate = useNavigate();
+
     const toggleLanguage = () => {
         const newLang = i18n.language === 'ko' ? 'en' : 'ko';
         i18n.changeLanguage(newLang);
+        if (location.pathname === ROUTES.root || location.pathname.replace(/\/$/, '') === ROUTES.rootKo) {
+            navigate(newLang === 'ko' ? ROUTES.rootKo : ROUTES.root, { replace: true });
+        }
     };
 
     const toggleTheme = () => {
@@ -39,7 +45,10 @@ export const Header = (): JSX.Element => {
             className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isScrolled ? 'bg-white/50 backdrop-blur-xl shadow-sm' : ''}`}
         >
             <div className="w-full flex items-center justify-between h-20 xl:h-[104px] px-6 md:px-10 xl:px-16">
-                <Link to={ROUTES.root} className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+                <Link
+                    to={i18n.language === 'ko' ? ROUTES.rootKo : ROUTES.root}
+                    className="flex items-center gap-2 hover:opacity-80 transition-opacity"
+                >
                     <img src={Logo.logo} alt="DoU" className="h-10 w-10" />
                     <img src={Logo.douBk} alt="D.U" className="h-5" />
                 </Link>

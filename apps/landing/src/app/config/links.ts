@@ -5,6 +5,10 @@ export const storeUrls = {
     android: 'https://play.google.com/store/apps/details?id=io.chatic.dou',
 } as const;
 
+export const DOCS_URL = 'https://docs.chatic.io';
+
+export const CHATIC_URL = 'https://chatic.io';
+
 export const COMPANY = {
     registrationNumber: '596-87-01011',
     tel: '02-424-1212',
