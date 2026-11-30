@@ -3,7 +3,8 @@ module.exports = {
     setupFilesAfterEnv: ['<rootDir>/src/test-setup.ts'],
     transformIgnorePatterns: ['node_modules/(?!(@chatic|@lemoncloud)/)'],
     moduleNameMapper: {
-        '^@chatic/ui-kit/(.*)$': '<rootDir>/../../../../libs/ui-kit/src/$1',
+        '^@chatic/design-system-primitives$': '<rootDir>/../../../../libs/design-system/primitives/src/index.ts',
+        '^@chatic/design-system-primitives/(.*)$': '<rootDir>/../../../../libs/design-system/primitives/src/$1',
         '^@chatic/(.*)$': '<rootDir>/../../../../libs/$1/src/index.ts',
     },
     transform: {

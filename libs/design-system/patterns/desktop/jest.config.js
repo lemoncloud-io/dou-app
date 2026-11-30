@@ -5,7 +5,8 @@ module.exports = {
     moduleNameMapper: {
         '^@chatic/design-system-components-desktop$':
             '<rootDir>/../../../../libs/design-system/components/desktop/src/index.ts',
-        '^@chatic/ui-kit/(.*)$': '<rootDir>/../../../../libs/ui-kit/src/$1',
+        '^@chatic/design-system-primitives$': '<rootDir>/../../../../libs/design-system/primitives/src/index.ts',
+        '^@chatic/design-system-primitives/(.*)$': '<rootDir>/../../../../libs/design-system/primitives/src/$1',
         '^@chatic/(.*)$': '<rootDir>/../../../../libs/$1/src/index.ts',
     },
     transform: {

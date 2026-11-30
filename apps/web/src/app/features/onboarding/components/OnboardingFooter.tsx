@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { Button } from '@chatic/ui-kit/components/ui/button';
+import { Button } from '@chatic/design-system-primitives/components/ui/button';
 
 interface OnboardingFooterProps {
     isFirstStep: boolean;

@@ -1,6 +1,6 @@
-import { Button } from '@chatic/ui-kit/components/ui/button';
-import { Input } from '@chatic/ui-kit/components/ui/input';
-import { Switch } from '@chatic/ui-kit/components/ui/switch';
+import { Button } from '@chatic/design-system-primitives/components/ui/button';
+import { Input } from '@chatic/design-system-primitives/components/ui/input';
+import { Switch } from '@chatic/design-system-primitives/components/ui/switch';
 
 import { addDays, DEFAULTS, type EstimateOptions } from '../lib/cost';
 

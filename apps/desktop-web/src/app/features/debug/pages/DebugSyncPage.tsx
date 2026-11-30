@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { runtime } from '@chatic/runtime-react';
-import { Button } from '@chatic/ui-kit';
+import { Button } from '@chatic/design-system-primitives';
 
 import { useSelectedChannelStore, useSocketFrameLogStore, VersionInfo } from '../../../shared';
 import { deviceStore } from '../../../storage';

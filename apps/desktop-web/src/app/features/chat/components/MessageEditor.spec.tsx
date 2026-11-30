@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { $getRoot, $isRangeSelection, $getSelection, type LexicalEditor } from 'lexical';
 
-import { TooltipProvider } from '@chatic/ui-kit';
+import { TooltipProvider } from '@chatic/design-system-primitives';
 
 import '../../../../i18n';
 

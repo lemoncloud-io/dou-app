@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import type { DomainMiniApp } from '@chatic/runtime-react';
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 export const hostOf = (url: string): string => {
     try {

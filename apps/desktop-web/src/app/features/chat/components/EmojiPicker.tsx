@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 import { Hint } from '@chatic/design-system-components-desktop';
 
 import { useRecentEmojiStore } from '../stores';

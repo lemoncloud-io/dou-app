@@ -5,7 +5,7 @@ blocks `apps/web` renders — headers, list rows, chat bubbles, bottom sheets, a
 they are coloured from and the icon set they draw — and exports every one of them through a single
 barrel.
 
-It is not the repo's generic component library. That is [`libs/ui-kit`](../ui-kit), and the line
+It is not the repo's generic component library. That is [`libs/ui-kit`](../design-system/primitives), and the line
 between the two is the first thing to get right — see [The boundary with
 `libs/ui-kit`](#the-boundary-with-libsui-kit).
 

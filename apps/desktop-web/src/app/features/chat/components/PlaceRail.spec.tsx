@@ -6,7 +6,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import i18next from 'i18next';
 
 import type { DomainPlace } from '@chatic/runtime-react';
-import { TooltipProvider } from '@chatic/ui-kit';
+import { TooltipProvider } from '@chatic/design-system-primitives';
 
 import type * as DndCore from '@dnd-kit/core';
 import type { DragEndEvent } from '@dnd-kit/core';
@@ -16,7 +16,7 @@ import type * as ConfirmDialogModule from '../../channels/components/ConfirmDial
 import type * as SendInviteStoreModule from '../../channels/stores/useSendInviteStore';
 
 const toast = vi.hoisted(() => vi.fn());
-vi.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast }));
+vi.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast }));
 vi.mock('../../channels', async () => ({
     ConfirmDialog: (await vi.importActual<typeof ConfirmDialogModule>('../../channels/components/ConfirmDialog'))
         .ConfirmDialog,

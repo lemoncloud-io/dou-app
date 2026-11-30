@@ -8,9 +8,9 @@ sections, layouts, media pickers and editors, empty states. They compose the com
 `apps/web` does not import this package directly: it imports `@chatic/web-ui-kit`, which re-exports it
 unchanged.
 
-| Tags                                          | Depends on                                                                                                                 |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `layer:ui` `platform:web` `formfactor:mobile` | `@chatic/design-system-components-mobile`, `@chatic/ui-kit`, `@chatic/design-system-assets` and `@chatic/subscription-ui`. |
+| Tags                                          | Depends on                                                                                                                                   |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `layer:ui` `platform:web` `formfactor:mobile` | `@chatic/design-system-components-mobile`, `@chatic/design-system-primitives`, `@chatic/design-system-assets` and `@chatic/subscription-ui`. |
 
 ## Layout
 

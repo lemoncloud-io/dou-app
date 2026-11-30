@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 
 import { logger } from '@chatic/bridges';
 import { runtime } from '@chatic/runtime-react';
-import { Button } from '@chatic/ui-kit/components/ui/button';
+import { Button } from '@chatic/design-system-primitives/components/ui/button';
 import {
     Dialog,
     DialogContent,
@@ -11,9 +11,9 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-} from '@chatic/ui-kit/components/ui/dialog';
-import { Input } from '@chatic/ui-kit/components/ui/input';
-import { Label } from '@chatic/ui-kit/components/ui/label';
+} from '@chatic/design-system-primitives/components/ui/dialog';
+import { Input } from '@chatic/design-system-primitives/components/ui/input';
+import { Label } from '@chatic/design-system-primitives/components/ui/label';
 
 import { relayOverrideFor, relayTargetFor, type ServiceStage } from '../../../config/stageEndpoints';
 

@@ -16,7 +16,7 @@
             "path": "./libs/shared"
         },
         {
-            "path": "./libs/ui-kit"
+            "path": "./libs/design-system/primitives"
         },
         {
             "path": "./libs/web-ui-kit"

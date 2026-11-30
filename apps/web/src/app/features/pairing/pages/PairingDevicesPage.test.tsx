@@ -14,7 +14,7 @@ const unlink = { mutateAsync: jest.fn().mockResolvedValue(undefined), isPending:
 const revoke = { mutateAsync: jest.fn().mockResolvedValue(undefined), isPending: false };
 const useApprovedPairings = jest.fn((_enabled: boolean) => pairingsQuery);
 const toast = jest.fn();
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({

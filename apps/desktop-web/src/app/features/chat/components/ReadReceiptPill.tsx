@@ -11,7 +11,7 @@ import {
     TabsContent,
     TabsList,
     TabsTrigger,
-} from '@chatic/ui-kit';
+} from '@chatic/design-system-primitives';
 
 import { avatarStyle } from '../../../shared';
 

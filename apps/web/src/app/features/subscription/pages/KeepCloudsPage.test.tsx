@@ -15,7 +15,9 @@ const navigateMock = jest.fn();
 jest.mock('@chatic/shared', () => ({ useNavigateWithTransition: () => navigateMock }));
 
 const toastMock = jest.fn();
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ useToast: () => ({ toast: toastMock }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
+    useToast: () => ({ toast: toastMock }),
+}));
 
 let mockParams = new URLSearchParams();
 jest.mock('react-router-dom', () => ({

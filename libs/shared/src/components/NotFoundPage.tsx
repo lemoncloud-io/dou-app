@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { ArrowLeft, Home } from 'lucide-react';
 
-import { Button } from '@chatic/ui-kit/components/ui/button';
+import { Button } from '@chatic/design-system-primitives/components/ui/button';
 
 import { useErrorScreenText } from './useErrorScreenText';
 

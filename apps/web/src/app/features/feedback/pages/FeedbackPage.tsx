@@ -6,7 +6,7 @@ import { useDeviceInfo } from '../../../hooks/useDeviceInfo';
 import { prepareImage, REPORT_PHOTO, useNavigateWithTransition } from '@chatic/shared';
 import { runtime } from '@chatic/runtime-react';
 import { FloatingButton, IconBack, ModalTopBar, PhotoAttachField, TextField, Textarea } from '@chatic/web-ui-kit';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { KeyboardAwareLayout, fixedViewportScreen } from '../../../ui/layouts/KeyboardAwareLayout';
 import { buildReportContext } from '../lib';

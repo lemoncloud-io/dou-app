@@ -1,4 +1,4 @@
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 export const ICON_CONTROL = cn(
     'focus-ring tactile flex items-center justify-center rounded',

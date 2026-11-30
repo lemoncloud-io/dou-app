@@ -42,7 +42,10 @@ vi.mock('@chatic/runtime-react', async () => {
     });
 });
 
-vi.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast: vi.fn(), useToast: () => ({ toast: vi.fn() }) }));
+vi.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
+    toast: vi.fn(),
+    useToast: () => ({ toast: vi.fn() }),
+}));
 
 vi.mock('../../auth', () => ({
     selectNewAccountPending: () => false,

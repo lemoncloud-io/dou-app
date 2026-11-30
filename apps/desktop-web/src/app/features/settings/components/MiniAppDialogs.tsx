@@ -17,7 +17,7 @@ import {
     DialogTitle,
     Input,
     toast,
-} from '@chatic/ui-kit';
+} from '@chatic/design-system-primitives';
 
 import { FormError, FormField } from '@chatic/design-system-components-desktop';
 

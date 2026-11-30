@@ -1,4 +1,4 @@
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 import { defaultPlaceAvatar, douHomeAvatar } from '@chatic/design-system-assets/images';
 import { IconGroup, IconPlus, IconUser } from '@chatic/design-system-assets/icons';

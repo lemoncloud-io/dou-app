@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Search, X } from 'lucide-react';
 
 import type { DomainChannel } from '@chatic/runtime-react';
-import { cn, Button, Input } from '@chatic/ui-kit';
+import { cn, Button, Input } from '@chatic/design-system-primitives';
 import { useCopyToClipboard, PANE_HEADER, PANEL_TITLE } from '@chatic/design-system-components-desktop';
 
 import {

@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react';
 
 import { runtime } from '@chatic/runtime-react';
 
-import { toast } from '@chatic/ui-kit/components/ui/use-toast';
+import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { attachmentPicker } from '../../../bridge/attachmentPicker';
 import { useAppForeground } from '../../../bridge/useAppForeground';
@@ -31,7 +31,7 @@ jest.mock('../../../bridge/useAppForeground', () => ({ useAppForeground: jest.fn
 jest.mock('../../../bridge/attachmentPicker', () => ({ attachmentPicker: { prepareVideo: jest.fn() } }));
 let mockNative = true;
 jest.mock('@chatic/bridges', () => ({ isNative: () => mockNative }));
-jest.mock('@chatic/ui-kit/components/ui/use-toast', () => ({ toast: jest.fn() }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast: jest.fn() }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
 beforeEach(() => {

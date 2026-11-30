@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { runtime, RELAY_ORIGIN_CID } from '@chatic/runtime-react';
 import { logger } from '@chatic/bridges';
 import { readSubWebViewLinkPath, subWebViewPageUrlOfNavigatePath } from '@chatic/shared';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { ROUTES } from '../../routes/paths';
 

@@ -1,12 +1,12 @@
 import { useState } from 'react';
 
 import { logger } from '@chatic/bridges';
-import { Badge } from '@chatic/ui-kit/components/ui/badge';
-import { Button } from '@chatic/ui-kit/components/ui/button';
-import { Input } from '@chatic/ui-kit/components/ui/input';
-import { Label } from '@chatic/ui-kit/components/ui/label';
-import { Switch } from '@chatic/ui-kit/components/ui/switch';
-import { Textarea } from '@chatic/ui-kit/components/ui/textarea';
+import { Badge } from '@chatic/design-system-primitives/components/ui/badge';
+import { Button } from '@chatic/design-system-primitives/components/ui/button';
+import { Input } from '@chatic/design-system-primitives/components/ui/input';
+import { Label } from '@chatic/design-system-primitives/components/ui/label';
+import { Switch } from '@chatic/design-system-primitives/components/ui/switch';
+import { Textarea } from '@chatic/design-system-primitives/components/ui/textarea';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -16,7 +16,7 @@ import {
     AlertDialogFooter,
     AlertDialogHeader,
     AlertDialogTitle,
-} from '@chatic/ui-kit/components/ui/alert-dialog';
+} from '@chatic/design-system-primitives/components/ui/alert-dialog';
 
 import { useProductPlans, useUpdateMembershipByAdmin } from '../api/membershipsQuery';
 import {

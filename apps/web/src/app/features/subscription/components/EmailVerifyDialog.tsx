@@ -2,9 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/bridges';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@chatic/ui-kit/components/ui/dialog';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
-import { cn } from '@chatic/ui-kit';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from '@chatic/design-system-primitives/components/ui/dialog';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
+import { cn } from '@chatic/design-system-primitives';
 import { FloatingButton, ModalTopBar, ScreenLayout, TextField } from '@chatic/web-ui-kit';
 
 import { InlineAction } from '../../../ui/components/InlineAction';

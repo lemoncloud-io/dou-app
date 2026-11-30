@@ -825,19 +825,19 @@ declaration in `src/config/`, with
 surface also imports `@tanstack/react-query`, `@radix-ui/react-dialog`, `clsx` and `tailwind-merge` from
 the workspace root, inside its own chunk. The table is about the public pages.
 
-| Library                       | Reached how               | Used for                                                                               |
-| ----------------------------- | ------------------------- | -------------------------------------------------------------------------------------- |
-| `@chatic/policy-content`      | direct, 1 file            | the three policy tables and their types                                                |
-| `@chatic/design-system-theme` | direct, 2 files           | `ThemeProvider` in `app.tsx`, the theme toggle in `Header`                             |
-| `@chatic/assets`              | direct, 6 files           | illustrations and icons (also a Vite alias to `assets/src`)                            |
-| `@chatic/shared`              | direct, 4 files           | invite-link decoding, the sub WebView link reader, the error screen's English defaults |
-| `@chatic/bridges`             | via `theme` and `shared`  | nothing here calls it                                                                  |
-| `@chatic/logger`              | transitive, via `bridges` | nothing here calls it                                                                  |
-| `@chatic/bridge-messages`     | transitive, via `bridges` | nothing here calls it                                                                  |
-| `@chatic/ui-kit`              | transitive, via `shared`  | nothing here calls it                                                                  |
-| `@chatic/config`              | direct, 1 file            | `src/config/`: the session runtime's config ports                                      |
-| `@chatic/runtime-web`         | direct, 2 files           | `src/config/`: the session runtime's declaration, its adapters and its start           |
-| `@chatic/runtime-react`       | direct, 3 files           | the account surface's HTTP port (sign-in, session, repository); the start's one write  |
+| Library                            | Reached how               | Used for                                                                               |
+| ---------------------------------- | ------------------------- | -------------------------------------------------------------------------------------- |
+| `@chatic/policy-content`           | direct, 1 file            | the three policy tables and their types                                                |
+| `@chatic/design-system-theme`      | direct, 2 files           | `ThemeProvider` in `app.tsx`, the theme toggle in `Header`                             |
+| `@chatic/assets`                   | direct, 6 files           | illustrations and icons (also a Vite alias to `assets/src`)                            |
+| `@chatic/shared`                   | direct, 4 files           | invite-link decoding, the sub WebView link reader, the error screen's English defaults |
+| `@chatic/bridges`                  | via `theme` and `shared`  | nothing here calls it                                                                  |
+| `@chatic/logger`                   | transitive, via `bridges` | nothing here calls it                                                                  |
+| `@chatic/bridge-messages`          | transitive, via `bridges` | nothing here calls it                                                                  |
+| `@chatic/design-system-primitives` | transitive, via `shared`  | nothing here calls it                                                                  |
+| `@chatic/config`                   | direct, 1 file            | `src/config/`: the session runtime's config ports                                      |
+| `@chatic/runtime-web`              | direct, 2 files           | `src/config/`: the session runtime's declaration, its adapters and its start           |
+| `@chatic/runtime-react`            | direct, 3 files           | the account surface's HTTP port (sign-in, session, repository); the start's one write  |
 
 `shared` is a wide barrel and this app takes two pure functions and one table of strings from it; the
 libraries behind it are in the graph for the rest of that barrel. On the theme's side, the bridge chain

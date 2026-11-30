@@ -1,6 +1,11 @@
 import { useTranslation } from 'react-i18next';
 
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@chatic/ui-kit/components/ui/dialog';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from '@chatic/design-system-primitives/components/ui/dialog';
 import { Button, KeyValueRows, ModalTopBar, ScreenLayout, type KeyValueRow } from '@chatic/web-ui-kit';
 import type { MembershipView } from '@lemoncloud/chatic-backend-api';
 

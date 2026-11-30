@@ -1,7 +1,7 @@
 import * as React from 'react';
 
-import { cn } from '@chatic/ui-kit';
-import { useToastLift } from '@chatic/ui-kit/components/ui/toaster';
+import { cn } from '@chatic/design-system-primitives';
+import { useToastLift } from '@chatic/design-system-primitives/components/ui/toaster';
 
 import { FloatingButton, FLOATING_PANEL, Checkbox } from '@chatic/design-system-components-mobile';
 import { IconCameraSolid, IconChevronDown, IconClose, IconEdit } from '@chatic/design-system-assets/icons';

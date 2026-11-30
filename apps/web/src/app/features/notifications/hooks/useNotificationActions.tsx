@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
-import { ToastAction } from '@chatic/ui-kit/components/ui/toast';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { ToastAction } from '@chatic/design-system-primitives/components/ui/toast';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { useNavigateWithTransition } from '@chatic/shared';
 
 import { haptics } from '../../../bridge/haptics';

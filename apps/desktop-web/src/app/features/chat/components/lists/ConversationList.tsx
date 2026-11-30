@@ -6,7 +6,7 @@ import type { TFunction } from 'i18next';
 import { Plus, Search } from 'lucide-react';
 
 import type { DomainChat } from '@chatic/runtime-react';
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 import { Skeleton } from '@chatic/design-system-components-desktop';
 import { threadRootId } from '../../utils';
 

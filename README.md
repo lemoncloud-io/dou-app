@@ -218,7 +218,7 @@ All apps share code through `@chatic/*` path aliases:
 
 ```typescript
 import { runtime } from '@chatic/runtime-react';
-import { Button } from '@chatic/ui-kit';
+import { Button } from '@chatic/design-system-primitives';
 import { ThemeProvider } from '@chatic/design-system-theme';
 ```
 

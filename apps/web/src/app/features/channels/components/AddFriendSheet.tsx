@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/bridges';
-import { Sheet, SheetContent } from '@chatic/ui-kit/components/ui/sheet';
-import { useToast } from '@chatic/ui-kit/components/ui/use-toast';
+import { Sheet, SheetContent } from '@chatic/design-system-primitives/components/ui/sheet';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { CountrySelect } from '../../../ui/components/CountrySelect';
 import {

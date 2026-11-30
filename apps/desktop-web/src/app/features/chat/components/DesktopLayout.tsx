@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { X } from 'lucide-react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 import { COMPACT_SHELL_WIDTH, useEscapeClose, useViewportNarrow } from '@chatic/design-system-components-desktop';
 
 import {

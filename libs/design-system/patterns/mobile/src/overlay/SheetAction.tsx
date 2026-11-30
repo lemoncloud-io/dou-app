@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 
 export interface SheetActionProps extends Omit<React.ComponentPropsWithoutRef<'button'>, 'children'> {
     icon?: React.ReactNode;

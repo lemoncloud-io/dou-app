@@ -15,7 +15,7 @@ import {
     Input,
     Label,
     toast,
-} from '@chatic/ui-kit';
+} from '@chatic/design-system-primitives';
 import { useCopyToClipboard } from '@chatic/design-system-components-desktop';
 
 import {

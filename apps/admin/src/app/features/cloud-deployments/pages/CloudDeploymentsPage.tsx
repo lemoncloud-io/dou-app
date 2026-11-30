@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 
-import { Badge } from '@chatic/ui-kit/components/ui/badge';
-import { Button } from '@chatic/ui-kit/components/ui/button';
+import { Badge } from '@chatic/design-system-primitives/components/ui/badge';
+import { Button } from '@chatic/design-system-primitives/components/ui/button';
 
 import { useDouClouds, useServiceProductLists } from '../api/deploymentsQuery';
 import { CloudGroupTable } from '../components/CloudGroupTable';

@@ -42,7 +42,7 @@ vi.mock('../../../shared', async () => ({
     ...(await vi.importActual<typeof SharedModule>('../../../shared')),
     useCloudSessionCatalog: () => ({ clouds: env.clouds, isPendingClouds: false }),
 }));
-vi.mock('@chatic/ui-kit/components/ui/use-toast', async importOriginal => ({
+vi.mock('@chatic/design-system-primitives/components/ui/use-toast', async importOriginal => ({
     ...(await importOriginal<object>()),
     toast: env.toast,
 }));

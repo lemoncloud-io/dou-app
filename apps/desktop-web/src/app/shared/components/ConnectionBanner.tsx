@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useIsMutating } from '@tanstack/react-query';
 
-import { cn } from '@chatic/ui-kit';
+import { cn } from '@chatic/design-system-primitives';
 import { runtime } from '@chatic/runtime-react';
 
 export const ConnectionBanner = ({ quiet = false }: { quiet?: boolean }) => {
