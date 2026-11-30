@@ -24,6 +24,10 @@ const LOAD_MORE_RETRY_MAX_MS = 30000;
 
 const WINDOW_LAND_TIMEOUT_MS = 5000;
 
+const EMPTY_SETTLE_MS = 600;
+
+const UNVERIFIED_CEILING_MS = 4000;
+
 const RUN_STARTED_AT = Date.now();
 
 const GAP_DIVIDER_MIN_MISSING = 11;
@@ -63,7 +67,7 @@ export const useChats = ({ channelId, limit, joinedNo, readingHistoryRef, channe
     const { isVerified } = runtime.connection.useRuntimeSocketState();
     const myUid = userId ?? '';
 
-    runtime.sync.useChatSync(channelId);
+    const { prime, retryPrime } = runtime.sync.useChatSync(channelId);
     useForegroundChatRefresh(channelId);
 
     const [cachedChats, setCachedChats] = useState<DomainChat[]>([]);
@@ -239,6 +243,29 @@ export const useChats = ({ channelId, limit, joinedNo, readingHistoryRef, channe
                 timestamp: new Date(chat.createdAtMs ?? chat.createdAt ?? 0),
             }));
     }, [chats, userMap, myUid]);
+
+    const [emptySettled, setEmptySettled] = useState<{ scope: string; as: 'empty' | 'failed' } | null>(null);
+    const isColdWindow = !!coverageKey && !isWindowLoading && windowChats.length === 0;
+    const coldWait = isColdWindow && prime !== 'failed';
+    const waitsOnSocket = prime === 'pending' && !isVerified;
+    // ratchet-allow useEffect -- a cold room trusts an empty cache only after its prime settles, on a timer
+    useEffect(() => {
+        if (!coldWait || !coverageKey || (prime === 'pending' && !waitsOnSocket)) return;
+        const as = prime === 'ready' ? 'empty' : 'failed';
+        const timer = setTimeout(
+            () => setEmptySettled({ scope: coverageKey, as }),
+            as === 'empty' ? EMPTY_SETTLE_MS : UNVERIFIED_CEILING_MS
+        );
+        return () => clearTimeout(timer);
+    }, [coldWait, coverageKey, prime, waitsOnSocket]);
+    const settledAs = emptySettled?.scope === coverageKey ? emptySettled.as : null;
+    const loadFailed = isColdWindow && (prime === 'failed' || (prime === 'pending' && settledAs === 'failed'));
+    const isFeedLoading = isWindowLoading || (coldWait && !loadFailed && !(prime === 'ready' && settledAs === 'empty'));
+
+    const retryLoad = useCallback(() => {
+        setEmptySettled(null);
+        retryPrime();
+    }, [retryPrime]);
 
     const loadMore = useCallback(
         async ({ immediate = false }: LoadMoreOptions = {}) => {
@@ -438,8 +465,11 @@ export const useChats = ({ channelId, limit, joinedNo, readingHistoryRef, channe
     return {
         messages,
         rawChats: chats,
-        isLoading: isWindowLoading,
-        isEmpty: !isWindowLoading && messages.length === 0,
+        isLoading: isFeedLoading,
+        isCacheLoading: isWindowLoading,
+        isEmpty: !isFeedLoading && !loadFailed && messages.length === 0,
+        loadFailed,
+        retryLoad,
         isLoadingMore,
         hasMore,
         canLoadMore: isVerified,
