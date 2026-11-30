@@ -45,7 +45,7 @@ that moves one port to the page, or a host that does the work a third way, chang
   capturing input: Android's WebView never asks for itself, so without it a refusal never reaches the
   page). All four are `null` in a browser, where the attach panel opens the page's own input.
   `images` (`prepareImage`, `videoPoster`) is the page's canvas on both sides; screens still call the
-  same functions through `@chatic/shared`, so nothing reads the member yet.
+  same functions from `@chatic/host-web-browser`, so nothing reads the member yet.
 - **files** — `put` everywhere: the phone app's transfer module, which hands the page's own PUT
   whatever it does not move itself, or the page's PUT in a browser. The phone app's `transfers` is its
   transfer module — `putShellFile`, `syncUploads`, `openFile`, `saveFile`, `readVideoFrame` — and

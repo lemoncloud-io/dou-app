@@ -3,7 +3,7 @@
 > Status: Accepted · Decided: 2026-10-02
 > · Scope: `libs/shared/src/hooks/usePageTransition.ts` ·
 > `libs/web-ui-kit/src/composites/header/HeaderGlass.tsx`
-> · The module docs are [shared](../../libs/shared/README.md) and
+> · The module docs are [page transitions](../../apps/web/docs/shell/page-transitions.md) and
 > [web-ui-kit](../../libs/web-ui-kit/README.md)
 
 ## Context

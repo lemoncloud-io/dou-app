@@ -9,8 +9,8 @@ jest.mock('@tanstack/react-query', () => ({
     ...jest.requireActual('@tanstack/react-query'),
     useQueryClient: () => ({ invalidateQueries }),
 }));
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('@chatic/runtime-react/react-utils', () => ({
+    ...jest.requireActual('@chatic/runtime-react/react-utils'),
     useCustomMutation: (mutationFn: (v: unknown) => Promise<unknown>) => ({ mutateAsync: mutationFn }),
 }));
 jest.mock('@chatic/runtime-react', () =>

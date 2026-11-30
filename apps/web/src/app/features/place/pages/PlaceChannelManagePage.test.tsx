@@ -21,9 +21,12 @@ let lastChatsValue = new Map<string, any>();
 const navigate = jest.fn();
 
 jest.mock('react-router-dom', () => ({ useParams: () => ({ placeId: 'place-1' }) }));
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
+}));
+jest.mock('@chatic/preferences', () => ({
+    ...jest.requireActual('@chatic/preferences'),
     usePinnedChannels: () => ({ pinnedIds, toggle, reorder: jest.fn() }),
 }));
 jest.mock('../../invite/hooks/useInviteListRows', () => ({

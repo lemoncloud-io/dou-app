@@ -26,7 +26,6 @@
     "@chatic/runtime-react": 22,
     "@chatic/runtime-web": 19,
     "@chatic/session": 9,
-    "@chatic/shared": 10,
     "@chatic/sign-in-mobile": 1,
     "@chatic/storage": 3,
     "@chatic/sync": 12,

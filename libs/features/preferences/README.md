@@ -17,8 +17,7 @@ needs a DOM. Folders and tags follow
 | `channelOrder.ts`   | `ui.channelOrder`   | `useChannelOrder`, `setChannelOrder`, `applyChannelOrder`, `moveChannel`    |
 | `railOrder.ts`      | `ui.railOrder`      | `useCloudOrder`, `usePlaceOrder`, `normalizeRailOrder`                      |
 
-`@chatic/shared` re-exports all of it under the same names, so its consumers did not change. New code
-imports this package.
+Its consumers import this package.
 
 ## Rules
 

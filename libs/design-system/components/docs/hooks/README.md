@@ -23,3 +23,11 @@ before the two app copies were merged.
 
 Formatting is not here. The web `HH : mm : ss` clock (`formatCountdownClock`) is used by web screens only,
 so it stays in `apps/web`; desktop prints the parts through its own locale strings.
+
+## `useOtpExpiryCountdown(expiredAt?)`
+
+The seconds left on a phone verification code, as `{ secondsLeft, isExpired }`, or `null` with no expiry.
+The web and desktop phone verification screens read it.
+
+- **Rounded down,** so the last second reads `0` and expired at the same time.
+- Ticks every second and stops at expiry; a new `expiredAt` (a resent code) restarts it.

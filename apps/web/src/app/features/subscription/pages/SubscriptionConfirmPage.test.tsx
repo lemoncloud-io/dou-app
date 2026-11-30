@@ -20,8 +20,8 @@ jest.mock('react-i18next', () => ({
 jest.mock('@chatic/bridges', () => ({ ...jest.requireActual('@chatic/bridges'), logger: { warn: jest.fn() } }));
 
 const navigateMock = jest.fn();
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigateMock,
 }));
 const toastMock = jest.fn();

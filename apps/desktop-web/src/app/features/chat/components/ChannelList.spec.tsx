@@ -7,7 +7,6 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 
 import type { DomainChannel, DomainChat } from '@chatic/runtime-react';
 import { useSendInviteStore } from '../../channels';
-import type * as Shared from '@chatic/shared';
 import type * as Channels from '../../channels';
 import type * as ReadCursorStore from '../../../shared/stores/useReadCursorStore';
 import type * as AppShared from '../../../shared';
@@ -70,8 +69,8 @@ vi.mock('../../../shared', async () => ({
 }));
 const storedOrder = vi.hoisted(() => ({ ids: [] as string[], set: vi.fn() }));
 const pinned = vi.hoisted(() => ({ ids: [] as string[], toggle: vi.fn(), reorder: vi.fn() }));
-vi.mock('@chatic/shared', async () => ({
-    ...(await vi.importActual<Shared>('@chatic/shared')),
+vi.mock('@chatic/preferences', async () => ({
+    ...(await vi.importActual<object>('@chatic/preferences')),
     usePinnedChannels: () => ({ pinnedIds: pinned.ids, toggle: pinned.toggle, reorder: pinned.reorder }),
     useChannelOrder: () => ({ storedIds: storedOrder.ids, set: storedOrder.set }),
 }));

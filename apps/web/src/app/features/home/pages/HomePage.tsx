@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Loader2, X } from 'lucide-react';
 
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { runtime } from '@chatic/runtime-react';
 import { cn } from '@chatic/design-system-primitives';
 import { useCloudSessionCatalog } from '../../../hooks/useCloudCatalog';
@@ -44,7 +44,7 @@ import { useFindMeSheetRequest } from '../../../stores/useFindMeSheetRequest';
 import { findMe } from '../../../utils/notifications';
 import { useCloudSelfChannels } from '../../channels/hooks';
 import { channelKindOf, isInCloudSelfSection } from '../../channels/lib';
-import { placeScopeKey, usePinnedChannels } from '@chatic/shared';
+import { placeScopeKey, usePinnedChannels } from '@chatic/preferences';
 import { DEFAULT_CHANNEL_SORT } from '../../../stores/preferenceKeys';
 import { BottomNavSpacer } from '../../../ui/components';
 import { ROUTES } from '../../../routes/paths';

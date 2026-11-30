@@ -9,10 +9,9 @@ import {
     rememberCountry,
     resolveDefaultCountry,
     toE164,
-    useOtpExpiryCountdown,
-    type OtpExpiryCountdown,
     type PhoneCountry,
-} from '@chatic/shared/phone';
+} from '@chatic/format/phone';
+import { useOtpExpiryCountdown, type OtpExpiryCountdown } from '@chatic/design-system-components';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { useLinkAccount, type AccountLinkMode } from '../../../hooks/useLinkAccount';

@@ -14,9 +14,12 @@ const updatePlace = jest.fn();
 const toast = jest.fn();
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
+}));
+jest.mock('@chatic/host-web-browser', () => ({
+    ...jest.requireActual('@chatic/host-web-browser'),
     prepareImage: jest.fn(),
 }));
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));

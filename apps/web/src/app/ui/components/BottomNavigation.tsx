@@ -15,7 +15,7 @@ import {
 } from '@chatic/web-ui-kit';
 
 import { runtime } from '@chatic/runtime-react';
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../navigation/usePageTransition';
 import { haptics } from '../../bridge/haptics';
 import { ROUTES } from '../../routes/paths';
 import { useKeyboardOpen } from '../hooks/useKeyboardOpen';

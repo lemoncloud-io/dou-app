@@ -2,12 +2,12 @@ import '@testing-library/jest-dom';
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-import { prepareImage } from '@chatic/shared';
+import { prepareImage } from '@chatic/host-web-browser';
 
 import { PlaceProfileFormDialog, type PlaceProfileFormDialogProps } from './PlaceProfileFormDialog';
 
 jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn() } }));
-jest.mock('@chatic/shared', () => ({ prepareImage: jest.fn() }));
+jest.mock('@chatic/host-web-browser', () => ({ prepareImage: jest.fn() }));
 
 const resizeMock = prepareImage as jest.Mock;
 

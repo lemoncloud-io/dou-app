@@ -10,6 +10,7 @@ file per area. The rules every component follows are kept once, in
 | [overlay](./overlay.md)                       | Bottom sheet, dialogs, viewers, slide and drag helpers                         |
 | [shell](./shell.md)                           | Headers, bottom navigation, tabs, screen layout, pull to refresh, empty states |
 | [lists-and-sections](./lists-and-sections.md) | Rows, swipe actions, section headers, collapsible sections                     |
+| [error-screens](./error-screens.md)           | Error boundaries, not-found page, global loader, version update banner         |
 
 The subscription cards moved to [`@chatic/subscription-ui`](../../../../../subscription/ui/docs/components/README.md);
 this package re-exports them.

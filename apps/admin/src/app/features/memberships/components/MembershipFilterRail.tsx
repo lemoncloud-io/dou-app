@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { useDebounce } from '@chatic/shared';
+import { useDebounce } from '@chatic/runtime-react/react-utils';
 
 import type { FilterValues } from '../lib/filters';
 

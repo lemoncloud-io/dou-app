@@ -14,7 +14,7 @@ jest.mock('react-native', () => ({
     Linking: { openURL: jest.fn(() => Promise.resolve()) },
 }));
 
-jest.mock('@chatic/shared', () => ({
+jest.mock('@chatic/host-web-browser', () => ({
     getStoreUrl: jest.fn((platform: string) =>
         platform === 'ios'
             ? 'https://apps.apple.com/app/id6758658673'

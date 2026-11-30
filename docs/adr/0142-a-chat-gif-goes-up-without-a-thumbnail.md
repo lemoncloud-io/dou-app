@@ -5,7 +5,7 @@
 > · `libs/runtime/react/src/data/hooks/useSendImages.ts` · `apps/testbed/src/app/features/image-send/useImageSend.ts`
 > · Supersedes, for chat attachments: [ADR-0111](./0111-the-destination-decides-how-a-picked-image-is-prepared.md)'s
 > rule that an animated GIF gets a first-frame thumbnail
-> · The module docs are [libs/shared README](../../libs/shared/README.md) and
+> · The module docs are [host-web-browser README](../../libs/host/web/browser/README.md#uploading-a-picture) and
 > [apps/web image-send.md](../../apps/web/docs/feature/channels/image-send.md)
 
 ## Context

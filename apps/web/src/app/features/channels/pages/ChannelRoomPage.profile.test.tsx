@@ -28,8 +28,8 @@ jest.mock('@chatic/bridges', () => ({
     isNative: () => false,
     liveShellValue: () => undefined,
 }));
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => mockNavigate,
 }));
 jest.mock('@chatic/runtime-react', () =>

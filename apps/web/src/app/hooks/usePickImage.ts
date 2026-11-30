@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react';
 
-import { AVATAR_IMAGE, prepareImage } from '@chatic/shared';
+import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 

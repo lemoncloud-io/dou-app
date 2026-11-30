@@ -11,8 +11,8 @@ motion is iOS's edge swipe, below.
 
 ## Who starts one
 
-Every navigation that should animate goes through `useNavigateWithTransition` from `@chatic/shared`
-— nothing in apps/web calls `document.startViewTransition` itself. The hook takes react-router's
+Every navigation that should animate goes through `useNavigateWithTransition`
+(`src/app/navigation/usePageTransition.ts`) — nothing in apps/web calls `document.startViewTransition` itself. The hook takes react-router's
 `navigate` arguments plus four of its own:
 
 | Option          | Default                               | Effect                                                     |
@@ -22,8 +22,24 @@ Every navigation that should animate goes through `useNavigateWithTransition` fr
 | `animation`     | the platform's                        | force `slide`, `lift`, `fade`, `zoom` or `none`            |
 | `customization` | none                                  | per-navigation duration or easing                          |
 
-The platform comes from `CHATIC_APP_PLATFORM`, which the shell injects at boot. In a plain browser
-there is none, and the package guesses from the user agent.
+The platform comes from `CHATIC_APP_PLATFORM`, which the shell injects at boot (read through
+`@chatic/bridges`' host profile). In a plain browser there is none, and the package guesses from the user
+agent.
+
+It takes the same options and returns the same promise as `@lemoncloud/react-page-transition`'s hook, but
+starts the transition itself through `@lemoncloud/page-transition-core`'s `executePageTransition`, because
+the package's hook let the browser capture the incoming screen before it existed (next section).
+
+- **A navigation made while one of its transitions is running goes through without a second transition,**
+  after the running one has navigated. The package clears every class it set when a transition finishes, a
+  newer running transition's included, so overlapping two would drop the second one's motion midway.
+  `animation: 'none'` also skips the transition and the wait.
+- **It puts `data-page-transition` on `<html>` for as long as a navigation runs,** cleared when the last
+  overlapping one settles. That attribute is a DOM contract, not an import: WebKit paints no
+  `backdrop-filter` inside a view transition's snapshots, and the glass header reads it to stay opaque
+  through the slide instead of frosting in one frame at its end. The name is spelled out on both sides and
+  pinned by both sides' tests. It is not set on Android — the WebView there is Blink, which paints the frost
+  inside the snapshots (measured in Chrome 154), so holding a header opaque there would only delay its glass.
 
 ## The capture waits for the destination
 
@@ -36,7 +52,7 @@ screen. That was the case for every back arrow until the hook waited: for the fi
 slid out over a copy of itself, and home snapped in underneath mid-way.
 
 So the update callback now resolves on the first DOM change after the navigation, or after 300ms,
-whichever comes first (`waitForDestination` in `@chatic/shared`). For a history move, "after" means
+whichever comes first (`waitForDestination` in `@chatic/runtime-react/react-utils`). For a history move, "after" means
 after the entry changed, which it reads from `history.state` rather than from `popstate`: the router's
 own `popstate` listener runs first and React commits the route in the microtasks right after it, so a
 listener of ours would arrive after the very change it was waiting for. React commits a route in one
@@ -120,8 +136,7 @@ the screens in one frame.
 ## Verify
 
 ```bash
-../../node_modules/.bin/jest -c jest.config.js --no-watchman src/hooks/usePageTransition.test.ts src/hooks/waitForDestination.test.ts   # in libs/shared
-../../node_modules/.bin/jest -c jest.config.js --no-watchman src/app/navigation/useStackBack.test.ts      # in apps/web
+../../node_modules/.bin/jest -c jest.config.js --no-watchman src/app/navigation/usePageTransition.test.ts src/app/navigation/useStackBack.test.ts   # in apps/web
 ```
 
 What the tests cannot show is the capture itself. To see it, wrap `document.startViewTransition` in a

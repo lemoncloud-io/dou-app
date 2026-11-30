@@ -8,7 +8,6 @@ module.exports = {
         '^@chatic/assets$': '<rootDir>/__mocks__/assetsMock.js',
         '/utils/buildEnv$': '<rootDir>/__mocks__/buildEnvMock.js',
         '^@chatic/config/(.*)$': '<rootDir>/../../libs/config/src/$1/index.ts',
-        '^@chatic/shared/phone$': '<rootDir>/../../libs/shared/src/phone/index.ts',
         '^@chatic/runtime/(.*)$': '<rootDir>/../../libs/runtime/src/$1',
         '^@chatic/runtime-react/react-utils$': '<rootDir>/../../libs/runtime/react/src/reactUtils/index.ts',
         '^@chatic/runtime-react/testing$': '<rootDir>/../../libs/runtime/react/src/testing/index.ts',
@@ -16,6 +15,8 @@ module.exports = {
         '^@chatic/design-system-assets$': '<rootDir>/../../libs/design-system/assets/src/index.ts',
         '^@chatic/design-system-assets/(.*)$': '<rootDir>/../../libs/design-system/assets/src/$1/index.ts',
         '^@chatic/design-system-components$': '<rootDir>/../../libs/design-system/components/src/index.ts',
+        '^@chatic/design-system-patterns-mobile/error$':
+            '<rootDir>/../../libs/design-system/patterns/mobile/src/error/index.ts',
         '^@chatic/design-system-(components|patterns|chat)-mobile$':
             '<rootDir>/../../libs/design-system/$1/mobile/src/index.ts',
         '^@chatic/data-(model|api|local|repositories)$': '<rootDir>/../../libs/data/$1/src/index.ts',

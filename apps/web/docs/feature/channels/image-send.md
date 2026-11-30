@@ -451,7 +451,7 @@ there and only there (below). With no text the attachments take the
 bubble's place — an empty bubble beside them would read
 as a blank message; with text they sit under it. A pending slot draws from its `localThumbUrl` with its
 `localStatus`; a server head from `thumbUrl`, falling back to `orgUrl`. A GIF is sent without a
-thumbnail (`prepareChatAttachment` in `@chatic/shared`), so its tile draws the original and plays: a
+thumbnail (`prepareChatAttachment` in `@chatic/host-web-browser`), so its tile draws the original and plays: a
 thumbnail is its first frame only, and the head carries no content type to tell a GIF's thumbnail
 from a photo's. A GIF sent before that has a thumbnail and stays still in the row; it plays in the
 viewer. A head the server marks failed, carries an error, or has no address stays as a broken tile, so
@@ -534,7 +534,7 @@ the four tiles a message shows, and only once the message is on screen (`useInVi
       setting is not changed. The JPEG is `put` into the cache.
     - **In a browser** the page fetches the video's first 2 MiB — `mode: 'cors'`, no credentials,
       `cache: 'no-store'`, `Range: bytes=0-2097151` — and draws the frame from those bytes with the poster
-      routine (`drawVideoFrame` in `@chatic/shared`). `no-store` is required: a copy a `<video>` or
+      routine (`drawVideoFrame` in `@chatic/host-web-browser`). `no-store` is required: a copy a `<video>` or
       `<img>` left in the HTTP cache carries no CORS headers, and a fetch served from it fails as if the
       bucket had none.
 3. **Where no image can be made, the tile draws the frame itself**: `MessageMediaTiles` gets a

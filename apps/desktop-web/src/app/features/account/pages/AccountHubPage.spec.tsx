@@ -3,8 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
-import type * as ChaticSharedModule from '@chatic/shared';
-
 const tokenUser = vi.hoisted(() => ({
     value: null as { name?: string; photo?: string; userRole?: string } | null,
 }));
@@ -28,8 +26,8 @@ vi.mock('@chatic/runtime-react', async () =>
 );
 
 const prepareImage = vi.hoisted(() => vi.fn());
-vi.mock('@chatic/shared', async () => ({
-    ...(await vi.importActual<ChaticSharedModule>('@chatic/shared')),
+vi.mock('@chatic/host-web-browser', async () => ({
+    ...(await vi.importActual<object>('@chatic/host-web-browser')),
     prepareImage,
 }));
 

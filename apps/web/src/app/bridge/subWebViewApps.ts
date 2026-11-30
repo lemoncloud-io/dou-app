@@ -1,4 +1,4 @@
-import type { SubWebViewAppLinkTarget, SubWebViewStage } from '@chatic/shared';
+import type { SubWebViewAppLinkTarget, SubWebViewStage } from '@chatic/mini-app-protocol';
 
 const SUB_WEBVIEW_APPS: Readonly<Record<SubWebViewStage, Readonly<Record<string, string>>>> = {
     prod: {

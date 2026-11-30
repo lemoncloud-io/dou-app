@@ -56,14 +56,14 @@ flowchart TD
 | `formfactor:mobile`  | a `formfactor:desktop` package, directly or through another package                                                                                                                              |
 | `formfactor:desktop` | a `formfactor:mobile` package, directly or through another package                                                                                                                               |
 | `layer:bridge`       | — (`@chatic/bridges`, the WebView transport, with `@chatic/fake-shell` and `@chatic/chatic-apps-sdk`; tagged so the layers above can refuse it)                                                  |
-| `layer:ui`           | — (`@chatic/design-system-primitives`, `@chatic/web-ui-kit`, `@chatic/block-kit`, `@chatic/design-system-theme`, `@chatic/shared`, `@chatic/assets`; tagged so the runtime side can refuse them) |
+| `layer:ui`           | — (`@chatic/web-ui-kit`, `@chatic/block-kit`, `@chatic/design-system-*`, `@chatic/assets`; tagged so the runtime side can refuse them)                                                           |
 
 Two packages carry `platform:any` while they are web in practice: `@chatic/db-indexeddb` (its
 phone importers moved to `@chatic/db-bridge`, so it can narrow to `web`) and `@chatic/chatic-apps-sdk` (its
-`mock` entry reads `window`, `document` and `navigator`). And `@chatic/shared` is `platform:web`, but
-the mobile and desktop shells read its sub-webview trust rules and link helpers; those imports carry an
-`eslint-disable-next-line @nx/enforce-module-boundaries` with the reason, until the helpers move to
-platform-free packages.
+`mock` entry reads `window`, `document` and `navigator`). And `@chatic/host-web-browser` is `platform:web`, but
+the phone shell reads its store links; those imports carry an
+`eslint-disable-next-line @nx/enforce-module-boundaries` with the reason, until the links move to a
+platform-free package.
 
 `layer:runtime` is [`@chatic/runtime`](../../README.md): the engine, the remote connection, the app API
 and the runtime declaration an app starts from (`defineRuntime`, `startRuntime`). An adapter reaches it

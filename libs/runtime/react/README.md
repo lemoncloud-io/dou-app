@@ -32,8 +32,7 @@ documented with the headless package, in [`libs/runtime/docs/`](../docs/).
 group keeps its real hooks. `data.useSwitchGuard` reads the session group of that same fake, so a test that
 fakes `getGlobalSessionContext` or the switch mutation keys drives the guard with them.
 
-`@chatic/runtime-react/react-utils` is a separate entry for generic React utilities that came from
-`@chatic/shared` (which still re-exports them): `useCustomMutation`, `useDebounce`, `useInterval`,
+`@chatic/runtime-react/react-utils` is a separate entry for generic React utilities: `useCustomMutation`, `useDebounce`, `useInterval`,
 `useGlobalLoader` with its `useLoaderStore`, `useVersionCheck`, and `waitForDestination`. They know nothing
 about the runtime, so they are not part of the facade or of `public-surface.test.ts`, and the "two apps or
 more" rule below is about the facade's domain hooks, not these. The session and data hooks import

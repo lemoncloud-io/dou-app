@@ -4,7 +4,7 @@ import {
     subWebViewAppLinkOfOrigin,
     type SubWebViewAppLinkTarget,
     type SubWebViewStage,
-} from '@chatic/shared';
+} from '@chatic/mini-app-protocol';
 
 import { isDevBuild } from '../utils/buildEnv';
 import { openSubWebView } from './subWebView';

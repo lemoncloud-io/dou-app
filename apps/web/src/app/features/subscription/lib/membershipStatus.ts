@@ -1,4 +1,4 @@
-import { isAdminOverrideActive, resolveEffectiveProductId } from '@chatic/shared';
+import { isAdminOverrideActive, resolveEffectiveProductId } from '@chatic/subscription';
 
 import type { MembershipView, ProductView } from '@lemoncloud/chatic-backend-api';
 

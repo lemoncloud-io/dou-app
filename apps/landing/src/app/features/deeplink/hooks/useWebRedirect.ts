@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 
-import { decodeInviteLink, isEncodedInviteUrl } from '@chatic/shared';
+import { decodeInviteLink, isEncodedInviteUrl } from '@chatic/format';
 
 import { WEB_CONFIG } from '../../../config/links';
 

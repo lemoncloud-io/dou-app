@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { IconChevronRight, IconSpinner, ImageAvatar, ListRow, PlaceAvatar } from '@chatic/web-ui-kit';
 
 import { useActiveCloudPlaces } from '../../../hooks/useActiveCloudPlaces';

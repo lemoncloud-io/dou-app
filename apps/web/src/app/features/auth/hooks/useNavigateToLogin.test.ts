@@ -3,7 +3,7 @@ import { renderHook } from '@testing-library/react';
 import { useNavigateToLogin } from './useNavigateToLogin';
 
 const navigate = jest.fn();
-jest.mock('@chatic/shared', () => ({ useNavigateWithTransition: () => navigate }));
+jest.mock('../../../navigation/usePageTransition', () => ({ useNavigateWithTransition: () => navigate }));
 jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn() } }));
 
 let currentLocation = { pathname: '/mypage', search: '', hash: '' };

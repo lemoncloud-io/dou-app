@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 
 import type { ChatAttachmentSource, DomainChat, SendImagePorts, SendImageResult, ShellFileRef } from '@chatic/data';
 
-// eslint-disable-next-line @nx/enforce-module-boundaries -- the image code moved to host-web-browser; this hook read it through @chatic/shared, which now re-exports runtime-react, until the media port's images capability replaces the direct call
+// eslint-disable-next-line @nx/enforce-module-boundaries -- the image code lives in host-web-browser, which runtime-react may not import, until the media port's images capability replaces the direct call
 import { makeVideoPoster, prepareChatAttachment } from '@chatic/host-web-browser';
 
 import { getCloudRepositories } from '@chatic/runtime-core';

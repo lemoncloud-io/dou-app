@@ -14,7 +14,7 @@ import {
     resolveDefaultCountry,
     toE164,
     type PhoneCountry,
-} from '@chatic/shared/phone';
+} from '@chatic/format/phone';
 
 interface AddFriendSheetProps {
     open: boolean;

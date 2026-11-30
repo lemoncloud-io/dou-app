@@ -25,8 +25,8 @@ jest.mock('@chatic/runtime-react', () =>
 );
 jest.mock('react-router-dom', () => ({ useParams: () => ({ cloudId: 'CL2' }) }));
 jest.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ setQueriesData }) }));
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
 }));
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
