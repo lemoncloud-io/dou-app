@@ -6,9 +6,7 @@ import type { ClientChatView } from '../types';
 import { useChannelHeadRefresh } from './useChannelHeadRefresh';
 import { useForegroundChatRefresh } from './useForegroundChatRefresh';
 
-export const chatGapKey = runtime.data.chatGapKey;
-export type ChatGap = runtime.data.ChatGap;
-export type ChatGapSide = runtime.data.ChatGapSide;
+export { chatGapKey, type ChatGap, type ChatGapSide } from '@chatic/runtime-react';
 export type LoadMoreOptions = runtime.data.LoadMoreOptions;
 
 interface UseChatsParams extends runtime.data.ChatFeedParams {

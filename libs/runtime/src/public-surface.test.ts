@@ -140,6 +140,7 @@ const DOMAIN_VALUES = [
     'chatAttachmentFormat',
     'chatAttachmentStoredKind',
     'chatAttachmentSummary',
+    'chatGapKey',
     'chatMediaEntries',
     'chatMediaItems',
     'chatNotificationEntries',
