@@ -1,6 +1,6 @@
 import { Moon, Sun } from 'lucide-react';
 
-import { useTheme } from '@chatic/theme';
+import { useTheme } from '@chatic/design-system-theme';
 import { cn } from '@chatic/ui-kit';
 
 export const ThemeToggle = () => {

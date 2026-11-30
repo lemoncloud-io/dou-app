@@ -219,7 +219,7 @@ All apps share code through `@chatic/*` path aliases:
 ```typescript
 import { runtime } from '@chatic/runtime-react';
 import { Button } from '@chatic/ui-kit';
-import { ThemeProvider } from '@chatic/theme';
+import { ThemeProvider } from '@chatic/design-system-theme';
 ```
 
 An app reaches the runtime in two parts. Its declaration — `src/config/` and the entry point — names

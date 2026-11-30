@@ -22,7 +22,7 @@
             "path": "./libs/web-ui-kit"
         },
         {
-            "path": "./libs/theme"
+            "path": "./libs/design-system/theme"
         },
         {
             "path": "./assets"

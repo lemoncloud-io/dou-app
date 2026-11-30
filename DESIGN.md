@@ -400,7 +400,7 @@ project CLAUDE.md). Optimistic writes render at once; nothing flashes a stale va
 ## Theme
 
 - Light is the default on every surface. Dark is the `.dark` class on `html`.
-- Desktop and builder switch through `libs/theme` (`ThemeProvider`, `useTheme`).
+- Desktop and builder switch through `libs/design-system/theme` (`ThemeProvider`, `useTheme`).
   `apps/web` reads `usePreferenceStore` and syncs the native shell (ADR-0054); its shell
   pins `colorScheme: light` on the layout root.
 - Every token is defined in both blocks. A colour that exists only in one theme is a bug.
@@ -450,5 +450,5 @@ project CLAUDE.md). Optimistic writes render at once; nothing flashes a stale va
 | Builder                             | `apps/block-kit-builder/src/{styles,syntax}.css`, `apps/block-kit-builder/src/app/layout/BuilderLayout.tsx`                                                                                       |
 | Primitives                          | `libs/ui-kit/src/components/ui/`                                                                                                                                                                  |
 | Message renderer                    | `libs/block-kit/src/{BlockKitMessage.tsx,messageClasses.ts}`                                                                                                                                      |
-| Theme switch                        | `libs/theme/src/`, ADR-0054                                                                                                                                                                       |
+| Theme switch                        | `libs/design-system/theme/src/`, ADR-0054                                                                                                                                                         |
 | Layout decisions                    | `docs/adr/0011-*.md` (mobile shell), `0014` / `0021` / `0023` / `0024` (Figma refinements), `0083-desktop-favorites-*`                                                                            |

@@ -128,7 +128,7 @@ The rules the ports keep:
   before the publish, or keep what it read first after it.
 - **Product rules stay out.** What a membership allows, which tier sits next to which, who bills a
   membership — those stay in the feature, and take a port's facts as input.
-- **Libraries do not read the ports.** `@chatic/runtime` and `@chatic/theme` are also rendered by apps
+- **Libraries do not read the ports.** `@chatic/runtime` and `@chatic/design-system-theme` are also rendered by apps
   that declare no host ports (`apps/admin`, `apps/landing`), where a read would throw. They read
   `@chatic/bridges`' host profile instead.
 
