@@ -1,5 +1,6 @@
 export * from './models';
 export * from './mappers';
+export * from './chatGap';
 export * from './chatPreview';
 export * from './chatSender';
 export * from './joinWindow';
