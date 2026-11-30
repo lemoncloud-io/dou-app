@@ -2,7 +2,7 @@ import '@testing-library/jest-dom';
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-import type { ChatGap } from '../hooks/useChats';
+import type { ChatGap } from '../hooks/useRoomChats';
 import type { DomainChat } from '../types';
 
 let mockLocationState: unknown = null;

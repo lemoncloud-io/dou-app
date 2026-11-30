@@ -31,7 +31,8 @@ export interface ChatSyncState {
 
 const usePrimeChat = (channelId: string | undefined, cid: string): ChatSyncState => {
     const isVerified = useSlotVerified(slotKeyOf(cid));
-    const scope = channelId ? `${cid}:${channelId}` : null;
+    const uid = useUidInCloud(cid) ?? '';
+    const scope = channelId ? `${cid}:${uid}:${channelId}` : null;
     const [settled, setSettled] = useState<{ scope: string; status: 'ready' | 'failed' } | null>(null);
     const [attempt, setAttempt] = useState(0);
 
@@ -40,13 +41,13 @@ const usePrimeChat = (channelId: string | undefined, cid: string): ChatSyncState
         let cancelled = false;
         void primeChatRoom(cid, channelId, { cancelled: () => cancelled }).then(outcome => {
             if (!cancelled && outcome !== 'cancelled') {
-                setSettled({ scope: `${cid}:${channelId}`, status: outcome });
+                setSettled({ scope: `${cid}:${uid}:${channelId}`, status: outcome });
             }
         });
         return () => {
             cancelled = true;
         };
-    }, [isVerified, channelId, cid, attempt]);
+    }, [isVerified, channelId, cid, uid, attempt]);
 
     const retryPrime = useCallback(() => {
         setSettled(null);

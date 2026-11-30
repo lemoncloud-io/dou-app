@@ -31,7 +31,8 @@ files' seven, `useAudioWaveform`, `useChatMessage`, `useFreshAudioAddress`, `use
 ([room-files.md](./room-files.md)); and `usePeerCloudNames`, a cloud 1:1 peer's name from the user
 cache ([dm-and-self-chat.md](./dm-and-self-chat.md)). They fall
 into five groups: the observers (`useChannel`, `useChannelJoins`, `useChannelMembers`, `useChannelProfiles`,
-`useChats`), the sync registrars and refreshers (`useJoinPositions`, `useForegroundChatRefresh`,
+`useChats` — a binder in `useRoomChats.ts` over the shared feed core `runtime.data.useChatFeed`, see
+[the runtime's data docs](../../../../../libs/runtime/docs/data/README.md#the-room-feed--usechatfeed)), the sync registrars and refreshers (`useJoinPositions`, `useForegroundChatRefresh`,
 `useChannelHeadRefresh`), the screen
 mechanics (`useChatScroll`, `useReadMarker`, `useMessageJump`, `useUrlMetadata`), the four
 `use*Mutations` write hooks, and `useSendImages`.
