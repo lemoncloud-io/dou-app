@@ -52,7 +52,7 @@ re-fires whenever the cache changes, from either a local refresh or a sync push.
 
 **Scope pinning.** Re-emit routing keys on `{cid, uid}` (the same partition as cache storage; place
 and channel exclude `sid` from the key). `ActiveScope` derives this on every read from the session
-store (`libs/session/src/scope/ActiveScope.ts`) — there is no ancestor binder pushing it
+store (`libs/core/session/src/scope/ActiveScope.ts`) — there is no ancestor binder pushing it
 into a context on a delay, so there is no window where a descendant subscribes under a stale scope.
 The list hooks (`useActiveCloudPlaces`, and its siblings for channels) still pass an explicit
 `{ cid, uid }` override to `observeList` rather than relying on the ambient provider, because
@@ -126,7 +126,7 @@ not through the page. The page only calls `refreshList({ channelId, cursorNo, li
 thing — paging further into the past — and widens its `observeList` window to match.
 
 The registration mechanics (ref-counting, per-slot runtimes, plan cadence) are
-[libs/sync](../../../../libs/sync/README.md)'s.
+[libs/core/sync](../../../../libs/core/sync/README.md)'s.
 
 ## 4. Writing data — through a repository, always
 
@@ -229,8 +229,8 @@ call — is what clears the react-query cache; there is no `DataManager.destroy(
 Before it leaves, it also clears the web log pipeline and telemetry policy keys, and — inside a shell that keeps a device vault — empties the vault and waits for
 the shell to confirm it. On the next boot the vault is emptied once more before it is read, and
 `createRuntime` reads the `logout=1` flag and sweeps the log keys again
-(`libs/auth/src/session/storage/logoutStorageSweep.ts`) — because the actor that decides to log out and the
+(`libs/core/auth/src/session/storage/logoutStorageSweep.ts`) — because the actor that decides to log out and the
 code that can safely clear storage run in two different page lifetimes. The order and the reasons are
-in [libs/auth docs/session](../../../../libs/auth/docs/session/README.md).
+in [libs/core/auth docs/session](../../../../libs/core/auth/docs/session/README.md).
 
 Further reading: [libs/runtime/docs/session/](../../../../libs/runtime/docs/session/README.md).

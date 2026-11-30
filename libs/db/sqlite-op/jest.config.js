@@ -4,7 +4,11 @@ module.exports = {
     watchman: false,
     moduleNameMapper: {
         '^@chatic/db-sqlite$': '<rootDir>/../sqlite/src/index.ts',
-        '^@chatic/(.*)$': ['<rootDir>/../../$1/src/index.ts', '<rootDir>/../../foundation/$1/src/index.ts'],
+        '^@chatic/(.*)$': [
+            '<rootDir>/../../$1/src/index.ts',
+            '<rootDir>/../../foundation/$1/src/index.ts',
+            '<rootDir>/../../core/$1/src/index.ts',
+        ],
     },
     transform: {
         '^.+\\.[tj]sx?$': [

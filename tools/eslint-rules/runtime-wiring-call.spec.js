@@ -99,7 +99,7 @@ new RuleTester({
         },
         {
             name: 'a file with the assembly point name in another package',
-            filename: at('libs/session/src/init.ts'),
+            filename: at('libs/core/session/src/init.ts'),
             options,
             code: `syncDataGraph.provide(getDataManager);`,
             errors: [outside('syncDataGraph.provide')],

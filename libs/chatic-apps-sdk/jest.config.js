@@ -1,7 +1,11 @@
 module.exports = {
     testEnvironment: '<rootDir>/../../tools/jest/jsdom-environment.js',
     moduleNameMapper: {
-        '^@chatic/(.*)$': ['<rootDir>/../../libs/$1/src/index.ts', '<rootDir>/../../libs/foundation/$1/src/index.ts'],
+        '^@chatic/(.*)$': [
+            '<rootDir>/../../libs/$1/src/index.ts',
+            '<rootDir>/../../libs/foundation/$1/src/index.ts',
+            '<rootDir>/../../libs/core/$1/src/index.ts',
+        ],
     },
     transform: {
         '^.+\\.[tj]sx?$': [

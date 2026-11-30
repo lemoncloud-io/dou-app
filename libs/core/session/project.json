@@ -1,0 +1,8 @@
+{
+    "name": "@chatic/session",
+    "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+    "sourceRoot": "libs/core/session/src",
+    "projectType": "library",
+    "tags": ["layer:core-lib", "platform:any", "formfactor:any"],
+    "targets": {}
+}

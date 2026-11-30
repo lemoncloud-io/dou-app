@@ -20,7 +20,7 @@ module.exports = {
             '<rootDir>/../../libs/design-system/patterns/mobile/src/error/index.ts',
         '^@chatic/design-system-(components|patterns|chat)-mobile$':
             '<rootDir>/../../libs/design-system/$1/mobile/src/index.ts',
-        '^@chatic/data-(model|api|local|repositories)$': '<rootDir>/../../libs/data/$1/src/index.ts',
+        '^@chatic/data-(model|api|local|repositories)$': '<rootDir>/../../libs/core/data/$1/src/index.ts',
         '^@chatic/db-(indexeddb|bridge|memory)$': '<rootDir>/../../libs/db/$1/src/index.ts',
         '^@chatic/storage-(compose|memory|web-local|web-session|vault-bridge)$':
             '<rootDir>/../../libs/storage/$1/src/index.ts',
@@ -31,7 +31,11 @@ module.exports = {
         '^@chatic/bridge-(client|host)$': '<rootDir>/../../libs/bridge/$1/src/index.ts',
         '^@chatic/format/phone$': '<rootDir>/../../libs/foundation/format/src/phoneNumber.ts',
         '^@chatic/format$': '<rootDir>/../../libs/foundation/format/src/index.ts',
-        '^@chatic/(.*)$': ['<rootDir>/../../libs/$1/src/index.ts', '<rootDir>/../../libs/foundation/$1/src/index.ts'],
+        '^@chatic/(.*)$': [
+            '<rootDir>/../../libs/$1/src/index.ts',
+            '<rootDir>/../../libs/foundation/$1/src/index.ts',
+            '<rootDir>/../../libs/core/$1/src/index.ts',
+        ],
         '\\.(css|less|scss)$': '<rootDir>/../../tools/jest/styleMock.js',
         '\\.(png|jpe?g|gif|svg|webp)$': '<rootDir>/../../tools/jest/fileMock.js',
     },

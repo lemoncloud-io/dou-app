@@ -4,7 +4,11 @@ module.exports = {
     moduleNameMapper: {
         '^@chatic/config/(.*)$': '<rootDir>/../foundation/config/src/$1/index.ts',
         '^@chatic/checkout-web$': '<rootDir>/../checkout/web/src/index.ts',
-        '^@chatic/(.*)$': ['<rootDir>/../$1/src/index.ts', '<rootDir>/../foundation/$1/src/index.ts'],
+        '^@chatic/(.*)$': [
+            '<rootDir>/../$1/src/index.ts',
+            '<rootDir>/../foundation/$1/src/index.ts',
+            '<rootDir>/../core/$1/src/index.ts',
+        ],
     },
     transform: {
         '^.+\\.[tj]sx?$': [

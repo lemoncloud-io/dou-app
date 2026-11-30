@@ -48,10 +48,10 @@ appears, or a symbol moves between them.
 
 This lib is the **composition root**. It builds and wires; the managers it assembles
 live elsewhere and do not leak to apps: the socket and HTTP managers
-([`libs/transport`](../transport/README.md)), the socket transport and its auth controller
+([`libs/core/transport`](../core/transport/README.md)), the socket transport and its auth controller
 (`@lemoncloud/chatic-sockets-lib`), the data layer ([`libs/data`](../data/README.md)), the HTTP
 executor ([`libs/foundation/http`](../foundation/http/README.md)), the storage adapters ([`libs/db`](../db/README.md)),
-the HMAC signer (in [`libs/auth`](../auth/docs/socket/signing.md#the-formula)) and the logging core ([`libs/foundation/logger`](../foundation/logger/README.md)).
+the HMAC signer (in [`libs/core/auth`](../core/auth/docs/socket/signing.md#the-formula)) and the logging core ([`libs/foundation/logger`](../foundation/logger/README.md)).
 [`libs/foundation/config`](../foundation/config/README.md) is the one exception an app's declaration part touches directly — it
 builds config's ports, which `startRuntime` hands to `config.init()` before this lib boots; the call part
 reads and writes settings through `runtime.settings`.
@@ -123,8 +123,8 @@ a factory that loaded it would load itself. A jest config whose catch-all maps `
 
 ## Design principles
 
-1. **Session state has one home and one writer, and that writer is passive.** The store lives in [`@chatic/session`](../session/README.md), the package below this one; it stores and announces and knows nothing about sockets, data, HTTP or the use cases here. The package graph refuses the reverse edge, and that package's eslint config bans the rest inside `store/**`, with exactly one exempt file.
-2. **Every engine has one creation point.** `getSocketManager()` · `getSyncManager()` · `getHttpManager()` · `getDataRuntime()`. A second `new` for any of them is a bug. The socket and HTTP ones live in [`@chatic/transport`](../transport/README.md) and the sync one in [`@chatic/sync`](../sync/README.md), the packages below this one.
+1. **Session state has one home and one writer, and that writer is passive.** The store lives in [`@chatic/session`](../core/session/README.md), the package below this one; it stores and announces and knows nothing about sockets, data, HTTP or the use cases here. The package graph refuses the reverse edge, and that package's eslint config bans the rest inside `store/**`, with exactly one exempt file.
+2. **Every engine has one creation point.** `getSocketManager()` · `getSyncManager()` · `getHttpManager()` · `getDataRuntime()`. A second `new` for any of them is a bug. The socket and HTTP ones live in [`@chatic/transport`](../core/transport/README.md) and the sync one in [`@chatic/sync`](../core/sync/README.md), the packages below this one.
 3. **Nothing here calls a refresh endpoint, and nothing here builds an `auth.update` packet.** The SDK's auth controller owns both. Two tests walk this package's source and every package cut from it, and fail on the string: [`refreshAbsence.test.ts`](./src/refreshAbsence.test.ts) and [`authUpdateAbsence.test.ts`](./src/authUpdateAbsence.test.ts). Path-based lint was tried first and died silently when the symbols moved.
 4. **Every server call is a repository call.** Gateway instances are known only inside `data/` and `@chatic/transport`'s `http/`; even the login and token-exchange use cases in `@chatic/auth` go through `AuthRepository` (ADR-0036). The one exception is the relay account's profile: account screens read and write it on the relay slot whichever cloud is active, through the session commands `runtime.session.fetchAccountProfile` / `updateAccountProfile` (the relay `user` gateway they use is built in the engine's session commands), because a repository's cache is read under the live scope and would not read a relay row back while a cloud is on screen (apps/web/docs/feature/place/relay-default-place-scoping.md §6).
 5. **The three scope views are never collapsed.** `selected` flips optimistically, `bound` is observed from the live socket, `committed` follows the token. Their disagreement _is_ optimistic cloud switching; merging them brings back cross-cloud cache poisoning.
@@ -145,17 +145,17 @@ report and the log-batch upload, the runtime declaration, and the boot call that
 over all of it are `@chatic/runtime-react`'s.
 
 **Out** — the session's state: the three stores, their signal, the derived contexts and the scope
-([`libs/session`](../session/README.md)); the socket manager and its slots, and the HTTP manager
-and its routes ([`libs/transport`](../transport/README.md)); the sync manager, the app's sync plans and
-the receive loops that keep the clouds off screen current ([`libs/sync`](../sync/README.md)); which socket slots exist
+([`libs/core/session`](../core/session/README.md)); the socket manager and its slots, and the HTTP manager
+and its routes ([`libs/core/transport`](../core/transport/README.md)); the sync manager, the app's sync plans and
+the receive loops that keep the clouds off screen current ([`libs/core/sync`](../core/sync/README.md)); which socket slots exist
 (relay, the committed cloud, and a background slot per other joined cloud) and the binders that keep them
 ([docs/engine/connection](./docs/engine/connection.md)); the
 login/logout/switch use cases, device pairing, socket authentication wiring and credential renewal
-([`libs/auth`](../auth/README.md)); the socket transport and its `AuthController`
+([`libs/core/auth`](../core/auth/README.md)); the socket transport and its `AuthController`
 (`@lemoncloud/chatic-sockets-lib`); repositories, data sources and mappers
 ([`libs/data`](../data/README.md)); the HTTP executor, retry and error classification
 ([`libs/foundation/http`](../foundation/http/README.md)); IndexedDB, native SQLite and Web Storage adapters
-([`libs/db`](../db/README.md)); the HMAC signature itself ([`libs/auth`](../auth/docs/socket/signing.md#the-formula)); the log entry
+([`libs/db`](../db/README.md)); the HMAC signature itself ([`libs/core/auth`](../core/auth/docs/socket/signing.md#the-formula)); the log entry
 contract and its uploader ([`libs/foundation/logger`](../foundation/logger/README.md)); the settings registry
 ([`libs/foundation/config`](../foundation/config/README.md)); and everything a screen does with any of it.
 
@@ -214,7 +214,7 @@ flowchart TD
 Three rules the arrows cannot draw. **The store is a leaf** — every arrow touching it points in.
 **The status path only reads** — `deriveAuthStatus` and `ActiveScope` observe the store and the
 socket and write to neither. And **the HTTP half reaches no further than the store**:
-[`http/factory.ts`](../transport/src/http/factory.ts) (the staleness port) and `http/transport.ts`
+[`http/factory.ts`](../core/transport/src/http/factory.ts) (the staleness port) and `http/transport.ts`
 (the relay token the signer reads per request) are the only files under `@chatic/transport`'s
 `http/` that import the session, and they import `@chatic/session` alone, which is what lets `@chatic/auth` and `data/` both depend on
 HTTP without closing a cycle.
@@ -224,14 +224,14 @@ HTTP without closing a cycle.
 This package is the top of a stack of packages, cut out of it one layer at a time (ADR-0253). Each
 imports only the ones below it, and the package graph refuses the reverse:
 
-| Package                                       | Holds                                                                                                                                                | Imports            |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| [`@chatic/session`](../session/README.md)     | the session's state: three stores, their signal, the contexts, the scope                                                                             | —                  |
-| [`@chatic/transport`](../transport/README.md) | the socket manager and its slots, the HTTP manager                                                                                                   | session            |
-| [`@chatic/sync`](../sync/README.md)           | the sync manager, its plans, the background receive                                                                                                  | session, transport |
-| [`@chatic/auth`](../auth/README.md)           | the session use cases, pairing, socket authentication and renewal                                                                                    | session, transport |
-| `@chatic/runtime`                             | the assembly and the repository graph over the platform's ports, the runtime across a bridge, the `runtime` facade with no hook, and the declaration | all of the above   |
-| `@chatic/runtime-react`                       | every hook and component, over this package's groups                                                                                                 | all of the above   |
+| Package                                            | Holds                                                                                                                                                | Imports            |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| [`@chatic/session`](../core/session/README.md)     | the session's state: three stores, their signal, the contexts, the scope                                                                             | —                  |
+| [`@chatic/transport`](../core/transport/README.md) | the socket manager and its slots, the HTTP manager                                                                                                   | session            |
+| [`@chatic/sync`](../core/sync/README.md)           | the sync manager, its plans, the background receive                                                                                                  | session, transport |
+| [`@chatic/auth`](../core/auth/README.md)           | the session use cases, pairing, socket authentication and renewal                                                                                    | session, transport |
+| `@chatic/runtime`                                  | the assembly and the repository graph over the platform's ports, the runtime across a bridge, the `runtime` facade with no hook, and the declaration | all of the above   |
+| `@chatic/runtime-react`                            | every hook and component, over this package's groups                                                                                                 | all of the above   |
 
 Sync and auth sit side by side: each one's eslint config refuses the other. Every `hooks/` folder is
 runtime-react's, because hooks are React; `api/utils/` here is one app-layer helper. Inside this
@@ -283,7 +283,7 @@ sequenceDiagram
 
 The gate is the part that is easy to get wrong: the backend cannot process `auth.update` until a
 device is registered on that connection, and the SDK sends both on the same `connected` event with
-`auth.update` first. Details in [auth docs/socket/](../auth/docs/socket/README.md).
+`auth.update` first. Details in [auth docs/socket/](../core/auth/docs/socket/README.md).
 
 ### Directories
 
@@ -334,10 +334,10 @@ too, so a hook imports one package for the core.
 
 Names that are not where a filename suggests. `ISocketManager`, `SlotKey`, `SocketKind`, `SocketState` and
 `ScopedSocketClient` all live in `@chatic/transport`'s
-[`socket/types.ts`](../transport/src/socket/types.ts) — there is no `ISocketManager.ts`. `SocketSessionDelegate` and `ReauthDelegate` live in `@chatic/auth`'s
-[`socket/types.ts`](../auth/src/socket/types.ts); `IDataManager` and `CacheAssemblyOptions` in
+[`socket/types.ts`](../core/transport/src/socket/types.ts) — there is no `ISocketManager.ts`. `SocketSessionDelegate` and `ReauthDelegate` live in `@chatic/auth`'s
+[`socket/types.ts`](../core/auth/src/socket/types.ts); `IDataManager` and `CacheAssemblyOptions` in
 [`engine/data/types.ts`](./src/engine/data/types.ts); `ISyncManager` in `@chatic/sync`'s
-[`types.ts`](../sync/src/types.ts). The `boot` group is a **file**,
+[`types.ts`](../core/sync/src/types.ts). The `boot` group is a **file**,
 `api/boot.ts`, not a directory — booting is not one of the runtime's parts, so the logic stays in whichever module owns
 each piece. `engine/config/` and `api/utils/` have no `index.ts` at all: they are not facade groups
 and in-package callers reach them by concrete path.
@@ -491,7 +491,7 @@ The app calls `recoverSocketsOnResume()` on its own foreground signal. Only slot
 `needsSocketKick(status)` holds get kicked — a slot that looks `verified` (or `stale`) is not recycled outright,
 because churning a warm connection costs more than it fixes. It is sent one ping instead, and
 recycled only if that goes unanswered for 3 s: a half-open connection keeps reading verified after
-a suspension ([auth § Waking a wedged socket](../auth/docs/socket/README.md#waking-a-wedged-socket)). When the relay socket re-verifies,
+a suspension ([auth § Waking a wedged socket](../core/auth/docs/socket/README.md#waking-a-wedged-socket)). When the relay socket re-verifies,
 `RelayCredentialGuard` (which `useSessionStalenessGuard` starts) evaluates on that rising edge; a `stale` status runs
 `credentialRenewers.relay.renew()`, which is the SDK's own `auth.refresh()`. The refreshed view
 comes back through `onTokenRefresh`, is merged so that `identityToken`, `identityPoolId` and the
@@ -515,7 +515,7 @@ registered with instead of exchanging new ones, and the reconcile pass only move
 log reads `active moved`, nothing reconnects, and the cloud just left stays up as a background slot.
 Its receive loop takes over from the app's own sync as the pointer leaves it, and the target's loop
 stops as the pointer arrives: the target's list and cursor are already in its partition, so the app's
-first delta there continues from where the loop left off ([libs/sync](../sync/README.md#background-receive)).
+first delta there continues from where the loop left off ([libs/core/sync](../core/sync/README.md#background-receive)).
 A target without one is bound fresh, the pointer moves, and a left cloud that is not kept is torn
 down — `slot bound` → `active moved` → `slot torn down`. The relay slot is untouched throughout.
 
@@ -568,10 +568,10 @@ un-revoke it, so it is detected by its error message and ends the session immedi
 | [docs/declare/modules](./docs/declare/modules.md)                            | The modules a runtime is built from, the three presets, and where a missing port or module is caught                                                              |
 
 The socket manager and the HTTP manager are documented with `@chatic/transport`:
-[transport docs/socket/](../transport/docs/socket/README.md) and [transport docs/http/](../transport/docs/http/README.md).
+[transport docs/socket/](../core/transport/docs/socket/README.md) and [transport docs/http/](../core/transport/docs/http/README.md).
 The sync manager, its plans and the background receive are documented with
-[`@chatic/sync`](../sync/README.md); the use cases, pairing and staying authenticated on every socket
-with [`@chatic/auth`](../auth/README.md).
+[`@chatic/sync`](../core/sync/README.md); the use cases, pairing and staying authenticated on every socket
+with [`@chatic/auth`](../core/auth/README.md).
 
 ## How to verify
 

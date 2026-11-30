@@ -27,7 +27,7 @@
             "path": "../../libs/foundation/format/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/subscription/tsconfig.lib.json"
+            "path": "../../libs/core/subscription/tsconfig.lib.json"
         },
         {
             "path": "../../libs/runtime/react/tsconfig.lib.json"

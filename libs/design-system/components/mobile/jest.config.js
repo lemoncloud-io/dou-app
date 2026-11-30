@@ -12,6 +12,7 @@ module.exports = {
         '^@chatic/(.*)$': [
             '<rootDir>/../../../../libs/$1/src/index.ts',
             '<rootDir>/../../../../libs/foundation/$1/src/index.ts',
+            '<rootDir>/../../../../libs/core/$1/src/index.ts',
         ],
         '\\.(css|less|scss)$': '<rootDir>/src/__mocks__/styleMock.js',
         '\\.(png|jpe?g|gif|svg|webp)$': '<rootDir>/src/__mocks__/fileMock.js',

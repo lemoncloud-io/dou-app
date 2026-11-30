@@ -31,16 +31,16 @@
             "path": "./libs/data"
         },
         {
-            "path": "./libs/data/model"
+            "path": "./libs/core/data/model"
         },
         {
-            "path": "./libs/data/api"
+            "path": "./libs/core/data/api"
         },
         {
-            "path": "./libs/data/local"
+            "path": "./libs/core/data/local"
         },
         {
-            "path": "./libs/data/repositories"
+            "path": "./libs/core/data/repositories"
         },
         {
             "path": "./libs/bridge/client"
@@ -76,16 +76,16 @@
             "path": "./libs/foundation/perf"
         },
         {
-            "path": "./libs/session"
+            "path": "./libs/core/session"
         },
         {
-            "path": "./libs/transport"
+            "path": "./libs/core/transport"
         },
         {
-            "path": "./libs/sync"
+            "path": "./libs/core/sync"
         },
         {
-            "path": "./libs/auth"
+            "path": "./libs/core/auth"
         },
         {
             "path": "./apps/web-e2e"
@@ -121,7 +121,7 @@
             "path": "./libs/checkout/web"
         },
         {
-            "path": "./libs/subscription"
+            "path": "./libs/core/subscription"
         },
         {
             "path": "./libs/subscription/ui"

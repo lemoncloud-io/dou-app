@@ -231,5 +231,5 @@ management reads the same two maps at page level, printing the last top-level me
 - [unread-dot](./unread-dot.md) — the unread formula and its surfaces
 - [`libs/data`](../../../../../libs/data/README.md) — the chat cache, `observeLastList` and the
   channel mapper
-- [`libs/sync`](../../../../../libs/sync/README.md) — `SyncManager`, chat target registration
+- [`libs/core/sync`](../../../../../libs/core/sync/README.md) — `SyncManager`, chat target registration
   and `ChatSyncPlan`

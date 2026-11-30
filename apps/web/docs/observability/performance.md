@@ -283,8 +283,8 @@ src/app/features/channels/hooks/useRoomSyncTrace src/app/features/channels/hooks
   from `apps/web`;
   `npx jest src/socket/sync/hooks/useSyncTarget src/data/mediaSendTrace src/data/hooks/useSendImages src/data/hooks/useChatMutations`
   from `libs/runtime`, plus `src/data/factories/outboxFactory` there for `state_outbox`;
-  `npx jest src/roomFeed` from `libs/sync`;
-  `npx jest src/socket/socketVerifyTrace src/socket/SocketManager` from `libs/transport`;
+  `npx jest src/roomFeed` from `libs/core/sync`;
+  `npx jest src/socket/socketVerifyTrace src/socket/SocketManager` from `libs/core/transport`;
   `npx jest src/repositories/ChatRepository src/outbox/stateOutbox` from `libs/data`;
   `npx jest src/activeTraces src/pageHides` from `libs/foundation/perf`; and `npx jest src/app/services/perf` from
   `apps/mobile` (`first_screen`).

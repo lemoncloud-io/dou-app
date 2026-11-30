@@ -3,7 +3,7 @@
 > Status: Accepted · Decided: 2026-11-16 · Implemented: `refactor/auth-sign-into-auth`
 > · Scope: `libs/auth-sign` (deleted), `libs/auth/src/signing/`, `libs/auth/src/session/utils/calcSignature.ts`;
 > `tsconfig.base.json` (paths), `tsconfig.json` and `libs/auth/tsconfig.{lib,spec}.json` (references)
-> · The behaviour is documented in [libs/auth docs/socket/signing.md § The formula](../../libs/auth/docs/socket/signing.md#the-formula)
+> · The behaviour is documented in [libs/auth docs/socket/signing.md § The formula](../../libs/core/auth/docs/socket/signing.md#the-formula)
 > · Amends: [ADR-0070](./0070-app-runtime-session-hub.md) decision 2 and open question 5 — the signer
 > stays a platform-neutral leaf, but as a folder inside `@chatic/auth` rather than a package
 

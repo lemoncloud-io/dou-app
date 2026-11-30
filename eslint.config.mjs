@@ -295,22 +295,22 @@ const CLOSED_PATHS = [
     {
         name: '@chatic/session',
         message:
-            'Read the session through `runtime.session` from @chatic/runtime-react. @chatic/session is for the runtime modules — see libs/session/README.md.',
+            'Read the session through `runtime.session` from @chatic/runtime-react. @chatic/session is for the runtime modules — see libs/core/session/README.md.',
     },
     {
         name: '@chatic/auth',
         message:
-            'Use the session through `runtime.session` from @chatic/runtime-react. @chatic/auth is for the runtime modules — see libs/auth/README.md.',
+            'Use the session through `runtime.session` from @chatic/runtime-react. @chatic/auth is for the runtime modules — see libs/core/auth/README.md.',
     },
     {
         name: '@chatic/sync',
         message:
-            'Register sync through `runtime.sync` from @chatic/runtime-react. @chatic/sync is for the runtime modules — see libs/sync/README.md.',
+            'Register sync through `runtime.sync` from @chatic/runtime-react. @chatic/sync is for the runtime modules — see libs/core/sync/README.md.',
     },
     {
         name: '@chatic/transport',
         message:
-            'Reach sockets and HTTP through `runtime` from @chatic/runtime-react. @chatic/transport is for the runtime modules — see libs/transport/README.md.',
+            'Reach sockets and HTTP through `runtime` from @chatic/runtime-react. @chatic/transport is for the runtime modules — see libs/core/transport/README.md.',
     },
     {
         name: '@chatic/runtime-client',
@@ -342,22 +342,22 @@ const CLOSED_PATTERNS = [
     {
         group: ['@chatic/session/*'],
         message:
-            'Read the session through `runtime.session` from @chatic/runtime-react. @chatic/session is for the runtime modules — see libs/session/README.md.',
+            'Read the session through `runtime.session` from @chatic/runtime-react. @chatic/session is for the runtime modules — see libs/core/session/README.md.',
     },
     {
         group: ['@chatic/auth/*'],
         message:
-            'Use the session through `runtime.session` from @chatic/runtime-react. @chatic/auth is for the runtime modules — see libs/auth/README.md.',
+            'Use the session through `runtime.session` from @chatic/runtime-react. @chatic/auth is for the runtime modules — see libs/core/auth/README.md.',
     },
     {
         group: ['@chatic/sync/*'],
         message:
-            'Register sync through `runtime.sync` from @chatic/runtime-react. @chatic/sync is for the runtime modules — see libs/sync/README.md.',
+            'Register sync through `runtime.sync` from @chatic/runtime-react. @chatic/sync is for the runtime modules — see libs/core/sync/README.md.',
     },
     {
         group: ['@chatic/transport/*'],
         message:
-            'Reach sockets and HTTP through `runtime` from @chatic/runtime-react. @chatic/transport is for the runtime modules — see libs/transport/README.md.',
+            'Reach sockets and HTTP through `runtime` from @chatic/runtime-react. @chatic/transport is for the runtime modules — see libs/core/transport/README.md.',
     },
     {
         group: ['@chatic/runtime-core/*'],
@@ -633,10 +633,10 @@ export default [
         // one and may import one of the packages — transport, sync, auth, @chatic/runtime, and the two
         // adapters runtime-web and runtime-mobile — sets the rule again for its own files.
         //
-        // No package is exempt here, `libs/data` and `libs/session` included: each passes the whole
+        // No package is exempt here, `libs/data` and `libs/core/session` included: each passes the whole
         // list, its own name among it. An `ignores` for either would open more than its own name —
         // `@chatic/session`, `auth`, `sync` and `transport` to `libs/data`, the data barrel's inner
-        // paths to `libs/session` — so a package that needs an opening writes it in its own config.
+        // paths to `libs/core/session` — so a package that needs an opening writes it in its own config.
         files: ['**/*.ts', '**/*.tsx'],
         rules: {
             '@typescript-eslint/no-restricted-imports': ['error', { paths: CLOSED_PATHS, patterns: CLOSED_PATTERNS }],
@@ -662,14 +662,14 @@ export default [
     },
     {
         basePath: REPO_ROOT,
-        files: ['libs/data/model/src/**/*.ts'],
+        files: ['libs/core/data/model/src/**/*.ts'],
         rules: {
             '@typescript-eslint/no-restricted-imports': ['error', { paths: dataPaths([]), patterns: CLOSED_PATTERNS }],
         },
     },
     {
         basePath: REPO_ROOT,
-        files: ['libs/data/api/src/**/*.ts', 'libs/data/local/src/**/*.ts'],
+        files: ['libs/core/data/api/src/**/*.ts', 'libs/core/data/local/src/**/*.ts'],
         rules: {
             '@typescript-eslint/no-restricted-imports': [
                 'error',
@@ -679,7 +679,7 @@ export default [
     },
     {
         basePath: REPO_ROOT,
-        files: ['libs/data/repositories/src/**/*.ts'],
+        files: ['libs/core/data/repositories/src/**/*.ts'],
         rules: {
             '@typescript-eslint/no-restricted-imports': [
                 'error',
@@ -692,7 +692,7 @@ export default [
     },
     {
         basePath: REPO_ROOT,
-        files: ['libs/data/repositories/src/**/*.test.ts'],
+        files: ['libs/core/data/repositories/src/**/*.test.ts'],
         rules: {
             '@typescript-eslint/no-restricted-imports': [
                 'error',

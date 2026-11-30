@@ -1,6 +1,6 @@
 # remote/http — the HTTP axis
 
-> Status: Live · Last updated: 2026-11-24 · Shared contract in the [remote README](./README.md) · Canonical code: [gateways/http.ts](../../api/src/gateways/http.ts) · [http-data-sources/](../../api/src/http-data-sources/)
+> Status: Live · Last updated: 2026-11-24 · Shared contract in the [remote README](./README.md) · Canonical code: [gateways/http.ts](../../../core/data/api/src/gateways/http.ts) · [http-data-sources/](../../../core/data/api/src/http-data-sources/)
 
 The remote axis that uses HTTP transport. It has 6 domains. For the socket axis see
 [socket.md](./socket.md).

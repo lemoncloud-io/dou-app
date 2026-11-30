@@ -8,6 +8,7 @@ module.exports = {
         '^@chatic/(.*)$': [
             '<rootDir>/../../../../libs/$1/src/index.ts',
             '<rootDir>/../../../../libs/foundation/$1/src/index.ts',
+            '<rootDir>/../../../../libs/core/$1/src/index.ts',
         ],
     },
     transform: {

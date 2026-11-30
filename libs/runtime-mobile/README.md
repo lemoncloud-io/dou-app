@@ -127,7 +127,7 @@ store over a different channel, not a new store:
 Nothing reads `plain` or `device` across from the page yet: a page keeps the selected cloud, the
 identities and the device id in its own `localStorage`, and those carry over when the app starts
 running the session, not before. The device guest's id is the exception: a page also keeps it in the
-vault, so this runtime reads it through `secret` (`libs/session` README, `identityStore`).
+vault, so this runtime reads it through `secret` (`libs/core/session` README, `identityStore`).
 
 ## Booting and running
 

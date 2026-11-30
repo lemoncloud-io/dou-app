@@ -11,7 +11,7 @@ description: >-
 
 Output: an HTML risk list, each row reproduced or explicitly not.
 
-1. **Scope** one module or flow (e.g. `libs/transport`, the room entry path). A whole-repo hunt goes to the
+1. **Scope** one module or flow (e.g. `libs/core/transport`, the room entry path). A whole-repo hunt goes to the
    `dou-explorer` agent per module, in parallel.
 2. **Search** with the patterns in [`references/patterns.md`](./references/patterns.md). Read each hit; a
    grep match is a lead, not a finding.

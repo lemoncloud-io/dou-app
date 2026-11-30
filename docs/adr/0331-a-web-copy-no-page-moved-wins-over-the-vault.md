@@ -6,7 +6,7 @@
 > `libs/runtime-core/src/session/secretStorage.ts` and `libs/runtime/src/boot.ts`
 > (`hasWebSessionCopy`, `discardWebSessionCopy`); `apps/web/src/main.tsx` (the sign-out on a launch the
 > runtime owns, `adoptLateVault`)
-> · The behaviour is documented in [libs/auth docs/session](../../libs/auth/docs/session/README.md#the-device-vault-at-boot)
+> · The behaviour is documented in [libs/auth docs/session](../../libs/core/auth/docs/session/README.md#the-device-vault-at-boot)
 > and [apps/mobile docs/runtime](../../apps/mobile/docs/runtime/README.md#an-install-that-skipped-the-pages-move)
 > · Amends: [ADR-0293](./0293-session-tokens-live-in-the-device-vault-and-lemon-web-core-keeps-none.md)
 > (the boot's handling of a vault that already holds tokens),

@@ -89,7 +89,7 @@
             "path": "../../libs/mini-app/protocol/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/subscription/tsconfig.lib.json"
+            "path": "../../libs/core/subscription/tsconfig.lib.json"
         }
     ]
 }

@@ -1,6 +1,6 @@
 # The 13 domains
 
-> Status: Live · Last updated: 2026-11-20 · Shared rules in the [repositories README](./README.md) · Canonical code: [repositories/](../../repositories/src/)
+> Status: Live · Last updated: 2026-11-20 · Shared rules in the [repositories README](./README.md) · Canonical code: [repositories/](../../../core/data/repositories/src/)
 
 The per-domain facade catalogue for `repositories/`. A table for looking up which method reads local
 and which hits remote, and what rule differs per domain — **a document you look things up in**, not one

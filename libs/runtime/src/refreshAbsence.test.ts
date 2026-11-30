@@ -9,10 +9,10 @@ const ROOTS = [
     'runtime-core',
     'runtime-web',
     'runtime-hybrid-web',
-    'session',
-    'transport',
-    'sync',
-    'auth',
+    'core/session',
+    'core/transport',
+    'core/sync',
+    'core/auth',
 ].map(lib => join(LIBS, lib, 'src'));
 
 const walk = (dir: string): string[] =>

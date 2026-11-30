@@ -283,7 +283,7 @@ consumer side.
 ## How to verify
 
 ```bash
-npx tsc -b libs/data libs/data/model libs/data/api libs/data/local libs/data/repositories   # the barrel, each package AND its tests
+npx tsc -b libs/data libs/core/data/model libs/core/data/api libs/core/data/local libs/core/data/repositories   # the barrel, each package AND its tests
 for p in model api local repositories; do npx jest --config libs/data/$p/jest.config.js; done
 ```
 

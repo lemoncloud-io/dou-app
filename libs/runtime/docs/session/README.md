@@ -1,7 +1,7 @@
 # session — the React surface over the session
 
-The session's state lives in [`@chatic/session`](../../../session/README.md), and the use cases that
-write it, device pairing and the socket authentication live in [`@chatic/auth`](../../../auth/README.md).
+The session's state lives in [`@chatic/session`](../../../core/session/README.md), and the use cases that
+write it, device pairing and the socket authentication live in [`@chatic/auth`](../../../core/auth/README.md).
 This folder holds what React reads and drives them through: the hooks under `session/hooks/` and the
 `session` facade group in `session/index.ts`. The readers (`session/sessionReads.ts`) and the commands
 (`session/sessionCommands.ts`) they call are the [app API](../api/README.md)'s. Both go through the engine — the readers through
@@ -20,8 +20,8 @@ session/
 ## The shared contract
 
 The three stores, the signal, the derived contexts and the scope's three views are documented with
-their code, in [libs/session/README.md](../../../session/README.md#the-shared-contract); the use cases,
-in [`@chatic/auth`'s session doc](../../../auth/docs/session/README.md).
+their code, in [libs/core/session/README.md](../../../core/session/README.md#the-shared-contract); the use cases,
+in [`@chatic/auth`'s session doc](../../../core/auth/docs/session/README.md).
 
 ### The React surface
 
@@ -113,7 +113,7 @@ not its token: `useLogin`, `useLoginRelaySocial` and `useLoginRelayGuestByDevice
 takes it as `{ inviteLogin }` (with the invite's `backend`/`wss` added), resolves with nothing, and
 refuses a handle the runtime does not hold with `INVITE_LOGIN_UNKNOWN`; a screen that will not enter
 with one calls `forgetInviteLogin`. How long an answer is kept is
-[`@chatic/auth`'s session doc](../../../auth/docs/session/README.md). Twenty-one of these 22 are on the package barrel; the one that is not
+[`@chatic/auth`'s session doc](../../../core/auth/docs/session/README.md). Twenty-one of these 22 are on the package barrel; the one that is not
 is `useRegisterUser` (superseded by `useRegisterUserV2`, still reachable in-package). The session's
 init and guest keep-alive are no longer hooks: they are the engine's session controller, which the
 connection host starts ([docs/engine/session](../engine/session.md)).
@@ -173,7 +173,7 @@ id and client) and the screen's switch, and holds the flow for the mount. Likewi
 `usePairedCloudCheck` decides when to check and the app API's `createPairedCloudCheck` runs it.
 `useIsPairedSession` /
 `usePairedCloudIds` / `usePairedCloudNames` read the pairing checks and the paired clouds' names; what they read is
-[`@chatic/auth`'s pairing doc](../../../auth/docs/pairing/README.md). Two hooks carry policy of their own:
+[`@chatic/auth`'s pairing doc](../../../core/auth/docs/pairing/README.md). Two hooks carry policy of their own:
 
 - **`usePairingAwareLogout(onLogout)`** — signing out of an approving app ends the sign-ins it approved:
   it reads `GET /pairings`, and when approvals still stand it holds a confirm (`pending`), revokes each
@@ -221,12 +221,12 @@ Old names still appear in source comments and in sibling modules' docs.
 | `RuntimeBinding` / `useRuntimeBinding`     | `RuntimeSocketSlots` / `deriveSocketSlots`       |
 
 The last two rows are the same change: the global names `logoutSession` and `logoutCloudSession` now
-belong exclusively to the [socket-notifying versions](../../../auth/docs/socket/README.md#ending-a-session), because
+belong exclusively to the [socket-notifying versions](../../../core/auth/docs/socket/README.md#ending-a-session), because
 those are the ones an app should reach for.
 
 ## Further reading
 
-- [`@chatic/auth`](../../../auth/README.md) — the use cases, pairing, and staying authenticated on every socket
+- [`@chatic/auth`](../../../core/auth/README.md) — the use cases, pairing, and staying authenticated on every socket
 - [docs/engine/connection](../engine/connection.md#how-a-slot-is-derived) — how `deriveSocketSlots` turns this state into socket slots: relay, the committed cloud and the background ones
 - [docs/engine/data](../engine/data.md) — what `ActiveScope` is injected into
 - [`libs/data`](../../../data/README.md) — `DataContextProvider`, `scopeGuards`, and `contextOverride`

@@ -27,7 +27,7 @@
             "path": "../runtime/tsconfig.lib.json"
         },
         {
-            "path": "../session/tsconfig.lib.json"
+            "path": "../core/session/tsconfig.lib.json"
         },
         {
             "path": "../foundation/logger/tsconfig.lib.json"

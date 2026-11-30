@@ -29,10 +29,10 @@
             "path": "../../libs/host/node/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/transport/tsconfig.lib.json"
+            "path": "../core/transport/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/auth/tsconfig.lib.json"
+            "path": "../core/auth/tsconfig.lib.json"
         },
         {
             "path": "../foundation/config/tsconfig.lib.json"
@@ -44,7 +44,7 @@
             "path": "../../libs/data/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/session/tsconfig.lib.json"
+            "path": "../core/session/tsconfig.lib.json"
         },
         {
             "path": "../foundation/logger/tsconfig.lib.json"

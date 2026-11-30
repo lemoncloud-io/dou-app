@@ -5,7 +5,7 @@ session's state the **connection controller** derives which slots should exist �
 cloud, a background slot per other joined cloud — and two binders reconcile the manager with that. It
 also keeps the background clouds' tokens ready and their receive loops running. The manager itself,
 its slots, the active facade and their contract are `@chatic/transport`'s:
-[its socket doc](../../../transport/docs/socket/README.md).
+[its socket doc](../../../core/transport/docs/socket/README.md).
 
 The React side is a host that starts and stops the controller, and hooks that read the sockets
 through the engine's `connection` (below): [@chatic/runtime docs/connection/](../../../runtime/docs/connection/README.md).
@@ -109,7 +109,7 @@ These rules produce the result:
 
 - **Each slot is gated on its own server having a token.** The relay wss is a static env value that exists before login, so gating on the URL alone would boot a socket with nothing to authenticate with. Login turns a slot on; logout turns it off.
 - **`identityToken` rides beside `config`, not inside it.** `SocketBinder`'s reboot key reads only `config`, so a token refresh leaves the config stable and the socket alive, while `SocketReauthBinder` watches this field per slot.
-- **No cloud slot carries an `identityToken`, committed or background.** A switch lands either on a cloud with no slot, which registers from scratch when it boots, or on a background slot whose own registered tokens the switch commits unchanged ([auth docs/socket/](../../../auth/docs/socket/README.md)) — either way there is no identity change on a live connection to watch for. A cloud token re-issued _without_ a switch is therefore invisible to both binders, and `renewCloudSession` re-registers explicitly.
+- **No cloud slot carries an `identityToken`, committed or background.** A switch lands either on a cloud with no slot, which registers from scratch when it boots, or on a background slot whose own registered tokens the switch commits unchanged ([auth docs/socket/](../../../core/auth/docs/socket/README.md)) — either way there is no identity change on a live connection to watch for. A cloud token re-issued _without_ a switch is therefore invisible to both binders, and `renewCloudSession` re-registers explicitly.
 - **The cloud slot's cid is the committed cloud**, read from the delegation token — not the selected one, which flips at the start of a switch. Using the selected value made the config describe two clouds at once during the optimistic window: the target's cid next to the outgoing cloud's URL and token.
 - **No committed cloud means no cloud slot.** The derivation logs a warning and leaves the slot out; it never falls back to the relay's key (`'default'`). Slots are keyed by the cloud they serve, so a cloud config under the relay's key would replace the relay socket. The state is reachable only through a malformed persisted delegation token.
 - **The slots bind in the order relay, background, committed cloud.** Should the background list ever name the committed cloud too, the committed config is the one that binds.
@@ -124,18 +124,18 @@ cloud, or home. A write addressed to a cloud then has a live socket to go to whi
 screen (and a cloud past the cap is held for the length of the write — below), and switching back to a kept cloud costs no reconnect and no token exchange. These slots have no sync
 targets — no screen of theirs is mounted — but they do receive: a receive loop keeps each background
 cloud's room list, last messages and `$join` current with one `channel.sync` a minute, so entering a
-kept cloud finds its list already cached ([libs/sync](../../../sync/README.md#background-receive)).
+kept cloud finds its list already cached ([libs/core/sync](../../../core/sync/README.md#background-receive)).
 
 The pieces, and who owns each:
 
-| Piece                                                                         | Owner                               | Does                                                                                                                                                                                                                                 |
-| ----------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `connection.useBackgroundClouds(cids)`                                        | the app (`BackgroundCloudsRunner`)  | hands over membership — the owned catalog plus the invited-cloud cache — which only the app can see; `null` while it is not known keeps the list the runtime has                                                                     |
-| `connection.useReclaimOwnedClouds(cids, alsoInvited)`                         | each app (`BackgroundCloudsRunner`) | hands over the owned catalog, and the owned clouds also cached as invited; an owned cloud held as an invitee is re-issued as the owner ([auth docs/socket/](../../../auth/docs/socket/README.md#an-owned-cloud-held-as-its-invitee)) |
-| [`selectBackgroundClouds`](../../../transport/src/socket/backgroundClouds.ts) | transport                           | drops relay and the committed cloud, orders the rest by recent use (`cloudStore.getRecentClouds`, then the app's order), caps at 5, then adds held clouds                                                                            |
-| [`BackgroundCloudTokens`](../../../auth/src/socket/backgroundCloudTokens.ts)  | the controller's background half    | issues a cloud's tokens before its slot boots ([auth docs/socket/](../../../auth/docs/socket/README.md))                                                                                                                             |
-| [`readyBackgroundConfigs`](../../src/engine/connection/backgroundSlots.ts)    | the slot derivation                 | one `cloud` config per selected cloud whose cached entry is ready, URL from the cached delegation token                                                                                                                              |
-| `SocketBinder`                                                                | the controller's socket half        | binds them beside relay and the committed cloud; never makes one active                                                                                                                                                              |
+| Piece                                                                              | Owner                               | Does                                                                                                                                                                                                                                      |
+| ---------------------------------------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `connection.useBackgroundClouds(cids)`                                             | the app (`BackgroundCloudsRunner`)  | hands over membership — the owned catalog plus the invited-cloud cache — which only the app can see; `null` while it is not known keeps the list the runtime has                                                                          |
+| `connection.useReclaimOwnedClouds(cids, alsoInvited)`                              | each app (`BackgroundCloudsRunner`) | hands over the owned catalog, and the owned clouds also cached as invited; an owned cloud held as an invitee is re-issued as the owner ([auth docs/socket/](../../../core/auth/docs/socket/README.md#an-owned-cloud-held-as-its-invitee)) |
+| [`selectBackgroundClouds`](../../../core/transport/src/socket/backgroundClouds.ts) | transport                           | drops relay and the committed cloud, orders the rest by recent use (`cloudStore.getRecentClouds`, then the app's order), caps at 5, then adds held clouds                                                                                 |
+| [`BackgroundCloudTokens`](../../../core/auth/src/socket/backgroundCloudTokens.ts)  | the controller's background half    | issues a cloud's tokens before its slot boots ([auth docs/socket/](../../../core/auth/docs/socket/README.md))                                                                                                                             |
+| [`readyBackgroundConfigs`](../../src/engine/connection/backgroundSlots.ts)         | the slot derivation                 | one `cloud` config per selected cloud whose cached entry is ready, URL from the cached delegation token                                                                                                                                   |
+| `SocketBinder`                                                                     | the controller's socket half        | binds them beside relay and the committed cloud; never makes one active                                                                                                                                                                   |
 
 **The cap is five** — the largest subscription tier's allowance of owned clouds, so an account that
 only owns clouds never reaches it. Invited clouds are not bounded by any plan; past five in total,
@@ -266,12 +266,12 @@ registration that stands until it is dropped, the cache's baseline, and the targ
 - **Do not put the identity token into the reboot key.** A refresh would reboot a healthy socket. `cid` needs no place in it either — it is already the slot's key — and both binders share the key.
 - **Do not run a pass per signal.** A pass between two signals of one session change sees half of it; go through the controller's coalescing.
 - **Do not drop the host's flush.** Without it the pass runs after the screens' effects on every change but the first.
-- **Do not take a raw `ClientSocketV2` and hold it** in the controller or a binder. Clients are rebuilt on every config change; [the socket doc](../../../transport/docs/socket/README.md#what-not-to-do) has the rest of the manager's rules.
+- **Do not take a raw `ClientSocketV2` and hold it** in the controller or a binder. Clients are rebuilt on every config change; [the socket doc](../../../core/transport/docs/socket/README.md#what-not-to-do) has the rest of the manager's rules.
 
 ## Further reading
 
 - [@chatic/runtime docs/connection/](../../../runtime/docs/connection/README.md) — the host that starts and stops this controller, and the hooks that read connection state
-- [`@chatic/transport` socket doc](../../../transport/docs/socket/README.md) — the manager these binders drive, slot keys, the active pointer, state and failure reporting
-- [auth docs/socket/](../../../auth/docs/socket/README.md) — what `bootstrapSocketConnection` and `reauthenticateActiveSocket` do on these slots
-- [libs/sync](../../../sync/README.md) — the per-slot runtimes, and the background receive loop
-- [`libs/session`](../../../session/README.md) — the signals the slot derivation re-reads on
+- [`@chatic/transport` socket doc](../../../core/transport/docs/socket/README.md) — the manager these binders drive, slot keys, the active pointer, state and failure reporting
+- [auth docs/socket/](../../../core/auth/docs/socket/README.md) — what `bootstrapSocketConnection` and `reauthenticateActiveSocket` do on these slots
+- [libs/core/sync](../../../core/sync/README.md) — the per-slot runtimes, and the background receive loop
+- [`libs/core/session`](../../../core/session/README.md) — the signals the slot derivation re-reads on

@@ -11,7 +11,7 @@ stores, the socket, the session's storage — comes in through the ports. The Re
 graph stay in `@chatic/runtime-react`.
 
 It owns nothing about _reading_ data. Streams, merges and cursors are the data layer's; sync timing
-is [libs/sync](../../../sync/README.md)'s.
+is [libs/core/sync](../../../core/sync/README.md)'s.
 
 ## Layout
 
@@ -81,7 +81,7 @@ splices `socketCid` in for.
 `getScopedRepositories(cid)` is a second repository graph pinned to one cloud, built on first use and
 kept for the session. It exists for work that belongs to a cloud other than — or independently of —
 the selected one: the sync plans, each writing its slot's frames; the background receive loops, each
-asking its cloud's delta ([libs/sync](../../../sync/README.md#background-receive)); chat prime's cache read
+asking its cloud's delta ([libs/core/sync](../../../core/sync/README.md#background-receive)); chat prime's cache read
 and first page; and every chat send (below). Apps reach it as `data.getCloudRepositories(cid)`.
 
 | Part          | App graph (`getRepositories`)               | Scoped graph (`getScopedRepositories(cid)`)                       |
@@ -149,7 +149,7 @@ of write, and moving them is the same change made again.
 Each returns only the interfaces a repository consumes; no gateway instance escapes.
 
 - **`socketFactory`** builds the socket gateway bundle over a socket client — the active facade by default, one slot's `getScopedClient(key)` for a scoped graph. The auth, invite and cloud gateways are pinned to relay with `getScopedClient(RELAY_SLOT)` whichever client is passed, and `device` is a routed pair (`{ active, relay }`) so the one relay-only device write can name its destination without every caller learning about routing. `upload` rides the passed client like the other cloud domains — an image message's uploads go to the cloud it is sent in. The auth bundle has **no `update` slot** — building an `auth.update` packet is the SDK's job alone.
-- **`httpFactory`** builds five HTTP data sources over the gateways in [transport docs/http/](../../../transport/docs/http/README.md): auth, user, cloud, subscription, report.
+- **`httpFactory`** builds five HTTP data sources over the gateways in [transport docs/http/](../../../core/transport/docs/http/README.md): auth, user, cloud, subscription, report.
 - **`localFactory`** wires nine storages — `channel`, `chat`, `inviteCloud`, `invite`, `join`, `profile`, `site`, `user`, `meta` — over the platform's cache ports: it asks `route(type)` once per domain per session, builds each with `storage(type, route, …)`, and hands the routes to `routed()` once, which in a page logs **one line per boot** naming the domains a phone shell could not hold.
 
 `localFactory` also records a **routing fingerprint** from the routes it was given, which is what stops
@@ -390,6 +390,6 @@ belongs to [`libs/data`](../../../data/README.md).
 - [runtime-hybrid-web docs/cache](../../../runtime-hybrid-web/docs/cache/README.md) — where a cache type lands, and the version negotiation behind it
 - [@chatic/runtime docs/data](../../../runtime/docs/data/README.md) — the hooks over this graph, and `useSendImages`
 - [@chatic/runtime docs/session/](../../../runtime/docs/session/README.md) — the session's React surface
-- [transport docs/http/](../../../transport/docs/http/README.md) — the gateways `httpFactory` builds over
-- [libs/sync](../../../sync/README.md) — what writes into these repositories without a screen asking
+- [transport docs/http/](../../../core/transport/docs/http/README.md) — the gateways `httpFactory` builds over
+- [libs/core/sync](../../../core/sync/README.md) — what writes into these repositories without a screen asking
 - [`libs/data`](../../../data/README.md) · [`libs/db`](../../../db/README.md) — the repository layer and the storage engines

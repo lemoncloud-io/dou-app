@@ -1,6 +1,6 @@
 # repositories — the data facade
 
-> Status: Live · Last updated: 2026-09-23 · Overview in the [lib README](../../README.md) · Canonical code: [repositories/index.ts](../../repositories/src/index.ts) · [repositories/types.ts](../../repositories/src/types.ts)
+> Status: Live · Last updated: 2026-09-23 · Overview in the [lib README](../../README.md) · Canonical code: [repositories/index.ts](../../../core/data/repositories/src/index.ts) · [repositories/types.ts](../../../core/data/repositories/src/types.ts)
 
 A repository bundles a remote data source and a local data source and exposes them to the app as a
 **data facade**. It is also the layer that interprets server-side changes into a local read-model.
@@ -331,4 +331,4 @@ whatever rows remain.
 
 ## Further reading
 
-- [libs/sync](../../../sync/README.md) — the path by which a join row's removal becomes a purge signal (owned by `@chatic/sync`).
+- [libs/core/sync](../../../core/sync/README.md) — the path by which a join row's removal becomes a purge signal (owned by `@chatic/sync`).

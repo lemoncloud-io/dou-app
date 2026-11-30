@@ -11,7 +11,7 @@ twelve weeks (`review-items.mjs --stale 12`) unless its risk is still live. Meas
 
 ## An app updated from the previous release still boots signed in
 
-- paths: `libs/auth/src/session/**`, `libs/runtime/src/engine/session/**`, `libs/session/src/**`, `libs/runtime-mobile/src/**`
+- paths: `libs/core/auth/src/session/**`, `libs/runtime/src/engine/session/**`, `libs/core/session/src/**`, `libs/runtime-mobile/src/**`
 - diff: `SESSION_KEYS|secretStorage`
 - check: Seed the store the previous build wrote (vault empty with a page session, and the reverse), boot, and
   confirm the same account is signed in and no guest login replaced it.
@@ -30,14 +30,14 @@ twelve weeks (`review-items.mjs --stale 12`) unless its risk is still live. Meas
 ## Logout, release and reset leave the invited-cloud records alone
 
 - paths: `apps/desktop-web/src/**/auth/**`, `apps/desktop-web/src/app/features/account/pages/**`,
-  `apps/desktop-web/src/app/shared/hooks/useAccountResetOnLogout*`, `libs/auth/src/**`, `libs/db/*/src/**`
+  `apps/desktop-web/src/app/shared/hooks/useAccountResetOnLogout*`, `libs/core/auth/src/**`, `libs/db/*/src/**`
 - diff: `(clear|reset|logout|removeAll)\w*\(.*(cloud|joined)`
 - check: Log out as a guest and as an account, sign back in, and confirm the invited clouds are still listed.
 - from: f1f31a44d, 34593aec9, ADR-0245
 
 ## A cloud is entered with the role and token the backend issues for it
 
-- paths: `libs/auth/src/socket/**`, `apps/web/src/app/features/invite/**`, `apps/web/src/app/features/home/hooks/useSwitchPlace*`
+- paths: `libs/core/auth/src/socket/**`, `apps/web/src/app/features/invite/**`, `apps/web/src/app/features/home/hooks/useSwitchPlace*`
 - diff: `login-invite|delegate-cloud`
 - check: An owner accepting their own invite enters as owner; a guest invitee gets no 403 "not a member"; any
   re-issue or reclaim sweep touches only clouds the token was issued for (count the delegate calls against a
@@ -108,7 +108,7 @@ twelve weeks (`review-items.mjs --stale 12`) unless its risk is still live. Meas
 
 ## A boot-path change still reaches a working state
 
-- paths: `apps/web/src/main.tsx`, `apps/web/src/app/runtime/**`, `libs/runtime/src/engine/**`, `libs/runtime/src/remote/**`, `libs/transport/src/**`
+- paths: `apps/web/src/main.tsx`, `apps/web/src/app/runtime/**`, `libs/runtime/src/engine/**`, `libs/runtime/src/remote/**`, `libs/core/transport/src/**`
 - check: Reload, cold start after more than an hour away (stale credential), and a foreground report during the
   first connect each reach a usable home screen.
 - from: 17c13d6ce, f797bee74, a94ba9e42
@@ -133,7 +133,7 @@ twelve weeks (`review-items.mjs --stale 12`) unless its risk is still live. Meas
 ## A value sent across the bridge or a stream survives JSON and a reconnect
 
 - paths: `libs/runtime/src/engine/**`, `libs/runtime/src/remote/**`, `libs/runtime-web/src/**`, `libs/runtime-mobile/src/**`, `libs/bridge/*/src/**`, `libs/bridges/src/**`,
-  `libs/transport/src/**`
+  `libs/core/transport/src/**`
 - diff: `postMessage\(|\bhello\b|lastEvent\w*|handshake`
 - check: Every result type that crosses carries only JSON (a promise, Map, class or function arrives as `{}`); a
   test round-trips it through `JSON.parse(JSON.stringify(...))`. Per-connection state (sequence numbers,
@@ -175,7 +175,7 @@ twelve weeks (`review-items.mjs --stale 12`) unless its risk is still live. Meas
 
 ## A sign-in starts the way the backend expects and accepts only what it started
 
-- paths: `apps/*/src/app/features/auth/**`, `apps/landing/src/app/features/**/auth*/**`, `libs/auth/src/**`
+- paths: `apps/*/src/app/features/auth/**`, `apps/landing/src/app/features/**/auth*/**`, `libs/core/auth/src/**`
 - diff: `nonce|oauth|verify-oauth|social\w*(Login|Start)|deeplink`
 - check: The device session is registered before a social start; the returned link is refused without the nonce
   this app sent (not only when it carries a wrong one); the exchange signs as the device guest, not with a session

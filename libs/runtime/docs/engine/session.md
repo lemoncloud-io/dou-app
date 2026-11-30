@@ -259,5 +259,5 @@ bound.
 ## Further reading
 
 - [@chatic/runtime docs/connection/](../../../runtime/docs/connection/README.md) — the host that starts this controller and gates on `isReady()`
-- [auth docs/socket/](../../../auth/docs/socket/README.md) — what a revoked session is, and why the keep-alive follows it with a guest login
-- [`libs/session`](../../../session/README.md) — the stores and the signal this controller reads
+- [auth docs/socket/](../../../core/auth/docs/socket/README.md) — what a revoked session is, and why the keep-alive follows it with a guest login
+- [`libs/core/session`](../../../core/session/README.md) — the stores and the signal this controller reads

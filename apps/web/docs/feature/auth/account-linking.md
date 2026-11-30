@@ -25,7 +25,7 @@ deliberately not in it.** That packet is the socket handshake and belongs to the
 `AuthController` alone; a second sender would authenticate a session the controller cannot account
 for, because every input to its state machine is keyed to packets it sent itself. `libs/runtime`
 enforces the absence with a test that walks its own source and fails on the string —
-see [`libs/auth`](../../../../../libs/auth/docs/socket/README.md).
+see [`libs/core/auth`](../../../../../libs/core/auth/docs/socket/README.md).
 
 ## Responsibilities
 
@@ -156,7 +156,7 @@ ordering. `useLinkAccount().confirm` is the `link` proof's.
 - **Do not spell a packet field above the data source.** A `mode: 'link'` string in a component means
   the vocabulary has leaked out of the one layer that owns it.
 - **Do not add a second `auth.update` sender.** The absence is enforced by a test, and the reason is
-  in [`libs/auth`](../../../../../libs/auth/docs/socket/README.md).
+  in [`libs/core/auth`](../../../../../libs/core/auth/docs/socket/README.md).
 - **Do not pass delivery switches as `false` to mean "default".** Omit them.
 - **Do not branch on the response shape to learn the mode.** The request knew.
 - **Do not treat `'unknown'` as `'absent'`.**
@@ -203,5 +203,5 @@ so a stale `dist` invents errors that the source does not contain.
 - [international-phone-input.md](./international-phone-input.md) — how a number reaches E.164 before
   it is sent.
 - [account](../account/README.md) — the `/mypage/account` card that reads `link$` and links social.
-- [`libs/auth`](../../../../../libs/auth/docs/socket/README.md) — who owns the socket
+- [`libs/core/auth`](../../../../../libs/core/auth/docs/socket/README.md) — who owns the socket
   handshake, and why nothing here may send it.

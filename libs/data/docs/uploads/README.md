@@ -1,6 +1,6 @@
 # uploads — sending images as one chat message
 
-> Status: Live (both apps send through `useSendImages` in `@chatic/runtime`) · Last updated: 2026-10-12 · Overview in the [lib README](../../README.md) · Canonical code: [uploads/](../../repositories/src/uploads/) · The socket half in [remote/socket.md](../remote/socket.md#upload)
+> Status: Live (both apps send through `useSendImages` in `@chatic/runtime`) · Last updated: 2026-10-12 · Overview in the [lib README](../../README.md) · Canonical code: [uploads/](../../../core/data/repositories/src/uploads/) · The socket half in [remote/socket.md](../remote/socket.md#upload)
 
 `sendImageMessage` turns picked images into one chat message. It knows the order of the socket
 operations, what to retry, and what a failure means. It does **not** know how bytes reach storage
@@ -210,7 +210,7 @@ quote the request it failed on.
 ## How to verify
 
 ```bash
-npx jest --config libs/data/repositories/jest.config.js uploads/ ChatRepository
-npx jest --config libs/data/model/jest.config.js uploads
-npx jest --config libs/data/api/jest.config.js UploadSocketDataSource
+npx jest --config libs/core/data/repositories/jest.config.js uploads/ ChatRepository
+npx jest --config libs/core/data/model/jest.config.js uploads
+npx jest --config libs/core/data/api/jest.config.js UploadSocketDataSource
 ```

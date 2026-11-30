@@ -1,7 +1,7 @@
 # sync — the registration hooks over `@chatic/sync`
 
 The sync manager, its per-slot runtimes, the five plans, the background receive and the room feed are
-`@chatic/sync`'s: [its README](../../../sync/README.md). What stays here is what a screen mounts —
+`@chatic/sync`'s: [its README](../../../core/sync/README.md). What stays here is what a screen mounts —
 the `sync` facade group in `socket/sync/index.ts` and the hooks under `socket/sync/hooks/` — and the
 one scenario test that needs the data manager, `socket/sync/backgroundReceiveScenario.test.ts`.
 
@@ -81,5 +81,5 @@ need the sync (a sidebar preview) ignore it.
 
 ## Further reading
 
-- [`libs/sync`](../../../sync/README.md) — the manager these hooks register with, the plans, and the room feed the prime joins
+- [`libs/core/sync`](../../../core/sync/README.md) — the manager these hooks register with, the plans, and the room feed the prime joins
 - [connection docs](../connection/README.md) — `useSlotVerified`, the gate the prime waits on

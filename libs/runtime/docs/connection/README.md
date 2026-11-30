@@ -150,7 +150,7 @@ transport's `readOnline`, `navigator.onLine` in a page, NetInfo in the app). Its
 socket reads as **reconnecting, not offline**: the fault is ours, and telling the user to check their
 wifi sends them after the wrong thing. Boot (`state === 'idle'`) reads as `online`, because nothing
 has been attempted yet. When the link counts as down is the transport's rule:
-[When is the link down](../../../transport/docs/socket/README.md#when-is-the-link-down).
+[When is the link down](../../../core/transport/docs/socket/README.md#when-is-the-link-down).
 
 ### What not to do
 
@@ -160,4 +160,4 @@ has been attempted yet. When the link counts as down is the transport's rule:
 ## Further reading
 
 - [docs/engine/connection](../engine/connection.md) — the controller this host starts, how the slots are derived, background slots and write holds, the two binders
-- [`@chatic/transport` socket doc](../../../transport/docs/socket/README.md) — the manager, slot keys, the active pointer, state and failure reporting
+- [`@chatic/transport` socket doc](../../../core/transport/docs/socket/README.md) — the manager, slot keys, the active pointer, state and failure reporting

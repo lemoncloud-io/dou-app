@@ -26,7 +26,7 @@ Consumers see the `@chatic/http` barrel and nothing else. `tsconfig.base.json` m
 
 What this lib does **not** own: endpoints, credentials, sessions and the log sink implementation
 (`libs/runtime`, injected as ports); domain mapping and caching (`@chatic/data`); the lemon HMAC
-signature ([`@chatic/auth`](../../auth/docs/socket/signing.md#the-formula)); the socket transport
+signature ([`@chatic/auth`](../../core/auth/docs/socket/signing.md#the-formula)); the socket transport
 (`@lemoncloud/chatic-sockets-lib`).
 
 ## Design principles
@@ -66,7 +66,7 @@ the port the statistics sampling policy is read through. The server has no route
 only implementation is a static stand-in that answers "statistics off"
 (`createStaticTelemetryPolicyHttpGateway`); the HTTP one replaces it behind the same port.
 
-**Out** — `HttpRuntimePorts` implementations (`libs/transport/src/http/`), view→domain mapping and
+**Out** — `HttpRuntimePorts` implementations (`libs/core/transport/src/http/`), view→domain mapping and
 cache writes (`@chatic/data`), `calcSignature` (`@chatic/auth`), and the socket axis entirely.
 
 ## Structure
@@ -308,7 +308,7 @@ const client = createHttpClient(requestSurface, ports);
 
 ### Wiring
 
-This lib assembles nothing of its own. `libs/transport/src/http/` is the composition root.
+This lib assembles nothing of its own. `libs/core/transport/src/http/` is the composition root.
 
 ```text
 transport.ts   createRequestTransport(ports)  → the relay transport, bound to relayStore (lazy singleton)

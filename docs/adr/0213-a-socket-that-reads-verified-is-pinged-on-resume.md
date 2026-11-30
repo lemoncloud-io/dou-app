@@ -8,8 +8,8 @@
 > `needsSocketKick` verdict this sits beside · [ADR-0181](./0181-requests-and-attachment-sends-are-measured-by-type.md)
 > — the `socket_request` samples that measure it
 > · Amends ADR-0181 decision 1 (the `socket_request` attributes gain `close_reason`)
-> · The module docs are [`libs/runtime` socket](../../libs/transport/docs/socket/README.md) and
-> [auth § Waking a wedged socket](../../libs/auth/docs/socket/README.md#waking-a-wedged-socket),
+> · The module docs are [`libs/runtime` socket](../../libs/core/transport/docs/socket/README.md) and
+> [auth § Waking a wedged socket](../../libs/core/auth/docs/socket/README.md#waking-a-wedged-socket),
 > and [apps/web observability/performance.md](../../apps/web/docs/observability/performance.md#close_reason)
 
 ## Context

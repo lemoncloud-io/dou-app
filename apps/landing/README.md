@@ -633,7 +633,7 @@ gateway names the eight `/subscriptions/0/*` requests and declares their shapes,
 `lib/port/http/runtime.ts` hands the port as its `SubscriptionApi`. The translation into the screens' view types, the rules around the calls and the provider windows
 (`paymentPort.ts`, `wire.ts`, `errors.ts`, `portOneWindow.ts`, `stripeWindow.ts`) live in
 [`@chatic/checkout-web`](../../libs/checkout/web/README.md) and the rules in
-[`@chatic/subscription`](../../libs/subscription/README.md), both imported through `@chatic/web-checkout`, which the
+[`@chatic/subscription`](../../libs/core/subscription/README.md), both imported through `@chatic/web-checkout`, which the
 web app's shell-only checkout uses too. What stays in this app is sign-in (`createHttpPort.ts` adds `startSignIn`, `completeSignIn` and
 `signOut` to the library's port), the screens and their words.
 

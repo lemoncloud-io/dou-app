@@ -85,7 +85,7 @@ form can both simply await one round trip.
   `:error` frame's code and the runtime's socket manager puts it back on requests made through its
   facade — and otherwise a leading 1xx–5xx status in the message (`408 REQUEST TIMEOUT - …`,
   `403 FORBIDDEN - …`). Callers branch on the code and never on wording, since server messages are not a
-  contract. The runtime (`libs/transport`'s `socketErrorCode`) and desktop-web keep the same parser; a
+  contract. The runtime (`libs/core/transport`'s `socketErrorCode`) and desktop-web keep the same parser; a
   change to one belongs in the others.
 
 ## Soft keyboard detection (`softKeyboard.ts`)

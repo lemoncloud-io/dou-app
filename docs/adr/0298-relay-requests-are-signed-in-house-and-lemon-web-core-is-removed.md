@@ -6,7 +6,7 @@
 > `storage/lemonLeftovers.util.ts`), `libs/runtime` (`boot` group), `apps/desktop-web` (auth hooks),
 > `apps/web` (`i18n`), root `package.json`
 > · The behaviour is documented in [libs/http](../../libs/foundation/http/README.md) and
-> [libs/transport docs/http](../../libs/transport/docs/http/README.md)
+> [libs/transport docs/http](../../libs/core/transport/docs/http/README.md)
 
 ## Context
 

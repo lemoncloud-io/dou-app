@@ -6,8 +6,8 @@
 > `libs/auth/src/session/storage/secretStorageMigration.ts` (`copyDelegatorId`, rows decided by the
 > tokens, the tab sweep); `libs/auth/src/session/relaySession.ts` (the logout's tab sweep);
 > `libs/storage/src/stores/nativeSecure/` (`NativeStore.offer`)
-> · The behaviour is documented in [libs/session README](../../libs/session/README.md),
-> [libs/auth docs/session](../../libs/auth/docs/session/README.md),
+> · The behaviour is documented in [libs/session README](../../libs/core/session/README.md),
+> [libs/auth docs/session](../../libs/core/auth/docs/session/README.md),
 > [libs/storage README](../../libs/storage/README.md) and
 > [apps/mobile docs/runtime](../../apps/mobile/docs/runtime/README.md)
 > · Amends: [ADR-0309](./0309-the-phone-shell-may-own-the-session-settled-per-launch.md) — one plain

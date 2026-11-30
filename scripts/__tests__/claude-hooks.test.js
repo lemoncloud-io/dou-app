@@ -416,9 +416,9 @@ describe('verify-before-stop hook', () => {
     });
 
     it('counts source written through the shell', () => {
-        const entries = [prompt('go'), use('Bash', { command: "sed -i '' 's/a/b/' libs/sync/src/queue.ts" })];
-        expect(evaluate(entries, ROOT).reason).toContain('libs/sync/src/queue.ts');
-        expect(evaluate([prompt('go'), use('Bash', { command: 'cat libs/sync/src/queue.ts' })], ROOT)).toBeNull();
+        const entries = [prompt('go'), use('Bash', { command: "sed -i '' 's/a/b/' libs/core/sync/src/queue.ts" })];
+        expect(evaluate(entries, ROOT).reason).toContain('libs/core/sync/src/queue.ts');
+        expect(evaluate([prompt('go'), use('Bash', { command: 'cat libs/core/sync/src/queue.ts' })], ROOT)).toBeNull();
     });
 
     it('recognises an edit in a worktree below the project directory', () => {
