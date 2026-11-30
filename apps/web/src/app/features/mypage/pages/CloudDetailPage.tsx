@@ -5,7 +5,7 @@ import { useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { logger } from '@chatic/bridges';
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { runtime } from '@chatic/runtime-react';
 import { AlertDialog, Divider, IconSpinner, InfoField, ListRow, Text } from '@chatic/web-ui-kit';

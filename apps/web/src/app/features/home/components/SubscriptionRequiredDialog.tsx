@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { ROUTES } from '../../../routes/paths';
 
 interface SubscriptionRequiredDialogProps {

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { runtime, RELAY_CLOUD_ID } from '@chatic/runtime-react';
-import { placeScopeKey, usePinnedChannels } from '@chatic/shared';
+import { placeScopeKey, usePinnedChannels } from '@chatic/preferences';
 
 import { Hash, PanelLeft, Plus, Search, Star, Ticket, User } from 'lucide-react';
 import type { ChatMentionBody, DomainChannel, DomainChat } from '@chatic/runtime-react';

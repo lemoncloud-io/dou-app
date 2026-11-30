@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { SubWebViewOpenScope } from '@chatic/bridge-messages';
-import type { MiniAppUrlProblem, SubWebViewTrust } from '@chatic/shared';
+import type { MiniAppUrlProblem, SubWebViewTrust } from '@chatic/mini-app-protocol';
 
 import { runtime } from '@chatic/runtime-react';
 import { logger } from '@chatic/bridges';
-import { buildMiniAppLaunchParams, checkMiniAppUrl, subWebViewTrustOf } from '@chatic/shared';
+import { buildMiniAppLaunchParams, checkMiniAppUrl, subWebViewTrustOf } from '@chatic/mini-app-protocol';
 
 import {
     toastFailure,

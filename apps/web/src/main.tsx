@@ -6,7 +6,7 @@ import '@lemoncloud/page-transition-core/styles.css';
 import './pageTransitions.css';
 
 import { logger, setupBridgeLogger, webClient } from '@chatic/bridges';
-import { migrateLegacyPhoneCountry } from '@chatic/shared/phone';
+import { migrateLegacyPhoneCountry } from '@chatic/format/phone';
 import { runtime } from '@chatic/runtime-react';
 import {
     LATE_VAULT_MARK,

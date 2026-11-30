@@ -30,8 +30,8 @@ jest.mock('@chatic/runtime-react', () =>
 );
 
 const navigateMock = jest.fn();
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigateMock,
 }));
 jest.mock('react-router-dom', () => ({

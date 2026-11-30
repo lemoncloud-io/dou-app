@@ -95,7 +95,7 @@ off those raw fields, not off the stored `status` — the relay derives `status`
 and nothing sweeps it afterwards, so a lapsed grant still reads `active` there. Comparing
 `adminUntil` to the render clock is right the moment it passes. Both predicates,
 `isAdminOverrideActive` and `resolveEffectiveProductId`, come from
-[`@chatic/shared`](../../../../../libs/shared/README.md) and are shared with the admin console — the
+[`@chatic/subscription`](../../../../../libs/subscription/README.md) and are shared with the admin console — the
 same server contract is not implemented twice.
 
 `isSuper` is **not** read. It was the earlier spelling of an indefinite grant, the relay stopped

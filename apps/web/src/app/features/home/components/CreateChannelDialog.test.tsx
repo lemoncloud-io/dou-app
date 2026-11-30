@@ -8,10 +8,8 @@ const createChannelMock = jest.fn();
 const navigateMock = jest.fn();
 
 jest.mock('../../channels/hooks', () => ({ useCreateChannel: () => ({ createChannel: createChannelMock }) }));
-jest.mock('@chatic/shared', () => ({
-    prepareImage: jest.fn(),
-    useNavigateWithTransition: () => navigateMock,
-}));
+jest.mock('@chatic/host-web-browser', () => ({ prepareImage: jest.fn() }));
+jest.mock('../../../navigation/usePageTransition', () => ({ useNavigateWithTransition: () => navigateMock }));
 jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn() } }));
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string) => k }),

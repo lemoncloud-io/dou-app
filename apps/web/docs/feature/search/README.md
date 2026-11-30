@@ -146,8 +146,8 @@ case-insensitively, newest first, capped. They are per device, like every other 
   matching runs during render, because both cloud sources return a freshly built array on every render;
   putting them in the effect's dependencies re-ran it on every render, and each run set state, which
   re-rendered, which re-ran it: an endless loop that made results flicker. The debounce is inlined rather
-  than imported from `@chatic/shared`, whose root barrel would pull assets and components into every test
-  that imports the hook. A bridge failure of the cache scan (a SQLite error, a timeout, a very old app) is
+  than imported, which kept the old shared barrel's assets and components out of every test that imports
+  the hook. A bridge failure of the cache scan (a SQLite error, a timeout, a very old app) is
   logged and the cloud-name matches still show instead of a blank screen.
 
 ### What a row shows
@@ -218,9 +218,9 @@ the sender profiles. The page has one too.
 npx jest --config apps/web/jest.config.js features/search
 ```
 
-- **`useDebounce` is inlined here rather than imported from `@chatic/shared`.** That package's root
-  barrel re-exports `ErrorFallback`, which pulls in `@chatic/assets` — a mapping this app's jest
-  config does not have, so any suite importing the hook failed to resolve.
+- **`useDebounce` is inlined here rather than imported.** It was written when the only shared copy sat in a
+  barrel that also carried `ErrorFallback` and `@chatic/assets`, which this app's jest config could not
+  resolve; `@chatic/runtime-react/react-utils` now offers it without that baggage.
 - **The debounce, minimum query length and section caps match desktop-web's own search.** They are
   constants at the top of `useGlobalSearch`; keep the two in step when changing one.
 - **A failed cache search still shows cloud-name matches.** Those are derived during render and are

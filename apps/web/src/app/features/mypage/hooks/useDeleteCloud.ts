@@ -1,5 +1,5 @@
 import { runtime, type DomainCloud } from '@chatic/runtime-react';
-import { useCustomMutation } from '@chatic/shared';
+import { useCustomMutation } from '@chatic/runtime-react/react-utils';
 
 export const useDeleteCloud = () => {
     const { cloud } = runtime.data.useRuntimeRepositories();

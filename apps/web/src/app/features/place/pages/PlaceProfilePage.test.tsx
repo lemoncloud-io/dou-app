@@ -10,7 +10,7 @@ let mockProfile: Partial<DomainProfile> | null = null;
 let mockAbsent: boolean | undefined = false;
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
-jest.mock('@chatic/shared', () => ({ useNavigateWithTransition: () => navigate }));
+jest.mock('../../../navigation/usePageTransition', () => ({ useNavigateWithTransition: () => navigate }));
 jest.mock('../../../hooks', () => ({
     useMyProfile: () => ({ profile: mockProfile }),
     usePlaceProfileAbsent: () => ({ absent: mockAbsent, markPresent: jest.fn() }),

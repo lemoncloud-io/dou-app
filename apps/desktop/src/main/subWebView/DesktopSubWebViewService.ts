@@ -2,8 +2,7 @@ import type { SubWebViewCloseReason, SubWebViewErrorCode } from '@chatic/bridge-
 import type { IAppBridgeHost } from '@chatic/bridges';
 import { checkDesktopSubWebViewOpen } from '@chatic/mini-app-host';
 import type { SubWebViewTrust } from '@chatic/mini-app-protocol';
-// eslint-disable-next-line @nx/enforce-module-boundaries -- shared is web-only; the sub-webview trust rules move to a platform-free mini-app protocol package
-import { fitsSubWebViewData } from '@chatic/shared/subWebViewTrust';
+import { fitsSubWebViewData } from '@chatic/mini-app-protocol';
 
 export interface DesktopSubWebViewEntry {
     viewId: string;

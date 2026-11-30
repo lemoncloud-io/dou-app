@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/bridges';
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { runtime } from '@chatic/runtime-react';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import {

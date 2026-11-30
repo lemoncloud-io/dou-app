@@ -1,4 +1,4 @@
-import { decodeInviteLink, isEncodedInviteUrl } from '@chatic/shared';
+import { decodeInviteLink, isEncodedInviteUrl } from '@chatic/format';
 
 export interface ParsedInvite {
     code: string;

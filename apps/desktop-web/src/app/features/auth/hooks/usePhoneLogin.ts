@@ -9,9 +9,9 @@ import {
     rememberCountry,
     resolveDefaultCountry,
     toE164,
-    useOtpExpiryCountdown,
     type PhoneCountry,
-} from '@chatic/shared/phone';
+} from '@chatic/format/phone';
+import { useOtpExpiryCountdown } from '@chatic/design-system-components';
 
 import { socketErrorStatus } from '../../../shared';
 import { ensureDeviceSession } from '../utils';

@@ -8,7 +8,7 @@ and the translation cache. Each item is something that fails quietly if undone.
 - **Mapper order matters.** The generic `^@chatic/(.*)$` rule maps to `libs/$1/src/index.ts`, so it
   captures a subpath like `config/react` and points at a file that does not exist (the real entry is
   `libs/config/src/react/index.ts`). Subpath entries therefore come first: `@chatic/design-system-primitives/*`,
-  `@chatic/config/*`, `@chatic/shared/phone` (kept out of the root barrel because of libphonenumber's
+  `@chatic/config/*`, `@chatic/format/phone` (kept out of the root entry because of libphonenumber's
   metadata), `@chatic/runtime-react` and its `/testing` (the package lives at `libs/runtime/react`, one
   folder deeper than the rule assumes) and `@chatic/runtime/testing` (the runtime's test fake, kept out of
   its barrel, which runtime-react's fake re-exports). The same

@@ -11,8 +11,8 @@ jest.mock('../hooks/useGlobalSearch', () => ({ useGlobalSearch: jest.fn() }));
 jest.mock('../hooks/useSearchContext', () => ({ useSearchContext: jest.fn() }));
 jest.mock('../hooks/useRecentSearches', () => ({ useRecentSearches: jest.fn() }));
 jest.mock('../hooks/useSearchNavigate', () => ({ useSearchNavigate: jest.fn() }));
-jest.mock('@chatic/shared', () => ({
-    ...jest.requireActual('@chatic/shared'),
+jest.mock('../../../navigation/usePageTransition', () => ({
+    ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => jest.fn(),
 }));
 jest.mock('react-i18next', () => ({

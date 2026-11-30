@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 
 import type { NavigateWithTransitionFn } from '@lemoncloud/react-page-transition';
 
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from '../navigation/usePageTransition';
 
 import { waitForMenuDismissal } from './menuDismissal';
 

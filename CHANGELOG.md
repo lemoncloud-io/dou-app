@@ -4,6 +4,12 @@
 
 ### Refactor
 
+- (shared) dissolve @chatic/shared into its owning packages
+
+## [2026-11-30] - No version updates
+
+### Refactor
+
 - (data,runtime) name a chat gap in the domain model, not in runtime-react
 
 ## [2026-11-30] - No version updates

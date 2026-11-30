@@ -145,7 +145,7 @@ const REPO_ROOT = path.dirname(fileURLToPath(import.meta.url));
  * - `layer:ui` — the component libraries and what draws with them: `@chatic/design-system-primitives`,
  *   `@chatic/web-ui-kit`, `@chatic/design-system-chat-core` and `@chatic/design-system-theme`. The runtime side — core libs,
  *   the runtime and the adapters — may not depend on one; a UI library is the apps'
- *   and the React surface's to render, `@chatic/shared` and `@chatic/assets` included.
+ *   and the React surface's to render, `@chatic/assets` included.
  * - `platform:*` — where a package runs: `any`, `web`, `mobile`, `desktop`, `node`. One depends on
  *   `platform:any` and its own platform only; `web` may not pull React Native in, `node` neither React nor React
  *   Native, and `mobile` may not reach a `web` package through a lib in between either. `formfactor:mobile` and `formfactor:desktop`

@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 
-import { useNavigateWithTransition } from '@chatic/shared';
+import { useNavigateWithTransition } from './usePageTransition';
 
 import { canGoBackInApp, noteRewindStarted } from './stackDepth';
 

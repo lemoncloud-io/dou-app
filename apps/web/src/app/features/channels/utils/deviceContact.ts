@@ -1,6 +1,6 @@
 import type { ContactInfo } from '@chatic/bridge-messages';
 
-import { readLocaleCountry, readMobileNumber, type MobileNumber, type PhoneCountry } from '@chatic/shared/phone';
+import { readLocaleCountry, readMobileNumber, type MobileNumber, type PhoneCountry } from '@chatic/format/phone';
 
 const CJK_NAME = /[㐀-鿿가-힯぀-ヿ]/;
 

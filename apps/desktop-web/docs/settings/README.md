@@ -173,7 +173,7 @@ in `apps/desktop` (Sub view), and what the page receives is in the sub WebView p
   from the relay again rather than trusting the cache — the owner may have changed it from another
   device, and nothing tells this one; a cloud switch while that read is out opens nothing, and a read
   that fails is a failure toast.
-- **What a page receives.** `MiniAppLaunchParams` (`@chatic/shared`): the cloud, the open place, my id
+- **What a page receives.** `MiniAppLaunchParams` (`@chatic/mini-app-protocol`): the cloud, the open place, my id
   in this cloud, and my name, which is my place nick (under my id in this cloud, else my account id),
   else the cloud profile's name. Only the hub is also told whether I own the cloud; its `miniApps` list
   is always empty now that the cloud has one link instead of a list. A second press while the request
@@ -184,7 +184,7 @@ in `apps/desktop` (Sub view), and what the page receives is in the sub WebView p
   reads the link from the relay again, not from the cache, and opens a dialog on what it holds — a read
   that fails opens no dialog and says so, so the owner never overwrites a link they cannot see. The
   dialog takes one address,
-  checked by `checkMiniAppUrl` (`@chatic/shared`) before it is sent: an address the shell opens by its
+  checked by `checkMiniAppUrl` (`@chatic/mini-app-protocol`) before it is sent: an address the shell opens by its
   trust rule, so a saved link is never one the shell would refuse. An address on the hub's own hosts,
   any path, is refused with its own message: a page there would be told the owner flag, and its close
   result read as the hub's. Save sends `PUT /clouds/:id { miniAppUrl }`; with a link set the dialog

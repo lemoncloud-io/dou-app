@@ -1,9 +1,12 @@
-import { decodeImage, type DecodedImage } from '@chatic/shared';
+import { decodeImage, type DecodedImage } from '@chatic/host-web-browser';
 import { IDENTITY_PHOTO_EDIT, PHOTO_EDIT_MAX_AREA, type PhotoEdit } from '@chatic/web-ui-kit';
 
 import { bakePhotoEdit, EDIT_RENDITION_MAX_EDGE, makeEditRendition } from './bakePhotoEdit';
 
-jest.mock('@chatic/shared', () => ({ ...jest.requireActual('@chatic/shared'), decodeImage: jest.fn() }));
+jest.mock('@chatic/host-web-browser', () => ({
+    ...jest.requireActual('@chatic/host-web-browser'),
+    decodeImage: jest.fn(),
+}));
 const mockDecode = decodeImage as jest.MockedFunction<typeof decodeImage>;
 
 interface FakeCanvas {

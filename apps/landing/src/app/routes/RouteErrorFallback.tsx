@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useRouteError } from 'react-router-dom';
 
 import { Logo } from '@chatic/assets';
-import { ERROR_MESSAGES } from '@chatic/shared';
+import { ERROR_MESSAGES } from '@chatic/design-system-components';
 
 import { ROUTES } from './paths';
 
