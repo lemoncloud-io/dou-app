@@ -10,7 +10,7 @@ use crate::sidecar::{Pairing, Status};
 type Shared<'a> = State<'a, Arc<Agent>>;
 
 const CHOOSE_CLOUD: &str =
-    "dou-cli enters the cloud its pairing was approved for; choosing another is not supported yet.";
+    "dou enters the cloud its pairing was approved for; choosing another is not supported yet.";
 const UNTRUSTED_OPEN: &str = "<untrusted-message-content>\n";
 const UNTRUSTED_CLOSE: &str = "\n</untrusted-message-content>";
 

@@ -1,6 +1,6 @@
 # @chatic/push-desktop
 
-**Push for a desktop Node process (the Electron main process or the dou-cli sidecar): the FCM registration, the device token and the incoming pushes.**
+**Push for a desktop Node process (the Electron main process or the dou sidecar): the FCM registration, the device token and the incoming pushes.**
 It registers as an Android-style FCM client through `@liamcottle/push-receiver` and holds the mtalk
 socket in-process, so there is no OS push daemon. An app that does not push installs none of it
 ([ADR-0375](../../../docs/adr/0375-platform-implementations-live-in-libs-as-families-of-one-port.md)).
@@ -25,9 +25,9 @@ The app hands in the FCM config (it reads it from its own env), what to do with 
 and the host; the bridge events, the IPC and the OS notifications stay in the app. The Electron app's
 host is `apps/desktop/src/main/pushHost.ts` and its wiring `mainWindow.ts` (bridge side:
 [`apps/desktop/README.md`](../../../apps/desktop/README.md)); the sidecar's is
-[`apps/dou-cli`](../../../apps/dou-cli/README.md#push). The Electron app lists
+[`apps/cli`](../../../apps/cli/README.md#push). The Electron app lists
 `@liamcottle/push-receiver` in its own `package.json` dependencies, so its bundler keeps it external and
-the packager ships it; dou-cli bundles it and inlines the `.proto` files it loads.
+the packager ships it; dou bundles it and inlines the `.proto` files it loads.
 
 | Export                              | Does                                                                                                     |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------- |

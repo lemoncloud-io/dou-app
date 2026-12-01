@@ -2,10 +2,10 @@
 
 **The MCP tool list and its permission gate, in TypeScript.** Fourteen tools let an AI agent read and write chat
 through the headless runtime. The package is transport-free: it exports a registry of `{ name, description,
-inputSchema, handler }` that an MCP server (`apps/dou-cli`) mounts, and it holds the gate every tool passes.
+inputSchema, handler }` that an MCP server (`apps/cli`) mounts, and it holds the gate every tool passes.
 
 Tags: `layer:feature` · `platform:any` · `formfactor:any`. No React, no files, no sockets, no MCP SDK. Node-only work
-(settings file, `mcp.sock`) belongs to `apps/dou-cli`.
+(settings file, `mcp.sock`) belongs to `apps/cli`.
 
 ```ts
 import { createAgentTools, parseSettings, runtimeBackend } from '@chatic/agent-tools';

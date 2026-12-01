@@ -45,7 +45,7 @@ impl Agent {
 
     pub fn start_pairing(&self) -> Result<(), String> {
         let (Some(sidecar), Some(spec)) = (self.sidecar.clone(), self.pair_spec.clone()) else {
-            return Err("The dou-cli sidecar was not found next to the app.".to_string());
+            return Err("The dou sidecar was not found next to the app.".to_string());
         };
         {
             let mut state = self.pairing.lock().unwrap_or_else(|p| p.into_inner());
@@ -64,7 +64,7 @@ impl Agent {
             };
             if !sidecar.pause() {
                 set(Pairing::Failed {
-                    message: "dou-cli did not stop in time.".to_string(),
+                    message: "dou did not stop in time.".to_string(),
                 });
                 sidecar.resume();
                 return;

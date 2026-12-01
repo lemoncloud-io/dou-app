@@ -1,29 +1,29 @@
 # agent
 
-The native "DoU Agent" window. No DoU engine runs inside this app: DoU logic runs in TypeScript on `@chatic/runtime` through `libs/runtime/adapters/node`, in the dou-cli sidecar. The shell links no engine crate; its own `dou-mcp` binary is only a byte pipe.
+The native "DoU Agent" window. No DoU engine runs inside this app: DoU logic runs in TypeScript on `@chatic/runtime` through `libs/runtime/adapters/node`, in the dou sidecar. The shell links no engine crate; its own `dou-mcp` binary is only a byte pipe.
 
-## The engine is dou-cli
+## The engine is dou
 
-The shell starts one `dou-cli --profile <dir> serve` per profile (see [shell](../shell/README.md#node-sidecar)). dou-cli runs the DoU runtime and serves MCP on `<dir>/mcp.sock`; this window only displays and edits.
+The shell starts one `dou --profile <dir> serve` per profile (see [shell](../shell/README.md#node-sidecar)). dou runs the DoU runtime and serves MCP on `<dir>/mcp.sock`; this window only displays and edits.
 
-| Tab or command                          | Source                                                                                                                                                |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Engine sign-in: signed in, engine state | `dou/status` on `mcp.sock` (`agent_state`)                                                                                                            |
-| Pairing code                            | the shell pauses the sidecar, runs `dou-cli pair`, shows `pairing code: …` from its output and starts `serve` again when it ends (`agent_pair_start`) |
-| Cloud list                              | `dou/clouds` (`agent_clouds`). `agent_choose_cloud` answers that choosing is not supported: dou-cli enters the cloud its pairing was approved for     |
-| Rooms in Permissions                    | the `rooms_list` tool through `mcp.sock` (`agent_rooms`); it needs tier read or higher                                                                |
-| Permissions                             | `settings.json` through `crates/agent-settings`; dou-cli re-reads it on every call                                                                    |
-| Connectors                              | registers `dou-mcp --profile <dir>`, the byte pipe from a client's stdio to `mcp.sock`                                                                |
+| Tab or command                          | Source                                                                                                                                            |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Engine sign-in: signed in, engine state | `dou/status` on `mcp.sock` (`agent_state`)                                                                                                        |
+| Pairing code                            | the shell pauses the sidecar, runs `dou pair`, shows `pairing code: …` from its output and starts `serve` again when it ends (`agent_pair_start`) |
+| Cloud list                              | `dou/clouds` (`agent_clouds`). `agent_choose_cloud` answers that choosing is not supported: dou enters the cloud its pairing was approved for     |
+| Rooms in Permissions                    | the `rooms_list` tool through `mcp.sock` (`agent_rooms`); it needs tier read or higher                                                            |
+| Permissions                             | `settings.json` through `crates/agent-settings`; dou re-reads it on every call                                                                    |
+| Connectors                              | registers `dou-mcp --profile <dir>`, the byte pipe from a client's stdio to `mcp.sock`                                                            |
 
-Without a `dou-cli` beside the app (or, in a debug build, `DOU_CLI_BIN` / `DOU_CLI_NODE_SCRIPT`) the engine shows as stopped and pairing says the sidecar was not found.
+Without a `dou` beside the app (or, in a debug build, `DOU_CLI_BIN` / `DOU_CLI_NODE_SCRIPT`) the engine shows as stopped and pairing says the sidecar was not found.
 
-## Running dou-cli on its own
+## Running dou on its own
 
-dou-cli also runs without this app, for example `dou-cli --profile <dir> --env-file <file> serve --site <id>`. Outside the shell nothing hands it the stage's `VITE_*` endpoints, so `--env-file` with them is required: without it `pair` fails with a bare `pairing failed`. `dou-cli sites` lists the places of the active cloud and `serve --site` enters one ([dou-cli](../../../dou-cli/README.md)); this window does not offer a place choice. One process per profile: stop the shell's sidecar, or use another profile, before running dou-cli by hand.
+dou also runs without this app, for example `dou --profile <dir> --env-file <file> serve --site <id>`. Outside the shell nothing hands it the stage's `VITE_*` endpoints, so `--env-file` with them is required: without it `pair` fails with a bare `pairing failed`. `dou sites` lists the places of the active cloud and `serve --site` enters one ([dou](../../../cli/README.md)); this window does not offer a place choice. One process per profile: stop the shell's sidecar, or use another profile, before running dou by hand.
 
 ## State push
 
-While the Agent window is visible and not minimised, `src-tauri/src/agent_push.rs` builds the window state once a second and emits `agent-state` to that window only when it differs from the last one sent; `agent.js` re-renders the Account tab on the event instead of polling. A hidden, closed or minimised window costs one visibility check a second. Each tick asks the dou-cli sidecar for `dou/status` over `mcp.sock` and reads its process status, the same as the `agent_state` command. The tick lives in Rust because the sidecar sends no change notification; one would replace the tick.
+While the Agent window is visible and not minimised, `src-tauri/src/agent_push.rs` builds the window state once a second and emits `agent-state` to that window only when it differs from the last one sent; `agent.js` re-renders the Account tab on the event instead of polling. A hidden, closed or minimised window costs one visibility check a second. Each tick asks the dou sidecar for `dou/status` over `mcp.sock` and reads its process status, the same as the `agent_state` command. The tick lives in Rust because the sidecar sends no change notification; one would replace the tick.
 
 ## Permissions
 

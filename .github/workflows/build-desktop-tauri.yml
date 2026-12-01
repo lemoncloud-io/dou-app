@@ -13,7 +13,7 @@ on:
     pull_request:
         paths:
             - apps/desktop-tauri/**
-            - apps/dou-cli/**
+            - apps/cli/**
             - libs/**
             - package.json
             - yarn.lock
@@ -50,7 +50,7 @@ jobs:
             - if: github.event_name == 'pull_request'
               run: yarn install --frozen-lockfile --ignore-scripts
 
-            - name: ask nx whether dou-cli or the shell is affected
+            - name: ask nx whether cli or the shell is affected
               id: affected
               shell: bash
               env:
@@ -61,13 +61,13 @@ jobs:
                       echo 'build=true' >>"$GITHUB_OUTPUT"
                       exit 0
                   fi
-                  direct='^(apps/desktop-tauri/|apps/dou-cli/|package\.json$|yarn\.lock$|\.github/workflows/build-desktop-tauri\.yml$)'
+                  direct='^(apps/desktop-tauri/|apps/cli/|package\.json$|yarn\.lock$|\.github/workflows/build-desktop-tauri\.yml$)'
                   if git diff --name-only "origin/$BASE_REF...HEAD" | grep -qE "$direct"; then
                       echo 'build=true' >>"$GITHUB_OUTPUT"
                       exit 0
                   fi
                   projects="$(npx nx show projects --affected --base="origin/$BASE_REF" --head=HEAD)"
-                  if grep -qxE 'dou-cli|desktop-tauri' <<<"$projects"; then build=true; else build=false; fi
+                  if grep -qxE 'cli|desktop-tauri' <<<"$projects"; then build=true; else build=false; fi
                   echo "affected: $(tr '\n' ' ' <<<"$projects")"
                   echo "build=$build" >>"$GITHUB_OUTPUT"
 
@@ -130,7 +130,7 @@ jobs:
                   path: ${{ steps.yarn-cache-dir-path.outputs.dir }}
                   key: ${{ steps.yarn-cache.outputs.cache-primary-key }}
 
-            - name: build the dou-cli sidecar
+            - name: build the dou sidecar
               shell: bash
               env:
                   VITE_FCM_API_KEY: ${{ env.BUILD_STAGE == 'prod' && secrets.FIREBASE_PROD_API_KEY || secrets.FIREBASE_DEV_API_KEY }}
@@ -139,15 +139,15 @@ jobs:
                   VITE_FCM_APP_ID: ${{ env.BUILD_STAGE == 'prod' && secrets.FIREBASE_PROD_ANDROID_APP_ID || secrets.FIREBASE_DEV_ANDROID_APP_ID }}
                   VITE_FCM_PACKAGE: ${{ env.BUILD_STAGE == 'prod' && 'io.chatic.dou' || 'io.chatic.dou.dev' }}
               run: |
-                  yarn nx build dou-cli
-                  node apps/dou-cli/scripts/build-sidecar.mjs "$GITHUB_WORKSPACE/apps/desktop-tauri/src-tauri/binaries"
+                  yarn nx build cli
+                  node apps/cli/scripts/build-sidecar.mjs "$GITHUB_WORKSPACE/apps/desktop-tauri/src-tauri/binaries"
 
             - name: run the sidecar once
               shell: bash
               working-directory: apps/desktop-tauri/src-tauri/binaries
               run: |
                   ls
-                  for bin in ./dou-cli-*; do "$bin" --help; done
+                  for bin in ./dou-*; do case "$bin" in ./dou-mcp-*) continue ;; esac; "$bin" --help; done
 
             - name: stage dou-mcp
               working-directory: apps/desktop-tauri
@@ -169,7 +169,7 @@ jobs:
               run: |
                   mnt="$(mktemp -d)"
                   hdiutil attach -nobrowse -readonly -mountpoint "$mnt" apps/desktop-tauri/target/release/bundle/dmg/*.dmg
-                  for app in "$mnt"/*.app; do "$app/Contents/MacOS/dou-cli" --help; done
+                  for app in "$mnt"/*.app; do "$app/Contents/MacOS/dou" --help; done
                   hdiutil detach -force "$mnt"
 
             - name: list the installer contents

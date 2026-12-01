@@ -36,7 +36,7 @@ const COMMANDS = {
 type CommandName = keyof typeof COMMANDS;
 
 const USAGE =
-    'usage: dou-cli [--profile <dir>] [--env-file <file>] [--parent-pipe] <pair|whoami|clouds|sites|serve [--site <id>]>';
+    'usage: dou [--profile <dir>] [--env-file <file>] [--parent-pipe] <pair|whoami|clouds|sites|serve [--site <id>]>';
 
 const SOCKET_COMMANDS: ReadonlySet<CommandName> = new Set(['serve', 'sites']);
 

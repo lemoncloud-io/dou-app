@@ -21,7 +21,7 @@ jest.mock('../sites', () => ({ listSites: () => listSites() }));
 
 const posix = process.platform === 'win32' ? describe.skip : describe;
 
-posix('dou-cli MCP server', () => {
+posix('dou MCP server', () => {
     let profile: string;
     let shell: Server | undefined;
     const shellCalls: Array<{ method: string; params: unknown }> = [];
@@ -175,7 +175,7 @@ posix('dou-cli MCP server', () => {
     });
 });
 
-describe('dou-cli status methods', () => {
+describe('dou status methods', () => {
     afterEach(() => resetRuntimeEngine());
 
     it('dou/status reports the selected and committed place, and dou/sites lists the places', async () => {

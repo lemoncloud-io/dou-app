@@ -23,9 +23,9 @@ pub struct Spec {
 
 fn executable_name() -> &'static str {
     if cfg!(windows) {
-        "dou-cli.exe"
+        "dou.exe"
     } else {
-        "dou-cli"
+        "dou"
     }
 }
 
@@ -190,28 +190,28 @@ fn supervise(shared: Arc<Shared>) {
                     match child.try_wait() {
                         Ok(None) => std::thread::sleep(POLL),
                         Ok(Some(status)) => {
-                            logs::shell(&format!("dou-cli exited: {status}"));
+                            logs::shell(&format!("dou exited: {status}"));
                             break;
                         }
                         Err(error) => {
-                            logs::shell(&format!("dou-cli wait failed: {error}"));
+                            logs::shell(&format!("dou wait failed: {error}"));
                             break;
                         }
                     }
                 }
             }
-            Err(error) => logs::shell(&format!("dou-cli did not start: {error}")),
+            Err(error) => logs::shell(&format!("dou did not start: {error}")),
         }
         if shared.halted() {
             continue;
         }
         match backoff.next(started.elapsed()) {
             Some(delay) => {
-                shared.set(Status::Failed("dou-cli stopped; restarting".to_string()));
+                shared.set(Status::Failed("dou stopped; restarting".to_string()));
                 sleep_unless_halted(&shared, delay);
             }
             None => {
-                let message = "dou-cli keeps stopping; see logs/node.log".to_string();
+                let message = "dou keeps stopping; see logs/node.log".to_string();
                 logs::shell(&message);
                 shared.set(Status::Failed(message));
                 while !shared.halted() && !shared.reset.load(Ordering::SeqCst) {
@@ -310,7 +310,7 @@ pub fn run_pair(spec: &Spec, mut on_state: impl FnMut(Pairing)) -> Pairing {
         Ok(child) => child,
         Err(error) => {
             return Pairing::Failed {
-                message: format!("dou-cli did not start: {error}"),
+                message: format!("dou did not start: {error}"),
             };
         }
     };

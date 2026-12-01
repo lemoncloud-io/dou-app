@@ -1,8 +1,8 @@
 {
     "extends": "../../tsconfig.base.json",
     "compilerOptions": {
-        "outDir": "../../dist/out-tsc/dou-cli",
-        "tsBuildInfoFile": "../../dist/out-tsc/dou-cli/tsconfig.app.tsbuildinfo",
+        "outDir": "../../dist/out-tsc/cli",
+        "tsBuildInfoFile": "../../dist/out-tsc/cli/tsconfig.app.tsbuildinfo",
         "lib": ["es2022"],
         "types": ["node"],
         "rootDir": "../.."

@@ -241,7 +241,7 @@
             "path": "./libs/design-system/chat/core"
         },
         {
-            "path": "./apps/dou-cli"
+            "path": "./apps/cli"
         },
         {
             "path": "./libs/mini-app/sdk"

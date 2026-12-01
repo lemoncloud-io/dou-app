@@ -1,12 +1,12 @@
-# dou-cli
+# @chatic/cli
 
 **DoU in a Node process, with no screen.** It boots [`@chatic/runtime-node`](../../libs/runtime/adapters/node/README.md) on a profile folder, signs in by device pairing and keeps the session and sockets alive. It is the runtime behind the desktop harness and, later, the MCP server.
 
 Tags: `layer:app` · `platform:node` · `formfactor:any`.
 
 ```sh
-yarn nx build dou-cli
-node dist/apps/dou-cli/main.mjs --profile <dir> <command>
+yarn nx build cli
+node dist/apps/cli/main.mjs --profile <dir> <command>
 ```
 
 | Command             | Does                                                                                                                                                                                                                                                                                                                                        |
@@ -18,13 +18,17 @@ node dist/apps/dou-cli/main.mjs --profile <dir> <command>
 | `serve`             | keeps the session and sockets, serves MCP on `<dir>/mcp.sock` ([docs/mcp](./docs/mcp/README.md)), re-checks paired clouds every `PAIRED_CLOUD_CHECK_INTERVAL_MS`, exits 0 on SIGINT or SIGTERM                                                                                                                                              |
 | `serve --site <id>` | the same, after switching the session to place `<id>` (`auth.switch`) and waiting up to 10 s for the token to name it, before MCP starts. Prints `place switch to <id> failed: …` and exits 1 when the switch fails or does not land. The choice is kept in the profile, so a later `serve` without `--site` stays there                    |
 
+## Names
+
+The app is `apps/cli` (`@chatic/cli`, Nx project `cli`) and its executable is `dou`, the command people type. The runtime name and the User-Agent it sends stay `dou-cli`, so servers see no change.
+
 ## Sidecar
 
-`--parent-pipe` makes dou-cli exit when its standard input closes: a parent that starts it with a pipe on stdin and keeps the write end open (the desktop shell does) ends it by dying, so no orphan keeps `mcp.sock`. `yarn nx run dou-cli:build-sidecar` bundles the CLI again as CommonJS (a Node 22 single executable cannot load an ES module main) and turns that into a Node single executable named `dou-cli-<target triple>` in `apps/desktop-tauri/src-tauri/binaries` (override with a folder argument). It needs a Node build with single-executable support (the official builds; Homebrew's lacks it), `rustc` for the triple, and fetches `postject` through `npx` on first use. On macOS it re-signs ad hoc.
+`--parent-pipe` makes dou exit when its standard input closes: a parent that starts it with a pipe on stdin and keeps the write end open (the desktop shell does) ends it by dying, so no orphan keeps `mcp.sock`. `yarn nx run cli:build-sidecar` bundles the CLI again as CommonJS (a Node 22 single executable cannot load an ES module main) and turns that into a Node single executable named `dou-<target triple>` in `apps/desktop-tauri/src-tauri/binaries` (override with a folder argument). It needs a Node build with single-executable support (the official builds; Homebrew's lacks it), `rustc` for the triple, and fetches `postject` through `npx` on first use. On macOS it re-signs ad hoc.
 
 ## Push
 
-`serve` receives FCM for the shell when `VITE_FCM_API_KEY`, `VITE_FCM_PROJECT_ID`, `VITE_FCM_SENDER_ID`, `VITE_FCM_APP_ID` and `VITE_FCM_PACKAGE` all have a value. Each comes from the runtime environment (or `--env-file`) first, then from the bundle: `yarn nx build dou-cli` and `build-sidecar` bake the five in when the build environment has all of them, and bake nothing otherwise. It runs [`@chatic/push-desktop`](../../libs/push/desktop/README.md) with a Node host: credentials in `<dir>/node/fcm.json`, and a 30 s timer that reconnects when a tick comes more than 60 s late (the machine slept). It forwards over `shell.sock`:
+`serve` receives FCM for the shell when `VITE_FCM_API_KEY`, `VITE_FCM_PROJECT_ID`, `VITE_FCM_SENDER_ID`, `VITE_FCM_APP_ID` and `VITE_FCM_PACKAGE` all have a value. Each comes from the runtime environment (or `--env-file`) first, then from the bundle: `yarn nx build cli` and `build-sidecar` bake the five in when the build environment has all of them, and bake nothing otherwise. It runs [`@chatic/push-desktop`](../../libs/push/desktop/README.md) with a Node host: credentials in `<dir>/node/fcm.json`, and a 30 s timer that reconnects when a tick comes more than 60 s late (the machine slept). It forwards over `shell.sock`:
 
 | Method         | Params                                             | Sent                                                                                                                                        |
 | -------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -53,4 +57,4 @@ The log (stderr) carries the token length and error codes, never a value. Both b
 - The cache is memory only; there is no persistent db yet.
 - One process per profile: `storage.file` overwrites when two processes share a folder.
 - `serve` and `sites` start the session and the socket slots; `Booted.stop` ends them, and the other commands start neither. `sites` writes the profile's session like `serve` does, so do not run it beside a `serve` on the same profile; ask the running one with `dou/sites` instead.
-- A place switch keeps the cloud: dou-cli still enters only the cloud its pairing was approved for.
+- A place switch keeps the cloud: dou still enters only the cloud its pairing was approved for.

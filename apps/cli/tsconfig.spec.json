@@ -1,7 +1,7 @@
 {
     "extends": "./tsconfig.json",
     "compilerOptions": {
-        "outDir": "../../dist/out-tsc/dou-cli-spec",
+        "outDir": "../../dist/out-tsc/cli-spec",
         "lib": ["es2022"],
         "types": ["jest", "node"]
     },

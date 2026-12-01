@@ -1,5 +1,5 @@
 module.exports = {
-    displayName: 'dou-cli',
+    displayName: 'cli',
     testEnvironment: 'node',
     watchman: false,
     transformIgnorePatterns: ['node_modules/(?!(@chatic|@lemoncloud|uuid)/)'],
