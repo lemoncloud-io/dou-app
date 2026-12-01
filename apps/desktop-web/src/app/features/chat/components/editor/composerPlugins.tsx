@@ -36,7 +36,6 @@ import {
     KEY_ARROW_DOWN_COMMAND,
     KEY_DOWN_COMMAND,
     KEY_ENTER_COMMAND,
-    KEY_TAB_COMMAND,
     type LexicalEditor,
     PASTE_COMMAND,
     PASTE_TAG,
@@ -295,8 +294,15 @@ export const SubmitPlugin = ({ onSubmit }: { onSubmit: () => void }) => {
     return null;
 };
 
-const $nestListItem = (event: KeyboardEvent): boolean => {
-    if (event.isComposing) return false;
+const caretInListItem = (editor: LexicalEditor): boolean => {
+    const anchor = window.getSelection()?.anchorNode;
+    const element = anchor instanceof Element ? anchor : anchor?.parentElement;
+    const item = element?.closest('li');
+    return !!item && !!editor.getRootElement()?.contains(item);
+};
+
+const $nestListItem = (event: KeyboardEvent, editor: LexicalEditor): boolean => {
+    if (event.isComposing || !caretInListItem(editor)) return false;
     const item = $selectedListItem();
     if (!item) return false;
     event.preventDefault();
@@ -313,10 +319,10 @@ export const FormatShortcutsPlugin = () => {
     useEffect(
         () =>
             mergeRegister(
-                editor.registerCommand(KEY_TAB_COMMAND, $nestListItem, COMMAND_PRIORITY_LOW),
                 editor.registerCommand(
                     KEY_DOWN_COMMAND,
                     event => {
+                        if (event.key === 'Tab') return $nestListItem(event, editor);
                         if (!(event.metaKey || event.ctrlKey)) return false;
                         if (!event.shiftKey && !event.altKey) {
                             if (event.code === 'KeyB') {
