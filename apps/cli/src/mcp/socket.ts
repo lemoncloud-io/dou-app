@@ -28,6 +28,9 @@ const serveConnection = (socket: Socket, handler: McpHandler): void => {
     let chain = Promise.resolve();
     socket.setEncoding('utf8');
     socket.on('error', () => socket.destroy());
+    socket.once('end', () => {
+        void chain.then(() => socket.end());
+    });
     socket.on('data', (chunk: string) => {
         buffer += chunk;
         if (buffer.length > MAX_LINE && !buffer.includes('\n')) {
@@ -55,15 +58,26 @@ const listen = (server: Server, target: string): Promise<void> =>
         });
     });
 
+export const MAX_SOCKET_PATH_BYTES = 103;
+
+export const socketPathProblem = (file: string): string | null => {
+    const bytes = Buffer.byteLength(file);
+    return bytes > MAX_SOCKET_PATH_BYTES
+        ? `${file} is ${bytes} bytes, longer than a socket path may be (${MAX_SOCKET_PATH_BYTES}). Use a shorter --profile.`
+        : null;
+};
+
 export const listenMcp = async (profile: string, handler: McpHandler): Promise<McpListener> => {
     const file = endpointFile(profile, 'mcp');
     const windows = process.platform === 'win32';
+    const tooLong = windows ? null : socketPathProblem(file);
+    if (tooLong) throw new Error(tooLong);
     if (!windows && existsSync(file)) {
         if (await isAlive(file)) throw new Error(`another dou already serves ${file}`);
         rmSync(file, { force: true });
     }
     const sockets = new Set<Socket>();
-    const server = createServer(socket => {
+    const server = createServer({ allowHalfOpen: true }, socket => {
         sockets.add(socket);
         socket.once('close', () => sockets.delete(socket));
         serveConnection(socket, handler);

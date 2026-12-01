@@ -1,12 +1,29 @@
 # MCP server
 
-`dou serve` answers the Model Context Protocol on `<profile>/mcp.sock`. One server, one profile, any number of clients. A client is normally the shell's `dou-mcp --profile <dir>`, a byte pipe from a stdio MCP client (Claude Code) to this socket.
+`dou serve` answers the Model Context Protocol on `<profile>/mcp.sock`. One server, one profile, any number of clients. A client is normally `dou mcp --profile <dir>`, a byte pipe from a stdio MCP client (Claude Code, Claude Desktop) to this socket, which `dou connect claude` registers. The engine stays a separate long-running process because one process may own a profile while every Claude window starts its own pipe.
 
 ```
-Claude Code --stdio--> dou-mcp --mcp.sock--> dou serve --shell.sock--> desktop shell
-                                                  |
-                                          @chatic/runtime (DoU session)
+Claude Code --stdio--> dou mcp --mcp.sock--> dou serve --shell.sock--> desktop shell
+                                                 |
+                                         @chatic/runtime (DoU session)
 ```
+
+The shelved Tauri app still carries the Rust `dou-mcp`, which waits 3 s on a missing socket and starts nothing. `dou connect claude` replaces a `dou-mcp` registration under the name it writes (asking first when it names another profile) and lists any other as one of the other DoU registrations ([ADR-0394](../../../../docs/adr/0394-the-cli-pipes-mcp-itself-and-starts-the-engine-on-demand.md)).
+
+## The pipe
+
+`dou mcp` copies bytes both ways and adds nothing; it ends when the server closes the socket, and closes its sending side when stdin ends. `serve` keeps the connection half open until every answer to what it already read is written, then closes. An error on stdout or stdin ends the pipe without a stack trace. `src/main.ts` runs it before loading the runtime, so it touches no session file; measured cold, an `initialize` round trip through it takes about 0.14 s on an Apple silicon Mac (Node alone starts in 0.03 s).
+
+| Situation                                                               | What `dou mcp` does                                                                                                                                                      |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `mcp.sock` path over 103 bytes                                          | exits 1 at once with the `serve` message (`Use a shorter --profile.`)                                                                                                    |
+| socket answers                                                          | connects at once                                                                                                                                                         |
+| socket missing or refusing, macOS, a loaded launch agent serves `<dir>` | `launchctl kickstart` (no restart when it already runs), then retries every 250 ms for up to 15 s                                                                        |
+| the same, the agent that serves `<dir>` is unloaded                     | starts nothing and waits up to 15 s: `login`, `pair`, `logout`, `cloud` and `place` unload it while they own the profile                                                 |
+| the same, this stage has no launch agent                                | writes the stage to `<dir>`, creates the agent as `dou start` does, then waits up to 15 s; a failed start prints `The background service did not start: …` and waits 3 s |
+| otherwise                                                               | waits 3 s (this stage's agent, loaded or not, serves another profile and is left alone; Windows and Linux have no service)                                               |
+| still no socket                                                         | exits 1 with `DoU is not running for <dir>. Run: dou start`                                                                                                              |
+| socket still refusing                                                   | exits 1 with `cannot reach the DoU MCP server of <dir>: <error>. Run: dou start`                                                                                         |
 
 ## Transport
 
