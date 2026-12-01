@@ -327,7 +327,7 @@ describe('ChannelList self-chat row', () => {
             useComposerDraftStore.setState({ texts: {}, held: {} });
         });
 
-        it('opens the thread of the reply the row prints, on that reply', () => {
+        it('opens the room, not the thread, when the row prints a thread reply', () => {
             mockLastActivityByChannel = new Map([
                 ['a', { content: 'a의 스레드 답글', parentId: 'a:1', chatNo: 9, createdAtMs: 300 }],
             ]);
@@ -337,9 +337,12 @@ describe('ChannelList self-chat row', () => {
             mockPrefetchRoomFeed.mockClear();
             fireEvent.click(screen.getByText('A방'));
 
-            expect(mockNavigate).toHaveBeenCalledWith('/channels/a/thread/1?chatNo=9');
-            expect(roomOpenTrace.peek('a')).toBeUndefined();
-            expect(mockPrefetchRoomFeed).not.toHaveBeenCalled();
+            expect(mockNavigate).toHaveBeenCalledWith('/channels/a/room', {
+                state: { channel: expect.objectContaining({ id: 'a' }) },
+            });
+            expect(mockNavigate).not.toHaveBeenCalledWith(expect.stringContaining('/thread/'));
+            expect(roomOpenTrace.peek('a')).toBeDefined();
+            expect(mockPrefetchRoomFeed).toHaveBeenCalled();
         });
 
         it('opens the room when the row prints a top-level message', () => {

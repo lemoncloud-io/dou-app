@@ -140,10 +140,10 @@ events, system rows and failed sends), so a reply in a thread on an older messag
 behind the `chat.preview.thread` mark of `lastChatPreview` (`[스레드] 답글`). The line, the time, the
 order and the unread badge therefore move together.
 
-The room's feed leaves replies to the thread page, so tapping a row whose line is a reply opens that
-thread on the reply — `ROUTES.channels.thread(id, threadRootNo(parentId))` with `?chatNo=` of the reply,
-the address a notification tap uses. Any other row opens the room. A row that prints its draft opens
-the room even over a reply, since the draft belongs to the room's composer. Under ADR-0285 the row
+Tapping a row always opens the room at its latest messages, even when the line is a thread reply; the
+reply is reached from its root's thread footer in the room. Only an explicit thread link — a
+notification tap, a mention, a saved item — opens a thread directly. (ADR-0379 decision 2 first opened
+the thread from a reply row; it was withdrawn because entering a channel landed in a thread.) Under ADR-0285 the row
 printed the last top-level message instead; ADR-0379 says why that changed.
 
 A group room's line names its writer, `chat.preview.sender` — `보낸 사람 : 내용`. A 1:1 and a self chat print the message alone. The name comes

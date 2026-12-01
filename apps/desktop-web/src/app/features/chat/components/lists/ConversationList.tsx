@@ -1,5 +1,5 @@
 import { formatListTime } from '@chatic/format/locale-date';
-import { memo, useCallback, useRef, type ReactNode } from 'react';
+import { memo, useCallback, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 
@@ -8,25 +8,14 @@ import { Plus, Search } from 'lucide-react';
 import type { DomainChat } from '@chatic/runtime-react';
 import { cn } from '@chatic/design-system-primitives';
 import { Skeleton } from '@chatic/design-system-components-desktop';
-import { threadRootId } from '../../utils';
 
 export const markThreadReply = (lastChat: Pick<DomainChat, 'parentId'>, line: string, t: TFunction): string =>
     lastChat.parentId ? t('lists.threadReply', { text: line }) : line;
 
 export type SelectConversation = (channelId: string, thread?: { threadRootId: string }) => void;
 
-export const usePickConversation = (lastByChannel: Map<string, DomainChat>, onSelect: SelectConversation) => {
-    const lastRef = useRef(lastByChannel);
-    lastRef.current = lastByChannel;
-    return useCallback(
-        (channelId: string) => {
-            const lastChat = lastRef.current.get(channelId);
-            if (lastChat?.parentId) onSelect(channelId, { threadRootId: threadRootId(lastChat) });
-            else onSelect(channelId);
-        },
-        [onSelect]
-    );
-};
+export const usePickConversation = (onSelect: SelectConversation) =>
+    useCallback((channelId: string) => onSelect(channelId), [onSelect]);
 
 export const ConversationRow = memo(function ConversationRow({
     id,

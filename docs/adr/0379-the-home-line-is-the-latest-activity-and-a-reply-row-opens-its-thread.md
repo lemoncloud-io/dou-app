@@ -6,6 +6,8 @@
 > for the home list. Its two last messages per room (`DomainLastChat.chat` and `.activity`) stay, and so
 > does its rule for place channel management and search.
 > · The behaviour is documented in [last-chat](../../apps/web/docs/feature/home/last-chat.md)
+> · Amended 2026-12-01: decision 2 is withdrawn — a home or desktop list row always opens the room, even
+> when it prints a reply, because entering a channel landed in a thread. Decisions 1, 3 and 4 stand.
 
 ## Context
 

@@ -57,7 +57,7 @@ export const DmListPanel = ({
         placeScopeKey(selectedCloudId, selectedSiteId) ?? ''
     );
     const lastByChannel = useLastChats(dms);
-    const pick = usePickConversation(lastByChannel, onSelect);
+    const pick = usePickConversation(onSelect);
     const ordered = useMemo(() => sortByRecency(dms, lastByChannel), [dms, lastByChannel]);
 
     const previewOf = (channel: DomainChannel, lastChat: DomainChat | undefined): string => {

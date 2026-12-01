@@ -58,7 +58,7 @@ import { InviteChannelRow } from '../../invite/components/InviteChannelRow';
 import { ChannelEmptyState } from './ChannelEmptyState';
 import { ChannelCreateMenu } from './ChannelCreateMenu';
 import { useNotificationStore } from '../../../stores/useNotificationStore';
-import { channelBadges, threadRootNo, type ChannelBadges } from '../../../utils/notifications';
+import { channelBadges, type ChannelBadges } from '../../../utils/notifications';
 import { useChannelRowActions } from '../hooks/useChannelRowActions';
 import { useComposerDraftStore } from '../../channels/stores/useComposerDraftStore';
 
@@ -246,11 +246,6 @@ const ChannelItem = ({
                 </div>
             }
             onClick={() => {
-                if (!draftPreview && lastChat?.parentId) {
-                    const thread = ROUTES.channels.thread(channel.id, threadRootNo(lastChat.parentId));
-                    navigate(lastChat.chatNo ? `${thread}?chatNo=${lastChat.chatNo}` : thread);
-                    return;
-                }
                 roomOpenTrace.begin(channel.id, 'list');
                 if (!isForeignSelfChat) void runtime.sync.prefetchRoomFeed(readSelectedCloudId(), channel.id);
                 navigate(ROUTES.channels.room(channel.id), { state: { channel } });
