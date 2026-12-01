@@ -1,5 +1,5 @@
-import { RELAY_SLOT } from '@chatic/runtime-core';
-import type { RuntimeEngine } from '@chatic/runtime-core';
+import { RELAY_SLOT } from '@chatic/runtime/engine';
+import type { RuntimeEngine } from '@chatic/runtime/engine';
 
 import type { AppStateSource } from './foreground';
 import { NATIVE_RELAY_GUARD_POLICY, WAKE_KICK_THROTTLE_MS, runNativeRuntime } from './run';

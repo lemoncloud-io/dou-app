@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { readConnection, subscribeConnection } from '@chatic/runtime-client';
+import { readConnection, subscribeConnection } from '@chatic/runtime/api';
 
 const readVerified = (): readonly string[] => readConnection().verifiedSlots;
 

@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
-import type { InviteLogin } from '@chatic/runtime-client';
+import type { InviteLogin } from '@chatic/runtime/api';
 
 import { switchCloudSessionMutation, traceCloudSwitch } from '@chatic/runtime/api/session';
 

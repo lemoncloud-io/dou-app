@@ -1,5 +1,5 @@
 import * as headless from '@chatic/runtime';
-import { host } from '@chatic/runtime-client';
+import { host } from '@chatic/runtime/api';
 
 import * as api from './index';
 import {

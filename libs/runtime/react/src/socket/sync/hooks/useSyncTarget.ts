@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { primeChatRoom, RELAY_CLOUD_ID, registerSyncTarget, slotKeyOf, syncTargetKey } from '@chatic/runtime-client';
-import type { SyncTargetDescriptor } from '@chatic/runtime-client';
+import { primeChatRoom, RELAY_CLOUD_ID, registerSyncTarget, slotKeyOf, syncTargetKey } from '@chatic/runtime/api';
+import type { SyncTargetDescriptor } from '@chatic/runtime/api';
 
 import { useSlotVerified } from '../../../connection/hooks/useSlotVerified';
 import { useSessionSelection } from '../../../session/hooks/session/readers/useSessionSelection';

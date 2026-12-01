@@ -1,10 +1,10 @@
 import { act, render, renderHook } from '@testing-library/react';
 import { StrictMode, type ReactNode } from 'react';
 
-import { coreEngine } from '@chatic/runtime-core/engine';
-import { fakeSessionCommands } from '@chatic/runtime-core/testing/sessionCommands';
+import { coreEngine } from '@chatic/runtime/engine/engine';
+import { fakeSessionCommands } from '@chatic/runtime/engine/testing/sessionCommands';
 
-import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime-client';
+import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime/api';
 import { usePairingRequest } from './usePairingRequest';
 
 const requestPairing = jest.fn();

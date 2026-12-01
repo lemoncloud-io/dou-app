@@ -5,20 +5,20 @@ import type { ChatAttachmentSource, DomainChat, SendImagePorts, SendImageResult,
 // eslint-disable-next-line @nx/enforce-module-boundaries -- the image code lives in host-web-browser, which runtime-react may not import, until the media port's images capability replaces the direct call
 import { makeVideoPoster, prepareChatAttachment } from '@chatic/host-web-browser';
 
-import { getCloudRepositories } from '@chatic/runtime-core';
-import { beginMediaSendTiming } from '@chatic/runtime-core';
-import { holdCloud } from '@chatic/runtime-client/data/dataCommands';
+import { getCloudRepositories } from '@chatic/runtime/engine';
+import { beginMediaSendTiming } from '@chatic/runtime/engine';
+import { holdCloud } from '@chatic/runtime/api/data/dataCommands';
 import { useImageSendProgress } from './imageSendProgress';
 import { useSendImages, type PreparedShellVideo, type UseSendImagesInput } from './useSendImages';
 
-jest.mock('@chatic/runtime-core/data/cloudChat', () => ({ getCloudRepositories: jest.fn() }));
-jest.mock('@chatic/runtime-client/data/dataCommands', () => ({
+jest.mock('@chatic/runtime/engine/data/cloudChat', () => ({ getCloudRepositories: jest.fn() }));
+jest.mock('@chatic/runtime/api/data/dataCommands', () => ({
     getCloudRepositories: (cid: string) =>
-        jest.requireMock('@chatic/runtime-core/data/cloudChat').getCloudRepositories(cid),
+        jest.requireMock('@chatic/runtime/engine/data/cloudChat').getCloudRepositories(cid),
     holdCloud: jest.fn(),
 }));
 const idleTiming = () => ({ mark: jest.fn(), end: jest.fn() });
-jest.mock('@chatic/runtime-core/data/mediaSendTrace', () => ({ beginMediaSendTiming: jest.fn(() => idleTiming()) }));
+jest.mock('@chatic/runtime/engine/data/mediaSendTrace', () => ({ beginMediaSendTiming: jest.fn(() => idleTiming()) }));
 
 const held: string[] = [];
 

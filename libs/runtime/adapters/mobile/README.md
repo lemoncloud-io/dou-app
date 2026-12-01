@@ -9,7 +9,7 @@ runtime declaration plugs in. It is the native counterpart of [`@chatic/runtime-
 The mobile app can boot it (`apps/mobile/docs/runtime/`), on a launch whose owner is set to the app;
 a dev or production build (from app 0.32.1) sets it for installs nobody switched, unless the web names
 the page. A launch whose vault holds no session is declined and goes to the page (from 0.32.2). The app
-starts it from its own runtime declaration — `startRuntime`, handed on from runtime-client, over the
+starts it from its own runtime declaration — `startRuntime`, handed on from `@chatic/runtime`, over the
 adapters below, in `apps/mobile/src/config/mobile.ts` — and keeps it alive with `runNativeRuntime`:
 
 ```ts
@@ -38,8 +38,8 @@ app at once and could change only with a build, while a declaration is read by i
 | `missingNativeRuntimeEnv(env)`, `NativeRuntimeEnvError`                   | the build values the runtime cannot start without (`NATIVE_RUNTIME_ENV_KEYS`) that `env` lacks, and the error an app throws before a start when there are any    |
 | `loadNativeSession(storage, vault, appState?)`                            | waits for the vault and runs the secret-storage step, or throws `NativeRuntimeNoSessionError` when the vault holds no session; the vault storage adapter runs it |
 | `runNativeRuntime(engine, options)`                                       | starts the session and connection controllers, the two credential guards and push registration; returns stop                                                     |
-| `createRuntimeBridgeHost`, `RUNTIME_CONTRACTS`, `RUNTIME_LISTENER_MARKER` | runtime-core's, handed on: the shell's half of the bridge and the contract it speaks — the app may not import runtime-core                                       |
-| `checkSubWebViewRuntimeRequest`, `subWebViewAllowedFor`, `RuntimeEngine`  | runtime-core's, handed on: the whitelist a sub WebView page's runtime requests pass, and the engine type its bridge is built over                                |
+| `createRuntimeBridgeHost`, `RUNTIME_CONTRACTS`, `RUNTIME_LISTENER_MARKER` | the runtime engine's, handed on: the shell's half of the bridge and the contract it speaks — the app may not import runtime-core                                 |
+| `checkSubWebViewRuntimeRequest`, `subWebViewAllowedFor`, `RuntimeEngine`  | the runtime engine's, handed on: the whitelist a sub WebView page's runtime requests pass, and the engine type its bridge is built over                          |
 
 ### The adapters
 
@@ -142,7 +142,7 @@ as the start's config set-up and its `storage.mobile-vault` adapter:
    `NativeRuntimeEnvError` (its `missing` lists them) before anything starts, so an app that catches it
    leaves the session where it was.
 2. **The vault** is waited for while locked (`waitForUnlockedVault`).
-3. **The secret store** is loaded through runtime-core's `prepareSecretStorage` — the step a page's
+3. **The secret store** is loaded through the runtime engine's `prepareSecretStorage` — the step a page's
    boot runs. It empties the vault first when an earlier logout's clear was never confirmed
    (`SECRET_LOGOUT_PENDING_KEY` in `plain`). It is never told the launch follows a logout: a page's
    `?logout=1` belongs to the one document the logout opened, while the address the auth port saved
@@ -157,7 +157,7 @@ as the start's config set-up and its `storage.mobile-vault` adapter:
    signed-out install the page signs a guest in as the runtime would have. The next launch finds a
    session in the vault and is the runtime's. A vault that could not be read is not a missing session;
    the runtime runs from the tab then, as before.
-4. **The engine**, assembled by runtime-core's `createRuntime` from the loaded stores and the other
+4. **The engine**, assembled by the runtime engine's `createRuntime` from the loaded stores and the other
    declared adapters.
 
 `runNativeRuntime` then starts what a page's runtime host starts on mount: the session controller

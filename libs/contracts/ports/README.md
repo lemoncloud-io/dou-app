@@ -55,7 +55,7 @@ when `port.db` holds nothing and hands it on as `db.<adapter>`. The `cache` modu
 `data.cache` and the bridge's cache messages keep their names; they are the policy and the wire, not the port.
 
 `@chatic/runtime` re-exports these types from the modules that used to define them (`src/engine/ports.ts`,
-`src/api/host/`), under the same names, and so do `@chatic/runtime-core` and `@chatic/runtime-client`, which
+`src/api/host/`), under the same names, and so do `@chatic/runtime` and `@chatic/runtime`, which
 re-export those folders. A caller can keep importing from there; a new implementation imports
 from here.
 

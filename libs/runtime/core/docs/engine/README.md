@@ -11,12 +11,12 @@ into the runtime as a **port**. The type that lists them all, `RuntimePorts`, is
 platform.
 
 `src/engine/` is the bottom folder of `@chatic/runtime` ([layers](../layers/README.md#inside-chaticruntime)):
-it imports no other folder of the package. It was the package `@chatic/runtime-core`, which now only
-re-exports `src/engine/` and `src/remote/` under its old name for the consumers that still import it.
+it imports no other folder of the package. It was the package `@chatic/runtime-core`; its consumers
+import `@chatic/runtime/engine` (and `@chatic/runtime/remote` for the bridge half) directly.
 
 ```text
 libs/runtime/core/src/engine/
-├── index.ts            the folder's barrel — what @chatic/runtime-core re-exports, with remote/'s
+├── index.ts            the folder's barrel — the `@chatic/runtime/engine` entry
 ├── ports.ts            re-exports RuntimePorts and its every-field-required check from @chatic/ports
 ├── createRuntime.ts    the assembly: every wiring call, in order; returns the engine
 ├── engine.ts           RuntimeEngine — what the app API starts its lifecycle work from
@@ -33,8 +33,8 @@ libs/runtime/core/src/engine/
 The runtime across the bridge — the handshake, the contract version, errors, the shell's host and the
 page's mirror engine — is `src/remote/`, one folder up ([docs/remote](../remote/README.md)).
 
-Apps do not import the engine — the root lint refuses `@chatic/runtime-core` and every `@chatic/runtime`
-subpath, as it refuses the core packages. A web app starts the runtime from its declaration through
+Apps do not import the engine — the root lint refuses `@chatic/runtime` and every one of its
+subpaths, as it refuses the core packages. A web app starts the runtime from its declaration through
 `startRuntime(...)` in `@chatic/runtime-web`, whose adapters fill the page's ports and whose start calls
 `createRuntime` and hands the engine it returns to `initAppRuntime(engine)` in `src/api/`; the app reads
 the runtime through `runtime`. The graph's React hooks are `@chatic/runtime-react`'s;

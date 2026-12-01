@@ -1,5 +1,5 @@
 import { hostProfile } from '@chatic/bridges';
-import { prepareSecretStorage } from '@chatic/runtime-core';
+import { prepareSecretStorage } from '@chatic/runtime/engine';
 import {
     indexedDbCache,
     pageStorageAreas,

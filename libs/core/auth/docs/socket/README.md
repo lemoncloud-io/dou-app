@@ -12,12 +12,12 @@ credential _per cloud_: the committed cloud's lives in the session store, every 
 per-cloud token cache, and `cloudStore.getCloudTokenOf(cid)` answers for either. That is what lets a
 slot for a cloud the user is not looking at seed, sign, refresh and renew on its own (ADR-0117).
 
-It is spread over two folders of this package and one of runtime-core, and the split follows
+It is spread over two folders of this package and one of `@chatic/runtime`, and the split follows
 dependency direction rather than subject: `socket/` holds the wiring and the policy (20 source files,
 18 tests), `session/` holds the material it reads and writes ([docs/session/](../session/README.md)),
-and the two guards that _trigger_ renewal are runtime-core classes in its `session/`, which an app
+and the two guards that _trigger_ renewal are runtime engine classes in its `session/`, which an app
 starts through @chatic/runtime-react's hooks
-([runtime-core's session doc](../../../../runtime/core/docs/engine/session.md#the-credential-guards)). The renewers live
+([the runtime engine's session doc](../../../../runtime/core/docs/engine/session.md#the-credential-guards)). The renewers live
 in `socket/` because `socket → session` is an existing edge and the reverse is not; putting them under
 `session/` would close a cycle.
 
@@ -202,7 +202,7 @@ Two situations reach it, and only one is watched automatically:
 cloud with no slot — `SocketBinder` boots it fresh and it registers from scratch — or on a cloud whose
 background slot is already up. In the second case the switch commits **the tokens that slot
 registered with**, as they are: [`switchCloudSession`](../../src/socket/switchCloudSession.ts) — the
-selection's switch, runtime-core's `switchCloud` command — tells `cloudSession.switchTo` the slot is
+selection's switch, the runtime engine's `switchCloud` command — tells `cloudSession.switchTo` the slot is
 live, and the switch reads the cache margin-blind instead of re-issuing a token it would otherwise
 consider too close to expiry. The committed store then holds exactly what the socket signs with, so
 there is nothing to re-authenticate either way. A lapsing token on that slot is the credential
@@ -322,7 +322,7 @@ A background slot signs with its cloud's cached entry, so that entry has two own
 the slot is bound, and never both at once:
 
 - **Not bound yet** — [`BackgroundCloudTokens`](../../src/socket/backgroundCloudTokens.ts),
-  driven by runtime-core's connection controller (its background half, which the host starts). It issues (`delegate-cloud` + `exchange-token`, cache bypassed)
+  driven by the runtime engine's connection controller (its background half, which the host starts). It issues (`delegate-cloud` + `exchange-token`, cache bypassed)
   when the entry is missing or has less than one refresh cycle left, and the slot is derived only once
   `isBackgroundCloudReady` says the entry is good. Booting on a nearly lapsed entry and re-issuing
   under it would leave the socket registered with one token and signing with another.

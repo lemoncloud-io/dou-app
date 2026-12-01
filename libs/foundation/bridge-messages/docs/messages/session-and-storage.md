@@ -11,7 +11,7 @@ session decides. These four requests and two pushes are that whole conversation.
 payload (`target`, `method`), not in the message type, so the web can call something new without a new message;
 the shell answers it once its own runtime has it. Bodies are plain JSON (`RuntimeWireValue`); what they mean
 (the session snapshot, callable methods, event kinds, the contract version) belongs to the runtime's contract
-in `@chatic/runtime-core`, and this package only says how it travels. No token crosses: the snapshot leaves
+in `@chatic/runtime`, and this package only says how it travels. No token crosses: the snapshot leaves
 tokens out and a call answers with what the screen needs. Since 2.23.0.
 
 - **`window.CHATIC_APP_RUNTIME`** (`RuntimeOffer`) — what a shell that can own the session sets before the page

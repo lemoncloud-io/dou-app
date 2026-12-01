@@ -5,7 +5,7 @@ the runtime declaration an app starts from — `defineRuntime`, `resolvePorts`, 
 adapter types — and the secret-storage boot step (`sessionStorageBoot.ts`, which hands on the engine's
 `prepareSecretStorage`, `hasWebSessionCopy` and `discardWebSessionCopy`). It may import the engine, the
 remote connection and the app API; nothing in the package imports it back. It was `declare/` inside
-`@chatic/runtime-client`, which now re-exports it with `src/api/` under its old name.
+`@chatic/runtime-client`; its consumers import `@chatic/runtime/declare` directly.
 
 Apps never import it here: an app's entry takes it from `@chatic/runtime-web` or `@chatic/runtime-mobile`,
 each of which hands it on beside its own adapters.

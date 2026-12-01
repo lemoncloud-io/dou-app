@@ -3,7 +3,7 @@
 A push can only reach this install once its device token is registered with the broker. The token
 itself is native property: only the shell can ask FCM or APNs for one. This document covers the
 files in `apps/web` that bridge that gap, and nothing else — **the registration policy is not the
-app's**, it belongs to [`@chatic/runtime-core`](../../../../libs/runtime-core/docs/push/README.md)
+app's**, it belongs to [`@chatic/runtime`](../../../../libs/runtime/core/docs/engine/push.md)
 and is canonical there.
 
 ## Layout
@@ -65,7 +65,7 @@ Four fields, and each one is a decision:
 - **`stage` is deliberately absent.** A mobile build carries its stage in the flavour's
   `google-services.json`, so the broker's default is the right project. Desktop is the shell where
   omitting it is a bug — the contract for that is in the
-  [runtime-core push doc](../../../../libs/runtime-core/docs/push/README.md).
+  [runtime engine push doc](../../../../libs/runtime/core/docs/engine/push.md).
 
 `installId` is not passed either. The runtime resolves device identity itself through
 `useDynamicDeviceId`, the same source the socket side uses, so passing a second one from here would
@@ -106,7 +106,7 @@ that a zero-argument host cannot supply.
 ## Notes for implementers
 
 - `POST /users/0/reg-dev` is built by `libs/foundation/http`'s `users` gateway, and production reaches it from
-  runtime-core's `PushRegistration`, which calls the gateway directly. The app never calls it
+  the runtime engine's `PushRegistration`, which calls the gateway directly. The app never calls it
   itself — the debug screen's check is the one exception, and it calls the same gateway method
   through `runtime.push.useRegisterDeviceTokenMutation()`, so it confirms the record production
   actually writes.
@@ -118,7 +118,7 @@ that a zero-argument host cannot supply.
 
 ## Further reading
 
-- [runtime-core push](../../../../libs/runtime-core/docs/push/README.md) — the registration policy,
+- [runtime engine push](../../../../libs/runtime/core/docs/engine/push.md) — the registration policy,
   the record's two tiers, the triggers, and the endpoint-recovery trade it accepts
 - [notifications](./push-navigation.md) — what happens to a push once it arrives
 - [debug](../feature/debug/README.md) — the overlay screen that checks registration on a real device

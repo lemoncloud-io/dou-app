@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 
 import { MemoryStore } from '@chatic/storage';
 import type { NativeSecureStore } from '@chatic/storage';
-import type { RuntimeEngine } from '@chatic/runtime-core';
+import type { RuntimeEngine } from '@chatic/runtime/engine';
 import type { WebHostFacts } from '@chatic/runtime-web';
 
 jest.mock('./createBridgedRuntime', () => ({ createBridgedRuntime: () => ({ id: 'mirror' }) }));

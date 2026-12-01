@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import { runtimeConnection } from '@chatic/runtime-client';
+import { runtimeConnection } from '@chatic/runtime/api';
 
 export const useReclaimOwnedClouds = (
     ownedCloudIds: readonly string[],

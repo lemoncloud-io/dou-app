@@ -89,7 +89,7 @@ the next with a reason, and the settle it heard travels on as the owner:
 The settle comes back from `startRuntime` as `owner` either way, so the entry point does what is the
 app's around it: telling the shell its default owner, showing the unsettled screen with a reload, and
 taking its own signed-out keys on a launch the shell owns. Any page: one without an offer settles on
-`web` at once, without a word to the shell. `engineCore` (`engine.core`, from runtime-client) is
+`web` at once, without a word to the shell. `engineCore` (`engine.core`, from `@chatic/runtime`) is
 re-exported beside it for a declaration that lists both.
 
 ### The host port adapters
@@ -178,10 +178,10 @@ An app's declaration is read by that app alone, and a `port.*` toggle can switch
 ### A page that mirrors its shell
 
 On a phone launch whose shell runs the session, the page builds no runtime of its own:
-`createBridgedRuntime({ hello, port })` returns runtime-core's mirror engine (`createMirrorEngine`) over
+`createBridgedRuntime({ hello, port })` returns the runtime engine's mirror engine (`createMirrorEngine`) over
 the page's bridge, built from the session the shell's `native` answer to the page's hello carried.
 Nothing is wired in the page — no stores, sockets or cache — and every member reaches the shell's
-runtime as runtime-core's [docs/bridge](../../core/docs/remote/README.md#the-pages-half-the-mirror-engine)
+runtime as the runtime's [docs/remote](../../core/docs/remote/README.md#the-pages-half-the-mirror-engine)
 describes. It is the counterpart of the core engine (`engine.core`), never built alongside it: one
 launch has one owner. The web app builds it through its declaration's `engine.mirror` once `settleSessionOwner` has
 settled on the shell (below).
@@ -250,7 +250,7 @@ browser it ends with the tab like the sign-in does. `device` is `localStorage` e
 ### The host ports a page publishes
 
 A web app's entry point chooses its host ports — the contracts and the holder are
-[runtime-client's](../../core/docs/api/README.md#the-host-ports) — from what the shell declared before the
+[the runtime API's](../../core/docs/api/README.md#the-host-ports) — from what the shell declared before the
 page ran (`CHATIC_APP_CAPABILITIES`, read through `@chatic/bridges`' host profile, beside the rest of
 `readWebHostFacts`). `src/hostCapabilities/` reads it, one resolver per port, each defaulting to this
 page's own profile:
@@ -280,7 +280,7 @@ Every `'shell' | 'browser'` key goes through `resolveShellOrBrowser`, which hold
   `android` regardless of case; a desktop shell and a browser have none.
 
 A declaration names the adapters built from these answers ([The host port adapters](#the-host-port-adapters))
-and `startRuntime` publishes them (`host` is handed on from runtime-client, with the port types, so the
+and `startRuntime` publishes them (`host` is handed on from `@chatic/runtime`, with the port types, so the
 declaration part imports this package alone). `offeredCheckoutMethods` and `offeredStore` answer every
 way the host sells, in its order, for the checkout adapters a toggle may switch to.
 

@@ -1,4 +1,4 @@
-import type { RuntimeConfig, RuntimePorts } from '@chatic/runtime-core';
+import type { RuntimeConfig, RuntimePorts } from '@chatic/runtime/engine';
 
 type AuthPorts = RuntimePorts['auth'];
 type KeyValueStore = RuntimeConfig['storage']['plain'];

@@ -1,7 +1,7 @@
 export { BROWSER_HOST_FACTS } from './hostFacts';
 export type { WebHostFacts } from './hostFacts';
 
-export { host } from '@chatic/runtime-client';
+export { host } from '@chatic/runtime/api';
 export type {
     AlternateAppIcon,
     AppAttachmentPicker,
@@ -55,7 +55,7 @@ export type {
     SystemSettingsPage,
     VideoConverter,
     WebCheckout,
-} from '@chatic/runtime-client';
+} from '@chatic/runtime/api';
 
 export { webTransportPorts } from './transport';
 export type { WebTransportOptions } from './transport';
@@ -90,7 +90,7 @@ export {
     defineRuntime,
     engineCore,
     requires,
-} from '@chatic/runtime-client';
+} from '@chatic/runtime/declare';
 export { startRuntime, startRuntimeOn } from './platform/startRuntime';
 export {
     allModules,
@@ -126,7 +126,7 @@ export type {
     SessionOwnerSide,
     StartRuntimeOptions,
     StartedRuntime,
-} from '@chatic/runtime-client';
+} from '@chatic/runtime/declare';
 export {
     authLocation,
     cacheIndexedDb,

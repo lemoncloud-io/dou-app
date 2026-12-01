@@ -8,7 +8,7 @@ and reads that go through that engine, the settings' reads and writes, the plain
 
 It sits above the engine and the remote connection and below the declaration
 ([layers](../layers/README.md#inside-chaticruntime)). Everything but the facade groups was the package
-`@chatic/runtime-client`, which now re-exports this folder's barrel and `src/declare/` under its old name.
+`@chatic/runtime-client`; its consumers import the folder's entry, `@chatic/runtime/api`, directly.
 
 **Apps never import it.** They reach every name here through `runtime` from `@chatic/runtime-react`,
 which re-exports what its groups sell; the rest is the runtime's own wiring. The one exception is the
@@ -17,7 +17,7 @@ runtime declaration ([docs/declare](../declare/README.md)), which an app's entry
 
 ```text
 libs/runtime/core/src/api/
-├── index.ts               the folder's barrel — what @chatic/runtime-client re-exports, with declare/'s
+├── index.ts               the folder's barrel — the `@chatic/runtime/api` entry
 ├── facade.ts              the groups `runtime` holds, and the host's seven ports
 ├── domain.ts              the domain's names, flat beside `runtime`
 ├── boot.ts                the `boot` group: initAppRuntime, isNativeApp, the secret-storage boot step
@@ -54,13 +54,13 @@ without the DOM's types in `tsconfig.neutral.json`, all but the page-facing `fac
 
 The barrel also hands on, unchanged, the core's types and constants the hooks use (`RELAY_SLOT`,
 `slotKeyOf`, `RELAY_CLOUD_ID`, the image-send helpers of `@chatic/data`, the policy and controller
-types of the engine), so a hook takes the core through `@chatic/runtime-client` alone.
+types of the engine), so a hook takes the core through `@chatic/runtime/api` alone.
 
 Tests that need an engine hand one over first — `initAppRuntime({ ...coreEngine, session })` with
 `coreEngine` from `src/engine/engine.ts` and the fakes under `src/engine/testing/` — and a test that
 mocks one of these modules names its file, so the mock replaces it for every importer. Inside the package
-that is a relative path; `@chatic/runtime-react`'s tests still name it by the old package
-(`@chatic/runtime-client/data/dataCommands`, `@chatic/runtime-core/engine`), which `tsconfig.base.json`
+that is a relative path; `@chatic/runtime-react`'s tests name it by a path inside the entry
+(`@chatic/runtime/api/data/dataCommands`, `@chatic/runtime/engine/engine`), which `tsconfig.base.json`
 and their jest config map to `src/api/` and `src/engine/`.
 
 ## The host ports

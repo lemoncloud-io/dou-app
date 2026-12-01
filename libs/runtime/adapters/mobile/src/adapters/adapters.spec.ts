@@ -1,4 +1,4 @@
-import type { RuntimePorts } from '@chatic/runtime-core';
+import type { RuntimePorts } from '@chatic/runtime/engine';
 import { MemoryStore } from '@chatic/storage';
 import type { NativeReadResult } from '@chatic/storage';
 
