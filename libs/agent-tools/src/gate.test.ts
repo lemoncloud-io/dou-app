@@ -15,6 +15,14 @@ const codeOf = (config: Settings, action: Action, limiter = createLimiter(), now
     authorize(config, action, limiter, now)?.code ?? null;
 
 describe('the gate', () => {
+    it('a room outside writeRooms is read only, and a file without writeRooms writes to every allowed room', () => {
+        const split: Settings = { ...settings('write', ['r', 'dm']), writeRooms: ['r'] };
+        expect(codeOf(split, write('dm'))).toBe('room_read_only');
+        expect(codeOf(split, { kind: 'readRoom', channelId: 'dm' })).toBeNull();
+        expect(codeOf(split, write('r'))).toBeNull();
+        expect(codeOf(settings('write', ['r', 'dm'], 5), write('dm'))).toBeNull();
+    });
+
     it('tier off refuses reads and writes', () => {
         expect(codeOf(settings('off'), { kind: 'read' })).toBe('tier_off');
         expect(codeOf(settings('off'), write('r'))).toBe('tier_off');

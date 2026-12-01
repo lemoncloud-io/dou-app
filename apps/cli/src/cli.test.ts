@@ -253,6 +253,73 @@ describe('dou commands', () => {
         });
     });
 
+    describe('rooms', () => {
+        let profile: string;
+        beforeEach(() => {
+            profile = mkdtempSync(join(tmpdir(), 'dou-rooms-'));
+        });
+        afterEach(() => rmSync(profile, { recursive: true, force: true }));
+
+        const run = (args: string[], answers?: string[]) => {
+            const h = harness();
+            const prompter = answers
+                ? { ask: jest.fn(async () => answers.shift() ?? ''), close: jest.fn() }
+                : undefined;
+            const done = runCli(['--profile', profile, 'rooms', ...args], {
+                ...h,
+                presets: {},
+                prompter: () => prompter,
+            });
+            return { h, done };
+        };
+
+        it('refuses to widen without a terminal and writes nothing', async () => {
+            const { h, done } = run(['--tier', 'read', '--allow', 'r1']);
+            await expect(done).resolves.toBe(1);
+            expect(h.err[0]).toContain('needs a person at a terminal');
+            expect(readdirSync(profile)).not.toContain('settings.json');
+        });
+
+        it('widens in a terminal after a yes, scoping the rooms to the current place', async () => {
+            const { h, done } = run(['--tier', 'write', '--allow', 'r1,r2', '--write', 'r1'], ['y']);
+            await expect(done).resolves.toBe(0);
+            expect(JSON.parse(h.out[0]).saved).toMatchObject({
+                tier: 'write',
+                allowRooms: ['r1', 'r2'],
+                writeRooms: ['r1'],
+                scope: { cloudId: 'cloud-9', siteId: 's1' },
+            });
+        });
+
+        it('keeps the file when the person answers no', async () => {
+            const { done } = run(['--tier', 'read', '--allow', 'r1'], ['n']);
+            await expect(done).resolves.toBe(1);
+            expect(readdirSync(profile)).not.toContain('settings.json');
+        });
+
+        it('narrows without a terminal', async () => {
+            await run(['--tier', 'write', '--allow', 'r1,r2'], ['y']).done;
+            const { h, done } = run(['--allow', 'r1']);
+            await expect(done).resolves.toBe(0);
+            expect(JSON.parse(h.out[0]).saved.allowRooms).toEqual(['r1']);
+        });
+
+        it('refuses write rooms that are not allowed', async () => {
+            const { h, done } = run(['--tier', 'write', '--allow', 'r1', '--write', 'r2'], ['y']);
+            await expect(done).resolves.toBe(2);
+            expect(h.err[0]).toBe('write rooms must also be allowed: r2');
+        });
+
+        it('prints the settings and the place when given nothing to change', async () => {
+            const { h, done } = run([]);
+            await expect(done).resolves.toBe(0);
+            expect(JSON.parse(h.out[0])).toEqual({
+                settings: { tier: 'off', allowRooms: [], rateLimit: { perMinute: 10, perHour: 100 } },
+                place: { cloudId: 'cloud-9', siteId: 's1' },
+            });
+        });
+    });
+
     it('pair exits 0 when the pairing is done and 1 otherwise', async () => {
         const h = harness();
         pairNode.mockResolvedValueOnce({ phase: 'done', target: { type: 'relay' } });

@@ -5,6 +5,8 @@ import type { Boot, Booted } from './boot';
 import { cloudsCommand } from './commands/clouds';
 import { loginCommand } from './commands/login';
 import { pairCommand } from './commands/pair';
+import { roomsCommand } from './commands/rooms';
+import type { RoomsOptions } from './commands/rooms';
 import { serveCommand } from './commands/serve';
 import type { ServeHooks } from './commands/serve';
 import { sitesCommand } from './commands/sites';
@@ -29,6 +31,8 @@ export interface CommandContext {
     env: Record<string, string | undefined>;
     site?: string;
     login?: LoginOptions;
+    rooms?: RoomsOptions;
+    prompter?: Prompter;
 }
 
 export interface LoginOptions {
@@ -41,6 +45,7 @@ export interface LoginOptions {
 const COMMANDS = {
     login: loginCommand,
     pair: pairCommand,
+    rooms: roomsCommand,
     whoami: whoamiCommand,
     clouds: cloudsCommand,
     sites: sitesCommand,
@@ -50,7 +55,7 @@ const COMMANDS = {
 type CommandName = keyof typeof COMMANDS;
 
 const USAGE =
-    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] <login [--method pair] [--json]|pair|whoami|clouds|sites|serve [--site <id>]>';
+    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] <login [--method pair] [--json]|rooms [--tier t] [--allow ids] [--write ids]|pair|whoami|clouds|sites|serve [--site <id>]>';
 
 const SOCKET_COMMANDS: ReadonlySet<CommandName> = new Set(['serve', 'sites']);
 
@@ -109,14 +114,16 @@ export const runCli = async (
     }
     const json = parsed.values.json === true;
     const method = parsed.values.method;
+    const asks = (name === 'login' && !json && method === undefined) || name === 'rooms';
+    const prompt = asks ? prompter?.() : undefined;
     const login: LoginOptions | undefined =
         name === 'login'
-            ? {
-                  stage,
-                  json,
-                  ...(method !== undefined ? { method } : {}),
-                  ...(!json && method === undefined ? withPrompter(prompter?.()) : {}),
-              }
+            ? { stage, json, ...(method !== undefined ? { method } : {}), ...withPrompter(prompt) }
+            : undefined;
+    const { tier, allow, write } = parsed.values;
+    const rooms: RoomsOptions | undefined =
+        name === 'rooms'
+            ? { tier, allow, write, perMinute: parsed.values['per-minute'], perHour: parsed.values['per-hour'] }
             : undefined;
     const booted = await boot({ profile, stage, writeLine: io.out, sockets: SOCKET_COMMANDS.has(name), env });
     try {
@@ -130,9 +137,11 @@ export const runCli = async (
             env,
             ...(site !== undefined ? { site } : {}),
             ...(login ? { login } : {}),
+            ...(rooms ? { rooms } : {}),
+            ...withPrompter(prompt),
         });
     } finally {
-        login?.prompter?.close();
+        prompt?.close();
         if (name !== 'serve') await booted.stop();
     }
 };
@@ -149,6 +158,11 @@ const parse = (argv: string[]) =>
             site: { type: 'string' },
             method: { type: 'string' },
             json: { type: 'boolean' },
+            tier: { type: 'string' },
+            allow: { type: 'string' },
+            write: { type: 'string' },
+            'per-minute': { type: 'string' },
+            'per-hour': { type: 'string' },
             help: { type: 'boolean', short: 'h' },
         },
     });
