@@ -198,6 +198,7 @@ dou-app/
 ├── assets/                  # Shared images, logos, icons
 ├── tools/eslint-rules/      # The workspace's own ESLint rules (`@nx/workspace-<name>`)
 ├── tools/reviewer-eval/     # Recall of the dou-reviewer agent on past defects and clean controls
+├── plugins/dou/             # Claude plugin: skills that walk a person through connecting DoU
 ├── scripts/                 # Build, deploy, check and codegen scripts
 ├── docs/                    # ADRs (docs/adr/) and infra config (docs/infra/)
 └── .github/workflows/       # CI/CD pipelines
