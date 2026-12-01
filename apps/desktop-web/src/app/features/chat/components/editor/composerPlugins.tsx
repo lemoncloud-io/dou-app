@@ -7,6 +7,7 @@ import {
     $isListNode,
     INSERT_ORDERED_LIST_COMMAND,
     INSERT_UNORDERED_LIST_COMMAND,
+    type ListItemNode,
     type ListType,
     REMOVE_LIST_COMMAND,
 } from '@lexical/list';
@@ -63,10 +64,15 @@ export const toggleCodeBlock = (editor: LexicalEditor): void => {
     });
 };
 
-export const $selectedListType = (): ListType | null => {
+const $selectedListItem = (): ListItemNode | null => {
     const selection = $getSelection();
     if (!$isRangeSelection(selection)) return null;
-    const list = $findMatchingParent(selection.anchor.getNode(), $isListNode);
+    const item = $findMatchingParent(selection.anchor.getNode(), $isListItemNode);
+    return $isListItemNode(item) ? item : null;
+};
+
+export const $selectedListType = (): ListType | null => {
+    const list = $selectedListItem()?.getParent();
     return $isListNode(list) ? list.getListType() : null;
 };
 
@@ -75,11 +81,6 @@ export const toggleList = (editor: LexicalEditor, type: Extract<ListType, 'bulle
     if (current === type) editor.dispatchCommand(REMOVE_LIST_COMMAND, undefined);
     else if (type === 'bullet') editor.dispatchCommand(INSERT_UNORDERED_LIST_COMMAND, undefined);
     else editor.dispatchCommand(INSERT_ORDERED_LIST_COMMAND, undefined);
-};
-
-const $inListItem = (): boolean => {
-    const selection = $getSelection();
-    return $isRangeSelection(selection) && $findMatchingParent(selection.anchor.getNode(), $isListItemNode) !== null;
 };
 
 const URL_MATCHERS = [createLinkMatcherWithRegExp(new RegExp(LINK_URL_SOURCE))];
@@ -279,7 +280,7 @@ export const SubmitPlugin = ({ onSubmit }: { onSubmit: () => void }) => {
                 event => {
                     if (!event) return false;
                     if (event.shiftKey) {
-                        if (event.isComposing || !$inListItem()) return false;
+                        if (event.isComposing || !$selectedListItem()) return false;
                         event.preventDefault();
                         return editor.dispatchCommand(INSERT_PARAGRAPH_COMMAND, undefined);
                     }
@@ -296,10 +297,8 @@ export const SubmitPlugin = ({ onSubmit }: { onSubmit: () => void }) => {
 
 const $nestListItem = (event: KeyboardEvent): boolean => {
     if (event.isComposing) return false;
-    const selection = $getSelection();
-    if (!$isRangeSelection(selection)) return false;
-    const item = $findMatchingParent(selection.anchor.getNode(), $isListItemNode);
-    if (!$isListItemNode(item)) return false;
+    const item = $selectedListItem();
+    if (!item) return false;
     event.preventDefault();
     if (event.shiftKey) item.setIndent(Math.max(item.getIndent() - 1, 0));
     else if (item.getIndent() < LIST_MAX_DEPTH && $isListItemNode(item.getPreviousSibling())) {

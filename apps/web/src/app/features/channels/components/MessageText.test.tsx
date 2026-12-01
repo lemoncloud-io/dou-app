@@ -189,7 +189,9 @@ describe('MessageText', () => {
         render(<MessageText text={'1. a\n2. b\n    - c https://example.com/l'} />);
 
         const [outer, inner] = screen.getAllByRole('list');
-        expect([...(outer?.children ?? [])].filter(child => child.getAttribute('role') === 'listitem')).toHaveLength(2);
+        expect(
+            Array.from(outer?.children ?? []).filter(child => child.getAttribute('role') === 'listitem')
+        ).toHaveLength(2);
         expect(inner?.closest('[role="listitem"]')?.textContent).toContain('2.b');
         expect(inner).toHaveTextContent('c https://example.com/l');
         fireEvent.click(screen.getByRole('link'));

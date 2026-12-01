@@ -75,8 +75,7 @@ export const splitListRuns = (lines: readonly string[]): ListRun[] => {
     return runs;
 };
 
-export const formatListLine = (item: Omit<ListLine, 'text'> & { text: string }): string =>
-    `${LIST_INDENT.repeat(item.depth)}${item.marker} ${item.text}`;
+const formatListLine = (item: ListLine): string => `${LIST_INDENT.repeat(item.depth)}${item.marker} ${item.text}`;
 
 export const normalizeListIndent = (text: string): string =>
     splitListRuns(text.split('\n'))
