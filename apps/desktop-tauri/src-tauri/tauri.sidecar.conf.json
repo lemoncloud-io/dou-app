@@ -1,5 +1,5 @@
 {
     "bundle": {
-        "externalBin": ["binaries/dou-cli", "binaries/dou-mcp"]
+        "externalBin": ["binaries/dou", "binaries/dou-mcp"]
     }
 }

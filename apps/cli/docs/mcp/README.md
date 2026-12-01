@@ -1,19 +1,19 @@
 # MCP server
 
-`dou-cli serve` answers the Model Context Protocol on `<profile>/mcp.sock`. One server, one profile, any number of clients. A client is normally the shell's `dou-mcp --profile <dir>`, a byte pipe from a stdio MCP client (Claude Code) to this socket.
+`dou serve` answers the Model Context Protocol on `<profile>/mcp.sock`. One server, one profile, any number of clients. A client is normally the shell's `dou-mcp --profile <dir>`, a byte pipe from a stdio MCP client (Claude Code) to this socket.
 
 ```
-Claude Code --stdio--> dou-mcp --mcp.sock--> dou-cli serve --shell.sock--> desktop shell
+Claude Code --stdio--> dou-mcp --mcp.sock--> dou serve --shell.sock--> desktop shell
                                                   |
                                           @chatic/runtime (DoU session)
 ```
 
 ## Transport
 
-- Newline-delimited JSON-RPC 2.0, the MCP stdio framing, over a Unix socket (mode `0600`, removed on exit). A socket left by a dead process is replaced; a live one makes `serve` fail with `another dou-cli already serves …`.
+- Newline-delimited JSON-RPC 2.0, the MCP stdio framing, over a Unix socket (mode `0600`, removed on exit). A socket left by a dead process is replaced; a live one makes `serve` fail with `another dou already serves …`.
 - Windows: a named pipe `\\.\pipe\dou-mcp-…`; its name is written to `<profile>/mcp.pipe` (the shell does the same for `shell.pipe`).
 - Implemented methods: `initialize` (echoes the client's protocol version), `ping`, `tools/list`, `tools/call`; notifications get no answer. No MCP SDK is used.
-- Non-MCP methods for the shell's Agent window, ignored by MCP clients: `dou/status` (signed in, user, active server; for a cloud also `siteId`, the selected place, and `committedSiteId`, the place the session token names), `dou/clouds` (active cloud and the clouds the pairing entered) and `dou/sites` (the active cloud's places, as `dou-cli sites` prints them). Choosing the cloud or the place is not offered over MCP: the place is chosen with `serve --site`.
+- Non-MCP methods for the shell's Agent window, ignored by MCP clients: `dou/status` (signed in, user, active server; for a cloud also `siteId`, the selected place, and `committedSiteId`, the place the session token names), `dou/clouds` (active cloud and the clouds the pairing entered) and `dou/sites` (the active cloud's places, as `dou sites` prints them). Choosing the cloud or the place is not offered over MCP: the place is chosen with `serve --site`.
 
 ## Tools
 

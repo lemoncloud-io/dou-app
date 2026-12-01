@@ -59,7 +59,7 @@ export const listenMcp = async (profile: string, handler: McpHandler): Promise<M
     const file = endpointFile(profile, 'mcp');
     const windows = process.platform === 'win32';
     if (!windows && existsSync(file)) {
-        if (await isAlive(file)) throw new Error(`another dou-cli already serves ${file}`);
+        if (await isAlive(file)) throw new Error(`another dou already serves ${file}`);
         rmSync(file, { force: true });
     }
     const sockets = new Set<Socket>();

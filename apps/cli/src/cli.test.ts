@@ -39,7 +39,7 @@ const harness = () => {
     return { out, err, stop, boot, io: { out: (l: string) => out.push(l), err: (l: string) => err.push(l) } };
 };
 
-describe('dou-cli commands', () => {
+describe('dou commands', () => {
     beforeEach(() => {
         initAppRuntime({ session: { snapshot: () => snapshot } } as unknown as RuntimeEngine);
     });
@@ -193,7 +193,7 @@ describe('dou-cli commands', () => {
 
     it('--env-file hands the file values to the boot over the process environment', async () => {
         const h = harness();
-        const directory = mkdtempSync(join(tmpdir(), 'dou-cli-env-'));
+        const directory = mkdtempSync(join(tmpdir(), 'dou-env-'));
         const path = join(directory, '.env');
         writeFileSync(path, 'VITE_ENV=staging\nVITE_OAUTH_ENDPOINT=https://oauth.example.com\n');
         try {
@@ -210,7 +210,7 @@ describe('dou-cli commands', () => {
 
     it('serve hands onReady the profile and the same env map the boot got', async () => {
         const h = harness();
-        const directory = mkdtempSync(join(tmpdir(), 'dou-cli-env-'));
+        const directory = mkdtempSync(join(tmpdir(), 'dou-env-'));
         const path = join(directory, '.env');
         writeFileSync(path, 'VITE_FCM_PACKAGE=io.example\n');
         const controller = new AbortController();
@@ -243,7 +243,7 @@ describe('dou-cli commands', () => {
         const h = harness();
         await expect(runCli(['nope'], h)).resolves.toBe(2);
         expect(h.boot).not.toHaveBeenCalled();
-        expect(h.err[0]).toContain('usage: dou-cli');
+        expect(h.err[0]).toContain('usage: dou ');
     });
 
     it('serve calls onReady once after boot and exits 0 on the stop signal', async () => {
@@ -292,7 +292,7 @@ describe('dou-cli commands', () => {
 describe('bootNode', () => {
     let directory: string;
     beforeEach(() => {
-        directory = mkdtempSync(join(tmpdir(), 'dou-cli-'));
+        directory = mkdtempSync(join(tmpdir(), 'dou-'));
     });
     afterEach(() => {
         resetRuntimeEngine();

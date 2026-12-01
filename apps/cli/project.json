@@ -1,7 +1,7 @@
 {
-    "name": "dou-cli",
+    "name": "cli",
     "$schema": "../../node_modules/nx/schemas/project-schema.json",
-    "sourceRoot": "apps/dou-cli/src",
+    "sourceRoot": "apps/cli/src",
     "projectType": "application",
     "tags": ["layer:app", "platform:node", "formfactor:any"],
     "targets": {
@@ -9,14 +9,14 @@
             "executor": "nx:run-commands",
             "cache": false,
             "options": {
-                "command": "node apps/dou-cli/scripts/build-sidecar.mjs"
+                "command": "node apps/cli/scripts/build-sidecar.mjs"
             }
         },
         "build": {
             "executor": "nx:run-commands",
-            "outputs": ["{workspaceRoot}/dist/apps/dou-cli"],
+            "outputs": ["{workspaceRoot}/dist/apps/cli"],
             "options": {
-                "command": "node apps/dou-cli/scripts/build.mjs"
+                "command": "node apps/cli/scripts/build.mjs"
             },
             "inputs": [
                 "default",

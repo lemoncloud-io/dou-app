@@ -37,12 +37,12 @@ The runs overlap: on loopback the removed hop is cheap, and a first start after 
 | `app.json`                              | the app source and the localhost port of a served folder               |
 | `settings.json`                         | the Agent window settings                                              |
 | `webview/`                              | WebView storage on Windows; macOS keys its store by the folder instead |
-| `node/`                                 | dou-cli session files (`storage.file`)                                 |
+| `node/`                                 | dou session files (`storage.file`)                                     |
 | `logs/`                                 | `shell.log`, `webview.log`, rotated                                    |
 | `shell.lock`                            | the single-instance lock                                               |
 | `shell.sock`                            | the control socket (Windows: `shell.pipe` names the pipe)              |
-| `mcp.sock`                              | the dou-cli MCP server (Windows: `mcp.pipe` names the pipe)            |
-| `dou.env`                               | optional `VITE_*` file passed to dou-cli as `--env-file`               |
+| `mcp.sock`                              | the dou MCP server (Windows: `mcp.pipe` names the pipe)                |
+| `dou.env`                               | optional `VITE_*` file passed to dou as `--env-file`                   |
 | `device-id`, `vault.key`, `secrets.bin` | identity and the vault, per profile                                    |
 
 The folder is created with mode 0700; a folder that already holds a profile (or is empty) is tightened to 0700, any other existing folder is left as it is. The lock is an OS file lock on `shell.lock`, so a crash releases it and two profiles run side by side. A second start on a locked profile hands its deep-link arguments (`dou-tauri://` and `dou-tauri-dev://` only) to the running instance over `shell.sock` as `second_instance`, which shows its main window (opening a new one when it was closed), and exits. That is how the sign-in return reaches the running app on Windows.
@@ -92,19 +92,19 @@ The screenshot is taken by the webview (`takeSnapshot` on WKWebView, `CapturePre
 
 ## Node sidecar
 
-The sidecar uses `--parent-pipe` and the `build-sidecar` target of `apps/dou-cli`. The control sockets are Unix sockets; on Windows the MCP request from the Agent window has no read timeout yet.
+The sidecar uses `--parent-pipe` and the `build-sidecar` target of `apps/cli`. The control sockets are Unix sockets; on Windows the MCP request from the Agent window has no read timeout yet.
 
-The shell starts `dou-cli --profile <dir> --parent-pipe serve` and keeps its stdin pipe open: when the shell dies the pipe closes and dou-cli exits, so no orphan keeps `mcp.sock`. It stops dou-cli on exit. Output goes to `logs/node.log` (rotated like the others, readable with `logs_tail` and `dou-shellctl logs node`).
+The shell starts `dou --profile <dir> --parent-pipe serve` and keeps its stdin pipe open: when the shell dies the pipe closes and dou exits, so no orphan keeps `mcp.sock`. It stops dou on exit. Output goes to `logs/node.log` (rotated like the others, readable with `logs_tail` and `dou-shellctl logs node`).
 
-- **Where dou-cli comes from:** in a debug build `DOU_CLI_NODE_SCRIPT` (a built `main.mjs`, run with `node` or `DOU_CLI_NODE`), else `DOU_CLI_BIN`; otherwise `dou-cli` beside the app executable (the bundled single executable). If none exists the shell logs it and runs without MCP.
-- **Crashes:** a stopped dou-cli restarts after 1, 2, 4 … 30 seconds. A run of a minute or more resets the count; after eight quick failures the shell stops trying and the Agent window shows the failure.
-- **Pairing:** the shell pauses the sidecar, runs `dou-cli pair`, then resumes it (one process per profile may own the session files).
+- **Where dou comes from:** in a debug build `DOU_CLI_NODE_SCRIPT` (a built `main.mjs`, run with `node` or `DOU_CLI_NODE`), else `DOU_CLI_BIN`; otherwise `dou` beside the app executable (the bundled single executable). If none exists the shell logs it and runs without MCP.
+- **Crashes:** a stopped dou restarts after 1, 2, 4 … 30 seconds. A run of a minute or more resets the count; after eight quick failures the shell stops trying and the Agent window shows the failure.
+- **Pairing:** the shell pauses the sidecar, runs `dou pair`, then resumes it (one process per profile may own the session files).
 - **`dou-mcp --profile <dir>`:** a byte pipe from stdin and stdout to `mcp.sock`. It waits up to 15 seconds for the socket, then exits 1 with one line. Claude Code registers this command from the Connectors tab.
-- **Bundling:** `tauri.sidecar.conf.json` adds `dou-cli` and `dou-mcp` as external binaries; `yarn nx run dou-cli:build-sidecar` and `node apps/desktop-tauri/scripts/stage-dou-mcp.mjs` put them in `src-tauri/binaries` named by target triple, then `cargo tauri build --config src-tauri/tauri.sidecar.conf.json`. The default build does not need them. On macOS the bundler signs every binary with the hardened runtime, so `src-tauri/Entitlements.plist` grants `com.apple.security.cs.allow-jit`: without it Node in `dou-cli` cannot allocate JIT memory and dies at start with `SIGTRAP`. The bundler applies one entitlements file to every binary in the app, so the shell and the Rust helpers carry it too. `.github/workflows/build-desktop-tauri.yml` runs these steps on macOS and Windows runners and uploads the `.dmg` and the NSIS `.exe`; the install guide is in the app README. Its sidecar step takes the five `VITE_FCM_*` values from the `FIREBASE_DEV_*` or `FIREBASE_PROD_*` repository secrets of the stage it builds, the ones the Electron build uses, so the installers receive pushes. A run without those secrets, such as a pull request from a fork, builds with push off.
+- **Bundling:** `tauri.sidecar.conf.json` adds `dou` and `dou-mcp` as external binaries; `yarn nx run cli:build-sidecar` and `node apps/desktop-tauri/scripts/stage-dou-mcp.mjs` put them in `src-tauri/binaries` named by target triple, then `cargo tauri build --config src-tauri/tauri.sidecar.conf.json`. The default build does not need them. On macOS the bundler signs every binary with the hardened runtime, so `src-tauri/Entitlements.plist` grants `com.apple.security.cs.allow-jit`: without it Node in `dou` cannot allocate JIT memory and dies at start with `SIGTRAP`. The bundler applies one entitlements file to every binary in the app, so the shell and the Rust helpers carry it too. `.github/workflows/build-desktop-tauri.yml` runs these steps on macOS and Windows runners and uploads the `.dmg` and the NSIS `.exe`; the install guide is in the app README. Its sidecar step takes the five `VITE_FCM_*` values from the `FIREBASE_DEV_*` or `FIREBASE_PROD_*` repository secrets of the stage it builds, the ones the Electron build uses, so the installers receive pushes. A run without those secrets, such as a pull request from a fork, builds with push off.
 
 ## Push
 
-dou-cli receives FCM and hands it to the shell over `shell.sock` ([dou-cli Push](../../../dou-cli/README.md#push)); the shell has no FCM client of its own.
+dou receives FCM and hands it to the shell over `shell.sock` ([cli Push](../../../cli/README.md#push)); the shell has no FCM client of its own.
 
 - **Token:** `src-tauri/src/fcm.rs` holds the token in one slot that starts waiting when a sidecar was found and off when not. `push_token` fills it (`null` turns it off); a token that differs from the one held is pushed to the web as `OnFetchFcmToken`, the same token again is not. `FetchFcmToken` reads the slot ([bridge](../bridge/README.md#simple-handlers)). The log has the token length, never the token.
 - **A push:** `push_message` cuts the title to 200 and the body to 1000 characters and keeps only string `data` values. When the main window is visible, focused and not minimised, the push goes to the web as `OnReceiveNotification` with `{ notification: { title, body, data } }`, the shape the Electron shell sends, and the web shows its in-app banner. Otherwise the shell shows an OS notification with the same presenter `ShowNotification` uses; a push with no title shows nothing.

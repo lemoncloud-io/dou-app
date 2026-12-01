@@ -214,7 +214,7 @@ pub fn run() {
             let node =
                 locate("serve").map(|spec| Arc::new(sidecar::Sidecar::start(spec, node_sink)));
             if node.is_none() {
-                logs::shell("dou-cli sidecar not found; MCP and the engine are off");
+                logs::shell("dou sidecar not found; MCP and the engine are off");
             }
             app.manage(Arc::new(fcm::TokenSlot::new(node.is_some())));
             app.manage(Arc::new(agent::Agent::new(
