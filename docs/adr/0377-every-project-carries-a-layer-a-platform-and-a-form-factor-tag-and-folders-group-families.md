@@ -1,7 +1,10 @@
 # ADR-0377: Every project carries a layer, a platform and a form factor tag, and folders group families
 
-> Status: Accepted · Decided: 2026-11-25 · Implemented: not yet — in steps — the tags first, new packages in their
-> target folder from the start, existing packages moved last
+> Status: Accepted · Decided: 2026-11-25 · Implemented: 2026-12-01, in steps — the tags first (#1190, #1191), the
+> design system and the packages that dissolved into it or by topic (#1201, #1222, #1265, #1276, #1268, #1270,
+> #1285, #1286, #1287, #1292, #1296, #1298, #1299), existing packages moved last (#1304, with #1306), and the
+> re-export entries deleted (#1308, #1309, #1310, #1313); see "Implementation status" for where the result
+> differs from the folder plan
 > · Scope: `nx.tags` of every project under `apps/` and `libs/`, the module boundary constraints in the root
 > lint config, and the folder layout of `libs/`
 > · Amends: [ADR-0301](./0301-the-runtime-splits-into-contracts-assembly-and-platform-adapters-held-by-lint.md)
@@ -110,6 +113,17 @@ release when it moves into `mini-app/`.
   hides that `storage/keychain` and `storage/web-local` fill the same port.
 - **Move every package at the start.** One review of hundreds of moved files, with nothing else
   verifiable in it.
+
+## Implementation status (2026-12-01)
+
+The folder plan in decision 2 holds, with three differences the owner decided while it was carried out:
+
+- **No `features/` family.** `composer-drafts` and `preferences` moved into the apps that use them (#1299);
+  `policy-content` stays at `libs/policy-content` until separate work retires it.
+- **`checkout/store` is one package.** `@chatic/checkout-store` holds both store strategies, `apple` and
+  `google`, and the app picks one; there is no package per store.
+- **No `db/sqlite-node`.** The db family is `memory · indexeddb · sqlite · sqlite-op · bridge`; a Node runtime
+  takes `db/memory`.
 
 ## Consequences
 
