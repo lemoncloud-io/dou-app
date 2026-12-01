@@ -2,6 +2,12 @@
 
 ## [2026-12-01] - No version updates
 
+### Refactor
+
+- (libs) import checkout and storage packages instead of their old entries
+
+## [2026-12-01] - No version updates
+
 ### Bug Fixes
 
 - (auth,session,runtime) hold a cloud the relay refuses to delegate for a day, not forever
