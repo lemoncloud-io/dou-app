@@ -18,14 +18,12 @@ is](./notifications.md#who-the-sender-is)).
 The preview is the room's latest message, a thread reply included. The web home list does the same
 (ADR-0379); place channel management and search still print the last top-level message. The desktop
 lists read the shared `activity` (`useLastChats`), not `chat`. The room's feed leaves
-replies to the thread panel, so a reply leads with a `[Thread]` mark (`markThreadReply`) and opening
-the row opens the thread, below.
+replies to the thread panel, so a reply leads with a `[Thread]` mark (`markThreadReply`).
 
 ## What picking a row opens
 
-The room — and, when the row's preview is a thread reply, that reply's thread too. The pick names the
-reply's thread root (`usePickConversation`) and the host opens it the way a saved item or a mention click does
-— inline when the room is already open, after the switch otherwise.
+The room, always — also when the row's preview is a thread reply (`usePickConversation`). A thread
+opens only from the room itself or from an explicit link: a saved item, a mention or a notification.
 
 ## Who a DM row names
 

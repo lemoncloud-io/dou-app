@@ -51,7 +51,7 @@ export const ChannelListPanel = ({
     const [query, setQuery] = useState('');
     const rooms = useMemo(() => channels.filter(channel => channel.id && !isDmBucket(channel)), [channels]);
     const lastByChannel = useLastChats(rooms);
-    const pick = usePickConversation(lastByChannel, onSelect);
+    const pick = usePickConversation(onSelect);
     const ordered = useMemo(() => sortByRecency(rooms, lastByChannel), [rooms, lastByChannel]);
     const needle = query.trim().toLowerCase();
     const shown = needle

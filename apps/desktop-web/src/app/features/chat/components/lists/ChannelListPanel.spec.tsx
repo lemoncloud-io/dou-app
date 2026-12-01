@@ -243,7 +243,7 @@ describe('ChannelListPanel', () => {
         expect(onCreateChannel).toHaveBeenCalled();
     });
 
-    it('marks a previewed thread reply, and opens its thread when the row is picked', () => {
+    it('marks a previewed thread reply, and still opens the room when the row is picked', () => {
         const { onSelect } = renderPanel([channel('general')]);
         const reply = { ...chat('general', 9, 'new domain API mounting', NOW - MIN, 'Aiden'), parentId: '7' };
         act(() =>
@@ -262,6 +262,7 @@ describe('ChannelListPanel', () => {
         fireEvent.click(screen.getByText(/new domain API mounting/));
 
         expect(onSelect).toHaveBeenCalledTimes(1);
-        expect(onSelect).toHaveBeenCalledWith('general', { threadRootId: '7' });
+        expect(onSelect).toHaveBeenCalledWith('general');
+        expect(onSelect).not.toHaveBeenCalledWith('general', expect.anything());
     });
 });

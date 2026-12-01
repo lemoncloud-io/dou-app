@@ -4,7 +4,7 @@ import { expect, test } from '../support/test';
 
 const REPLY = 'Seven works for me.';
 
-test('a thread reply on an older message leads its home row, and the row opens that thread', async ({
+test('a thread reply on an older message leads its home row, and the row still opens the room', async ({
     page,
     backend,
     evidence,
@@ -25,7 +25,7 @@ test('a thread reply on an older message leads its home row, and the row opens t
     await evidence.shot('the home row prints the thread reply behind its mark');
 
     await row.click();
-    await expect(page).toHaveURL(new RegExp(`/channels/${DM_CHANNEL.id}/thread/1\\?chatNo=2$`));
-    await expect(page.getByText(REPLY)).toBeVisible();
-    await evidence.shot('the row opened the thread on the reply');
+    await expect(page).toHaveURL(new RegExp(`/channels/${DM_CHANNEL.id}/room$`));
+    await expect(page.getByText(DM_FIRST_MESSAGE)).toBeVisible();
+    await evidence.shot('the row opened the room, not the thread');
 });
