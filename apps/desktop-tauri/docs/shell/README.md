@@ -56,7 +56,7 @@ Storage is isolated per profile when `--profile` is given: on macOS 14 and later
 - A URL must be `https`, or `http` on `localhost`.
 - A folder must hold an `index.html`. The shell serves it from `http://localhost:<port>/` (GET and HEAD only, no directory escape, symlinks out of the folder refused, unknown paths without an extension fall back to `index.html`). The port is saved and reused so the origin, and its localStorage, stay stable; if it is taken a new one is saved.
 
-A release build accepts only the DoU web here (the production and dev hosts, or the address baked with `DOU_WEB_URL`) and refuses a folder, so neither `app.json`, `--app` nor `shell.sock` can hand the bridge, and with it the vault, to another origin. A debug build accepts any of the above.
+A release build accepts only the DoU web here (the production and dev hosts, or the address baked with `DOU_WEB_URL`) and refuses a folder, so neither `app.json`, `--app` nor `shell.sock` can hand the bridge, and with it the vault, to another origin. Each refusal, and a source that does not parse at all, writes one `warn` line to `shell.log` naming where the source came from, its origin (no path, query or token) or folder, and what the shell does instead: a saved `app.json` source falls back to the default web, `--app` stops the start, `shell.sock` keeps the running source. A debug build accepts any of the above.
 
 Changing the source restarts the shell: origin, capability and init script are fixed at start.
 
@@ -66,7 +66,7 @@ Changing the source restarts the shell: origin, capability and init script are f
 
 ## Logs
 
-The init script hooks `console.*`, `error` and `unhandledrejection` on the web origin and sends each to the `log_event` command, which the web capability allows. `log_event` checks the caller's origin, cuts a line at 4 KiB and drops more than 200 events a second. Messages are written as they are, so a page that prints a secret to the console leaves it in `webview.log`. `shell.log` and `webview.log` rotate at 1 MiB and keep three older files.
+The init script hooks `console.*`, `error` and `unhandledrejection` on the web origin and sends each to the `log_event` command, which the web capability allows. `log_event` checks the caller's origin, cuts a line at 4 KiB and drops more than 200 events a second. A release build writes only `warn`, `error` and `uncaught` and drops `log`, `info` and `debug` before they count against that limit; a debug build writes every level. Messages are written as they are, so a page that prints a secret to the console leaves it in `webview.log`. `shell.log` and `webview.log` rotate at 1 MiB and keep three older files.
 
 ## shell.sock
 
