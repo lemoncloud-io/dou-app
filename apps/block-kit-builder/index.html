@@ -2,21 +2,19 @@
 <html lang="en">
     <head>
         <meta charset="utf-8" />
-        <title>DoU Block Kit Builder — compose and preview Block Kit message payloads</title>
+        <title>DoU Block Kit Builder — preview message payloads</title>
         <base href="/" />
 
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#ffffff" />
         <meta
             name="description"
-            content="Build a Block Kit message to send to a DoU channel, preview it with the same renderer as the real message, and copy the payload JSON directly. Supports four blocks: header, section, divider, and context."
+            content="Build a Block Kit message for a DoU channel, preview it with the real message renderer and copy the payload JSON. Header, section, divider and context blocks."
         />
         <meta name="robots" content="index, follow" />
-        <!-- Absolute and self-referential on purpose. The distribution answers 403/404
-             with /index.html and a 200, so every arbitrary path is an indexable copy of
-             this page; the canonical is what collapses them back to one URL. Removing it
-             hands crawlers unbounded duplicates. A CloudFront Function returning a real
-             404 for non-asset misses is the actual fix and is a separate change. -->
+        <!-- Absolute and self-referential on purpose. infra/viewer-request.js answers
+             unknown paths with a 404, but query strings and trailing slashes still reach
+             this page under other URLs; the canonical collapses them back to one. -->
         <link rel="canonical" href="https://block-kit.chatic.io/" />
 
         <!-- Open Graph -->
@@ -70,13 +68,7 @@
                             "Edit and copy the payload JSON in both directions",
                             "Start from an error, attendance, or deployment template"
                         ],
-                        "publisher": { "@id": "https://chatic.io/#org" }
-                    },
-                    {
-                        "@type": "Organization",
-                        "@id": "https://chatic.io/#org",
-                        "name": "DoU",
-                        "url": "https://app.chatic.io/"
+                        "publisher": { "@id": "https://chatic.io/#organization" }
                     }
                 ]
             }
