@@ -36,6 +36,7 @@ The runs overlap: on loopback the removed hop is cheap, and a first start after 
 | --------------------------------------- | ---------------------------------------------------------------------- |
 | `app.json`                              | the app source and the localhost port of a served folder               |
 | `settings.json`                         | the Agent window settings                                              |
+| `login-item.json`                       | whether Open at Login was decided ([Tray](#open-at-login))             |
 | `webview/`                              | WebView storage on Windows; macOS keys its store by the folder instead |
 | `node/`                                 | dou session files (`storage.file`)                                     |
 | `logs/`                                 | `shell.log`, `webview.log`, rotated                                    |
@@ -112,7 +113,19 @@ dou receives FCM and hands it to the shell over `shell.sock` ([cli Push](../../.
 
 ## Tray and shortcut
 
-A tray icon (all platforms) has Open DoU, Open DoU Agent… and Quit; a left click opens the main window. The shortcut `CmdOrCtrl+Alt+D` shows the main window, or hides it when it is visible and focused. If another app already owns the shortcut, the app logs that and runs without it. Closing a window still closes it, but closing the last one does not quit: the app and its sidecar keep running in the tray, so pushes still arrive. Quit from the tray or with Cmd+Q ends it; on Windows and Linux the tray Quit is the only way, since closing the last window no longer quits. When the main window is gone, the tray entry, a left click, the shortcut, a notification click, a second launch and, on macOS, a Dock click open a new one. Showing the main window this way also brings the app to the front on macOS, which does not happen by itself when another app is active.
+The app lives in the menu bar on macOS and in the tray on Windows and Linux, so the dou sidecar, and with it `mcp.sock` for agents, keeps running while no window is open. The tray menu has Open DoU, Open DoU Agent…, Open at Login (a check item) and Quit DoU; a left click opens the main window. The shortcut `CmdOrCtrl+Alt+D` shows the main window, or hides it when it is visible and focused. If another app already owns the shortcut, the app logs that and runs without it.
+
+Closing a window closes it, but closing the last one does not quit: the app and its sidecar keep running, so agents keep their MCP server and pushes still arrive. On macOS the Dock icon goes away when the last window closes and comes back when any window starts loading a page, whether it opened from the tray, the shortcut, a notification click, a second launch or an agent's `mini_app_open`. AppKit ignores a hide that comes within a second of a show, so a window closed that quickly can leave the icon; a Dock click then opens the main window. Quit DoU in the tray, or Cmd+Q while a window is open, ends the app and stops dou with it; on Windows and Linux the tray Quit is the only way. When the main window is gone, the tray entry, a left click, the shortcut, a notification click and a second launch open a new one. Showing the main window this way also brings the app to the front on macOS, which does not happen by itself when another app is active.
+
+### Open at Login
+
+`tauri-plugin-autostart` registers the app to start at login: a LaunchAgent plist in `~/Library/LaunchAgents` on macOS, a value under the `Run` key on Windows (the current user's; an elevated run writes the machine-wide one, which starts DoU for every user), and `~/.config/autostart/<label>.desktop` on Linux, which CI does not build. The label is the bundle identifier for the default profile and the identifier with eight hex digits of the profile path for a `--profile` one; a debug build adds `.debug`, so it never replaces an installed build's registration. The `--profile` path is resolved once at start (absolute, symlinks resolved on macOS and Linux) and passed back as `--profile <dir>`, quoted on Windows, so each profile starts itself under one label however it was typed. The check item shows whether that registration exists. A start at login opens the main window like any other start.
+
+- **Default:** a release build turns it on by itself the first time the engine reports a signed-in account (`dou/status` on `mcp.sock`, asked every 10 seconds until then and only while a sidecar exists). A debug build never turns it on by itself, so a development binary is not left starting at login.
+- **A person's choice wins:** turning it on or off in the tray, or the automatic turn-on, writes `login-item.json` (`{ "decided": true }`) in the profile; after that the app never turns it on or off by itself. The automatic turn-on reads the file again after the status answer, so a toggle made while it waited wins.
+- **A stable path only:** the registration names the executable inside the app bundle. An app started from an App Translocation path or from a mounted disk image (`/Volumes/…`) is not registered; the check stays off, the log says why, and the automatic turn-on tries again on a later start. While it is on, every start from a stable path rewrites the registration, so moving the app keeps it working. A profile path holding `&`, `<`, `>` or `"` is not registered either.
+- **Restarts:** a restart from `shell.sock` (`app_source` with `set`) starts the new shell in its own process group, because launchd ends every process left in a login item's group when the old shell exits.
+- The webview capabilities grant none of the plugin's commands; only the tray changes it.
 
 ## Updater and build values
 

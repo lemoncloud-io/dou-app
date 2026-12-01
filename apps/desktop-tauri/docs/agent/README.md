@@ -4,7 +4,7 @@ The native "DoU Agent" window. No DoU engine runs inside this app: DoU logic run
 
 ## The engine is dou
 
-The shell starts one `dou --profile <dir> serve` per profile (see [shell](../shell/README.md#node-sidecar)). dou runs the DoU runtime and serves MCP on `<dir>/mcp.sock`; this window only displays and edits.
+The shell starts one `dou --profile <dir> serve` per profile (see [shell](../shell/README.md#node-sidecar)). dou runs the DoU runtime and serves MCP on `<dir>/mcp.sock`; this window only displays and edits. The app stays in the menu bar (the tray elsewhere) with no window open and opens at login once an account is signed in, so an agent finds `mcp.sock` served until someone chooses Quit DoU ([Tray and shortcut](../shell/README.md#tray-and-shortcut)).
 
 | Tab or command                          | Source                                                                                                                                            |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
