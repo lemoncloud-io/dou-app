@@ -1,6 +1,6 @@
 import { AppState } from 'react-native';
 
-import type { RuntimePorts } from '@chatic/runtime-core';
+import type { RuntimePorts } from '@chatic/runtime/engine';
 
 type ForegroundPorts = RuntimePorts['foreground'];
 

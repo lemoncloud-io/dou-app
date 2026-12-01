@@ -2,10 +2,10 @@ import { createElement } from 'react';
 import { renderHook } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-import { coreEngine } from '@chatic/runtime-core/engine';
-import { fakeSessionCommands } from '@chatic/runtime-core/testing/sessionCommands';
+import { coreEngine } from '@chatic/runtime/engine/engine';
+import { fakeSessionCommands } from '@chatic/runtime/engine/testing/sessionCommands';
 
-import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime-client';
+import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime/api';
 
 const mockUseSessionIdentity = jest.fn();
 jest.mock('../readers/useSessionIdentity', () => ({

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
-import { lazySessionDeviceId, runtimeEngine } from '@chatic/runtime-client';
-import type { ConnectionController, SessionController } from '@chatic/runtime-client';
+import { lazySessionDeviceId, runtimeEngine } from '@chatic/runtime/api';
+import type { ConnectionController, SessionController } from '@chatic/runtime/api';
 
 import { resolveDeviceIds } from '../../session/hooks/app/useDynamicDeviceId';
 

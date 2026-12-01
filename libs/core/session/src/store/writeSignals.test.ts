@@ -147,6 +147,14 @@ describe('세션 스토어 — 통지하지 않는 쓰기', () => {
         expect(mockEmitted).toEqual([]);
     });
 
+    it('the delegate refusal writes emit nothing', () => {
+        cloudStore.setDelegateRefusal('cloud-1', { relayUserId: 'account-1', at: 1 });
+        cloudStore.dropDelegateRefusal('cloud-1');
+        cloudStore.clearDelegateRefusals();
+
+        expect(mockEmitted).toEqual([]);
+    });
+
     it('읽기는 통지하지 않는다 — 만료된 캐시 항목을 스스로 지우는 읽기까지', () => {
         cloudStore.setCachedCloudTokens('cloud-1', {
             cloudToken: {
@@ -190,6 +198,8 @@ describe('세션 스토어 — 쓰기 인구조사', () => {
                 'cloudStore.clearRecentClouds',
                 'cloudStore.setReclaimedFor',
                 'cloudStore.clearReclaimedClouds',
+                'cloudStore.setDelegateRefusal',
+                'cloudStore.clearDelegateRefusals',
             ])
         );
 

@@ -1,6 +1,6 @@
 import { logger } from '@chatic/logger';
 
-import { findAlias, verifyAlias } from '@chatic/runtime-client';
+import { findAlias, verifyAlias } from '@chatic/runtime/api';
 import type { VerifyAliasBody } from '@chatic/auth';
 import { useFindAlias } from './useFindAlias';
 import { useVerifyAlias } from './useVerifyAlias';
@@ -11,7 +11,7 @@ jest.mock('@chatic/logger', () => ({
 jest.mock('../../../reactUtils/hooks/useCustomMutation', () => ({
     useCustomMutation: (mutationFn: unknown) => mutationFn,
 }));
-jest.mock('@chatic/runtime-client/session/authLookups', () => ({
+jest.mock('@chatic/runtime/api/session/authLookups', () => ({
     verifyAlias: jest.fn(),
     findAlias: jest.fn(),
 }));

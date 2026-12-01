@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto';
 import type { CacheType } from '@chatic/bridge-messages';
 import type { DataContextProvider } from '@chatic/data-model';
 import type { LocalCachePorts } from '@chatic/data-local';
-import type { RuntimePorts } from '@chatic/runtime-core';
+import type { RuntimePorts } from '@chatic/runtime/engine';
 
 import type { StorageStores } from '../storage/storeSets';
 

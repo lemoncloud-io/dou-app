@@ -9,7 +9,7 @@ let isRelayVerified = true;
 let selectedCloudId: string | null = 'cloud-p';
 let pairedCloudIds: string[] = ['cloud-p'];
 
-jest.mock('@chatic/runtime-client/data/dataCommands', () => ({
+jest.mock('@chatic/runtime/api/data/dataCommands', () => ({
     syncPairedCloudName: (...args: unknown[]) => syncPairedCloudName(...(args as [])),
 }));
 jest.mock('../../connection/hooks/useRuntimeSocketState', () => ({

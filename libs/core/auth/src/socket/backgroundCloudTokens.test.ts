@@ -13,12 +13,17 @@ const world = () => {
     const bound = new Set<string>();
     const timers: Array<{ run: () => void; at: number }> = [];
     const expired = new Set<string>();
+    const refused = new Map<string, number>();
     let now = 0;
     let online = true;
     const deps: BackgroundCloudTokenDeps = {
         issue: jest.fn(async (cid: string) => {
             remaining.set(cid, HOUR);
         }),
+        refusedUntil: cid => {
+            const until = refused.get(cid);
+            return until != null && until > now ? until : null;
+        },
         hasEntry: cid => remaining.has(cid),
         timeToExpiry: cid => remaining.get(cid) ?? null,
         isSlotBound: cid => bound.has(cid),
@@ -42,6 +47,7 @@ const world = () => {
         bound,
         timers,
         expired,
+        refused,
         setOnline: (value: boolean) => {
             online = value;
         },
@@ -226,5 +232,76 @@ describe('BackgroundCloudTokens', () => {
 
         expect(w.deps.issue).toHaveBeenCalledTimes(1);
         expect(w.deps.onIssued).not.toHaveBeenCalled();
+    });
+
+    it('does not ask for a cloud the relay has refused, and comes back when the refusal runs out', async () => {
+        const w = world();
+        w.refused.set('a', 24 * HOUR);
+        const preparer = new BackgroundCloudTokens(w.deps);
+
+        preparer.sync(['a', 'b']);
+        await flush();
+        expect(w.deps.issue).toHaveBeenCalledTimes(1);
+        expect(w.deps.issue).toHaveBeenCalledWith('b');
+        expect(w.timers.map(t => t.at)).toEqual([24 * HOUR]);
+
+        w.advance(24 * HOUR - 1);
+        await flush();
+        expect(w.deps.issue).toHaveBeenCalledTimes(1);
+
+        w.advance(1);
+        await flush();
+        expect(w.deps.issue).toHaveBeenCalledWith('a');
+    });
+
+    it('holds a cloud refused by its own issue until the refusal runs out, not on the backoff', async () => {
+        const w = world();
+        (w.deps.issue as jest.Mock).mockImplementationOnce(async (cid: string) => {
+            w.refused.set(cid, 24 * HOUR);
+            throw new Error('Request failed with status code 403');
+        });
+        const preparer = new BackgroundCloudTokens(w.deps);
+
+        preparer.sync(['a']);
+        await flush();
+        expect(w.timers.map(t => t.at)).toEqual([24 * HOUR]);
+
+        w.advance(15 * 60_000);
+        preparer.sync(['a']);
+        await flush();
+        expect(w.deps.issue).toHaveBeenCalledTimes(1);
+
+        w.advance(24 * HOUR);
+        await flush();
+        expect(w.deps.issue).toHaveBeenCalledTimes(2);
+    });
+
+    it('asks again at once when the refusal is lifted early', async () => {
+        const w = world();
+        w.refused.set('a', 24 * HOUR);
+        const preparer = new BackgroundCloudTokens(w.deps);
+        preparer.sync(['a']);
+        await flush();
+
+        w.refused.delete('a');
+        preparer.sync(['a']);
+        await flush();
+
+        expect(w.deps.issue).toHaveBeenCalledWith('a');
+        expect(w.deps.onIssued).toHaveBeenCalled();
+    });
+
+    it('replaces a pending backoff with the refusal when the cloud is refused meanwhile', async () => {
+        const w = world();
+        (w.deps.issue as jest.Mock).mockRejectedValueOnce(new Error('Network Error'));
+        const preparer = new BackgroundCloudTokens(w.deps);
+        preparer.sync(['a']);
+        await flush();
+        expect(w.timers.map(t => t.at)).toEqual([60_000]);
+
+        w.refused.set('a', 24 * HOUR);
+        preparer.sync(['a']);
+
+        expect(w.timers.map(t => t.at)).toEqual([24 * HOUR]);
     });
 });

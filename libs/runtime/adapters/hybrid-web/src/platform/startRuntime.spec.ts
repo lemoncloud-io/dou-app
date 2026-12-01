@@ -4,8 +4,8 @@ import { startRuntime } from './startRuntime';
 import { webPlatform } from './webPlatform';
 
 const mockStart = jest.fn(async () => ({ engine: null }));
-jest.mock('@chatic/runtime-client', () => ({
-    ...jest.requireActual('@chatic/runtime-client'),
+jest.mock('@chatic/runtime/declare', () => ({
+    ...jest.requireActual('@chatic/runtime/declare'),
     startRuntime: (...args: unknown[]) => mockStart(...(args as [])),
 }));
 

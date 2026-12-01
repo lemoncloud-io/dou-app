@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { createPairingRequestFlow } from '@chatic/runtime-client';
-import type { PairingRequestFlow, PairingRequestState } from '@chatic/runtime-client';
+import { createPairingRequestFlow } from '@chatic/runtime/api';
+import type { PairingRequestFlow, PairingRequestState } from '@chatic/runtime/api';
 
 import { useRuntimeRepositories } from '../../../data/hooks/useRuntimeRepositories';
 import { pairingClientOf } from '@chatic/runtime/api/session';

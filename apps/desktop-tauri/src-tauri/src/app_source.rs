@@ -60,12 +60,25 @@ impl AppSource {
         Ok(Self::Folder(folder))
     }
 
-    pub fn parse_main(text: &str) -> Result<Self, String> {
-        let source = Self::parse(text)?;
+    pub fn parse_main(text: &str, from: &str, keeps: &str) -> Result<Self, String> {
         if cfg!(debug_assertions) {
-            return Ok(source);
+            return Self::parse(text);
         }
-        release_main(source, &crate::window::web_url())
+        release_checked(
+            text,
+            &crate::window::web_url(),
+            from,
+            keeps,
+            crate::logs::shell_warn,
+        )
+    }
+
+    fn redacted(&self) -> String {
+        match self {
+            Self::Default => "default".to_string(),
+            Self::Url(url) => origin_of(url).unwrap_or_else(|| "a web address".to_string()),
+            Self::Folder(folder) => folder.display().to_string(),
+        }
     }
 
     pub fn describe(&self) -> Option<String> {
@@ -77,12 +90,37 @@ impl AppSource {
     }
 
     pub fn from_config(config: &AppConfig) -> Self {
+        let keeps = format!(
+            "loading the default web {}",
+            Self::Url(crate::window::web_url()).redacted()
+        );
         config
             .app
             .as_deref()
-            .and_then(|text| Self::parse_main(text).ok())
+            .and_then(|text| Self::parse_main(text, "app.json", &keeps).ok())
             .unwrap_or(Self::Default)
     }
+}
+
+fn release_checked(
+    text: &str,
+    baked_url: &str,
+    from: &str,
+    keeps: &str,
+    warn: impl FnOnce(&str),
+) -> Result<AppSource, String> {
+    AppSource::parse(text)
+        .map_err(|e| (e, "that does not parse".to_string()))
+        .and_then(|source| {
+            let shown = source.redacted();
+            release_main(source, baked_url).map_err(|e| (e, shown))
+        })
+        .map_err(|(error, shown)| {
+            warn(&format!(
+                "a release build refuses the {from} source {shown}; {keeps}"
+            ));
+            error
+        })
 }
 
 fn release_main(source: AppSource, baked_url: &str) -> Result<AppSource, String> {
@@ -326,6 +364,47 @@ mod tests {
         assert_eq!(
             release_main(AppSource::Default, baked),
             Ok(AppSource::Default)
+        );
+    }
+
+    #[test]
+    fn a_refused_release_source_warns_once_with_the_origin_only() {
+        let baked = "http://localhost:4174";
+        let warned = |text: &str| {
+            let mut lines = Vec::new();
+            let result = release_checked(text, baked, "app.json", "loading x", |l| {
+                lines.push(l.to_string())
+            });
+            (result.is_ok(), lines)
+        };
+        assert_eq!(
+            warned("https://evil.example/login?token=abc#frag"),
+            (
+                false,
+                vec![
+                    "a release build refuses the app.json source https://evil.example; loading x"
+                        .to_string()
+                ]
+            )
+        );
+        assert_eq!(
+            warned("http://example.test/?token=abc"),
+            (
+                false,
+                vec![
+                    "a release build refuses the app.json source that does not parse; loading x"
+                        .to_string()
+                ]
+            )
+        );
+        let (_dir, root) = site();
+        let (ok, lines) = warned(root.to_str().expect("utf8"));
+        assert!(!ok);
+        assert_eq!(lines.len(), 1);
+        assert!(lines[0].contains(root.to_str().expect("utf8")));
+        assert_eq!(
+            warned("https://dou-dev.chatic.io/rooms/1"),
+            (true, Vec::new())
         );
     }
 

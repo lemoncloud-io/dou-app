@@ -31,7 +31,7 @@ failures.
   once applying it failed: the flow does not retry an approval it could not apply, it starts over with a
   new code. A cloud approval is entered by delegation, so a session it carries is not kept. A handle not
   held is refused with `PAIRING_SESSION_UNKNOWN`. Both run
-  as runtime-core's engine commands `claimPairing` and `applyPairingSession`, so on the phone the token
+  as the runtime engine's engine commands `claimPairing` and `applyPairingSession`, so on the phone the token
   never leaves the process that owns the session.
     - **One claim at a time, and an approval is never dropped.** The session rides only the first
       `approved` answer; the server answers `claimed` afterwards. So the next claim waits for the last to
@@ -83,7 +83,7 @@ failures.
       cloud) and `end`; anything else waits for the next round.
     - `end(cloudId)` — **the one invariant**: off the list, and the uid recorded for the cloud (the
       approver's) forgotten, so the identity map stops partitioning that cloud's cache under the approver.
-- **`checkPairedClouds()`** is the round a running app makes (runtime-core's `checkPairedClouds` command):
+- **`checkPairedClouds()`** is the round a running app makes (the runtime engine's `checkPairedClouds` command):
   nothing with no paired cloud; a device that has since signed in to an account of its own ends each
   cloud of its guest-era list instead of checking it, since it now enters clouds through that account —
   ended, not just cleared, so the approver's uid goes too and the account's own entry is not refused as

@@ -13,6 +13,12 @@ const mockIssue = jest.fn();
 jest.mock('./runtime', () => ({
     getRepositories: () => ({ auth: { delegateCloud: (...args: unknown[]) => mockIssue(...args) } }),
 }));
+const mockRefused = new Set<string>();
+const mockWithDelegateRefusal = jest.fn((_cloudId: string, call: () => Promise<unknown>) => call());
+jest.mock('@chatic/auth/session/delegateRefusals', () => ({
+    isDelegateRefused: (cloudId: string) => mockRefused.has(cloudId),
+    withDelegateRefusal: (cloudId: string, call: () => Promise<unknown>) => mockWithDelegateRefusal(cloudId, call),
+}));
 const mockRelayUser: { current: { uid: string } | null } = { current: { uid: 'account-b' } };
 jest.mock('@chatic/session', () => ({
     ...jest.requireActual('@chatic/session'),
@@ -54,6 +60,17 @@ describe('invitedCloudDurability', () => {
             expect(mockIssue).not.toHaveBeenCalled();
         });
 
+        it('does not ask the relay for a cloud it has refused', async () => {
+            const cloud = createCloud();
+            mockRefused.add('c1');
+
+            await recoverInvitedCloudIfMissing(cloud as never, 'c1');
+
+            expect(cloud.cacheRead).not.toHaveBeenCalled();
+            expect(mockIssue).not.toHaveBeenCalled();
+            mockRefused.delete('c1');
+        });
+
         it('re-derives a missing cloud (endpoints only; name is synced on connect)', async () => {
             const cloud = createCloud();
             cloud.cacheRead.mockResolvedValue(null);
@@ -62,6 +79,7 @@ describe('invitedCloudDurability', () => {
             await recoverInvitedCloudIfMissing(cloud as any, 'c1');
 
             expect(mockIssue).toHaveBeenCalledWith('c1');
+            expect(mockWithDelegateRefusal).toHaveBeenCalledWith('c1', expect.any(Function));
             expect(cloud.cacheWrite).toHaveBeenCalledWith({
                 id: 'c1',
                 cid: 'c1',

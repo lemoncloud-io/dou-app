@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { createPairedCloudNameSync, RELAY_SLOT } from '@chatic/runtime-client';
+import { createPairedCloudNameSync, RELAY_SLOT } from '@chatic/runtime/api';
 
 import { useSessionSelection } from '../../session';
 import { usePairedCloudIds } from '../../session/hooks/pairing/usePairedSession';

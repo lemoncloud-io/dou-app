@@ -1,5 +1,23 @@
 # Changelog
 
+## [2026-12-01] - No version updates
+
+### Refactor
+
+- (libs) import checkout and storage packages instead of their old entries
+
+## [2026-12-01] - No version updates
+
+### Bug Fixes
+
+- (auth,session,runtime) hold a cloud the relay refuses to delegate for a day, not forever
+
+## [2026-12-01] - No version updates
+
+### Refactor
+
+- (runtime) import the runtime entries instead of runtime-core and runtime-client
+
 ## [2026-12-01] - root@0.179.1, @chatic/landing@0.20.1
 
 ### Bug Fixes

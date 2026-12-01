@@ -26,7 +26,7 @@ session/
 └── commands.ts               SessionCommands and createCoreSessionCommands — what a screen does to it
 ```
 
-`testing/sessionView.ts` (`@chatic/runtime-core/testing/sessionView`) is a fake view for tests of
+`testing/sessionView.ts` (`@chatic/runtime/engine/testing/sessionView`) is a fake view for tests of
 anything that reads the session through the engine; `testing/sessionCommands.ts` is its counterpart
 for the commands — each command a test does not pass rejects, naming itself.
 

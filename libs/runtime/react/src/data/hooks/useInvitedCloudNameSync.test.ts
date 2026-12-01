@@ -9,7 +9,7 @@ let isRelayVerified = true;
 let selectedCloudId: string | null = 'cloud-b';
 let mockBridge: string | null = 'react-native-webview';
 
-jest.mock('@chatic/runtime-client/data/dataCommands', () => ({
+jest.mock('@chatic/runtime/api/data/dataCommands', () => ({
     syncInvitedCloudName: (...args: unknown[]) => syncInvitedCloudName(...(args as [])),
 }));
 jest.mock('../../connection/hooks/useRuntimeSocketState', () => ({

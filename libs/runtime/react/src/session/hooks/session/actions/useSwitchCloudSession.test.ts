@@ -4,10 +4,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { configurePerfTraces, resetPerfTraces } from '@chatic/perf';
 import type { PerfTraceBackend } from '@chatic/perf';
-import { coreEngine } from '@chatic/runtime-core/engine';
-import { fakeSessionCommands } from '@chatic/runtime-core/testing/sessionCommands';
+import { coreEngine } from '@chatic/runtime/engine/engine';
+import { fakeSessionCommands } from '@chatic/runtime/engine/testing/sessionCommands';
 
-import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime-client';
+import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime/api';
 import { useSwitchCloudSession } from './useSwitchCloudSession';
 
 const switchCloud = jest.fn(async (_cloudId: string, _options?: unknown) => undefined);

@@ -1,5 +1,5 @@
 import type { IWebBridgeClient } from '@chatic/bridge-client';
-import { RUNTIME_CONTRACTS } from '@chatic/runtime-core';
+import { RUNTIME_CONTRACTS } from '@chatic/runtime/remote';
 
 import { SESSION_OWNER_HELLO_TIMEOUT_MS, settleSessionOwner, visibleClock } from './settleSessionOwner';
 

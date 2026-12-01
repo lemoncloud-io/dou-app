@@ -12,12 +12,12 @@ credential _per cloud_: the committed cloud's lives in the session store, every 
 per-cloud token cache, and `cloudStore.getCloudTokenOf(cid)` answers for either. That is what lets a
 slot for a cloud the user is not looking at seed, sign, refresh and renew on its own (ADR-0117).
 
-It is spread over two folders of this package and one of runtime-core, and the split follows
+It is spread over two folders of this package and one of `@chatic/runtime`, and the split follows
 dependency direction rather than subject: `socket/` holds the wiring and the policy (20 source files,
 18 tests), `session/` holds the material it reads and writes ([docs/session/](../session/README.md)),
-and the two guards that _trigger_ renewal are runtime-core classes in its `session/`, which an app
+and the two guards that _trigger_ renewal are runtime engine classes in its `session/`, which an app
 starts through @chatic/runtime-react's hooks
-([runtime-core's session doc](../../../../runtime/core/docs/engine/session.md#the-credential-guards)). The renewers live
+([the runtime engine's session doc](../../../../runtime/core/docs/engine/session.md#the-credential-guards)). The renewers live
 in `socket/` because `socket → session` is an existing edge and the reverse is not; putting them under
 `session/` would close a cycle.
 
@@ -202,7 +202,7 @@ Two situations reach it, and only one is watched automatically:
 cloud with no slot — `SocketBinder` boots it fresh and it registers from scratch — or on a cloud whose
 background slot is already up. In the second case the switch commits **the tokens that slot
 registered with**, as they are: [`switchCloudSession`](../../src/socket/switchCloudSession.ts) — the
-selection's switch, runtime-core's `switchCloud` command — tells `cloudSession.switchTo` the slot is
+selection's switch, the runtime engine's `switchCloud` command — tells `cloudSession.switchTo` the slot is
 live, and the switch reads the cache margin-blind instead of re-issuing a token it would otherwise
 consider too close to expiry. The committed store then holds exactly what the socket signs with, so
 there is nothing to re-authenticate either way. A lapsing token on that slot is the credential
@@ -322,7 +322,7 @@ A background slot signs with its cloud's cached entry, so that entry has two own
 the slot is bound, and never both at once:
 
 - **Not bound yet** — [`BackgroundCloudTokens`](../../src/socket/backgroundCloudTokens.ts),
-  driven by runtime-core's connection controller (its background half, which the host starts). It issues (`delegate-cloud` + `exchange-token`, cache bypassed)
+  driven by the runtime engine's connection controller (its background half, which the host starts). It issues (`delegate-cloud` + `exchange-token`, cache bypassed)
   when the entry is missing or has less than one refresh cycle left, and the slot is derived only once
   `isBackgroundCloudReady` says the entry is good. Booting on a nearly lapsed entry and re-issuing
   under it would leave the socket registered with one token and signing with another.
@@ -331,7 +331,8 @@ the slot is bound, and never both at once:
 
 A failed issue backs off per cloud — 60 seconds, doubling, capped at 15 minutes — and an offline
 device does not spend an attempt. The usual causes are a dropped link and a relay credential being
-refreshed; a cloud the account was removed from would otherwise be retried every minute forever.
+refreshed. A cloud the relay refuses with a 403 is not backed off but left alone — see
+[A cloud the relay refuses to delegate](#a-cloud-the-relay-refuses-to-delegate).
 Two outcomes that are not rejections back off the same way, because retrying them at once would
 loop: an issue that lands but still leaves the cloud unusable (no `wss`, or a credential already
 inside the margin), and a cloud whose socket session just expired terminally
@@ -342,6 +343,37 @@ The split rests on one more rule, in `issueCloudTokens`: **a cloud's exchange ru
 A switch, the preparer and a renewal can ask for the same cloud together, and two exchanges would
 each write the cache, the later one winning while the earlier one's tokens may already be committed
 or registered. A second caller joins the exchange in flight instead.
+
+## A cloud the relay refuses to delegate
+
+The joined-cloud list and the relay's `delegate-cloud` can disagree: the catalog still names a cloud
+the relay now refuses (the account was removed, the grant or the pairing was revoked, the cloud was
+deleted). Retrying that on a backoff never ends — 15 minutes apart forever, and from the start again
+on every launch, because the backoff lived only in memory — and the push recovery asked again on every
+push the cloud sent.
+
+So a refusal from `delegate-cloud` is remembered ([`delegateRefusals.ts`](../../src/session/delegateRefusals.ts)).
+`withDelegateRefusal` wraps each call — the exchange in `issueCloudTokens` and the push recovery's
+`recoverInvitedCloudIfMissing`, the only two. On a refusal it records the cloud with the relay user
+that asked and the time (`cloudStore.setDelegateRefusal`, plain storage, so it outlives a restart); on
+a success it drops the record. Entering the cloud any other way drops it too: `recordCloudIdentity`
+runs on every token a cloud is entered or renewed with, an invite login's included.
+
+**Only a refusal about the cloud counts** (`isCloudRefusal`): a 403 whose body names the cloud's
+permission, approval or availability, or the pairing or its approver, and a 404 for a cloud that is
+gone. The same call also answers 403 for reasons that are the session's — a revoked session, a relay
+user or auth the server cannot match, a lapsed credential — and recording those would hold every
+background cloud for a day after the session recovers. Those, a 401, a 5xx and a dropped link keep the
+ordinary backoff above.
+
+`delegateRefusedUntil(cloudId)` answers for 24 hours (`DELEGATE_REFUSAL_RETRY_MS`) and only for the
+relay user it was recorded for; a record for another relay user, one past its window, or one dated in
+the future (a clock set back) is dropped on read, and logout clears all of them. The background
+preparer holds a refused cloud until that time — a timer, so the cloud is asked again on its own when
+the window ends — and lets it go at once if the record goes earlier. Every `recoverInvitedCloudIfMissing`
+caller skips a refused cloud, the push runners and desktop's selection recovery alike. A switch the
+person asks for, and the paired-cloud check, still call `delegate-cloud` themselves: the first should
+show the refusal, and the second reads the 403 as the end of the pairing.
 
 ## An owned cloud held as its invitee
 

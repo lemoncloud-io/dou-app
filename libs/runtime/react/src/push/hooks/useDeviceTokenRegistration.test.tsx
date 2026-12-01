@@ -2,8 +2,8 @@ import { renderHook } from '@testing-library/react';
 
 import { useDeviceTokenRegistration } from './useDeviceTokenRegistration';
 import type { DeviceTokenDelegate } from './useDeviceTokenRegistration';
-import { coreEngine } from '@chatic/runtime-core/engine';
-import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime-client';
+import { coreEngine } from '@chatic/runtime/engine/engine';
+import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime/api';
 
 beforeEach(() => initAppRuntime(coreEngine));
 afterEach(() => resetRuntimeEngine());
@@ -12,7 +12,7 @@ const mockStop = jest.fn();
 const mockStart = jest.fn(() => mockStop);
 const mockNotifyForeground = jest.fn();
 let mockOptions: { delegate: () => DeviceTokenDelegate | null; deviceIds: () => unknown } | null = null;
-jest.mock('@chatic/runtime-core/push/pushRegistration', () => ({
+jest.mock('@chatic/runtime/engine/push/pushRegistration', () => ({
     PushRegistration: jest.fn().mockImplementation(options => {
         mockOptions = options;
         return { start: mockStart, notifyForeground: mockNotifyForeground };

@@ -10,6 +10,7 @@ export const uidOfCloudToken = (token: UserTokenView): string | null => {
 };
 
 export const recordCloudIdentity = (cloudId: string, cloudToken: UserTokenView): void => {
+    cloudStore.dropDelegateRefusal(cloudId);
     const uid = uidOfCloudToken(cloudToken);
     if (!uid) {
         logger.warn('SESSION', '[cloudIdentity] cloud token carries no uid — identity not recorded', {

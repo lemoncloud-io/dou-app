@@ -124,9 +124,7 @@ const REPO_ROOT = path.dirname(fileURLToPath(import.meta.url));
  *   their own direction, engine ← remote ← api ← declare, held by `libs/runtime/core/src/layering.test.ts`.
  *   It sits on the core libs, the contracts and the foundation and nothing else. An allow-list, not a
  *   deny-list; `layer:contract` is `@chatic/ports`, types only. A new dependency is tagged on purpose
- *   rather than slipping in untagged. `@chatic/runtime-core` and `@chatic/runtime-client` carry the
- *   same tag: each re-exports part of `@chatic/runtime` under its old name, so the allow-list names
- *   `layer:runtime` itself for their one edge into it. No UI library, react-query or zustand.
+ *   rather than slipping in untagged. No UI library, react-query or zustand.
  * - `layer:adapter` — the packages that fill the ports for one platform (`@chatic/runtime-web`,
  *   `@chatic/runtime-mobile`, `@chatic/checkout-web`), and the cache engines they build on (`@chatic/db-*`: IndexedDB, the
  *   shell's SQLite over the bridge, Web Storage). Nothing in the runtime depends on them; they never reach up into the
@@ -308,16 +306,6 @@ const CLOSED_PATHS = [
         message:
             'Reach sockets and HTTP through `runtime` from @chatic/runtime-react. @chatic/transport is for the runtime modules — see libs/core/transport/README.md.',
     },
-    {
-        name: '@chatic/runtime-client',
-        message:
-            'Read the runtime through `runtime` from @chatic/runtime-react. @chatic/runtime-client re-exports the app API and the declaration of @chatic/runtime — see libs/runtime/core/README.md.',
-    },
-    {
-        name: '@chatic/runtime-core',
-        message:
-            'Declare the runtime in the app src/config/ and start it with `startRuntime` from @chatic/runtime-web (a browser-only page), @chatic/runtime-hybrid-web (a page that also runs in a shell) or @chatic/runtime-mobile (React Native), and read it through `runtime` from @chatic/runtime-react. @chatic/runtime-core re-exports the engine and the remote connection of @chatic/runtime — see libs/runtime/core/README.md.',
-    },
 ];
 
 const CLOSED_PATTERNS = [
@@ -326,9 +314,9 @@ const CLOSED_PATTERNS = [
         message: 'Import a data package from its barrel. Paths inside it are closed — see libs/core/data/README.md.',
     },
     {
-        group: ['@chatic/runtime-client/*'],
+        group: ['@chatic/runtime/api/*/*'],
         message:
-            'Read the runtime through `runtime` from @chatic/runtime-react. @chatic/runtime-client re-exports the app API and the declaration of @chatic/runtime — see libs/runtime/core/README.md.',
+            'Read the runtime through `runtime` from @chatic/runtime-react. Inside @chatic/runtime/api only its entries are open — see libs/runtime/core/README.md.',
     },
     {
         group: ['@chatic/session/*'],
@@ -351,9 +339,9 @@ const CLOSED_PATTERNS = [
             'Reach sockets and HTTP through `runtime` from @chatic/runtime-react. @chatic/transport is for the runtime modules — see libs/core/transport/README.md.',
     },
     {
-        group: ['@chatic/runtime-core/*'],
+        group: ['@chatic/runtime/engine/*'],
         message:
-            'Declare the runtime in the app src/config/ and start it with `startRuntime` from @chatic/runtime-web (a browser-only page), @chatic/runtime-hybrid-web (a page that also runs in a shell) or @chatic/runtime-mobile (React Native), and read it through `runtime` from @chatic/runtime-react. @chatic/runtime-core re-exports the engine and the remote connection of @chatic/runtime — see libs/runtime/core/README.md.',
+            'Import the engine from @chatic/runtime/engine. Paths inside it are closed — see libs/runtime/core/README.md.',
     },
 ];
 

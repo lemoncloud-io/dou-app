@@ -8,8 +8,8 @@ import {
     offerHoldsSession,
     readRuntimeOffer,
     settleRuntimeHello,
-} from '@chatic/runtime-core';
-import type { RuntimeHelloOutcome, RuntimeMirrorPort } from '@chatic/runtime-core';
+} from '@chatic/runtime/remote';
+import type { RuntimeHelloOutcome, RuntimeMirrorPort } from '@chatic/runtime/remote';
 
 import { webMirrorPort } from './createBridgedRuntime';
 

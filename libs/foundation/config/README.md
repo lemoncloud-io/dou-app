@@ -25,7 +25,7 @@ two server lanes, no logger import behind `onDuplicateKey`, and no `localStorage
 `persist: 'local'`. Each of those is a port the app fills — see [docs/ports/](./docs/ports/README.md).
 The one consequence people trip over: `config.get()` before `config.init()` answers `undefined`, and
 `config.set()` answers `{ ok: false, reason: 'notWired' }`. Neither throws. A caller that has to know
-whether `init` already ran — runtime-client's `startRuntime`, which must never initialise twice — asks
+whether `init` already ran — the runtime API's `startRuntime`, which must never initialise twice — asks
 `config.isInitialized()` rather than probing a key the facade may not hold.
 
 It also does not own **where a control appears**. `surface` says which screen would draw a key's
@@ -195,7 +195,7 @@ Three rules hold.
 ### Wiring
 
 One file per app assembles the ports and hands them to the app's runtime declaration as its `config`;
-`startRuntime` (runtime-client, through `@chatic/runtime-web`) calls `init` once, as its first step.
+`startRuntime` (`@chatic/runtime`, through `@chatic/runtime-web`) calls `init` once, as its first step.
 
 ```text
 main.tsx
@@ -203,7 +203,7 @@ main.tsx
   └─ startRuntime(declaration)
         ├─ config.init(declaration.config)   hydrateShell() then hydrateStorage()
         └─ initAppRuntime(engine)
-              └─ attachConfigStateLog()      libs/runtime-core's createRuntime — logs overridden keys, then each change
+              └─ attachConfigStateLog()      libs/the runtime engine's createRuntime — logs overridden keys, then each change
 ```
 
 Past the entry, an app reads and writes settings through `runtime.settings` (`@chatic/runtime-react`), which

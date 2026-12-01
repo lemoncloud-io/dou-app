@@ -1,4 +1,4 @@
-import { startRuntime as startDeclaredRuntime } from '@chatic/runtime-client';
+import { startRuntime as startDeclaredRuntime } from '@chatic/runtime/declare';
 import { providePlatform } from '@chatic/runtime/api/platform';
 import type { RuntimePlatform } from '@chatic/runtime/api/platform';
 

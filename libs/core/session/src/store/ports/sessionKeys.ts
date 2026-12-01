@@ -15,6 +15,7 @@ export const SESSION_KEYS = {
         'chatic-cloud-identities',
         'chatic-recent-clouds',
         'chatic-reclaimed-clouds',
+        'chatic-delegate-refused-clouds',
         DELEGATOR_ID_KEY,
         'chatic-device-id',
         PAIRED_CLOUDS_KEY,

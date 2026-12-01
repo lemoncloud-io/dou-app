@@ -151,6 +151,7 @@ impl Limiter {
 pub struct Logs {
     pub webview: Sink,
     pub limiter: Limiter,
+    every_level: bool,
 }
 
 static SHELL: OnceLock<PathBuf> = OnceLock::new();
@@ -158,20 +159,28 @@ static SHELL_SINK: OnceLock<Sink> = OnceLock::new();
 
 impl Logs {
     pub fn open(dir: &Path) -> Self {
+        Self::with_levels(dir, cfg!(debug_assertions))
+    }
+
+    pub fn with_levels(dir: &Path, every_level: bool) -> Self {
         Self {
             webview: Sink::new(dir.join("webview.log"), MAX_BYTES, KEEP),
             limiter: Limiter::new(MAX_PER_SECOND),
+            every_level,
         }
     }
 
     pub fn webview_event(&self, level: &str, message: &str) {
-        if !self.limiter.allow() {
-            return;
-        }
         let level = match level {
             "error" | "warn" | "info" | "debug" | "log" | "uncaught" => level,
             _ => "log",
         };
+        if !self.every_level && matches!(level, "info" | "debug" | "log") {
+            return;
+        }
+        if !self.limiter.allow() {
+            return;
+        }
         self.webview.stamped(level, message);
     }
 }
@@ -182,9 +191,17 @@ pub fn install_shell(dir: &Path) {
 }
 
 pub fn shell(message: &str) {
+    shell_at("shell", message);
+}
+
+pub fn shell_warn(message: &str) {
+    shell_at("warn", message);
+}
+
+fn shell_at(level: &str, message: &str) {
     eprintln!("{message}");
     if let Some(sink) = SHELL_SINK.get() {
-        sink.stamped("shell", message);
+        sink.stamped(level, message);
     }
 }
 
@@ -272,5 +289,30 @@ mod tests {
         assert!(lines[1].ends_with("error boom 4"));
         assert_eq!(tail(dir.path(), "node", 5), Ok(Vec::new()));
         assert!(tail(dir.path(), "../etc", 5).is_err());
+    }
+
+    #[test]
+    fn a_release_webview_log_keeps_only_warnings_and_errors() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let logs = Logs::with_levels(dir.path(), false);
+        for level in ["log", "info", "debug", "warn", "error", "uncaught", "trace"] {
+            logs.webview_event(level, &format!("{level} line"));
+        }
+        let lines = tail(dir.path(), "webview", 10).expect("tail");
+        let levels: Vec<&str> = lines
+            .iter()
+            .map(|l| l.split(' ').nth(1).expect("level"))
+            .collect();
+        assert_eq!(levels, ["warn", "error", "uncaught"]);
+    }
+
+    #[test]
+    fn a_debug_webview_log_keeps_every_level() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let logs = Logs::with_levels(dir.path(), true);
+        for level in ["log", "info", "debug", "warn", "error"] {
+            logs.webview_event(level, "x");
+        }
+        assert_eq!(tail(dir.path(), "webview", 10).expect("tail").len(), 5);
     }
 }

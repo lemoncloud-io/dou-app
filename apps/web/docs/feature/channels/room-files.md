@@ -30,7 +30,7 @@ device found, not the room's total. A new device shows few at first.
   entries at all.
 - The tab is read again whenever the room's newest window changes in the cache.
 - **Where the shell owns the session and was built before these two reads, they answer
-  `RUNTIME_NOT_AVAILABLE`** (see [libs/runtime-core docs/bridge](../../../../../libs/runtime-core/docs/bridge/README.md)):
+  `RUNTIME_NOT_AVAILABLE`** (see [the runtime's docs/remote](../../../../../libs/runtime/core/docs/remote/README.md)):
   the settings area is then not drawn at all. A missing feature reads better than an empty list.
 
 ## Rows

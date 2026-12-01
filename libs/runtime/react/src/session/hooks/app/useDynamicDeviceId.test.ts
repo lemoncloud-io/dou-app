@@ -13,7 +13,7 @@ jest.mock('@chatic/session', () => ({
 }));
 
 const { useDynamicDeviceId, resolveDeviceIds } = require('./useDynamicDeviceId');
-const { lazySessionDeviceId } = require('@chatic/runtime-client');
+const { lazySessionDeviceId } = require('@chatic/runtime/api');
 
 describe('useDynamicDeviceId — 소켓/푸시 공용 디바이스 id 단일 해석', () => {
     beforeEach(() => {

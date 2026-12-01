@@ -9,9 +9,9 @@ import {
     setActivePerfTrace,
     startPerfTrace,
 } from '@chatic/perf';
-import { coreEngine } from '@chatic/runtime-core/engine';
-import { fakeSessionView } from '@chatic/runtime-core/testing/sessionView';
-import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime-client';
+import { coreEngine } from '@chatic/runtime/engine/engine';
+import { fakeSessionView } from '@chatic/runtime/engine/testing/sessionView';
+import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime/api';
 
 const session = fakeSessionView();
 const uidsNow = () =>
@@ -59,7 +59,7 @@ const mockRefreshList = jest.fn().mockResolvedValue({ fetchedCount: 0 });
 const mockGetScopedRepositories = jest.fn((_cid: string) => ({
     chat: { cacheReadList: mockCacheReadList, refreshList: mockRefreshList },
 }));
-jest.mock('@chatic/runtime-core/data/runtime', () => ({
+jest.mock('@chatic/runtime/engine/data/runtime', () => ({
     getDataManager: () => ({ getScopedRepositories: mockGetScopedRepositories }),
 }));
 jest.mock('@chatic/sync/dataGraph', () => ({

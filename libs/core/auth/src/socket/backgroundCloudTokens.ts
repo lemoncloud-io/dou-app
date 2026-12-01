@@ -9,6 +9,7 @@ const RETRY_MAX_MS = 15 * 60_000;
 
 export interface BackgroundCloudTokenDeps {
     issue(cid: string): Promise<unknown>;
+    refusedUntil(cid: string): number | null;
     hasEntry(cid: string): boolean;
     timeToExpiry(cid: string): number | null;
     isSlotBound(cid: string): boolean;
@@ -32,6 +33,7 @@ export const isBackgroundCloudReady = (cid: string, deps: ReadinessDeps): boolea
 interface Failure {
     attempts: number;
     retryAt: number;
+    refused?: boolean;
 }
 
 export class BackgroundCloudTokens {
@@ -58,6 +60,12 @@ export class BackgroundCloudTokens {
                 continue;
             }
             if (isBackgroundCloudReady(cid, this.deps)) continue;
+            const refusedUntil = this.deps.refusedUntil(cid);
+            if (refusedUntil != null) {
+                this.failures.set(cid, { attempts: 0, retryAt: refusedUntil, refused: true });
+                continue;
+            }
+            if (this.failures.get(cid)?.refused) this.failures.delete(cid);
             const failure = this.failures.get(cid);
             if (failure && failure.retryAt > now) continue;
             if (!this.deps.isOnline()) {
@@ -87,6 +95,16 @@ export class BackgroundCloudTokens {
             logger.info('SOCKET', '[backgroundCloudTokens] background cloud tokens issued', { data: { cid } });
             if (!this.disposed) this.deps.onIssued();
         } catch (error) {
+            const refusedUntil = this.deps.refusedUntil(cid);
+            if (refusedUntil != null) {
+                this.failures.set(cid, { attempts: 0, retryAt: refusedUntil, refused: true });
+                logger.warn('socket.background_cloud_refused', 'the relay refused this cloud — holding it', {
+                    error,
+                    data: { cid, retryAt: refusedUntil },
+                });
+                this.schedule();
+                return;
+            }
             this.recordFailure(cid, 'issue failed', error);
         } finally {
             this.inFlight.delete(cid);

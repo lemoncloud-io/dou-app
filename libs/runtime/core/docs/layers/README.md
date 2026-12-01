@@ -17,7 +17,6 @@ flowchart TD
     Web["@chatic/runtime-web<br/><i>layer:adapter · platform:web</i>"]
     Native["@chatic/runtime-mobile<br/><i>layer:adapter · platform:mobile</i>"]
     Runtime["@chatic/runtime<br/><i>layer:runtime</i>"]
-    Shells["@chatic/runtime-core · @chatic/runtime-client<br/><i>layer:runtime — re-exports only</i>"]
     Ports["@chatic/ports<br/><i>layer:contract</i>"]
     Libs["session · transport · sync · auth · data<br/><i>layer:core-lib</i>"]
     Found["logger · config · perf · http · storage · bridge-messages<br/><i>layer:foundation</i>"]
@@ -26,11 +25,9 @@ flowchart TD
     Apps --> Web
     Apps --> Native
     Binding --> Runtime
-    Binding --> Shells
     Binding --> Libs
-    Web --> Shells
-    Native --> Shells
-    Shells --> Runtime
+    Web --> Runtime
+    Native --> Runtime
     Runtime --> Ports
     Ports -. types .-> Libs
     Ports -. types .-> Found
@@ -68,9 +65,6 @@ platform-free package.
 `layer:runtime` is [`@chatic/runtime`](../../README.md): the engine, the remote connection, the app API
 and the runtime declaration an app starts from (`defineRuntime`, `startRuntime`). An adapter reaches it
 to hand that declaration API on beside its own adapters; it never reaches an adapter.
-`@chatic/runtime-core` and `@chatic/runtime-client` carry the same tag: each is a re-export of part of
-`@chatic/runtime` under the name its consumers still import, so the allow-list names `layer:runtime`
-itself for their one edge into it. They hold no code and go when their last consumer moves.
 
 An adapter is not banned React Native by its layer: the native adapter, `@chatic/runtime-mobile`, is
 made of React Native modules, so that is its platform tag's decision. The `db/*` packages, the cache engines
@@ -123,12 +117,12 @@ above all four and may import any of them; no folder imports them back.
 relative import — a type-only one, a re-export and a dynamic `import()` included — that reaches a folder
 it may not. Tests are left out: a scenario test that drives two folders together lives with the one that
 owns it. A folder reaches another through that folder's barrel (`../engine`), and reaches a file of its
-own directly. `libs/runtime/core/eslint.config.mjs` refuses `@chatic/runtime`, `@chatic/runtime-core` and
-`@chatic/runtime-client` inside the package, so no import goes around the check through a package name.
+own directly. `libs/runtime/core/eslint.config.mjs` refuses `@chatic/runtime` and its subpaths inside the package, so
+no import goes around the check through a package name.
 
 The platform is a second line inside the package. [`tsconfig.neutral.json`](../../tsconfig.neutral.json)
 builds all four folders with no DOM and no Node types (`lib: ["es2022"]`, `types: []`) — what
-runtime-core and runtime-client each held for themselves before they were folded in. Three files are
+the former runtime-core and runtime-client packages each held for themselves before they were folded in. Three files are
 left out because they belong to the page-facing facade: `api/facade.ts`, `api/boot.ts` and
 `api/utils/isNativeApp.ts`, which reads `window` behind a `typeof` guard. Nothing in the four folders
 may import them for the same reason: a file that did would pull them into the neutral build and fail it.

@@ -5,8 +5,6 @@ const LIBS = join(__dirname, '..', '..', '..');
 const ROOTS = [
     'runtime/core',
     'runtime/react',
-    'runtime-client',
-    'runtime-core',
     'runtime/adapters/web',
     'runtime/adapters/hybrid-web',
     'core/session',

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { createPairedCloudCheck, PAIRED_CLOUD_CHECK_INTERVAL_MS } from '@chatic/runtime-client';
+import { createPairedCloudCheck, PAIRED_CLOUD_CHECK_INTERVAL_MS } from '@chatic/runtime/api';
 
 import { useSessionAuth } from '../session/readers/useSessionAuth';
 
