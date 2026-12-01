@@ -31,7 +31,7 @@ libs/core/auth/src/
 ├── index.ts                    the package barrel
 ├── platform.ts                 the ports the platform fills: the address, and the way home at logout
 ├── testing/platform.ts         `fakeAuthPorts()` — a jsdom page's ports, for tests in any package
-├── session/   20 files · 11 tests  the relay and cloud sessions, token exchange, teardown, the SDK delegate's material
+├── session/   22 files · 12 tests  the relay and cloud sessions, token exchange, teardown, the SDK delegate's material
 ├── pairing/    7 files · 7 tests   device pairing: the request flow, paired clouds, the secondary-device check, errors
 ├── socket/    21 files · 19 tests  booting, re-authenticating, renewing and ending the socket slots' sessions
 ├── signing/    3 files · 2 tests   the lemon HMAC formula — a leaf that imports nothing from this package
