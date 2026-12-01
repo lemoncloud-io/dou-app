@@ -22,11 +22,7 @@ pub struct Spec {
 }
 
 fn executable_name() -> &'static str {
-    if cfg!(windows) {
-        "dou.exe"
-    } else {
-        "dou"
-    }
+    if cfg!(windows) { "dou.exe" } else { "dou" }
 }
 
 fn profile_args(paths: &Paths, command: &str) -> Vec<String> {
