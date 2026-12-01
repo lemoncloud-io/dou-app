@@ -1,6 +1,7 @@
 import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PassThrough } from 'node:stream';
 
 import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime/api';
 import type { RuntimeEngine } from '@chatic/runtime/engine';
@@ -8,6 +9,7 @@ import type { RuntimeEngine } from '@chatic/runtime/engine';
 import { bootNode } from './boot';
 import type { Boot } from './boot';
 import { runCli } from './cli';
+import { listenMcp } from './mcp/socket';
 
 const pairNode = jest.fn();
 jest.mock('@chatic/host-node', () => ({
@@ -82,6 +84,24 @@ describe('dou commands', () => {
             activeServer: { kind: 'cloud', cloudId: 'cloud-9', siteId: 's1' },
         });
         expect(h.stop).toHaveBeenCalledTimes(1);
+    });
+
+    it('mcp pipes to the running server without booting the runtime', async () => {
+        const h = harness();
+        const profile = mkdtempSync(join(tmpdir(), 'dou-cli-mcp-'));
+        const listener = await listenMcp(profile, async () => '{"id":1}');
+        const input = new PassThrough();
+        const output = new PassThrough();
+        const done = runCli(['--profile', profile, 'mcp'], { ...h, stdio: { input, output } });
+        input.end('{"id":1}\n');
+        try {
+            await expect(done).resolves.toBe(0);
+            expect(String(output.read())).toBe('{"id":1}\n');
+            expect(h.boot).not.toHaveBeenCalled();
+        } finally {
+            await listener.close();
+            rmSync(profile, { recursive: true, force: true });
+        }
     });
 
     it('clouds prints the entered clouds with their names', async () => {

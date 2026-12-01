@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { connectClaude, desktopConfigPath, findDouMcp, findRegistrations, serverName } from './claude';
+import { connectClaude, desktopConfigPath, findRegistrations, mcpCommandLine, serverName } from './claude';
 import type { ConnectEnv } from './claude';
 
 const fakeEnv = (home: string, claudeInstalled = true) => {
@@ -33,26 +33,49 @@ describe('connecting Claude', () => {
         expect(serverName('dev')).toBe('dou-dev');
     });
 
-    it('finds dou-mcp registrations in Claude Code user and project scopes and in Claude Desktop', () => {
-        const server = (profile: string) => ({
+    it('finds dou mcp and legacy dou-mcp registrations in Claude Code user and project scopes and in Claude Desktop', () => {
+        const legacy = (profile: string) => ({
             command: '/Apps/DoU.app/Contents/MacOS/dou-mcp',
             args: ['--profile', profile],
         });
+        const pipe = { command: '/opt/homebrew/bin/dou', args: ['mcp', '--profile', '/p/brew'] };
+        const repo = { command: '/usr/bin/node', args: ['/w/dist/apps/cli/main.mjs', 'mcp', '--profile', '/p/repo'] };
         writeFileSync(
             join(home, '.claude.json'),
             JSON.stringify({
-                mcpServers: { dou: server('/p/prod'), other: { command: 'node', args: [] } },
-                projects: { '/x': { mcpServers: { 'dou-prod': server('/p/legacy') } } },
+                mcpServers: {
+                    dou: legacy('/p/prod'),
+                    brew: pipe,
+                    repo,
+                    other: { command: 'node', args: ['server.js', 'mcp'] },
+                    serve: { command: '/opt/homebrew/bin/dou', args: ['serve'] },
+                    lookalike: { command: '/usr/bin/node', args: ['/x/main.mjs', 'mcp'] },
+                },
+                projects: { '/x': { mcpServers: { 'dou-prod': legacy('/p/legacy') } } },
             })
         );
         const { env } = fakeEnv(home);
         mkdirSync(join(home, 'Library', 'Application Support', 'Claude'), { recursive: true });
-        writeFileSync(desktopConfigPath(env), JSON.stringify({ mcpServers: { dou: server('/p/app') } }));
+        writeFileSync(desktopConfigPath(env), JSON.stringify({ mcpServers: { dou: legacy('/p/app') } }));
+        const appMcp = legacy('').command;
         expect(findRegistrations(env)).toEqual([
-            { where: 'claude-code', name: 'dou', command: server('').command, profile: '/p/prod' },
-            { where: 'claude-code-project', name: 'dou-prod', command: server('').command, profile: '/p/legacy' },
-            { where: 'claude-desktop', name: 'dou', command: server('').command, profile: '/p/app' },
+            { where: 'claude-code', name: 'dou', command: appMcp, profile: '/p/prod', legacy: true },
+            { where: 'claude-code', name: 'brew', command: pipe.command, profile: '/p/brew', legacy: false },
+            { where: 'claude-code', name: 'repo', command: repo.command, profile: '/p/repo', legacy: false },
+            { where: 'claude-code-project', name: 'dou-prod', command: appMcp, profile: '/p/legacy', legacy: true },
+            { where: 'claude-desktop', name: 'dou', command: appMcp, profile: '/p/app', legacy: true },
         ]);
+    });
+
+    it('builds the dou mcp command line from the stable program, with --dev for dev', () => {
+        expect(mcpCommandLine(['/opt/homebrew/bin/dou'], '/p/prod', 'prod')).toEqual({
+            command: '/opt/homebrew/bin/dou',
+            args: ['mcp', '--profile', '/p/prod'],
+        });
+        expect(mcpCommandLine(['/usr/bin/node', '/w/main.mjs'], '/p/dev', 'dev')).toEqual({
+            command: '/usr/bin/node',
+            args: ['/w/main.mjs', 'mcp', '--profile', '/p/dev', '--dev'],
+        });
     });
 
     it('registers with claude mcp add as an argument vector', async () => {
@@ -60,7 +83,7 @@ describe('connecting Claude', () => {
         const result = await connectClaude(env, {
             stage: 'dev',
             profile: '/p/dev',
-            douMcp: '/bin/dou-mcp',
+            program: ['/bin/dou'],
             replace: false,
         });
         expect(result).toEqual({ connected: 'claude-code', name: 'dou-dev' });
@@ -72,9 +95,11 @@ describe('connecting Claude', () => {
             'user',
             'dou-dev',
             '--',
-            '/bin/dou-mcp',
+            '/bin/dou',
+            'mcp',
             '--profile',
             '/p/dev',
+            '--dev',
         ]);
     });
 
@@ -84,7 +109,7 @@ describe('connecting Claude', () => {
             JSON.stringify({ mcpServers: { dou: { command: '/old/dou-mcp', args: ['--profile', '/old'] } } })
         );
         const { env, calls } = fakeEnv(home);
-        const request = { stage: 'prod' as const, profile: '/p/prod', douMcp: '/bin/dou-mcp', replace: false };
+        const request = { stage: 'prod' as const, profile: '/p/prod', program: ['/bin/dou'], replace: false };
         expect(await connectClaude(env, request)).toEqual({ conflict: [expect.objectContaining({ profile: '/old' })] });
         expect(calls).toEqual([['claude', '--version']]);
         await connectClaude(env, { ...request, replace: true });
@@ -101,25 +126,18 @@ describe('connecting Claude', () => {
         const result = await connectClaude(env, {
             stage: 'prod',
             profile: '/p/prod',
-            douMcp: '/bin/dou-mcp',
+            program: ['/bin/dou'],
             replace: false,
         });
         expect(result).toEqual({ connected: 'claude-desktop', name: 'dou' });
         const config = JSON.parse(readFileSync(desktopConfigPath(env), 'utf8'));
         expect(config).toEqual({
             theme: 'dark',
-            mcpServers: { other: { command: 'x' }, dou: { command: '/bin/dou-mcp', args: ['--profile', '/p/prod'] } },
+            mcpServers: {
+                other: { command: 'x' },
+                dou: { command: '/bin/dou', args: ['mcp', '--profile', '/p/prod'] },
+            },
         });
         expect(existsSync(`${desktopConfigPath(env)}.dou-backup`)).toBe(true);
-    });
-
-    it('finds dou-mcp beside the executable, preferring the Homebrew bin link over the Cellar path', () => {
-        const env = { ...fakeEnv(home).env, exists: (path: string) => path === '/opt/homebrew/bin/dou-mcp' };
-        expect(findDouMcp('/opt/homebrew/Cellar/dou/1.2.0/bin/dou', undefined, env)).toBe('/opt/homebrew/bin/dou-mcp');
-        const bundle = { ...env, exists: (path: string) => path === '/Apps/DoU.app/Contents/MacOS/dou-mcp' };
-        expect(findDouMcp('/Apps/DoU.app/Contents/MacOS/dou', undefined, bundle)).toBe(
-            '/Apps/DoU.app/Contents/MacOS/dou-mcp'
-        );
-        expect(findDouMcp('/nowhere/dou', undefined, { ...env, exists: () => false })).toBeNull();
     });
 });

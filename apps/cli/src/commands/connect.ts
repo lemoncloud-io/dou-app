@@ -1,36 +1,33 @@
 import type { CommandContext } from '../cli';
-import {
-    TRANSLOCATED,
-    connectClaude,
-    defaultConnectEnv,
-    findDouMcp,
-    findRegistrations,
-    serverName,
-} from '../connect/claude';
-import { TRANSLOCATED_MESSAGE } from '../service/launchd';
+import { connectClaude, defaultConnectEnv, findRegistrations, serverName } from '../connect/claude';
+import type { Registration } from '../connect/claude';
+import { defaultServiceHost } from '../service/host';
+import type { ServiceHost } from '../service/host';
+import { stableProgram } from '../service/launchd';
 
-export const connectCommand = async (context: CommandContext): Promise<number> => {
+const listed = (registration: Registration): string =>
+    `  ${registration.where} ${registration.name} → ${registration.profile ?? '(no profile)'}${
+        registration.legacy ? ' (dou-mcp from the DoU app)' : ''
+    }`;
+
+export const connectCommand = async (
+    context: CommandContext,
+    host: ServiceHost = defaultServiceHost()
+): Promise<number> => {
     const { io, profile, stage, prompter, connect } = context;
     const env = context.connectEnv ?? defaultConnectEnv();
     if (connect?.target !== 'claude') {
         io.err('usage: dou connect claude');
         return 2;
     }
-    if (process.execPath.includes(TRANSLOCATED)) {
-        io.err(TRANSLOCATED_MESSAGE);
+    let program: string[];
+    try {
+        program = stableProgram(host.execPath, host.argv1);
+    } catch (error) {
+        io.err(error instanceof Error ? error.message : String(error));
         return 1;
     }
-    const douMcp = connect.douMcp ?? findDouMcp(process.execPath, process.argv[1], env);
-    if (!douMcp) {
-        io.err('dou-mcp was not found next to dou. Install the DoU app or the dou package, which ship it.');
-        return 1;
-    }
-    const others = findRegistrations(env).filter(registration => registration.profile !== profile);
-    if (others.length > 0) {
-        io.err('Other DoU registrations on this computer:');
-        others.forEach(other => io.err(`  ${other.where} ${other.name} → ${other.profile ?? '(no profile)'}`));
-    }
-    let result = await connectClaude(env, { stage, profile, douMcp, replace: false });
+    let result = await connectClaude(env, { stage, profile, program, replace: false });
     if ('conflict' in result) {
         const name = serverName(stage);
         if (!prompter) {
@@ -43,13 +40,23 @@ export const connectCommand = async (context: CommandContext): Promise<number> =
             io.err('Nothing changed.');
             return 1;
         }
-        result = await connectClaude(env, { stage, profile, douMcp, replace: true });
+        result = await connectClaude(env, { stage, profile, program, replace: true });
     }
     if ('failed' in result) {
         io.err(result.failed);
         return 1;
     }
     if ('conflict' in result) return 1;
+    const connected = result;
+    const others = findRegistrations(env).filter(
+        registration =>
+            (registration.profile !== profile || registration.legacy) &&
+            !(registration.where === connected.connected && registration.name === connected.name)
+    );
+    if (others.length > 0) {
+        io.err('Other DoU registrations on this computer:');
+        others.forEach(other => io.err(listed(other)));
+    }
     io.out(JSON.stringify({ connected: result.connected, name: result.name, profile }));
     io.err(
         `Connected as ${result.name}. Open Claude again so it loads DoU. Do not set the write tools to always allow.`

@@ -1,3 +1,4 @@
+import type { Readable, Writable } from 'node:stream';
 import { parseArgs } from 'node:util';
 
 import { readEnvFile } from './boot';
@@ -5,6 +6,7 @@ import type { Boot, Booted } from './boot';
 import { cloudsCommand } from './commands/clouds';
 import { connectCommand } from './commands/connect';
 import { loginCommand } from './commands/login';
+import { mcpPipe } from './commands/mcp';
 import { pairCommand } from './commands/pair';
 import { roomsCommand } from './commands/rooms';
 import type { RoomsOptions } from './commands/rooms';
@@ -55,7 +57,6 @@ export interface StatusOptions {
 
 export interface ConnectOptions {
     target?: string;
-    douMcp?: string;
 }
 
 export interface LoginOptions {
@@ -86,7 +87,7 @@ const COMMANDS = {
 type CommandName = keyof typeof COMMANDS;
 
 const USAGE =
-    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] <login [--method pair] [--json]|status [--json]|cloud [--id id]|place [--id id]|connect claude|logout|rooms [--tier t] [--allow ids] [--write ids]|pair|whoami|clouds|sites|serve [--site <id>]>';
+    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] <login [--method pair] [--json]|status [--json]|cloud [--id id]|place [--id id]|connect claude|mcp|logout|rooms [--tier t] [--allow ids] [--write ids]|pair|whoami|clouds|sites|serve [--site <id>]>';
 
 const SOCKET_COMMANDS: ReadonlySet<CommandName> = new Set(['serve', 'sites', 'cloud', 'place']);
 
@@ -110,6 +111,7 @@ export interface RunCliOptions {
     prompter?: () => Prompter | undefined;
     service?: ServiceHost;
     connectEnv?: ConnectEnv;
+    stdio?: { input: Readable; output: Writable };
 }
 
 export const runCli = async (
@@ -123,6 +125,7 @@ export const runCli = async (
         prompter,
         service = defaultServiceHost(),
         connectEnv,
+        stdio = { input: process.stdin, output: process.stdout },
     }: RunCliOptions
 ): Promise<number> => {
     let parsed: ReturnType<typeof parse>;
@@ -133,6 +136,15 @@ export const runCli = async (
         return 2;
     }
     const [name] = parsed.positionals;
+    if (name === 'mcp' && !parsed.values.help) {
+        if (parsed.values.profile === '' || parsed.values['parent-pipe'] || parsed.values['env-file'] !== undefined) {
+            io.err(`mcp takes only --profile <dir> and --dev\n${USAGE}`);
+            return 2;
+        }
+        const stage: Stage = parsed.values.dev ? 'dev' : 'prod';
+        const profile = resolveProfile(parsed.values.profile, stage);
+        return mcpPipe({ io, host: service, ...stdio, profile, stage });
+    }
     if (parsed.values.help || !isCommand(name)) {
         io.err(USAGE);
         return parsed.values.help ? 0 : 2;

@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { copyFileSync, existsSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
@@ -10,6 +10,7 @@ export interface Registration {
     name: string;
     command: string;
     profile: string | null;
+    legacy: boolean;
 }
 
 export interface ConnectEnv {
@@ -69,12 +70,21 @@ const profileOf = (args: unknown): string | null => {
     return typeof value === 'string' ? value : null;
 };
 
+const executableName = (command: string): string => basename(command).replace(/\.exe$/, '');
+
+const isDouPipe = (command: string, args: unknown): boolean => {
+    if (!Array.isArray(args) || !args.includes('mcp') || !args.includes('--profile')) return false;
+    const name = executableName(command);
+    return name === 'dou' || name.startsWith('dou-') || args.some(arg => String(arg).endsWith('main.mjs'));
+};
+
 const douServers = (servers: unknown, where: Registration['where']): Registration[] =>
     isRecord(servers)
         ? Object.entries(servers).flatMap(([name, server]) => {
               if (!isRecord(server) || typeof server.command !== 'string') return [];
-              if (basename(server.command).replace(/\.exe$/, '') !== 'dou-mcp') return [];
-              return [{ where, name, command: server.command, profile: profileOf(server.args) }];
+              const legacy = executableName(server.command) === 'dou-mcp';
+              if (!legacy && !isDouPipe(server.command, server.args)) return [];
+              return [{ where, name, command: server.command, profile: profileOf(server.args), legacy }];
           })
         : [];
 
@@ -91,25 +101,14 @@ export const findRegistrations = (env: ConnectEnv): Registration[] => {
     ];
 };
 
-const realOr = (path: string): string => {
-    try {
-        return realpathSync(path);
-    } catch {
-        return path;
-    }
-};
+export interface McpCommandLine {
+    command: string;
+    args: string[];
+}
 
-const brewBin = (path: string): string | null => {
-    const at = path.indexOf('/Cellar/');
-    return at >= 0 ? join(path.slice(0, at), 'bin') : null;
-};
-
-export const findDouMcp = (execPath: string, script: string | undefined, env: ConnectEnv): string | null => {
-    const name = env.platform === 'win32' ? 'dou-mcp.exe' : 'dou-mcp';
-    const folders = [dirname(execPath), dirname(realOr(execPath)), ...(script ? [dirname(script)] : [])];
-    const stable = brewBin(realOr(execPath));
-    const candidates = [...(stable ? [stable] : []), ...folders].map(folder => join(folder, name));
-    return candidates.find(env.exists) ?? null;
+export const mcpCommandLine = (program: string[], profile: string, stage: Stage): McpCommandLine => {
+    const [command = 'dou', ...rest] = program;
+    return { command, args: [...rest, 'mcp', '--profile', profile, ...(stage === 'dev' ? ['--dev'] : [])] };
 };
 
 export type ConnectResult =
@@ -120,7 +119,7 @@ export type ConnectResult =
 export interface ConnectRequest {
     stage: Stage;
     profile: string;
-    douMcp: string;
+    program: string[];
     replace: boolean;
 }
 
@@ -151,24 +150,15 @@ export const connectClaude = async (env: ConnectEnv, request: ConnectRequest): P
     );
     const clashes = sameName.filter(registration => registration.profile !== request.profile);
     if (clashes.length > 0 && !request.replace) return { conflict: clashes };
+    const line = mcpCommandLine(request.program, request.profile, request.stage);
     if (!code) {
         const failed = writeDesktopConfig(env, servers => {
-            servers[name] = { command: request.douMcp, args: ['--profile', request.profile] };
+            servers[name] = { command: line.command, args: line.args };
         });
         return failed ? { failed } : { connected: 'claude-desktop', name };
     }
     if (sameName.length > 0) await env.exec('claude', ['mcp', 'remove', '--scope', 'user', name]);
-    const added = await env.exec('claude', [
-        'mcp',
-        'add',
-        '--scope',
-        'user',
-        name,
-        '--',
-        request.douMcp,
-        '--profile',
-        request.profile,
-    ]);
+    const added = await env.exec('claude', ['mcp', 'add', '--scope', 'user', name, '--', line.command, ...line.args]);
     return added.code === 0
         ? { connected: 'claude-code', name }
         : { failed: added.stderr.trim() || 'claude mcp add failed' };
@@ -190,5 +180,3 @@ export const disconnectProfile = async (env: ConnectEnv, profile: string): Promi
     }
     return removed;
 };
-
-export const TRANSLOCATED = '/AppTranslocation/';

@@ -28,6 +28,9 @@ const serveConnection = (socket: Socket, handler: McpHandler): void => {
     let chain = Promise.resolve();
     socket.setEncoding('utf8');
     socket.on('error', () => socket.destroy());
+    socket.once('end', () => {
+        void chain.then(() => socket.end());
+    });
     socket.on('data', (chunk: string) => {
         buffer += chunk;
         if (buffer.length > MAX_LINE && !buffer.includes('\n')) {
@@ -74,7 +77,7 @@ export const listenMcp = async (profile: string, handler: McpHandler): Promise<M
         rmSync(file, { force: true });
     }
     const sockets = new Set<Socket>();
-    const server = createServer(socket => {
+    const server = createServer({ allowHalfOpen: true }, socket => {
         sockets.add(socket);
         socket.once('close', () => sockets.delete(socket));
         serveConnection(socket, handler);

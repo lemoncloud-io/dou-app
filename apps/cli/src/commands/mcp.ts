@@ -1,0 +1,114 @@
+import { existsSync } from 'node:fs';
+import type { Readable, Writable } from 'node:stream';
+
+import type { CliIo } from '../cli';
+import { bridgeMcp, NOT_RUNNING_WAIT_MS, PIPE_WAIT_MS, reachMcp } from '../mcp/pipe';
+import { endpointFile } from '../mcp/paths';
+import { socketPathProblem } from '../mcp/socket';
+import { startAgent } from '../service/agent';
+import type { ServiceHost } from '../service/host';
+import {
+    findPlistsForProfile,
+    isLoaded,
+    labelOfPlist,
+    launchAgentsDir,
+    plistPath,
+    serviceLabel,
+} from '../service/launchd';
+import { claimStage, resolveProfile } from '../profile';
+import type { Stage } from '../stage/presets';
+
+export interface McpTarget {
+    profile: string;
+    stage: Stage;
+}
+
+export interface McpPipeOptions extends McpTarget {
+    io: CliIo;
+    host: ServiceHost;
+    input: Readable;
+    output: Writable;
+    waitMs?: number;
+}
+
+export type Wake = 'kickstarted' | 'started' | 'waiting' | 'none' | { failed: string };
+
+const loaded = (host: ServiceHost, label: string): Promise<boolean> => isLoaded(host.exec, host.uid, label);
+
+export const wakeEngine = async (host: ServiceHost, { profile, stage }: McpTarget): Promise<Wake> => {
+    if (host.platform !== 'darwin') return 'none';
+    const label = serviceLabel(stage);
+    const plist = plistPath(host.home, stage);
+    const serving = findPlistsForProfile(launchAgentsDir(host.home), profile);
+    const existing = serving.includes(plist) ? plist : serving[0];
+    if (existing !== undefined) {
+        const own = labelOfPlist(existing);
+        if (!(await loaded(host, own))) return 'waiting';
+        const result = await host.exec('/bin/launchctl', ['kickstart', `gui/${host.uid}/${own}`]);
+        return result.code === 0 ? 'kickstarted' : { failed: result.stderr.trim() || `exit ${result.code}` };
+    }
+    if (existsSync(plist) || (await loaded(host, label))) return 'none';
+    try {
+        claimStage(profile, stage);
+    } catch (error) {
+        return { failed: error instanceof Error ? error.message : String(error) };
+    }
+    const started = await startAgent(host, { profile, stage });
+    if (started.ok) return 'started';
+    return (await loaded(host, label)) ? 'waiting' : { failed: started.message };
+};
+
+export const mcpPipe = async ({
+    io,
+    host,
+    input,
+    output,
+    profile,
+    stage,
+    waitMs = PIPE_WAIT_MS,
+}: McpPipeOptions): Promise<number> => {
+    const file = endpointFile(profile, 'mcp');
+    const tooLong = host.platform === 'win32' ? null : socketPathProblem(file);
+    if (tooLong) {
+        io.err(tooLong);
+        return 1;
+    }
+    if (existsSync(file)) {
+        const first = await reachMcp(profile, 0);
+        if ('socket' in first) return bridgeMcp(first.socket, input, output);
+    }
+    let wait = waitMs;
+    const woken = await wakeEngine(host, { profile, stage });
+    if (typeof woken === 'object') io.err(`The background service did not start: ${woken.failed}`);
+    if (woken === 'none' || typeof woken === 'object') wait = Math.min(waitMs, NOT_RUNNING_WAIT_MS);
+    const reached = await reachMcp(profile, wait);
+    if ('failed' in reached) {
+        io.err(reached.failed);
+        return 1;
+    }
+    return bridgeMcp(reached.socket, input, output);
+};
+
+export interface McpArgs {
+    profile: string;
+    stage: Stage;
+}
+
+export const mcpArgs = (argv: string[]): McpArgs | null => {
+    let profile: string | undefined;
+    let dev = false;
+    let command = false;
+    for (let index = 0; index < argv.length; index += 1) {
+        const arg = argv[index] ?? '';
+        if (arg === 'mcp' && !command) command = true;
+        else if (arg === '--dev' && !dev) dev = true;
+        else if (arg === '--profile' && profile === undefined && argv[index + 1] !== undefined) {
+            profile = argv[index + 1];
+            index += 1;
+        } else if (arg.startsWith('--profile=') && profile === undefined) profile = arg.slice('--profile='.length);
+        else return null;
+    }
+    if (!command || profile === '') return null;
+    const stage: Stage = dev ? 'dev' : 'prod';
+    return { profile: resolveProfile(profile, stage), stage };
+};

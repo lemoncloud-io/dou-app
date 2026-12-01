@@ -1,6 +1,6 @@
 # ADR-0392: The engine stays running through the app or a launchd agent
 
-> Status: Accepted · Decided: 2026-12-01 · Builds on: [ADR-0391](./0391-one-engine-two-launchers-and-only-a-person-widens-permissions.md) · Scope: `apps/cli/`, `apps/desktop-tauri/`
+> Status: Accepted, decision 5 superseded by [ADR-0394](./0394-the-cli-pipes-mcp-itself-and-starts-the-engine-on-demand.md) · Decided: 2026-12-01 · Builds on: [ADR-0391](./0391-one-engine-two-launchers-and-only-a-person-widens-permissions.md) · Scope: `apps/cli/`, `apps/desktop-tauri/`
 
 ## Context
 
