@@ -10,6 +10,20 @@ on:
                     - dev
                     - prod
                 default: dev
+    workflow_call:
+        inputs:
+            stage:
+                description: dev or prod
+                type: string
+                required: true
+            version:
+                description: MAJOR.MINOR.PATCH baked into the app and its update feed
+                type: string
+                required: true
+            release:
+                description: sign, notarise and build the updater files
+                type: boolean
+                default: false
     pull_request:
         paths:
             - apps/desktop-tauri/**
@@ -23,12 +37,13 @@ permissions:
     contents: read
 
 concurrency:
-    group: build-desktop-tauri-${{ github.ref }}
-    cancel-in-progress: true
+    group: build-desktop-tauri-${{ github.ref }}-${{ inputs.release && format('release-{0}', inputs.stage) || 'build' }}
+    cancel-in-progress: ${{ !inputs.release }}
 
 env:
     SKIP_MOBILE_POD: '1'
-    BUILD_STAGE: ${{ github.event_name == 'workflow_dispatch' && inputs.stage || 'dev' }}
+    BUILD_STAGE: ${{ inputs.stage || 'dev' }}
+    RELEASE: ${{ inputs.release && 'true' || 'false' }}
 
 jobs:
     affected:
@@ -81,9 +96,11 @@ jobs:
             matrix:
                 include:
                     - os: macos-latest
-                      bundles: dmg
+                      name: dmg
+                      bundles: app,dmg
                       artifact: apps/desktop-tauri/target/release/bundle/dmg/*.dmg
                     - os: windows-latest
+                      name: nsis
                       bundles: nsis
                       artifact: apps/desktop-tauri/target/release/bundle/nsis/*.exe
         steps:
@@ -130,6 +147,29 @@ jobs:
                   path: ${{ steps.yarn-cache-dir-path.outputs.dir }}
                   key: ${{ steps.yarn-cache.outputs.cache-primary-key }}
 
+            - name: write the endpoint presets
+              if: github.event_name != 'pull_request'
+              shell: bash
+              env:
+                  PRESET_PROD: ${{ secrets.DOU_PRESET_PROD_ENV }}
+                  PRESET_DEV: ${{ env.BUILD_STAGE == 'dev' && secrets.DOU_PRESET_DEV_ENV || '' }}
+              run: |
+                  dir="$RUNNER_TEMP/presets"
+                  mkdir -p "$dir"
+                  if [ -n "$PRESET_PROD" ]; then
+                      printf '%s\n' "$PRESET_PROD" >"$dir/prod.env"
+                      echo "DOU_PRESET_PROD_ENV_FILE=$dir/prod.env" >>"$GITHUB_ENV"
+                  fi
+                  if [ -n "$PRESET_DEV" ]; then
+                      printf '%s\n' "$PRESET_DEV" >"$dir/dev.env"
+                      echo "DOU_PRESET_DEV_ENV_FILE=$dir/dev.env" >>"$GITHUB_ENV"
+                  fi
+                  if [ "$RELEASE" = true ] && [ -z "$PRESET_PROD" ]; then
+                      echo '::error::DOU_PRESET_PROD_ENV is not set; a release must carry the prod preset'
+                      exit 1
+                  fi
+                  echo "presets: $(ls "$dir" | tr '\n' ' ')"
+
             - name: build the dou sidecar
               shell: bash
               env:
@@ -141,6 +181,7 @@ jobs:
               run: |
                   yarn nx build cli
                   node apps/cli/scripts/build-sidecar.mjs "$GITHUB_WORKSPACE/apps/desktop-tauri/src-tauri/binaries"
+                  rm -rf "$RUNNER_TEMP/presets"
 
             - name: run the sidecar once
               shell: bash
@@ -155,21 +196,94 @@ jobs:
 
             - run: cargo install tauri-cli --locked --version '^2'
 
+            - name: import the signing certificate
+              if: env.RELEASE == 'true' && runner.os == 'macOS'
+              shell: bash
+              env:
+                  MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+                  MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+                  APPLE_API_KEY_B64: ${{ secrets.APPLE_API_KEY }}
+                  APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+                  APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+              run: |
+                  set -euo pipefail
+                  keychain="$RUNNER_TEMP/dou-signing.keychain-db"
+                  password="$(openssl rand -base64 24)"
+                  printf '%s' "$MAC_CSC_LINK" | base64 --decode >"$RUNNER_TEMP/cert.p12"
+                  security create-keychain -p "$password" "$keychain"
+                  security set-keychain-settings -lut 21600 "$keychain"
+                  security unlock-keychain -p "$password" "$keychain"
+                  security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$MAC_CSC_KEY_PASSWORD" -T /usr/bin/codesign
+                  security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
+                  security list-keychains -d user -s "$keychain" login.keychain-db
+                  rm -f "$RUNNER_TEMP/cert.p12"
+                  identity="$(security find-identity -v -p codesigning "$keychain" | sed -nE 's/.*"(Developer ID Application: [^"]+)".*/\1/p' | head -n1)"
+                  if [ -z "$identity" ]; then
+                      echo '::error::MAC_CSC_LINK holds no "Developer ID Application" certificate'
+                      exit 1
+                  fi
+                  echo "signing as: $identity"
+                  printf '%s' "$APPLE_API_KEY_B64" | base64 --decode >"$RUNNER_TEMP/apple-api-key.p8"
+                  {
+                      echo "APPLE_SIGNING_IDENTITY=$identity"
+                      echo "APPLE_API_KEY=$APPLE_API_KEY_ID"
+                      echo "APPLE_API_ISSUER=$APPLE_API_ISSUER"
+                      echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/apple-api-key.p8"
+                  } >>"$GITHUB_ENV"
+
+            - name: write the release config
+              if: env.RELEASE == 'true'
+              shell: bash
+              env:
+                  VERSION: ${{ inputs.version }}
+              run: |
+                  node -e '
+                      const [file, version, identity] = process.argv.slice(1);
+                      const bundle = { createUpdaterArtifacts: true };
+                      if (identity) bundle.macOS = { signingIdentity: identity };
+                      require("node:fs").writeFileSync(file, JSON.stringify({ version, bundle }, null, 4));
+                  ' "$RUNNER_TEMP/release.conf.json" "$VERSION" "${APPLE_SIGNING_IDENTITY:-}"
+                  cat "$RUNNER_TEMP/release.conf.json"
+                  echo "RELEASE_CONFIG=$RUNNER_TEMP/release.conf.json" >>"$GITHUB_ENV"
+
             - name: build the installer
               shell: bash
               working-directory: apps/desktop-tauri/src-tauri
+              env:
+                  DOU_BUILD_NUMBER: ${{ github.run_number }}
+                  DOU_UPDATE_FEED: ${{ inputs.release && format('https://github.com/{0}/releases/download/tauri-feed-{1}/latest.json', github.repository, env.BUILD_STAGE) || '' }}
+                  DOU_UPDATE_PUBKEY: ${{ inputs.release && secrets.TAURI_UPDATER_PUBKEY || '' }}
+                  TAURI_SIGNING_PRIVATE_KEY: ${{ inputs.release && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+                  TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ inputs.release && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
               run: |
-                  stage_config=()
-                  if [ "$BUILD_STAGE" = prod ]; then stage_config=(--config tauri.prod.conf.json); fi
-                  cargo tauri build --bundles ${{ matrix.bundles }} --config tauri.sidecar.conf.json "${stage_config[@]}" -- --locked
+                  args=(--bundles "${{ matrix.bundles }}" --config tauri.sidecar.conf.json)
+                  if [ "$BUILD_STAGE" = prod ]; then args+=(--config tauri.prod.conf.json); fi
+                  if [ -n "${RELEASE_CONFIG:-}" ]; then args+=(--config "$RELEASE_CONFIG"); fi
+                  if [ -n "$DOU_UPDATE_FEED" ]; then echo "update feed: $DOU_UPDATE_FEED"; fi
+                  cargo tauri build "${args[@]}" -- --locked
+
+            - name: check the signature and the notarisation ticket
+              if: env.RELEASE == 'true' && runner.os == 'macOS'
+              shell: bash
+              run: |
+                  set -euo pipefail
+                  for app in apps/desktop-tauri/target/release/bundle/macos/*.app; do
+                      codesign --verify --deep --strict --verbose=2 "$app"
+                      xcrun stapler validate "$app"
+                      spctl --assess --type execute --verbose=2 "$app"
+                  done
 
             - name: run the bundled sidecar once
               if: runner.os == 'macOS'
               shell: bash
               run: |
+                  set -euo pipefail
                   mnt="$(mktemp -d)"
                   hdiutil attach -nobrowse -readonly -mountpoint "$mnt" apps/desktop-tauri/target/release/bundle/dmg/*.dmg
-                  for app in "$mnt"/*.app; do "$app/Contents/MacOS/dou" --help; done
+                  for app in "$mnt"/*.app; do
+                      "$app/Contents/MacOS/dou" --help
+                      if [ "$RELEASE" = true ]; then xcrun stapler validate "$app"; fi
+                  done
                   hdiutil detach -force "$mnt"
 
             - name: list the installer contents
@@ -177,7 +291,26 @@ jobs:
               run: ls -l ${{ matrix.artifact }}
 
             - uses: actions/upload-artifact@v4
+              if: env.RELEASE != 'true'
               with:
-                  name: dou-tauri-${{ matrix.bundles }}
+                  name: dou-tauri-${{ matrix.name }}
                   path: ${{ matrix.artifact }}
+                  if-no-files-found: error
+
+            - name: collect the release files
+              if: env.RELEASE == 'true'
+              shell: bash
+              env:
+                  VERSION: ${{ inputs.version }}
+              run: >-
+                  node apps/desktop-tauri/scripts/release-files.mjs collect
+                  --bundle-dir apps/desktop-tauri/target/release/bundle
+                  --out "$RUNNER_TEMP/release"
+                  --stage "$BUILD_STAGE" --version "$VERSION"
+
+            - uses: actions/upload-artifact@v4
+              if: env.RELEASE == 'true'
+              with:
+                  name: dou-tauri-release-${{ matrix.name }}
+                  path: ${{ runner.temp }}/release/*
                   if-no-files-found: error

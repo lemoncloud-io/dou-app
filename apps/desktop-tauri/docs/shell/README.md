@@ -121,7 +121,7 @@ A tray icon (all platforms) has Open DoU, Open DoU Agent… and Quit; a left cli
 | `DOU_UPDATE_FEED` and `DOU_UPDATE_PUBKEY` | both set: the updater checks the feed every 30 minutes and verifies downloads with the key. Either missing: the updater is off, no check runs, and `StartUpdateDownload` answers `success: false`. |
 | `DOU_BUILD_NUMBER`                        | digits; becomes `CHATIC_APP_BUILD_NUMBER`. Anything else, or unset, gives `1`.                                                                                                                     |
 
-`CHATIC_APP_SHOULD_UPDATE` stays `false`: it is the web's forced-update flag, and Electron also leaves it `false`. An available update reaches the web as `OnUpdateStatus`. The repository holds no signing key; generate one with `cargo tauri signer generate` and pass its public half as `DOU_UPDATE_PUBKEY`, its private half as `TAURI_SIGNING_PRIVATE_KEY` in the release build.
+`CHATIC_APP_SHOULD_UPDATE` stays `false`: it is the web's forced-update flag, and Electron also leaves it `false`. An available update reaches the web as `OnUpdateStatus`. A release build sets both: the feed is the stage's `latest.json` on GitHub and the key is the release updater key, held only in repository secrets ([release](../release/README.md)). Any other build leaves them unset, so its updater is off.
 
 ## Tests that catch drift
 
