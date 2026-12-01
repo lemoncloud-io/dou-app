@@ -2,6 +2,12 @@
 
 ## [2026-12-01] - No version updates
 
+### Bug Fixes
+
+- (web,desktop-web) open the room, not the thread, from a list row that prints a reply
+
+## [2026-12-01] - No version updates
+
 ### Refactor
 
 - (bridge) import the bridge packages and the logger instead of @chatic/bridges
