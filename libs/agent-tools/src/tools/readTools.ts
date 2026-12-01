@@ -1,7 +1,7 @@
 import type { AgentMessage, AgentSearchHit } from '../backend';
 import { AgentToolError } from '../errors';
 import { asParams, clampedInt, optionalInt, optionalText, requireText } from '../params';
-import { allowsRoom, canWrite } from '../settings';
+import { allowsRoom, allowsWrite } from '../settings';
 import { CHANNEL_ID, objectSchema } from '../toolTypes';
 import type { ToolContext, ToolDef } from '../toolTypes';
 
@@ -52,7 +52,7 @@ export const readTools = (context: ToolContext): ToolDef[] => {
                         chatNo: room.chatNo,
                         unread: room.unread,
                         readable: allowsRoom(settings, room.id),
-                        writable: allowsRoom(settings, room.id) && canWrite(settings),
+                        writable: allowsWrite(settings, room.id),
                     })),
                 };
             },

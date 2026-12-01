@@ -6,7 +6,7 @@ import { listSites } from '../sites';
 import { harnessTools } from './harnessTools';
 import { createMcpHandler } from './server';
 import type { RpcMethod } from './server';
-import { readSettingsFile } from './settingsFile';
+import { readSettingsFile } from '../settings/settingsFile';
 import { listenMcp } from './socket';
 import { shellLink } from './shellLink';
 

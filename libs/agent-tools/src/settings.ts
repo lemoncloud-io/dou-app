@@ -7,10 +7,22 @@ export interface RateLimit {
     perHour: number;
 }
 
+export interface Scope {
+    cloudId?: string;
+    siteId?: string;
+}
+
 export interface Settings {
     tier: Tier;
     allowRooms: string[];
+    writeRooms?: string[];
+    scope?: Scope;
     rateLimit: RateLimit;
+}
+
+export interface Place {
+    cloudId: string | null;
+    siteId: string | null;
 }
 
 export const DEFAULT_RATE_LIMIT: Readonly<RateLimit> = { perMinute: 10, perHour: 100 };
@@ -48,6 +60,16 @@ export const parseSettings = (input: unknown): Settings => {
     if (Array.isArray(raw.allowRooms)) {
         settings.allowRooms = raw.allowRooms.filter((room): room is string => typeof room === 'string');
     }
+    if (Array.isArray(raw.writeRooms)) {
+        settings.writeRooms = raw.writeRooms.filter((room): room is string => typeof room === 'string');
+    }
+    if (isRecord(raw.scope)) {
+        const { cloudId, siteId } = raw.scope;
+        settings.scope = {
+            ...(typeof cloudId === 'string' ? { cloudId } : {}),
+            ...(typeof siteId === 'string' ? { siteId } : {}),
+        };
+    }
     if (isRecord(raw.rateLimit)) {
         settings.rateLimit = {
             perMinute: limitOf(raw.rateLimit.perMinute, DEFAULT_RATE_LIMIT.perMinute),
@@ -60,3 +82,15 @@ export const parseSettings = (input: unknown): Settings => {
 export const allowsRoom = (settings: Settings, channelId: string): boolean => settings.allowRooms.includes(channelId);
 
 export const canWrite = (settings: Settings): boolean => settings.tier === 'write' || settings.tier === 'full';
+
+export const allowsWrite = (settings: Settings, channelId: string): boolean =>
+    canWrite(settings) &&
+    allowsRoom(settings, channelId) &&
+    (settings.writeRooms === undefined || settings.writeRooms.includes(channelId));
+
+export const scopedSettings = (settings: Settings, at: Place): Settings => {
+    const { scope } = settings;
+    if (!scope) return settings;
+    const same = (scope.cloudId ?? null) === at.cloudId && (scope.siteId ?? null) === at.siteId;
+    return same ? settings : { ...settings, allowRooms: [], writeRooms: [] };
+};

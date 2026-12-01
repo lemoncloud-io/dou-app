@@ -36,7 +36,29 @@ const harness = () => {
     const err: string[] = [];
     const stop = jest.fn(async () => undefined);
     const boot: Boot = jest.fn(async () => ({ stop }));
-    return { out, err, stop, boot, io: { out: (l: string) => out.push(l), err: (l: string) => err.push(l) } };
+    const service = {
+        platform: 'linux' as NodeJS.Platform,
+        home: '/nonexistent',
+        uid: 0,
+        exec: jest.fn(async () => ({ code: 1, stdout: '', stderr: '' })),
+        execPath: '/nonexistent/dou',
+        argv1: undefined,
+    };
+    return {
+        out,
+        err,
+        stop,
+        boot,
+        service,
+        connectEnv: {
+            home: '/nonexistent',
+            platform: 'linux' as NodeJS.Platform,
+            exists: () => false,
+            read: () => null,
+            exec: jest.fn(async () => ({ code: 127, stdout: '', stderr: '' })),
+        },
+        io: { out: (l: string) => out.push(l), err: (l: string) => err.push(l) },
+    };
 };
 
 describe('dou commands', () => {
@@ -165,10 +187,196 @@ describe('dou commands', () => {
         }
     });
 
+    it('boots the prod stage in ~/.dou/prod by default and the dev stage in ~/.dou/dev with --dev', async () => {
+        const h = harness();
+        await runCli(['whoami'], { ...h, presets: {} });
+        expect(h.boot).toHaveBeenLastCalledWith(
+            expect.objectContaining({ stage: 'prod', profile: expect.stringMatching(/\.dou[\\/]prod$/) })
+        );
+        await runCli(['--dev', 'whoami'], { ...h, presets: {} });
+        expect(h.boot).toHaveBeenLastCalledWith(
+            expect.objectContaining({ stage: 'dev', profile: expect.stringMatching(/\.dou[\\/]dev$/) })
+        );
+    });
+
+    it('boots with the preset of the stage', async () => {
+        const h = harness();
+        const presets = {
+            prod: { VITE_HOST: 'https://prod.example.com' },
+            dev: { VITE_HOST: 'https://dev.example.com' },
+        };
+        await runCli(['--dev', 'whoami'], { ...h, presets });
+        expect(h.boot).toHaveBeenCalledWith(
+            expect.objectContaining({ env: expect.objectContaining({ VITE_HOST: 'https://dev.example.com' }) })
+        );
+    });
+
+    it('refuses --dev in a build that baked only the prod preset', async () => {
+        const h = harness();
+        await expect(runCli(['--dev', 'whoami'], { ...h, presets: { prod: { VITE_ENV: 'prod' } } })).resolves.toBe(2);
+        expect(h.err[0]).toBe('This build has no dev preset. Use --env-file.');
+        expect(h.boot).not.toHaveBeenCalled();
+    });
+
     it('boots with the profile given', async () => {
         const h = harness();
         await runCli(['--profile', '/tmp/dou-x', 'whoami'], h);
         expect(h.boot).toHaveBeenCalledWith(expect.objectContaining({ profile: '/tmp/dou-x' }));
+    });
+
+    describe('login', () => {
+        const waitingThen = (ended: unknown) => (options: { onChange?: (state: unknown) => void }) => {
+            options.onChange?.({
+                phase: 'waiting',
+                code: '80703969',
+                expiredAt: Date.now() + 600_000,
+                pairingId: 'p1',
+            });
+            return Promise.resolve(ended);
+        };
+
+        it('pairs without a terminal and prints the code and the result as JSON lines', async () => {
+            const h = harness();
+            pairNode.mockImplementationOnce(waitingThen({ phase: 'done', target: { type: 'relay' } }));
+            await expect(runCli(['login', '--json'], { ...h, presets: {} })).resolves.toBe(0);
+            expect(h.out.map(line => JSON.parse(line))).toEqual([
+                { event: 'code', code: '80703969', expiresAt: expect.any(String) },
+                { event: 'done', target: { type: 'relay' } },
+            ]);
+        });
+
+        it('reports an ended pairing as JSON and exits 1', async () => {
+            const h = harness();
+            pairNode.mockImplementationOnce(waitingThen({ phase: 'denied' }));
+            await expect(runCli(['login', '--json'], { ...h, presets: {} })).resolves.toBe(1);
+            expect(JSON.parse(h.out[1])).toEqual({ event: 'ended', phase: 'denied' });
+        });
+
+        it('refuses a method that is not available yet', async () => {
+            const h = harness();
+            await expect(runCli(['login', '--method', 'phone'], { ...h, presets: {} })).resolves.toBe(2);
+            expect(h.err[0]).toBe('sign-in with phone is not available yet; use pair');
+            expect(pairNode).not.toHaveBeenCalled();
+        });
+
+        it('asks for a method in a terminal, draws the QR and closes the prompt', async () => {
+            const h = harness();
+            const answers = ['2', '1'];
+            const close = jest.fn();
+            const prompter = { ask: jest.fn(async () => answers.shift() ?? ''), close };
+            pairNode.mockImplementationOnce(waitingThen({ phase: 'done', target: { type: 'relay' } }));
+            await expect(runCli(['login'], { ...h, presets: {}, prompter: () => prompter })).resolves.toBe(0);
+            expect(h.err[0]).toBe('Sign in to DoU (prod)');
+            expect(h.err).toContain('Phone verification code is not available yet.');
+            expect(h.err.some(line => line.includes('█'))).toBe(true);
+            expect(h.err).toContain('Code 8070 3969 — approve it in DoU on a device that is signed in.');
+            expect(h.err.at(-1)).toBe('Signed in (relay).');
+            expect(close).toHaveBeenCalled();
+        });
+    });
+
+    describe('status, cloud, place and logout', () => {
+        it('status --json reports the stage, the place and the agent settings', async () => {
+            const h = harness();
+            await expect(
+                runCli(['--dev', '--profile', '/tmp/dou-none', 'status', '--json'], { ...h, presets: {} })
+            ).resolves.toBe(0);
+            expect(JSON.parse(h.out[0])).toMatchObject({
+                stage: 'dev',
+                signedIn: true,
+                place: { cloudId: 'cloud-9', siteId: 's1' },
+                agent: { tier: 'off', readRooms: 0, writeRooms: 0 },
+            });
+        });
+
+        it('cloud refuses a cloud the session cannot enter', async () => {
+            const h = harness();
+            await expect(runCli(['cloud', '--id', 'elsewhere'], { ...h, presets: {} })).resolves.toBe(1);
+            expect(h.err[0]).toContain('is not one of your clouds');
+        });
+
+        it('place lists the places, or enters one with --id', async () => {
+            const h = harness();
+            listSites.mockResolvedValueOnce({ cloudId: 'cloud-9', active: 's1', selected: 's1', sites: [] });
+            await expect(runCli(['place'], { ...h, presets: {} })).resolves.toBe(0);
+            expect(JSON.parse(h.out[0]).cloudId).toBe('cloud-9');
+            enterSite.mockResolvedValueOnce(undefined);
+            await expect(runCli(['place', '--id', 's2'], { ...h, presets: {} })).resolves.toBe(0);
+            expect(enterSite).toHaveBeenCalledWith('s2', expect.anything());
+        });
+
+        it('logout needs a terminal', async () => {
+            const h = harness();
+            await expect(runCli(['logout'], { ...h, presets: {} })).resolves.toBe(1);
+            expect(h.err[0]).toBe('dou logout needs a terminal.');
+        });
+    });
+
+    describe('rooms', () => {
+        let profile: string;
+        beforeEach(() => {
+            profile = mkdtempSync(join(tmpdir(), 'dou-rooms-'));
+        });
+        afterEach(() => rmSync(profile, { recursive: true, force: true }));
+
+        const run = (args: string[], answers?: string[]) => {
+            const h = harness();
+            const prompter = answers
+                ? { ask: jest.fn(async () => answers.shift() ?? ''), close: jest.fn() }
+                : undefined;
+            const done = runCli(['--profile', profile, 'rooms', ...args], {
+                ...h,
+                presets: {},
+                prompter: () => prompter,
+            });
+            return { h, done };
+        };
+
+        it('refuses to widen without a terminal and writes nothing', async () => {
+            const { h, done } = run(['--tier', 'read', '--allow', 'r1']);
+            await expect(done).resolves.toBe(1);
+            expect(h.err[0]).toContain('needs a person at a terminal');
+            expect(readdirSync(profile)).not.toContain('settings.json');
+        });
+
+        it('widens in a terminal after a yes, scoping the rooms to the current place', async () => {
+            const { h, done } = run(['--tier', 'write', '--allow', 'r1,r2', '--write', 'r1'], ['y']);
+            await expect(done).resolves.toBe(0);
+            expect(JSON.parse(h.out[0]).saved).toMatchObject({
+                tier: 'write',
+                allowRooms: ['r1', 'r2'],
+                writeRooms: ['r1'],
+                scope: { cloudId: 'cloud-9', siteId: 's1' },
+            });
+        });
+
+        it('keeps the file when the person answers no', async () => {
+            const { done } = run(['--tier', 'read', '--allow', 'r1'], ['n']);
+            await expect(done).resolves.toBe(1);
+            expect(readdirSync(profile)).not.toContain('settings.json');
+        });
+
+        it('narrows without a terminal', async () => {
+            await run(['--tier', 'write', '--allow', 'r1,r2'], ['y']).done;
+            const { h, done } = run(['--allow', 'r1']);
+            await expect(done).resolves.toBe(0);
+            expect(JSON.parse(h.out[0]).saved.allowRooms).toEqual(['r1']);
+        });
+
+        it('refuses write rooms that are not allowed', async () => {
+            const { h, done } = run(['--tier', 'write', '--allow', 'r1', '--write', 'r2'], ['y']);
+            await expect(done).resolves.toBe(2);
+            expect(h.err[0]).toBe('write rooms must also be allowed: r2');
+        });
+
+        it('prints the settings and the place when given nothing to change', async () => {
+            const { h, done } = run([]);
+            await expect(done).resolves.toBe(0);
+            expect(JSON.parse(h.out[0])).toEqual({
+                settings: { tier: 'off', allowRooms: [], rateLimit: { perMinute: 10, perHour: 100 } },
+                place: { cloudId: 'cloud-9', siteId: 's1' },
+            });
+        });
     });
 
     it('pair exits 0 when the pairing is done and 1 otherwise', async () => {

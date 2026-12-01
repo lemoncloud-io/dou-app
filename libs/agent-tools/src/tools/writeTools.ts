@@ -5,29 +5,25 @@ import type { ToolContext, ToolDef } from '../toolTypes';
 
 import { messageResult } from './readTools';
 
-export const AI_PREFIX = '[AI] ';
-
-export const withAiPrefix = (text: string): string => (text.startsWith(AI_PREFIX) ? text : `${AI_PREFIX}${text}`);
-
 export const writeTools = (context: ToolContext): ToolDef[] => {
     const { backend } = context;
 
     return [
         {
             name: 'message_send',
-            description: "Send a message to an allow-listed room. The tool adds the prefix '[AI] ' itself.",
+            description: 'Send a message to an allow-listed room.',
             inputSchema: objectSchema({ channelId: CHANNEL_ID, text: { type: 'string' } }, ['channelId', 'text']),
             async handler(input) {
                 const params = asParams(input);
                 const channelId = requireText(params, 'channelId');
                 const text = requireText(params, 'text');
                 context.authorize({ kind: 'write', channelId });
-                return messageResult(await backend.send(channelId, withAiPrefix(text), {}));
+                return messageResult(await backend.send(channelId, text, {}));
             },
         },
         {
             name: 'thread_reply',
-            description: "Reply in a thread of an allow-listed room. The tool adds the prefix '[AI] ' itself.",
+            description: 'Reply in a thread of an allow-listed room.',
             inputSchema: objectSchema(
                 { channelId: CHANNEL_ID, parentId: { type: 'string' }, text: { type: 'string' } },
                 ['channelId', 'parentId', 'text']
@@ -39,7 +35,7 @@ export const writeTools = (context: ToolContext): ToolDef[] => {
                 const parentId = requireText(params, 'parentId');
                 requireInChannel(channelId, parentId, 'parentId');
                 context.authorize({ kind: 'write', channelId });
-                return messageResult(await backend.send(channelId, withAiPrefix(text), { parentId }));
+                return messageResult(await backend.send(channelId, text, { parentId }));
             },
         },
         {
@@ -67,8 +63,7 @@ export const writeTools = (context: ToolContext): ToolDef[] => {
         },
         {
             name: 'mention_send',
-            description:
-                "Send a message that mentions people, in an allow-listed room. The tool adds the prefix '[AI] ' itself.",
+            description: 'Send a message that mentions people, in an allow-listed room.',
             inputSchema: objectSchema(
                 {
                     channelId: CHANNEL_ID,
@@ -84,7 +79,7 @@ export const writeTools = (context: ToolContext): ToolDef[] => {
                 const mentionUserIds = textList(params, 'userIds');
                 if (mentionUserIds.length === 0) throw new AgentToolError('bad_params', 'userIds is required');
                 context.authorize({ kind: 'write', channelId });
-                return messageResult(await backend.send(channelId, withAiPrefix(text), { mentionUserIds }));
+                return messageResult(await backend.send(channelId, text, { mentionUserIds }));
             },
         },
     ];

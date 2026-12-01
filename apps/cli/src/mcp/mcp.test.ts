@@ -11,7 +11,7 @@ import type { RuntimeEngine } from '@chatic/runtime/engine';
 
 import { harnessTools } from './harnessTools';
 import { createMcpHandler } from './server';
-import { readSettingsFile } from './settingsFile';
+import { readSettingsFile } from '../settings/settingsFile';
 import { shellLink } from './shellLink';
 import { statusMethods } from './serveMcp';
 import { listenMcp } from './socket';
@@ -40,7 +40,7 @@ posix('dou MCP server', () => {
     };
 
     const build = (backend = fakeBackend({ rooms: [fakeRoom()] })) => {
-        const getSettings = readSettingsFile(profile);
+        const getSettings = readSettingsFile(profile, () => ({ cloudId: null, siteId: null }));
         const agent = createAgentTools({ backend, getSettings });
         const handler = createMcpHandler({
             tools: [...agent.tools, ...harnessTools(shellLink(profile, 2000), getSettings)],

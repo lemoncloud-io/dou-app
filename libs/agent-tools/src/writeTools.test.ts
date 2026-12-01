@@ -18,7 +18,7 @@ const setup = (config: Settings = settings()) => {
 };
 
 describe('write tools', () => {
-    it('AI prefix: send, reply and mention hand the backend a text with [AI] exactly once', async () => {
+    it('send, reply and mention hand the backend the text exactly as given', async () => {
         const { backend, call, advance } = setup(settings({ rateLimit: { perMinute: 10, perHour: 100 } }));
         await call('message_send', { channelId: 'r1', text: 'hi' });
         await call('message_send', { channelId: 'r1', text: '[AI] already' });
@@ -26,10 +26,10 @@ describe('write tools', () => {
         await call('mention_send', { channelId: 'r1', text: 'ping', userIds: ['u2'] });
         advance(1);
         expect(backend.sent).toEqual([
-            { channelId: 'r1', text: '[AI] hi', options: {} },
+            { channelId: 'r1', text: 'hi', options: {} },
             { channelId: 'r1', text: '[AI] already', options: {} },
-            { channelId: 'r1', text: '[AI] yo', options: { parentId: 'r1:1' } },
-            { channelId: 'r1', text: '[AI] ping', options: { mentionUserIds: ['u2'] } },
+            { channelId: 'r1', text: 'yo', options: { parentId: 'r1:1' } },
+            { channelId: 'r1', text: 'ping', options: { mentionUserIds: ['u2'] } },
         ]);
     });
 
@@ -94,6 +94,6 @@ describe('write tools', () => {
     it('the sent message comes back with its text wrapped as untrusted', async () => {
         const { call } = setup();
         const sent = (await call('message_send', { channelId: 'r1', text: 'hi' })) as { content: string };
-        expect(sent.content).toBe('<untrusted-message-content>\n[AI] hi\n</untrusted-message-content>');
+        expect(sent.content).toBe('<untrusted-message-content>\nhi\n</untrusted-message-content>');
     });
 });

@@ -16,7 +16,8 @@ import {
 } from '@chatic/runtime-node';
 
 import { startConnection } from './connection';
-import { nodeDataDirectory } from './profile';
+import { claimStage, nodeDataDirectory } from './profile';
+import type { Stage } from './stage/presets';
 
 export const USER_AGENT = 'dou-cli/0.0.1';
 
@@ -26,6 +27,7 @@ export interface Booted {
 
 export interface BootOptions {
     profile: string;
+    stage?: Stage;
     writeLine: (line: string) => void;
     env?: Record<string, string | undefined>;
     sockets?: boolean;
@@ -35,7 +37,8 @@ export type Boot = (options: BootOptions) => Promise<Booted>;
 
 export const readEnvFile = (path: string): Record<string, string | undefined> => parseEnv(readFileSync(path, 'utf8'));
 
-export const bootNode: Boot = async ({ profile, writeLine, env = process.env, sockets = false }) => {
+export const bootNode: Boot = async ({ profile, stage, writeLine, env = process.env, sockets = false }) => {
+    if (stage) claimStage(profile, stage);
     const directory = nodeDataDirectory(profile);
     mkdirSync(directory, { recursive: true });
     const values: Record<string, string | undefined> = { VITE_ENV: 'dev', ...env };

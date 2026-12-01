@@ -27,6 +27,9 @@ fn executable_name() -> &'static str {
 
 fn profile_args(paths: &Paths, command: &str) -> Vec<String> {
     let mut args = vec!["--profile".to_string(), paths.root().display().to_string()];
+    if crate::bridge::build_stage() != "prod" {
+        args.push("--dev".to_string());
+    }
     if paths.dou_env().is_file() {
         args.push("--env-file".to_string());
         args.push(paths.dou_env().display().to_string());
@@ -396,6 +399,9 @@ mod tests {
         std::fs::write(paths.dou_env(), "").expect("env");
         let with_env = locate(&paths, dir.path(), &none, "serve").expect("env");
         assert!(with_env.args.contains(&"--env-file".to_string()));
+
+        let dev = with_env.args.contains(&"--dev".to_string());
+        assert_eq!(dev, crate::bridge::build_stage() != "prod");
     }
 
     #[test]

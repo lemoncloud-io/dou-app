@@ -2,7 +2,7 @@ use std::path::Path;
 
 mod model;
 
-pub use model::{RateLimit, Settings, Tier};
+pub use model::{RateLimit, Scope, Settings, Tier};
 use serde_json::{Value, json};
 
 const MAX_ROOMS: usize = 500;
@@ -11,11 +11,18 @@ const MAX_PER_MINUTE: u64 = 600;
 const MAX_PER_HOUR: u64 = 10_000;
 
 pub fn to_value(settings: &Settings) -> Value {
-    json!({
+    let mut value = json!({
         "tier": settings.tier,
         "allowRooms": settings.allow_rooms,
         "rateLimit": { "perMinute": settings.rate_limit.per_minute, "perHour": settings.rate_limit.per_hour },
-    })
+    });
+    if let Some(rooms) = &settings.write_rooms {
+        value["writeRooms"] = json!(rooms);
+    }
+    if let Some(scope) = &settings.scope {
+        value["scope"] = json!(scope);
+    }
+    value
 }
 
 pub fn parse(input: &Value) -> Result<Settings, String> {
@@ -56,6 +63,8 @@ pub fn parse(input: &Value) -> Result<Settings, String> {
     Ok(Settings {
         tier,
         allow_rooms,
+        write_rooms: None,
+        scope: None,
         rate_limit: RateLimit {
             per_minute: per_minute as u32,
             per_hour: per_hour as u32,
@@ -68,7 +77,16 @@ pub fn load(path: &Path) -> Settings {
 }
 
 pub fn save(path: &Path, input: &Value) -> Result<Settings, String> {
-    let settings = parse(input)?;
+    let mut settings = parse(input)?;
+    let previous = Settings::load(path);
+    let allowed = settings.allow_rooms.clone();
+    settings.write_rooms = previous.write_rooms.map(|rooms| {
+        rooms
+            .into_iter()
+            .filter(|room| allowed.contains(room))
+            .collect()
+    });
+    settings.scope = previous.scope;
     settings.save(path).map_err(|e| e.to_string())?;
     Ok(settings)
 }
@@ -119,6 +137,37 @@ mod tests {
             assert!(save(&path, &value).is_err(), "{value}");
         }
         assert!(!path.exists());
+    }
+
+    #[test]
+    fn a_save_from_the_app_keeps_the_write_list_and_the_scope() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let path = dir.path().join("settings.json");
+        let written = r#"{"tier":"write","allowRooms":["r1","r2"],"writeRooms":["r1","r2"],
+            "scope":{"cloudId":"c1","siteId":"s1"},"rateLimit":{"perMinute":5,"perHour":50}}"#;
+        std::fs::write(&path, written).expect("write");
+        let saved = save(&path, &input("write", json!(["r1"]), 5, 50)).expect("save");
+        assert_eq!(saved.write_rooms, Some(vec!["r1".to_string()]));
+        assert_eq!(
+            saved.scope.as_ref().and_then(|s| s.cloud_id.as_deref()),
+            Some("c1")
+        );
+        assert_eq!(load(&path), saved);
+        assert_eq!(to_value(&saved)["writeRooms"], json!(["r1"]));
+    }
+
+    #[test]
+    fn a_file_without_the_new_fields_stays_without_them() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let path = dir.path().join("settings.json");
+        let saved = save(&path, &input("read", json!(["r1"]), 5, 50)).expect("save");
+        assert_eq!(saved.write_rooms, None);
+        assert!(to_value(&saved).get("writeRooms").is_none());
+        assert!(
+            !std::fs::read_to_string(&path)
+                .expect("read")
+                .contains("writeRooms")
+        );
     }
 
     #[test]

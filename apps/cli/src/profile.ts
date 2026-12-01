@@ -1,8 +1,27 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-export const DEFAULT_PROFILE = join(homedir(), '.dou', 'default');
+import type { Stage } from './stage/presets';
 
-export const resolveProfile = (profile: string | undefined): string => resolve(profile ?? DEFAULT_PROFILE);
+export const defaultProfile = (stage: Stage): string => join(homedir(), '.dou', stage);
+
+export const resolveProfile = (profile: string | undefined, stage: Stage = 'prod'): string =>
+    resolve(profile ?? defaultProfile(stage));
 
 export const nodeDataDirectory = (profile: string): string => join(profile, 'node');
+
+export const STAGE_FILE = 'stage';
+
+export const claimStage = (profile: string, stage: Stage): void => {
+    mkdirSync(profile, { recursive: true, mode: 0o700 });
+    const file = join(profile, STAGE_FILE);
+    if (!existsSync(file)) {
+        writeFileSync(file, `${stage}\n`, { mode: 0o600 });
+        return;
+    }
+    const recorded = readFileSync(file, 'utf8').trim();
+    if (recorded === stage) return;
+    const fix = stage === 'dev' ? 'run it without --dev' : 'add --dev';
+    throw new Error(`${profile} is a ${recorded} profile; ${fix}, or use another --profile`);
+};

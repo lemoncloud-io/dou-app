@@ -4,6 +4,7 @@ import { startMcp } from './mcp/serveMcp';
 import { shellLink } from './mcp/shellLink';
 import { PARENT_PIPE_FLAG, watchParentPipe } from './parentPipe';
 import { startSidecarPush } from './push/sidecarPush';
+import { isInteractive, ttyPrompter } from './tty/prompt';
 
 const VERSION = '0.0.1';
 
@@ -20,6 +21,7 @@ const io = {
 runCli(process.argv.slice(2), {
     boot: bootNode,
     io,
+    prompter: () => (isInteractive() ? ttyPrompter() : undefined),
     signal: controller.signal,
     hooks: {
         onReady: async (_booted, profile, env) => {

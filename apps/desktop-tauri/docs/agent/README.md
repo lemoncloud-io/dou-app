@@ -31,7 +31,7 @@ The Permissions tab edits `settings.json` in the profile folder through `crates/
 
 ## Connectors
 
-`crates/connectors` registers a launcher with Claude Desktop (merging `mcpServers.dou` into `claude_desktop_config.json`, keeping every other key, with a one-time `.dou-backup` copy and an atomic write) and Claude Code (`claude mcp add --scope user dou -- <launcher> --profile <dir>` as a fixed argument vector, no shell). Status is read from the config files, not from a live connection. The launcher is the `dou-mcp` binary beside the app; while it is missing, Connect reports that and registers nothing.
+`crates/connectors` registers a launcher with Claude Desktop (merging `mcpServers.<name>` into `claude_desktop_config.json`, keeping every other key, with a one-time `.dou-backup` copy and an atomic write) and Claude Code (`claude mcp add --scope user <name> -- <launcher> --profile <dir>` as a fixed argument vector, no shell). The server name follows the shell's stage (`build_stage()`): `dou` for `prod`, `dou-dev` for any other stage, the same rule as the cli, so a dev and a prod build register side by side. The shell passes the name to the crate (`server_name(stage)` and `Launcher.name`, and to both unregister calls); the crate reads no stage itself. Status is read from the config files, not from a live connection. The launcher is the `dou-mcp` binary beside the app; while it is missing, Connect reports that and registers nothing.
 
 ## The window
 

@@ -42,11 +42,27 @@ impl Default for RateLimit {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct Scope {
+    #[serde(default, rename = "cloudId", skip_serializing_if = "Option::is_none")]
+    pub cloud_id: Option<String>,
+    #[serde(default, rename = "siteId", skip_serializing_if = "Option::is_none")]
+    pub site_id: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct Settings {
     #[serde(default)]
     pub tier: Tier,
     #[serde(default, rename = "allowRooms")]
     pub allow_rooms: Vec<String>,
+    #[serde(
+        default,
+        rename = "writeRooms",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub write_rooms: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope: Option<Scope>,
     #[serde(default, rename = "rateLimit")]
     pub rate_limit: RateLimit,
 }
@@ -90,7 +106,7 @@ mod tests {
         let settings = Settings {
             tier: Tier::Write,
             allow_rooms: vec!["r1".into()],
-            rate_limit: RateLimit::default(),
+            ..Settings::default()
         };
         settings.save(&path).expect("save");
         assert_eq!(Settings::load(&path), settings);
