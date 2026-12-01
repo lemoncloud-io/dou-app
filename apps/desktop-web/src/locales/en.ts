@@ -54,9 +54,6 @@ export const en = {
     'auth.social.failedTitle': 'Sign-in failed',
     'auth.social.failed': "We couldn't complete the sign-in. Please try again.",
     'auth.social.failedInBrowser': "The sign-in didn't finish. Go back to DoU and try again; you can close this tab.",
-    'auth.social.handoffToCli': 'You can close this tab and return to the terminal.',
-    'auth.social.failedForCli':
-        "The sign-in didn't finish. Go back to the terminal and try again; you can close this tab.",
     'auth.social.backToWelcome': 'Back to start',
     'auth.social.notStarted':
         "That sign-in link didn't come from a sign-in started here, so it was ignored. Start again from DoU.",
