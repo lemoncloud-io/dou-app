@@ -1,12 +1,15 @@
 import { RELAY_CLOUD_ID, type DomainCloud } from '@chatic/data-model';
 import { type ICloudRepository } from '@chatic/data-repositories';
+import { isDelegateRefused, withDelegateRefusal } from '@chatic/auth';
 
 import { getAcceptorId, withAcceptor } from './invitedCloudAcceptance';
 import { getRepositories } from './runtime';
 import type { CloudDelegationTokenView } from '@lemoncloud/chatic-backend-api';
 
 const rehydrateInvitedCloud = async (cloud: ICloudRepository, cloudId: string): Promise<void> => {
-    const del: CloudDelegationTokenView = await getRepositories().auth.delegateCloud(cloudId);
+    const del: CloudDelegationTokenView = await withDelegateRefusal(cloudId, () =>
+        getRepositories().auth.delegateCloud(cloudId)
+    );
     const existing = await cloud.cacheRead(cloudId);
     await cloud.cacheWrite({
         id: cloudId,
@@ -22,7 +25,7 @@ export const recoverInvitedCloudIfMissing = async (
     cloud: ICloudRepository,
     cloudId: string | undefined
 ): Promise<void> => {
-    if (!cloudId || cloudId === RELAY_CLOUD_ID) return;
+    if (!cloudId || cloudId === RELAY_CLOUD_ID || isDelegateRefused(cloudId)) return;
     const existing = await cloud.cacheRead(cloudId);
     if (existing) return;
     try {

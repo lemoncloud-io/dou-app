@@ -2,7 +2,7 @@ import { createElement, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 
-import { host } from '@chatic/runtime-client';
+import { host } from '@chatic/runtime/api';
 
 import * as facade from '../facade';
 

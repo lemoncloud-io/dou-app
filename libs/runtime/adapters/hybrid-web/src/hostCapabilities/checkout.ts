@@ -1,5 +1,5 @@
 import { hostProfile, logger, resolveCapability } from '@chatic/bridges';
-import type { CheckoutMethod, StoreName } from '@chatic/runtime-client';
+import type { CheckoutMethod, StoreName } from '@chatic/runtime/api';
 
 import type { DeclaredHost } from './shellOrBrowser';
 

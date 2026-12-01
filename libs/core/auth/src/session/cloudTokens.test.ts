@@ -27,6 +27,8 @@ const mockSaveSelectedCloudId = jest.fn();
 const mockClearSelectedSite = jest.fn();
 const mockSetCloudIdentity = jest.fn();
 const mockGetCloudIdentity = jest.fn();
+const mockSetDelegateRefusal = jest.fn();
+const mockDropDelegateRefusal = jest.fn();
 
 const mockRebuildSessionIdentity = jest.fn();
 const mockGetUidInCloud = jest.fn();
@@ -55,6 +57,9 @@ jest.mock('@chatic/session/store/stores', () => ({
         clearSelectedSite: (...args: unknown[]) => mockClearSelectedSite(...args),
         setCloudIdentity: (...args: unknown[]) => mockSetCloudIdentity(...args),
         getCloudIdentity: (...args: unknown[]) => mockGetCloudIdentity(...args),
+        getDelegateRefusal: () => null,
+        setDelegateRefusal: (...args: unknown[]) => mockSetDelegateRefusal(...args),
+        dropDelegateRefusal: (...args: unknown[]) => mockDropDelegateRefusal(...args),
     },
 }));
 
@@ -127,6 +132,29 @@ describe('issueCloudTokens', () => {
         await issueCloudTokens('cloud-1', { allowCache: false });
 
         expect(mockDelegateCloud).toHaveBeenCalledTimes(2);
+    });
+
+    it('records a cloud refusal from delegate-cloud against the relay user, and still throws it', async () => {
+        mockGetUidInCloud.mockReturnValue('relay-user');
+        const refused = Object.assign(new Error('Request failed with status code 403'), {
+            response: { status: 403, data: '403 FORBIDDEN - user[u1] has no permission on cloud[cloud-1] @x' },
+        });
+        mockDelegateCloud.mockRejectedValueOnce(refused);
+
+        await expect(issueCloudTokens('cloud-1', { allowCache: false })).rejects.toBe(refused);
+
+        expect(mockSetDelegateRefusal).toHaveBeenCalledWith('cloud-1', {
+            relayUserId: 'relay-user',
+            at: expect.any(Number),
+        });
+        expect(mockExchangeToken).not.toHaveBeenCalled();
+    });
+
+    it('drops any refusal for the cloud once delegate-cloud answers', async () => {
+        await issueCloudTokens('cloud-1', { allowCache: false });
+
+        expect(mockDropDelegateRefusal).toHaveBeenCalledWith('cloud-1');
+        expect(mockSetDelegateRefusal).not.toHaveBeenCalled();
     });
 
     it('캐시를 허용하면 유효한 캐시로 두 번의 HTTP 교환을 건너뛴다', async () => {

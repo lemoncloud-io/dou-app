@@ -43,6 +43,7 @@ jest.mock('../signing', () => ({
 
 jest.mock('@chatic/session/store/stores', () => ({
     cloudStore: {
+        dropDelegateRefusal: jest.fn(),
         saveDelegationToken: jest.fn(),
         getDelegationToken: (...args: unknown[]) => mockGetDelegationToken(...args),
         saveCloudToken: (...args: unknown[]) => mockSaveCloudToken(...args),

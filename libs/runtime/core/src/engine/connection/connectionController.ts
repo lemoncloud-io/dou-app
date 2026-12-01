@@ -1,5 +1,10 @@
 import { logger } from '@chatic/logger';
-import { issueCloudTokens, BackgroundCloudTokens, createSocketSessionDelegate } from '@chatic/auth';
+import {
+    issueCloudTokens,
+    delegateRefusedUntil,
+    BackgroundCloudTokens,
+    createSocketSessionDelegate,
+} from '@chatic/auth';
 import { backgroundClouds, isLinkKnownDown, getSocketManager } from '@chatic/transport';
 import { getSyncManager, startBackgroundReceive } from '@chatic/sync';
 
@@ -45,6 +50,7 @@ const createTokenPreparer = (): BackgroundCloudTokens =>
     new BackgroundCloudTokens({
         ...liveBackgroundReadiness,
         issue: cid => issueCloudTokens(cid, { allowCache: false }),
+        refusedUntil: cid => delegateRefusedUntil(cid),
         onIssued: () => backgroundClouds.invalidate(),
         takeExpired: cid => backgroundClouds.takeExpired(cid),
         isOnline: () => !isLinkKnownDown(),

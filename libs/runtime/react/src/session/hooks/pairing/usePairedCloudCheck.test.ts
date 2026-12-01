@@ -1,10 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
 
-import { coreEngine } from '@chatic/runtime-core/engine';
-import { fakeSessionCommands } from '@chatic/runtime-core/testing/sessionCommands';
-import { emptySessionSnapshot, fakeSessionView } from '@chatic/runtime-core/testing/sessionView';
+import { coreEngine } from '@chatic/runtime/engine/engine';
+import { fakeSessionCommands } from '@chatic/runtime/engine/testing/sessionCommands';
+import { emptySessionSnapshot, fakeSessionView } from '@chatic/runtime/engine/testing/sessionView';
 
-import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime-client';
+import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime/api';
 import { usePairedCloudCheck } from './usePairedCloudCheck';
 
 const checkPairedClouds = jest.fn();

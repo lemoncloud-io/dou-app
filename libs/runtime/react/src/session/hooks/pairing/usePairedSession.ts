@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { isPairedSession, readSession, subscribeSession } from '@chatic/runtime-client';
+import { isPairedSession, readSession, subscribeSession } from '@chatic/runtime/api';
 
 export const useIsPairedSession = (): boolean =>
     useSyncExternalStore(subscribeSession, isPairedSession, isPairedSession);

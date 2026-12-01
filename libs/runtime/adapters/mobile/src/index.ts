@@ -34,7 +34,7 @@ export type { NativeRuntimeBoot, NativeSessionLoad } from './boot';
 export { NATIVE_RELAY_GUARD_POLICY, runNativeRuntime } from './run';
 export type { NativeRuntimeRunOptions } from './run';
 
-export { conflicts, defineAdapter, defineRuntime, requires, startRuntime } from '@chatic/runtime-client';
+export { conflicts, defineAdapter, defineRuntime, requires, startRuntime } from '@chatic/runtime/declare';
 export {
     allModules,
     cacheModule,
@@ -59,7 +59,7 @@ export type {
     RuntimeDeclaration,
     StartRuntimeOptions,
     StartedRuntime,
-} from '@chatic/runtime-client';
+} from '@chatic/runtime/declare';
 export {
     authMobile,
     cacheMobileSqlite,
@@ -70,9 +70,10 @@ export {
 } from './adapters';
 export type { MobileAdapter, MobileAuthOptions, MobileVaultStorageOptions } from './adapters';
 
-export { RUNTIME_CONTRACTS, RUNTIME_LISTENER_MARKER, createRuntimeBridgeHost } from '@chatic/runtime-core';
-export { setSecretLogoutPending } from '@chatic/runtime-core';
-export type { RuntimeBridgeHost, RuntimeHostAnswer, RuntimePayloadSample } from '@chatic/runtime-core';
+export { RUNTIME_CONTRACTS, RUNTIME_LISTENER_MARKER, createRuntimeBridgeHost } from '@chatic/runtime/remote';
+export { setSecretLogoutPending } from '@chatic/runtime/engine';
+export type { RuntimeBridgeHost, RuntimeHostAnswer, RuntimePayloadSample } from '@chatic/runtime/remote';
 
-export { SUB_WEB_VIEW_ALLOWED, checkSubWebViewRuntimeRequest, subWebViewAllowedFor } from '@chatic/runtime-core';
-export type { RuntimeEngine, SubWebViewRuntimeCheck, SubWebViewWhitelistEntry } from '@chatic/runtime-core';
+export { SUB_WEB_VIEW_ALLOWED, checkSubWebViewRuntimeRequest, subWebViewAllowedFor } from '@chatic/runtime/remote';
+export type { RuntimeEngine } from '@chatic/runtime/engine';
+export type { SubWebViewRuntimeCheck, SubWebViewWhitelistEntry } from '@chatic/runtime/remote';

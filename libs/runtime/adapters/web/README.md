@@ -43,7 +43,7 @@ no capability declaration — what a plain tab reads from a host profile, withou
 The same factories as values a runtime declaration plugs in (see
 [The runtime declaration](../../core/docs/declare/README.md#the-runtime-declaration)). The barrel hands on
 `defineRuntime`, `requires`, `conflicts`, `defineAdapter`, the module presets and the declaration types,
-so a web app's declaration imports this package alone. Its `startRuntime` is runtime-client's with one
+so a web app's declaration imports this package alone. Its `startRuntime` is the runtime API's with one
 step first: it hands `webPlatform` to `@chatic/runtime` (`providePlatform`) — the page's address, no shell
 bridge, and the user agent — so the headless runtime reads no DOM. `startRuntimeOn(platform)` builds the
 same wrapper over another platform; runtime-hybrid-web's `startRuntime` is one.

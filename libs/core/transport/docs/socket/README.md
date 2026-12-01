@@ -10,7 +10,7 @@ the slot its owner points it at (`setActiveSlot`) — the committed cloud's, whe
 relay otherwise. Only slot lifecycle, and the handful of things that must reach one specific server,
 address a slot — by its `SlotKey`, the cloud id it serves.
 
-This is the manager's side. What turns session state into slots and drives them is runtime-core's
+This is the manager's side. What turns session state into slots and drives them is the runtime engine's
 connection controller — [its doc](../../../../runtime/core/docs/engine/connection.md) covers the
 controller, the slot derivation and the binders.
 
@@ -480,7 +480,7 @@ skips one failed attempt at most, but here it could log the user out over a dead
 
 ## Further reading
 
-- [runtime-core docs/connection/](../../../../runtime/core/docs/engine/connection.md) — the controller, the slot derivation and the two binders that drive this manager
+- [runtime engine connection doc](../../../../runtime/core/docs/engine/connection.md) — the controller, the slot derivation and the two binders that drive this manager
 - [auth docs/socket/](../../../auth/docs/socket/README.md) — what `bootstrapSocketConnection` and `reauthenticateActiveSocket` do on these slots
 - [libs/core/sync](../../../sync/README.md) — the per-slot runtimes `subscribeSlotClients` exists for
 - [`libs/data`](../../../data/README.md) — the gateways that bind to the active facade, and the relay-pinned ones

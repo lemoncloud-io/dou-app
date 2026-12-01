@@ -46,9 +46,9 @@ export default [
                             message: 'Import @chatic/auth through its barrel. Deep paths are for test mocks only.',
                         },
                         {
-                            group: ['@chatic/runtime-core/*'],
+                            group: ['@chatic/runtime/engine/*'],
                             message:
-                                'Import @chatic/runtime-core through its barrel. Deep paths are for test mocks only.',
+                                'Import @chatic/runtime/engine through its barrel. Deep paths are for test mocks only.',
                         },
                     ],
                 },

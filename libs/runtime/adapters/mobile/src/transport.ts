@@ -2,7 +2,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { Platform } from 'react-native';
 
 import type { NetInfoState } from '@react-native-community/netinfo';
-import type { RuntimePorts } from '@chatic/runtime-core';
+import type { RuntimePorts } from '@chatic/runtime/engine';
 
 type TransportPorts = RuntimePorts['transport'];
 

@@ -3,13 +3,13 @@ import 'fake-indexeddb/auto';
 import type { CacheType } from '@chatic/bridge-messages';
 import type { DataContextProvider } from '@chatic/data-model';
 import type { LocalCachePorts } from '@chatic/data-local';
-import type { RuntimePorts } from '@chatic/runtime-core';
+import type { RuntimePorts } from '@chatic/runtime/engine';
 
 import type * as RuntimeWeb from '@chatic/runtime-web';
 import type { StorageStores } from '@chatic/runtime-web';
 
 const mockPrepareSecretStorage = jest.fn(async (_boot: unknown) => 'vault');
-jest.mock('@chatic/runtime-core', () => ({
+jest.mock('@chatic/runtime/engine', () => ({
     prepareSecretStorage: (boot: unknown) => mockPrepareSecretStorage(boot),
 }));
 jest.mock('@chatic/logger', () => ({

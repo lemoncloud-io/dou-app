@@ -46,16 +46,9 @@ export default [
                             message: 'Import @chatic/auth through its barrel. Deep paths are for test mocks only.',
                         },
                         {
-                            group: [
-                                '@chatic/runtime',
-                                '@chatic/runtime/*',
-                                '@chatic/runtime-core',
-                                '@chatic/runtime-core/*',
-                                '@chatic/runtime-client',
-                                '@chatic/runtime-client/*',
-                            ],
+                            group: ['@chatic/runtime', '@chatic/runtime/*'],
                             message:
-                                'Inside @chatic/runtime, import another folder relatively. @chatic/runtime-core and @chatic/runtime-client only re-export this package — see libs/runtime/core/README.md.',
+                                'Inside @chatic/runtime, import another folder relatively — see libs/runtime/core/README.md.',
                         },
                     ],
                 },

@@ -1,8 +1,8 @@
 import { renderHook } from '@testing-library/react';
 
 import { useCloudCredentialGuard } from './useCloudCredentialGuard';
-import { coreEngine } from '@chatic/runtime-core/engine';
-import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime-client';
+import { coreEngine } from '@chatic/runtime/engine/engine';
+import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime/api';
 
 beforeEach(() => initAppRuntime(coreEngine));
 afterEach(() => resetRuntimeEngine());
@@ -12,7 +12,7 @@ const mockStart = jest.fn(() => mockStop);
 const mockCheck = jest.fn(() => Promise.resolve());
 const mockSetPolicy = jest.fn();
 const mockConstruct = jest.fn();
-jest.mock('@chatic/runtime-core/session/cloudCredentialGuard', () => ({
+jest.mock('@chatic/runtime/engine/session/cloudCredentialGuard', () => ({
     CloudCredentialGuard: jest.fn().mockImplementation((policy: unknown) => {
         mockConstruct(policy);
         return { start: mockStart, check: mockCheck, setPolicy: mockSetPolicy };

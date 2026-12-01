@@ -7,7 +7,7 @@ and knows when the signing credential has lapsed. It was cut out of `@chatic/run
 above `@chatic/session` (ADR-0253): it reads the session, and nothing in @chatic/runtime.
 
 Which slots should exist, who logs a slot in, and what a cloud switch does are not here. Those are
-runtime-core's — the connection controller, which @chatic/runtime-react's host starts — and the authentication wiring
+the runtime engine's — the connection controller, which @chatic/runtime-react's host starts — and the authentication wiring
 and the sync runtimes are [`@chatic/auth`](../auth/README.md)'s and [`@chatic/sync`](../sync/README.md)'s.
 
 ## Who imports it
@@ -62,11 +62,11 @@ failure reporter, the error-code ledger and `annotateSocketError`.
    them (`TransportPlatformPorts`, in [`platform.ts`](./src/platform.ts)) and the runtime's assembly
    hands them over before the first socket:
 
-    | Port           | Read by                                                                                                                    | In a web page (`@chatic/runtime-web`)                     | In React Native (`@chatic/runtime-mobile`)                                             |
-    | -------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-    | `online`       | `readOnline` / `subscribeOnline`, so the link verdict, the offline skips and runtime-core's connection snapshot (`online`) | `navigator.onLine` and the window's online/offline events | NetInfo's `isConnected`, online until it reports and when it cannot tell               |
-    | `device()`     | `resolveSocketDevice`, for the device a socket introduces on `device.save`; auth's socket signature, for its user agent    | `window.CHATIC_APP_PLATFORM` and `navigator.userAgent`    | `Platform.OS` and the user agent the app passes in                                     |
-    | `createSocket` | `SocketManager`, as the SDK's `socketFactory` for every slot                                                               | `new WebSocket(url, protocols)`                           | `new WebSocket(url, protocols, { headers: { 'User-Agent': … } })` with that user agent |
+    | Port           | Read by                                                                                                                          | In a web page (`@chatic/runtime-web`)                     | In React Native (`@chatic/runtime-mobile`)                                             |
+    | -------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+    | `online`       | `readOnline` / `subscribeOnline`, so the link verdict, the offline skips and the runtime engine's connection snapshot (`online`) | `navigator.onLine` and the window's online/offline events | NetInfo's `isConnected`, online until it reports and when it cannot tell               |
+    | `device()`     | `resolveSocketDevice`, for the device a socket introduces on `device.save`; auth's socket signature, for its user agent          | `window.CHATIC_APP_PLATFORM` and `navigator.userAgent`    | `Platform.OS` and the user agent the app passes in                                     |
+    | `createSocket` | `SocketManager`, as the SDK's `socketFactory` for every slot                                                                     | `new WebSocket(url, protocols)`                           | `new WebSocket(url, protocols, { headers: { 'User-Agent': … } })` with that user agent |
 
     Used before it is configured, `transportPlatform.ports()` throws and names `createRuntime`. A
     page's `WebSocket` and `navigator` do not exist in a native process, or answer wrongly there —

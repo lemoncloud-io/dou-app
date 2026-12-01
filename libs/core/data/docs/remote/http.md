@@ -177,7 +177,7 @@ Four things changed character in the migration:
 3. **The endpoint moved from a static env value to a dynamic relay.** The old constant read `WEB_DOU_ENDPOINT` (a build value); the gateway reads `resolveEndpoint('relay')`. The value is the same `DOU_ENDPOINT`; what changes is that the deep-link `?_backend` override now applies to reports too. Since 2026-10-26 both routes go to the archive service (`chatic-archive-api`): `VITE_ARCHIVE_ENDPOINT` when it is set, otherwise the relay address with its `/dou-<stage>` segment swapped for `/arc-<stage>` (a relay with no stage segment is used as it is). While the relay is overridden — a deep-linked `?_backend` — the configured archive is ignored and the address is built from that relay, so the session still sends to its own stage.
 4. **One credential recovery was added.** `HttpClient.run` re-sends a request that failed on an expired signature, once, after reissuing. This is the path a flush actually takes after a long spell in the background. The recovery path does log, so "an upload failure produces no logs" holds for **the request itself** only (at most one entry per recovery attempt, no recursion).
 
-Classification (`retry`/`discard`/`ok`) lives in `runtime-client/src/diagnostics/logBatch.ts` — the queue's
+Classification (`retry`/`discard`/`ok`) lives in `libs/runtime/core/src/api/diagnostics/logBatch.ts` — the queue's
 vocabulary (`UploadOutcome`) belongs to the logger pipeline and `data` has no reason to know it. So the
 data source and the repository **throw errors as they are, without wrapping** (the status code is the
 input to classification).

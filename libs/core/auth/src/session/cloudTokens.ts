@@ -5,6 +5,7 @@ import { logger } from '@chatic/logger';
 import { authRepositorySource } from './authRepository';
 import { cloudStore, msUntilExpiration, getUidInCloud, rebuildSessionIdentity, sessionSignal } from '@chatic/session';
 import { recordCloudIdentity, uidOfCloudToken } from './cloudIdentity';
+import { withDelegateRefusal } from './delegateRefusals';
 import { RELAY_CLOUD_ID } from '@chatic/data-model';
 import { type IAuthRepository } from '@chatic/data-repositories';
 
@@ -92,7 +93,7 @@ const throwIfRefusedBefore = (cloudId: string): void => {
 const exchange = async (cloudId: string): Promise<IssuedCloudTokens> => {
     throwIfRefusedBefore(cloudId);
     const issuedFor = getUidInCloud(RELAY_CLOUD_ID);
-    const delegationToken = await authRepository().delegateCloud(cloudId);
+    const delegationToken = await withDelegateRefusal(cloudId, () => authRepository().delegateCloud(cloudId));
     const cloudToken = await authRepository().exchangeToken({
         baseURL: delegationToken.backend as string,
         body: { delegationToken: delegationToken.delegationToken },

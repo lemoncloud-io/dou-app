@@ -210,7 +210,7 @@ The sync for a room entry is one of two fetches:
 
 | Room | Fetch                                                                             | `cache` |
 | ---- | --------------------------------------------------------------------------------- | ------- |
-| cold | `sync.primeChatRoom` (`libs/runtime-core`), run by `useChatSync` — the first page | `miss`  |
+| cold | `sync.primeChatRoom` (`libs/runtime/core`), run by `useChatSync` — the first page | `miss`  |
 | warm | `useForegroundChatRefresh` (`features/channels/hooks/`) — the entry refresh       | `hit`   |
 
 On a warm entry whose channel record is already ahead of the cache, `useChannelHeadRefresh` asks for
@@ -240,8 +240,8 @@ read, say), leaves the trace to end the way it otherwise would. The room page (`
 adds `mount` and ends it.
 
 On a phone launch whose shell owns the session, the prime and the fetches run in the shell, where this
-trace is not. The page's mirror engine marks it around its calls instead (runtime-core
-[docs/bridge](../../../../libs/runtime-core/docs/bridge/README.md#the-pages-half-the-mirror-engine)):
+trace is not. The page's mirror engine marks it around its calls instead (the runtime's
+[docs/remote](../../../../libs/runtime/core/docs/remote/README.md#the-pages-half-the-mirror-engine)):
 `verified` as the prime is asked, `feed_sent` as the first fetch is asked, then `fetched`, `latest_no`
 and `feed_done` from its result. `feed_received` and `cache` are absent there, as are the marks of a
 fetch the prime starts itself, and the trace carries `session_owner` `native`, so those launches are

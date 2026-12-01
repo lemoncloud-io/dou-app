@@ -1,5 +1,5 @@
-import type { Adapter, PortName } from '@chatic/runtime-client';
-import type { RuntimePorts } from '@chatic/runtime-core';
+import type { Adapter, PortName } from '@chatic/runtime/declare';
+import type { RuntimePorts } from '@chatic/runtime/engine';
 
 import { webAuthPorts } from '../auth';
 import { webForegroundPorts } from '../foreground';

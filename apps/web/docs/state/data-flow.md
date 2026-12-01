@@ -8,7 +8,7 @@ own: how the runtime boots, and the triggers that decide _when_ a screen's data 
 ## 1. Bootstrap — `RuntimeConnectionHost`
 
 `app/runtime/AppRuntime.tsx` wraps the whole app in `runtime.connection.RuntimeConnectionHost`. The
-host owns session-init gating and relay keep-alive, and starts runtime-core's connection controller,
+host owns session-init gating and relay keep-alive, and starts the runtime engine's connection controller,
 which drives `SocketBinder` / `SocketReauthBinder` — the app never mounts init, keep-alive or
 token-refresh by hand.
 
@@ -29,7 +29,7 @@ socket (guest → social promotion) is `SocketReauthBinder`.
 
 Further reading: [libs/runtime/core/docs/session/](../../../../libs/runtime/core/docs/session/README.md),
 [libs/runtime/core/docs/connection/](../../../../libs/runtime/core/docs/connection/README.md),
-[libs/runtime-core/docs/connection/](../../../../libs/runtime-core/docs/connection/README.md).
+[libs/runtime/core/src/engine/docs/connection/](../../../../libs/runtime/core/docs/engine/connection.md).
 
 ## 2. Reading connection and session state
 

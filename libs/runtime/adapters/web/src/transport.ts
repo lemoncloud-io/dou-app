@@ -1,4 +1,4 @@
-import type { RuntimePorts } from '@chatic/runtime-core';
+import type { RuntimePorts } from '@chatic/runtime/engine';
 
 type TransportPorts = RuntimePorts['transport'];
 

@@ -6,9 +6,9 @@ import { waitFor } from '@testing-library/react';
 import { createClientSocketV2 } from '@lemoncloud/chatic-sockets-lib';
 import type { ClientSocketV2 } from '@lemoncloud/chatic-sockets-lib';
 
-import { DataManager } from '@chatic/runtime-core/data/DataManager';
-import { localCachePlatform } from '@chatic/runtime-core/data/localCachePlatform';
-import { runtimeStores } from '@chatic/runtime-core/storage/runtimeStores';
+import { DataManager } from '@chatic/runtime/engine/data/DataManager';
+import { localCachePlatform } from '@chatic/runtime/engine/data/localCachePlatform';
+import { runtimeStores } from '@chatic/runtime/engine/storage/runtimeStores';
 // eslint-disable-next-line @nx/enforce-module-boundaries
 import { IndexedDBAdapter, IndexedDBDatabase } from '@chatic/db-indexeddb';
 import { MemoryStore } from '@chatic/storage-memory';
@@ -36,7 +36,7 @@ jest.mock('@chatic/bridges', () => ({
 }));
 jest.mock('@chatic/transport/socket/runtime', () => ({ getSocketManager: jest.fn() }));
 jest.mock('@chatic/sync/dataGraph', () => ({ syncDataGraph: { get: jest.fn() } }));
-jest.mock('@chatic/runtime-core/data/factories/httpFactory', () => ({
+jest.mock('@chatic/runtime/engine/data/factories/httpFactory', () => ({
     createHttpDataSources: () => ({ httpDataSources: {} }),
 }));
 jest.mock('@chatic/session/store', () => ({

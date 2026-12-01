@@ -45,8 +45,12 @@ jest.mock('./authRepository', () => ({
     },
 }));
 
+const mockDropDelegateRefusal = jest.fn();
 jest.mock('@chatic/session/store/stores', () => ({
     cloudStore: {
+        getDelegateRefusal: () => null,
+        setDelegateRefusal: jest.fn(),
+        dropDelegateRefusal: (...args: unknown[]) => mockDropDelegateRefusal(...args),
         saveDelegationToken: (...args: unknown[]) => mockSaveDelegationToken(...args),
         getDelegationToken: jest.fn(),
         saveCloudToken: (...args: unknown[]) => mockSaveCloudToken(...args),
@@ -255,6 +259,18 @@ describe('session/auth/cloudSession', () => {
         expect(mockSaveDelegationToken).toHaveBeenCalledWith(expect.objectContaining({ cloudId: 'cloud-new' }));
         expect(mockSaveCloudToken).toHaveBeenCalledWith(expect.objectContaining({ id: 'invitee' }));
         expect(mockSetCachedCloudTokens).toHaveBeenCalledWith('cloud-new', issuedTokens);
+    });
+
+    it('lifts a delegate refusal for a cloud entered with tokens the server already issued', async () => {
+        const issuedTokens = {
+            delegationToken: { cloudId: 'cloud-new', wss: 'wss://cloud.example.com', delegationToken: '' },
+            cloudToken: { id: 'invitee', Token: { identityToken: 'invitee-token' } },
+        } as never;
+
+        await cloudSession.switchTo('cloud-new', { hasLiveSlot: false, issuedTokens });
+
+        expect(mockIssueCloudDelegationToken).not.toHaveBeenCalled();
+        expect(mockDropDelegateRefusal).toHaveBeenCalledWith('cloud-new');
     });
 
     it('replaces, not merges, the token of the cloud already entered when issued tokens name another user', async () => {

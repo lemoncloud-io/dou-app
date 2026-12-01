@@ -6,7 +6,7 @@ const mockFetchInviteInfoWithCode = jest.fn();
 const mockUseSessionAuth = jest.fn();
 const mockGetDynamicRelayBackend = jest.fn();
 
-jest.mock('@chatic/runtime-client/session/authLookups', () => ({
+jest.mock('@chatic/runtime/api/session/authLookups', () => ({
     fetchInviteInfoWithCode: (...args: unknown[]) => mockFetchInviteInfoWithCode(...args),
 }));
 

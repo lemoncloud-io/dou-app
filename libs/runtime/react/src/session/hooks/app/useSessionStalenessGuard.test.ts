@@ -1,9 +1,9 @@
 import { renderHook } from '@testing-library/react';
 
-import type { RuntimeEngine } from '@chatic/runtime-core';
+import type { RuntimeEngine } from '@chatic/runtime/engine';
 
 import { useSessionStalenessGuard } from './useSessionStalenessGuard';
-import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime-client';
+import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime/api';
 
 const mockStop = jest.fn();
 const mockStart = jest.fn(() => mockStop);

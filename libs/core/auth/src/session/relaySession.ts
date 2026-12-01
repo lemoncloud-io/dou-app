@@ -161,6 +161,7 @@ class RelaySession implements IRelaySession {
             cloudStore.clearCloudIdentities();
             cloudStore.clearRecentClouds();
             cloudStore.clearReclaimedClouds();
+            cloudStore.clearDelegateRefusals();
             pairedClouds.clear();
             relayStore.clearSelectedSite();
             config.clear('net.relay.backend', { lane: 'local' });

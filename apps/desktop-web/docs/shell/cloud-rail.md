@@ -129,7 +129,8 @@ that flow has no row for it, and nothing can refill the list. What can be repair
 app is told about by name: `runtime.data.recoverInvitedCloudIfMissing` asks the relay for a fresh
 delegation token for that cloud (`delegate-cloud`), which carries its endpoints, and writes the row
 back. It does nothing when the row is already there, and a revoked grant just leaves the rail as it
-was. The row comes back without a name, so the row reads as the cloud's id until the cloud is
+was — the refusal is remembered for a day, so later pushes from that cloud do not ask again
+([auth docs/socket/](../../../../libs/core/auth/docs/socket/README.md#a-cloud-the-relay-refuses-to-delegate)). The row comes back without a name, so the row reads as the cloud's id until the cloud is
 entered and its name is fetched over its own socket.
 
 The row and the joined-clouds entry are recorded under the account that joined (`acceptedBy` /

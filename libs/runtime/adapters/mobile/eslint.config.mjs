@@ -25,8 +25,8 @@ export default [
                                 'Import a data package from its barrel. Paths inside it are closed — see libs/core/data/README.md.',
                         },
                         {
-                            group: ['@chatic/runtime-core/*'],
-                            message: 'Import @chatic/runtime-core through its barrel.',
+                            group: ['@chatic/runtime/engine/*'],
+                            message: 'Import @chatic/runtime/engine through its barrel.',
                         },
                         ...['session', 'transport', 'sync', 'auth'].map(name => ({
                             group: [`@chatic/${name}/*`],

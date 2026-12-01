@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react';
 
-import type { SocketState } from '@chatic/runtime-client';
+import type { SocketState } from '@chatic/runtime/api';
 
-import { readConnection, subscribeConnection } from '@chatic/runtime-client';
+import { readConnection, subscribeConnection } from '@chatic/runtime/api';
 
 const readActive = (): SocketState => readConnection().active;
 

@@ -7,6 +7,7 @@ export * from './session/authRepository';
 export * from './session/clearSiteSelection';
 export * from './session/cloudSession';
 export * from './session/cloudTokens';
+export * from './session/delegateRefusals';
 export * from './session/storage';
 export { relayCredentialProbe } from './session/relayCredentialProbe';
 export type { IRelayCredentialProbe } from './session/types';

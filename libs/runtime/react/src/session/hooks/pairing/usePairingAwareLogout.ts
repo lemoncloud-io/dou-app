@@ -4,7 +4,7 @@ import { hostProfile } from '@chatic/bridges';
 import type { PairingListItem } from '@chatic/http';
 
 import { useRuntimeRepositories } from '../../../data/hooks/useRuntimeRepositories';
-import { isPairedSession } from '@chatic/runtime-client';
+import { isPairedSession } from '@chatic/runtime/api';
 
 export interface PairingAwareLogout {
     start(): Promise<void>;

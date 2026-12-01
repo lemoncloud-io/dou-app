@@ -16,6 +16,7 @@ const CLOUD_IDENTITIES_KEY = 'chatic-cloud-identities';
 const CLOUD_RECENT_KEY = 'chatic-recent-clouds';
 const CLOUD_RECENT_LIMIT = 20;
 const CLOUD_RECLAIMED_KEY = 'chatic-reclaimed-clouds';
+const CLOUD_DELEGATE_REFUSALS_KEY = 'chatic-delegate-refused-clouds';
 
 export interface CachedCloudTokens {
     delegationToken: CloudDelegationTokenView;
@@ -24,6 +25,11 @@ export interface CachedCloudTokens {
 
 export interface CloudIdentity {
     uid: string;
+}
+
+export interface DelegateRefusal {
+    relayUserId: string;
+    at: number;
 }
 
 export interface ICloudStore {
@@ -50,6 +56,10 @@ export interface ICloudStore {
     getReclaimedFor(cloudId: string): string | null;
     setReclaimedFor(cloudId: string, relayUserId: string): void;
     clearReclaimedClouds(): void;
+    getDelegateRefusal(cloudId: string): DelegateRefusal | null;
+    setDelegateRefusal(cloudId: string, refusal: DelegateRefusal): void;
+    dropDelegateRefusal(cloudId: string): void;
+    clearDelegateRefusals(): void;
     saveSelectedCloudId(cloudId: string): void;
     getSelectedCloudId(): string | null;
     saveSelectedSiteId(siteId: string): void;
@@ -69,6 +79,7 @@ class CloudStore implements ICloudStore {
     private readonly identities: JsonSlot<Record<string, CloudIdentity>>;
     private readonly recent: JsonSlot<string[]>;
     private readonly reclaimed: JsonSlot<Record<string, string>>;
+    private readonly delegateRefusals: JsonSlot<Record<string, DelegateRefusal>>;
     private readonly uidSourceListeners = new Set<() => void>();
 
     private readonly storage: StoragePortPair['plain'];
@@ -84,6 +95,7 @@ class CloudStore implements ICloudStore {
         this.identities = new JsonSlot(ports.plain, CLOUD_IDENTITIES_KEY);
         this.recent = new JsonSlot(ports.plain, CLOUD_RECENT_KEY);
         this.reclaimed = new JsonSlot(ports.plain, CLOUD_RECLAIMED_KEY);
+        this.delegateRefusals = new JsonSlot(ports.plain, CLOUD_DELEGATE_REFUSALS_KEY);
     }
 
     saveDelegationToken(token: CloudDelegationTokenView): void {
@@ -217,6 +229,25 @@ class CloudStore implements ICloudStore {
 
     clearReclaimedClouds(): void {
         this.reclaimed.clear();
+    }
+
+    getDelegateRefusal(cloudId: string): DelegateRefusal | null {
+        return this.delegateRefusals.read()?.[cloudId] ?? null;
+    }
+
+    setDelegateRefusal(cloudId: string, refusal: DelegateRefusal): void {
+        this.delegateRefusals.write({ ...(this.delegateRefusals.read() ?? {}), [cloudId]: refusal });
+    }
+
+    dropDelegateRefusal(cloudId: string): void {
+        const map = this.delegateRefusals.read();
+        if (!map || !(cloudId in map)) return;
+        delete map[cloudId];
+        this.delegateRefusals.write(map);
+    }
+
+    clearDelegateRefusals(): void {
+        this.delegateRefusals.clear();
     }
 
     saveSelectedCloudId(cloudId: string): void {
