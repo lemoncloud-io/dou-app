@@ -1,5 +1,6 @@
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
+const { parseEnv } = require('node:util');
 
 const FCM_KEYS = [
     'VITE_FCM_API_KEY',
@@ -13,6 +14,38 @@ const fcmDefine = env => {
     if (!FCM_KEYS.every(name => env[name])) return {};
     const values = Object.fromEntries(FCM_KEYS.map(name => [name, env[name]]));
     return { 'process.env.DOU_BUILD_FCM': JSON.stringify(JSON.stringify(values)) };
+};
+
+const PRESET_KEYS = [
+    'VITE_ENV',
+    'VITE_PROJECT',
+    'VITE_REGION',
+    'VITE_HOST',
+    'VITE_OAUTH_ENDPOINT',
+    'VITE_SOCIAL_OAUTH_ENDPOINT',
+    'VITE_BACKEND_ENDPOINT',
+    'VITE_WS_ENDPOINT',
+    'VITE_DOU_ENDPOINT',
+    'VITE_ARCHIVE_ENDPOINT',
+    'VITE_IAP_ENDPOINT',
+    'VITE_WEBVIEW_BASE_URL',
+];
+
+const PRESET_FILES = { prod: 'DOU_PRESET_PROD_ENV_FILE', dev: 'DOU_PRESET_DEV_ENV_FILE' };
+
+const presetOf = path => {
+    const values = parseEnv(readFileSync(path, 'utf8'));
+    return Object.fromEntries(PRESET_KEYS.filter(name => values[name]).map(name => [name, values[name]]));
+};
+
+const presetDefine = env => {
+    const presets = Object.fromEntries(
+        Object.entries(PRESET_FILES)
+            .filter(([, variable]) => env[variable])
+            .map(([stage, variable]) => [stage, presetOf(env[variable])])
+    );
+    if (Object.keys(presets).length === 0) return {};
+    return { 'process.env.DOU_BUILD_PRESETS': JSON.stringify(JSON.stringify(presets)) };
 };
 
 const protoTexts = (directory, name, seen = new Set()) => {
@@ -54,9 +87,9 @@ const cliBuild = (root, options) => ({
     target: 'node22',
     tsconfig: join(root, 'apps/cli/tsconfig.app.json'),
     plugins: [pushProtos],
-    define: fcmDefine(process.env),
+    define: { ...fcmDefine(process.env), ...presetDefine(process.env) },
     logLevel: 'warning',
     ...options,
 });
 
-module.exports = { FCM_KEYS, cliBuild, fcmDefine, protoTexts, pushProtos };
+module.exports = { FCM_KEYS, PRESET_KEYS, cliBuild, fcmDefine, presetDefine, protoTexts, pushProtos };

@@ -165,6 +165,37 @@ describe('dou commands', () => {
         }
     });
 
+    it('boots the prod stage in ~/.dou/prod by default and the dev stage in ~/.dou/dev with --dev', async () => {
+        const h = harness();
+        await runCli(['whoami'], { ...h, presets: {} });
+        expect(h.boot).toHaveBeenLastCalledWith(
+            expect.objectContaining({ stage: 'prod', profile: expect.stringMatching(/\.dou[\\/]prod$/) })
+        );
+        await runCli(['--dev', 'whoami'], { ...h, presets: {} });
+        expect(h.boot).toHaveBeenLastCalledWith(
+            expect.objectContaining({ stage: 'dev', profile: expect.stringMatching(/\.dou[\\/]dev$/) })
+        );
+    });
+
+    it('boots with the preset of the stage', async () => {
+        const h = harness();
+        const presets = {
+            prod: { VITE_HOST: 'https://prod.example.com' },
+            dev: { VITE_HOST: 'https://dev.example.com' },
+        };
+        await runCli(['--dev', 'whoami'], { ...h, presets });
+        expect(h.boot).toHaveBeenCalledWith(
+            expect.objectContaining({ env: expect.objectContaining({ VITE_HOST: 'https://dev.example.com' }) })
+        );
+    });
+
+    it('refuses --dev in a build that baked only the prod preset', async () => {
+        const h = harness();
+        await expect(runCli(['--dev', 'whoami'], { ...h, presets: { prod: { VITE_ENV: 'prod' } } })).resolves.toBe(2);
+        expect(h.err[0]).toBe('This build has no dev preset. Use --env-file.');
+        expect(h.boot).not.toHaveBeenCalled();
+    });
+
     it('boots with the profile given', async () => {
         const h = harness();
         await runCli(['--profile', '/tmp/dou-x', 'whoami'], h);

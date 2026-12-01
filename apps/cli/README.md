@@ -39,7 +39,9 @@ The log (stderr) carries the token length and error codes, never a value. Both b
 
 ## Profile
 
-`--profile <dir>` is one instance; without it `~/.dou/default`. The Node session files live in `<dir>/node` ([`storageFile`](../../libs/storage/file/README.md)); nothing else is written outside it. The stage and endpoints come from `VITE_*` variables: `--env-file <file>` loads them from a dotenv file (for dev, the team's `apps/web/.env.dev`), over the process environment. `VITE_ENV` is `dev` when unset. Run outside the desktop shell, `--env-file` is required: with no endpoints `pair` fails with a bare `pairing failed`.
+`--profile <dir>` is one instance. Without it the profile follows the stage: `~/.dou/prod`, or `~/.dou/dev` with `--dev`. The first boot writes the stage to `<dir>/stage` and creates the folder with mode 0700; a profile of the other stage is refused (`<dir> is a prod profile; add --dev, or use another --profile`). The Node session files live in `<dir>/node` ([`storageFile`](../../libs/storage/file/README.md)).
+
+The endpoints come from `VITE_*` variables, in this order: `--env-file <file>`, then the process environment, then the preset the build baked for the stage. The bundle step bakes presets from the env files named by `DOU_PRESET_PROD_ENV_FILE` and `DOU_PRESET_DEV_ENV_FILE`, keeping only the public endpoint keys (`PRESET_KEYS` in `scripts/bundle-options.cjs`); `VITE_DEBUG_CODE` and every other key are dropped. A public build names only the prod file, and `--dev` there exits with `This build has no dev preset. Use --env-file.` A build with no presets at all behaves as before: run outside the desktop shell, it needs `--env-file`, or `pair` fails with a bare `pairing failed`. `VITE_ENV` is `dev` when nothing sets it.
 
 ## Code layout
 

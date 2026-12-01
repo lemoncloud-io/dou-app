@@ -9,6 +9,8 @@ import type { ServeHooks } from './commands/serve';
 import { sitesCommand } from './commands/sites';
 import { whoamiCommand } from './commands/whoami';
 import { resolveProfile } from './profile';
+import { builtPresets, stageEnv } from './stage/presets';
+import type { Presets, Stage } from './stage/presets';
 
 export interface CliIo {
     out(line: string): void;
@@ -21,6 +23,7 @@ export interface CommandContext {
     booted: Booted;
     hooks: ServeHooks;
     profile: string;
+    stage: Stage;
     env: Record<string, string | undefined>;
     site?: string;
 }
@@ -36,7 +39,7 @@ const COMMANDS = {
 type CommandName = keyof typeof COMMANDS;
 
 const USAGE =
-    'usage: dou [--profile <dir>] [--env-file <file>] [--parent-pipe] <pair|whoami|clouds|sites|serve [--site <id>]>';
+    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] <pair|whoami|clouds|sites|serve [--site <id>]>';
 
 const SOCKET_COMMANDS: ReadonlySet<CommandName> = new Set(['serve', 'sites']);
 
@@ -47,9 +50,13 @@ export interface RunCliOptions {
     io: CliIo;
     signal?: AbortSignal;
     hooks?: ServeHooks;
+    presets?: Presets;
 }
 
-export const runCli = async (argv: string[], { boot, io, signal, hooks = {} }: RunCliOptions): Promise<number> => {
+export const runCli = async (
+    argv: string[],
+    { boot, io, signal, hooks = {}, presets = builtPresets() }: RunCliOptions
+): Promise<number> => {
     let parsed: ReturnType<typeof parse>;
     try {
         parsed = parse(argv);
@@ -72,14 +79,21 @@ export const runCli = async (argv: string[], { boot, io, signal, hooks = {} }: R
         return 2;
     }
     const envFile = parsed.values['env-file'];
-    const profile = resolveProfile(parsed.values.profile);
-    const env = envFile ? { ...process.env, ...readEnvFile(envFile) } : process.env;
-    const booted = await boot({
-        profile,
-        writeLine: io.out,
-        sockets: SOCKET_COMMANDS.has(name),
-        ...(envFile ? { env } : {}),
-    });
+    const stage: Stage = parsed.values.dev ? 'dev' : 'prod';
+    const profile = resolveProfile(parsed.values.profile, stage);
+    let env: Record<string, string | undefined>;
+    try {
+        env = stageEnv({
+            stage,
+            presets,
+            processEnv: process.env,
+            ...(envFile ? { fileEnv: readEnvFile(envFile) } : {}),
+        });
+    } catch (error) {
+        io.err(error instanceof Error ? error.message : String(error));
+        return 2;
+    }
+    const booted = await boot({ profile, stage, writeLine: io.out, sockets: SOCKET_COMMANDS.has(name), env });
     try {
         return await COMMANDS[name]({
             io,
@@ -87,6 +101,7 @@ export const runCli = async (argv: string[], { boot, io, signal, hooks = {} }: R
             booted,
             hooks,
             profile,
+            stage,
             env,
             ...(site !== undefined ? { site } : {}),
         });
@@ -100,6 +115,7 @@ const parse = (argv: string[]) =>
         args: argv,
         allowPositionals: true,
         options: {
+            dev: { type: 'boolean' },
             profile: { type: 'string' },
             'env-file': { type: 'string' },
             'parent-pipe': { type: 'boolean' },

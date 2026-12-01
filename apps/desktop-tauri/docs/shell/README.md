@@ -94,7 +94,7 @@ The screenshot is taken by the webview (`takeSnapshot` on WKWebView, `CapturePre
 
 The sidecar uses `--parent-pipe` and the `build-sidecar` target of `apps/cli`. The control sockets are Unix sockets; on Windows the MCP request from the Agent window has no read timeout yet.
 
-The shell starts `dou --profile <dir> --parent-pipe serve` and keeps its stdin pipe open: when the shell dies the pipe closes and dou exits, so no orphan keeps `mcp.sock`. It stops dou on exit. Output goes to `logs/node.log` (rotated like the others, readable with `logs_tail` and `dou-shellctl logs node`).
+The shell starts `dou --profile <dir> --parent-pipe serve`, adding `--dev` when its own stage is not `prod`, and keeps its stdin pipe open: when the shell dies the pipe closes and dou exits, so no orphan keeps `mcp.sock`. It stops dou on exit. Output goes to `logs/node.log` (rotated like the others, readable with `logs_tail` and `dou-shellctl logs node`).
 
 - **Where dou comes from:** in a debug build `DOU_CLI_NODE_SCRIPT` (a built `main.mjs`, run with `node` or `DOU_CLI_NODE`), else `DOU_CLI_BIN`; otherwise `dou` beside the app executable (the bundled single executable). If none exists the shell logs it and runs without MCP.
 - **Crashes:** a stopped dou restarts after 1, 2, 4 … 30 seconds. A run of a minute or more resets the count; after eight quick failures the shell stops trying and the Agent window shows the failure.
