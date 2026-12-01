@@ -10,7 +10,7 @@ Answer in the person's language, in a few short lines:
 1. **What it is.** DoU is a chat service. Connected through the `dou` command, Claude can see the person's room list, read
    messages in the rooms they choose and, only if they allow it, send messages there.
 2. **Getting connected.** Install `dou` with the install script (the `connect` skill offers it), sign in by approving a code on a
-   device that is already signed in, then register it with Claude. The `connect` skill of this plugin walks through it.
+   device that is already signed in, or with a code sent to their phone, then register it with Claude. The `connect` skill of this plugin walks through it.
 3. **Checking it.** The `status` skill explains whether DoU is signed in, running and registered, and what Claude may
    do.
 4. **Who decides what Claude sees.** Only the person, in their own terminal, with `dou rooms`: Claude starts with access
