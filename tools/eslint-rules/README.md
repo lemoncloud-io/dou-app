@@ -33,8 +33,10 @@ when the rule arrived (2026-11-23); a file with no entry — every new file — 
 
 Not counted as comments, because they are not prose:
 
-- `/** */` blocks in the non-test sources of `libs/chatic-apps-sdk` and `libs/chatic-apps-devtools` — the
-  public API reference of the two packages published to npm;
+- `/** */` blocks in the non-test sources of the two packages published to npm, the mini-app sdk and
+  devtools — their public API reference. Both their current folders (`libs/chatic-apps-sdk`,
+  `libs/chatic-apps-devtools`) and their family folders (`libs/mini-app/sdk`, `libs/mini-app/devtools`)
+  count, so the move between them is judged by a ratchet that already knows the new place;
 - `eslint-disable` / `eslint-enable` with a `-- reason`;
 - a license header: the file's first comment, before any code, naming a license or copyright;
 - tool directives: `/// <reference>`, `prettier-ignore`, `@vite-ignore`, `webpack*:`, `istanbul`/`c8`/`v8`
