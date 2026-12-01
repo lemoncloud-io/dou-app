@@ -1,5 +1,5 @@
-import type { AdapterId, EngineAdapter, EngineContext } from '@chatic/runtime-client';
-import type { RuntimeEngine } from '@chatic/runtime-core';
+import type { AdapterId, EngineAdapter, EngineContext } from '@chatic/runtime/declare';
+import type { RuntimeEngine } from '@chatic/runtime/engine';
 import type { WebHostFacts } from '@chatic/runtime-web';
 
 import { logHybridChoice, refusalOf } from '../candidates';

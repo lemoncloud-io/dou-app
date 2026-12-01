@@ -1,5 +1,5 @@
 import { logger, resolveCapability, type HostProfile } from '@chatic/bridges';
-import type { HostOs, ShellOrBrowser } from '@chatic/runtime-client';
+import type { HostOs, ShellOrBrowser } from '@chatic/runtime/api';
 
 const METHODS: readonly ShellOrBrowser[] = ['shell', 'browser'];
 

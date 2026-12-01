@@ -4,10 +4,10 @@ import { createElement } from 'react';
 import type { ReactNode } from 'react';
 
 import type { SessionAccountView } from '@chatic/auth';
-import { coreEngine } from '@chatic/runtime-core/engine';
-import { fakeSessionCommands } from '@chatic/runtime-core/testing/sessionCommands';
+import { coreEngine } from '@chatic/runtime/engine/engine';
+import { fakeSessionCommands } from '@chatic/runtime/engine/testing/sessionCommands';
 
-import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime-client';
+import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime/api';
 import { useLogin } from './useLogin';
 import { useLoginRelayGuestByDevice } from './useLoginRelayGuestByDevice';
 import { useLoginRelaySocial } from './useLoginRelaySocial';

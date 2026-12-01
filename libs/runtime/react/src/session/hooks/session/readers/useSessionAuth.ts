@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { readSession, subscribeSession } from '@chatic/runtime-client';
+import { readSession, subscribeSession } from '@chatic/runtime/api';
 
 const readAuth = () => readSession().auth;
 

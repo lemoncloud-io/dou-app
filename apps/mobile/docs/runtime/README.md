@@ -287,7 +287,7 @@ On a launch the app owns, three things change for the main WebView, and only on 
   page boots nothing). Running its own runtime there would make it a second owner.
 - **The four runtime requests** (`RuntimeHello`, `RuntimeCall`, `RuntimeSubscribe`,
   `RuntimeUnsubscribe`) are registered on the bridge (`useRuntimeBridgeHandler`), answered by
-  runtime-core's `RuntimeBridgeHost` over the app's runtime (`runtimeBridge.ts`). On any other launch
+  the runtime engine's `RuntimeBridgeHost` over the app's runtime (`runtimeBridge.ts`). On any other launch
   they are not registered and answer `NOT_FOUND`, which a page reads as "the session is mine".
 - **The vault is refused to the page** once the runtime has started (`ownsSession` on the vault's
   handlers): its tokens are the runtime's from then on.

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 
-import type { DeviceTokenDelegate } from '@chatic/runtime-client';
+import type { DeviceTokenDelegate } from '@chatic/runtime/api';
 
-import { runtimeEngine } from '@chatic/runtime-client';
+import { runtimeEngine } from '@chatic/runtime/api';
 
 import { useDynamicDeviceId } from '../../session';
 
-export type { DeviceTokenDelegate } from '@chatic/runtime-client';
+export type { DeviceTokenDelegate } from '@chatic/runtime/api';
 
 export const useDeviceTokenRegistration = (delegate: DeviceTokenDelegate | null): void => {
     const ids = useDynamicDeviceId();

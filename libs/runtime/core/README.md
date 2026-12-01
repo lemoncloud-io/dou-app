@@ -12,8 +12,8 @@ This package is the **headless** runtime, and all of it: the engine that assembl
 (`src/api/`) and the runtime declaration an app starts from (`src/declare/`). Each folder imports only
 the ones below it — engine ← remote ← api ← declare, held by
 [`src/layering.test.ts`](./src/layering.test.ts) ([docs/layers](./docs/layers/README.md#inside-chaticruntime)).
-`@chatic/runtime-core` and `@chatic/runtime-client` were two of those folders; each is now a package of
-two `export *` lines that re-exports them under its old name, for the consumers that still import it.
+Each folder is an entry of its own: `@chatic/runtime/engine`, `@chatic/runtime/remote`,
+`@chatic/runtime/api` and `@chatic/runtime/declare`.
 
 No React, no react-query, no zustand (`layer:runtime`, held by lint).
 A React app imports [`@chatic/runtime-react`](../react/README.md) instead, whose `runtime` is this one with
@@ -322,15 +322,12 @@ libs/runtime/react/src/   @chatic/runtime-react — the same groups, each re-exp
 ├── socket/sync/      the sync registration hooks
 ├── data/hooks/       the repository and send hooks
 └── push/hooks/       the hook that starts the engine's `PushRegistration`
-
-libs/runtime-core/src/index.ts     export * from '@chatic/runtime/engine' and '/remote' — until its consumers move
-libs/runtime-client/src/index.ts   export * from '@chatic/runtime/api' and '/declare' — until its consumers move
 ```
 
 runtime-react keeps the hooks, the hosts and the shell's injected device
 ids; what only a page can answer (the host profile, the page's address and user agent) is handed in by
-the platform adapter. Its hooks take the core's types and constants through `@chatic/runtime-client`
-too, so a hook imports one package for the core.
+the platform adapter. Its hooks take the core's types and constants through `@chatic/runtime/api`
+and `@chatic/runtime/declare`.
 
 Names that are not where a filename suggests. `ISocketManager`, `SlotKey`, `SocketKind`, `SocketState` and
 `ScopedSocketClient` all live in `@chatic/transport`'s
@@ -442,9 +439,10 @@ that reads the session reads `engine.session`, so a fake engine carries a sessio
 from `src/engine/testing/sessionView.ts`, as `initAppRuntime({ ...coreEngine, session })`, with
 `session.set(...)` to change it. Anything that changes the session runs `engine.commands`, so a test of it
 passes `fakeSessionCommands({ ... })` from `src/engine/testing/sessionCommands.ts` as `commands`,
-with only the commands it expects — any other rejects, naming itself. runtime-react's tests still name
-these files by the old package (`@chatic/runtime-core/engine`), which `tsconfig.base.json` and their jest
-config map into `src/engine/`.
+with only the commands it expects — any other rejects, naming itself. runtime-react's tests name
+these files by a path inside the engine entry (`@chatic/runtime/engine/testing/sessionView`), which
+`tsconfig.base.json` and their jest config map into `src/engine/`; outside a test, lint keeps the engine
+to its entry.
 
 Most of the steps delegate to the module that owns the thing being configured. Credential
 recovery does not, because it owns nothing: it joins the HTTP registry to the socket renewers, and

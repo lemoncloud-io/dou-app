@@ -1,5 +1,6 @@
-import { defineRuntime, startRuntime } from '@chatic/runtime-client';
-import type { RuntimeEngine, RuntimeMirrorPort, RuntimePorts } from '@chatic/runtime-core';
+import { defineRuntime, startRuntime } from '@chatic/runtime/declare';
+import type { RuntimeEngine, RuntimePorts } from '@chatic/runtime/engine';
+import type { RuntimeMirrorPort } from '@chatic/runtime/remote';
 
 import type { WebHostFacts } from '../hostFacts';
 import type { SessionOwnerChoice, SessionOwnerOptions } from '../settleSessionOwner';

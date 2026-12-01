@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import type { SessionStalenessPolicy } from '@chatic/runtime-client';
+import type { SessionStalenessPolicy } from '@chatic/runtime/api';
 
-import { runtimeEngine } from '@chatic/runtime-client';
+import { runtimeEngine } from '@chatic/runtime/api';
 
-export type { SessionStalenessPolicy } from '@chatic/runtime-client';
+export type { SessionStalenessPolicy } from '@chatic/runtime/api';
 
 export const useSessionStalenessGuard = (policy: SessionStalenessPolicy = {}): { check: () => Promise<void> } => {
     const [guard] = useState(() => runtimeEngine().relayCredentialGuard(policy));

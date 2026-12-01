@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import type { CloudCredentialPolicy } from '@chatic/runtime-client';
+import type { CloudCredentialPolicy } from '@chatic/runtime/api';
 
-import { runtimeEngine } from '@chatic/runtime-client';
+import { runtimeEngine } from '@chatic/runtime/api';
 
-export type { CloudCredentialPolicy } from '@chatic/runtime-client';
+export type { CloudCredentialPolicy } from '@chatic/runtime/api';
 
 export const useCloudCredentialGuard = (policy: CloudCredentialPolicy = {}): { check: () => Promise<void> } => {
     const [guard] = useState(() => runtimeEngine().cloudCredentialGuard(policy));

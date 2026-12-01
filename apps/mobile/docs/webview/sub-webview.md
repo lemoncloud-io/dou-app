@@ -97,7 +97,7 @@ it:
   app without the module, or a WebView that cannot be asked, counts as no. The
   cloud selected then is the one the view is bound to, for every page load in it. The runtime module
   is required only past the cheap checks, so a launch the page owns never loads it.
-- **The whitelist** (`checkSubWebViewRuntimeRequest` in `@chatic/runtime-core`): methods that only
+- **The whitelist** (`checkSubWebViewRuntimeRequest` in `@chatic/runtime`): methods that only
   read, of the `data` target only, by permission. Nothing that writes — a refresh that writes what it
   fetched into the cache included, since the page's arguments would decide where its rows land —
   nothing that moves a cursor or reaches another cloud, and nothing that switches the cloud or the

@@ -1,12 +1,12 @@
 import { renderHook } from '@testing-library/react';
 
-import { getActiveSessionUser } from '@chatic/runtime-client';
+import { getActiveSessionUser } from '@chatic/runtime/api';
 import { useGlobalSession } from './useGlobalSession';
 
 import { useRuntimeProfile } from './useRuntimeProfile';
 import { useRuntimeRepositories } from '../../../../data/hooks/useRuntimeRepositories';
 
-jest.mock('@chatic/runtime-client/session/sessionReads', () => ({ getActiveSessionUser: jest.fn() }));
+jest.mock('@chatic/runtime/api/session/sessionReads', () => ({ getActiveSessionUser: jest.fn() }));
 jest.mock('./useGlobalSession', () => ({ useGlobalSession: jest.fn() }));
 jest.mock('../../../../data/hooks/useRuntimeRepositories', () => ({ useRuntimeRepositories: jest.fn() }));
 

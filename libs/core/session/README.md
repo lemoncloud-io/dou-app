@@ -168,7 +168,7 @@ which uid this account has in each cloud and outlives the tokens. It is what a r
 cloud's cache partition addresses that partition by. The recent-cloud order — `recordCloudUse` ·
 `getRecentClouds` · `clearRecentClouds`, most recent first, at most 20 — is written by every
 successful switch and decides which clouds keep a background socket session when there are more of
-them than the cap ([runtime-core docs/connection/](../../runtime/core/docs/engine/connection.md#background-slots)). The reclaim records —
+them than the cap ([runtime engine connection doc](../../runtime/core/docs/engine/connection.md#background-slots)). The reclaim records —
 `getReclaimedFor` · `setReclaimedFor` · `clearReclaimedClouds` — map an owned cloud the device also
 cached as invited to the relay user it was last re-issued for, so the owned-cloud reclaim asks
 `delegate-cloud` once per account rather than on every trigger
@@ -254,7 +254,7 @@ every cloud but the committed one.
 
 `getUidsInClouds()` is the same answer for every cloud at once — the relay, the committed cloud, every
 cloud the token cache holds tokens for (`cloudStore.getCachedCloudIds()`) and every recorded identity.
-It is how the session goes into a single value for a reader that cannot ask per cloud: runtime-core's
+It is how the session goes into a single value for a reader that cannot ask per cloud: the runtime engine's
 session view, which @chatic/runtime's readers go through.
 
 Two of its sources change without a session signal — the token cache and the recorded identities are
@@ -329,7 +329,7 @@ switch — tagged for one site, sent under another's session.
   token drop, the reset and the identity rebuild are one batch.
 - **The push token is not stored here.** It is registration state keyed by account, device and
   platform; this store is not keyed that way and would hand the next account the previous one's
-  token. It lives with the push registration record in `@chatic/runtime-core`.
+  token. It lives with the push registration record in `@chatic/runtime`.
 
 ## Usage
 

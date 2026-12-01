@@ -1,5 +1,5 @@
 import { hostProfile } from '@chatic/bridges';
-import type { FilesMethod } from '@chatic/runtime-client';
+import type { FilesMethod } from '@chatic/runtime/api';
 
 import { resolveShellOrBrowser, type DeclaredHost } from './shellOrBrowser';
 

@@ -25,7 +25,7 @@ connection/
 └── runtimeConnection.ts       RuntimeConnection · createCoreRuntimeConnection — the sockets as screens read them
 ```
 
-`testing/connection.ts` (`@chatic/runtime-core/testing/connection`) is fake sockets for a test of anything
+`testing/connection.ts` (`@chatic/runtime/engine/testing/connection`) is fake sockets for a test of anything
 that reads or drives them through the engine.
 
 ## Usage

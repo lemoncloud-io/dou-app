@@ -1,7 +1,7 @@
 import { useCustomMutation } from '../../../reactUtils/hooks/useCustomMutation';
 import type { RegisterUserV2Body } from '@lemoncloud/chatic-backend-api';
-import type { DomainUser } from '@chatic/runtime-client';
-import { registerUserV2 } from '@chatic/runtime-client';
+import type { DomainUser } from '@chatic/runtime/api';
+import { registerUserV2 } from '@chatic/runtime/api';
 
 export type RegisterUserV2Input = RegisterUserV2Body & { email?: boolean; endpoint?: string };
 

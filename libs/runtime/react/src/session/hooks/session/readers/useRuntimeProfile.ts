@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import type { DomainUser } from '@chatic/runtime-client';
-import { getActiveSessionUser } from '@chatic/runtime-client';
+import type { DomainUser } from '@chatic/runtime/api';
+import { getActiveSessionUser } from '@chatic/runtime/api';
 import { useGlobalSession } from './useGlobalSession';
 
 import { useRuntimeRepositories } from '../../../../data/hooks/useRuntimeRepositories';

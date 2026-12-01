@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 
-import { globalCacheRefKey, resolveCacheContext, searchCache } from '@chatic/runtime-client';
-import type { GlobalCacheContext, GlobalCacheRef, GlobalCacheSearchResult } from '@chatic/runtime-client';
+import { globalCacheRefKey, resolveCacheContext, searchCache } from '@chatic/runtime/api';
+import type { GlobalCacheContext, GlobalCacheRef, GlobalCacheSearchResult } from '@chatic/runtime/api';
 
 export const useGlobalCacheSearch = () => {
     const search = useCallback((keyword: string, options?: { cid?: string }): Promise<GlobalCacheSearchResult> => {
