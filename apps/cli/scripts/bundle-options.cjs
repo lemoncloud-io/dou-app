@@ -48,6 +48,9 @@ const presetDefine = env => {
     return { 'process.env.DOU_BUILD_PRESETS': JSON.stringify(JSON.stringify(presets)) };
 };
 
+const versionDefine = env =>
+    env.DOU_VERSION ? { 'process.env.DOU_BUILD_VERSION': JSON.stringify(env.DOU_VERSION) } : {};
+
 const protoTexts = (directory, name, seen = new Set()) => {
     if (seen.has(name)) return [];
     seen.add(name);
@@ -87,9 +90,9 @@ const cliBuild = (root, options) => ({
     target: 'node22',
     tsconfig: join(root, 'apps/cli/tsconfig.app.json'),
     plugins: [pushProtos],
-    define: { ...fcmDefine(process.env), ...presetDefine(process.env) },
+    define: { ...fcmDefine(process.env), ...presetDefine(process.env), ...versionDefine(process.env) },
     logLevel: 'warning',
     ...options,
 });
 
-module.exports = { FCM_KEYS, PRESET_KEYS, cliBuild, fcmDefine, presetDefine, protoTexts, pushProtos };
+module.exports = { FCM_KEYS, PRESET_KEYS, cliBuild, fcmDefine, presetDefine, protoTexts, pushProtos, versionDefine };

@@ -7,9 +7,13 @@ import { PARENT_PIPE_FLAG, watchParentPipe } from './parentPipe';
 import { startSidecarPush } from './push/sidecarPush';
 import { isInteractive, ttyPrompter } from './tty/prompt';
 
-const VERSION = '0.0.1';
+export const VERSION = process.env.DOU_BUILD_VERSION || '0.0.0-dev';
 
 export const runMain = (argv: string[], io: CliIo): Promise<number> => {
+    if (argv.length === 1 && (argv[0] === '--version' || argv[0] === 'version')) {
+        io.out(VERSION);
+        return Promise.resolve(0);
+    }
     const controller = new AbortController();
     process.once('SIGINT', () => controller.abort());
     process.once('SIGTERM', () => controller.abort());
