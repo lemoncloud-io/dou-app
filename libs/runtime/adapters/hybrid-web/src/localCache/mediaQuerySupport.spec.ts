@@ -1,5 +1,5 @@
 import { MemoryStore } from '@chatic/storage-memory';
-import type { DataContextProvider } from '@chatic/data';
+import type { DataContextProvider } from '@chatic/data-model';
 
 jest.mock('@chatic/logger', () => ({
     logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },

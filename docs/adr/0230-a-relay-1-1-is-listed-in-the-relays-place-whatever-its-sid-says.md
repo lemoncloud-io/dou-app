@@ -9,7 +9,7 @@
 > decision 1
 > · The module docs are [dm-and-self-chat.md](../../apps/web/docs/feature/channels/dm-and-self-chat.md),
 > [relay-invite-accept.md](../../apps/web/docs/feature/invite/relay-invite-accept.md) and
-> [domains.md](../../libs/data/docs/repositories/domains.md)
+> [domains.md](../../libs/core/data/docs/repositories/domains.md)
 
 ## Context
 

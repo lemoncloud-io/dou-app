@@ -1,11 +1,10 @@
+import type { ChatSendPayload, DomainChat } from '@chatic/data-model';
 import type {
     CacheMetricsSnapshot,
-    ChatSendPayload,
-    DomainChat,
     GlobalCacheContext,
     GlobalCacheRef,
     GlobalCacheSearchResult,
-} from '@chatic/data';
+} from '@chatic/data-local';
 
 import { getCloudRepositories, holdCloud, sendChatInCloud, waitForCloudSocket } from './cloudChat';
 import { clearLocalCaches } from './clearLocalCaches';

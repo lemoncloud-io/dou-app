@@ -28,7 +28,7 @@ This group decides **what a place looks like on screen** and **what an owner may
 
 It decides nothing about who may change it — `place.isOwner` comes from the server and is the only
 authority. It decides nothing about the place list, and it holds no cache of its own: every read is
-an `observeItem` on the place repository owned by [`@chatic/data`](../../../../../libs/data/README.md).
+an `observeItem` on the place repository owned by [`@chatic/data-*`](../../../../../libs/core/data/README.md).
 
 It also refuses to invent. A fact the server did not send is not rendered — no placeholder dash, no
 value inferred from the session. That rule is what makes the information screen trustworthy, and it
@@ -93,7 +93,7 @@ first (the setup wizard does). Every screen saves through `useSetMyPlaceProfile`
 active place and refuses while a site switch is in flight: the switch pre-applies the selection
 before `auth.switch` commits, so in that window the selection names a place the session is not on
 yet. `setMyProfile` still names its site, and uses it to check the answer — see
-[`@chatic/data`](../../../../../libs/data/docs/repositories/domains.md).
+[`@chatic/data-*`](../../../../../libs/core/data/docs/repositories/domains.md).
 
 ### What the server actually sends
 
@@ -141,8 +141,8 @@ keeps the name and the illustration from disagreeing.
 
 Both run on one server action, `place.leave`: with the place id alone I leave, with a member's id as
 well the owner removes that member. The server takes the person out of every group room of the place
-and answers with the rooms it took them out of. `@chatic/data`'s place repository does the cache side
-for both — see its [domain notes](../../../../../libs/data/docs/repositories/domains.md) — so these
+and answers with the rooms it took them out of. `@chatic/data-*`'s place repository does the cache side
+for both — see its [domain notes](../../../../../libs/core/data/docs/repositories/domains.md) — so these
 screens only decide who sees which button and what to say afterwards.
 
 **The member screen** (`PlaceMembersPage`, `usePlaceMembers`) reads `place.list-user` through
@@ -304,7 +304,7 @@ and the only thing in the way was one local type. Adding the next field follows 
 
 1. **Check the wire.** `PlaceBodyData` (request) and `MySiteView` (response) usually declare the
    field already. `DomainPlace` inherits it, the mapper spreads rather than whitelists, and the
-   local cache stores whole JSON — so nothing in `@chatic/data` needs a change.
+   local cache stores whole JSON — so nothing in `@chatic/data-*` needs a change.
 2. **Open the shared input type.** `UpdatePlaceInput` of `runtime.data.useUpdatePlace`
    (`@chatic/runtime-react`, shared with desktop-web) is the narrow point. A field missing there is a
    field neither app can send.
@@ -367,5 +367,5 @@ Traps:
   from the per-place one edited here.
 - [state/data-flow.md](../../state/data-flow.md) — the observe / refresh / sync
   contract these screens read through.
-- [`@chatic/data`](../../../../../libs/data/README.md) — the place repository, the cache partition,
+- [`@chatic/data-*`](../../../../../libs/core/data/README.md) — the place repository, the cache partition,
   and why `sid` travels as an argument.

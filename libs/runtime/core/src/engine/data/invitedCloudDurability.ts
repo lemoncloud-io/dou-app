@@ -1,4 +1,5 @@
-import { RELAY_CLOUD_ID, type DomainCloud, type ICloudRepository } from '@chatic/data';
+import { RELAY_CLOUD_ID, type DomainCloud } from '@chatic/data-model';
+import { type ICloudRepository } from '@chatic/data-repositories';
 
 import { getAcceptorId, withAcceptor } from './invitedCloudAcceptance';
 import { getRepositories } from './runtime';

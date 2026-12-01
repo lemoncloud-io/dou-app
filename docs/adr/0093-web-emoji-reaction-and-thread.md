@@ -9,7 +9,7 @@
 > **Naming note (2026-09-01):** the `*RemoteDataSource` · `RemoteGatewayBundle` · `*DomainGateway` ·
 > `remoteFactory` · `remote/data-sources/` names used in this document are **the names of the time**.
 > The mapping after the socket axis moved to the `Socket` prefix is in
-> [libs/data/docs/remote/README.md](../../libs/data/docs/remote/README.md#naming-history). This is a
+> [libs/data/docs/remote/README.md](../../libs/core/data/docs/remote/README.md#naming-history). This is a
 > record, so the body stays as written.
 
 ## Context

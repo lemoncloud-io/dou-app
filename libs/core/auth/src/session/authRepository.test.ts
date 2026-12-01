@@ -1,4 +1,4 @@
-import type { IAuthRepository } from '@chatic/data';
+import type { IAuthRepository } from '@chatic/data-repositories';
 
 import { authRepositorySource } from './authRepository';
 

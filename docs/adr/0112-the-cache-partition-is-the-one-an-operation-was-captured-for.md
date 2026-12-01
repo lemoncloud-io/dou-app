@@ -8,8 +8,8 @@
 > · Related: [ADR-0085](./0085-sid-is-a-value-not-a-cache-scope-axis.md) (the observer scope is the
 > storage partition, `{cid, uid}`) · [ADR-0053](./0053-per-domain-cache-contract-versions.md)
 > (per-domain storage routing, which the routing fingerprint guards)
-> · The module docs are [libs/data/docs/local](../../libs/data/docs/local/README.md#which-partition-an-operation-touches)
-> and [libs/data/docs/repositories](../../libs/data/docs/repositories/README.md#context-and-scope)
+> · The module docs are [libs/data/docs/local](../../libs/core/data/docs/local/README.md#which-partition-an-operation-touches)
+> and [libs/data/docs/repositories](../../libs/core/data/docs/repositories/README.md#context-and-scope)
 
 ## Context
 

@@ -164,8 +164,8 @@ holding a promise passed every test while the screen built on it failed.
 
 ### Write receipts
 
-`join.readChat` and `join.updateJoin` are local-first writes ([`@chatic/data`'s
-outbox](../../../../data/docs/outbox/README.md)): each resolves once the write is made locally, with a
+`join.readChat` and `join.updateJoin` are local-first writes ([`@chatic/data-*`'s
+outbox](../../../../core/data/docs/outbox/README.md)): each resolves once the write is made locally, with a
 receipt whose `delivered` promise settles when the server has it — or rejects with the refusal. Screens
 read both halves: a nick or a notification change closes its dialog on the first and shows the second's
 refusal; a read cursor waits for the server's half. The second is a promise inside a result, which a

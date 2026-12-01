@@ -466,5 +466,5 @@ fastest way to exercise a purchase path without a real charge → [debug/](../de
 - [state/stores.md](../../state/stores.md) — why the cross-feature request seams are zustand stores.
 - [home/README.md](../home/README.md) — the banners and the cloud switcher that raise the requests.
 - [mypage/README.md](../mypage/README.md) — cloud management, where a cloud is actually released.
-- [`@chatic/data`](../../../../../libs/data/README.md) — `SubscriptionRepository` and `cloud.makeCloud`
+- [`@chatic/data-*`](../../../../../libs/core/data/README.md) — `SubscriptionRepository` and `cloud.makeCloud`
   behind `runtime.data.useRuntimeRepositories()`.

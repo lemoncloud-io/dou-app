@@ -10,7 +10,7 @@
 > · Scope: `libs/data` (`UserSocketDataSource.fetchPlaceUsers`, `UserRepository.listPlaceMembers`,
 > `ProfileRepository.syncProfilesOf`, `toDomainPlaceMember`) · `libs/runtime` socket factory ·
 > `apps/desktop-web` and `apps/web` `useInviteCandidates`, `AddMembersDialog`, `PlaceInviteTab`
-> · The module docs are [libs/data repositories/domains.md](../../libs/data/docs/repositories/domains.md),
+> · The module docs are [libs/data repositories/domains.md](../../libs/core/data/docs/repositories/domains.md),
 > [apps/web channels/invite.md](../../apps/web/docs/feature/channels/invite.md) and
 > [apps/desktop-web chat/channel-settings.md](../../apps/desktop-web/docs/chat/channel-settings.md)
 

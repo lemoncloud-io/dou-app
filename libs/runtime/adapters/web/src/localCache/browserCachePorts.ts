@@ -1,11 +1,6 @@
 import type { CacheType } from '@chatic/bridge-messages';
-import type {
-    CacheAssemblyOptions,
-    CacheStorage,
-    DataContextProvider,
-    ICacheMetricsSource,
-    DbPort,
-} from '@chatic/data';
+import type { DataContextProvider } from '@chatic/data-model';
+import type { CacheAssemblyOptions, CacheStorage, ICacheMetricsSource, DbPort } from '@chatic/data-local';
 import { NativeCacheMetricsSource } from '@chatic/db-bridge';
 
 import type { SearchableWebCacheStore, WebCacheStore } from './cacheStore';

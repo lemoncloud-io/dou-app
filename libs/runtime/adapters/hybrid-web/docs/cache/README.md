@@ -106,7 +106,7 @@ lifetime by construction. Inside a desktop shell the session is in `localStorage
 invited clouds stay in IndexedDB; inside the mobile shell they stay native. A reload keeps the tab's
 `sessionStorage`, so it keeps both the guest and its clouds; "duplicate tab" copies both together.
 
-`KeyValueTable` (`@chatic/data`, over the `tab` store) keeps the partition as one JSON value and does not interpret query options, which
+`KeyValueTable` (`@chatic/data-*`, over the `tab` store) keeps the partition as one JSON value and does not interpret query options, which
 is right for this domain — a handful of rows, no paging — and wrong for most others.
 
 **The import.** A tab open across the deploy that made this move has its guest in `sessionStorage`
@@ -160,7 +160,7 @@ reply's `supportedWebMessages`, and `isCacheMessageHandledBy(report, type)` answ
 `webLocalCachePorts` hands every `NativeDBAdapter` it builds a check that asks it of the recorded
 report, and the adapter asks that check on each media read rather than once: the reply is asynchronous and the storage can exist before it
 lands, so a verdict fixed at construction would keep "not known yet" for the session. Until the reply
-— and on a shell that predates the list — the answer is no, and `@chatic/data` reads the room from
+— and on a shell that predates the list — the answer is no, and `@chatic/data-*` reads the room from
 plain chat rows, which gives the same page, only slower. `apps/web` needs no change: it already
 passes the whole reply.
 
@@ -185,10 +185,10 @@ deploy alone — and it is a stopgap with the durability cost above.
 - `localCache/routing.spec.ts` fixes the routing table as a full **type × environment** matrix (with a desktop-shell case for `invitecloud`), plus a **report-shape × type** matrix (nothing reported / names only / names and versions / a partial migration). That second matrix asserts the verdicts are unchanged for a shell that reports nothing, which is the safety condition of the whole design: an old app must route exactly as it did before the negotiation existed.
 - `localCache/mediaQuerySupport.spec.ts` fixes that the native chat storage asks the handshake per media read: no before the reply, yes once all three handlers are listed, no again if a later reply drops them.
 - `localCache/nativeCacheSupport.spec.ts` fixes the gate itself — the floor holds when a shell omits a legacy type, a reported version is honoured, a shortfall routes to web, and the local-authority domain stays native under every report shape.
-- The fingerprint is checked from both ends: the cursor read drops to `0` on a mismatch (in `libs/data`), and @chatic/runtime's `data/factories/localFactory.test.ts` asserts the fingerprint follows the routes the port answered and is derived from the storages actually built rather than a hand-kept list. `localCache/fallbackReport.spec.ts` fixes the one-line fallback report `routed()` makes.
+- The fingerprint is checked from both ends: the cursor read drops to `0` on a mismatch (in `libs/core/data`), and @chatic/runtime's `data/factories/localFactory.test.ts` asserts the fingerprint follows the routes the port answered and is derived from the storages actually built rather than a hand-kept list. `localCache/fallbackReport.spec.ts` fixes the one-line fallback report `routed()` makes.
 
 ## Further reading
 
 - [runtime-core's data doc](../../../../core/docs/engine/data.md) — the assembly that asks for this verdict, and the invited-cloud defences
 - [`libs/db`](../../../../../db/README.md) — the adapters behind `web`, `native` and `session`
-- [`libs/data`](../../../../../data/README.md) — the cache partition key, and the sync-cursor data source that reads the fingerprint
+- [`libs/core/data`](../../../../../core/data/README.md) — the cache partition key, and the sync-cursor data source that reads the fingerprint

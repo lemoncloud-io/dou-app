@@ -6,7 +6,7 @@ import type {
 } from '@lemoncloud/chatic-sockets-lib';
 import { createDeviceRuntime } from '@lemoncloud/chatic-sockets-lib';
 
-import { RELAY_CLOUD_ID } from '@chatic/data';
+import { RELAY_CLOUD_ID } from '@chatic/data-model';
 import { logger } from '@chatic/logger';
 import { getGlobalSessionContext, getUidInCloud, subscribeSessionSignal } from '@chatic/session';
 import { unrefTimer } from './unrefTimer';

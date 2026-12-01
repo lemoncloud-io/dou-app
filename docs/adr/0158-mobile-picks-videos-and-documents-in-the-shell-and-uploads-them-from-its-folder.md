@@ -8,7 +8,7 @@
 > `apps/mobile/android/app/src/main/java/io/chatic/dou/{attach/,transfer/core/UploadSources.kt,module/AttachmentPickerModule.kt}`
 > · The module docs are [apps/mobile attachment-picker.md](../../apps/mobile/docs/native/attachment-picker.md),
 > [apps/web image-send.md](../../apps/web/docs/feature/channels/image-send.md) and
-> [libs/data uploads](../../libs/data/docs/uploads/README.md)
+> [libs/data uploads](../../libs/core/data/docs/uploads/README.md)
 > · Related: [ADR-0148 (desktop sends videos and documents as they are)](./0148-desktop-sends-videos-and-documents-as-they-are.md)
 > · [ADR-0150 (the shell prepares the photos it hands over)](./0150-the-shell-reads-the-photo-library-and-prepares-what-it-hands-over.md)
 

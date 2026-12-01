@@ -2,7 +2,7 @@ import { authRepositorySource } from './authRepository';
 import { keepInviteLogin } from './inviteLogins';
 import type { InviteLogin } from './inviteLogins';
 
-import type { IAuthRepository } from '@chatic/data';
+import type { IAuthRepository } from '@chatic/data-repositories';
 
 const auth = (): IAuthRepository => authRepositorySource.get();
 

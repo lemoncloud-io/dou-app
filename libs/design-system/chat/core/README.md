@@ -27,7 +27,7 @@ apps share it for the same reason: a webhook card has to read the same on the ph
 desktop.
 
 This lib **knows nothing about the domain.** `resolveChatBlocks` takes a structural
-`{ content?, blocks$? }` rather than `DomainChat`, so `@chatic/data` is not among its dependencies; any
+`{ content?, blocks$? }` rather than `DomainChat`, so `@chatic/data-*` is not among its dependencies; any
 chat view satisfies the shape. It has no i18n of its own either — see [Labels](#labels).
 
 ## What is in it

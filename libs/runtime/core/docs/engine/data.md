@@ -1,6 +1,6 @@
 # data — assembling the repository graph
 
-[`libs/data`](../../../../data/README.md) has no opinion about which storage engine backs a cache, which
+[`libs/core/data`](../../../../core/data/README.md) has no opinion about which storage engine backs a cache, which
 socket a gateway talks to, or what the current cache scope is. This folder supplies all three: it
 builds the three data-source bundles, injects the scope, and hands the result to `createRepositories`.
 The output is what `useRuntimeRepositories()` returns.
@@ -38,7 +38,7 @@ libs/runtime/core/src/engine/data/      18 source files, 15 tests
 The `data` group of the `runtime` facade (`index.ts`) and the hooks (`hooks/`) are the React
 surface's, in `libs/runtime/core/src/data/`.
 
-Where each domain's rows live is not here. It is the platform's — `LocalCachePorts` in `@chatic/data`,
+Where each domain's rows live is not here. It is the platform's — `LocalCachePorts` in `@chatic/data-*`,
 filled in a page by a cache adapter of the app's declaration over `@chatic/runtime-hybrid-web` (`webLocalCachePorts`; a browser-only app's over `@chatic/runtime-web`), which holds the routing
 (`resolveCacheBackendFor`), the shell's capability report (`setNativeCacheSupport`), the IndexedDB and
 bridge adapters and a tab's invited-cloud import; see [runtime-hybrid-web docs/cache](../../../adapters/hybrid-web/docs/cache/README.md).
@@ -256,7 +256,7 @@ no idempotency key. What shapes the rest:
 ### The state outbox transport
 
 State writes — a read cursor, a room's notification setting, my name for a room — go local first and
-through the state outbox in `@chatic/data` ([libs/data outbox](../../../../data/docs/outbox/README.md)).
+through the state outbox in `@chatic/data-*` ([libs/core/data outbox](../../../../core/data/docs/outbox/README.md)).
 That lib decides what is sent and how values combine; when it goes out is the connection's lifecycle,
 which is the engine's, so `factories/outboxFactory.ts` supplies it as the outbox's transport and
 `DataManager` builds **one outbox for every graph** — the app graph and each cloud's — passed in through
@@ -364,7 +364,7 @@ await runtime.data.sendChatInCloud(channel.cid, { channelId: channel.id, content
 ```
 
 Everything else about using a repository — subscribing with `observe*`, refreshing, writing —
-belongs to [`libs/data`](../../../../data/README.md).
+belongs to [`libs/core/data`](../../../../core/data/README.md).
 
 ### What not to do
 
@@ -374,7 +374,7 @@ belongs to [`libs/data`](../../../../data/README.md).
 - **Do not put a routing branch in a factory, an adapter or an app.** The platform's `route()` is the one decision point (`resolveCacheBackendFor` in a page), and a second one drifts from it invisibly.
 - **Do not call `configureDataRuntime` after first repository access.** It is silently ignored (with a warning), which reads as "my policy does nothing".
 - **Do not send a chat through `useRuntimeRepositories().chat.sendChat`.** It follows the selection, and a switch in flight splits the write across two clouds. Use `sendChatInCloud` with the cloud of the row on screen.
-- **Do not give the chat outbox a retry timer.** One attempt per ready transition is the guarantee, and a timer turns a flapping socket into a send storm. The state outbox may have one because its writes are idempotent and collapsed to one per key ([libs/data outbox](../../../../data/docs/outbox/README.md#the-machine)).
+- **Do not give the chat outbox a retry timer.** One attempt per ready transition is the guarantee, and a timer turns a flapping socket into a send storm. The state outbox may have one because its writes are idempotent and collapsed to one per key ([libs/core/data outbox](../../../../core/data/docs/outbox/README.md#the-machine)).
 - **Do not build a second state outbox.** Every graph has to share the one `DataManager` builds, or a value set in the app graph and the same key set in a cloud's graph would be two queued values racing each other.
 
 ## Notes for implementers and tests
@@ -382,7 +382,7 @@ belongs to [`libs/data`](../../../../data/README.md).
 - The factories are stateless functions — receive, assemble, return. Module-level mutable state is allowed only for the runtime singletons; the one physical shared resource, the IndexedDB connection, lives with the web cache ports in `@chatic/runtime-web`.
 - `createLocalDataSources` accepts an injected `cacheStorageFactory`. Injecting one leaves the routing fingerprint empty and reports no routes, which **disables** the cursor check — fine in a test, but it means a fingerprint test has to go through the ports (`localFactory.test.ts` configures fake ones).
 - `setNativeCacheSupport` (from `@chatic/runtime-hybrid-web`) must run before the data runtime is built — `apps/web` calls it from `main.tsx`. A report arriving later cannot move a routing decision that has already been made.
-- `@chatic/data` builds one storage per `(cid, uid)` partition, on first use, so the factory also runs after assembly. `createLocalDataSources` therefore asks `route()` the first time it builds a type and reuses the answer for every later partition — without that, a partition first reached after a late handshake would put `invite` on SQLite while the rest of the session, and the next boot, read IndexedDB (ADR-0112).
+- `@chatic/data-*` builds one storage per `(cid, uid)` partition, on first use, so the factory also runs after assembly. `createLocalDataSources` therefore asks `route()` the first time it builds a type and reuses the answer for every later partition — without that, a partition first reached after a late handshake would put `invite` on SQLite while the rest of the session, and the next boot, read IndexedDB (ADR-0112).
 - The type × environment routing matrix is asserted where the routing lives, in `@chatic/runtime-hybrid-web`'s `localCache/routing.spec.ts`.
 
 ## Further reading
@@ -392,4 +392,4 @@ belongs to [`libs/data`](../../../../data/README.md).
 - [@chatic/runtime docs/session/](../session/README.md) — the session's React surface
 - [transport docs/http/](../../../../core/transport/docs/http/README.md) — the gateways `httpFactory` builds over
 - [libs/core/sync](../../../../core/sync/README.md) — what writes into these repositories without a screen asking
-- [`libs/data`](../../../../data/README.md) · [`libs/db`](../../../../db/README.md) — the repository layer and the storage engines
+- [`libs/core/data`](../../../../core/data/README.md) · [`libs/db`](../../../../db/README.md) — the repository layer and the storage engines

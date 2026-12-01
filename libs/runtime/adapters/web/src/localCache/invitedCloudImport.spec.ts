@@ -1,5 +1,5 @@
 import type { CacheModelOf } from '@chatic/bridge-messages';
-import type { CacheStorage } from '@chatic/data';
+import type { CacheStorage } from '@chatic/data-local';
 import { INVITED_CLOUD_IMPORT_MARKER_KEY, InvitedCloudImportStorage } from './invitedCloudImport';
 
 jest.mock('@chatic/bridges', () => ({

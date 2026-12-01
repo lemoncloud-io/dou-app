@@ -2,7 +2,7 @@
 
 A device that is not signed in (a browser tab, or a phone) shows an 8-digit code, and a signed-in app
 approves it. `pairing/` holds the requesting side and the facts both sides need; the REST calls
-themselves are `PairingRepository`'s (`@chatic/data`), all signed relay requests.
+themselves are `PairingRepository`'s (`@chatic/data-*`), all signed relay requests.
 
 Four files carry most of it, and their names are close, so this is what each one is:
 

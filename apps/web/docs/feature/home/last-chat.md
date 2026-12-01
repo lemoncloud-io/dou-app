@@ -5,12 +5,12 @@ the time that message was sent. Both come from **one list-level observation of t
 the text a row shows and the position it holds can never tell two different stories.
 
 This document owns where that value comes from. What the row looks like is in
-[README](./README.md); the caches themselves belong to [`@chatic/data`](../../../../../libs/data/README.md).
+[README](./README.md); the caches themselves belong to [`@chatic/data-*`](../../../../../libs/core/data/README.md).
 
 ## The server's `lastChat$` is not the source
 
 `ChannelView` carries a `lastChat$` summary and the client deliberately drops it.
-`toDomainChannel` in `libs/data/src/domain/mappers.ts` maps a channel without ever reading that
+`toDomainChannel` in `libs/core/data/src/domain/mappers.ts` maps a channel without ever reading that
 field, so `DomainChannel` has no server-side notion of a last message. Folding one in would give a
 single channel two disagreeing answers to "when did this last move" — the summary's, and the chat
 cache's.
@@ -18,7 +18,7 @@ cache's.
 The rule lives in the mapper, so it holds for every consumer of a channel, not just home:
 
 ```bash
-grep -rn "lastChat\$" --include='*.ts' libs/data/src
+grep -rn "lastChat\$" --include='*.ts' libs/core/data/src
 ```
 
 ## The read — `useLastChats`
@@ -135,7 +135,7 @@ has attached; and a message with attachments and no text prints what it carries.
 
 ### A thread reply on the row, and who wrote the message
 
-The line is the room's latest activity (`isActivityChat` in `libs/data`: every message but reaction
+The line is the room's latest activity (`isActivityChat` in `libs/core/data`: every message but reaction
 events, system rows and failed sends), so a reply in a thread on an older message prints on the row,
 behind the `chat.preview.thread` mark of `lastChatPreview` (`[스레드] 답글`). The line, the time, the
 order and the unread badge therefore move together.
@@ -161,7 +161,7 @@ channel until the app is updated.
 
 ### Attachments
 
-That last case reads `chatAttachmentSummary` from `libs/data` — the kind and number of the chat's
+That last case reads `chatAttachmentSummary` from `libs/core/data` — the kind and number of the chat's
 attachments, taken from each slot of `upload$$` (or from `uploadIds` on a row that has no `upload$$`):
 
 | Kind                              | One                                   | Several                                        |
@@ -172,7 +172,7 @@ attachments, taken from each slot of `upload$$` (or from `uploadIds` on a row th
 | `mixed` (several kinds, or audio) | —                                     | `chat.attach.previewMixedCount` — `첨부 3개`   |
 
 - **A sent upload says its kind in `stereo`; a slot still being sent, by the content type it kept**
-  (`uploadSlotKind` in `libs/data`). A slot with no type, an upload with no `stereo`, and a row with bare
+  (`uploadSlotKind` in `libs/core/data`). A slot with no type, an upload with no `stereo`, and a row with bare
   `uploadIds` count as images — every attachment was one until the server took videos and documents.
   Reading them any other way would flash "1 attachment" under a photo that is on its way.
 - **Audio has no noun of its own**, so even a single audio file prints the `mixed` count form.
@@ -186,7 +186,7 @@ attachments, taken from each slot of `upload$$` (or from `uploadIds` on a row th
 
 An unread last message that calls me leads its line with a semibold "@me" (`channelList.mentionedMe`),
 in the brand navy — lime in dark mode. Whether it calls me is the row's `mention$`
-(`isMentioningViewer`, from `@chatic/data`), the record the push and the room's highlight read too,
+(`isMentioningViewer`, from `@chatic/data-*`), the record the push and the room's highlight read too,
 never the text. The ids are my join row's `userId` — my member id in that room's cloud, what the record
 holds — and the account uid. My own message never calls me, and once the room is read the mark goes:
 it points at something waiting. The mark stays readable under the preview blur, like the draft's pencil,
@@ -229,7 +229,7 @@ management reads the same two maps at page level, printing the last top-level me
 
 - [README](./README.md) — the home screen the list belongs to
 - [unread-dot](./unread-dot.md) — the unread formula and its surfaces
-- [`libs/data`](../../../../../libs/data/README.md) — the chat cache, `observeLastList` and the
+- [`libs/core/data`](../../../../../libs/core/data/README.md) — the chat cache, `observeLastList` and the
   channel mapper
 - [`libs/core/sync`](../../../../../libs/core/sync/README.md) — `SyncManager`, chat target registration
   and `ChatSyncPlan`

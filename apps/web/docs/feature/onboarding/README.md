@@ -29,7 +29,7 @@ order and their draft state; the wizard's route.
 - **The flag's storage.** `ui.onboardingCompleted` is a registry key in
   [`@chatic/config`](../../../../../libs/foundation/config/README.md).
 - **Creating the cloud, place and profile.** The wizard calls `app/hooks/` mutations; the writes
-  belong to [`@chatic/data`](../../../../../libs/data/README.md) through `runtime.data`.
+  belong to [`@chatic/data-*`](../../../../../libs/core/data/README.md) through `runtime.data`.
 - **Place profile editing after first run.** That is [home](../home/README.md)'s overlay.
 
 ## The shared contract

@@ -35,7 +35,7 @@
             "path": "../../foundation/config/tsconfig.lib.json"
         },
         {
-            "path": "../../data/tsconfig.lib.json"
+            "path": "../data/model/tsconfig.lib.json"
         }
     ]
 }

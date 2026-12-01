@@ -5,9 +5,9 @@ directly: the hooks own the subscription, the sync registration and the mapping 
 models in [`types/index.ts`](../../../src/app/features/channels/types/index.ts)
 (`ClientChannelView`, `ClientChatView`, `ChannelMember`).
 
-The caches, the cursors and the re-emit rules underneath belong to `@chatic/data` and are
-documented there — [`libs/data/README.md`](../../../../../libs/data/README.md) and
-[`docs/repositories/`](../../../../../libs/data/docs/repositories/README.md). This document says
+The caches, the cursors and the re-emit rules underneath belong to `@chatic/data-*` and are
+documented there — [`libs/core/data/README.md`](../../../../../libs/core/data/README.md) and
+[`docs/repositories/`](../../../../../libs/core/data/docs/repositories/README.md). This document says
 what the app layer does with them.
 
 ## Layout
@@ -279,7 +279,7 @@ is asked only for numbers it does not hold (ADR-0206).
   that no page has answered for this run. The hook holds the channel's answered ranges from
   `chatRepository.observeFeedCoverage` and works the rest out with `uncoveredIn` — what a page proves is
   described in
-  [libs/data's repository doc](../../../../../libs/data/docs/repositories/README.md#what-a-feed-page-proves).
+  [libs/core/data's repository doc](../../../../../libs/core/data/docs/repositories/README.md#what-a-feed-page-proves).
   A stream rather than a question asked in the same turn, so the record can sit in the phone app's
   runtime when the page mirrors it. A range answered for by any fetch — the hook's own, the room's
   entry page, live sync — reaches the hook as a change and the gaps are worked out again. The
@@ -322,13 +322,13 @@ was, and the no-progress check would read that as the start of history. A cache 
 back to the server.
 
 The three gap fetches set `markMissingHidden`, so a cached row the page left out is marked deleted —
-reversibly (see the libs/data link above). The entry refresh (`fetchRoomFeed`) and `loadMore` do not.
+reversibly (see the libs/core/data link above). The entry refresh (`fetchRoomFeed`) and `loadMore` do not.
 The answered ranges are memory only, and cleared with the cached rows; after a relaunch the first
 look at old history re-checks it.
 
 The two chat cursors are not interchangeable: `channel.chatNo` detects the newest message,
 `cursorNo` fetches an older page. The rule and its reasoning are canonical in
-[libs/data's repository doc](../../../../../libs/data/docs/repositories/README.md).
+[libs/core/data's repository doc](../../../../../libs/core/data/docs/repositories/README.md).
 
 ### The join window is applied where the cache is read
 
@@ -336,8 +336,8 @@ The two chat cursors are not interchangeable: `channel.chatNo` detects the newes
 before anything else — `messages`, `rawChats` and the paging cursor all share one boundary.
 Leaving a room does not delete its cached rows, so a re-joiner would otherwise see history the
 server has stopped serving, and `rawChats` would claim the conversation started at row 1 for them.
-The gate itself is `@chatic/data`'s; its contract is in
-[libs/data](../../../../../libs/data/docs/repositories/README.md).
+The gate itself is `@chatic/data-*`'s; its contract is in
+[libs/core/data](../../../../../libs/core/data/docs/repositories/README.md).
 
 `joinedNo` is deliberately _not_ part of the paging reset: it arrives from the join cache slightly
 after mount, and treating a late arrival as a channel change would discard the window the reader is
@@ -366,7 +366,7 @@ behind.
 (`runtime.data.getCloudRepositories(cid)`): the repository moves the cursor the unread badge is
 computed from at once and hands the `chat.read` to the state outbox, which sends it when that cloud's
 socket can carry it and resends on a reconnect
-([libs/data outbox](../../../../../libs/data/docs/outbox/README.md)). Gating the mark on
+([libs/core/data outbox](../../../../../libs/core/data/docs/outbox/README.md)). Gating the mark on
 `isVerified` used to hold the badge on a room entered while the socket reconnected — iOS samples
 showed close to a third of foreground socket requests rejected with 499/503 — and a read that failed
 was rolled back, putting the count back until the next reconnect or new message; a failure that left
@@ -548,7 +548,7 @@ observer per cache per screen, not a convenience.
   verified edge. The return passes `fresh`, because a fetch still in flight may have been sent
   before the app was suspended and could answer with a page from before the pushes being recovered.
 - `useChannelMembers` reaches `syncChannelUsers` through a narrow cast, because the published
-  `@chatic/data` types do not surface it on `IUserRepository` yet.
+  `@chatic/data-*` types do not surface it on `IUserRepository` yet.
 - Jest runs the channels suites with the app config:
 
 ```bash
@@ -560,4 +560,4 @@ npx jest --config apps/web/jest.config.js --runInBand --watchman=false apps/web/
 - [README.md](./README.md) — the screens these hooks serve, and the directory map.
 - [chat-room.md](./chat-room.md) — what the room does with `messages`, `getReadCount` and the scroll hooks.
 - [reactions-and-threads.md](./reactions-and-threads.md) — the derivations that read `rawChats`.
-- [libs/data](../../../../../libs/data/README.md) — caches, cursors, the join window, re-emit.
+- [libs/core/data](../../../../../libs/core/data/README.md) — caches, cursors, the join window, re-emit.

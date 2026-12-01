@@ -18,8 +18,8 @@ jest.mock('@chatic/transport', () => ({
 }));
 
 const createDataHttpDataSources = jest.fn(({ gateways }: { gateways: unknown }) => ({ gateways }));
-jest.mock('@chatic/data', () => ({
-    ...jest.requireActual('@chatic/data'),
+jest.mock('@chatic/data-api', () => ({
+    ...jest.requireActual('@chatic/data-api'),
     createHttpDataSources: (args: { gateways: unknown }) => createDataHttpDataSources(args),
 }));
 

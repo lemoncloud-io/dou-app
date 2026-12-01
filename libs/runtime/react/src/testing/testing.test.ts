@@ -94,8 +94,8 @@ describe('fakeRuntimeModule', () => {
     it('keeps the domain values real beside the fake runtime', () => {
         const module = fakeRuntimeModule({ connection: { RELAY_SLOT: 'relay' } });
 
-        expect(module.RELAY_CLOUD_ID).toBe(jest.requireActual('@chatic/data').RELAY_CLOUD_ID);
-        expect(module.isCloudDm).toBe(jest.requireActual('@chatic/data').isCloudDm);
+        expect(module.RELAY_CLOUD_ID).toBe(jest.requireActual('@chatic/data-model').RELAY_CLOUD_ID);
+        expect(module.isCloudDm).toBe(jest.requireActual('@chatic/data-model').isCloudDm);
         expect(module.runtime.connection.RELAY_SLOT).toBe('relay');
     });
 });

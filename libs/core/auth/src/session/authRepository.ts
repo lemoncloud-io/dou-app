@@ -1,4 +1,4 @@
-import type { IAuthRepository } from '@chatic/data';
+import type { IAuthRepository } from '@chatic/data-repositories';
 
 export interface IAuthRepositorySource {
     provide(get: (() => IAuthRepository) | null): void;

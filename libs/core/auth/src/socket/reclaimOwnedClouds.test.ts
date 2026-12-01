@@ -28,7 +28,7 @@ jest.mock('@chatic/session/store/stores', () => ({
         },
     },
 }));
-jest.mock('@chatic/data', () => ({ RELAY_CLOUD_ID: 'default' }));
+jest.mock('@chatic/data-model', () => ({ RELAY_CLOUD_ID: 'default' }));
 jest.mock('../session/cloudTokens', () => ({
     isInviteLoginEntry: (token?: { delegationToken?: string } | null) => token?.delegationToken === '',
     isExchangeInFlight: (cloudId: string) => mockIsExchangeInFlight(cloudId),

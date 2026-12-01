@@ -5,7 +5,8 @@ import { logger } from '@chatic/logger';
 import { authRepositorySource } from './authRepository';
 import { cloudStore, msUntilExpiration, getUidInCloud, rebuildSessionIdentity, sessionSignal } from '@chatic/session';
 import { recordCloudIdentity, uidOfCloudToken } from './cloudIdentity';
-import { RELAY_CLOUD_ID, type IAuthRepository } from '@chatic/data';
+import { RELAY_CLOUD_ID } from '@chatic/data-model';
+import { type IAuthRepository } from '@chatic/data-repositories';
 
 const authRepository = (): IAuthRepository => authRepositorySource.get();
 

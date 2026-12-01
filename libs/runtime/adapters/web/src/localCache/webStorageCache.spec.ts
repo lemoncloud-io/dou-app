@@ -1,5 +1,6 @@
 import type { CacheModelOf } from '@chatic/bridge-messages';
-import type { CacheStorage, DataContextProvider } from '@chatic/data';
+import type { DataContextProvider } from '@chatic/data-model';
+import type { CacheStorage } from '@chatic/data-local';
 import { MemoryStore } from '@chatic/storage-memory';
 
 import type { WebCacheStore } from './cacheStore';

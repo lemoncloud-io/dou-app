@@ -1,5 +1,5 @@
 import type { CacheChatView } from '@chatic/bridge-messages';
-import type { DataContext, DataContextProvider } from '@chatic/data';
+import type { DataContext, DataContextProvider } from '@chatic/data-model';
 
 import { MEMORY_DB_ROUTE, memoryDbPorts } from '.';
 

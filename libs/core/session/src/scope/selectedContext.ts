@@ -1,4 +1,4 @@
-import type { DataContext } from '@chatic/data';
+import type { DataContext } from '@chatic/data-model';
 
 import { getGlobalSessionContext } from '../store';
 

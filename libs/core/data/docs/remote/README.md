@@ -1,6 +1,6 @@
 # remote — outbound server calls
 
-> Status: Live · Last updated: 2026-09-28 · Overview in the [lib README](../../README.md) · Canonical code: [gateways/](../../../core/data/api/src/gateways/) · Per-axis detail in [socket.md](./socket.md) · [http.md](./http.md)
+> Status: Live · Last updated: 2026-09-28 · Overview in the [lib README](../../README.md) · Canonical code: [gateways/](../../api/src/gateways/) · Per-axis detail in [socket.md](./socket.md) · [http.md](./http.md)
 
 The remote layer handles **outbound server calls** and nothing else. It is a thin gateway wrapper; it
 knows nothing about the socket connection's lifecycle, reconnection, or sync timing.
@@ -172,7 +172,7 @@ two forced an import alias. Removing the suffix closed that split
 Two things moved in `libs/runtime/core` alongside it. `factories/repositoryFactory.ts` is gone — it was
 a 30-line shell whose only job was renaming `contextProvider` to `context`, and once both sides said
 `createRepositories` it would have collided with the thing it wrapped; `DataManager` now calls
-`@chatic/data`'s `createRepositories` directly. `factories/localFactory.ts` stays, and **so does its
+`@chatic/data-*`'s `createRepositories` directly. `factories/localFactory.ts` stays, and **so does its
 import alias** (`createLocalDataSources as createDataLocalDataSources`): ADR-0100 expected the alias to
 disappear with the suffix, but @chatic/runtime's own `createLocalDataSources` — the one that does storage
 routing — now has exactly the same name, so the collision is real regardless of `V2`.

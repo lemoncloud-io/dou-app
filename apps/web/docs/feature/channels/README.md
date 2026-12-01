@@ -39,8 +39,8 @@ This feature does **not** own:
 - **relay 1:1 invites** — issuing and accepting belongs to `invite`
   ([../invite/README.md](../invite/README.md)); a DM's re-invite hands off to it;
 - **push routing into a room or a thread** — [bridge/push-navigation.md](../../bridge/push-navigation.md);
-- **caches, cursors, the join window and the feed predicates** — `@chatic/data`
-  ([libs/data](../../../../../libs/data/README.md));
+- **caches, cursors, the join window and the feed predicates** — `@chatic/data-*`
+  ([libs/core/data](../../../../../libs/core/data/README.md));
 - **presentation primitives** — the mobile design system (`@chatic/design-system-*-mobile`), with Block Kit bodies drawn by
   `@chatic/design-system-chat-core`.
 
@@ -69,7 +69,7 @@ behind them.
 
 **Out** — the home list and its badges (`home`), relay invite issue and accept (`invite`), push
 navigation (`notifications`), place profiles beyond opening their editor (`place` / `home`), and
-everything below the repository call (`@chatic/data`, `@chatic/runtime-react`).
+everything below the repository call (`@chatic/data-*`, `@chatic/runtime-react`).
 
 ## Structure
 
@@ -151,7 +151,7 @@ npx tsc -p apps/web/tsconfig.app.json --noEmit
 Traps that apply here:
 
 - The app type-checks against the **built** `.d.ts` of the libraries, not their sources, so a change
-  to a design-system package or `@chatic/data` needs that library built first or the app reports
+  to a design-system package or `@chatic/data-*` needs that library built first or the app reports
   "property does not exist". A stale `dist`/`out-tsc` produces phantom `TS6305` errors; delete the
   `*.tsbuildinfo` files under it and build again.
 - Jest does not type-check — a broken fixture surfaces at runtime as "… is not a function".

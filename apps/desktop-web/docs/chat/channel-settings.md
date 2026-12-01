@@ -110,7 +110,7 @@ and the leave/delete group only when the viewer owns the channel (`isChannelOwne
 not a 1:1 or the self chat — the same rule that hides the Channel ID. Everyone else never sees it, and
 the hook behind it never reads the list for them. The section is
 `ChannelWebhooksSection`, its data is `useChannelWebhooks`, and the data layer is
-[`libs/data/docs/remote/socket.md`](../../../../libs/data/docs/remote/socket.md#webhook).
+[`libs/core/data/docs/remote/socket.md`](../../../../libs/core/data/docs/remote/socket.md#webhook).
 
 - **List.** One row per live webhook: its name ("Unnamed webhook" when empty), a "Last used" date or
   "Never used", the expiry date or "No expiry", and a badge for Paused (`disabled`) or Expired

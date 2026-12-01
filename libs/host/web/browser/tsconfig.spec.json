@@ -12,9 +12,6 @@
         },
         {
             "path": "../../../contracts/ports/tsconfig.lib.json"
-        },
-        {
-            "path": "../../../data/tsconfig.lib.json"
         }
     ]
 }

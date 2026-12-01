@@ -9,7 +9,7 @@
 > out-of-scope `notify = 'mention'`)
 > · The module docs are [apps/web channels/chat-room.md](../../apps/web/docs/feature/channels/chat-room.md)
 > (§ Mentions, § A message row), [channels/channel-settings.md](../../apps/web/docs/feature/channels/channel-settings.md)
-> (§ The notification level) and [libs/data repositories/domains.md](../../libs/data/docs/repositories/domains.md)
+> (§ The notification level) and [libs/data repositories/domains.md](../../libs/core/data/docs/repositories/domains.md)
 
 ## Context
 

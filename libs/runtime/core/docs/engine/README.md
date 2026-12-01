@@ -122,7 +122,7 @@ adapter that forgot it, not a fallback discovered on a device.
    `SessionStoragePorts` and `RuntimePorts.transport` is `@chatic/transport`'s
    `TransportPlatformPorts` (the online signal, the device, how a socket is opened) and
    `RuntimePorts.auth` is `@chatic/auth`'s `AuthPlatformPorts` (the address, the way home at logout)
-   and `RuntimePorts.db` is `@chatic/data`'s `DbPort` (where each cache domain lives);
+   and `RuntimePorts.db` is `@chatic/data-*`'s `DbPort` (where each cache domain lives);
    `@chatic/ports` names them, it does not redefine them. `RuntimePorts.foreground` (whether the app is
    in front of the user) is `ForegroundSignal`, and the runtime's own `device` store is
    `RuntimeStorePorts`; both are declared in `@chatic/ports` and re-exported here
@@ -132,7 +132,7 @@ adapter that forgot it, not a fallback discovered on a device.
    builds beside the lib), its tests run in jest's `node` environment (a test whose fixtures play a page
    names `tools/jest/jsdom-environment.js` in a docblock), and it imports neither React nor React Native
    nor `@chatic/bridges`. One gap: React Native's global
-   types (`fetch` among them) still arrive through `@chatic/bridge-messages`, which `@chatic/data`
+   types (`fetch` among them) still arrive through `@chatic/bridge-messages`, which `@chatic/data-*`
    imports, and through `@chatic/ports`, whose store checkout types are `react-native-iap`'s — globals
    both runtimes have.
 4. **Only the core packages, the contracts and the foundation below it.** `@chatic/runtime` may depend on a
@@ -147,7 +147,7 @@ adapter that forgot it, not a fallback discovered on a device.
 
 Production code reaches `@chatic/session`, `-transport`, `-sync` and `-auth` through their barrels
 only; `libs/runtime/core/eslint.config.mjs` repeats the root's ban for its own files, because a block
-here replaces the root's list and every ban kept has to be stated again. `@chatic/data`'s inner paths
+here replaces the root's list and every ban kept has to be stated again. `@chatic/data-*`'s inner paths
 are closed to tests as well. A test may name a file of the other four, so that a mock replaces the
 module for every importer, the owning package's own modules included.
 

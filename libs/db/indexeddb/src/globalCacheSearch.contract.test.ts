@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import type { IWebBridgeClient } from '@chatic/bridges';
-import type { GlobalCacheContextQuery, GlobalCacheSearchQuery, DbSearchSource } from '@chatic/data';
+import type { GlobalCacheContextQuery, GlobalCacheSearchQuery, DbSearchSource } from '@chatic/data-local';
 import { NativeGlobalSearchSource } from '@chatic/db-bridge';
 import { IndexedDBAdapter, IndexedDBDatabase, IndexedDbGlobalSearchSource } from '.';
 

@@ -1,5 +1,5 @@
 import { isPageHidden, pageHideCount, perfNow, recordPerfSample } from '@chatic/perf';
-import { type ChatAttachmentSource, chatAttachmentSourceFormat } from '@chatic/data';
+import { type ChatAttachmentSource, chatAttachmentSourceFormat } from '@chatic/data-model';
 
 export const CHAT_SEND_MEDIA_SAMPLES_PER_MINUTE = 10;
 

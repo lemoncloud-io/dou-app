@@ -1,12 +1,8 @@
-import type {
-    DataContext,
-    DataContextProvider,
-    DataRepositories,
-    DataRepositoriesOptions,
-    HttpDataSources,
-    LocalDataSources,
-} from '@chatic/data';
-import { createRepositories } from '@chatic/data';
+import type { DataContext, DataContextProvider } from '@chatic/data-model';
+import type { HttpDataSources } from '@chatic/data-api';
+import type { LocalDataSources } from '@chatic/data-local';
+import type { DataRepositories, DataRepositoriesOptions } from '@chatic/data-repositories';
+import { createRepositories } from '@chatic/data-repositories';
 
 import { ActiveScope, deriveSelectedContext, getCommittedCloudId, getUidInCloud } from '@chatic/session';
 import { createHttpDataSources } from './factories/httpFactory';

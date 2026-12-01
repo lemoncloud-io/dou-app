@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import type { DataContextProvider } from '@chatic/data';
+import type { DataContextProvider } from '@chatic/data-model';
 import type { RuntimeEngine, StartRuntimeOptions } from '@chatic/runtime-mobile';
 import { NativeRuntimeEnvError, NativeRuntimeNoSessionError } from '@chatic/runtime-mobile';
 

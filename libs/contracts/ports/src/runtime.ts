@@ -1,5 +1,5 @@
 import type { AuthPlatformPorts } from '@chatic/auth';
-import type { DbPort } from '@chatic/data';
+import type { DbPort } from '@chatic/data-local';
 import type { SessionStoragePorts } from '@chatic/session';
 import type { KeyValueStore } from '@chatic/storage-compose';
 import type { TransportPlatformPorts } from '@chatic/transport';

@@ -42,7 +42,7 @@ what both obey.
 - **The home list row** an in-flight invite renders as — [home](../home/README.md).
 - **Where an invite row is stored and how it is read** — `invite.list` is cache-first, and the cache
   contract, including the `dismissedAt` field this feature writes, belongs to
-  [`@chatic/data`](../../../../../libs/data/docs/repositories/README.md).
+  [`@chatic/data-*`](../../../../../libs/core/data/docs/repositories/README.md).
 
 ## Design rules
 
@@ -370,8 +370,8 @@ npx tsc -b apps/web/tsconfig.json
 npx jest --config apps/web/jest.config.js --testPathPatterns "features/invite|useRelayInvites|useSentInviteLog|useAwaitInviteChannel"
 ```
 
-Both lanes reach into `libs/data` for the invite repository and its cache, so a change to the row
-shape wants `npx jest --config libs/data/jest.config.js --testPathPatterns "Invite"` as well.
+Both lanes reach into `libs/core/data` for the invite repository and its cache, so a change to the row
+shape wants `npx jest --config libs/core/data/jest.config.js --testPathPatterns "Invite"` as well.
 
 What no suite covers: the SMS composer hand-off and the deeplink round trip, both of which need the
 native shell. Confirm those on a device with two accounts — issue, receive the SMS, open the link,

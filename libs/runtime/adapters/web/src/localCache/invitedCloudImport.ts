@@ -1,5 +1,5 @@
 import type { CacheModelOf, CacheQueryOf } from '@chatic/bridge-messages';
-import type { CacheStorage } from '@chatic/data';
+import type { CacheStorage } from '@chatic/data-local';
 import { logger } from '@chatic/logger';
 
 type InvitedCloudRow = CacheModelOf<'invitecloud'>;

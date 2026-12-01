@@ -1,17 +1,12 @@
 import type { CacheType } from '@chatic/bridge-messages';
-import type {
-    CacheRoute,
-    DataContextProvider,
-    ICacheMetricsSource,
-    IGlobalCacheSearchSource,
-    DbPort,
-} from '@chatic/data';
+import type { DataContextProvider } from '@chatic/data-model';
+import type { CacheRoute, ICacheMetricsSource, IGlobalCacheSearchSource, DbPort } from '@chatic/data-local';
 import {
     type CacheStorageFactory,
     createCacheStorages,
     createLocalDataSources as createDataLocalDataSources,
     type LocalDataSources,
-} from '@chatic/data';
+} from '@chatic/data-local';
 import { localCachePlatform } from '../localCachePlatform';
 
 import type { CacheAssemblyOptions } from '../types';

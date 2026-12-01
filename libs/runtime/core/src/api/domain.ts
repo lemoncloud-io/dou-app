@@ -1,5 +1,4 @@
 export type {
-    AccountLinkMode,
     ChatAttachmentFilter,
     ChatAttachmentJudgement,
     ChatAttachmentKind,
@@ -13,7 +12,6 @@ export type {
     ChatSubType,
     ChatUploadKind,
     DataContextProvider,
-    DataRepositories,
     DomainChannel,
     DomainChannelListPayload,
     DomainChat,
@@ -29,37 +27,39 @@ export type {
     DomainProfile,
     DomainUser,
     DomainWebhook,
-    FeedRange,
-    GlobalCacheContext,
-    GlobalCacheRef,
-    IChatRepository,
     InlineToken,
     MediaItem,
+    PutPort,
+    PutProgress,
+    PutResult,
+    ShellFilePutPort,
+    ShellFileRef,
+    UploadPutTarget,
+} from '@chatic/data-model';
+export type {
+    AccountLinkMode,
     MembershipDropsResult,
     MiniAppSaveProblem,
     PhoneCodeConfirmResult,
     PhoneCodeSendOptions,
     PhoneCodeVerifyResult,
-    PutPort,
-    PutProgress,
-    PutResult,
+    SocialAccountTokens,
+    UserInviteBatchPayload,
+} from '@chatic/data-api';
+export type {
+    GlobalCacheContext,
+    GlobalCacheRef,
     RoomMediaCounts,
     RoomMediaItem,
-    ShellFilePutPort,
-    ShellFileRef,
-    SocialAccountTokens,
-    UploadPutTarget,
-    UserInviteBatchPayload,
-    WebhookIssueInput,
     WriteReceipt,
-} from '@chatic/data';
+} from '@chatic/data-local';
+export type { DataRepositories, FeedRange, IChatRepository, WebhookIssueInput } from '@chatic/data-repositories';
 
 export {
     ACCOUNT_CHANNEL_SID,
     CHAT_ATTACHMENT_ACCEPT,
     CHAT_ATTACHMENT_MAX_BYTES,
     CHAT_IMAGE_TYPES,
-    IMAGE_MESSAGE_SLOT_MAX,
     RELAY_CLOUD_ID,
     RELAY_ORIGIN_CID,
     canModifyMessage,
@@ -95,7 +95,6 @@ export {
     isWebhookExpired,
     judgeChatAttachments,
     judgeChatImages,
-    miniAppSaveProblemOf,
     pickPreviewChat,
     placeOfDmId,
     pushCloudIdOf,
@@ -103,9 +102,10 @@ export {
     toPlainPreview,
     toPlainText,
     tokenizeMessage,
-    uncoveredIn,
     uploadSlotKind,
-} from '@chatic/data';
+} from '@chatic/data-model';
+export { miniAppSaveProblemOf } from '@chatic/data-api';
+export { IMAGE_MESSAGE_SLOT_MAX, uncoveredIn } from '@chatic/data-repositories';
 
 export type { ConfigChangeListener, ConfigSnapshot, SetOptions, SetResult, StorageLike } from '@chatic/config';
 

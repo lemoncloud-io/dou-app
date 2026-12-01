@@ -1,6 +1,6 @@
 import type { AllRequired, OptionalKeys, RuntimePorts } from './ports';
 import type { AuthPlatformPorts } from '@chatic/auth';
-import type { LocalCachePorts } from '@chatic/data';
+import type { LocalCachePorts } from '@chatic/data-local';
 import type { TransportPlatformPorts } from '@chatic/transport';
 
 /**

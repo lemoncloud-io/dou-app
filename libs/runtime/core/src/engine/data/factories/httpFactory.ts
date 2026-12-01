@@ -2,7 +2,7 @@ import {
     createHttpDataSources as createDataHttpDataSources,
     type HttpDataSources,
     type HttpGatewayBundle,
-} from '@chatic/data';
+} from '@chatic/data-api';
 
 import {
     cloudGateway,

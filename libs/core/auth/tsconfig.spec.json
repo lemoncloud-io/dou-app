@@ -27,9 +27,6 @@
             "path": "../../foundation/config/tsconfig.lib.json"
         },
         {
-            "path": "../../data/tsconfig.lib.json"
-        },
-        {
             "path": "../../foundation/http/tsconfig.lib.json"
         },
         {
@@ -52,6 +49,12 @@
         },
         {
             "path": "../../storage/web-local/tsconfig.lib.json"
+        },
+        {
+            "path": "../data/model/tsconfig.lib.json"
+        },
+        {
+            "path": "../data/repositories/tsconfig.lib.json"
         }
     ]
 }

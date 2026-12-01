@@ -1,4 +1,4 @@
-import type { ChatRefreshResult } from '@chatic/data';
+import type { ChatRefreshResult } from '@chatic/data-repositories';
 import type { PerfTrace } from '@chatic/perf';
 import { endPerfTrace, getActivePerfTrace } from '@chatic/perf';
 

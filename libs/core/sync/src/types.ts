@@ -6,7 +6,7 @@ import type {
     SyncTargetDescriptor,
 } from '@lemoncloud/chatic-sockets-lib';
 
-import type { DataRepositories } from '@chatic/data';
+import type { DataRepositories } from '@chatic/data-repositories';
 
 import type { SlotKey } from '@chatic/transport';
 

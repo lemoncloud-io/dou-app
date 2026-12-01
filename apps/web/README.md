@@ -29,7 +29,7 @@ What the app does **not** own:
 | Concern                                               | Owner                                                                                                                |
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | Session, auth, connection lifecycle, sync, push, boot | [`@chatic/runtime-react`](../../libs/runtime/core/README.md)                                                         |
-| Repositories, local cache, observe streams            | [`@chatic/data`](../../libs/data/README.md)                                                                          |
+| Repositories, local cache, observe streams            | [`@chatic/data-*`](../../libs/core/data/README.md)                                                                   |
 | The native ↔ web message seam, and the logger facade | [`@chatic/bridges`](../../libs/bridges/README.md)                                                                    |
 | Settings, environment, feature flags                  | [`@chatic/config`](../../libs/foundation/config/README.md)                                                           |
 | The logging hub, its listeners, its levels            | [`@chatic/logger`](../../libs/foundation/logger/README.md)                                                           |
@@ -82,7 +82,7 @@ resources; the app side of the native bridge; the debug overlay; boot wiring in 
 
 - Session, auth, connection lifecycle, background sync, push registration, boot —
   [`@chatic/runtime-react`](../../libs/runtime/core/README.md).
-- Repositories, local caches, observe streams — [`@chatic/data`](../../libs/data/README.md).
+- Repositories, local caches, observe streams — [`@chatic/data-*`](../../libs/core/data/README.md).
 - The native message transport and the logger facade —
   [`@chatic/bridges`](../../libs/bridges/README.md).
 - Settings resolution and storage — [`@chatic/config`](../../libs/foundation/config/README.md).
@@ -106,7 +106,7 @@ flowchart TD
     SharedDirs["app/ui · hooks · stores · utils · bridge · config"]:::app
 
     Runtime["@chatic/runtime-react<br/><i>runtime.session · connection · data · sync · boot · push · report</i>"]:::lib
-    Data["@chatic/data"]:::lib
+    Data["@chatic/data-*"]:::lib
     Bridges["@chatic/bridges"]:::lib
     Config["@chatic/config"]:::lib
     Backend["relay server · cloud server · socket"]:::ext
@@ -265,7 +265,7 @@ const { join: joinRepository } = runtime.data.useRuntimeRepositories();
 const uid = runtime.session.useGlobalSession().identity.userId;
 ```
 
-`runtime.data.useRuntimeRepositories()` is the one door to `@chatic/data`. The invariant, not a
+`runtime.data.useRuntimeRepositories()` is the one door to `@chatic/data-*`. The invariant, not a
 count, is what to keep true: **no repository is ever imported directly.** The second command below
 must return nothing.
 
@@ -275,7 +275,7 @@ grep -rn "from '@chatic/\(data\|runtime\)'" apps/web/src --include='*.tsx' --inc
   | grep -v 'import type' | sed 's/type [A-Za-z]*Repository//g' | grep -i repository
 ```
 
-The app takes `@chatic/data`'s domain names from `@chatic/runtime-react`, which re-exports them; that is not
+The app takes `@chatic/data-*`'s domain names from `@chatic/runtime-react`, which re-exports them; that is not
 itself a violation — most of it is `import type`, and a handful of pure helpers such as
 `isInJoinWindow` come across as values. A **Repository** crossing that line is the violation, because
 it would bypass the context the runtime binds to each call.
@@ -389,7 +389,7 @@ the new page. Then update the feature's `docs/feature/<group>/README.md`.
 ### 2. Read server data on a screen
 
 Call the repository hook from `runtime.data` and render what it observes. Do not fetch, do not
-cache in component state, and do not reach for `@chatic/data` internals — the facade on
+cache in component state, and do not reach for `@chatic/data-*` internals — the facade on
 `runtime.data` is the supported surface. Refresh, sync and delta reconciliation are
 [docs/state/data-flow.md](./docs/state/data-flow.md).
 
@@ -473,4 +473,4 @@ Then the traps:
   step**, with the count of failures recorded in its own trailing comment. Web tests are the ones to
   run by hand before merging.
 - Changing a shared library is a wider change than it looks: `web` is the heaviest consumer of
-  `@chatic/runtime-react` and `@chatic/data`. Type check this app after touching either.
+  `@chatic/runtime-react` and `@chatic/data-*`. Type check this app after touching either.

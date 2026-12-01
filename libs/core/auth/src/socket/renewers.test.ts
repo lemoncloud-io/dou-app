@@ -1,6 +1,6 @@
 import { transportPlatform } from '@chatic/transport/platform';
 import { fakeTransportPorts } from '@chatic/transport/testing/platform';
-import { RELAY_CLOUD_ID } from '@chatic/data';
+import { RELAY_CLOUD_ID } from '@chatic/data-model';
 
 import { RelayCredentialRenewer, credentialRenewers } from './renewers';
 import { cloudSession } from '../session/cloudSession';

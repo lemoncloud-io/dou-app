@@ -28,9 +28,6 @@
             "path": "./libs/policy-content"
         },
         {
-            "path": "./libs/data"
-        },
-        {
             "path": "./libs/core/data/model"
         },
         {

@@ -1,8 +1,8 @@
 # image send — `useSendImages`
 
 > Canonical code: [`hooks/useSendImages.ts`](../../../react/src/data/hooks/useSendImages.ts). The sequence it
-> runs is `@chatic/data`'s, documented in
-> [libs/data docs/uploads](../../../../data/docs/uploads/README.md). Consumers: `apps/desktop-web`'s room and
+> runs is `@chatic/data-*`'s, documented in
+> [libs/core/data docs/uploads](../../../../core/data/docs/uploads/README.md). Consumers: `apps/desktop-web`'s room and
 > thread composers (`useComposerSend`, which binds `xhrPut`), and `apps/web`'s shell binding
 > ([image-send.md](../../../../../apps/web/docs/feature/channels/image-send.md)).
 
@@ -64,7 +64,7 @@ that reloads mid-send leaves no hold behind.
    which its slot keeps for the card drawn in place of a preview. A send of images only passes none
    and writes the row it always has.
 2. **The sequence runs** on ports the hook binds: `prepare` is `prepareChatAttachment(file)` for an
-   image. A video or document (`chatAttachmentFormat` in `@chatic/data`) is not redrawn: it goes up
+   image. A video or document (`chatAttachmentFormat` in `@chatic/data-*`) is not redrawn: it goes up
    as its original with no dimensions, under the server's content type and a name that ends in its
    format's extension. A document has no thumbnail. A page video gets the poster the browser draws
    (`makeVideoPoster`, `@chatic/host-web-browser`'s: 0.5 s in, 400 px on the long side, at most 200,000 bytes —
@@ -190,7 +190,7 @@ panel — and desktop's, when its tray holds files.
   since a mention belongs to the words.
 - **It lives on the row, not in the page's memory.** The hook writes it onto the pending row
   (`createPendingImageChat({ …, content })`), and `sendPendingImageChat` sends whatever the row
-  holds ([the uploads doc](../../../../data/docs/uploads/README.md#pending-image-rows)). So the pending
+  holds ([the uploads doc](../../../../core/data/docs/uploads/README.md#pending-image-rows)). So the pending
   message shows its text while the files go up, and a retry, which re-arms the row with its previews
   only, sends the same text again.
 - **Files split off a sent message carry none.** Files the server or the shell left out of a sent
@@ -230,7 +230,7 @@ and `retry` (1 for a retry — Firebase receives five attributes at most, and th
 
 ## Shell files and video conversion
 
-A shell file (`ShellFileRef`, see [the uploads doc](../../../../data/docs/uploads/README.md)) is sent from
+A shell file (`ShellFileRef`, see [the uploads doc](../../../../core/data/docs/uploads/README.md)) is sent from
 the shell's own folder through `putShellFile`. A shell file that reaches a shell with no
 `putShellFile` fails its slot; it is never handed to `put`, which could not read it. A shell document
 is sent under the name and type `chatAttachmentFormat` gives it, so an HWP the OS typed

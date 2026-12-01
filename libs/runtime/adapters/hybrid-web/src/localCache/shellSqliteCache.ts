@@ -1,5 +1,5 @@
 import type { CacheType } from '@chatic/bridge-messages';
-import type { DataContextProvider } from '@chatic/data';
+import type { DataContextProvider } from '@chatic/data-model';
 import { NativeDBAdapter, NativeGlobalSearchSource } from '@chatic/db-bridge';
 import type { CacheBridgeClient } from '@chatic/db-bridge';
 import { webClient } from '@chatic/bridges';

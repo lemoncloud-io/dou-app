@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
-import type { DomainCloud, DomainListResult } from '@chatic/data';
+import type { DomainCloud, DomainListResult } from '@chatic/data-model';
 
 import { liveRuntimeGroups, type RuntimeGroups } from './runtimeGroups';
 

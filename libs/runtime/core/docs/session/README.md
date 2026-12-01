@@ -229,4 +229,4 @@ those are the ones an app should reach for.
 - [`@chatic/auth`](../../../../core/auth/README.md) — the use cases, pairing, and staying authenticated on every socket
 - [docs/engine/connection](../engine/connection.md#how-a-slot-is-derived) — how `deriveSocketSlots` turns this state into socket slots: relay, the committed cloud and the background ones
 - [docs/engine/data](../engine/data.md) — what `ActiveScope` is injected into
-- [`libs/data`](../../../../data/README.md) — `DataContextProvider`, `scopeGuards`, and `contextOverride`
+- [`libs/data`](../../../../core/data/README.md) — `DataContextProvider`, `scopeGuards`, and `contextOverride`

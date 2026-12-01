@@ -2,7 +2,7 @@ import { logger } from '@chatic/logger';
 import type { OAuthLoginProvider } from '@chatic/bridge-messages';
 import type { UserTokenView } from '@lemoncloud/chatic-backend-api';
 import type { VerifyNativeTokenBody } from '@lemoncloud/chatic-backend-api/dist/modules/auth/oauth2/oauth2-types';
-import type { IAuthRepository } from '@chatic/data';
+import type { IAuthRepository } from '@chatic/data-repositories';
 
 import { config } from '@chatic/config';
 

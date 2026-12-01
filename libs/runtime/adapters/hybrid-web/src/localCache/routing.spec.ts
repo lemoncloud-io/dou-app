@@ -1,7 +1,8 @@
 import 'fake-indexeddb/auto';
 
 import type { CacheType } from '@chatic/bridge-messages';
-import type { CacheAssemblyOptions, DataContextProvider } from '@chatic/data';
+import type { DataContextProvider } from '@chatic/data-model';
+import type { CacheAssemblyOptions } from '@chatic/data-local';
 import { MemoryStore } from '@chatic/storage-memory';
 
 import type * as LocalCache from './index';

@@ -1,5 +1,6 @@
-import { RELAY_CLOUD_ID } from '@chatic/data';
-import type { ChatSendPayload, DataRepositories, DomainChat } from '@chatic/data';
+import { RELAY_CLOUD_ID } from '@chatic/data-model';
+import type { ChatSendPayload, DomainChat } from '@chatic/data-model';
+import type { DataRepositories } from '@chatic/data-repositories';
 
 import { backgroundClouds, getSocketManager, slotKeyOf } from '@chatic/transport';
 import { getDataManager } from './runtime';

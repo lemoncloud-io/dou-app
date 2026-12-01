@@ -50,9 +50,6 @@
             "path": "../../foundation/http/tsconfig.lib.json"
         },
         {
-            "path": "../../data/tsconfig.lib.json"
-        },
-        {
             "path": "../transport/tsconfig.lib.json"
         },
         {
@@ -60,6 +57,12 @@
         },
         {
             "path": "../session/tsconfig.lib.json"
+        },
+        {
+            "path": "../data/repositories/tsconfig.lib.json"
+        },
+        {
+            "path": "../data/model/tsconfig.lib.json"
         }
     ]
 }

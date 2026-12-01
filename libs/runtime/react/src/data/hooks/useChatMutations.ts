@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 
-import { RELAY_CLOUD_ID, toMentionBody, type ChatSendPayload, type DomainChat } from '@chatic/data';
+import { RELAY_CLOUD_ID, toMentionBody, type ChatSendPayload, type DomainChat } from '@chatic/data-model';
 import { getCloudRepositories, sendChatInCloud, type ChatOutbox } from '@chatic/runtime/api/data';
 
 import { useRuntimeRepositories } from './useRuntimeRepositories';

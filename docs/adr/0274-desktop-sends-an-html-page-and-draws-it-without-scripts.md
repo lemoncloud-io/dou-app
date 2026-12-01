@@ -7,7 +7,7 @@
 > · Follows the shape of [ADR-0184](./0184-desktop-sends-a-zip-archive-and-the-phone-does-not.md)
 > · The module docs are [apps/desktop-web chat/images.md](../../apps/desktop-web/docs/chat/images.md),
 > [apps/web channels/image-send.md](../../apps/web/docs/feature/channels/image-send.md) and
-> [libs/data uploads](../../libs/data/docs/uploads/README.md)
+> [libs/data uploads](../../libs/core/data/docs/uploads/README.md)
 
 ## Context
 

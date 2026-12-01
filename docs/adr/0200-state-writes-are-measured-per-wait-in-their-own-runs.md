@@ -7,7 +7,7 @@
 > · Amends [ADR-0181](./0181-requests-and-attachment-sends-are-measured-by-type.md)'s "lower the caps
 > before adding another trace" consequence
 > · The module docs are [apps/web observability/performance.md](../../apps/web/docs/observability/performance.md),
-> [libs/data outbox](../../libs/data/docs/outbox/README.md) and
+> [libs/data outbox](../../libs/core/data/docs/outbox/README.md) and
 > [libs/runtime-core data](../../libs/runtime/core/docs/engine/data.md#the-state-outbox-transport)
 
 ## Context

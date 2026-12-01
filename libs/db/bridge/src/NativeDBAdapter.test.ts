@@ -1,9 +1,9 @@
 import { NativeDBAdapter } from './NativeDBAdapter';
 import type { IWebBridgeClient } from '@chatic/bridges';
-import type { DataContextProvider } from '@chatic/data';
+import type { DataContextProvider } from '@chatic/data-model';
 
-jest.mock('@chatic/data', () => {
-    const actual = jest.requireActual('@chatic/data');
+jest.mock('@chatic/data-local', () => {
+    const actual = jest.requireActual('@chatic/data-local');
     return {
         ...actual,
         withCacheMeta: jest.fn((type: string, item: any) => ({ ...item, __cacheMeta: { mocked: true } })),

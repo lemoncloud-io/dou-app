@@ -34,10 +34,10 @@ reaction event is also dropped by `isOwnSystemChat`, so the fold's input has to 
 unfiltered list.
 
 The predicates that do that filtering (`isFeedVisible`, `isNotifiableChat`, `isPreviewableChat`,
-`compareByChatNo`, `pickPreviewChat`) are **not owned here**. They live in `@chatic/data`
+`compareByChatNo`, `pickPreviewChat`) are **not owned here**. They live in `@chatic/data-*`
 (`domain/chatPreview.ts`) because the home preview's fast path needs the same judgement, and
 `apps/web/src/app/utils/chat.ts` only re-exports them. Their definitions and reasoning belong to
-[libs/data](../../../../../libs/data/README.md); what this feature does is apply them at the two
+[libs/core/data](../../../../../libs/core/data/README.md); what this feature does is apply them at the two
 points above.
 
 ## The fold
@@ -108,7 +108,7 @@ reacted is not in this sheet** — this one answers "what can I do to this messa
 answers "who is in this reaction", and faces need room this list has not.
 
 The sheet also carries **edit and delete**, but only for a message of mine the server has settled —
-`canModifyMessage` from `@chatic/data`, which the page computes so the room and the thread cannot
+`canModifyMessage` from `@chatic/data-*`, which the page computes so the room and the thread cannot
 reach different verdicts about the same message. Authorship stays this app's own `isOwner`, the
 value that already decides which side of the feed a bubble sits on.
 
@@ -352,4 +352,4 @@ npx jest --config apps/web/jest.config.js --runInBand --watchman=false apps/web/
 
 - [chat-room.md](./chat-room.md) — where the chips and the footer sit in a row, and the long-press gesture.
 - [data-layer.md](./data-layer.md) — `rawChats`, the observe window, and the reaction write.
-- [libs/data](../../../../../libs/data/README.md) — the feed and preview predicates.
+- [libs/core/data](../../../../../libs/core/data/README.md) — the feed and preview predicates.

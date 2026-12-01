@@ -1,4 +1,5 @@
-import type { DataContext, DataRepositories } from '@chatic/data';
+import type { DataContext } from '@chatic/data-model';
+import type { DataRepositories } from '@chatic/data-repositories';
 
 export interface SyncDataGraph {
     getScopedRepositories(cid: string): DataRepositories;

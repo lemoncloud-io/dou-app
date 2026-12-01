@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { logger } from '@chatic/bridges';
-import { RELAY_CLOUD_ID, type DomainChannel } from '@chatic/data';
+import { RELAY_CLOUD_ID, type DomainChannel } from '@chatic/data-model';
 
 import { liveRuntimeGroups, type RuntimeGroups } from './runtimeGroups';
 

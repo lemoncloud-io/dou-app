@@ -6,7 +6,7 @@ attribution, recover-and-retry-once, structured network logging and the `bypass`
 request transport they run on (with its SigV4 signer) and the per-domain wire vocabulary in
 `gateways/`.
 
-The other side of this boundary is [`libs/data`](../../data/docs/remote/http.md), which describes the
+The other side of this boundary is [`libs/core/data`](../../core/data/docs/remote/http.md), which describes the
 same gateways from the caller's side: which methods each domain `Pick<>`s and what it does with the
 response.
 
@@ -25,7 +25,7 @@ Consumers see the `@chatic/http` barrel and nothing else. `tsconfig.base.json` m
 `@chatic/http` alone — there is no `@chatic/http/*` entry, so a deep import does not resolve.
 
 What this lib does **not** own: endpoints, credentials, sessions and the log sink implementation
-(`libs/runtime/core`, injected as ports); domain mapping and caching (`@chatic/data`); the lemon HMAC
+(`libs/runtime/core`, injected as ports); domain mapping and caching (`@chatic/data-*`); the lemon HMAC
 signature ([`@chatic/auth`](../../core/auth/docs/socket/signing.md#the-formula)); the socket transport
 (`@lemoncloud/chatic-sockets-lib`).
 
@@ -67,7 +67,7 @@ only implementation is a static stand-in that answers "statistics off"
 (`createStaticTelemetryPolicyHttpGateway`); the HTTP one replaces it behind the same port.
 
 **Out** — `HttpRuntimePorts` implementations (`libs/core/transport/src/http/`), view→domain mapping and
-cache writes (`@chatic/data`), `calcSignature` (`@chatic/auth`), and the socket axis entirely.
+cache writes (`@chatic/data-*`), `calcSignature` (`@chatic/auth`), and the socket axis entirely.
 
 ## Structure
 
@@ -75,7 +75,7 @@ cache writes (`@chatic/data`), `calcSignature` (`@chatic/auth`), and the socket 
 flowchart TD
     classDef ext fill:#ffffff,stroke:#d9d9d9,stroke-width:2px,color:#595959,stroke-dasharray: 5 5;
 
-    DS["HttpDataSource × 7<br/>@chatic/data"]:::ext
+    DS["HttpDataSource × 7<br/>@chatic/data-*"]:::ext
     SA["@chatic/auth · @chatic/runtime report"]:::ext
     HM["HttpManager · transport.ts<br/>@chatic/transport"]:::ext
     AX["axios"]:::ext
@@ -320,7 +320,7 @@ gateways.ts    create*HttpGateway(getHttpManager())  → one instance per domain
 
 `SessionCredentialAdapter` exists because the two sides key differently: the port asks by
 `HttpRoute`, session freshness answers by credential owner, and relay is the only signed route — so
-the adapter folds every route onto relay. `@chatic/data`'s `httpFactory` consumes the same gateway
+the adapter folds every route onto relay. `@chatic/data-*`'s `httpFactory` consumes the same gateway
 instances through `Pick<>`s.
 
 ## Scenarios
@@ -413,7 +413,7 @@ npx jest --config libs/foundation/http/jest.config.js   # 18 suites, 153 cases
 - Jest runs under `jsdom`, so `navigator` exists. `isBrowserOffline` is written to read a missing
   global as "cannot tell" rather than as offline, because an offline verdict _suppresses_ credential
   attribution — a wrong one would silently disable it in every non-browser runtime.
-- Downstream: a changed barrel identifier reaches `@chatic/data` and `@chatic/runtime` directly
+- Downstream: a changed barrel identifier reaches `@chatic/data-*` and `@chatic/runtime` directly
   (14 import sites), and through them `apps/web`, `apps/desktop-web`, `apps/admin`,
   `libs/db` and `@chatic/mobile`. `.github/workflows/verify.yml` type checks all of
   those except `@chatic/mobile` — that one is for you to run by hand.

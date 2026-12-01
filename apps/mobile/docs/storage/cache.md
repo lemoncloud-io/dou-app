@@ -177,7 +177,7 @@ made by migration 2 and lost when migration 4 rebuilt `chats`, so no device had 
 sorted in a temporary B-tree. Indexing a room and the plain-row media path both page a room that way.
 
 **The shell decides no kind.** The web computes each message's entries (`chatMediaEntries` in
-`@chatic/data`) and sends them on the chat row as `mediaEntries`. `ChatDataSource` stores them in the
+`@chatic/data-*`) and sends them on the chat row as `mediaEntries`. `ChatDataSource` stores them in the
 same `executeBatch` as the row — `save` is a batch now too, because op-sqlite wraps a batch in a
 transaction on its JS side and separate `execute` calls each commit alone. A list replaces the
 message's entries, an empty list deletes them, and a row without the field leaves them as they are:

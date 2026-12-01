@@ -60,7 +60,7 @@ the plain 1:1 kind is what is left over. And a reply in a thread is split by who
 not one "reply".
 
 Whether a message calls me out is read from its mention record (`isMentioningViewer` in
-`@chatic/data`), the same rule the home row's `@me` mark uses — never from the text. (The room's
+`@chatic/data-*`), the same rule the home row's `@me` mark uses — never from the text. (The room's
 highlight falls back to the text for a row with no record; the inbox does not.)
 
 ## Working the items out
@@ -93,7 +93,7 @@ skipped. Rows sent more than **14 days** ago (`NOTIFICATION_RETENTION_MS`) are p
 file nothing; the store also leaves out items that crossed the line since their room was last worked
 out, so a quiet room does not keep showing items the overlay can no longer hold marks for.
 
-**The rows' facts.** `chatNotificationEntries` in `@chatic/data` reads what a row can tell an inbox
+**The rows' facts.** `chatNotificationEntries` in `@chatic/data-*` reads what a row can tell an inbox
 with no reader in mind — whom it names, whether it calls everyone, which thread it replies in, which
 message a reaction event targets — and `isNotifiableMessage` decides whether a row is a settled
 message at all. The reader is applied afterwards, so the same entries can later be stored beside the

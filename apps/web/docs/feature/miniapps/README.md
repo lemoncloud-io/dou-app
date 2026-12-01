@@ -4,7 +4,7 @@
 the open cloud's mini apps as its server keeps them, and a screen where the cloud's owner adds, edits,
 turns on and off, and removes them. It reads and writes the list through `CloudRepository`'s
 `listMiniApps` · `addMiniApp` · `updateMiniApp` · `removeMiniApp`, which go over the socket to the
-connected cloud (`@chatic/data`'s [mini app](../../../../../libs/data/docs/remote/socket.md#mini-app)).
+connected cloud (`@chatic/data-*`'s [mini app](../../../../../libs/core/data/docs/remote/socket.md#mini-app)).
 
 ## Layout
 

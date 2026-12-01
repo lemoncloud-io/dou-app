@@ -105,4 +105,4 @@ A plain "I am online" needs no call at all — the runtime's connect-driven save
 
 - [the package README](../../README.md) — `SyncManager`, the registry, and the room feed
 - [transport docs/socket/](../../../transport/docs/socket/README.md) — the slots these runtimes attach to
-- [`libs/data`](../../../../data/README.md) — the repositories the callbacks write through, and the device repository behind `saveDevice`/`syncDevice`
+- [`libs/data`](../../../data/README.md) — the repositories the callbacks write through, and the device repository behind `saveDevice`/`syncDevice`

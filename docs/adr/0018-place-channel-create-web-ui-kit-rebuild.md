@@ -3,7 +3,7 @@
 > **Naming note (2026-09-01):** the names this document uses — `*RemoteDataSource`,
 > `RemoteGatewayBundle`, `*DomainGateway`, `remoteFactory`, `remote/data-sources/` — are **the names of
 > the time**. The mapping to the names after the socket axis moved behind the `Socket` prefix is in
-> [libs/data/docs/remote/README.md](../../libs/data/docs/remote/README.md#naming-history). This is a
+> [libs/data/docs/remote/README.md](../../libs/core/data/docs/remote/README.md#naming-history). This is a
 > record, so the body is left as it was.
 
 ## Status
@@ -24,18 +24,18 @@ Figma produced revised designs for **place creation** (node `3036-12309`) and **
 title and subtitle, a circular avatar (image picker with a `+` badge), a name `TextField` with an
 0/20 counter, and a full-width `Done` button at the bottom.
 
-| Screen                          | Title / subtitle                                                                                                          | Avatar label / field              | Placeholder / helper                                                                        |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------- |
-| Place creation (`3036-12309`)   | "Create a place and start talking" / "A place is where you create and manage chat rooms inside a cloud."                    | Place photo [optional] / \*Place name | "Enter a name" / "Use 20 characters or fewer."                                              |
-| Group room creation (`3135-23390`) | "Create a group room and start talking" / "A group room is where the right people talk about one thing."                  | Room photo [optional] / \*Room name  | "e.g. Summer trip, Family, Project A" / "Pick a name that makes the room's purpose obvious." |
+| Screen                             | Title / subtitle                                                                                         | Avatar label / field                  | Placeholder / helper                                                                         |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Place creation (`3036-12309`)      | "Create a place and start talking" / "A place is where you create and manage chat rooms inside a cloud." | Place photo [optional] / \*Place name | "Enter a name" / "Use 20 characters or fewer."                                               |
+| Group room creation (`3135-23390`) | "Create a group room and start talking" / "A group room is where the right people talk about one thing." | Room photo [optional] / \*Room name   | "e.g. Summer trip, Family, Project A" / "Pick a name that makes the room's purpose obvious." |
 
 **This is a rebuild, not new work.** Both creation flows exist already, on legacy UI, and both fall
 short of the requirements:
 
-| Item                | Where it stands                                                                                       | The gap                                                                                                  |
-| ------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Place creation      | `CreatePlaceDialog` (legacy shadcn `@chatic/ui-kit`), `useCreatePlace.createPlace({ name })`            | Not web-ui-kit. On success it **discards** the returned `MySiteView` and just closes → no site switch. No image. |
-| Group room creation | `CreateChannelDialog` (legacy), `useCreateChannel.createChannel({ stereo, name })`                      | Not web-ui-kit. On success it shows **a toast only** → no navigation to the channel. No image.            |
+| Item                | Where it stands                                                                                           | The gap                                                                                                            |
+| ------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Place creation      | `CreatePlaceDialog` (legacy shadcn `@chatic/ui-kit`), `useCreatePlace.createPlace({ name })`              | Not web-ui-kit. On success it **discards** the returned `MySiteView` and just closes → no site switch. No image.   |
+| Group room creation | `CreateChannelDialog` (legacy), `useCreateChannel.createChannel({ stereo, name })`                        | Not web-ui-kit. On success it shows **a toast only** → no navigation to the channel. No image.                     |
 | The visual template | `PlaceProfileCreateDialog` (web-ui-kit, `ModalTopBar` + `ProfileAvatar` + `TextField` + `FloatingButton`) | That is **profile onboarding, not creation** (ADR-0012). Its layout matches Figma → the reference for the rebuild. |
 
 What the survey settled:

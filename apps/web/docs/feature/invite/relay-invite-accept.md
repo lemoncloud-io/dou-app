@@ -359,5 +359,5 @@ on whatever screen that lands on — see
   sees when this flow declines
 - [auth](../auth/README.md) — phone verification, and the cloud lane this route also carries
 - [channels](../channels/README.md) — the DM room this flow ends in
-- [`@chatic/data`](../../../../../libs/data/docs/repositories/README.md) — the invite and channel
+- [`@chatic/data-*`](../../../../../libs/core/data/docs/repositories/README.md) — the invite and channel
   repositories behind every packet named here

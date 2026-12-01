@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { logger } from '@chatic/bridges';
-import type { DomainProfile } from '@chatic/data';
+import type { DomainProfile } from '@chatic/data-model';
 
 import { liveRuntimeGroups, type RuntimeGroups } from './runtimeGroups';
 

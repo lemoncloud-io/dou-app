@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 
-import type { DomainProfile } from '@chatic/data';
+import type { DomainProfile } from '@chatic/data-model';
 import type { ProfileBody } from '@lemoncloud/chatic-socials-api';
 
 import { liveRuntimeGroups, type RuntimeGroups } from './runtimeGroups';

@@ -10,7 +10,7 @@
 > `libs/runtime-web/src/localCache/` (`isNativeCacheMessageHandled`); `libs/runtime-mobile/src/localCache.ts`;
 > `apps/mobile/src/app/database/sqlite/schema.ts` (migration 12), `data/cache/ChatDataSource.ts`,
 > `services/cache/`; `libs/bridges/src/version.ts` (2.25.0)
-> · The behaviour is documented in [libs/data docs/local](../../libs/data/docs/local/README.md#room-media-index),
+> · The behaviour is documented in [libs/data docs/local](../../libs/core/data/docs/local/README.md#room-media-index),
 > [libs/db](../../libs/db/README.md), [apps/mobile docs/storage/cache.md](../../apps/mobile/docs/storage/cache.md)
 > and [libs/runtime-hybrid-web docs/cache](../../libs/runtime/adapters/hybrid-web/docs/cache/README.md)
 

@@ -1,13 +1,13 @@
 import type { CacheModelOf, CacheQueryOf, CacheType, ChatQueryOptions } from '@chatic/bridge-messages';
+import type { DataContextProvider } from '@chatic/data-model';
 import type {
     CacheStorage,
-    DataContextProvider,
     GlobalCacheContext,
     GlobalCacheSearchResult,
     ICacheMetricsSource,
     IGlobalCacheSearchSource,
-} from '@chatic/data';
-import { resolveScopedContext, withCacheMeta } from '@chatic/data';
+} from '@chatic/data-local';
+import { resolveScopedContext, withCacheMeta } from '@chatic/data-local';
 import type { CachePort } from '@chatic/ports';
 
 export const MEMORY_DB_ROUTE = 'memory';

@@ -1,4 +1,5 @@
-import type { DataContext, DataRepositories } from '@chatic/data';
+import type { DataContext } from '@chatic/data-model';
+import type { DataRepositories } from '@chatic/data-repositories';
 
 export interface IDataManager {
     getRepositories(): DataRepositories;
@@ -7,4 +8,4 @@ export interface IDataManager {
     getScopedContext(cid: string): DataContext;
 }
 
-export type { CacheAssemblyOptions } from '@chatic/data';
+export type { CacheAssemblyOptions } from '@chatic/data-local';

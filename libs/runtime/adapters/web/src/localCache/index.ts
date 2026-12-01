@@ -1,4 +1,4 @@
-import type { DbPort } from '@chatic/data';
+import type { DbPort } from '@chatic/data-local';
 import type { KeyValueStore } from '@chatic/storage-compose';
 
 import { browserCachePorts } from './browserCachePorts';
