@@ -4,11 +4,11 @@
 done by the [`dou` command](https://github.com/lemoncloud-io/dou-app/blob/develop/apps/cli/README.md), which signs in, keeps the engine running and registers DoU's MCP
 server with Claude. MCP works without this plugin.
 
-| Skill         | Answers                                                                                                                                               |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dou:connect` | "connect DoU": finds `dou` (offers the install script when missing), signs in by a code approved on another device, `dou start`, `dou connect claude` |
-| `dou:status`  | "DoU status": reads `dou status --json` out in plain words                                                                                            |
-| `dou:guide`   | "DoU guide": a short overview and a pointer to the guide the person's team shares                                                                     |
+| Skill         | Answers                                                                                                                                                               |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dou:connect` | "connect DoU": finds `dou` (offers the install script when missing), signs in by a code approved on another device or a phone code, `dou start`, `dou connect claude` |
+| `dou:status`  | "DoU status": reads `dou status --json` out in plain words                                                                                                            |
+| `dou:guide`   | "DoU guide": a short overview and a pointer to the guide the person's team shares                                                                                     |
 
 ## Rules the skills keep
 

@@ -1,6 +1,6 @@
 ---
 name: connect
-description: Connect DoU to Claude on this computer — check the dou command, sign in by approving a code on another device, keep DoU running and register it with Claude. Use when the person asks to connect, set up or link DoU, for example "connect DoU", "dou 연결해 줘" or "두유 연결해 줘".
+description: Connect DoU to Claude on this computer — install the dou command, sign in with a code approved on another device or sent to the phone, keep DoU running and register it with Claude. Use when the person asks to connect, set up or link DoU, for example "connect DoU", "dou 연결해 줘" or "두유 연결해 줘".
 ---
 
 # Connect DoU
@@ -50,19 +50,37 @@ done:
 
 ## 3. Sign in
 
+There are two ways. Ask which the person prefers:
+
+- **Approve from another device**: a code (also shown as a QR in Terminal) approved in DoU on a phone or the web app
+  that is already signed in.
+- **Phone code**: a 6-digit code sent by SMS to the person's mobile number.
+
+### Approve from another device
+
 `dou login --json` prints the code and then keeps running until the code is approved or expires, so it must not run in
 the foreground: a foreground command shows its output only when it ends, and stopping it cancels the code.
 
 - Start `dou login --json` as a background command (in Claude Code, `run_in_background`), then read its output until
   the line `{"event":"code","code":"…","expiresAt":"…"}` appears. If you cannot run a command in the background, ask the
-  person to run `dou login` in Terminal instead.
+  person to run `dou login` in Terminal instead; it draws the code as a QR there.
 - Show the code right away, and the time it expires. An 8-digit code reads more easily in two groups (`0734 4168`).
 - Tell them to approve it in DoU on a device that is already signed in (their phone or the web app).
 - Wait for the next line. `{"event":"done",…}` means signed in. `{"event":"ended","phase":…}` means the sign-in did not
   complete (denied, expired, lost or failed); offer to start again.
 
-Only approval from another device works today; sign-in with a phone number and with Google are being added. If the
-person has no other signed-in device, say so and stop.
+### Phone code
+
+The simplest path is for the person to run `dou login --method phone` in Terminal: it asks for the number and then the
+code, and never shows the code anywhere else. If they would rather you run it, it takes two calls on the same profile:
+
+1. `dou login --phone <number> --json` with the number the person gives you (a number starting with `+` carries its
+   country; otherwise add `--country <code>`, for example `KR`). It prints `{"event":"code_sent","expiresAt":"…"}`.
+2. Ask the person for the 6-digit code from the SMS, then `dou login --phone <number> --code <code> --json`. It prints
+   `{"event":"done",…}` when signed in.
+
+Either call may print `{"event":"failed","reason":"…"}`: explain the reason in plain words (wrong or expired code, too
+many tries, a cooldown before a new code) and offer to try again. Do not repeat the code back in chat.
 
 If the person has more than one cloud or place, `dou cloud` and `dou place` list them; switch with `--id` only to the
 one the person names.
