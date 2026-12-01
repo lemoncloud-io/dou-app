@@ -2,6 +2,13 @@
 
 ## [2026-12-01] - No version updates
 
+### Refactor
+
+- (desktop-web/auth) remove the command-line loopback return from the hand-off page
+- (cli) remove google sign-in from dou login
+
+## [2026-12-01] - No version updates
+
 ### Features
 
 - (cli,agent-tools,desktop-tauri) background service, session commands and Claude connect
