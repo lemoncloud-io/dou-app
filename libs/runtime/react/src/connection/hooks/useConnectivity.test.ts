@@ -1,6 +1,6 @@
-import { coreEngine } from '@chatic/runtime-core/engine';
-import { fakeRuntimeConnection } from '@chatic/runtime-core/testing/connection';
-import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime-client';
+import { coreEngine } from '@chatic/runtime/engine/engine';
+import { fakeRuntimeConnection } from '@chatic/runtime/engine/testing/connection';
+import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime/api';
 import { act, renderHook } from '@testing-library/react';
 
 import { useConnectivity } from './useConnectivity';

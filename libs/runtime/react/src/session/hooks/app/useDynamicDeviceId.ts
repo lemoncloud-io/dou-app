@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { liveShellGlobals } from '@chatic/bridges';
-import { lazySessionDeviceId } from '@chatic/runtime-client';
+import { lazySessionDeviceId } from '@chatic/runtime/api';
 
 export const useDynamicDeviceId = () => {
     const [sessionDeviceId] = useState(lazySessionDeviceId);

@@ -6,9 +6,9 @@ import { RuntimeAuthHost, RuntimeConnectionHost } from './RuntimeConnectionHost'
 import { bootstrapSocketConnection } from '@chatic/auth/socket/bootstrapSocketConnection';
 import { getCommittedCloudId, getSocketSlotContext, sessionSignal } from '@chatic/session/store';
 import { getSocketManager } from '@chatic/transport/socket/runtime';
-import { coreEngine } from '@chatic/runtime-core/engine';
-import type { RuntimeEngine } from '@chatic/runtime-core';
-import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime-client';
+import { coreEngine } from '@chatic/runtime/engine/engine';
+import type { RuntimeEngine } from '@chatic/runtime/engine';
+import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime/api';
 
 beforeEach(() => initAppRuntime(coreEngine));
 afterEach(() => resetRuntimeEngine());
@@ -18,7 +18,7 @@ const mockReadyListeners = new Set<() => void>();
 const mockInitialize = jest.fn(() => Promise.resolve());
 const mockStopKeepAlive = jest.fn();
 const mockKeepAlive = jest.fn(() => mockStopKeepAlive);
-jest.mock('@chatic/runtime-core/session/sessionController', () => ({
+jest.mock('@chatic/runtime/engine/session/sessionController', () => ({
     createSessionController: () => ({
         initialize: () => mockInitialize(),
         isReady: () => mockReady,
@@ -47,7 +47,7 @@ jest.mock('@chatic/auth/socket/reauthenticateActiveSocket', () => ({
 jest.mock('@chatic/auth/socket/backgroundCloudTokens', () => ({
     BackgroundCloudTokens: jest.fn().mockImplementation(() => ({ sync: jest.fn(), dispose: jest.fn() })),
 }));
-jest.mock('@chatic/runtime-core/connection/backgroundSlots', () => ({
+jest.mock('@chatic/runtime/engine/connection/backgroundSlots', () => ({
     currentBackgroundSelection: () => [],
     readyBackgroundConfigs: () => [],
     liveBackgroundReadiness: {},

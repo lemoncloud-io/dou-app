@@ -653,7 +653,7 @@ answers crosses unchanged: a page granted `channel` gets the whole channel row.
 | `chatSend`  | `chat.sendChat` — a write: plain text to a room of the place the view opened on                                                    |
 | `chatReact` | `chat.setReaction` — a write: one emoji added to or removed from a message of a room of that place                                 |
 
-The table is the runtime's (`SUB_WEB_VIEW_REPOSITORY_WHITELIST` in `@chatic/runtime-core`, which says
+The table is the runtime's (`SUB_WEB_VIEW_REPOSITORY_WHITELIST` in `@chatic/runtime`, which says
 why each other method is closed). Nothing else is open: no method that writes on the server or in the
 device cache — a refresh that writes what it fetched included, since the page's arguments would decide
 where the rows land — none that moves a sync or read cursor, none that reaches another cloud, and no

@@ -188,7 +188,7 @@ bundle, which nothing writes any more, and whatever else later moved in under `@
 
 An app or desktop shell that keeps a vault lists it in `window.CHATIC_APP_STORAGE_MEDIA`. Its entry
 point then builds a `nativeSecure` store for the session's secret port and awaits
-`secretStorageMigration.prepare` (as runtime-core's `prepareSecretStorage`, app-facing as
+`secretStorageMigration.prepare` (as the runtime engine's `prepareSecretStorage`, app-facing as
 `runtime.boot.prepareSecretStorage`; the phone app's own runtime runs the same step) before the runtime
 boots. It loads the vault and moves the four tokens out of the origin's `localStorage`, where they
 lived before, deleting the web copy only once the shell confirmed the vault holds them:
@@ -270,18 +270,18 @@ reloads onto it.
 and the relay credential has expired when `credentialFreshness` measures nothing left on it — or
 nothing to measure. `relaySession.initialize()` reads the first to decide whether the boot is signed
 in; nothing is rebuilt from the token, because signed HTTP reads it per request.
-runtime-core's `RelayCredentialGuard` reads both. They used to be asked of lemon-web-core's own stored token
+the runtime engine's `RelayCredentialGuard` reads both. They used to be asked of lemon-web-core's own stored token
 bundle, whose expiry clock disagreed with the credential's exactly when a refresh carried a token but no credential.
 
 [`authActions.ts`](../../src/session/authActions.ts) is an adapter, not a naming layer: its callers
-(runtime-core's `loginWithInviteCode` command, @chatic/runtime's `fetchInviteInfoWithCode`) pass positional
+(the runtime engine's `loginWithInviteCode` command, @chatic/runtime's `fetchInviteInfoWithCode`) pass positional
 arguments and the repository takes an object. Keeping that translation in one place is its entire reason to exist.
 
 [`clearSiteSelection.ts`](../../src/session/clearSiteSelection.ts) empties the active cloud's place
 selection and does nothing else — no `auth.switch`, no switch token, the socket session stays put. It is
 on the barrel for one case: the user has just left the last place of a cloud, so there is no place to
 switch to, and keeping the old id would leave the app on a place they are no longer in (apps/web's
-`useSwitchPlace` asks for it, through runtime-core's `clearSiteSelection` command). Moving between places stays `useSiteSwitch`'s job.
+`useSwitchPlace` asks for it, through the runtime engine's `clearSiteSelection` command). Moving between places stays `useSiteSwitch`'s job.
 
 ## Further reading
 

@@ -133,7 +133,7 @@ permission names it does not know). The manifest is read for `reviewed` and `fir
 A page's host answers the main web's four runtime requests (`RuntimeHello`, `RuntimeCall`, `RuntimeSubscribe`,
 `RuntimeUnsubscribe`) and pushes `OnRuntimeEvent` / `OnRuntimeSessionChanged`, through a whitelist of the
 runtime's methods that the manifest opens, answered exactly as the main web is. The table is the runtime's
-(`SUB_WEB_VIEW_REPOSITORY_WHITELIST` in `@chatic/runtime-core`). Any one runtime permission registers the four
+(`SUB_WEB_VIEW_REPOSITORY_WHITELIST` in `@chatic/runtime`). Any one runtime permission registers the four
 requests, on the phone only, on a launch whose session the app's runtime holds, for a `reviewed` page opened
 while a cloud (Home included) was selected, on a WebView that reports a frame's message under the frame's own
 origin (always iOS; Android needs web message listeners). Nothing they open writes, moves a cursor, switches the

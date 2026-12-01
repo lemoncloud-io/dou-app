@@ -1,12 +1,5 @@
-import type {
-    HostAdapter,
-    HostPortName,
-    HostPorts,
-    ShellOrBrowser,
-    StoreCheckout,
-    StoreName,
-    WebCheckout,
-} from '@chatic/runtime-client';
+import type { HostPorts, ShellOrBrowser, StoreCheckout, StoreName, WebCheckout } from '@chatic/runtime/api';
+import type { HostAdapter, HostPortName } from '@chatic/runtime/declare';
 
 import type { WebHostFacts } from '../hostFacts';
 import { offeredCheckoutMethods, offeredStore, resolveCheckoutMethod } from '../hostCapabilities/checkout';

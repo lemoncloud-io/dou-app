@@ -1,5 +1,5 @@
 import { logger } from '@chatic/logger';
-import { RUNTIME_PORT_LOG_TAG } from '@chatic/runtime-client';
+import { RUNTIME_PORT_LOG_TAG } from '@chatic/runtime/declare';
 
 export interface Candidate<Context> {
     readonly id: string;

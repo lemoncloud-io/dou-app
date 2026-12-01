@@ -1,12 +1,12 @@
 import { useSyncExternalStore } from 'react';
 
-import { deriveConnectivity, readOnlineSignal, subscribeConnection } from '@chatic/runtime-client';
-import type { ConnectivityStatus } from '@chatic/runtime-client';
+import { deriveConnectivity, readOnlineSignal, subscribeConnection } from '@chatic/runtime/api';
+import type { ConnectivityStatus } from '@chatic/runtime/api';
 
 import { useRuntimeSocketState } from './useRuntimeSocketState';
 import { useVerifiedClouds } from './useVerifiedClouds';
 
-export type { ConnectivityStatus } from '@chatic/runtime-client';
+export type { ConnectivityStatus } from '@chatic/runtime/api';
 
 export const useConnectivity = (): ConnectivityStatus => {
     const isBrowserOnline = useSyncExternalStore(subscribeConnection, readOnlineSignal, readOnlineSignal);

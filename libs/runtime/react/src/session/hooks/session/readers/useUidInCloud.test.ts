@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 
-import { coreEngine } from '@chatic/runtime-core/engine';
-import { fakeSessionView } from '@chatic/runtime-core/testing/sessionView';
+import { coreEngine } from '@chatic/runtime/engine/engine';
+import { fakeSessionView } from '@chatic/runtime/engine/testing/sessionView';
 
-import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime-client';
+import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime/api';
 import { useUidInCloud } from './useUidInCloud';
 
 const session = fakeSessionView();

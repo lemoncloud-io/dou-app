@@ -1,5 +1,5 @@
-import { prepareSecretStorage } from '@chatic/runtime-core';
-import type { RuntimeEngine, SecretStorageOutcome } from '@chatic/runtime-core';
+import { prepareSecretStorage } from '@chatic/runtime/engine';
+import type { RuntimeEngine, SecretStorageOutcome } from '@chatic/runtime/engine';
 import { MemoryStore } from '@chatic/storage';
 import type { NativeReadResult } from '@chatic/storage';
 

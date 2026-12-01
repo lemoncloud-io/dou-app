@@ -3,14 +3,14 @@ import { act, renderHook } from '@testing-library/react';
 import type { ChatAttachmentSource, SendImagePorts, SendImageResult } from '@chatic/data';
 import { configurePerfTraces, resetPerfTraces } from '@chatic/perf';
 
-import { getCloudRepositories } from '@chatic/runtime-core';
-import { holdCloud } from '@chatic/runtime-client/data/dataCommands';
+import { getCloudRepositories } from '@chatic/runtime/engine';
+import { holdCloud } from '@chatic/runtime/api/data/dataCommands';
 import { useSendImages } from './useSendImages';
 
-jest.mock('@chatic/runtime-core/data/cloudChat', () => ({ getCloudRepositories: jest.fn() }));
-jest.mock('@chatic/runtime-client/data/dataCommands', () => ({
+jest.mock('@chatic/runtime/engine/data/cloudChat', () => ({ getCloudRepositories: jest.fn() }));
+jest.mock('@chatic/runtime/api/data/dataCommands', () => ({
     getCloudRepositories: (cid: string) =>
-        jest.requireMock('@chatic/runtime-core/data/cloudChat').getCloudRepositories(cid),
+        jest.requireMock('@chatic/runtime/engine/data/cloudChat').getCloudRepositories(cid),
     holdCloud: jest.fn(),
 }));
 

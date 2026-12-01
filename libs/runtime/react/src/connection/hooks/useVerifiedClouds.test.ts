@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 
-import { coreEngine } from '@chatic/runtime-core/engine';
-import { fakeRuntimeConnection } from '@chatic/runtime-core/testing/connection';
+import { coreEngine } from '@chatic/runtime/engine/engine';
+import { fakeRuntimeConnection } from '@chatic/runtime/engine/testing/connection';
 
-import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime-client';
+import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime/api';
 import { useCloudVerified } from './useCloudVerified';
 import { useRuntimeSocketState } from './useRuntimeSocketState';
 import { useSlotVerified } from './useSlotVerified';

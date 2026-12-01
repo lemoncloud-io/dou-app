@@ -1,7 +1,7 @@
 import { AppState } from 'react-native';
 
-import { RELAY_SLOT } from '@chatic/runtime-core';
-import type { DeviceTokenDelegate, PushDeviceIds, RuntimeEngine, SessionStalenessPolicy } from '@chatic/runtime-core';
+import { RELAY_SLOT } from '@chatic/runtime/engine';
+import type { DeviceTokenDelegate, PushDeviceIds, RuntimeEngine, SessionStalenessPolicy } from '@chatic/runtime/engine';
 
 import { nativeForegroundPorts } from './foreground';
 import type { AppStateSource } from './foreground';
