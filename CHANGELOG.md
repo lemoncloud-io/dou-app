@@ -2,6 +2,12 @@
 
 ## [2026-12-01] - No version updates
 
+### Documentation
+
+- (libs) mark the libs restructure ADRs implemented
+
+## [2026-12-01] - No version updates
+
 ### Features
 
 - (desktop-web/auth) return an oauth code to a command line over loopback
