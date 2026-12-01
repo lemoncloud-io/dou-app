@@ -45,6 +45,10 @@ it. It holds no session and sends nothing: it starts no runtime and opens no soc
   class. The sizes are remembered; a storage that is full or blocked only costs the memory.
 - **All web storage goes through the app's own store wrapper**, which tolerates a full or blocked
   storage; the root lint rule refuses direct use.
+- **Unknown paths answer 404.** `infra/viewer-request.js` (CloudFront Function
+  `chatic-block-kit-viewer-request`) passes `/` and files through and sends every other path to a missing key,
+  which the distribution answers with `index.html` and status 404. Before it, every path was a 200 copy of the
+  page. Its test lives beside the landing one, `apps/landing/infra/viewer-request.test.mjs`.
 - **Theme and dark mode.** The toaster follows the tool's own theme, not the OS, since the builder is
   switched to dark to read a message against dark. The theme key is shared with the other apps.
 

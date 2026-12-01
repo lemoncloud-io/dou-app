@@ -19,9 +19,21 @@ the deploy workflows install Chromium for this project.
 | `/subscription/plans`                               | `subscription/plans/index.html` | `subscription/plans` |
 
 `scripts/deploy-landing.sh` uploads each nested `index.html` under the extensionless key, so the S3 origin
-answers `/ko` with that file and no CloudFront rewrite is needed. Every other path still falls back to
-`index.html`, the prerendered English home. `shell.html` is the unrendered build output, uploaded as `shell.html`; nothing serves it yet, and it is
-there for a CloudFront fallback that should not carry the home page's text.
+answers `/ko` with that file.
+
+## Unknown paths answer 404
+
+[`infra/viewer-request.js`](../../infra/viewer-request.js) is a CloudFront Function (viewer request) on the
+app and app-dev distributions. A prerendered page and a file with a known extension pass through; a path
+under an app route (`/s`, `/i`, `/apps`, `/policy`, `/subscription`) is served `shell.html`, the
+unrendered build output, so it carries no home-page text; anything else is rewritten to a key that does not
+exist. The distribution maps S3's 403 and 404 to `/shell.html` with status 404, and the router's catch-all
+then sends the reader to `/`. Before this every path answered 200 with the home page, which search consoles
+report as soft 404s. A trailing slash is dropped before matching, so `/ko/` is `/ko`.
+
+The file is pasted into the CloudFront console as it is (function `chatic-app-viewer-request`), and
+`infra/viewer-request.test.mjs` runs that same text. A new route prefix or prerendered page goes into its
+lists in the same change, or it answers 404. The block kit builder has its own copy with one page.
 
 A page dropped from `PAGES` keeps its S3 key until someone deletes it: the deploy copies, it never prunes.
 
@@ -31,7 +43,7 @@ A page dropped from `PAGES` keeps its S3 key until someone deletes it: the deplo
 
 `createRoot` replaces the prerendered markup on load. The page carries `data-prerendered` with its own path,
 and an inline script in `index.html` hides `#root` (`prerender-stale`) when the address or the reader's
-language does not match it — the fallback serving home text for `/s/…`, or an English home page opening for
+language does not match it — a prerendered page served under another address, or an English home page opening for
 a Korean reader — so the wrong text never flashes. It ranks `navigator.languages` the way i18next does: an
 exact `ko` or `en` first, then the first one whose base matches. `main.tsx` removes the class two frames
 after the first render, and the inline script removes it after ten seconds if the bundle never runs.

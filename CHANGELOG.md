@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026-12-01] - root@0.179.1, @chatic/landing@0.20.1
+
+### Bug Fixes
+
+- (landing) answer unknown paths with 404 and tidy search signals
+
 ## [2026-12-01] - No version updates
 
 ### Refactor

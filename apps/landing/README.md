@@ -218,8 +218,8 @@ are in [Two surfaces](#two-surfaces).
 `src/app/routes/CommonRoutes.test.tsx` holds this table as data — every row, its final URL and
 whether the query survives — so a row that changes fails a test before it breaks a link.
 
-`createBrowserRouter` means a path with no object of its own is served as `index.html`; the CloudFront
-distribution has to fall back to it or `/s/...` 404s on a hard refresh. The prerendered paths (`/ko`,
+`createBrowserRouter` means a path with no object of its own needs the app shell: a CloudFront Function
+serves `shell.html` for the app routes and a 404 for anything else, or `/s/...` would 404 on a hard refresh. The prerendered paths (`/ko`,
 `/policy/terms`, `/policy/privacy`, `/policy/child`, `/subscription/plans`) are real S3 objects —
 [Search and answer engines](./docs/search/README.md).
 

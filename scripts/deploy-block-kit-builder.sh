@@ -184,6 +184,8 @@ sync_static_assets() {
         --metadata-directive REPLACE \
         --exclude "index.html" \
         --exclude "version.json" \
+        --exclude ".DS_Store" \
+        --exclude "*/.DS_Store" \
         --exclude "*.css" \
         --exclude "*.js" \
         --exclude "locales/*" \

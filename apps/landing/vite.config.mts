@@ -2,7 +2,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-import { nxCopyAssetsPlugin } from '@nx/vite/plugins/nx-copy-assets.plugin';
 import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
 import react from '@vitejs/plugin-react';
 import { defineConfig, searchForWorkspaceRoot } from 'vite';
@@ -109,14 +108,7 @@ export default defineConfig({
         host: 'localhost',
     },
 
-    plugins: [
-        htmlEnvInjectionPlugin(),
-        svgr(),
-        react(),
-        nxViteTsPaths(),
-        nxCopyAssetsPlugin(['*.md']),
-        copySharedPublicPlugin(),
-    ],
+    plugins: [htmlEnvInjectionPlugin(), svgr(), react(), nxViteTsPaths(), copySharedPublicPlugin()],
 
     build: {
         // PROD emits maps too, as 'hidden': no sourceMappingURL comment is left in the
@@ -145,7 +137,11 @@ export default defineConfig({
             dir: '../../node_modules/.vitest',
         },
         environment: 'jsdom',
-        include: ['src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}', 'prerender/**/*.test.mjs'],
+        include: [
+            'src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}',
+            'prerender/**/*.test.mjs',
+            'infra/**/*.test.mjs',
+        ],
         reporters: ['default'],
         coverage: {
             reportsDirectory: '../../coverage/apps/landing',
