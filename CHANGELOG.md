@@ -2,6 +2,19 @@
 
 ## [2026-12-01] - No version updates
 
+### Features
+
+- (cli,agent-tools,desktop-tauri) background service, session commands and Claude connect
+- (cli,agent-tools,desktop-tauri) split read and write rooms, scope them, add dou rooms
+- (cli) add dou login with a method menu and a terminal QR of the pairing code
+- (cli,desktop-tauri) bake public endpoint presets and keep one profile per stage
+
+### Documentation
+
+- (adr) record the decisions behind connecting DoU to an agent from the app or the cli
+
+## [2026-12-01] - No version updates
+
 ### Documentation
 
 - (libs) mark the libs restructure ADRs implemented
