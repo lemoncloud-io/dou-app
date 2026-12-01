@@ -83,11 +83,11 @@ fake storage — and each is exported only as a singleton alongside its `I*Store
 implementation classes are not exported. `relayStore` and `cloudStore` take a pair of storages, one
 per port (below), because each writes both kinds of key.
 
-| Store           | Interface        | Keys                                                                                                                                                                                                                           |
-| --------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `relayStore`    | `IRelayStore`    | `chatic-relay-token` · `chatic-relay-selected-site-id`                                                                                                                                                                         |
-| `cloudStore`    | `ICloudStore`    | `chatic-cloud-delegation-token` · `chatic-cloud-token` · `chatic-selected-cloud-id` · `chatic-selected-place-id` · `chatic-cloud-token-cache` · `chatic-cloud-identities` · `chatic-recent-clouds` · `chatic-reclaimed-clouds` |
-| `identityStore` | `IIdentityStore` | `chatic-delegator-id` · `chatic-device-id`                                                                                                                                                                                     |
+| Store           | Interface        | Keys                                                                                                                                                                                                                                                              |
+| --------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `relayStore`    | `IRelayStore`    | `chatic-relay-token` · `chatic-relay-selected-site-id`                                                                                                                                                                                                            |
+| `cloudStore`    | `ICloudStore`    | `chatic-cloud-delegation-token` · `chatic-cloud-token` · `chatic-selected-cloud-id` · `chatic-selected-place-id` · `chatic-cloud-token-cache` · `chatic-cloud-identities` · `chatic-recent-clouds` · `chatic-reclaimed-clouds` · `chatic-delegate-refused-clouds` |
+| `identityStore` | `IIdentityStore` | `chatic-delegator-id` · `chatic-device-id`                                                                                                                                                                                                                        |
 
 The keys stay in the file of the store that reads and writes them rather than moving to a shared
 `constants.ts`: a storage key is that class's persistence contract, and nothing else may touch it.
@@ -121,10 +121,10 @@ The stores do not hold a storage of their own. They hold two **ports** that the 
 `KeyValueStore` ([`@chatic/storage`](../storage/README.md)) backs each port in its environment, through
 its `storage` adapter; `startRuntime` hands them to `createRuntime`, which calls `sessionStores.configure`.
 
-| Port     | Keys                                                                                                                                                                                                                                                                              |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `secret` | `chatic-relay-token` · `chatic-cloud-delegation-token` · `chatic-cloud-token` · `chatic-cloud-token-cache` · `chatic-delegator-id` (a copy; see `identityStore`)                                                                                                                  |
-| `plain`  | `chatic-relay-selected-site-id` · `chatic-selected-cloud-id` · `chatic-selected-place-id` · `chatic-cloud-identities` · `chatic-recent-clouds` · `chatic-reclaimed-clouds` · `chatic-delegator-id` · `chatic-device-id` · `chatic-paired-cloud-ids` · `chatic-paired-cloud-names` |
+| Port     | Keys                                                                                                                                                                                                                                                                                                                 |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `secret` | `chatic-relay-token` · `chatic-cloud-delegation-token` · `chatic-cloud-token` · `chatic-cloud-token-cache` · `chatic-delegator-id` (a copy; see `identityStore`)                                                                                                                                                     |
+| `plain`  | `chatic-relay-selected-site-id` · `chatic-selected-cloud-id` · `chatic-selected-place-id` · `chatic-cloud-identities` · `chatic-recent-clouds` · `chatic-reclaimed-clouds` · `chatic-delegate-refused-clouds` · `chatic-delegator-id` · `chatic-device-id` · `chatic-paired-cloud-ids` · `chatic-paired-cloud-names` |
 
 The split is by what a value would cost if it leaked: whoever holds a `secret` key signs as the user.
 `chatic-paired-cloud-ids` and `chatic-paired-cloud-names` are written by `@chatic/auth`'s
@@ -172,12 +172,16 @@ them than the cap ([runtime-core docs/connection/](../runtime/docs/engine/connec
 `getReclaimedFor` · `setReclaimedFor` · `clearReclaimedClouds` — map an owned cloud the device also
 cached as invited to the relay user it was last re-issued for, so the owned-cloud reclaim asks
 `delegate-cloud` once per account rather than on every trigger
-([auth docs/socket/](../auth/docs/socket/README.md#an-owned-cloud-held-as-its-invitee)).
+([auth docs/socket/](../auth/docs/socket/README.md#an-owned-cloud-held-as-its-invitee)). The
+`delegate-cloud` refusals — `getDelegateRefusal` · `setDelegateRefusal` · `dropDelegateRefusal` ·
+`clearDelegateRefusals` — remember, per cloud, the relay user the relay last refused and
+when, so the background preparer and the push recovery stop asking across restarts
+([auth docs/socket/](../auth/docs/socket/README.md#a-cloud-the-relay-refuses-to-delegate)).
 
 **Leaving the committed cloud is not the end of the account**, so `clearSession` clears the committed
 session and the selection and keeps the rest: the token cache (the other clouds' background sessions
-sign from it, and the cloud just left usually becomes one of them), the identities, the recent order
-and the reclaim records. Only `relaySession.clearAndRedirect` clears them.
+sign from it, and the cloud just left usually becomes one of them), the identities, the recent order,
+the reclaim records and the refusals. Only `relaySession.clearAndRedirect` clears them.
 
 [`jsonSlot.ts`](./src/store/jsonSlot.ts) is what each token slot is built on. It
 memoizes by raw string, so re-reading an unchanged token reuses the parse — building the relay

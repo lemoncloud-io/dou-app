@@ -74,6 +74,7 @@ jest.mock('@chatic/session/store/stores', () => ({
         clearCloudIdentities: (...args: unknown[]) => mockCloudClear('clearCloudIdentities', ...args),
         clearRecentClouds: (...args: unknown[]) => mockCloudClear('clearRecentClouds', ...args),
         clearReclaimedClouds: (...args: unknown[]) => mockCloudClear('clearReclaimedClouds', ...args),
+        clearDelegateRefusals: (...args: unknown[]) => mockCloudClear('clearDelegateRefusals', ...args),
         getIdentityToken: (...args: unknown[]) => mockGetIdentityToken(...args),
         getBackend: (...args: unknown[]) => mockGetBackend(...args),
         getWss: (...args: unknown[]) => mockGetWss(...args),
@@ -343,6 +344,7 @@ describe('session/auth/relaySession', () => {
                 'clearCloudIdentities',
                 'clearRecentClouds',
                 'clearReclaimedClouds',
+                'clearDelegateRefusals',
             ])
         );
         expect(mockPairedCloudsClear).toHaveBeenCalled();

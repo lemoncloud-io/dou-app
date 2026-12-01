@@ -296,6 +296,49 @@ describe('cloudStore — reclaim records', () => {
     });
 });
 
+describe('cloudStore — delegate refusals', () => {
+    it('is null for a cloud never refused', () => {
+        expect(cloudStore.getDelegateRefusal('cloud-1')).toBeNull();
+    });
+
+    it('records the refusal per cloud, and the latest one wins', () => {
+        cloudStore.setDelegateRefusal('cloud-1', { relayUserId: 'guest-1', at: 1 });
+        cloudStore.setDelegateRefusal('cloud-2', { relayUserId: 'account-1', at: 2 });
+        cloudStore.setDelegateRefusal('cloud-1', { relayUserId: 'account-1', at: 3 });
+
+        expect(cloudStore.getDelegateRefusal('cloud-1')).toEqual({ relayUserId: 'account-1', at: 3 });
+        expect(cloudStore.getDelegateRefusal('cloud-2')).toEqual({ relayUserId: 'account-1', at: 2 });
+    });
+
+    it('drops one cloud and keeps the others', () => {
+        cloudStore.setDelegateRefusal('cloud-1', { relayUserId: 'account-1', at: 1 });
+        cloudStore.setDelegateRefusal('cloud-2', { relayUserId: 'account-1', at: 1 });
+
+        cloudStore.dropDelegateRefusal('cloud-1');
+
+        expect(cloudStore.getDelegateRefusal('cloud-1')).toBeNull();
+        expect(cloudStore.getDelegateRefusal('cloud-2')).not.toBeNull();
+    });
+
+    it('does not write storage to drop a cloud it never recorded', () => {
+        const writesBefore = mockSets.length;
+
+        cloudStore.dropDelegateRefusal('cloud-1');
+
+        expect(mockSets.length).toBe(writesBefore);
+    });
+
+    it('survives clearSession and goes with clearDelegateRefusals', () => {
+        cloudStore.setDelegateRefusal('cloud-1', { relayUserId: 'account-1', at: 1 });
+
+        cloudStore.clearSession();
+        expect(cloudStore.getDelegateRefusal('cloud-1')).not.toBeNull();
+
+        cloudStore.clearDelegateRefusals();
+        expect(cloudStore.getDelegateRefusal('cloud-1')).toBeNull();
+    });
+});
+
 describe('cloudStore.subscribeUidSources — the writes that move a uid without a session signal', () => {
     it.each([
         ['caching tokens for a cloud', () => cloudStore.setCachedCloudTokens('cloud-1', tokens('t'))],

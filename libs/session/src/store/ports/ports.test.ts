@@ -23,6 +23,7 @@ const writeEverything = () => {
     cloudStore.setCloudIdentity('c1', { uid: 'u1' } as never);
     cloudStore.recordCloudUse('c1');
     cloudStore.setReclaimedFor('c1', 'relay-user');
+    cloudStore.setDelegateRefusal('c1', { relayUserId: 'relay-user', at: 1 });
     identityStore.setDelegatorId('deleg-1');
     identityStore.setDeviceId('device-1');
 };

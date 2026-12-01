@@ -63,6 +63,9 @@ left behind the live token makes the _next_ entry restore a credential that was 
 An exchange runs **once per cloud at a time**: a call that finds one in flight for the same cloud
 joins it, so a switch, the background-slot preparer and a renewal can never leave the cache and what
 the cloud's socket registered with holding different tokens.
+The exchange's `delegate-cloud` call goes through `withDelegateRefusal`
+([`delegateRefusals.ts`](../../src/session/delegateRefusals.ts)), which remembers a 403 per cloud
+so background callers stop asking ([docs/socket/](../socket/README.md#a-cloud-the-relay-refuses-to-delegate)).
 `reissueCloudTokens` decides at write time whether the result also lands in the session store: it
 does when `cloudId` is the committed cloud at that moment, and stays in the cache otherwise. A
 committed renewal merges into the stored view, except when it names another user: over an invite

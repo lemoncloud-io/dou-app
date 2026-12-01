@@ -1,6 +1,7 @@
 import type { PairingRequestView, PairingTarget } from '@chatic/http';
 
 import type { PairingClaimAnswer } from './pairingClaims';
+import { httpErrorReason, httpErrorStatus } from '../session/utils/httpError';
 
 export type PairingRequestState =
     | { phase: 'requesting' }
@@ -23,18 +24,9 @@ export interface PairingRequestFlowDeps {
     cancel?: (handle: unknown) => void;
 }
 
-export const pairingErrorStatus = (error: unknown): number | undefined => {
-    const e = error as { status?: unknown; statusCode?: unknown; response?: { status?: unknown } } | null;
-    const status = e?.status ?? e?.response?.status ?? e?.statusCode;
-    return typeof status === 'number' ? status : undefined;
-};
+export const pairingErrorStatus = httpErrorStatus;
 
-export const pairingErrorReason = (error: unknown): string => {
-    const e = error as { message?: unknown; response?: { data?: unknown } } | null;
-    const data = e?.response?.data;
-    const text = typeof data === 'string' ? data : JSON.stringify(data ?? '');
-    return `${typeof e?.message === 'string' ? e.message : ''} ${text}`.toLowerCase();
-};
+export const pairingErrorReason = httpErrorReason;
 
 export class PairingRequestFlow {
     private readonly now: () => number;
