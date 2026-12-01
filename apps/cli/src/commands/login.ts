@@ -1,18 +1,16 @@
 import { pairNode } from '@chatic/host-node';
 
 import type { CommandContext } from '../cli';
-import { googleLogin } from '../login/google';
 import { phoneLogin } from '../login/phone';
 import { renderQr } from '../tty/qr';
 import { chooseNumber } from '../tty/prompt';
 import type { Choice } from '../tty/prompt';
 
-export type LoginMethod = 'pair' | 'phone' | 'google';
+export type LoginMethod = 'pair' | 'phone';
 
 export const LOGIN_METHODS: Choice<LoginMethod>[] = [
     { value: 'pair', label: 'Approve from another device (scan the QR or type the code)', available: true },
     { value: 'phone', label: 'Phone verification code', available: true },
-    { value: 'google', label: 'Google account (in your browser)', available: true },
 ];
 
 const isMethod = (value: string): value is LoginMethod => LOGIN_METHODS.some(method => method.value === value);
@@ -25,11 +23,11 @@ const pickMethod = async ({ io, login }: CommandContext): Promise<LoginMethod | 
     const given = login?.method;
     if (given !== undefined) {
         if (!isMethod(given)) {
-            io.err(`unknown sign-in method ${given}; use pair, phone or google`);
+            io.err(`unknown sign-in method ${given}; use pair or phone`);
             return null;
         }
         if (!LOGIN_METHODS.find(method => method.value === given)?.available) {
-            io.err(`sign-in with ${given} is not available yet; use pair, phone or google`);
+            io.err(`sign-in with ${given} is not available yet; use pair or phone`);
             return null;
         }
         return given;
@@ -43,7 +41,6 @@ export const loginCommand = async (context: CommandContext): Promise<number> => 
     const json = login?.json === true;
     const method = await pickMethod(context);
     if (!method) return 2;
-    if (method === 'google') return googleLogin({ io, signal, stage: context.stage, env: context.env, json });
     if (method === 'phone') {
         return phoneLogin({
             io,

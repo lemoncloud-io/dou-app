@@ -14,7 +14,6 @@ vi.mock('@chatic/runtime-react', async () =>
 import {
     buildAppDeeplink,
     buildAuthorizeUrl,
-    buildCliLoopbackUrl,
     buildOAuthDeeplink,
     oauthProviderName,
     parseOAuthDeeplink,
@@ -160,74 +159,5 @@ describe('Apple sign-in', () => {
     it('names each provider as its brand writes it', () => {
         expect(oauthProviderName('google')).toBe('Google');
         expect(oauthProviderName('apple')).toBe('Apple');
-    });
-});
-
-describe('buildCliLoopbackUrl', () => {
-    const good = { port: '53682', provider: 'google', code: 'abc', nonce: 'n1' };
-
-    it('returns the code to the loopback address with the provider and the nonce', () => {
-        const url = new URL(buildCliLoopbackUrl(good) ?? '');
-
-        expect(url.protocol).toBe('http:');
-        expect(url.hostname).toBe('127.0.0.1');
-        expect(url.port).toBe('53682');
-        expect(url.pathname).toBe('/oauth');
-        expect(Object.fromEntries(url.searchParams)).toEqual({ provider: 'google', code: 'abc', nonce: 'n1' });
-    });
-
-    it('carries an Apple code', () => {
-        expect(new URL(buildCliLoopbackUrl({ ...good, provider: 'apple' }) ?? '').searchParams.get('provider')).toBe(
-            'apple'
-        );
-    });
-
-    it('encodes a code and a nonce that carry URL syntax', () => {
-        const url = new URL(buildCliLoopbackUrl({ ...good, code: 'a&b=c#d', nonce: 'n/1?x' }) ?? '');
-
-        expect(url.host).toBe('127.0.0.1:53682');
-        expect(url.searchParams.get('code')).toBe('a&b=c#d');
-        expect(url.searchParams.get('nonce')).toBe('n/1?x');
-    });
-
-    it.each(['1024', '65535'])('accepts port %s at the edge of the range', port => {
-        expect(new URL(buildCliLoopbackUrl({ ...good, port }) ?? '').port).toBe(port);
-    });
-
-    it('accepts an explicit loopback host', () => {
-        expect(buildCliLoopbackUrl({ ...good, host: '127.0.0.1' })).not.toBeNull();
-    });
-
-    it.each([
-        ['missing', null],
-        ['empty', ''],
-        ['below 1024', '1023'],
-        ['zero', '0'],
-        ['above 65535', '65536'],
-        ['far too large', '9999999999'],
-        ['negative', '-8080'],
-        ['fractional', '8080.5'],
-        ['exponent', '8e3'],
-        ['hex', '0x1f90'],
-        ['leading zero', '08080'],
-        ['leading space', ' 8080'],
-        ['trailing text', '8080abc'],
-        ['carrying a host', '8080@evil.example'],
-        ['carrying a path', '8080/x'],
-    ])('refuses a port that is %s', (_label, port) => {
-        expect(buildCliLoopbackUrl({ ...good, port })).toBeNull();
-    });
-
-    it.each(['localhost', 'evil.example', '0.0.0.0', '127.0.0.2', '[::1]', ''])('refuses host %j', host => {
-        expect(buildCliLoopbackUrl({ ...good, host })).toBeNull();
-    });
-
-    it.each([null, '', 'evil', 'Google', 'constructor', '__proto__'])('refuses provider %j', provider => {
-        expect(buildCliLoopbackUrl({ ...good, provider })).toBeNull();
-    });
-
-    it('refuses a missing code or nonce', () => {
-        expect(buildCliLoopbackUrl({ ...good, code: '' })).toBeNull();
-        expect(buildCliLoopbackUrl({ ...good, nonce: '' })).toBeNull();
     });
 });

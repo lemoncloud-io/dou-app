@@ -282,7 +282,7 @@ describe('dou commands', () => {
         it('refuses an unknown method', async () => {
             const h = harness();
             await expect(runCli(['login', '--method', 'sms'], { ...h, presets: {} })).resolves.toBe(2);
-            expect(h.err[0]).toBe('unknown sign-in method sms; use pair, phone or google');
+            expect(h.err[0]).toBe('unknown sign-in method sms; use pair or phone');
             expect(pairNode).not.toHaveBeenCalled();
         });
 
@@ -294,7 +294,7 @@ describe('dou commands', () => {
             pairNode.mockImplementationOnce(waitingThen({ phase: 'done', target: { type: 'relay' } }));
             await expect(runCli(['login'], { ...h, presets: {}, prompter: () => prompter })).resolves.toBe(0);
             expect(h.err[0]).toBe('Sign in to DoU (prod)');
-            expect(h.err).toContain('Type a number from 1 to 3.');
+            expect(h.err).toContain('Type a number from 1 to 2.');
             expect(h.err.some(line => line.includes('█'))).toBe(true);
             expect(h.err).toContain('Code 8070 3969 — approve it in DoU on a device that is signed in.');
             expect(h.err.at(-1)).toBe('Signed in (relay).');
