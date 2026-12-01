@@ -1,10 +1,18 @@
 # libs/db — the cache engines
 
-**The storage engine behind the cache.** It holds the three `CacheStorage` implementations an app can
-be given — browser IndexedDB, the native shell's SQLite over a WebView bridge, and a browser Web
-Storage area for a small domain that must end with the tab — plus the physical
-IndexedDB connection, the chat paging executor, the two cross-cloud search sources and the native
-call instrumentation.
+**The engines behind the runtime's `db` port** (`RuntimePorts.db`, typed `DbPort`; `CachePort` is the
+same type under its older name). Five packages, one per place the cache can live:
+
+| Package                | Folder       | Holds                                                                                     |
+| ---------------------- | ------------ | ----------------------------------------------------------------------------------------- |
+| `@chatic/db-memory`    | `memory/`    | the port's tables in memory, gone when the process ends — what a Node runtime takes       |
+| `@chatic/db-indexeddb` | `indexeddb/` | the browser's IndexedDB, and a Web Storage area for a small domain that ends with the tab |
+| `@chatic/db-sqlite`    | `sqlite/`    | the app SQLite database without the file: schema, migrations and the cache services       |
+| `@chatic/db-sqlite-op` | `sqlite-op/` | the phone's SQLite file, opened with `@op-engineering/op-sqlite`                          |
+| `@chatic/db-bridge`    | `bridge/`    | the shell's SQLite reached over the WebView bridge, from a page                           |
+
+Around the engines sit the physical IndexedDB connection, the chat paging executor, the two cross-cloud
+search sources and the native call instrumentation.
 
 Every interface in that list is declared by `@chatic/data-*`, not here. This lib is the half that knows
 how bytes actually land.
@@ -16,7 +24,7 @@ import the family package that holds the name.
 ## Purpose
 
 `@chatic/data-*` says what a cache is; this lib says where it lives. It implements five ports that
-`libs/core/data/src/local/ports/` owns — `CacheStorage<TType>`, `IIndexedDB`, `IndexedDbQueryExecutor`,
+`libs/core/data/local/src/ports/` owns — `CacheStorage<TType>`, `IIndexedDB`, `IndexedDbQueryExecutor`,
 `IGlobalCacheSearchSource` and `ICacheMetricsSource` — and exports nothing else of consequence.
 
 Outside the family, four places import a web or bridge engine at all — three of them build engines:

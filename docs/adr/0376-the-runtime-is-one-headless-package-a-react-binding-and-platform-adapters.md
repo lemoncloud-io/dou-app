@@ -1,7 +1,9 @@
 # ADR-0376: The runtime is one headless package, a React binding, and platform adapters
 
-> Status: Accepted · Decided: 2026-11-25 · Implemented: not yet — in steps, one pull request each, none of which changes
-> behaviour or a bridge message
+> Status: Accepted · Decided: 2026-11-25 · Implemented: 2026-12-01, in steps that each changed no behaviour and
+> no bridge message — the React binding (#1193, #1194), the headless package and its modules (#1199, #1202), the
+> node and hybrid-web adapters (#1207, #1209), the move to `libs/runtime/{core,react,adapters/*}` (#1304), and the
+> deletion of the `runtime-core` and `runtime-client` re-exports (#1308)
 > · Supersedes decision 4 of [ADR-0343](./0343-each-app-declares-its-runtime-and-libraries-never-choose.md)
 > (runtime-client as a package of its own); amends decision 3 of
 > [ADR-0346](./0346-every-app-starts-from-a-declaration-and-its-call-part-sees-only-the-runtime.md) (a React

@@ -10,7 +10,7 @@ This document owns where that value comes from. What the row looks like is in
 ## The server's `lastChat$` is not the source
 
 `ChannelView` carries a `lastChat$` summary and the client deliberately drops it.
-`toDomainChannel` in `libs/core/data/src/domain/mappers.ts` maps a channel without ever reading that
+`toDomainChannel` in `libs/core/data/model/src/mappers.ts` maps a channel without ever reading that
 field, so `DomainChannel` has no server-side notion of a last message. Folding one in would give a
 single channel two disagreeing answers to "when did this last move" — the summary's, and the chat
 cache's.
@@ -18,7 +18,7 @@ cache's.
 The rule lives in the mapper, so it holds for every consumer of a channel, not just home:
 
 ```bash
-grep -rn "lastChat\$" --include='*.ts' libs/core/data/src
+grep -rn "lastChat\$" --include='*.ts' libs/core/data
 ```
 
 ## The read — `useLastChats`
