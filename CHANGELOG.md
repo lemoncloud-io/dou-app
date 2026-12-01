@@ -2,6 +2,27 @@
 
 ## [2026-12-01] - No version updates
 
+### Features
+
+- (chat) nest composer list items with Tab
+- (chat) compose bulleted and numbered lists on desktop
+- (chat) read markdown list lines in messages
+
+### Bug Fixes
+
+- (chat) address the list review points
+
+### Documentation
+
+- (adr) move the message list ADR to 0396
+
+### Refactor
+
+- (chat) handle list Tab in the key-down handler
+- (chat) tidy the composer list helpers
+
+## [2026-12-01] - No version updates
+
 ### Refactor
 
 - (desktop-web/auth) remove the command-line loopback return from the hand-off page
