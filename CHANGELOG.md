@@ -4,6 +4,12 @@
 
 ### Refactor
 
+- (bridge) import the bridge packages and the logger instead of @chatic/bridges
+
+## [2026-12-01] - No version updates
+
+### Refactor
+
 - (cli,desktop-tauri) rename apps/dou-cli to apps/cli and the engine executable to dou
 
 ### Other
