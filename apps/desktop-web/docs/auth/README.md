@@ -98,6 +98,46 @@ the Tauri scheme for that value only; any other value opens the channel's Electr
 deployed before a Tauri build that sends `app=tauri`: an older page ignores it and hands the sign-in to the
 Electron app.
 
+### Returning a code to a command-line program
+
+The `dou` command line signs in through the same relay without an app to wake. It listens on
+`127.0.0.1` at a random port, sends the browser to the relay with `app=cli&port=<n>` on the hand-off
+address (with its own nonce and the provider), and the page sends the browser to
+`http://127.0.0.1:<port>/oauth?provider=&code=&nonce=` instead of opening a scheme. The command line
+checks the nonce and its own ten-minute limit and exchanges the code; the page checks nothing about the
+start, since the start lives in the command line, not in this browser.
+
+The page builds that address itself (`buildCliLoopbackUrl`) and sends nothing anywhere unless every part
+is one it allows:
+
+- the host is always `127.0.0.1`; a `host` parameter naming anything else is refused, `localhost`
+  included, so the code cannot be sent to a name the system resolves;
+- the port is a decimal integer from 1024 to 65535 written plainly (no sign, leading zero, exponent or
+  trailing text), so it cannot carry a host or a path. Browsers refuse a few ports in that range (for
+  example 6000 and 10080), so the command line takes a port the system assigns rather than a fixed one;
+- the provider is `google` or `apple` exactly, and a missing one is refused rather than assumed to be
+  Google;
+- the code and the nonce are both present.
+
+A refusal shows the failure screen, which says to go back to the terminal and offers no button: there is
+no app to open. With `app=cli` the page never exchanges the code itself: the start record it would need
+belongs to the command line. Inside the desktop shell, where no command-line sign-in can legitimately land,
+it sends nothing and shows the failure screen with the way back to Welcome. It sends the code at most once
+per nonce (`sessionStorage`) if the hand-off address is opened again; a reload after the redirect reloads
+the loopback address itself, not this page. A page still visible after the redirect says the tab can be
+closed. The address is `http` on purpose: a top-level
+navigation from the https page to the loopback address is allowed, and the request never leaves the
+machine. The https page sends no referrer to the `http` address, so the code does not travel twice.
+
+What this path allows: the page cannot tie the code to a start, so anyone who writes the relay's
+authorize URL with `app=cli` and a port they listen on, and gets a signed-in person to open it, receives
+that person's relay code on their own loopback listener. Before this path, the same crafted link ended at
+the app's deeplink, which the app checks against its start record. How much that exposes depends on
+whether the relay returns a code without a consent click and on what `verify-oauth-code` accepts.
+
+The page must be deployed before a command line that sends `app=cli` ships: an older page ignores the
+value and opens the Electron app with the code.
+
 The device is registered first. The backend's sign-in contract expects a device session,
 so tapping Google with no session registers the device (the same registration as the guest start)
 before the browser opens, and a registration that fails stops there with the Welcome page's
