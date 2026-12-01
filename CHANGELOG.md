@@ -4,6 +4,12 @@
 
 ### Refactor
 
+- (data) import the four data packages instead of the @chatic/data entry
+
+## [2026-12-01] - No version updates
+
+### Refactor
+
 - (libs) import checkout and storage packages instead of their old entries
 
 ## [2026-12-01] - No version updates
