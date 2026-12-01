@@ -5,6 +5,7 @@ export * from './messageClasses';
 export * from './blockKitLabels';
 export * from './blockKitScale';
 export * from './CollapsibleCode';
+export * from './MessageListBlock';
 export * from './renderMrkdwn';
 export * from './BlockKitMessage';
 export * from './sourceLink';

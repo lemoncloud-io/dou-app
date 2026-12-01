@@ -156,6 +156,31 @@ describe('RichText quotes', () => {
     });
 });
 
+describe('RichText lists', () => {
+    it('draws "- " lines as one list with two items', () => {
+        const { getByRole, getAllByRole } = render(
+            <p>
+                <RichText content={'intro\n- a\n- b'} />
+            </p>
+        );
+        expect(getByRole('list')).toBeTruthy();
+        expect(getAllByRole('listitem').map(item => item.textContent)).toEqual(['•a', '•b']);
+    });
+
+    it('keeps the numbers as written and nests an indented item under the one before it', () => {
+        const { getAllByRole } = render(<RichText content={'3. a\n4. b\n    - c\nafter'} />);
+        const [outer, inner] = getAllByRole('list');
+        expect([...(outer?.children ?? [])].filter(child => child.getAttribute('role') === 'listitem')).toHaveLength(2);
+        expect(inner?.closest('[role="listitem"]')?.textContent).toBe('4.b•c');
+        expect(getAllByRole('listitem')[0]?.textContent).toBe('3.a');
+    });
+
+    it('leaves a dash in a quote or a code block as text', () => {
+        const { queryByRole } = render(<RichText content={'> - a\n```\n- b\n```'} />);
+        expect(queryByRole('list')).toBeNull();
+    });
+});
+
 describe('RichText mentions', () => {
     const ordinary = (container: HTMLElement) => textsOf(container, 'bg-primary/10');
     const self = (container: HTMLElement) => textsOf(container, 'bg-warning/30');

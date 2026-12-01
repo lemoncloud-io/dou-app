@@ -18,7 +18,9 @@ import {
     MSG_MENTION_CLASS,
     MSG_MENTION_SELF_CLASS,
     MSG_QUOTE_CLASS,
+    MessageListBlock,
 } from '@chatic/design-system-chat-core';
+import { nestListItems, splitListRuns } from '@chatic/runtime-react';
 
 import { splitFences } from '../utils';
 
@@ -168,20 +170,25 @@ const renderQuoteRuns = (
     let plain: string[] = [];
     let quote: string[] = [];
     let block = 0;
+    const renderText = (text: string, key: string) =>
+        renderCodeRuns(text, key, selfNames, resolveMention, hasMentionRecord, selfSuffix);
     const flushPlain = () => {
         if (!plain.length) return;
-        nodes.push(
-            <Fragment key={`${keyBase}-p${block++}`}>
-                {renderCodeRuns(
-                    plain.join('\n'),
-                    `${keyBase}-p${block}`,
-                    selfNames,
-                    resolveMention,
-                    hasMentionRecord,
-                    selfSuffix
-                )}
-            </Fragment>
-        );
+        for (const run of splitListRuns(plain)) {
+            const key = `${keyBase}-p${block++}`;
+            nodes.push(
+                run.type === 'list' ? (
+                    <MessageListBlock
+                        key={key}
+                        keyBase={key}
+                        lists={nestListItems(run.items.map(item => ({ ...item, value: item.text })))}
+                        renderItem={renderText}
+                    />
+                ) : (
+                    <Fragment key={key}>{renderText(run.lines.join('\n'), key)}</Fragment>
+                )
+            );
+        }
         plain = [];
     };
     const flushQuote = () => {

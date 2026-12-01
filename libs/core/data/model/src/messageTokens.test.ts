@@ -1,4 +1,14 @@
-import { extractFirstUrl, toPlainPreview, toPlainText, tokenizeMessage } from './messageTokens';
+import fc from 'fast-check';
+
+import {
+    extractFirstUrl,
+    LIST_MAX_DEPTH,
+    normalizeListIndent,
+    toPlainPreview,
+    toPlainText,
+    tokenizeMessage,
+    type MessageToken,
+} from './messageTokens';
 
 const urls = (text: string, truncated = false) =>
     tokenizeMessage(text, { truncated }).flatMap(token => (token.type === 'url' ? [token.value] : []));
@@ -615,5 +625,152 @@ describe('adversarial input — marks', () => {
             toPlainPreview('> \n'.repeat(20_000));
         };
         expect(fastestRunMs(scanAll, budgetMs)).toBeLessThan(budgetMs);
+    });
+});
+
+const listItems = (text: string) =>
+    tokenizeMessage(text).flatMap(token =>
+        token.type === 'list'
+            ? token.items.map(item => ({
+                  depth: item.depth,
+                  kind: item.kind,
+                  marker: item.marker,
+                  text: item.children.map(child => ('value' in child ? child.value : '')).join(''),
+              }))
+            : []
+    );
+
+describe('lists', () => {
+    it('reads "- " and "N. " lines into one list token between the text around it', () => {
+        const tokens = tokenizeMessage('intro\n- a\n- b\nafter');
+        expect(tokens.map(token => token.type)).toEqual(['text', 'list', 'text']);
+        expect(listItems('- a\n- b')).toEqual([
+            { depth: 0, kind: 'bullet', marker: '-', text: 'a' },
+            { depth: 0, kind: 'bullet', marker: '-', text: 'b' },
+        ]);
+    });
+
+    it('keeps the numbers as written and mixes kinds across levels', () => {
+        expect(listItems('3. a\n4. b\n    * c')).toEqual([
+            { depth: 0, kind: 'number', marker: '3.', text: 'a' },
+            { depth: 0, kind: 'number', marker: '4.', text: 'b' },
+            { depth: 1, kind: 'bullet', marker: '*', text: 'c' },
+        ]);
+    });
+
+    it('nests by two or four spaces, never deeper than the item before plus one, and at most three levels', () => {
+        const depths = (text: string) => listItems(text).map(item => item.depth);
+        expect(depths('- a\n  - b\n    - c')).toEqual([0, 1, 2]);
+        expect(depths('- a\n    - b\n        - c')).toEqual([0, 1, 2]);
+        expect(depths('- a\n        - b')).toEqual([0, 1]);
+        expect(depths('- a\n  - b\n    - c\n      - d')).toEqual([0, 1, 2, LIST_MAX_DEPTH]);
+        expect(depths('- a\n\t- b')).toEqual([0, 1]);
+    });
+
+    it.each([
+        ['a decimal', '1.5배 올랐다'],
+        ['a negative number', '-3도'],
+        ['a four-digit year', '2026. 회의'],
+        ['a plus sign', '+ a'],
+        ['an indented first line', '  - a'],
+        ['a dash with no space', '-a'],
+        ['a dash inside a code block', '```\n- x\n```'],
+        ['a dash inside a quote', '> - a'],
+    ])('does not read %s as a list', (_name, text) => {
+        expect(tokenizeMessage(text).some(token => token.type === 'list')).toBe(false);
+    });
+
+    it('ends the list at the first line without a marker', () => {
+        expect(tokenizeMessage('- a\nnot an item\n- b').map(token => token.type)).toEqual(['list', 'text', 'list']);
+    });
+
+    it('keeps the marks and links of an item', () => {
+        const [list] = tokenizeMessage('- **bold** https://example.com/a');
+        expect(list?.type).toBe('list');
+        const children = list?.type === 'list' ? list.items[0]?.children : [];
+        expect(children?.map(child => child.type)).toEqual(['bold', 'text', 'url']);
+    });
+
+    it('finds the first link inside a list item', () => {
+        expect(extractFirstUrl('- see https://example.com/list')).toBe('https://example.com/list');
+    });
+
+    it('flattens a list to its lines, markers and indentation kept', () => {
+        expect(toPlainText('intro\n- a\n    1. b\nend')).toBe('intro\n- a\n  1. b\nend');
+        expect(toPlainPreview('- **a**\n- b')).toBe('- a\n- b');
+    });
+
+    const word = fc.stringMatching(/^[a-z가-힣]{1,8}$/);
+    const items = fc
+        .array(fc.record({ step: fc.integer({ min: -3, max: 1 }), bullet: fc.boolean(), text: word }), {
+            minLength: 1,
+            maxLength: 12,
+        })
+        .map(rows => {
+            let depth = 0;
+            return rows.map((row, index) => {
+                depth = index === 0 ? 0 : Math.max(0, Math.min(LIST_MAX_DEPTH, depth + row.step));
+                return { depth, kind: row.bullet ? 'bullet' : 'number', text: row.text };
+            });
+        });
+    const wire = (rows: { depth: number; kind: string; text: string }[], unit: number) =>
+        rows.map(row => `${' '.repeat(row.depth * unit)}${row.kind === 'bullet' ? '-' : '1.'} ${row.text}`).join('\n');
+
+    it('reads the same items from two-space and four-space indentation', () => {
+        fc.assert(
+            fc.property(items, rows => {
+                const expected = rows.map(row => ({ depth: row.depth, kind: row.kind, text: row.text }));
+                const read = (unit: number) =>
+                    listItems(wire(rows, unit)).map(({ depth, kind, text }) => ({ depth, kind, text }));
+                expect(read(4)).toEqual(expected);
+                expect(read(2)).toEqual(expected);
+            })
+        );
+    });
+
+    it('never yields a depth outside the cap or a jump of more than one level', () => {
+        const line = fc
+            .tuple(fc.stringMatching(/^[ \t]{0,12}$/), fc.constantFrom('- ', '* ', '1. ', '42. ', 'x ', ''), word)
+            .map(parts => parts.join(''));
+        fc.assert(
+            fc.property(fc.array(line, { maxLength: 15 }), lines => {
+                const depths = listItems(lines.join('\n')).map(item => item.depth);
+                depths.forEach((depth, index) => {
+                    expect(depth).toBeGreaterThanOrEqual(0);
+                    expect(depth).toBeLessThanOrEqual(LIST_MAX_DEPTH);
+                    if (index > 0) expect(depth).toBeLessThanOrEqual((depths[index - 1] ?? 0) + 1);
+                });
+            })
+        );
+    });
+
+    it('keeps every word of every item, in order, in the plain text', () => {
+        fc.assert(
+            fc.property(items, rows => {
+                const plain = toPlainText(wire(rows, 2));
+                let from = 0;
+                for (const row of rows) {
+                    const at = plain.indexOf(row.text, from);
+                    expect(at).toBeGreaterThanOrEqual(from);
+                    from = at + row.text.length;
+                }
+            })
+        );
+    });
+
+    it('rewrites list indentation to four spaces a level and is stable after that', () => {
+        fc.assert(
+            fc.property(items, rows => {
+                const normal = normalizeListIndent(wire(rows, 2));
+                expect(normal).toBe(wire(rows, 4));
+                expect(normalizeListIndent(normal)).toBe(normal);
+            })
+        );
+        expect(normalizeListIndent('text\n  - not a list')).toBe('text\n  - not a list');
+    });
+
+    it('types a list token as a message token', () => {
+        const token: MessageToken = { type: 'list', items: [] };
+        expect(token.type).toBe('list');
     });
 });

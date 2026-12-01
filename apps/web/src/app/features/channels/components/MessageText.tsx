@@ -1,9 +1,10 @@
 import { Fragment, type ReactNode } from 'react';
 
+import { MessageListBlock } from '@chatic/design-system-chat-core';
 import { CodeBlock, InlineCode } from '@chatic/design-system-chat-mobile';
 
 import { type MentionMarks, type MentionPerson, splitMentionRuns } from '../utils/mentionHighlight';
-import { tokenizeMessage, type InlineToken } from '@chatic/runtime-react';
+import { nestListItems, tokenizeMessage, type InlineToken } from '@chatic/runtime-react';
 import { openExternalUrl } from '../utils/openExternalUrl';
 
 export interface MessageTextProps {
@@ -124,6 +125,16 @@ export const MessageText = ({
                         <Fragment key={index}>{renderCodeBlock(token.value, token.lang, index)}</Fragment>
                     ) : (
                         <CodeBlock key={index} code={token.value} lang={token.lang} />
+                    );
+                }
+                if (token.type === 'list') {
+                    return (
+                        <MessageListBlock
+                            key={index}
+                            keyBase={String(index)}
+                            lists={nestListItems(token.items.map(item => ({ ...item, value: item.children })))}
+                            renderItem={children => children.map(renderInline)}
+                        />
                     );
                 }
                 if (token.type === 'quote') {

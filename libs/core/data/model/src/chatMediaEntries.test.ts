@@ -70,6 +70,14 @@ const cases: Array<{ name: string; chat: DomainChat; expected: ChatMediaEntry[] 
         expected: [{ kind: 'link', idx: 0, ref: 'https://q.example/1' }],
     },
     {
+        name: 'a link inside a list item',
+        chat: chat({ content: 'links:\n- https://l.example/1\n    1. see https://l.example/2' }),
+        expected: [
+            { kind: 'link', idx: 0, ref: 'https://l.example/1' },
+            { kind: 'link', idx: 1, ref: 'https://l.example/2' },
+        ],
+    },
+    {
         name: 'no address inside a code block or inline code, as the bubble draws none',
         chat: chat({ content: '```\ncurl https://code.example/x\n```\nand `https://inline.example/y`' }),
         expected: [],
