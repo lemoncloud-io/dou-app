@@ -285,7 +285,7 @@ src/app/features/channels/hooks/useRoomSyncTrace src/app/features/channels/hooks
   from `libs/runtime/core`, plus `src/data/factories/outboxFactory` there for `state_outbox`;
   `npx jest src/roomFeed` from `libs/core/sync`;
   `npx jest src/socket/socketVerifyTrace src/socket/SocketManager` from `libs/core/transport`;
-  `npx jest src/repositories/ChatRepository src/outbox/stateOutbox` from `libs/data`;
+  `npx jest src/repositories/ChatRepository src/outbox/stateOutbox` from `libs/core/data`;
   `npx jest src/activeTraces src/pageHides` from `libs/foundation/perf`; and `npx jest src/app/services/perf` from
   `apps/mobile` (`first_screen`).
 - On a device build with Firebase debug logging on (see the lib README), open a room from the list,
@@ -443,7 +443,7 @@ The 503 share is a different failure — a send on a socket that is not open —
 
 How a state write reaches the server after the screen has already shown it: my read cursor, a room's
 notification setting, my name for a room. These writes are local first (the state outbox in
-`@chatic/data`), so the screen never waits on them, and what is left to measure is how long, and how
+`@chatic/data-*`), so the screen never waits on them, and what is left to measure is how long, and how
 often, they take to land. `socket_request` cannot answer that: it times one request, and a write that
 waited for a reconnect or was retried is several requests and a wait between them.
 

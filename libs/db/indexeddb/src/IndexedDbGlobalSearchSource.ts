@@ -8,8 +8,8 @@ import type {
     DbSearchSource,
     IndexedDbConnection,
     IndexedDbRow,
-} from '@chatic/data';
-import { globalCacheRefKey } from '@chatic/data';
+} from '@chatic/data-local';
+import { globalCacheRefKey } from '@chatic/data-local';
 import { CHAT_PAGINATION_INDEX, TYPE_CID_UID_INDEX } from './IndexedDBDatabase';
 
 type SearchableType = 'channel' | 'site' | 'chat';

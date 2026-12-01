@@ -1,4 +1,4 @@
-import type { PutPort, PutResult } from '@chatic/data';
+import type { PutPort, PutResult } from '@chatic/data-model';
 
 const USER_AGENT_OWNED_HEADERS = new Set(['content-length', 'host']);
 

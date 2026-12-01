@@ -1,5 +1,6 @@
 import type { CacheType } from '@chatic/bridge-messages';
-import type { CacheAssemblyOptions, CacheStorage, DataContextProvider, IGlobalCacheSearchSource } from '@chatic/data';
+import type { DataContextProvider } from '@chatic/data-model';
+import type { CacheAssemblyOptions, CacheStorage, IGlobalCacheSearchSource } from '@chatic/data-local';
 
 export interface WebCacheStore {
     storage<TType extends CacheType>(

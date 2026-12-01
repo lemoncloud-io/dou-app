@@ -1,4 +1,4 @@
-import type { DomainCloud } from '@chatic/data';
+import type { DomainCloud } from '@chatic/data-model';
 
 import { getIdentityContext, getRelaySessionUser } from '@chatic/session';
 

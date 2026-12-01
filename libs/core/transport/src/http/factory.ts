@@ -1,4 +1,4 @@
-import { RELAY_CLOUD_ID } from '@chatic/data';
+import { RELAY_CLOUD_ID } from '@chatic/data-model';
 
 import { webTransport } from './transport';
 

@@ -1,5 +1,5 @@
 import { logger } from '@chatic/logger';
-import { RELAY_CLOUD_ID } from '@chatic/data';
+import { RELAY_CLOUD_ID } from '@chatic/data-model';
 
 import { isExchangeInFlight, isInviteLoginEntry, lastIssuedForOf } from '../session/cloudTokens';
 import { getCommittedCloudId, getUidInCloud, cloudStore } from '@chatic/session';

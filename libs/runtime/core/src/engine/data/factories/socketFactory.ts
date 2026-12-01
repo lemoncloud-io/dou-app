@@ -20,7 +20,7 @@ import {
     createSocketDataSources as createDataSocketDataSources,
     type SocketGatewayBundle,
     type RoutedGateway,
-} from '@chatic/data';
+} from '@chatic/data-api';
 
 import { getSocketManager, getSocketErrorCode, RELAY_SLOT } from '@chatic/transport';
 import type { ScopedSocketClient } from '@chatic/transport';

@@ -1,6 +1,6 @@
 import { NativeCacheMetricsSource, NativeDBAdapter } from '@chatic/db-bridge';
 import type { CacheBridgeClient } from '@chatic/db-bridge';
-import type { DataContextProvider } from '@chatic/data';
+import type { DataContextProvider } from '@chatic/data-model';
 
 import { NATIVE_CACHE_ROUTE, nativeLocalCachePorts } from './localCache';
 

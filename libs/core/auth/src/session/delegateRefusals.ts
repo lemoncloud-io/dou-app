@@ -1,5 +1,5 @@
 import { logger } from '@chatic/logger';
-import { RELAY_CLOUD_ID } from '@chatic/data';
+import { RELAY_CLOUD_ID } from '@chatic/data-model';
 import { cloudStore, getUidInCloud } from '@chatic/session';
 
 import { httpErrorReason, httpErrorStatus } from './utils/httpError';

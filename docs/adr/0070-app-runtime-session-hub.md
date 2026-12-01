@@ -125,7 +125,7 @@ sites; `useRegisterDeviceToken`, 8 sites; `useVerifyEmail`, 6 sites; `useUsers`,
 `useVerifyNativeAppToken`, 2 sites — counted by files referencing the symbol; desktop-web has its own,
 separately named `useClouds` that wraps `useCloudSessionCatalog`, and is included in the tally. The
 web-core-only count is smaller — see the table at
-[libs/data/docs/remote/http.md](../../libs/data/docs/remote/http.md)) read data outside the
+[libs/data/docs/remote/http.md](../../libs/core/data/docs/remote/http.md)) read data outside the
 repository — this is the item ADR-0036 flagged as the **only unresolved violation** of "every data
 call goes through a repository."
 

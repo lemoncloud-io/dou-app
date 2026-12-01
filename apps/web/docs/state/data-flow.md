@@ -2,7 +2,7 @@
 
 `apps/web` reads through `observe*`, writes through a repository method, and never calls a socket or
 an HTTP endpoint directly. The mechanics of observing and writing belong to
-[`@chatic/data`](../../../../libs/data/README.md); this document covers the half that is the app's
+[`@chatic/data-*`](../../../../libs/core/data/README.md); this document covers the half that is the app's
 own: how the runtime boots, and the triggers that decide _when_ a screen's data is refreshed.
 
 ## 1. Bootstrap — `RuntimeConnectionHost`
@@ -136,7 +136,7 @@ Direct socket `send` / `emit` is not a path the app has. Every write goes throug
 [feature/channels/data-layer.md](../feature/channels/data-layer.md)). A read mark, a notification
 setting and a room name are state writes: the repository writes them locally and queues the server
 half in the outbox, and returns once the local write is done
-([libs/data outbox](../../../../libs/data/docs/outbox/README.md)):
+([libs/core/data outbox](../../../../libs/core/data/docs/outbox/README.md)):
 
 | Action                                            | Repository method                                                                                    |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |

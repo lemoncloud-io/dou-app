@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import type { IndexedDbConnection } from '@chatic/data';
+import type { IndexedDbConnection } from '@chatic/data-local';
 import { logger } from '@chatic/bridges';
 import { ChatQueryExecutor } from './ChatQueryExecutor';
 import { IndexedDBDatabase } from './IndexedDBDatabase';

@@ -1,4 +1,4 @@
-import { RELAY_CLOUD_ID } from '@chatic/data';
+import { RELAY_CLOUD_ID } from '@chatic/data-model';
 
 import { relayStore, getCommittedCloudId, getRelaySessionUser } from '@chatic/session';
 import { pairedClouds } from './pairedClouds';

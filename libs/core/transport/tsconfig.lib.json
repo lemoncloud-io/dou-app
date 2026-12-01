@@ -32,9 +32,6 @@
             "path": "../session/tsconfig.lib.json"
         },
         {
-            "path": "../../data/tsconfig.lib.json"
-        },
-        {
             "path": "../../foundation/http/tsconfig.lib.json"
         },
         {
@@ -42,6 +39,9 @@
         },
         {
             "path": "../../foundation/logger/tsconfig.lib.json"
+        },
+        {
+            "path": "../data/model/tsconfig.lib.json"
         }
     ]
 }

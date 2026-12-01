@@ -17,9 +17,6 @@
             "path": "../../foundation/logger/tsconfig.lib.json"
         },
         {
-            "path": "../../data/tsconfig.lib.json"
-        },
-        {
             "path": "../../foundation/perf/tsconfig.lib.json"
         },
         {
@@ -27,6 +24,12 @@
         },
         {
             "path": "../transport/tsconfig.lib.json"
+        },
+        {
+            "path": "../data/model/tsconfig.lib.json"
+        },
+        {
+            "path": "../data/repositories/tsconfig.lib.json"
         }
     ]
 }

@@ -1,6 +1,7 @@
 import type { CacheType } from '@chatic/bridge-messages';
-import { KeyValueTable } from '@chatic/data';
-import type { CacheStorage, DataContextProvider } from '@chatic/data';
+import { KeyValueTable } from '@chatic/data-local';
+import type { DataContextProvider } from '@chatic/data-model';
+import type { CacheStorage } from '@chatic/data-local';
 import { getRecordedCloudIds, identityStore } from '@chatic/session';
 import { asDomStorage } from '@chatic/storage-compose';
 import type { KeyValueStore } from '@chatic/storage-compose';

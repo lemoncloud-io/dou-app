@@ -13,8 +13,8 @@ import type {
     GlobalCacheSearchQuery,
     GlobalCacheSearchResult,
     DbSearchSource,
-} from '@chatic/data';
-import { globalCacheRefKey } from '@chatic/data';
+} from '@chatic/data-local';
+import { globalCacheRefKey } from '@chatic/data-local';
 
 import type { CacheBridgeClient } from './cacheBridge';
 

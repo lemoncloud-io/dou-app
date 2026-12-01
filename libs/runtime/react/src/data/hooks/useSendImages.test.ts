@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
-import type { ChatAttachmentSource, DomainChat, SendImagePorts, SendImageResult, ShellFileRef } from '@chatic/data';
+import type { ChatAttachmentSource, DomainChat, SendImagePorts, ShellFileRef } from '@chatic/data-model';
+import type { SendImageResult } from '@chatic/data-repositories';
 
 // eslint-disable-next-line @nx/enforce-module-boundaries -- the image code lives in host-web-browser, which runtime-react may not import, until the media port's images capability replaces the direct call
 import { makeVideoPoster, prepareChatAttachment } from '@chatic/host-web-browser';
@@ -23,8 +24,8 @@ jest.mock('@chatic/runtime/engine/data/mediaSendTrace', () => ({ beginMediaSendT
 const held: string[] = [];
 
 const mockSendImageMessage = jest.fn();
-jest.mock('@chatic/data', () => ({
-    ...jest.requireActual('@chatic/data'),
+jest.mock('@chatic/data-repositories', () => ({
+    ...jest.requireActual('@chatic/data-repositories'),
     sendImageMessage: (...args: unknown[]) => mockSendImageMessage(...args),
 }));
 

@@ -11,7 +11,7 @@ screen. This document is those six, in the order a reader meets them.
 
 ## Layout
 
-Four of the five mechanisms live in `@chatic/data` — the write gate on `UserRepository`, list
+Four of the five mechanisms live in `@chatic/data-*` — the write gate on `UserRepository`, list
 reconciliation and the create/update rules on `PlaceRepository`, the read-time filter in
 `PlaceLocalDataSource`, and `isForeignContext` in `scopeGuards.ts`. The app supplies the policy in
 `main.tsx`, polls the reconciliation from `useBackgroundSync`, and owns the sixth piece outright:
@@ -23,7 +23,7 @@ the account profile read in `useMyUser` and written by `useUpdateProfile`, throu
 Everything here decides **which partition a row may be written to, and which rows a partition may
 hand back**. None of it decides what a screen renders.
 
-The division is deliberate: `libs/data` ships the mechanism with its current behaviour as the
+The division is deliberate: `libs/core/data` ships the mechanism with its current behaviour as the
 default, and the app supplies the policy. `UserRepository` persists the embedded `$site` unless an
 injected predicate says otherwise, so a consumer that never injects one — the desktop shell — sees
 no change at all.
@@ -37,7 +37,7 @@ the provider it was handed — one fixed to a single partition. A local data sou
 from the operation's context: the `contextOverride` a repository captured, or the live context when
 there is none. (Until ADR-0112 the override reached only the observer key and the `cid` stamp; the
 read path followed the live context.) The full model is canon in
-[`@chatic/data`](../../../../../libs/data/docs/local/README.md#scope-and-cache-slots).
+[`@chatic/data-*`](../../../../../libs/core/data/docs/local/README.md#scope-and-cache-slots).
 
 Two consequences run through everything below:
 
@@ -104,7 +104,7 @@ filters it out whenever `id === '0000' && cid !== 'default'`. This runs independ
 polluted row is invisible immediately rather than after the next sync tick.
 
 The constant is duplicated rather than imported from `apps/web`'s `HOME_PLACE_ID`: the app depends
-on `@chatic/data`, not the other way round.
+on `@chatic/data-*`, not the other way round.
 
 ### 4. `createPlace` takes its own snapshot
 
@@ -190,7 +190,7 @@ steps:
 ## Notes for implementers and tests
 
 ```bash
-npx jest --config libs/data/jest.config.js --testPathPatterns="UserRepository|PlaceRepository|PlaceLocalDataSource"
+npx jest --config libs/core/data/jest.config.js --testPathPatterns="UserRepository|PlaceRepository|PlaceLocalDataSource"
 npx jest --config apps/web/jest.config.js --testPathPatterns="useMyUser|CreatePlaceDialog"
 ```
 
@@ -214,7 +214,7 @@ What those cover, and what they cannot:
 - [README.md](./README.md) — the place screens themselves.
 - [home/README.md](../home/README.md) — the place list and the create flow that §4 serves.
 - [mypage/README.md](../mypage/README.md) — the account screens that §6 is written for.
-- [`@chatic/data`](../../../../../libs/data/docs/local/README.md#scope-and-cache-slots) — the scope
+- [`@chatic/data-*`](../../../../../libs/core/data/docs/local/README.md#scope-and-cache-slots) — the scope
   and cache-slot model this document depends on.
 - [`@chatic/runtime-react`](../../../../../libs/runtime/core/README.md) — the session store, the relay
   token, and slot-pinned socket routing.

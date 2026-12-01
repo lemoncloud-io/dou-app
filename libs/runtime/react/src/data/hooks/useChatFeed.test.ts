@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
-import type { DomainChat } from '@chatic/data';
+import type { DomainChat } from '@chatic/data-model';
 
 import { useCloudVerified } from '../../connection/hooks/useCloudVerified';
 import { useRuntimeSocketState } from '../../connection/hooks/useRuntimeSocketState';

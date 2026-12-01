@@ -1,7 +1,7 @@
 # state — how data reaches a screen
 
 `apps/web` owns no session, socket, cache or repository — those are `@chatic/runtime-react` and
-`@chatic/data`. What it does own is the wiring: which store holds transient client state, how a
+`@chatic/data-*`. What it does own is the wiring: which store holds transient client state, how a
 screen observes server data, and who decides that data is stale.
 
 A document belongs here if it answers "where does this value come from, and when does it change?"

@@ -109,7 +109,6 @@
             "@chatic/sync/*": ["libs/core/sync/src/*"],
             "@chatic/transport": ["libs/core/transport/src/index.ts"],
             "@chatic/transport/*": ["libs/core/transport/src/*"],
-            "@chatic/data": ["libs/data/src/index.ts"],
             "@chatic/data-api": ["libs/core/data/api/src/index.ts"],
             "@chatic/data-local": ["libs/core/data/local/src/index.ts"],
             "@chatic/data-local/testing": ["libs/core/data/local/src/testing/index.ts"],

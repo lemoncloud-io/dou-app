@@ -164,7 +164,7 @@ console. The trace's own duration means nothing. The other samples:
   a large video's send can take longer.
 - `state_outbox` — one state write's trip to the server (a read cursor, a notification setting, a
   room's name), read from `delivery_ms`, with `wait_socket_ms` and `attempts` beside it. The state
-  outbox in `@chatic/data` hands it over through `libs/runtime/core`; the web samples and records it.
+  outbox in `@chatic/data-*` hands it over through `libs/runtime/core`; the web samples and records it.
   A sample because the wait can outlast the two minutes a native trace is kept open.
 
 ### Traces several modules contribute to: the active trace

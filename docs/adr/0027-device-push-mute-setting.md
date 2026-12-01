@@ -12,7 +12,7 @@ Reference spec (server, already settled):
 > **Naming note (2026-09-01):** the names this document uses — `*RemoteDataSource`,
 > `RemoteGatewayBundle`, `*DomainGateway`, `remoteFactory`, `remote/data-sources/` — are **the names of
 > the time**. The mapping to the names after the socket axis moved behind the `Socket` prefix is in
-> [libs/data/docs/remote/README.md](../../libs/data/docs/remote/README.md#naming-history). This is a
+> [libs/data/docs/remote/README.md](../../libs/core/data/docs/remote/README.md#naming-history). This is a
 > record, so the body is left as it was.
 
 ## Context

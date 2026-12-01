@@ -1,5 +1,5 @@
 import type { RuntimeWireValue } from '@chatic/bridge-messages';
-import type { ChatRefreshResult } from '@chatic/data';
+import type { ChatRefreshResult } from '@chatic/data-repositories';
 import { logger } from '@chatic/logger';
 import { slotKeyOf } from '@chatic/transport';
 

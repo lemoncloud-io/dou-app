@@ -1,11 +1,9 @@
-# @chatic/data
+# data — the headless data layer
 
-**Headless data layer.** It assembles every data surface an app needs and exports it through a single
-barrel — domain models and mappers, local cache storage and stream emission, outbound calls to the
-server, and the repository facade that ties the three together.
-
-The code lives in four packages under this folder; `@chatic/data` itself only re-exports them, so its
-barrel is the same one it always was.
+**Headless data layer.** Four packages hold every data surface an app needs — domain models and
+mappers, local cache storage and stream emission, outbound calls to the server, and the repository
+facade that ties the three together. This folder is the family, not a package: an importer names the
+package that holds what it uses.
 
 | Package                     | Folder          | Holds                                                                         | Depends on          |
 | --------------------------- | --------------- | ----------------------------------------------------------------------------- | ------------------- |
@@ -14,10 +12,9 @@ barrel is the same one it always was.
 | `@chatic/data-local`        | `local/`        | local data sources, the cache ports, the state outbox's machine               | model               |
 | `@chatic/data-repositories` | `repositories/` | the repository facades, the image send, the outbox's join states              | model · api · local |
 
-`api` and `local` do not import each other, `repositories` is imported only by the `@chatic/data`
-barrel, and no code outside `libs/data` imports one of the four packages; the root lint holds all
-three. A Node consumer that only calls the server will take `model` and `api` once that lint opens
-them to it. `@chatic/data-local/testing` hands the in-memory cache storage to the repository tests,
+`api` and `local` do not import each other, and an app names the four packages only in its
+`src/config/` declaration; the root lint holds both. A Node consumer that only calls the server takes
+`model` and `api`. `@chatic/data-local/testing` hands the in-memory cache storage to the repository tests,
 and only to them.
 
 This document covers the **overview and structure** only. The per-layer detail is canonical under
@@ -25,8 +22,8 @@ This document covers the **overview and structure** only. The per-layer detail i
 
 ## Purpose
 
-Apps see the `@chatic/data` barrel and nothing else. Imports that reach past it, or past one of the four
-packages' barrels, into internal paths number **zero** — the one exception is
+Everything outside a package sees its barrel and nothing else. Imports that reach past one of the four
+packages' barrels into internal paths number **zero** — the one exception is
 `@chatic/data-local/testing` in the repository tests, which is why this lib can be rearranged with no blast radius outside it. The consumer
 count keeps moving, so it is not written down here — only the invariant is checked.
 
@@ -124,8 +121,7 @@ sequenceDiagram
 ### Directories
 
 ```text
-libs/data/
-├── src/index.ts      @chatic/data — re-exports the four packages, and names the outbox types for this graph
+libs/core/data/
 ├── model/src/        domain models + mappers + shared predicates (chat preview, join window, message edit, chat images, attachment kind, the attachment formats the server takes, chatMedia.ts — the media/file split of a message's uploads — mention.ts — the mention a send carries and whether a message calls its reader — chatSender.ts — whether a message came in through the webhook, which draws it as a card and its sender as a bot — pushCloudId.ts — a push's `cid` read as a cloud id, the relay's `'#'` becoming `RELAY_CLOUD_ID` — messageTokens.ts — the message bubble's tokenizer, moved here from apps/web — chatMediaEntries.ts — a message's room media index entries — and chatNotificationEntries.ts — what a row can tell an inbox, with no reader in mind), uploads.ts — the upload ports and the answers' guard — and context.ts — DataContext
 ├── api/src/
 │   ├── gateways/     socket.ts · http.ts — Pick<> only the capabilities a domain uses
@@ -283,15 +279,15 @@ consumer side.
 ## How to verify
 
 ```bash
-npx tsc -b libs/data libs/core/data/model libs/core/data/api libs/core/data/local libs/core/data/repositories   # the barrel, each package AND its tests
-for p in model api local repositories; do npx jest --config libs/data/$p/jest.config.js; done
+npx tsc -b libs/core/data/model libs/core/data/api libs/core/data/local libs/core/data/repositories   # each package AND its tests
+for p in model api local repositories; do npx jest --config libs/core/data/$p/jest.config.js; done
 ```
 
-- Type checking must be `tsc -b`. Inside `libs/data`, `tsc --noEmit` checks zero files and succeeds.
+- Type checking must be `tsc -b`. In a package folder, `tsc --noEmit` checks zero files and succeeds.
 - **Each package's `tsconfig.json` covers both projects**, because its `references` name `tsconfig.lib.json` and `tsconfig.spec.json`. That matters: the lib config excludes `*.test.ts` and `__mocks__/**`, and jest does not type check at all — the base sets `isolatedModules`, so ts-jest transpiles. Without the spec project a broken test fixture (a mock missing an action, say) surfaces only as `… is not a function` at runtime. `nx typecheck @chatic/data-<package>` runs the same thing, plus every dependency's own typecheck, and all of it is green.
 - All 27 data sources have a matching test, and so do all 14 repositories. The commands above are what answer this, not this sentence.
-- Downstream check: a changed barrel identifier reaches seven projects — `apps/web`, `apps/desktop-web`,
+- Downstream check: a changed exported identifier reaches seven projects — `apps/web`, `apps/desktop-web`,
   `libs/runtime/core`, `libs/db`, `libs/design-system/chat/core`, `apps/admin` and `@chatic/mobile`.
   `.github/workflows/verify.yml` type checks every one of them except `apps/desktop-web` and
   `@chatic/mobile`, so those two are the ones to run by hand.
-- A stale `dist`/`out-tsc` produces phantom errors. After physically moving a directory, force-delete them with `rm -rf libs/data/dist libs/data/*/dist dist/out-tsc` and look again.
+- A stale `dist`/`out-tsc` produces phantom errors. After physically moving a directory, force-delete them with `rm -rf libs/core/data/*/dist dist/out-tsc` and look again.

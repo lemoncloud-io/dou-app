@@ -6,7 +6,7 @@ Storage area for a small domain that must end with the tab — plus the physical
 IndexedDB connection, the chat paging executor, the two cross-cloud search sources and the native
 call instrumentation.
 
-Every interface in that list is declared by `@chatic/data`, not here. This lib is the half that knows
+Every interface in that list is declared by `@chatic/data-*`, not here. This lib is the half that knows
 how bytes actually land.
 
 `libs/db` is a folder of packages, not a package: each engine is its own project in the `db/*` family
@@ -15,8 +15,8 @@ import the family package that holds the name.
 
 ## Purpose
 
-`@chatic/data` says what a cache is; this lib says where it lives. It implements five ports that
-`libs/data/src/local/ports/` owns — `CacheStorage<TType>`, `IIndexedDB`, `IndexedDbQueryExecutor`,
+`@chatic/data-*` says what a cache is; this lib says where it lives. It implements five ports that
+`libs/core/data/src/local/ports/` owns — `CacheStorage<TType>`, `IIndexedDB`, `IndexedDbQueryExecutor`,
 `IGlobalCacheSearchSource` and `ICacheMetricsSource` — and exports nothing else of consequence.
 
 Outside the family, four places import a web or bridge engine at all — three of them build engines:
@@ -26,7 +26,7 @@ grep -rnE "@chatic/db-(indexeddb|bridge)" --include='*.ts' --include='*.tsx' app
 ```
 
 Outside tests, they are the browser cache in `libs/runtime/adapters/web` (`src/localCache/indexedDbCache.ts`) — the
-page's answer to `@chatic/data`'s `LocalCachePorts` —, the shell SQLite cache in `libs/runtime/adapters/hybrid-web`
+page's answer to `@chatic/data-*`'s `LocalCachePorts` —, the shell SQLite cache in `libs/runtime/adapters/hybrid-web`
 (`src/localCache/shellSqliteCache.ts`, with the metrics source in `routedCachePorts.ts`), and the native ones
 in `libs/runtime/adapters/mobile` (`src/localCache.ts`), the answer of a runtime inside the phone app. (`apps/mobile` imports one type,
 `CacheBridgeClient`, to build the client the native ones are given.) Screens, repositories and data
@@ -38,23 +38,23 @@ storage concern; inside the phone app it is `nativeLocalCachePorts` in `libs/run
 routes every domain to the app's database (`NATIVE_CACHE_ROUTE`). An engine that knew the conditions of its own selection would be the wrong shape.
 
 It also does not own the TTL and scope policy it calls. `resolveScopedContext`, `createTtlMeta`,
-`withCacheMeta` and `stableHash` stay in `@chatic/data` because they are domain rules, and the engine
+`withCacheMeta` and `stableHash` stay in `@chatic/data-*` because they are domain rules, and the engine
 imports them as runtime functions.
 
 ## Design principles
 
 1. **The port belongs to the consumer; the implementation belongs here.** All five interfaces live in
-   `@chatic/data`. Plugging a different engine in — React Native, a memory store for a test — is an
+   `@chatic/data-*`. Plugging a different engine in — React Native, a memory store for a test — is an
    `db/*` change and nothing else.
 2. **An engine class is constructed in the cache ports.** The web and native cache ports call `new`
    on everything here; every other consumer holds an interface. A screen or a repository that imports
    a class from a `db/*` package has broken the rule, and the grep above is how you see it.
-3. **The dependency runs one way.** `db → data` and `db → bridges`. `@chatic/data` does not know this
+3. **The dependency runs one way.** `db → data` and `db → bridges`. `@chatic/data-*` does not know this
    package exists, so there is no cycle. The arrow into `data` is types **plus pure policy
    functions**, not type-only — the engine calls domain policy rather than reimplementing it.
 4. **Scope is read at call time, from the provider the adapter was handed.** Every operation asks
    its `DataContextProvider` for `(cid, uid)`; the adapter never caches the answer. Which scope
-   that provider reports is the assembler's choice, not the adapter's: `@chatic/data` hands each
+   that provider reports is the assembler's choice, not the adapter's: `@chatic/data-*` hands each
    adapter a provider fixed to one partition and keeps one adapter per partition, so an operation
    captured for cloud A reaches A's adapter even after the session has switched (ADR-0112).
 5. **No session means no scope, and no scope means no operation.** `getScope()` returns `null` when
@@ -82,8 +82,8 @@ and quota recovery (`IndexedDBAdapter`); chat paging (`ChatQueryExecutor`); the 
 with in-flight read sharing and batch reads (`NativeDBAdapter`); native call
 instrumentation (`nativeCacheMetrics`); two `IGlobalCacheSearchSource` implementations.
 
-**Out** — the port interfaces and the TTL/scope policy (`@chatic/data`, `local/ports/`); stream
-emission, observer keys and merge semantics on top of a storage (`@chatic/data`, `local/data-sources/`);
+**Out** — the port interfaces and the TTL/scope policy (`@chatic/data-*`, `local/ports/`); stream
+emission, observer keys and merge semantics on top of a storage (`@chatic/data-*`, `local/data-sources/`);
 which backend a type is routed to (`@chatic/runtime-web`'s `resolveCacheBackendFor` in a page,
 `@chatic/runtime-mobile`'s `nativeLocalCachePorts` in the phone app); the SQLite
 implementation on the far side of the bridge ([`@chatic/db-sqlite`](./sqlite/README.md) on
@@ -99,10 +99,10 @@ flowchart TD
     classDef nat fill:#fff7e6,stroke:#ffd591,stroke-width:2px,color:#873800;
     classDef ext fill:#ffffff,stroke:#d9d9d9,stroke-width:2px,color:#595959,stroke-dasharray: 5 5;
 
-    DS["LocalDataSource × 9<br/>@chatic/data"]:::ext
+    DS["LocalDataSource × 9<br/>@chatic/data-*"]:::ext
     LF["webLocalCachePorts (via an app's cache adapter)<br/>@chatic/runtime-hybrid-web"]:::ext
     LN["nativeLocalCachePorts<br/>@chatic/runtime-mobile"]:::ext
-    Ports["ports/<br/><i>CacheStorage · IIndexedDB · search · metrics · policy</i><br/>@chatic/data"]:::ext
+    Ports["ports/<br/><i>CacheStorage · IIndexedDB · search · metrics · policy</i><br/>@chatic/data-*"]:::ext
 
     Base["BaseDbAdapter<br/><i>scope · loadMany · clearByChannelId defaults</i>"]:::eng
     IDB["IndexedDBAdapter<br/>+ ChatQueryExecutor"]:::web
@@ -136,7 +136,7 @@ flowchart TD
     WSA -.->|"types + policy fns"| Ports
 ```
 
-Nothing in this lib calls back into a repository or a data source. The arrow into `@chatic/data`
+Nothing in this lib calls back into a repository or a data source. The arrow into `@chatic/data-*`
 carries types and four pure functions, and that is the whole of it.
 
 ### A native read
@@ -198,14 +198,14 @@ libs/db/
 now import `@chatic/db-bridge` alone, so nothing `platform:mobile` reaches it any more and it can narrow
 to `web`.
 
-**Two pieces left this package for `@chatic/data` (`data/local`, `tables/`).** `BaseDbAdapter` — scope
+**Two pieces left this package for `@chatic/data-*` (`data/local`, `tables/`).** `BaseDbAdapter` — scope
 resolution and the defaults every table inherits — is domain policy over the `DbTable` contract, and
 `KeyValueTable` is the former `WebStorageAdapter`'s body, now written over a `KeyValueStore` from
 a `storage/*` store instead of a DOM `Storage`: a small cache domain kept in the storage port's `tab` store,
 one JSON value per partition, under the same key (`chatic-cache:<type>:<cid>:<uid>`). `WebStorageAdapter`
 stays here as a thin class that wraps a DOM `Storage` in a store and hands it to `KeyValueTable`.
 
-The five interfaces these engines implement now carry db names in `@chatic/data`, with the old names kept
+The five interfaces these engines implement now carry db names in `@chatic/data-*`, with the old names kept
 as aliases: `DbTable` (`CacheStorage`), `IndexedDbConnection` (`IIndexedDB`), `DbQueryExecutor`
 (`IndexedDbQueryExecutor`), `DbSearchSource` (`IGlobalCacheSearchSource`) and `DbMetricsSource`
 (`ICacheMetricsSource`); the runtime's port is `DbPort` (`LocalCachePorts`, `@chatic/ports`' `CachePort`).
@@ -213,10 +213,10 @@ as aliases: `DbTable` (`CacheStorage`), `IndexedDbConnection` (`IIndexedDB`), `D
 Several names are not where the filename suggests:
 
 - `isQuotaExceededError` sits in `IndexedDBAdapter.ts`, its only consumer — a `DOMException` predicate
-  kept out of `@chatic/data` so that lib does not take a DOM dependency.
+  kept out of `@chatic/data-*` so that lib does not take a DOM dependency.
 - `TYPE_CID_UID_INDEX`, `CHAT_PAGINATION_INDEX` and `UNSENT_CHAT_NO` are in `IndexedDBDatabase.ts`.
 - `NativeCacheMetricsSource`, the `DbMetricsSource` implementation, is in `nativeCacheMetrics.ts`.
-- **There is no `types.ts`.** Every type this family implements against comes from `@chatic/data`.
+- **There is no `types.ts`.** Every type this family implements against comes from `@chatic/data-*`.
 
 ## The web store
 
@@ -238,7 +238,7 @@ chat-only. Chat is also the only domain that calls it.
 
 **The room media index** lives in the same store, as records of their own: `{ key, type: 'chatmedia',
 cid, uid, channel_id, chat_no, kind, chat_id, idx, ref }`, one per entry a chat row carries in
-`mediaEntries` (decided by `@chatic/data`'s `chatMediaEntries`; this lib decides nothing). Version 4
+`mediaEntries` (decided by `@chatic/data-*`'s `chatMediaEntries`; this lib decides nothing). Version 4
 only adds `chat_media_index` — no data moves, and a room's existing messages are indexed the first time
 its media is read. The chat adapter writes a row and its entries in one `readwrite` transaction
 (`writeBatch`, which aborts on a failed request so nothing half-lands): a list replaces the message's
@@ -334,7 +334,7 @@ reply, which can land after the adapter exists. A page passes runtime-web's
 `isCacheMessageHandledBy` over the report it recorded (the shell's `supportedWebMessages`); a runtime inside the phone app
 passes `() => true`, being the shell that answers. Without the check, or while it says no, nothing is
 sent and the reads answer `null`; so does an `items: null` / `counts: null` reply or a bridge failure.
-`@chatic/data` answers `null` from plain rows. A fill that was not written throws instead (never sent,
+`@chatic/data-*` answers `null` from plain rows. A fill that was not written throws instead (never sent,
 `success: false`, a bridge failure), so the room is not marked filled.
 
 **Instrumentation.** `nativeCacheMetrics` keeps per-`(operation, type)` count, total and max, plus a
@@ -398,12 +398,12 @@ export const indexedDbCache = ({ database = sharedIndexedDbDatabase } = {}) => (
 import { NativeDBAdapter, NativeGlobalSearchSource } from '@chatic/db-bridge';
 ```
 
-Invited clouds in a plain browser tab are kept by `@chatic/data`'s `KeyValueTable` over the storage port's
+Invited clouds in a plain browser tab are kept by `@chatic/data-*`'s `KeyValueTable` over the storage port's
 `tab` store (`libs/runtime/adapters/web/src/localCache/webStorageCache.ts`). `WebStorageAdapter`, the same table over a
 DOM `Storage`, has no consumer today.
 
 The `contextProvider` is required, not optional: it is what makes principle 4 work. In production the
-provider an adapter receives is a snapshot of one scope — `createCacheStorages` in `@chatic/data`
+provider an adapter receives is a snapshot of one scope — `createCacheStorages` in `@chatic/data-*`
 builds one adapter per partition on first use — so "frozen to one cloud" is the intent, not a hazard:
 the partition an operation touches is the one it was captured for, not whichever is current.
 
@@ -469,7 +469,7 @@ holds only the pinned exceptions. The contract test is what keeps the two answer
 
 ### 6. Switching clouds, or logging out
 
-Nothing here is rebuilt. `@chatic/data` asks its slot for the new scope's adapter, which is built on
+Nothing here is rebuilt. `@chatic/data-*` asks its slot for the new scope's adapter, which is built on
 first use with a provider fixed to that scope; an operation captured for the old scope keeps the old
 adapter, so its late answer still lands where it was asked from. On logout `uid` goes empty, that
 scope's adapter has no scope, `getScope()` returns `null`, and every operation is skipped with one

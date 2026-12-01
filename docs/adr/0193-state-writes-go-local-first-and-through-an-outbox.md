@@ -4,7 +4,7 @@
 > · Scope: `libs/data/src/outbox/` · `libs/data/src/repositories/JoinRepository.ts` · `libs/data/src/local/data-sources/JoinLocalDataSource.ts`
 > · `libs/runtime/src/data/factories/outboxFactory.ts` · `libs/runtime/src/data/DataManager.ts`
 > · `apps/web/src/app/features/channels/hooks/useReadMarker.ts` · `apps/desktop-web/src/app/shared/hooks/useReadReceipts.ts`
-> · The module docs are [libs/data outbox](../../libs/data/docs/outbox/README.md),
+> · The module docs are [libs/data outbox](../../libs/core/data/docs/outbox/README.md),
 > [libs/runtime-core data](../../libs/runtime/core/docs/engine/data.md#the-state-outbox-transport) and
 > [apps/web channels/data-layer.md](../../apps/web/docs/feature/channels/data-layer.md)
 

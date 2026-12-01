@@ -55,7 +55,7 @@ native processing error. The web then falls back for that one read only, so it i
 
 ## Room media index (since 2.25.0)
 
-The web computes a message's media entries once (`chatMediaEntries` in `@chatic/data`) and carries them on the
+The web computes a message's media entries once (`chatMediaEntries` in `@chatic/data-*`) and carries them on the
 chat row, so the stores only store and index them and the shell never needs the rules. A shell that lacks all
 three messages is detected from the handshake and never sent them; the web pages through plain chat rows
 instead.

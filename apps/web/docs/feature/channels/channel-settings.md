@@ -267,7 +267,7 @@ at all, the action list is not drawn, so the profile ends at the name rather tha
 
 The owner of a group room manages the webhooks that let another service post into it. The section is
 `ChannelWebhooksSection`, its data is `useChannelWebhooks`, and the data layer behind it is
-[`libs/data/docs/remote/socket.md`](../../../../../libs/data/docs/remote/socket.md#webhook).
+[`libs/core/data/docs/remote/socket.md`](../../../../../libs/core/data/docs/remote/socket.md#webhook).
 
 - **List.** A "New webhook" row, then one row per live webhook: its name ("Unnamed webhook" when
   empty), "Last used <date>" or "Never used", the expiry date or "No expiry", and a trailing "Paused"

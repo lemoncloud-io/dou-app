@@ -1,4 +1,4 @@
-import type { IAuthRepository } from '@chatic/data';
+import type { IAuthRepository } from '@chatic/data-repositories';
 
 import { runtimeData } from '../data/dataCommands';
 

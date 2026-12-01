@@ -6,7 +6,7 @@ import {
     PlaceSyncPlan,
     ProfileSyncPlan,
 } from '@lemoncloud/chatic-sockets-lib';
-import { toDomainChannel, toDomainChat, toDomainJoin, toDomainPlace, toDomainProfile } from '@chatic/data';
+import { toDomainChannel, toDomainChat, toDomainJoin, toDomainPlace, toDomainProfile } from '@chatic/data-model';
 import { syncDataGraph } from './dataGraph';
 import type { ChannelView, ChatView, ProfileView } from '@lemoncloud/chatic-socials-api';
 import type { MySiteView } from '@lemoncloud/chatic-backend-api';

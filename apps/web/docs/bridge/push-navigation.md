@@ -147,7 +147,7 @@ push reader either branches on it (`usePushNavigate`) or translates it to `RELAY
 `pushCloudIdOf` (`resolvePushCloudId`, `InvitedCloudDurabilityRunner`), and none forwards it to a session
 or relay API. Getting this wrong means calling `switchCloud('#')`, or `delegate-cloud` with `target: '#'`.
 
-The sentinel and its translation live once, in `@chatic/data` (`RELAY_ORIGIN_CID`, `pushCloudIdOf`), and
+The sentinel and its translation live once, in `@chatic/data-*` (`RELAY_ORIGIN_CID`, `pushCloudIdOf`), and
 apps/desktop-web reads its pushes through the same function. It is not renamed to `'default'` on the wire:
 apps already shipped branch on `'#'`. Nor does the app adopt `'#'` as its id: `'default'` keys stored
 caches and selections, and a `#` in a link's query would start the URL fragment.

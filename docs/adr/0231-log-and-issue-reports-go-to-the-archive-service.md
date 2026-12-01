@@ -5,7 +5,7 @@
 > `libs/config/src/registry/net.ts` (`net.archive.endpoint`) ·
 > `apps/admin/src/app/features/report-logs/api/reportLogApi.ts` · `.github/workflows/deploy-*.yml`
 > · The module docs are [libs/http/README.md](../../libs/foundation/http/README.md),
-> [libs/data/docs/remote/http.md](../../libs/data/docs/remote/http.md) and
+> [libs/data/docs/remote/http.md](../../libs/core/data/docs/remote/http.md) and
 > [libs/runtime/docs/http/README.md](../../libs/core/transport/docs/http/README.md)
 
 ## Context

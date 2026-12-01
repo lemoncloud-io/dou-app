@@ -10,7 +10,7 @@ links.
 
 **This device's message cache, not the server** — the server has no list of a room's attachments. The
 media index (`chat.listRoomMedia` / `chat.countRoomMedia`, see
-[libs/data docs/local § Room media index](../../../../../libs/data/docs/local/README.md#room-media-index))
+[libs/data docs/local § Room media index](../../../../../libs/core/data/docs/local/README.md#room-media-index))
 answers per kind, newest first, an attachment or a link per entry. The screen reads it through the same
 repository graph the room reads its messages from (`runtime.data.useRuntimeRepositories`): that is the
 cache partition the room's rows — and their index entries — were written to.

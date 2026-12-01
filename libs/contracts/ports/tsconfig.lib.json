@@ -14,9 +14,6 @@
             "path": "../../storage/compose/tsconfig.lib.json"
         },
         {
-            "path": "../../data/tsconfig.lib.json"
-        },
-        {
             "path": "../../core/auth/tsconfig.lib.json"
         },
         {
@@ -24,6 +21,12 @@
         },
         {
             "path": "../../core/session/tsconfig.lib.json"
+        },
+        {
+            "path": "../../core/data/local/tsconfig.lib.json"
+        },
+        {
+            "path": "../../core/data/model/tsconfig.lib.json"
         }
     ]
 }

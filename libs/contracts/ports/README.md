@@ -90,9 +90,9 @@ than a platform-neutral model:
   the envelope's optional `refId`, `version` and `nonce` — because a screen's handler takes that message
   as it is.
 - `StoreProduct` and `StorePurchase` are `react-native-iap`'s types (above).
-- `DbPort` (`CachePort`) is `@chatic/data`'s `DbPort` (`LocalCachePorts`), keyed by the bridge's `CacheType`, and `FilesPort`'s
-  `put` and `putShellFile` come from `@chatic/data`'s upload types, which import bridge-messages: the
-  wire vocabulary still reaches a contract reader through `@chatic/data`.
+- `DbPort` (`CachePort`) is `@chatic/data-*`'s `DbPort` (`LocalCachePorts`), keyed by the bridge's `CacheType`, and `FilesPort`'s
+  `put` and `putShellFile` come from `@chatic/data-*`'s upload types, which import bridge-messages: the
+  wire vocabulary still reaches a contract reader through `@chatic/data-*`.
 - `SmsResult`, `UrlMetadata` and `ContactsReadout` carry a `success` flag or a `permission` field the
   way the shell reports them.
 

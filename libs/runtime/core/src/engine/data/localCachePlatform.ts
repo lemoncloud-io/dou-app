@@ -1,4 +1,4 @@
-import type { DbPort } from '@chatic/data';
+import type { DbPort } from '@chatic/data-local';
 
 export interface ILocalCachePlatform {
     configure(ports: DbPort): void;

@@ -5,12 +5,11 @@ import {
     chatGapKey,
     isInJoinWindow,
     RELAY_CLOUD_ID,
-    uncoveredIn,
     type ChatGap,
     type ChatGapSide,
     type DomainChat,
-    type FeedRange,
-} from '@chatic/data';
+} from '@chatic/data-model';
+import { uncoveredIn, type FeedRange } from '@chatic/data-repositories';
 
 import { useCloudVerified } from '../../connection/hooks/useCloudVerified';
 import { useRuntimeSocketState } from '../../connection/hooks/useRuntimeSocketState';

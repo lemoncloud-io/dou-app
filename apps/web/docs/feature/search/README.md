@@ -11,7 +11,7 @@ device has already cached, and every rule below follows from that.
 
 This feature decides **what a match means and where it leads**. It decides nothing about how rows
 are stored or scanned — the global cache search source is
-[`@chatic/data`](../../../../../libs/data/README.md)'s — and nothing about the room or thread a message
+[`@chatic/data-*`](../../../../../libs/core/data/README.md)'s — and nothing about the room or thread a message
 result opens into, which is [channels](../channels/README.md).
 
 It also refuses to pull. A result row is a plain model and calls nothing: no observer, no sync
@@ -232,7 +232,7 @@ npx jest --config apps/web/jest.config.js features/search
 - [channels](../channels/README.md) — the room or thread a result opens, and the message jump.
 - [home](../home/README.md) — the header button that leads here, and the cloud-name resolution this
   screen mirrors.
-- [`@chatic/data`](../../../../../libs/data/README.md) — the global cache search source, the
+- [`@chatic/data-*`](../../../../../libs/core/data/README.md) — the global cache search source, the
   partitioning, and the join window.
 - [`@chatic/config`](../../../../../libs/foundation/config/README.md) — the lane the recent keywords are
   stored on.

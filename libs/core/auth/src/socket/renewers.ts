@@ -1,6 +1,6 @@
 import { logger } from '@chatic/logger';
 
-import { RELAY_CLOUD_ID } from '@chatic/data';
+import { RELAY_CLOUD_ID } from '@chatic/data-model';
 
 import { Coalescer } from '../utils/coalescer';
 import { credentialFreshness, cloudStore, getCommittedCloudId } from '@chatic/session';

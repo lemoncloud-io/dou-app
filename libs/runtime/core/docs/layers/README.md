@@ -80,7 +80,7 @@ stays `layer:foundation`.
 types, as the runtime's platform-neutral folders do (Node's stay, for timers, `URL` and `TextEncoder`),
 and a root lint block refuses the page's globals — `window`, `document`, `navigator`, `location`,
 `indexedDB`, `WebSocket`, `XMLHttpRequest` and the rest of `PAGE_GLOBALS` in `eslint.config.mjs` — in all
-five, data included. `@chatic/data` still compiles with the DOM's types: its IndexedDB port is declared
+five, data included. `@chatic/data-*` still compiles with the DOM's types: its IndexedDB port is declared
 in them, until the IndexedDB assembly moves out of the core. The compiler catches the names only a page
 has; names React Native also declares (`WebSocket`, `XMLHttpRequest`, `File`, `fetch`) arrive through
 `@chatic/bridge-messages` and type-check, so for those the lint list is the check.

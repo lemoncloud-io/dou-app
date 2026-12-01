@@ -9,18 +9,18 @@ import type {
     ChatMediaPage,
 } from '@chatic/bridge-messages';
 import { CHAT_MEDIA_KINDS } from '@chatic/bridge-messages';
+import type { DataContextProvider } from '@chatic/data-model';
 import type {
     AdapterScope,
     ChatMediaQuery,
-    DataContextProvider,
     IndexedDbConnection,
     IndexedDbChatMediaRow,
     DbQueryExecutor,
     IndexedDbRow,
-} from '@chatic/data';
-import { createTtlMeta, withCacheMeta } from '@chatic/data';
+} from '@chatic/data-local';
+import { createTtlMeta, withCacheMeta } from '@chatic/data-local';
 import { logger } from '@chatic/bridges';
-import { BaseDbAdapter } from '@chatic/data';
+import { BaseDbAdapter } from '@chatic/data-local';
 import { CHAT_MEDIA_INDEX, CHAT_PAGINATION_INDEX, TYPE_CID_UID_INDEX, UNSENT_CHAT_NO } from './IndexedDBDatabase';
 
 const CHAT_MEDIA_TYPE = 'chatmedia';

@@ -1,6 +1,6 @@
 import { logger } from '@chatic/bridges';
 import type { CacheType } from '@chatic/bridge-messages';
-import type { CacheMetricsSnapshot, DbMetricsSource } from '@chatic/data';
+import type { CacheMetricsSnapshot, DbMetricsSource } from '@chatic/data-local';
 
 export type NativeCacheOperation =
     | 'save'

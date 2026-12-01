@@ -1,13 +1,9 @@
 import { logger } from '@chatic/logger';
-import { createStateOutbox, RELAY_CLOUD_ID, STATE_SPECS } from '@chatic/data';
-import type {
-    DataRepositories,
-    OutboxObserver,
-    OutboxOp,
-    OutboxPort,
-    OutboxSettleOutcome,
-    OutboxTransport,
-} from '@chatic/data';
+import { RELAY_CLOUD_ID } from '@chatic/data-model';
+import { createStateOutbox } from '@chatic/data-local';
+import { STATE_SPECS } from '@chatic/data-repositories';
+import type { OutboxObserver, OutboxOp, OutboxPort, OutboxSettleOutcome, OutboxTransport } from '@chatic/data-local';
+import type { DataRepositories } from '@chatic/data-repositories';
 import { isPageHidden, pageHideCount, perfNow } from '@chatic/perf';
 
 import { getUidInCloud } from '@chatic/session';
@@ -23,7 +19,9 @@ export const isOutboxRefusal = (error: unknown): boolean => {
 
 const cloudOf = (cid: string): string => cid || RELAY_CLOUD_ID;
 
-export const createOutboxTransport = (graphOf: (cid: string) => DataRepositories): OutboxTransport => ({
+export const createOutboxTransport = (
+    graphOf: (cid: string) => DataRepositories
+): OutboxTransport<DataRepositories> => ({
     watchReady: (cid, listener) => getSocketManager().subscribeSlotVerified(slotKeyOf(cloudOf(cid)), listener),
     inCloud: async (cid, work) => {
         const cloud = cloudOf(cid);

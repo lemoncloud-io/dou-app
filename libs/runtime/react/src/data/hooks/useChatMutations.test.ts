@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
-import type { DomainChat } from '@chatic/data';
+import type { DomainChat } from '@chatic/data-model';
 import { createChatOutbox, getCloudRepositories, sendChatInCloud } from '@chatic/runtime/api/data';
 
 import { useChatMutations } from './useChatMutations';

@@ -1,4 +1,4 @@
-import type { ChatAttachmentSource } from '@chatic/data';
+import type { ChatAttachmentSource } from '@chatic/data-model';
 
 import {
     CHAT_SEND_MEDIA_SAMPLES_PER_MINUTE,

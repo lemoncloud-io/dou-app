@@ -2,7 +2,7 @@
 
 **The runtime's cache port held in memory.** Tables per domain, account and cloud, gone when the process
 ends — for a Node tool that keeps nothing, and for tests ([ADR-0375](../../../docs/adr/0375-platform-implementations-live-in-libs-as-families-of-one-port.md)). The contract is
-`CachePort` from [`@chatic/ports`](../../contracts/ports/README.md) (`@chatic/data`'s `LocalCachePorts`).
+`CachePort` from [`@chatic/ports`](../../contracts/ports/README.md) (`@chatic/data-*`'s `LocalCachePorts`).
 
 Tags: `layer:adapter` · `platform:any` · `formfactor:any`.
 

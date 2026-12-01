@@ -49,7 +49,7 @@ appears, or a symbol moves between them.
 This lib is the **composition root**. It builds and wires; the managers it assembles
 live elsewhere and do not leak to apps: the socket and HTTP managers
 ([`libs/core/transport`](../../core/transport/README.md)), the socket transport and its auth controller
-(`@lemoncloud/chatic-sockets-lib`), the data layer ([`libs/data`](../../data/README.md)), the HTTP
+(`@lemoncloud/chatic-sockets-lib`), the data layer ([`libs/core/data`](../../core/data/README.md)), the HTTP
 executor ([`libs/foundation/http`](../../foundation/http/README.md)), the storage adapters ([`libs/db`](../../db/README.md)),
 the HMAC signer (in [`libs/core/auth`](../../core/auth/docs/socket/signing.md#the-formula)) and the logging core ([`libs/foundation/logger`](../../foundation/logger/README.md)).
 [`libs/foundation/config`](../../foundation/config/README.md) is the one exception an app's declaration part touches directly — it
@@ -87,7 +87,7 @@ What the facade hands out, beside the groups that were always here:
 | `runtime.settings`                                                                 | The config facade under its own method names — `get`, `snapshot`, `snapshotAll`, `overriddenSnapshots`, `set`, `clear`, `subscribe`, `isInitialized` — plus `useConfigValue`, `CONFIG_UNLOCK_KEY`, `encodeValue` and `storageKeyFor`. Each call goes to the process's one `config` when it is made, so a value written through `config` reads back here and a test that mocks `@chatic/config` still reaches these. `init` stays with the entry point. |
 | `runtime.checkout`, `media`, `files`, `links`, `appShell`, `signIn`, `diagnostics` | The host's ports as the entry point published them — the very objects `host.ports.<port>` holds. They are `src/api/host/`'s live bindings: a read sees the published port, and a read before the publish throws, naming the missed step. Read one where it is used, never at module scope, and only in an app that publishes them — `apps/admin` and `apps/landing` publish none, and nothing in this package reads them.                              |
 | `runtime.push.kind`, `notifications`, `deviceToken`, `tokenRenewal`, `localBanner` | The push port's fields, one by one beside the push hooks the group already held: `kind` is `'shell'` or `'browser'` and `undefined` until the publish; each member is what the app does for push, `null` where it does none of it, and throws on use until the publish.                                                                                                                                                                                |
-| the domain's names                                                                 | The shapes `@chatic/data` returns and the pure helpers over them (`RELAY_CLOUD_ID`, `isInJoinWindow`, `isCloudDm`, …), plus the settings' types, flat beside `runtime`. [`src/api/domain.ts`](./src/api/domain.ts) names each one: a name added to `@chatic/data` reaches apps only when it is written there.                                                                                                                                          |
+| the domain's names                                                                 | The shapes `@chatic/data-*` returns and the pure helpers over them (`RELAY_CLOUD_ID`, `isInJoinWindow`, `isCloudDm`, …), plus the settings' types, flat beside `runtime`. [`src/api/domain.ts`](./src/api/domain.ts) names each one: a name added to `@chatic/data-*` reaches apps only when it is written there.                                                                                                                                      |
 
 ### Testing against it
 
@@ -153,7 +153,7 @@ the receive loops that keep the clouds off screen current ([`libs/core/sync`](..
 login/logout/switch use cases, device pairing, socket authentication wiring and credential renewal
 ([`libs/core/auth`](../../core/auth/README.md)); the socket transport and its `AuthController`
 (`@lemoncloud/chatic-sockets-lib`); repositories, data sources and mappers
-([`libs/data`](../../data/README.md)); the HTTP executor, retry and error classification
+([`libs/core/data`](../../core/data/README.md)); the HTTP executor, retry and error classification
 ([`libs/foundation/http`](../../foundation/http/README.md)); IndexedDB, native SQLite and Web Storage adapters
 ([`libs/db`](../../db/README.md)); the HMAC signature itself ([`libs/core/auth`](../../core/auth/docs/socket/signing.md#the-formula)); the log entry
 contract and its uploader ([`libs/foundation/logger`](../../foundation/logger/README.md)); the settings registry
@@ -184,7 +184,7 @@ flowchart TD
     DM["DataManager<br/><i>3 data-source bundles → repositories</i>"]:::eng
 
     SDK["chatic-sockets-lib<br/><i>ClientSocketV2 · AuthController</i>"]:::ext
-    Data["@chatic/data"]:::ext
+    Data["@chatic/data-*"]:::ext
     Http["@chatic/http"]:::ext
 
     App --> Init
@@ -238,7 +238,7 @@ runtime-react's, because hooks are React; `api/utils/` here is one app-layer hel
 package the four folders keep a direction of their own, engine ← remote ← api ← declare
 ([docs/layers](./docs/layers/README.md#inside-chaticruntime)).
 
-The direction is also a tag: the four packages and `@chatic/data` are `layer:core-lib`, this one is
+The direction is also a tag: the four packages and `@chatic/data-*` are `layer:core-lib`, this one is
 `layer:runtime` (an allow-list, and no React, `@tanstack/*` or zustand), runtime-react is `layer:binding`,
 and `@nx/enforce-module-boundaries` refuses a core package that reaches up — or imports React — and
 either package importing a platform adapter such as `@chatic/runtime-web`. The tags
@@ -504,8 +504,8 @@ cid-scoped cache observers re-subscribe to the target at once. The token exchang
 `sessionSignal.batch()` — subscribers see one notification, not eight, and a failed switch's token
 commits roll back inside the batch so they are never observed at all. The selected cid's flip and
 its rollback are seen, by the cache observers above: a read one of them started for the target and
-abandoned on the rollback is dropped in `@chatic/data`, not delivered
-([the stream model](../../data/docs/local/README.md#the-stream-model)).
+abandoned on the rollback is dropped in `@chatic/data-*`, not delivered
+([the stream model](../../core/data/docs/local/README.md#the-stream-model)).
 `committed` moves only on success; `bound` says where the socket actually is. The committed cid is the cloud slot's key, so the commit hands
 `SocketBinder` a different slot, not a changed one. When the target already holds a background slot
 — every cloud the account belongs to does, up to five — the switch commits the tokens that slot
@@ -586,5 +586,5 @@ cd libs/runtime/core && npx eslint src             # flat config — run it from
 - Seven tests are gates rather than unit tests, and they fail for reasons a reviewer will not expect: `public-surface.test.ts`, one per package (the headless groups with no hook; runtime-react's 163 symbols, their groups, the ports and the 50 domain values, each headless name the very same value), `facade.test.ts`, one per package (barrels hold re-exports only; runtime-react's other files are hooks or components), `layering.test.ts` (engine ← remote ← api ← declare), `refreshAbsence.test.ts` and `authUpdateAbsence.test.ts` (they walk this package's source and the packages cut from it for a string), `importCycleAbsence.test.ts` (it rebuilds the import graph of each), and `hookPlacement.test.ts` (every exported `use*` sits in a `hooks/` folder).
 - Do not run `yarn install` in a worktree. Node resolution walks up to the parent repo's `node_modules`, so the binaries are already reachable; installing here rewrites `apps/mobile/ios/Podfile.lock` and a leftover symlink poisons the parent on the next install.
 - `.github/workflows/verify.yml` runs `lint`, `typecheck` and `test` for this project on every pull request, so a red gate here is a red CI.
-- Downstream: a changed barrel symbol reaches `apps/web`, `apps/desktop-web`, `apps/admin` and `libs/data`. That workflow type checks all of them.
+- Downstream: a changed barrel symbol reaches `apps/web`, `apps/desktop-web`, `apps/admin` and `libs/core/data`. That workflow type checks all of them.
 - A stale `dist`/`out-tsc` produces phantom errors after a directory moves — downstream projects read a lib's emitted `.d.ts`, not its source, and `tsc -b` does not delete orphans. `rm -rf libs/runtime/core/dist libs/runtime/core/out-tsc` and look again. For the same reason, an app "type error" right after a barrel change is usually an unbuilt lib: build the lib first, then re-run the app alone.

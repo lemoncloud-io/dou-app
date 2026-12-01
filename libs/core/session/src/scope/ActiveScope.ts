@@ -1,4 +1,4 @@
-import type { DataContext, DataContextProvider } from '@chatic/data';
+import type { DataContext, DataContextProvider } from '@chatic/data-model';
 
 export interface BoundCidSource {
     getBoundCid(): string | null;

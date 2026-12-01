@@ -157,7 +157,7 @@ because a cancel does not overwrite a final mark, and the old link is equally de
 A `rejected` row cannot be cancelled at all: the server keeps it forever, it never decays to
 `expired`, and cancel will not overwrite it. A local dismiss is the only way to clear the row, and
 that dismiss is a `dismissedAt` stamp on the cache row itself rather than a side list — see
-[`@chatic/data`](../../../../../libs/data/docs/repositories/README.md).
+[`@chatic/data-*`](../../../../../libs/core/data/docs/repositories/README.md).
 
 ### Codes are composed, never stored
 
@@ -260,5 +260,5 @@ rather than a reachable case.
 - [auth](../auth/README.md) — phone verification and the country-aware number input the form mounts
 - [channels](../channels/README.md) — the 1:1 room that sends people here in re-invite mode
 - [home](../home/README.md) — the list surface these rows appear on
-- [`@chatic/data`](../../../../../libs/data/docs/repositories/README.md) — the invite repository, the
+- [`@chatic/data-*`](../../../../../libs/core/data/docs/repositories/README.md) — the invite repository, the
   cache-first read, and the `dismissedAt` field

@@ -483,4 +483,4 @@ skips one failed attempt at most, but here it could log the user out over a dead
 - [runtime engine connection doc](../../../../runtime/core/docs/engine/connection.md) — the controller, the slot derivation and the two binders that drive this manager
 - [auth docs/socket/](../../../auth/docs/socket/README.md) — what `bootstrapSocketConnection` and `reauthenticateActiveSocket` do on these slots
 - [libs/core/sync](../../../sync/README.md) — the per-slot runtimes `subscribeSlotClients` exists for
-- [`libs/data`](../../../../data/README.md) — the gateways that bind to the active facade, and the relay-pinned ones
+- [`libs/data`](../../../data/README.md) — the gateways that bind to the active facade, and the relay-pinned ones

@@ -1,6 +1,6 @@
 # outbox — state writes that reach the server when the socket can carry them
 
-> Status: Live (`join.read`, `join.notify`, `join.nick`) · Last updated: 2026-10-14 · Overview in the [lib README](../../README.md) · Canonical code: [the machine](../../../core/data/local/src/outbox/) · [the join states](../../../core/data/repositories/src/outbox/) · The runtime half in [libs/runtime/core data](../../../runtime/core/docs/engine/data.md#the-state-outbox-transport)
+> Status: Live (`join.read`, `join.notify`, `join.nick`) · Last updated: 2026-10-14 · Overview in the [lib README](../../README.md) · Canonical code: [the machine](../../local/src/outbox/) · [the join states](../../repositories/src/outbox/) · The runtime half in [libs/runtime/core data](../../../../runtime/core/docs/engine/data.md#the-state-outbox-transport)
 
 A **state write** sets one piece of state to a value: my read cursor in a room, my notification
 setting for it, the name I gave it. Sending the same value twice is harmless and only the latest value
@@ -39,7 +39,7 @@ runtime's chat outbox, `createChatOutbox`).
 `ports.ts` and `stateOutbox.ts` are in `@chatic/data-local` (`local/src/outbox/`). The machine is generic
 over the repository graph it delivers through (`OutboxTransport<R>`, `StateSpec<V, R>`,
 `StateSpecs<R>`): the join states call the join repository and the repositories build the outbox, so
-naming `DataRepositories` in `local` would make the two packages import each other. `@chatic/data`
+naming `DataRepositories` in `local` would make the two packages import each other. `@chatic/data-*`
 names the three types with `R` bound to `DataRepositories`, so its consumers see the same types as
 before.
 

@@ -27,9 +27,10 @@ import type {
     SaveAllCacheDataPayload,
     SaveCacheDataPayload,
 } from '@chatic/bridge-messages';
-import type { ChatMediaQuery, DataContextProvider } from '@chatic/data';
-import { stableHash, withCacheMeta } from '@chatic/data';
-import { BaseDbAdapter } from '@chatic/data';
+import type { DataContextProvider } from '@chatic/data-model';
+import type { ChatMediaQuery } from '@chatic/data-local';
+import { stableHash, withCacheMeta } from '@chatic/data-local';
+import { BaseDbAdapter } from '@chatic/data-local';
 import type { CacheBridgeClient } from './cacheBridge';
 import { type NativeCacheOperation, recordNativeCacheOperation } from './nativeCacheMetrics';
 

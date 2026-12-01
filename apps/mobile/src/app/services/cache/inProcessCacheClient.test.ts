@@ -1,5 +1,5 @@
 import { NativeDBAdapter, NativeGlobalSearchSource } from '@chatic/db-bridge';
-import type { DataContextProvider } from '@chatic/data';
+import type { DataContextProvider } from '@chatic/data-model';
 
 import type { ILogService } from '../log';
 import { createCacheMessageHandlers } from './cacheMessages';

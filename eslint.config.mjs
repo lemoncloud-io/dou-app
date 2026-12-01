@@ -105,7 +105,7 @@ const logTagCatalogRule = {
 //
 // Either way, check a new block where lint really runs — from a project that has its own config:
 //
-//     cd libs/data && npx eslint --print-config src/index.ts
+//     cd libs/core/data/local && npx eslint --print-config src/index.ts
 // ---------------------------------------------------------------------------------------------------
 const REPO_ROOT = path.dirname(fileURLToPath(import.meta.url));
 
@@ -277,11 +277,7 @@ const RUNTIME_WIRING = {
 
 const DATA_SUBPACKAGES = ['@chatic/data-model', '@chatic/data-api', '@chatic/data-local', '@chatic/data-repositories'];
 
-const DATA_SUBPACKAGE_MESSAGE =
-    'Import from the `@chatic/data` barrel. Its four packages are for one another and for that barrel — see libs/data/README.md.';
-
-const DATA_LAYER_MESSAGE =
-    'The data packages stand model ← api · local ← repositories, and @chatic/data only re-exports them — see libs/data/README.md.';
+const DATA_LAYER_MESSAGE = 'The data packages stand model ← api · local ← repositories — see libs/core/data/README.md.';
 
 /**
  * The packages closed to everything but the runtime modules, and the inner paths closed to everything —
@@ -310,17 +306,12 @@ const CLOSED_PATHS = [
         message:
             'Reach sockets and HTTP through `runtime` from @chatic/runtime-react. @chatic/transport is for the runtime modules — see libs/core/transport/README.md.',
     },
-    ...DATA_SUBPACKAGES.map(name => ({ name, message: DATA_SUBPACKAGE_MESSAGE })),
 ];
 
 const CLOSED_PATTERNS = [
     {
-        group: ['@chatic/data/*'],
-        message: 'Import from the `@chatic/data` barrel. Paths inside it are closed — see libs/data/README.md.',
-    },
-    {
         group: ['@chatic/data-model/*', '@chatic/data-api/*', '@chatic/data-local/*', '@chatic/data-repositories/*'],
-        message: 'Import a data package from its barrel. Paths inside it are closed — see libs/data/README.md.',
+        message: 'Import a data package from its barrel. Paths inside it are closed — see libs/core/data/README.md.',
     },
     {
         group: ['@chatic/runtime/api/*/*'],
@@ -356,7 +347,7 @@ const CLOSED_PATTERNS = [
 
 const dataPaths = open => [
     ...CLOSED_PATHS.filter(path => !DATA_SUBPACKAGES.includes(path.name)),
-    ...['@chatic/data', ...DATA_SUBPACKAGES, '@chatic/data-local/testing']
+    ...[...DATA_SUBPACKAGES, '@chatic/data-local/testing']
         .filter(name => !open.includes(name))
         .map(name => ({ name, message: DATA_LAYER_MESSAGE })),
 ];
@@ -392,7 +383,7 @@ const CONTRACT_PATTERNS = [
 const SETTINGS_MESSAGE =
     "Read and write settings through `runtime.settings` from @chatic/runtime-react. @chatic/config is wired in the app's src/config/ and main.tsx.";
 const DATA_MESSAGE =
-    "Reach the data layer through `runtime` from @chatic/runtime-react (its repositories, hooks and `runtime.<port>`). @chatic/data is named only in the app's src/config/.";
+    "Reach the data layer through `runtime` from @chatic/runtime-react (its repositories, hooks and `runtime.<port>`). The data packages are named only in the app's src/config/.";
 const ADAPTER_MESSAGE =
     "Import the runtime from @chatic/runtime-react. Which adapter fills a port is the app's declaration's choice, in src/config/, started from main.tsx.";
 const DB_MESSAGE =
@@ -407,14 +398,13 @@ const BINDING_MESSAGE =
  * What an app's call part may not import: everything it needs from the runtime arrives through
  * `@chatic/runtime-react` (`runtime`, `runtime.settings`, `runtime.<port>`), and the packages that build the
  * runtime are named only where the app chooses them — its declaration in `src/config/` and its entry,
- * `src/main.tsx`. The shared lists are carried too (see `CLOSED_PATHS`); `@chatic/data/*` gets this
- * block's message, because the barrel is closed here as well.
+ * `src/main.tsx`. The shared lists are carried too (see `CLOSED_PATHS`); the data packages' inner paths
+ * get this block's message, because the packages are closed here as well.
  */
 const APP_CALL_PART_PATHS = [
     ...CLOSED_PATHS.filter(path => !DATA_SUBPACKAGES.includes(path.name)),
     { name: '@chatic/host', message: HOST_MESSAGE },
     { name: '@chatic/config', message: SETTINGS_MESSAGE },
-    { name: '@chatic/data', message: DATA_MESSAGE },
     ...DATA_SUBPACKAGES.map(name => ({ name, message: DATA_MESSAGE })),
     { name: '@chatic/runtime-web', message: ADAPTER_MESSAGE },
     { name: '@chatic/runtime-hybrid-web', message: ADAPTER_MESSAGE },
@@ -423,10 +413,13 @@ const APP_CALL_PART_PATHS = [
 ];
 
 const APP_CALL_PART_PATTERNS = [
-    ...CLOSED_PATTERNS.filter(pattern => !pattern.group.includes('@chatic/data/*')),
+    ...CLOSED_PATTERNS.filter(pattern => !pattern.group.includes('@chatic/data-model/*')),
     { group: ['@chatic/host/*'], message: HOST_MESSAGE },
     { group: ['@chatic/config/*'], message: SETTINGS_MESSAGE },
-    { group: ['@chatic/data/*'], message: DATA_MESSAGE },
+    {
+        group: ['@chatic/data-model/*', '@chatic/data-api/*', '@chatic/data-local/*', '@chatic/data-repositories/*'],
+        message: DATA_MESSAGE,
+    },
     {
         group: ['@chatic/runtime-web/*', '@chatic/runtime-hybrid-web/*', '@chatic/runtime-mobile/*'],
         message: ADAPTER_MESSAGE,
@@ -470,11 +463,11 @@ const STORAGE_GLOBALS = [
  * The core packages — session, transport, sync, auth, data — run in the native process as well as in a
  * page, so none of them may read a page's globals: what the platform answers comes in through a port
  * the platform's adapter fills (`@chatic/runtime-web` in a page, `@chatic/runtime-mobile` in the native
- * process). Four of them also compile without the DOM's types; `@chatic/data` still declares its
- * IndexedDB port in IndexedDB's own types, so for it this list is the only check. Listed by name, because `no-restricted-globals` has no "everything
+ * process). Four of them also compile without the DOM's types; the data packages still declare their
+ * IndexedDB port in IndexedDB's own types, so for them this list is the only check. Listed by name, because `no-restricted-globals` has no "everything
  * a page has"; these are the ones a runtime is tempted by.
  */
-const CORE_LIB_SOURCES = ['session', 'transport', 'sync', 'auth', 'data', 'data/*'].map(
+const CORE_LIB_SOURCES = ['core/session', 'core/transport', 'core/sync', 'core/auth', 'core/data/*'].map(
     name => `libs/${name}/src/**/*.ts`
 );
 
@@ -606,11 +599,11 @@ export default [
         },
     },
     {
-        // `@chatic/data` is a headless data layer whose whole safety story is that apps see the
-        // barrel and nothing else — that is what lets the lib be rearranged with no blast radius
-        // outside it. The invariant used to be a grep in the lib README; this is the same check,
-        // run on every lint. It holds inside `libs/data` too, where relative paths are how the
-        // layers talk.
+        // The data packages are a headless data layer whose whole safety story is that everything
+        // outside them sees their barrels and nothing else — that is what lets each be rearranged with
+        // no blast radius outside it. The invariant used to be a grep in the lib README; this is the
+        // same check, run on every lint. It holds inside `libs/core/data` too, where relative paths
+        // are how a package's files talk.
         //
         // `@chatic/session`, `@chatic/transport`, `@chatic/sync` and `@chatic/auth` are closed to
         // everything but the runtime modules cut from @chatic/runtime. The session barrel sells the raw
@@ -621,31 +614,12 @@ export default [
         // one and may import one of the packages — transport, sync, auth, @chatic/runtime, and the two
         // adapters runtime-web and runtime-mobile — sets the rule again for its own files.
         //
-        // No package is exempt here, `libs/data` and `libs/core/session` included: each passes the whole
-        // list, its own name among it. An `ignores` for either would open more than its own name —
-        // `@chatic/session`, `auth`, `sync` and `transport` to `libs/data`, the data barrel's inner
-        // paths to `libs/core/session` — so a package that needs an opening writes it in its own config.
+        // No package is exempt here, `libs/core/session` included: it passes the whole list, its own name
+        // among it. An `ignores` for it would open more than its own name — the other runtime modules —
+        // so a package that needs an opening writes it in its own config.
         files: ['**/*.ts', '**/*.tsx'],
         rules: {
             '@typescript-eslint/no-restricted-imports': ['error', { paths: CLOSED_PATHS, patterns: CLOSED_PATTERNS }],
-        },
-    },
-    {
-        basePath: REPO_ROOT,
-        files: ['libs/data/src/**/*.ts'],
-        rules: {
-            '@typescript-eslint/no-restricted-imports': [
-                'error',
-                {
-                    paths: dataPaths([
-                        '@chatic/data-model',
-                        '@chatic/data-api',
-                        '@chatic/data-local',
-                        '@chatic/data-repositories',
-                    ]),
-                    patterns: CLOSED_PATTERNS,
-                },
-            ],
         },
     },
     {

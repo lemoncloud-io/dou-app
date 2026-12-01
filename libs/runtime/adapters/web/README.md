@@ -63,7 +63,7 @@ take that adapter's `webSession` (`tabStoreOf`) rather than opening their own. W
 blocked each opening is a fresh memory store, so a second one would split the session from the cache's
 tab rows.
 
-`xhrPut` and `createXhrPut()` are `@chatic/data`'s `PutPort`, handed to `useSendImages`: the page's own
+`xhrPut` and `createXhrPut()` are `@chatic/data-*`'s `PutPort`, handed to `useSendImages`: the page's own
 `XMLHttpRequest` PUT. `pageLinks` is the page's `openUrl` and `copyText`, for an app's `links` port; it lives in
 [`@chatic/host-web-browser`](../../../host/web/browser/README.md) and is re-exported here.
 

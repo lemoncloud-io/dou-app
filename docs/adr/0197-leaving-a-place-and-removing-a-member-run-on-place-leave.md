@@ -14,8 +14,8 @@
 > `PlaceRepository.leavePlace` / `removeMember` / `isPlaceDeleted` and its list snapshot,
 > `ChannelRepository.evictLeftChannels` / `dropMemberFromChannels`) · `libs/runtime` socket factory and `session.clearSiteSelection` ·
 > `apps/web` `features/place`, `features/home`
-> · The module docs are [libs/data repositories/domains.md](../../libs/data/docs/repositories/domains.md),
-> [libs/data remote/socket.md](../../libs/data/docs/remote/socket.md),
+> · The module docs are [libs/data repositories/domains.md](../../libs/core/data/docs/repositories/domains.md),
+> [libs/data remote/socket.md](../../libs/core/data/docs/remote/socket.md),
 > [apps/web place/README.md](../../apps/web/docs/feature/place/README.md) and
 > [apps/web home/README.md](../../apps/web/docs/feature/home/README.md)
 

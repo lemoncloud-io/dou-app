@@ -4,7 +4,7 @@
 > · Scope: `libs/data` (`isEventChat`, `isFeedVisible`, `isMessageEdited`, `ChatRepository.refreshList`,
 > `ChatLocalDataSource`), `libs/sync` (`plans.ts`), `apps/web` (thread builders, search, message detail),
 > `apps/desktop-web` (feed rule, thread builders, search, `messagePreview`, edited marker)
-> · The module docs are [libs/data repositories/domains.md](../../libs/data/docs/repositories/domains.md),
+> · The module docs are [libs/data repositories/domains.md](../../libs/core/data/docs/repositories/domains.md),
 > [libs/sync README](../../libs/core/sync/README.md) and
 > [apps/web channels/chat-room.md](../../apps/web/docs/feature/channels/chat-room.md)
 > · Related: [ADR-0103](./0103-web-message-edit-delete-and-non-optimistic-delete.md), whose edited-marker

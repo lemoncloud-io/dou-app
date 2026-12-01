@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 
-import type { DomainPlace } from '@chatic/data';
+import type { DomainPlace } from '@chatic/data-model';
 
 import { useRuntimeRepositories } from './useRuntimeRepositories';
 import { useUpdatePlace } from './useUpdatePlace';

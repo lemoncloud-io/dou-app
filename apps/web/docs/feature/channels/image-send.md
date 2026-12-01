@@ -7,8 +7,8 @@
 > (the picking). The send itself — pending row, thumbnail previews, file memory, retry, leftovers —
 > is the runtime's `data.useSendImages`, documented in
 > [libs/runtime/core docs/data/image-send.md](../../../../../libs/runtime/core/docs/data/image-send.md),
-> and the sequence it runs is `@chatic/data`'s
-> ([libs/data docs/uploads](../../../../../libs/data/docs/uploads/README.md)).
+> and the sequence it runs is `@chatic/data-*`'s
+> ([libs/core/data docs/uploads](../../../../../libs/core/data/docs/uploads/README.md)).
 
 `useSendImages({ cid, channelId, parentId? })` is that hook bound to this shell: `put` is the
 shell's PUT for page files (below), `putShellFile` and `prepareVideo` send and convert the files the
@@ -417,7 +417,7 @@ closes, and the pending row appears with everything that was read. A send from t
 panel at the press, and its row appears the same way, once the pick is read; meanwhile the row of
 thumbnails above the field stays, faded.
 
-What is picked is judged before anything is sent (`judgeChatAttachments` in `@chatic/data`; the photos
+What is picked is judged before anything is sent (`judgeChatAttachments` in `@chatic/data-*`; the photos
 entry's file input and the camera use its image-only form, `judgeChatImages`): the twenty-three formats
 the phone sends (a ZIP archive and the four audio formats included, an audio file under the type alias a system
 gives it as well; AAC and WebM are not among them), each kind's own limit (20MB a photo, 300MB a video,
@@ -441,7 +441,7 @@ one would land in the main feed.
 
 ## Rendering
 
-`MessageImages` splits a row's `upload$$` with `chatMediaItems` (`@chatic/data`): photos and videos as
+`MessageImages` splits a row's `upload$$` with `chatMediaItems` (`@chatic/data-*`): photos and videos as
 one list of media in the order they were sent, drawn by the kit's `MessageMediaTiles`, and documents as
 `MessageFileCard`s below them. A video tile draws its poster (the upload's thumbnail) with a play mark.
 One sent without a poster — from a browser that could not draw one, or before browsers sent one — gets
@@ -825,7 +825,7 @@ in the app the recent row should be there from the first frame, in skeleton tile
 entries under it not moving when the photos come.
 
 The send itself and `xhrPut` are tested where they live — see the runtime doc,
-[libs/data docs/uploads](../../../../../libs/data/docs/uploads/README.md) and
+[libs/core/data docs/uploads](../../../../../libs/core/data/docs/uploads/README.md) and
 [libs/runtime/adapters/web](../../../../../libs/runtime/adapters/web/README.md).
 
 To see the cache work, send a photo in a room, reload, and open the room again: the tiles' `src` are

@@ -11,7 +11,7 @@
 > · The module docs are [place-channel-create.md](../../apps/web/docs/feature/home/place-channel-create.md),
 > [invite](../../apps/web/docs/feature/invite/README.md#cloud-invites-the-profile-comes-after-the-place),
 > [channel-settings.md](../../apps/web/docs/feature/channels/channel-settings.md) and
-> [repositories/domains.md](../../libs/data/docs/repositories/domains.md#profile)
+> [repositories/domains.md](../../libs/core/data/docs/repositories/domains.md#profile)
 
 ## Context
 

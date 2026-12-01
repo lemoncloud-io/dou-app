@@ -1,5 +1,6 @@
 import type { CacheType } from '@chatic/bridge-messages';
-import type { CacheAssemblyOptions, DataContextProvider } from '@chatic/data';
+import type { DataContextProvider } from '@chatic/data-model';
+import type { CacheAssemblyOptions } from '@chatic/data-local';
 import {
     ChatQueryExecutor,
     IndexedDBAdapter,

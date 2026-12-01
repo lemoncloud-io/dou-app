@@ -4,7 +4,7 @@
  * A page, because this case drives one: the fixtures read `window.location`, `localStorage` or the
  * document's visibility (through `@chatic/perf`). The package's own tests run in `node` otherwise.
  */
-import { RELAY_CLOUD_ID } from '@chatic/data';
+import { RELAY_CLOUD_ID } from '@chatic/data-model';
 
 import { recoverInvitedCloudIfMissing, syncInvitedCloudName } from './invitedCloudDurability';
 

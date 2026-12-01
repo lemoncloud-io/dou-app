@@ -1,6 +1,6 @@
 import { logger } from '@chatic/logger';
 
-import type { DataRepositories, DataRepositoriesOptions } from '@chatic/data';
+import type { DataRepositories, DataRepositoriesOptions } from '@chatic/data-repositories';
 import { DataManager } from './DataManager';
 import type { CacheAssemblyOptions, IDataManager } from './types';
 

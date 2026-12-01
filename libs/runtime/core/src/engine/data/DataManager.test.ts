@@ -1,10 +1,10 @@
-import type { DataContextProvider } from '@chatic/data';
+import type { DataContextProvider } from '@chatic/data-model';
 
 import { DataManager } from './DataManager';
 
 const mockCreateRepositories = jest.fn();
-jest.mock('@chatic/data', () => ({
-    ...jest.requireActual('@chatic/data'),
+jest.mock('@chatic/data-repositories', () => ({
+    ...jest.requireActual('@chatic/data-repositories'),
     createRepositories: (...args: unknown[]) => mockCreateRepositories(...args),
 }));
 

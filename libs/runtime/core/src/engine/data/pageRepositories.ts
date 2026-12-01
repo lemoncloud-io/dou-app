@@ -1,6 +1,7 @@
 import type { LinkedView } from '@lemoncloud/chatic-backend-api';
 
-import type { DataRepositories, IAuthRepository, IPairingRepository, PhoneCodeProveOptions } from '@chatic/data';
+import type { PhoneCodeProveOptions } from '@chatic/data-api';
+import type { DataRepositories, IAuthRepository, IPairingRepository } from '@chatic/data-repositories';
 
 export const TOKEN_ISSUING_AUTH_METHODS = [
     'confirmPhoneCode',

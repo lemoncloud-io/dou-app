@@ -1,6 +1,6 @@
 import { logger } from '@chatic/logger';
-import { RELAY_CLOUD_ID } from '@chatic/data';
-import type { DataRepositories } from '@chatic/data';
+import { RELAY_CLOUD_ID } from '@chatic/data-model';
+import type { DataRepositories } from '@chatic/data-repositories';
 
 import { getCommittedCloudId, getRecordedCloudIds } from '@chatic/session';
 import { getDataManager } from './runtime';

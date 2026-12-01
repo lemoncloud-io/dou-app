@@ -1,4 +1,4 @@
-import { RELAY_CLOUD_ID } from '@chatic/data';
+import { RELAY_CLOUD_ID } from '@chatic/data-model';
 
 import { backgroundClouds, resetBackgroundClouds } from '@chatic/transport/socket/backgroundClouds';
 import { slotKeyOf } from '@chatic/transport/socket/utils/slotKey';

@@ -15,9 +15,15 @@ export default [
                 {
                     patterns: [
                         {
-                            group: ['@chatic/data/*'],
+                            group: [
+                                '@chatic/data-model/*',
+                                '@chatic/data-api/*',
+                                '@chatic/data-local/*',
+                                '!@chatic/data-local/testing',
+                                '@chatic/data-repositories/*',
+                            ],
                             message:
-                                'Import from the `@chatic/data` barrel. Paths inside it are closed — see libs/data/README.md.',
+                                'Import a data package from its barrel. Paths inside it are closed — see libs/core/data/README.md.',
                         },
                         {
                             group: ['@chatic/session/*'],
@@ -49,9 +55,15 @@ export default [
                 {
                     patterns: [
                         {
-                            group: ['@chatic/data/*'],
+                            group: [
+                                '@chatic/data-model/*',
+                                '@chatic/data-api/*',
+                                '@chatic/data-local/*',
+                                '!@chatic/data-local/testing',
+                                '@chatic/data-repositories/*',
+                            ],
                             message:
-                                'Import from the `@chatic/data` barrel. Paths inside it are closed — see libs/data/README.md.',
+                                'Import a data package from its barrel. Paths inside it are closed — see libs/core/data/README.md.',
                         },
                         {
                             group: ['@chatic/auth', '@chatic/auth/*', '@chatic/runtime'],

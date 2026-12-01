@@ -202,7 +202,7 @@ thing built on top of it. The fix belongs to the backend repo — an admin-role 
 
 ```bash
 npx nx test http data shared admin web
-npx nx run-many --target=lint --projects=web,admin,@chatic/subscription,@chatic/http,@chatic/data
+npx nx run-many --target=lint --projects=web,admin,@chatic/subscription,@chatic/http,@chatic/data-*
 npx tsc -b apps/admin/tsconfig.app.json apps/web/tsconfig.app.json
 npx tsc -b libs/{http,data,shared}/tsconfig.lib.json
 ```

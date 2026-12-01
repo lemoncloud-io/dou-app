@@ -1,6 +1,6 @@
 import type { SyncTargetDescriptor } from '@lemoncloud/chatic-sockets-lib';
 
-import type { ChatRefreshResult } from '@chatic/data';
+import type { ChatRefreshResult } from '@chatic/data-repositories';
 import {
     fetchRoomFeed,
     getSyncManager,

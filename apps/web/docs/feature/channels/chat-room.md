@@ -193,7 +193,7 @@ The edit is seeded from `message.content`, **never from what the bubble drew**. 
 truncates at 200 characters, and seeding from the rendered string would destroy everything past the
 cut on the first save. A test pins this.
 
-**Edited marker.** `isMessageEdited` from `@chatic/data` decides it. A server that records edits
+**Edited marker.** `isMessageEdited` from `@chatic/data-*` decides it. A server that records edits
 stamps `editedAt` when the text changes, and that is the answer there. An older server has no edit
 flag, and there it is an inference — what it really detects is that the row was written again. It
 excludes tombstones, unsent rows and missing timestamps. Marking early is deliberately not done — it
@@ -264,7 +264,7 @@ white, and lime (`primary`) on a dark one: my own, and every bubble in dark mode
 text is written, not whom it calls. A mention **of me** is louder, a brand-lime highlight behind navy
 text. Whether a message calls me is its record when it has one — the message's `mention$` names one of
 my ids (my uid in the room's cloud, or the account's) or calls everyone (`isMentioningViewer`, from
-`@chatic/data`), the record the push reads too, which is what the sender picked in their composer,
+`@chatic/data-*`), the record the push reads too, which is what the sender picked in their composer,
 filtered to the room's members by the server. A message with no record — sent before mentions
 travelled with the message, or while the socket service does not forward them — is read by its text
 instead, in a group room only: my `@name` or an everyone word marks it. My names are every name a sender's list could have
@@ -302,7 +302,7 @@ person opened after the sheet closes, so the name stays on screen while the shee
 
 Only a row that shows its sender is tappable. My own rows, system notices and grouped follow-up rows
 (which draw a spacer instead of an avatar) are inert, and so is a row with no owner id. So is a
-webhook send's (`isWebhookChat` from `@chatic/data`): its sender is not a member, and its system
+webhook send's (`isWebhookChat` from `@chatic/data-*`): its sender is not a member, and its system
 account has no profile to show. The avatar is
 a real `<button>` labelled `chat.room.openProfile`, in the row's avatar slot, outside the bubble's
 long-press target. A tap on it can't open the action sheet or the image viewer. The name is a second
@@ -353,7 +353,7 @@ it — so an old message whose sender left `content` empty shows an empty bubble
 
 Message text is a small markdown-like dialect, the one the desktop composer writes: `**bold**`,
 `*italic*`, `~~strike~~`, `` `code` ``, triple-backtick fences, `> ` quote lines and labelled links.
-[`messageTokens.ts`](../../../../../libs/core/data/model/src/messageTokens.ts) in `@chatic/data` reads exactly that set,
+[`messageTokens.ts`](../../../../../libs/core/data/model/src/messageTokens.ts) in `@chatic/data-*` reads exactly that set,
 with the desktop reader's rules for quotes and marks, so a formatted message reads the same on both.
 Headings and lists stay literal, and there is no escape syntax: a backslash is a backslash.
 
@@ -780,7 +780,7 @@ flashed a message nobody had asked for that time.
   renders it with every hook mocked, so it pins what the page draws, not the logic behind it. Logic
   added for this screen goes into a pure util, a hook or a component so it can be tested — that
   constraint is why `orderMemberIds`, `systemMessage`, `messageTokens` (now in
-  `@chatic/data`, where the room media index reads links with it) and `displayName` exist as pure modules, and why paging and scrolling live in `useChats` and
+  `@chatic/data-*`, where the room media index reads links with it) and `displayName` exist as pure modules, and why paging and scrolling live in `useChats` and
   `useChatScroll`.
 - A webhook card's badge, accent colour and source link are pinned by `@chatic/design-system-chat-core`'s
   `cardAccent.spec.ts`, `sourceLink.spec.ts` and `BlockKitMessage.spec.tsx`, and in this row by
@@ -796,7 +796,7 @@ flashed a message nobody had asked for that time.
   themselves are covered in the kit's `ChatRoomHeader.test.tsx`.
 - Mentions are pinned by `mentionInput.test.ts`, `mentionHighlight.test.ts`,
   `useMentionComposer.test.ts`, `MentionSuggestions.test.tsx`, the `mentions`
-  cases of `ChannelRoomPage.test.tsx` and `ThreadPage.test.tsx`, and `mention.test.ts` in `libs/data`.
+  cases of `ChannelRoomPage.test.tsx` and `ThreadPage.test.tsx`, and `mention.test.ts` in `libs/core/data`.
 - A webhook message is indistinguishable from a user message for unread purposes, and for push in a
   room on All messages; it carries no `mention$`, so a room on Mentions only is not pushed for it
   ([channel-settings.md](./channel-settings.md#the-notification-level)). The client does nothing

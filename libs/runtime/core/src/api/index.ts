@@ -178,33 +178,29 @@ export { RELAY_SLOT, slotKeyOf } from '@chatic/transport';
 export type { SlotKey, SocketState } from '@chatic/transport';
 export {
     chatAttachmentSourceFormat,
-    globalCacheRefKey,
-    IMAGE_MESSAGE_SLOT_MAX,
     isPendingUploadSlot,
     isShellFileRef,
     judgeChatAttachments,
     RELAY_CLOUD_ID,
-    sendImageMessage,
-} from '@chatic/data';
+} from '@chatic/data-model';
+export { globalCacheRefKey } from '@chatic/data-local';
+export { IMAGE_MESSAGE_SLOT_MAX, sendImageMessage } from '@chatic/data-repositories';
 export type {
     ChatAttachmentSource,
     ChatMentionBody,
     ChatUploadKind,
     DomainUser,
-    GlobalCacheContext,
-    GlobalCacheRef,
-    GlobalCacheSearchResult,
-    PendingFileDetails,
     PreparedImageMirror,
     PutPort,
     PutProgress,
     PutResult,
     SendImagePorts,
-    SendImageResult,
     ShellFilePutPort,
     ShellFileRef,
     UploadPutTarget,
-} from '@chatic/data';
+} from '@chatic/data-model';
+export type { GlobalCacheContext, GlobalCacheRef, GlobalCacheSearchResult } from '@chatic/data-local';
+export type { PendingFileDetails, SendImageResult } from '@chatic/data-repositories';
 export { beginMediaSendTiming } from '../engine';
 export type {
     CloudCredentialPolicy,

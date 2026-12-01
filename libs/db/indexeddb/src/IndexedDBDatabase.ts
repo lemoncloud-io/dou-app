@@ -6,7 +6,7 @@ import type {
     IndexedDbChatMediaFill,
     IndexedDbRow,
     IndexedDbWriteBatch,
-} from '@chatic/data';
+} from '@chatic/data-local';
 
 const DB_NAME = 'ChaticWebCacheDB';
 const DB_VERSION = 4;

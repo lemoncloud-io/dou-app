@@ -37,9 +37,6 @@
             "path": "../../foundation/perf/tsconfig.lib.json"
         },
         {
-            "path": "../../data/tsconfig.lib.json"
-        },
-        {
             "path": "../../bridges/tsconfig.lib.json"
         },
         {
@@ -56,6 +53,12 @@
         },
         {
             "path": "../../host/web/browser/tsconfig.lib.json"
+        },
+        {
+            "path": "../../core/data/repositories/tsconfig.lib.json"
+        },
+        {
+            "path": "../../core/data/model/tsconfig.lib.json"
         }
     ]
 }

@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 
-import type { DomainPlace } from '@chatic/data';
+import type { DomainPlace } from '@chatic/data-model';
 
 import { useRuntimeRepositories } from './useRuntimeRepositories';
 

@@ -9,7 +9,7 @@ jest.mock('@chatic/logger', () => ({
     ...jest.requireActual('@chatic/logger'),
     logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
 }));
-jest.mock('@chatic/data', () => ({ RELAY_CLOUD_ID: 'default' }));
+jest.mock('@chatic/data-model', () => ({ RELAY_CLOUD_ID: 'default' }));
 jest.mock('../session/cloudSession', () => ({ cloudSession: { applySelectedSite: jest.fn() } }));
 jest.mock('@chatic/session/store', () => ({
     getCommittedCloudId: jest.fn(),

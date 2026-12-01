@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 
-import type { ChatAttachmentSource, SendImagePorts, SendImageResult } from '@chatic/data';
+import type { ChatAttachmentSource, SendImagePorts } from '@chatic/data-model';
+import type { SendImageResult } from '@chatic/data-repositories';
 import { configurePerfTraces, resetPerfTraces } from '@chatic/perf';
 
 import { getCloudRepositories } from '@chatic/runtime/engine';
@@ -15,8 +16,8 @@ jest.mock('@chatic/runtime/api/data/dataCommands', () => ({
 }));
 
 const mockSendImageMessage = jest.fn();
-jest.mock('@chatic/data', () => ({
-    ...jest.requireActual('@chatic/data'),
+jest.mock('@chatic/data-repositories', () => ({
+    ...jest.requireActual('@chatic/data-repositories'),
     sendImageMessage: (...args: unknown[]) => mockSendImageMessage(...args),
 }));
 jest.mock('@chatic/host-web-browser', () => ({ prepareChatAttachment: jest.fn(), makeVideoPoster: jest.fn() }));

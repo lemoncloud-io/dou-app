@@ -1,4 +1,4 @@
-import type { PutPort, ShellFilePutPort } from '@chatic/data';
+import type { PutPort, ShellFilePutPort } from '@chatic/data-model';
 
 import type { ShellOrBrowser } from './ports';
 

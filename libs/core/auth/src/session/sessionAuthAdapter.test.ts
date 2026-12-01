@@ -2,7 +2,7 @@ import { transportPlatform } from '@chatic/transport/platform';
 import { fakeTransportPorts } from '@chatic/transport/testing/platform';
 import type { UserTokenView } from '@lemoncloud/chatic-backend-api';
 
-import { RELAY_CLOUD_ID } from '@chatic/data';
+import { RELAY_CLOUD_ID } from '@chatic/data-model';
 
 import { sessionAuthAdapter } from './sessionAuthAdapter';
 

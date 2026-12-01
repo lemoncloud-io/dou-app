@@ -131,4 +131,4 @@ drifting apart.
   a banner, and why it is not a gate
 - [place](../place/README.md) — the profile form, the settings hub and its routes
 - [channels](../channels/README.md) — the room-settings member row and its nudge
-- [`libs/data`](../../../../../libs/data/README.md) — the profile cache and `setMyProfile`
+- [`libs/data`](../../../../../libs/core/data/README.md) — the profile cache and `setMyProfile`
