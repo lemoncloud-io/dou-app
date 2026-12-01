@@ -1,4 +1,5 @@
 use std::io::{self, BufRead, BufReader, Read, Write};
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
@@ -7,6 +8,7 @@ use crate::profile::Paths;
 
 const RETRY_EVERY: Duration = Duration::from_millis(250);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
+pub const NOT_RUNNING_WAIT: Duration = Duration::from_secs(3);
 
 pub struct Link {
     pub reader: Box<dyn Read + Send>,
@@ -45,6 +47,42 @@ fn connect(paths: &Paths, _timeout: Option<Duration>) -> io::Result<Link> {
     })
 }
 
+#[cfg(unix)]
+pub fn endpoint_file(paths: &Paths) -> PathBuf {
+    paths.mcp_sock()
+}
+
+#[cfg(windows)]
+pub fn endpoint_file(paths: &Paths) -> PathBuf {
+    paths.mcp_pipe()
+}
+
+pub fn wait_for(present: bool, wait: Duration) -> Duration {
+    if present {
+        wait
+    } else {
+        wait.min(NOT_RUNNING_WAIT)
+    }
+}
+
+pub fn not_running(paths: &Paths) -> String {
+    format!(
+        "DoU is not running for {}. Open the DoU app or run: dou start",
+        paths.root().display()
+    )
+}
+
+fn connect_for_bridge(paths: &Paths, wait: Duration) -> Result<Link, String> {
+    let started = Instant::now();
+    let first = wait_for(endpoint_file(paths).exists(), wait);
+    match connect_waiting(paths, first, None) {
+        Ok(link) => Ok(link),
+        Err(_) if !endpoint_file(paths).exists() => Err(not_running(paths)),
+        Err(error) if first == wait => Err(error),
+        Err(_) => connect_waiting(paths, wait.saturating_sub(started.elapsed()), None),
+    }
+}
+
 pub fn connect_waiting(
     paths: &Paths,
     wait: Duration,
@@ -56,7 +94,7 @@ pub fn connect_waiting(
             Ok(link) => return Ok(link),
             Err(error) if Instant::now() >= deadline => {
                 return Err(format!(
-                    "cannot reach the DoU MCP server of {}: {error}. Start DoU Desktop with this profile first.",
+                    "cannot reach the DoU MCP server of {}: {error}. Open the DoU app or run: dou start.",
                     paths.root().display()
                 ));
             }
@@ -91,7 +129,7 @@ pub fn bridge(
         mut reader,
         mut writer,
         finish_sending,
-    } = connect_waiting(paths, wait, None)?;
+    } = connect_for_bridge(paths, wait)?;
     std::thread::spawn(move || {
         let mut input = input;
         let _ = pump(&mut input, &mut writer);
@@ -191,8 +229,44 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_socket_is_reported_in_one_line_after_the_wait() {
+    fn a_missing_socket_waits_briefly_and_a_present_one_keeps_the_full_wait() {
+        let full = Duration::from_secs(15);
+        assert_eq!(wait_for(false, full), Duration::from_secs(3));
+        assert_eq!(wait_for(true, full), full);
+        assert_eq!(
+            wait_for(false, Duration::from_secs(1)),
+            Duration::from_secs(1)
+        );
+    }
+
+    #[test]
+    fn the_not_running_message_names_the_profile_and_the_fix() {
+        let paths = Paths::new("/Users/x/.dou/prod");
+        assert_eq!(
+            not_running(&paths),
+            "DoU is not running for /Users/x/.dou/prod. Open the DoU app or run: dou start"
+        );
+    }
+
+    #[test]
+    fn a_missing_socket_is_reported_as_not_running_after_the_short_wait() {
         let (_dir, paths) = profile();
+        let started = Instant::now();
+        let error = bridge(
+            &paths,
+            Duration::from_secs(15),
+            Cursor::new(Vec::new()),
+            Vec::new(),
+        )
+        .expect_err("no server");
+        assert_eq!(error, not_running(&paths));
+        assert!(started.elapsed() < Duration::from_secs(10));
+    }
+
+    #[test]
+    fn a_socket_that_does_not_answer_is_reported_in_one_line_after_the_wait() {
+        let (_dir, paths) = profile();
+        drop(UnixListener::bind(paths.mcp_sock()).expect("bind"));
         let error = bridge(
             &paths,
             Duration::from_millis(300),

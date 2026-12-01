@@ -80,9 +80,12 @@ pub fn save(path: &Path, input: &Value) -> Result<Settings, String> {
     let mut settings = parse(input)?;
     let previous = Settings::load(path);
     let allowed = settings.allow_rooms.clone();
-    settings.write_rooms = previous
-        .write_rooms
-        .map(|rooms| rooms.into_iter().filter(|room| allowed.contains(room)).collect());
+    settings.write_rooms = previous.write_rooms.map(|rooms| {
+        rooms
+            .into_iter()
+            .filter(|room| allowed.contains(room))
+            .collect()
+    });
     settings.scope = previous.scope;
     settings.save(path).map_err(|e| e.to_string())?;
     Ok(settings)
@@ -145,7 +148,10 @@ mod tests {
         std::fs::write(&path, written).expect("write");
         let saved = save(&path, &input("write", json!(["r1"]), 5, 50)).expect("save");
         assert_eq!(saved.write_rooms, Some(vec!["r1".to_string()]));
-        assert_eq!(saved.scope.as_ref().and_then(|s| s.cloud_id.as_deref()), Some("c1"));
+        assert_eq!(
+            saved.scope.as_ref().and_then(|s| s.cloud_id.as_deref()),
+            Some("c1")
+        );
         assert_eq!(load(&path), saved);
         assert_eq!(to_value(&saved)["writeRooms"], json!(["r1"]));
     }
@@ -157,7 +163,11 @@ mod tests {
         let saved = save(&path, &input("read", json!(["r1"]), 5, 50)).expect("save");
         assert_eq!(saved.write_rooms, None);
         assert!(to_value(&saved).get("writeRooms").is_none());
-        assert!(!std::fs::read_to_string(&path).expect("read").contains("writeRooms"));
+        assert!(
+            !std::fs::read_to_string(&path)
+                .expect("read")
+                .contains("writeRooms")
+        );
     }
 
     #[test]

@@ -6,10 +6,16 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Map, Value, json};
 
-pub const SERVER_NAME: &str = "dou";
+pub fn server_name(stage: &str) -> &'static str {
+    match stage {
+        "prod" => "dou",
+        _ => "dou-dev",
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Launcher {
+    pub name: String,
     pub command: PathBuf,
     pub profile: PathBuf,
 }
@@ -27,7 +33,8 @@ impl Launcher {
     }
 
     pub fn claude_add_args(&self) -> Vec<String> {
-        let mut args: Vec<String> = ["mcp", "add", "--scope", "user", SERVER_NAME, "--"]
+        let name = self.name.as_str();
+        let mut args: Vec<String> = ["mcp", "add", "--scope", "user", name, "--"]
             .iter()
             .map(|s| s.to_string())
             .collect();
@@ -73,7 +80,7 @@ fn same_entry(entry: &Value, launcher: &Launcher) -> Result<(), String> {
 }
 
 fn status_of_servers(servers: Option<&Value>, launcher: &Launcher) -> Status {
-    match servers.and_then(|s| s.get(SERVER_NAME)) {
+    match servers.and_then(|s| s.get(launcher.name.as_str())) {
         None => Status::NotRegistered,
         Some(entry) => match same_entry(entry, launcher) {
             Ok(()) => Status::Registered,
@@ -160,17 +167,17 @@ pub fn desktop_register(config: &Path, launcher: &Launcher) -> Result<(), String
     let Value::Object(servers) = servers else {
         return Err("mcpServers in the Claude Desktop config is not an object".to_string());
     };
-    servers.insert(SERVER_NAME.to_string(), launcher.entry());
+    servers.insert(launcher.name.clone(), launcher.entry());
     write_config(config, root)
 }
 
-pub fn desktop_unregister(config: &Path) -> Result<(), String> {
+pub fn desktop_unregister(config: &Path, name: &str) -> Result<(), String> {
     if !config.exists() {
         return Ok(());
     }
     let mut root = read_config(config)?;
     if let Some(Value::Object(servers)) = root.get_mut("mcpServers") {
-        servers.remove(SERVER_NAME);
+        servers.remove(name);
     }
     write_config(config, root)
 }
@@ -241,7 +248,7 @@ fn run_with_timeout(mut command: Command, limit: Duration) -> Result<(bool, Stri
 
 pub fn claude_code_register(claude: &Path, launcher: &Launcher) -> Result<String, String> {
     let mut remove = Command::new(claude);
-    remove.args(["mcp", "remove", "--scope", "user", SERVER_NAME]);
+    remove.args(["mcp", "remove", "--scope", "user", launcher.name.as_str()]);
     let _ = run_with_timeout(remove, Duration::from_secs(30));
 
     let mut add = Command::new(claude);
@@ -250,9 +257,9 @@ pub fn claude_code_register(claude: &Path, launcher: &Launcher) -> Result<String
     if ok { Ok(text) } else { Err(text) }
 }
 
-pub fn claude_code_unregister(claude: &Path) -> Result<String, String> {
+pub fn claude_code_unregister(claude: &Path, name: &str) -> Result<String, String> {
     let mut remove = Command::new(claude);
-    remove.args(["mcp", "remove", "--scope", "user", SERVER_NAME]);
+    remove.args(["mcp", "remove", "--scope", "user", name]);
     let (ok, text) = run_with_timeout(remove, Duration::from_secs(30))?;
     if ok { Ok(text) } else { Err(text) }
 }
@@ -263,6 +270,7 @@ mod tests {
 
     fn launcher() -> Launcher {
         Launcher {
+            name: "dou".to_string(),
             command: PathBuf::from("/Apps/DoU.app/Contents/MacOS/dou-mcp"),
             profile: PathBuf::from("/Users/x/Library/Application Support/io.chatic/agent"),
         }
@@ -272,6 +280,36 @@ mod tests {
         let claude_dir = dir.join("Claude");
         fs::create_dir_all(&claude_dir).expect("dir");
         claude_dir.join("claude_desktop_config.json")
+    }
+
+    #[test]
+    fn the_server_name_follows_the_stage() {
+        assert_eq!(server_name("prod"), "dou");
+        assert_eq!(server_name("dev"), "dou-dev");
+        assert_eq!(server_name("local"), "dou-dev");
+    }
+
+    #[test]
+    fn a_dev_launcher_registers_beside_the_prod_one_under_its_own_name() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let config = desktop(dir.path());
+        let mut dev = launcher();
+        dev.name = server_name("dev").to_string();
+        desktop_register(&config, &launcher()).expect("prod");
+        desktop_register(&config, &dev).expect("dev");
+        assert_eq!(desktop_status(&config, &dev), Status::Registered);
+        let args = dev.claude_add_args();
+        assert_eq!(
+            &args[..6],
+            ["mcp", "add", "--scope", "user", "dou-dev", "--"]
+        );
+
+        desktop_unregister(&config, "dou-dev").expect("unregister");
+        let after: Value =
+            serde_json::from_str(&fs::read_to_string(&config).expect("read")).expect("json");
+        assert!(after["mcpServers"].get("dou-dev").is_none());
+        assert_eq!(after["mcpServers"]["dou"]["args"][0], "--profile");
+        assert_eq!(desktop_status(&config, &dev), Status::NotRegistered);
     }
 
     #[test]
@@ -371,7 +409,7 @@ mod tests {
         let config = desktop(dir.path());
         fs::write(&config, r#"{"mcpServers":{"other":{"command":"x"}}}"#).expect("write");
         desktop_register(&config, &launcher()).expect("register");
-        desktop_unregister(&config).expect("unregister");
+        desktop_unregister(&config, "dou").expect("unregister");
         let after: Value =
             serde_json::from_str(&fs::read_to_string(&config).expect("read")).expect("json");
         assert!(after["mcpServers"].get("dou").is_none());

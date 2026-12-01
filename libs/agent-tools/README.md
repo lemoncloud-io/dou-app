@@ -38,4 +38,4 @@ const { tools, dispose } = createAgentTools({
 ## Docs
 
 - [Tools](./docs/tools/README.md) — names, inputs, outputs and the untrusted-content envelope.
-- [Permissions](./docs/permissions/README.md) — tiers, allowed rooms, rate limits and the `[AI]` marker.
+- [Permissions](./docs/permissions/README.md) — tiers, allowed rooms, rate limits and how write tools send text.

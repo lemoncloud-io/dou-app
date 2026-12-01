@@ -12,7 +12,7 @@ An agent reaches DoU through `dou-mcp`, a byte pipe to `<profile>/mcp.sock`. If 
 2. **`dou start` registers a launchd user agent** `io.chatic.dou.<stage>` with `RunAtLoad` and `KeepAlive`, logging to `<profile>/logs/cli.log`; `dou stop` removes it. `launchctl bootstrap` and `bootout` run as argument vectors, never through a shell. An older agent that serves the same profile is shown and replaced.
 3. **Registrations name a stable path.** launchd and MCP registrations use the app bundle's path or the package manager's `bin` link, never the resolved file (a Homebrew upgrade moves it). An app running from an App Translocation path is not registered.
 4. **Switching cloud or place stops, switches and starts again.** No switch method is offered on `mcp.sock`.
-5. **`dou-mcp` fails fast.** With no socket file it waits 3 seconds and exits with `DoU is not running for <profile>. Run: dou start`; a socket that does not answer keeps the 15-second wait.
+5. **`dou-mcp` fails fast.** With no socket file it waits 3 seconds and exits with `DoU is not running for <profile>. Open the DoU app or run: dou start`; a socket that does not answer keeps the 15-second wait.
 6. **`dou status` compares versions.** The engine reports its version in `dou/status`; when the installed file is newer, `dou status` says so and `dou start` restarts it.
 7. **`dou uninstall`** stops the engine, removes the launchd agent and the agent registrations that name the profile, then asks before deleting the profile.
 

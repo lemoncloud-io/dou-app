@@ -3,11 +3,20 @@ import { parseArgs } from 'node:util';
 import { readEnvFile } from './boot';
 import type { Boot, Booted } from './boot';
 import { cloudsCommand } from './commands/clouds';
+import { connectCommand } from './commands/connect';
 import { loginCommand } from './commands/login';
 import { pairCommand } from './commands/pair';
 import { roomsCommand } from './commands/rooms';
 import type { RoomsOptions } from './commands/rooms';
 import { serveCommand } from './commands/serve';
+import { startCommand } from './commands/start';
+import { stopCommand } from './commands/stop';
+import { uninstallCommand } from './commands/uninstall';
+import { defaultServiceHost } from './service/host';
+import type { ServiceHost } from './service/host';
+import { bootout, bootstrap, isLoaded, plistPath, serviceLabel, servesProfile } from './service/launchd';
+import type { ConnectEnv } from './connect/claude';
+import { cloudCommand, logoutCommand, placeCommand, statusCommand } from './commands/session';
 import type { ServeHooks } from './commands/serve';
 import { sitesCommand } from './commands/sites';
 import { whoamiCommand } from './commands/whoami';
@@ -33,6 +42,20 @@ export interface CommandContext {
     login?: LoginOptions;
     rooms?: RoomsOptions;
     prompter?: Prompter;
+    status?: StatusOptions;
+    switchTo?: string;
+    connect?: ConnectOptions;
+    connectEnv?: ConnectEnv;
+}
+
+export interface StatusOptions {
+    json: boolean;
+    service(): Promise<boolean | null>;
+}
+
+export interface ConnectOptions {
+    target?: string;
+    douMcp?: string;
 }
 
 export interface LoginOptions {
@@ -46,6 +69,14 @@ const COMMANDS = {
     login: loginCommand,
     pair: pairCommand,
     rooms: roomsCommand,
+    status: statusCommand,
+    cloud: cloudCommand,
+    place: placeCommand,
+    logout: logoutCommand,
+    connect: connectCommand,
+    start: startCommand,
+    stop: stopCommand,
+    uninstall: uninstallCommand,
     whoami: whoamiCommand,
     clouds: cloudsCommand,
     sites: sitesCommand,
@@ -55,9 +86,16 @@ const COMMANDS = {
 type CommandName = keyof typeof COMMANDS;
 
 const USAGE =
-    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] <login [--method pair] [--json]|rooms [--tier t] [--allow ids] [--write ids]|pair|whoami|clouds|sites|serve [--site <id>]>';
+    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] <login [--method pair] [--json]|status [--json]|cloud [--id id]|place [--id id]|connect claude|logout|rooms [--tier t] [--allow ids] [--write ids]|pair|whoami|clouds|sites|serve [--site <id>]>';
 
-const SOCKET_COMMANDS: ReadonlySet<CommandName> = new Set(['serve', 'sites']);
+const SOCKET_COMMANDS: ReadonlySet<CommandName> = new Set(['serve', 'sites', 'cloud', 'place']);
+
+const SESSION_WRITERS: ReadonlySet<string> = new Set(['cloud', 'place', 'login', 'pair', 'logout']);
+
+const loaded = async (host: ServiceHost, stage: Stage): Promise<boolean | null> =>
+    host.platform === 'darwin' ? isLoaded(host.exec, host.uid, serviceLabel(stage)) : null;
+
+const serviceState = (stage: Stage, host: ServiceHost) => (): Promise<boolean | null> => loaded(host, stage);
 
 const withPrompter = (prompter: Prompter | undefined): { prompter?: Prompter } => (prompter ? { prompter } : {});
 
@@ -70,11 +108,22 @@ export interface RunCliOptions {
     hooks?: ServeHooks;
     presets?: Presets;
     prompter?: () => Prompter | undefined;
+    service?: ServiceHost;
+    connectEnv?: ConnectEnv;
 }
 
 export const runCli = async (
     argv: string[],
-    { boot, io, signal, hooks = {}, presets = builtPresets(), prompter }: RunCliOptions
+    {
+        boot,
+        io,
+        signal,
+        hooks = {},
+        presets = builtPresets(),
+        prompter,
+        service = defaultServiceHost(),
+        connectEnv,
+    }: RunCliOptions
 ): Promise<number> => {
     let parsed: ReturnType<typeof parse>;
     try {
@@ -114,7 +163,9 @@ export const runCli = async (
     }
     const json = parsed.values.json === true;
     const method = parsed.values.method;
-    const asks = (name === 'login' && !json && method === undefined) || name === 'rooms';
+    const asks =
+        (name === 'login' && !json && method === undefined) ||
+        ['rooms', 'logout', 'connect', 'uninstall'].includes(name);
     const prompt = asks ? prompter?.() : undefined;
     const login: LoginOptions | undefined =
         name === 'login'
@@ -125,24 +176,44 @@ export const runCli = async (
         name === 'rooms'
             ? { tier, allow, write, perMinute: parsed.values['per-minute'], perHour: parsed.values['per-hour'] }
             : undefined;
-    const booted = await boot({ profile, stage, writeLine: io.out, sockets: SOCKET_COMMANDS.has(name), env });
+    const servicePlist = plistPath(service.home, stage);
+    const paused =
+        SESSION_WRITERS.has(name) && servesProfile(servicePlist, profile) && (await loaded(service, stage)) === true;
+    if (paused) {
+        io.err('Stopping the background service while this command uses the profile.');
+        await bootout(service.exec, service.uid, serviceLabel(stage));
+    }
+    let booted: Booted | undefined;
     try {
-        return await COMMANDS[name]({
-            io,
-            signal: signal ?? new AbortController().signal,
-            booted,
-            hooks,
-            profile,
-            stage,
-            env,
-            ...(site !== undefined ? { site } : {}),
-            ...(login ? { login } : {}),
-            ...(rooms ? { rooms } : {}),
-            ...withPrompter(prompt),
-        });
+        booted = await boot({ profile, stage, writeLine: io.out, sockets: SOCKET_COMMANDS.has(name), env });
+        const command = COMMANDS[name] as (context: CommandContext, host?: ServiceHost) => Promise<number>;
+        return await command(
+            {
+                io,
+                signal: signal ?? new AbortController().signal,
+                booted,
+                hooks,
+                profile,
+                stage,
+                env,
+                ...(site !== undefined ? { site } : {}),
+                ...(login ? { login } : {}),
+                ...(rooms ? { rooms } : {}),
+                ...withPrompter(prompt),
+                ...(connectEnv ? { connectEnv } : {}),
+                ...(name === 'status' ? { status: { json, service: serviceState(stage, service) } } : {}),
+                ...(parsed.values.id !== undefined ? { switchTo: parsed.values.id } : {}),
+                ...(name === 'connect' ? { connect: { target: parsed.positionals[1] } } : {}),
+            },
+            service
+        );
     } finally {
         prompt?.close();
-        if (name !== 'serve') await booted.stop();
+        if (booted && name !== 'serve') await booted.stop();
+        if (paused) {
+            const restarted = await bootstrap(service.exec, service.uid, servicePlist);
+            if (restarted.code !== 0) io.err(`The background service did not start again: ${restarted.stderr.trim()}`);
+        }
     }
 };
 
@@ -157,6 +228,7 @@ const parse = (argv: string[]) =>
             'parent-pipe': { type: 'boolean' },
             site: { type: 'string' },
             method: { type: 'string' },
+            id: { type: 'string' },
             json: { type: 'boolean' },
             tier: { type: 'string' },
             allow: { type: 'string' },

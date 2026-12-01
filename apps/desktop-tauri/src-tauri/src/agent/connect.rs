@@ -8,6 +8,10 @@ use tauri::{AppHandle, Manager, State, Webview};
 use super::Agent;
 use super::commands::from_agent_window;
 
+fn server_name() -> &'static str {
+    connectors::server_name(crate::bridge::build_stage())
+}
+
 fn launcher_for(agent: &Agent) -> Result<Launcher, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let name = if cfg!(windows) {
@@ -17,6 +21,7 @@ fn launcher_for(agent: &Agent) -> Result<Launcher, String> {
     };
     let command = exe.parent().ok_or("the app has no directory")?.join(name);
     Ok(Launcher {
+        name: server_name().to_string(),
         command,
         profile: agent.profile_dir().to_path_buf(),
     })
@@ -125,13 +130,13 @@ pub async fn agent_disconnect(
     let places = places(&app)?;
     match target.as_str() {
         "desktop" => {
-            connectors::desktop_unregister(&places.desktop_config)?;
+            connectors::desktop_unregister(&places.desktop_config, server_name())?;
             Ok("Removed from Claude Desktop.".to_string())
         }
         "code" => {
             let claude = places.claude.ok_or("The claude command was not found.")?;
             tauri::async_runtime::spawn_blocking(move || {
-                connectors::claude_code_unregister(&claude)
+                connectors::claude_code_unregister(&claude, server_name())
             })
             .await
             .map_err(|e| e.to_string())?

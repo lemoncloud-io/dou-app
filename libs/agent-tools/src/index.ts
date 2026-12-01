@@ -23,5 +23,4 @@ export type { AgentTools, AgentToolsOptions } from './registry';
 export { DEFAULT_RATE_LIMIT, TIERS, allowsWrite, defaultSettings, parseSettings, scopedSettings } from './settings';
 export type { Place, RateLimit, Scope, Settings, Tier } from './settings';
 export type { ToolDef } from './toolTypes';
-export { AI_PREFIX } from './tools/writeTools';
 export { UNTRUSTED_NOTICE, wrapUntrusted } from './untrusted';

@@ -55,7 +55,11 @@ pub struct Settings {
     pub tier: Tier,
     #[serde(default, rename = "allowRooms")]
     pub allow_rooms: Vec<String>,
-    #[serde(default, rename = "writeRooms", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        rename = "writeRooms",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub write_rooms: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scope: Option<Scope>,

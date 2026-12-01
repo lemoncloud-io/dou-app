@@ -36,7 +36,29 @@ const harness = () => {
     const err: string[] = [];
     const stop = jest.fn(async () => undefined);
     const boot: Boot = jest.fn(async () => ({ stop }));
-    return { out, err, stop, boot, io: { out: (l: string) => out.push(l), err: (l: string) => err.push(l) } };
+    const service = {
+        platform: 'linux' as NodeJS.Platform,
+        home: '/nonexistent',
+        uid: 0,
+        exec: jest.fn(async () => ({ code: 1, stdout: '', stderr: '' })),
+        execPath: '/nonexistent/dou',
+        argv1: undefined,
+    };
+    return {
+        out,
+        err,
+        stop,
+        boot,
+        service,
+        connectEnv: {
+            home: '/nonexistent',
+            platform: 'linux' as NodeJS.Platform,
+            exists: () => false,
+            read: () => null,
+            exec: jest.fn(async () => ({ code: 127, stdout: '', stderr: '' })),
+        },
+        io: { out: (l: string) => out.push(l), err: (l: string) => err.push(l) },
+    };
 };
 
 describe('dou commands', () => {
@@ -250,6 +272,43 @@ describe('dou commands', () => {
             expect(h.err).toContain('Code 8070 3969 — approve it in DoU on a device that is signed in.');
             expect(h.err.at(-1)).toBe('Signed in (relay).');
             expect(close).toHaveBeenCalled();
+        });
+    });
+
+    describe('status, cloud, place and logout', () => {
+        it('status --json reports the stage, the place and the agent settings', async () => {
+            const h = harness();
+            await expect(
+                runCli(['--dev', '--profile', '/tmp/dou-none', 'status', '--json'], { ...h, presets: {} })
+            ).resolves.toBe(0);
+            expect(JSON.parse(h.out[0])).toMatchObject({
+                stage: 'dev',
+                signedIn: true,
+                place: { cloudId: 'cloud-9', siteId: 's1' },
+                agent: { tier: 'off', readRooms: 0, writeRooms: 0 },
+            });
+        });
+
+        it('cloud refuses a cloud the session cannot enter', async () => {
+            const h = harness();
+            await expect(runCli(['cloud', '--id', 'elsewhere'], { ...h, presets: {} })).resolves.toBe(1);
+            expect(h.err[0]).toContain('is not one of your clouds');
+        });
+
+        it('place lists the places, or enters one with --id', async () => {
+            const h = harness();
+            listSites.mockResolvedValueOnce({ cloudId: 'cloud-9', active: 's1', selected: 's1', sites: [] });
+            await expect(runCli(['place'], { ...h, presets: {} })).resolves.toBe(0);
+            expect(JSON.parse(h.out[0]).cloudId).toBe('cloud-9');
+            enterSite.mockResolvedValueOnce(undefined);
+            await expect(runCli(['place', '--id', 's2'], { ...h, presets: {} })).resolves.toBe(0);
+            expect(enterSite).toHaveBeenCalledWith('s2', expect.anything());
+        });
+
+        it('logout needs a terminal', async () => {
+            const h = harness();
+            await expect(runCli(['logout'], { ...h, presets: {} })).resolves.toBe(1);
+            expect(h.err[0]).toBe('dou logout needs a terminal.');
         });
     });
 

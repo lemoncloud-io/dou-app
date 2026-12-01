@@ -21,5 +21,4 @@ never calls the backend.
   session's place (`apps/cli` does, from `readSession`).
 - Writes spend the rate budget (`rate_limited` past `perMinute` or `perHour`); a write refused for its tier or room
   spends nothing. Reads have a fixed higher budget.
-- `message_send`, `thread_reply` and `mention_send` put `[AI] ` in front of the text exactly once, so readers can tell
-  an agent sent it.
+- `message_send`, `thread_reply` and `mention_send` send the text exactly as given; they add no marker.

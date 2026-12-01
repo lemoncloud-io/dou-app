@@ -17,17 +17,27 @@ fn profile_of(args: &[String]) -> Result<PathBuf, String> {
         .ok_or_else(|| "--profile needs a folder".to_string())
 }
 
+fn root_of(args: &[String]) -> Result<PathBuf, String> {
+    let profile = profile_of(args)?;
+    profile
+        .canonicalize()
+        .map_err(|e| format!("{}: {e}", profile.display()))
+}
+
+fn fail(text: &str) -> ! {
+    eprintln!("{text}");
+    std::process::exit(1)
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let outcome = profile_of(&args).and_then(|profile| {
-        let root = profile
-            .canonicalize()
-            .map_err(|e| format!("{}: {e}", profile.display()))?;
-        bridge(&Paths::new(root), WAIT, std::io::stdin(), std::io::stdout())
-    });
-    if let Err(error) = outcome {
-        eprintln!("dou-mcp: {error}\n{USAGE}");
-        std::process::exit(1);
+    let root = match root_of(&args) {
+        Ok(root) => root,
+        Err(error) => fail(&format!("dou-mcp: {error}\n{USAGE}")),
+    };
+    let paths = Paths::new(root);
+    if let Err(error) = bridge(&paths, WAIT, std::io::stdin(), std::io::stdout()) {
+        fail(&error);
     }
 }
 
