@@ -71,7 +71,7 @@ jobs:
                   for key in VITE_ENV VITE_HOST VITE_OAUTH_ENDPOINT; do
                     grep -q "^$key=" "$FILE" || { echo "::error::the prod preset has no $key"; exit 1; }
                   done
-                  grep -qx 'VITE_ENV=prod' "$FILE" || { echo "::error::VITE_ENV is not prod"; exit 1; }
+                  grep -qx 'VITE_ENV=PROD' "$FILE" || { echo "::error::VITE_ENV is not PROD"; exit 1; }
                   echo "DOU_PRESET_PROD_ENV_FILE=$FILE" >> "$GITHUB_ENV"
 
             - name: Build the single executable
