@@ -2,6 +2,12 @@
 
 ## [2026-12-01] - No version updates
 
+### Features
+
+- (desktop-web/auth) return an oauth code to a command line over loopback
+
+## [2026-12-01] - No version updates
+
 ### Bug Fixes
 
 - (web,desktop-web) open the room, not the thread, from a list row that prints a reply
