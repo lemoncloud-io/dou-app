@@ -73,6 +73,13 @@ it opened is on screen. The grouped timestamp in a message's left gutter shows o
 - The image viewer steps with ←/→ only when no control inside it has handled the key. The arrows
   still step while the photo is zoomed; zoom is the wheel and a double-click, not the arrows.
 
+## Tab in the composer
+
+Tab keeps moving focus out of the composer, except inside a list item, where it nests the item and ⇧Tab
+takes it back out ([composer](./composer.md#lists)). The `@` list takes Tab first to pick a member, and
+Tab during IME composition is left to the IME. So a keyboard user can still Tab past the composer from
+any line that is not a list item.
+
 ## Focus when something opens or closes
 
 - **Dialogs** (every ui-kit `Dialog` and `AlertDialog`) return focus to whatever held it when they

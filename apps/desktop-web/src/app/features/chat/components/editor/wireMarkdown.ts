@@ -3,7 +3,7 @@ import { $convertFromMarkdownString, $convertToMarkdownString } from '@lexical/m
 import { $dfs } from '@lexical/utils';
 import { $getRoot, $isTextNode, type TextNode } from 'lexical';
 
-import type { ChatMentionBody } from '@chatic/runtime-react';
+import { type ChatMentionBody, normalizeListIndent } from '@chatic/runtime-react';
 
 import { GROUP_MENTIONS, MENTION_TOKEN_SOURCE } from '../../../../shared';
 import { WIRE_TRANSFORMERS } from './editorConfig';
@@ -23,6 +23,26 @@ const mapOutsideFences = (text: string, fn: (line: string) => string): string =>
             return inFence ? line : fn(line);
         })
         .join('\n');
+};
+
+const normalizeListsOutsideFences = (text: string): string => {
+    const out: string[] = [];
+    let plain: string[] = [];
+    let inFence = false;
+    const flush = () => {
+        if (plain.length > 0) out.push(normalizeListIndent(plain.join('\n')));
+        plain = [];
+    };
+    for (const line of text.split('\n')) {
+        if (FENCE.test(line)) {
+            if (!inFence) flush();
+            inFence = !inFence;
+            out.push(line);
+        } else if (inFence) out.push(line);
+        else plain.push(line);
+    }
+    flush();
+    return out.join('\n');
 };
 
 const ESCAPED_BY_EXPORT = '*_`~';
@@ -87,7 +107,7 @@ export const $importWireMarkdown = (wire: string, mentionNames?: readonly string
     if (backslash === undefined || ampersand === undefined) {
         throw new Error('wire string uses every placeholder character');
     }
-    const guarded = wire.replace(/\\/g, backslash).replace(/&#/g, `${ampersand}#`);
+    const guarded = normalizeListsOutsideFences(wire).replace(/\\/g, backslash).replace(/&#/g, `${ampersand}#`);
     $convertFromMarkdownString(guarded, WIRE_TRANSFORMERS, undefined, true);
     for (const { node } of $dfs()) {
         if (!$isTextNode(node)) continue;

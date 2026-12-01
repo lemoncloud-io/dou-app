@@ -35,11 +35,14 @@ import {
     KEY_ARROW_DOWN_COMMAND,
     KEY_DOWN_COMMAND,
     KEY_ENTER_COMMAND,
+    KEY_TAB_COMMAND,
     type LexicalEditor,
     PASTE_COMMAND,
     PASTE_TAG,
     TextNode,
 } from 'lexical';
+
+import { LIST_MAX_DEPTH } from '@chatic/runtime-react';
 
 import {
     isLabelledLinkAddress,
@@ -291,48 +294,65 @@ export const SubmitPlugin = ({ onSubmit }: { onSubmit: () => void }) => {
     return null;
 };
 
+const $nestListItem = (event: KeyboardEvent): boolean => {
+    if (event.isComposing) return false;
+    const selection = $getSelection();
+    if (!$isRangeSelection(selection)) return false;
+    const item = $findMatchingParent(selection.anchor.getNode(), $isListItemNode);
+    if (!$isListItemNode(item)) return false;
+    event.preventDefault();
+    if (event.shiftKey) item.setIndent(Math.max(item.getIndent() - 1, 0));
+    else if (item.getIndent() < LIST_MAX_DEPTH && $isListItemNode(item.getPreviousSibling())) {
+        item.setIndent(item.getIndent() + 1);
+    }
+    return true;
+};
+
 export const FormatShortcutsPlugin = () => {
     const [editor] = useLexicalComposerContext();
 
     useEffect(
         () =>
-            editor.registerCommand(
-                KEY_DOWN_COMMAND,
-                event => {
-                    if (!(event.metaKey || event.ctrlKey)) return false;
-                    if (!event.shiftKey && !event.altKey) {
-                        if (event.code === 'KeyB') {
+            mergeRegister(
+                editor.registerCommand(KEY_TAB_COMMAND, $nestListItem, COMMAND_PRIORITY_LOW),
+                editor.registerCommand(
+                    KEY_DOWN_COMMAND,
+                    event => {
+                        if (!(event.metaKey || event.ctrlKey)) return false;
+                        if (!event.shiftKey && !event.altKey) {
+                            if (event.code === 'KeyB') {
+                                event.preventDefault();
+                                editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'bold');
+                                return true;
+                            }
+                            if (event.code === 'KeyI') {
+                                event.preventDefault();
+                                editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'italic');
+                                return true;
+                            }
+                            return false;
+                        }
+                        if (!event.shiftKey) return false;
+                        if ((event.code === 'Digit8' || event.code === 'Digit7') && !event.altKey) {
                             event.preventDefault();
-                            editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'bold');
+                            toggleList(editor, event.code === 'Digit8' ? 'bullet' : 'number');
                             return true;
                         }
-                        if (event.code === 'KeyI') {
+                        if (event.code === 'KeyX' && !event.altKey) {
                             event.preventDefault();
-                            editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'italic');
+                            editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'strikethrough');
+                            return true;
+                        }
+                        if (event.code === 'KeyC') {
+                            event.preventDefault();
+                            if (event.altKey) toggleCodeBlock(editor);
+                            else editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'code');
                             return true;
                         }
                         return false;
-                    }
-                    if (!event.shiftKey) return false;
-                    if ((event.code === 'Digit8' || event.code === 'Digit7') && !event.altKey) {
-                        event.preventDefault();
-                        toggleList(editor, event.code === 'Digit8' ? 'bullet' : 'number');
-                        return true;
-                    }
-                    if (event.code === 'KeyX' && !event.altKey) {
-                        event.preventDefault();
-                        editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'strikethrough');
-                        return true;
-                    }
-                    if (event.code === 'KeyC') {
-                        event.preventDefault();
-                        if (event.altKey) toggleCodeBlock(editor);
-                        else editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'code');
-                        return true;
-                    }
-                    return false;
-                },
-                COMMAND_PRIORITY_LOW
+                    },
+                    COMMAND_PRIORITY_LOW
+                )
             ),
         [editor]
     );

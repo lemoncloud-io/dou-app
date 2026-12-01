@@ -52,6 +52,13 @@ a list is exactly what the feed draws as one.
 - **What is sent.** Bullets always go out as `- `, numbers as the list counts them from its first
   number, and empty items are dropped. A list with nothing in it is no text: it lights neither send nor
   a draft, like an empty code block.
+- **Nesting.** Tab inside a list item nests it under the item above, and ⇧Tab takes it back out. An item
+  goes at most one level deeper than the item above it and no deeper than three levels, which is what
+  the readers draw. Tab outside a list, during IME composition, or while the `@` list is open does not
+  indent ([keyboard](./keyboard.md#tab-in-the-composer)). The handler sits in `FormatShortcutsPlugin`'s
+  existing registration, since the source ratchet holds the file's effect count.
+- **Reopening.** Drafts and edited messages are read back through `normalizeListIndent` outside code
+  fences, so a list typed by hand with two spaces per level reopens nested and is sent four spaces in.
 - **Pasted lists.** A pasted HTML list arrives as a list. A checklist goes out as plain bullets and
   anything nested deeper than three levels goes out at the third, since no reader draws more.
 

@@ -401,6 +401,15 @@ describe('collected mention', () => {
     });
 });
 describe('wire markdown lists', () => {
+    it('reads a two-space nested list as nested and sends it four spaces in', () => {
+        expect(roundTrip('- a\n  - b\n    - c\n- d')).toBe('- a\n    - b\n        - c\n- d');
+    });
+
+    it('keeps list-shaped lines inside a fence as typed', () => {
+        const wire = '```\n- a\n  - b\n```';
+        expect(roundTrip(wire)).toBe(wire);
+    });
+
     it('sends a star bullet as a dash', () => {
         expect(roundTrip('* one\n* two')).toBe('- one\n- two');
     });
