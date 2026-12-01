@@ -148,6 +148,8 @@ export const ko: EnTranslation = {
     'chat.composer.link.address': '링크',
     'chat.composer.link.placeholder': '링크를 붙여넣거나 입력하세요',
     'chat.composer.link.save': '저장',
+    'chat.composer.format.bulletList': '글머리 기호 목록 (⌘⇧8)',
+    'chat.composer.format.numberList': '번호 매기기 목록 (⌘⇧7)',
     'chat.composer.format.quote': '인용',
     'chat.composer.format.codeBlock': '코드 블록 (⌘⇧⌥C)',
     'chat.more': '다른 작업',

@@ -352,10 +352,10 @@ it — so an old message whose sender left `content` empty shows an empty bubble
 ## Message text is the desktop's dialect
 
 Message text is a small markdown-like dialect, the one the desktop composer writes: `**bold**`,
-`*italic*`, `~~strike~~`, `` `code` ``, triple-backtick fences, `> ` quote lines and labelled links.
+`*italic*`, `~~strike~~`, `` `code` ``, triple-backtick fences, `> ` quote lines, `- ` and `1. ` list lines and labelled links.
 [`messageTokens.ts`](../../../../../libs/core/data/model/src/messageTokens.ts) in `@chatic/data-*` reads exactly that set,
 with the desktop reader's rules for quotes and marks, so a formatted message reads the same on both.
-Headings and lists stay literal, and there is no escape syntax: a backslash is a backslash.
+Headings stay literal, and there is no escape syntax: a backslash is a backslash.
 
 The formatting lives in `content` itself, not in a field beside it. A field of ranges would need a
 server change, offsets that drift on Korean and emoji and on every edit, and `content` would still
@@ -369,8 +369,13 @@ The passes run in this order, and each only sees what the one before left as tex
    The space is required, so `>_<` and `>.<` stay text; the composer always writes `> `. The line
    break beside a quote is dropped, since the quote is its own block — which also means a blank line
    left just above a quote does not show, as on desktop.
-3. **Inline code** in backticks becomes `code`.
-4. **Links and marks** in one leftmost-first pass: a labelled link, then `bold`, `italic`, `strike`,
+3. **Lists** — outside quotes, a run of lines that start with `- `, `* ` or one to three digits and
+   `. ` becomes one `list` token, from an unindented first line to the first line without a marker.
+   Each item carries its `depth`: indented further than the item above is one level deeper, at most
+   three levels, so the composer's four spaces and two typed by hand read alike (ADR-0396). Numbers
+   show as written. `MessageListBlock` draws it.
+4. **Inline code** in backticks becomes `code`.
+5. **Links and marks** in one leftmost-first pass: a labelled link, then `bold`, `italic`, `strike`,
    then a bare `url`. A mark stays on one line and needs its closing marker, so a lone `*` or a mark
    cut off by truncation stays text. Marks nest, because the desktop composer's format buttons stack
    them: `***x***` is bold around italic, `**a *b* c**` italic inside bold, and a mark token carries

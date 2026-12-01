@@ -3581,7 +3581,7 @@
     "@lexical/utils" "0.45.0"
     lexical "0.45.0"
 
-"@lexical/list@0.45.0":
+"@lexical/list@0.45.0", "@lexical/list@^0.45.0":
   version "0.45.0"
   resolved "https://registry.yarnpkg.com/@lexical/list/-/list-0.45.0.tgz#d347bb149540689c56ce2096116a21ad134c6e8a"
   integrity sha512-Eyff9KVLu5mV4QSid2aw9uYmKDKgDYToAaagI9Sp3VgqTMmvRUQJ0w7sr4zq8/FRKSzrsf4V2FjvLAuQE7eBUQ==

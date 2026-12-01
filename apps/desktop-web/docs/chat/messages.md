@@ -63,7 +63,7 @@ and the roster still loading) instead of flashing "Unknown":
 ## Text
 
 `RichText` renders the wire dialect with no HTML injection. Fenced blocks are split out first (their
-contents stay literal), then `> ` quote lines, then inline code, then the inline pass: labelled links,
+contents stay literal), then `> ` quote lines, then list lines, then inline code, then the inline pass: labelled links,
 bold, italic, strikethrough, bare links and `@name`. Block elements are `display: block` spans because
 the host wraps a message in a `<p>`.
 
@@ -76,6 +76,11 @@ the host wraps a message in a `<p>`.
   line break as the block's own end, so no empty line is drawn under a block.
 - `>` starts a quote only when followed by a space or nothing, as the editor's import does, so `>_<` is a
   face.
+- **Lists.** Lines starting with `- `, `* ` or `1. ` (up to three digits) are a list, read by the shared
+  `splitListRuns` so the composer, this renderer and the mobile web agree (ADR-0396). A list starts at an
+  unindented line and ends at the first line without a marker; an item indented further than the one above
+  nests under it, up to three levels. Numbers show as written. The markup is `role="list"` spans from
+  `MessageListBlock` (`@chatic/design-system-chat-core`), for the same `<p>` reason.
 - Links are underlined at rest: colour alone cannot carry "this is a link" in body text.
 - **Mentions.** A name can hold spaces, but the token class cannot, so a token stops at the first word
   and up to three following words are tried against the roster to find where the name ends. Only a

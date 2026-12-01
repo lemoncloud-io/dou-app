@@ -5,7 +5,7 @@ import { $isCodeNode } from '@lexical/code-core';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { $createQuoteNode, $isQuoteNode } from '@lexical/rich-text';
 import { $setBlocksType } from '@lexical/selection';
-import { Bold, Code, Italic, SquareCode, Strikethrough, TextQuote } from 'lucide-react';
+import { Bold, Code, Italic, List, ListOrdered, SquareCode, Strikethrough, TextQuote } from 'lucide-react';
 import {
     $createParagraphNode,
     $getSelection,
@@ -17,7 +17,7 @@ import {
 
 import { cn } from '@chatic/design-system-primitives';
 import { Hint } from '@chatic/design-system-components-desktop';
-import { toggleCodeBlock } from './composerPlugins';
+import { $selectedListType, toggleCodeBlock, toggleList } from './composerPlugins';
 import { $selectedLink, LinkButton } from './LinkButton';
 
 const textFormat =
@@ -43,6 +43,8 @@ const INLINE_FORMATS = [
 ] as const;
 
 const BLOCK_FORMATS = [
+    { key: 'bulletList', Icon: List, apply: (editor: LexicalEditor) => toggleList(editor, 'bullet') },
+    { key: 'numberList', Icon: ListOrdered, apply: (editor: LexicalEditor) => toggleList(editor, 'number') },
     { key: 'quote', Icon: TextQuote, apply: toggleQuote },
     { key: 'codeBlock', Icon: SquareCode, apply: toggleCodeBlock },
 ] as const;
@@ -64,6 +66,8 @@ const readActiveFormats = (): ActiveFormats => {
         italic: selection.hasFormat('italic'),
         strike: selection.hasFormat('strikethrough'),
         code: selection.hasFormat('code'),
+        bulletList: $selectedListType() === 'bullet',
+        numberList: $selectedListType() === 'number',
         quote: $isQuoteNode(top),
         codeBlock: $isCodeNode(top),
         link: $selectedLink() !== null,

@@ -337,7 +337,17 @@ describe('Composer layout', () => {
         const toolbar = screen.getByRole('toolbar', { name: 'Formatting' });
 
         expect(Array.from(toolbar.querySelectorAll('button')).map(button => button.getAttribute('aria-label'))).toEqual(
-            ['Bold (⌘B)', 'Italic (⌘I)', 'Strikethrough (⌘⇧X)', 'Code (⌘⇧C)', 'Link', 'Quote', 'Code block (⌘⇧⌥C)']
+            [
+                'Bold (⌘B)',
+                'Italic (⌘I)',
+                'Strikethrough (⌘⇧X)',
+                'Code (⌘⇧C)',
+                'Link',
+                'Bulleted list (⌘⇧8)',
+                'Numbered list (⌘⇧7)',
+                'Quote',
+                'Code block (⌘⇧⌥C)',
+            ]
         );
     });
 

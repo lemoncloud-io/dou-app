@@ -4,7 +4,7 @@ import { isPendingUploadSlot } from './uploads';
 
 import { uploadSlotKind } from './chatAttachments';
 import { isEventChat, isNotifiableChat } from './chatPreview';
-import { type InlineToken, tokenizeMessage } from './messageTokens';
+import { blockInlines, type InlineToken, tokenizeMessage } from './messageTokens';
 import type { DomainChat } from './models';
 
 export const CHAT_MEDIA_ENTRIES_VERSION = 1;
@@ -19,11 +19,7 @@ const inlineUrls = (tokens: readonly InlineToken[]): string[] =>
     });
 
 const messageLinks = (content: string | undefined): string[] =>
-    tokenizeMessage(content ?? '').flatMap(token => {
-        if (token.type === 'codeBlock') return [];
-        if (token.type === 'quote') return inlineUrls(token.children);
-        return inlineUrls([token]);
-    });
+    tokenizeMessage(content ?? '').flatMap(token => inlineUrls(blockInlines(token)));
 
 export const chatMediaEntries = (chat: DomainChat): ChatMediaEntry[] => {
     if (!chat.chatNo || chat.chatNo <= 0 || chat.isPending || chat.isFailed || chat.hidden) return [];

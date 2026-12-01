@@ -184,4 +184,17 @@ describe('MessageText', () => {
             expect(container.querySelectorAll('span')).toHaveLength(0);
         });
     });
+
+    it('draws a numbered list whose second item holds a nested bulleted list', () => {
+        render(<MessageText text={'1. a\n2. b\n    - c https://example.com/l'} />);
+
+        const [outer, inner] = screen.getAllByRole('list');
+        expect(
+            Array.from(outer?.children ?? []).filter(child => child.getAttribute('role') === 'listitem')
+        ).toHaveLength(2);
+        expect(inner?.closest('[role="listitem"]')?.textContent).toContain('2.b');
+        expect(inner).toHaveTextContent('c https://example.com/l');
+        fireEvent.click(screen.getByRole('link'));
+        expect(openExternalUrl).toHaveBeenCalledWith('https://example.com/l');
+    });
 });

@@ -95,7 +95,7 @@ describe('MessageEditor', () => {
         expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
     });
 
-    it('has the same seven toolbar buttons as the composer', async () => {
+    it('has the same nine toolbar buttons as the composer', async () => {
         await open('hello');
 
         const labels = screen
@@ -110,6 +110,8 @@ describe('MessageEditor', () => {
             'Strikethrough (⌘⇧X)',
             'Code (⌘⇧C)',
             'Link',
+            'Bulleted list (⌘⇧8)',
+            'Numbered list (⌘⇧7)',
             'Quote',
             'Code block (⌘⇧⌥C)',
         ]);

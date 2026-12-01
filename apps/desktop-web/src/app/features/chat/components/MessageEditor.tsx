@@ -6,6 +6,7 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
 import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary';
 import { HistoryPlugin } from '@lexical/react/LexicalHistoryPlugin';
+import { ListPlugin } from '@lexical/react/LexicalListPlugin';
 import { MarkdownShortcutPlugin } from '@lexical/react/LexicalMarkdownShortcutPlugin';
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
 import { $getRoot, $getSelection } from 'lexical';
@@ -132,6 +133,7 @@ const MessageEditorInner = ({
                 {t('chat.editHint')}
             </span>
             <HistoryPlugin />
+            <ListPlugin />
             <MarkdownShortcutPlugin transformers={COMPOSER_TRANSFORMERS} />
             <CodeFenceShortcutPlugin />
             <CodeFencePastePlugin />
