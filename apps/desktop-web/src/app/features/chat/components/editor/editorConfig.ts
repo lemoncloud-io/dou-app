@@ -16,7 +16,7 @@ import {
     type Transformer,
     UNORDERED_LIST,
 } from '@lexical/markdown';
-import type { ElementNode, Klass, LexicalNode } from 'lexical';
+import { $isTextNode, type ElementNode, type Klass, type LexicalNode } from 'lexical';
 
 import {
     MSG_BOLD_CLASS,
@@ -53,6 +53,14 @@ const $exportList = (list: ListNode, exportChildren: (node: ElementNode) => stri
 const listTransformer = (type: ListType, base: ElementTransformer, regExp: RegExp): ElementTransformer => ({
     ...base,
     regExp,
+    replace: (parent, children, match, isImport) => {
+        if (isImport && match[1] && !$isListNode(parent.getPreviousSibling())) {
+            const [text] = children;
+            if ($isTextNode(text)) text.setTextContent(match[0] + text.getTextContent());
+            return false;
+        }
+        return base.replace(parent, children, match, isImport);
+    },
     export: (node, exportChildren) =>
         $isListNode(node) && (node.getListType() === 'number') === (type === 'number')
             ? $exportList(node, exportChildren, 0)

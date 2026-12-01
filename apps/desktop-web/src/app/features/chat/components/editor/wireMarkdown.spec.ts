@@ -405,6 +405,10 @@ describe('wire markdown lists', () => {
         expect(roundTrip('- a\n  - b\n    - c\n- d')).toBe('- a\n    - b\n        - c\n- d');
     });
 
+    it('keeps an indented line under plain text as text, as the readers do', () => {
+        expect(roundTrip('note\n    - x')).toBe('note\n    - x');
+    });
+
     it('keeps list-shaped lines inside a fence as typed', () => {
         const wire = '```\n- a\n  - b\n```';
         expect(roundTrip(wire)).toBe(wire);

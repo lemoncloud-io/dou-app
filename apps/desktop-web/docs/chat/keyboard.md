@@ -78,7 +78,9 @@ it opened is on screen. The grouped timestamp in a message's left gutter shows o
 Tab keeps moving focus out of the composer, except inside a list item, where it nests the item and ⇧Tab
 takes it back out ([composer](./composer.md#lists)). The `@` list takes Tab first to pick a member, and
 Tab during IME composition is left to the IME. So a keyboard user can still Tab past the composer from
-any line that is not a list item.
+any line that is not a list item. Inside a list item Tab always stays in the composer, even where the item
+cannot nest further (the first item, or the third level): leaving there would drop the caret out of the
+box when the person meant to indent.
 
 ## Focus when something opens or closes
 

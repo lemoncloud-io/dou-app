@@ -217,4 +217,13 @@ describe('Composer lists', () => {
 
         expect(box.input.querySelector('ul ul')).toBeNull();
     });
+
+    it('starts no new item on shift enter while an IME is composing', async () => {
+        const box = await mount('list-ime-enter');
+        await box.type('- 사과');
+        await box.press('Enter', { shiftKey: true, isComposing: true });
+
+        expect(box.input.querySelectorAll('ul > li')).toHaveLength(1);
+        expect(box.input.querySelector('br')).toBeNull();
+    });
 });

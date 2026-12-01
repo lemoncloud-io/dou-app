@@ -279,9 +279,9 @@ export const SubmitPlugin = ({ onSubmit }: { onSubmit: () => void }) => {
                 event => {
                     if (!event) return false;
                     if (event.shiftKey) {
-                        if (event.isComposing || !$selectedListItem()) return false;
+                        if (!$selectedListItem()) return false;
                         event.preventDefault();
-                        return editor.dispatchCommand(INSERT_PARAGRAPH_COMMAND, undefined);
+                        return event.isComposing || editor.dispatchCommand(INSERT_PARAGRAPH_COMMAND, undefined);
                     }
                     event.preventDefault();
                     if (!event.isComposing) onSubmitRef.current();

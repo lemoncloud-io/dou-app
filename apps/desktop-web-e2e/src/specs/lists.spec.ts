@@ -81,6 +81,7 @@ test.describe('lists', () => {
 
     test('lets Tab leave the composer outside a list', async ({ app }) => {
         await composer(app).click();
+        await app.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
         await app.keyboard.press('Tab');
         await expect(composer(app)).not.toBeFocused();
     });
