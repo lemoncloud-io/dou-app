@@ -2,6 +2,7 @@ import { pairNode } from '@chatic/host-node';
 
 import type { CommandContext } from '../cli';
 import { googleLogin } from '../login/google';
+import { phoneLogin } from '../login/phone';
 import { renderQr } from '../tty/qr';
 import { chooseNumber } from '../tty/prompt';
 import type { Choice } from '../tty/prompt';
@@ -10,7 +11,7 @@ export type LoginMethod = 'pair' | 'phone' | 'google';
 
 export const LOGIN_METHODS: Choice<LoginMethod>[] = [
     { value: 'pair', label: 'Approve from another device (scan the QR or type the code)', available: true },
-    { value: 'phone', label: 'Phone verification code', available: false },
+    { value: 'phone', label: 'Phone verification code', available: true },
     { value: 'google', label: 'Google account (in your browser)', available: true },
 ];
 
@@ -24,11 +25,11 @@ const pickMethod = async ({ io, login }: CommandContext): Promise<LoginMethod | 
     const given = login?.method;
     if (given !== undefined) {
         if (!isMethod(given)) {
-            io.err(`unknown sign-in method ${given}; use pair`);
+            io.err(`unknown sign-in method ${given}; use pair, phone or google`);
             return null;
         }
         if (!LOGIN_METHODS.find(method => method.value === given)?.available) {
-            io.err(`sign-in with ${given} is not available yet; use pair`);
+            io.err(`sign-in with ${given} is not available yet; use pair, phone or google`);
             return null;
         }
         return given;
@@ -43,6 +44,18 @@ export const loginCommand = async (context: CommandContext): Promise<number> => 
     const method = await pickMethod(context);
     if (!method) return 2;
     if (method === 'google') return googleLogin({ io, signal, stage: context.stage, env: context.env, json });
+    if (method === 'phone') {
+        return phoneLogin({
+            io,
+            json,
+            env: context.env,
+            signal,
+            ...(login?.phone !== undefined ? { phone: login.phone } : {}),
+            ...(login?.code !== undefined ? { code: login.code } : {}),
+            ...(login?.country !== undefined ? { country: login.country } : {}),
+            ...(login?.prompter ? { prompter: login.prompter } : {}),
+        });
+    }
     const ended = await pairNode({
         signal,
         onChange: state => {

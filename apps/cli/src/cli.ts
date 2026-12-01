@@ -63,6 +63,9 @@ export interface LoginOptions {
     stage: Stage;
     method?: string;
     json: boolean;
+    phone?: string;
+    code?: string;
+    country?: string;
     prompter?: Prompter;
 }
 
@@ -87,7 +90,7 @@ const COMMANDS = {
 type CommandName = keyof typeof COMMANDS;
 
 const USAGE =
-    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] <login [--method pair|google] [--json]|status [--json]|cloud [--id id]|place [--id id]|connect claude|mcp|logout|rooms [--tier t] [--allow ids] [--write ids]|pair|whoami|clouds|sites|serve [--site <id>]>';
+    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] <login [--method pair|phone|google] [--phone n [--code c]] [--country cc] [--json]|status [--json]|cloud [--id id]|place [--id id]|connect claude|mcp|logout|rooms [--tier t] [--allow ids] [--write ids]|pair|whoami|clouds|sites|serve [--site <id>]>';
 
 const SOCKET_COMMANDS: ReadonlySet<CommandName> = new Set(['serve', 'sites', 'cloud', 'place']);
 
@@ -174,14 +177,36 @@ export const runCli = async (
         return 2;
     }
     const json = parsed.values.json === true;
-    const method = parsed.values.method;
+    const { phone, code, country } = parsed.values;
+    const phoneGiven = phone !== undefined || code !== undefined || country !== undefined;
+    if (phoneGiven && name !== 'login') {
+        io.err(`--phone, --code and --country apply to login only\n${USAGE}`);
+        return 2;
+    }
+    if (phoneGiven && parsed.values.method !== undefined && parsed.values.method !== 'phone') {
+        io.err(`--phone, --code and --country go with --method phone\n${USAGE}`);
+        return 2;
+    }
+    if (code !== undefined && phone === undefined) {
+        io.err(`--code needs the --phone it was sent to\n${USAGE}`);
+        return 2;
+    }
+    const method = parsed.values.method ?? (phoneGiven ? 'phone' : undefined);
     const asks =
-        (name === 'login' && !json && method === undefined) ||
+        (name === 'login' && !json && (method === undefined || (method === 'phone' && code === undefined))) ||
         ['rooms', 'logout', 'connect', 'uninstall'].includes(name);
     const prompt = asks ? prompter?.() : undefined;
     const login: LoginOptions | undefined =
         name === 'login'
-            ? { stage, json, ...(method !== undefined ? { method } : {}), ...withPrompter(prompt) }
+            ? {
+                  stage,
+                  json,
+                  ...(method !== undefined ? { method } : {}),
+                  ...(phone !== undefined ? { phone } : {}),
+                  ...(code !== undefined ? { code } : {}),
+                  ...(country !== undefined ? { country } : {}),
+                  ...withPrompter(prompt),
+              }
             : undefined;
     const { tier, allow, write } = parsed.values;
     const rooms: RoomsOptions | undefined =
@@ -240,6 +265,9 @@ const parse = (argv: string[]) =>
             'parent-pipe': { type: 'boolean' },
             site: { type: 'string' },
             method: { type: 'string' },
+            phone: { type: 'string' },
+            code: { type: 'string' },
+            country: { type: 'string' },
             id: { type: 'string' },
             json: { type: 'boolean' },
             tier: { type: 'string' },

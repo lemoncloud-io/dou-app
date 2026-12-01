@@ -20,6 +20,7 @@ module.exports = {
         '^@chatic/data-(model|api|local|repositories)$': '<rootDir>/../../libs/core/data/$1/src/index.ts',
         '^@chatic/storage-(compose|memory|web-local|web-session|vault-bridge)$':
             '<rootDir>/../../libs/storage/$1/src/index.ts',
+        '^@chatic/format/phone$': '<rootDir>/../../libs/foundation/format/src/phoneNumber.ts',
         '^@chatic/push-desktop$': '<rootDir>/../../libs/push/desktop/src/index.ts',
         '^@chatic/agent-tools/testing$': '<rootDir>/../../libs/agent-tools/src/testing/index.ts',
         '^@chatic/runtime$': '<rootDir>/../../libs/runtime/core/src/index.ts',
