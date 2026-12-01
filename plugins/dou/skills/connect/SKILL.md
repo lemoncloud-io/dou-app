@@ -11,7 +11,8 @@ you run it.
 
 ## Rules
 
-- Never install anything without asking first, and never run an install script from the web.
+- Never install anything without asking first. The only install command you may run is DoU's own install script in
+  step 1, and only after the person says yes.
 - Never widen what Claude may do in DoU. Rooms and the access level are chosen by the person with `dou rooms` in their
   own terminal, which asks them to confirm. Never run `dou rooms` with options yourself, never answer a `dou` prompt for
   the person, never run `dou` under a pseudo-terminal (`script`, `expect` or similar), never edit `settings.json` in the
@@ -26,9 +27,16 @@ you run it.
 Run `command -v dou`.
 
 - Found: use `dou` for the rest of the steps.
-- Not found: tell the person plainly that the `dou` command is not released yet; the release is being prepared. Ask
-  their team where to get it, and stop here. A source checkout of DoU cannot finish these steps on its own today: it
-  needs a build with endpoint presets and a `dou-mcp` binary beside it, which only a release provides.
+- Not found: offer to install it, and run the install only after the person says yes:
+
+    ```sh
+    curl -fsSL https://github.com/lemoncloud-io/dou-app/releases/download/cli/install.sh | sh
+    ```
+
+    It installs `dou` to `~/.local/bin/dou` (`DOU_INSTALL_DIR` changes the folder). If that folder is not on `PATH`, the
+    script prints the `export` line to add; tell the person to add it to their shell profile, and use the full path
+    `~/.local/bin/dou` until a new terminal picks it up. If the download fails, the first release may not be out yet:
+    say so plainly and stop.
 
 ## 2. Check where things stand
 
@@ -73,9 +81,7 @@ Claude Desktop's config. On success it prints `{"connected":"claude-code"|"claud
 - If it prints `{"conflict":[…]}`, a DoU registration with the same name points to another profile. Show its `command`
   and `profile`. When `profile` is not under `~/.dou/` (the `dou` command's profiles are `~/.dou/prod` and `~/.dou/dev`),
   the person is most likely connected through the DoU app: stop and say so, because replacing it would cut that
-  connection. Otherwise tell them to run `dou connect claude` in their
-  own terminal, where it asks before replacing.
-- If it says `dou-mcp` was not found, the installation is incomplete; tell the person to install `dou` again.
+  connection. Otherwise tell them to run `dou connect claude` in their own terminal, where it asks before replacing.
 
 ## 6. Finish
 

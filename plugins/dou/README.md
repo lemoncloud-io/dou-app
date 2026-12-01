@@ -4,15 +4,15 @@
 done by the [`dou` command](https://github.com/lemoncloud-io/dou-app/blob/develop/apps/cli/README.md), which signs in, keeps the engine running and registers DoU's MCP
 server with Claude. MCP works without this plugin.
 
-| Skill         | Answers                                                                                                      |
-| ------------- | ------------------------------------------------------------------------------------------------------------ |
-| `dou:connect` | "connect DoU": finds `dou`, signs in by a code approved on another device, `dou start`, `dou connect claude` |
-| `dou:status`  | "DoU status": reads `dou status --json` out in plain words                                                   |
-| `dou:guide`   | "DoU guide": a short overview and a pointer to the guide the person's team shares                            |
+| Skill         | Answers                                                                                                                                               |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dou:connect` | "connect DoU": finds `dou` (offers the install script when missing), signs in by a code approved on another device, `dou start`, `dou connect claude` |
+| `dou:status`  | "DoU status": reads `dou status --json` out in plain words                                                                                            |
+| `dou:guide`   | "DoU guide": a short overview and a pointer to the guide the person's team shares                                                                     |
 
 ## Rules the skills keep
 
-- Nothing is installed without asking.
+- Nothing is installed without asking; the only install is DoU's own `curl … install.sh | sh`.
 - Permissions are never widened by Claude. Choosing rooms stays with `dou rooms` in the person's own terminal, which asks
   them to confirm ([ADR-0391](https://github.com/lemoncloud-io/dou-app/blob/develop/docs/adr/0391-one-engine-two-launchers-and-only-a-person-widens-permissions.md)).
 - `dou logout` and `dou uninstall` are left to the person.
@@ -20,8 +20,9 @@ server with Claude. MCP works without this plugin.
 
 ## Why there is no MCP server here
 
-Where `dou-mcp` lives and which profile it serves differ per machine (app bundle, package manager, dev checkout; prod or
-dev profile). `dou connect claude` knows both and writes the registration, so the plugin defines no `mcpServers`.
+Where `dou` lives and which profile it serves differ per machine (`~/.local/bin` or another install folder; prod or dev
+profile). `dou connect claude` knows both and registers `dou mcp --profile <dir>`, so the plugin defines no
+`mcpServers`.
 
 ## Layout
 
