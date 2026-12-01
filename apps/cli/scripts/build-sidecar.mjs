@@ -22,6 +22,7 @@ const npxCommand = () => {
 };
 
 const hostTriple = () => {
+    if (process.env.DOU_TARGET_TRIPLE) return process.env.DOU_TARGET_TRIPLE;
     const info = execFileSync('rustc', ['-vV'], { encoding: 'utf8' });
     const host = /^host: (.+)$/m.exec(info)?.[1];
     if (!host) throw new Error('rustc -vV did not print a host triple');

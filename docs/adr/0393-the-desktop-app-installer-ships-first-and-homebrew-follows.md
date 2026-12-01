@@ -1,6 +1,6 @@
 # ADR-0393: The desktop app installer ships first, and Homebrew follows
 
-> Status: Accepted · Decided: 2026-12-01 · Builds on: [ADR-0389](./0389-the-cli-bakes-public-endpoints-and-public-builds-know-only-prod.md) · Scope: `.github/workflows/build-desktop-tauri.yml`, `apps/desktop-tauri/`, `apps/cli/`
+> Status: Superseded by [ADR-0395](./0395-the-cli-ships-first-as-a-signed-download-with-an-install-script.md) · Decided: 2026-12-01 · Builds on: [ADR-0389](./0389-the-cli-bakes-public-endpoints-and-public-builds-know-only-prod.md) · Scope: `.github/workflows/build-desktop-tauri.yml`, `apps/desktop-tauri/`, `apps/cli/`
 
 ## Context
 
