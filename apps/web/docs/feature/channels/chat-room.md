@@ -372,7 +372,7 @@ The passes run in this order, and each only sees what the one before left as tex
 3. **Lists** — outside quotes, a run of lines that start with `- `, `* ` or one to three digits and
    `. ` becomes one `list` token, from an unindented first line to the first line without a marker.
    Each item carries its `depth`: indented further than the item above is one level deeper, at most
-   three levels, so the composer's four spaces and two typed by hand read alike (ADR-0389). Numbers
+   three levels, so the composer's four spaces and two typed by hand read alike (ADR-0396). Numbers
    show as written. `MessageListBlock` draws it.
 4. **Inline code** in backticks becomes `code`.
 5. **Links and marks** in one leftmost-first pass: a labelled link, then `bold`, `italic`, `strike`,

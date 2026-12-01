@@ -1,4 +1,4 @@
-# ADR-0389: Messages carry one markdown list form
+# ADR-0396: Messages carry one markdown list form
 
 > Status: Accepted · Decided: 2026-12-01 · Scope: `libs/core/data/model/`, `libs/design-system/chat/core/`, `apps/desktop-web/`, `apps/web/`
 

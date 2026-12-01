@@ -38,7 +38,7 @@ client.
 ## Lists
 
 A list is sent as markdown lines, the one form every reader draws
-([ADR-0389](../../../../docs/adr/0389-messages-carry-one-markdown-list-form.md)): `- ` for a bullet and
+([ADR-0396](../../../../docs/adr/0396-messages-carry-one-markdown-list-form.md)): `- ` for a bullet and
 `1. ` for a number. The composer's list rules are the ones the readers use (`BULLET_LINE_PATTERN`,
 `NUMBER_LINE_PATTERN`, `LIST_MAX_DEPTH` from `@chatic/runtime-react`), so what the shortcut turns into
 a list is exactly what the feed draws as one.
