@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 import { chatMediaEntries, type DomainChat } from '@chatic/runtime-react';
-import type { KeyValueStore } from '@chatic/storage';
+import type { KeyValueStore } from '@chatic/storage-compose';
 
 import { deviceStore } from '../../../storage';
 

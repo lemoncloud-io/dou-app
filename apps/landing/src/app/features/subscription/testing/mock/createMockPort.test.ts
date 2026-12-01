@@ -1,4 +1,4 @@
-import { isPortError } from '@chatic/web-checkout';
+import { isPortError } from '@chatic/checkout-web';
 import { createMockPort } from './createMockPort';
 import { memoryStateStore } from './storage';
 

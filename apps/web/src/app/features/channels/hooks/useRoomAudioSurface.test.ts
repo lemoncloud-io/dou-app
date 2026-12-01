@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 
-import { MemoryStore } from '@chatic/storage';
+import { MemoryStore } from '@chatic/storage-memory';
 
 import { hideMedia, setLocalMediaPrefsStorage } from '../lib/localMediaPrefs';
 import { resetRoomAudioStore, useRoomAudioStore, type AudioTrack } from '../stores/roomAudioStore';

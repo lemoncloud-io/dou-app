@@ -38,7 +38,16 @@
             "path": "../../libs/foundation/logger/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/web-checkout/tsconfig.lib.json"
+            "path": "../../libs/checkout/web/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/storage/memory/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/storage/compose/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/storage/web-local/tsconfig.lib.json"
         },
         {
             "path": "../../libs/foundation/http/tsconfig.lib.json"
@@ -66,9 +75,6 @@
         },
         {
             "path": "../../assets/tsconfig.lib.json"
-        },
-        {
-            "path": "../../libs/storage/tsconfig.lib.json"
         },
         {
             "path": "../../libs/design-system/primitives/tsconfig.lib.json"

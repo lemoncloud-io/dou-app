@@ -1,7 +1,7 @@
 import { sessionStores } from '@chatic/session';
 import { getRelaySessionUser, getSessionAuthSnapshot } from '@chatic/session/store/contextStore';
 import { sessionSignal } from '@chatic/session/store/signal';
-import { MemoryStore } from '@chatic/storage';
+import { MemoryStore } from '@chatic/storage-memory';
 
 import { logger } from '@chatic/logger';
 

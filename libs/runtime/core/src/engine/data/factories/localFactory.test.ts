@@ -1,6 +1,6 @@
 import type { CacheType } from '@chatic/bridge-messages';
 import type { CacheRoute, DataContextProvider, LocalCachePorts } from '@chatic/data';
-import { MemoryStore } from '@chatic/storage';
+import { MemoryStore } from '@chatic/storage-memory';
 
 import { localCachePlatform } from '../localCachePlatform';
 import { runtimeStores } from '../../storage/runtimeStores';

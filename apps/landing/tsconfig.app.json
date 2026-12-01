@@ -32,13 +32,19 @@
             "path": "../../libs/foundation/config/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/storage/tsconfig.lib.json"
+            "path": "../../libs/storage/web-local/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/storage/compose/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/checkout/web/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/core/subscription/tsconfig.lib.json"
         },
         {
             "path": "../../libs/runtime/react/tsconfig.lib.json"
-        },
-        {
-            "path": "../../libs/web-checkout/tsconfig.lib.json"
         },
         {
             "path": "../../libs/policy-content/tsconfig.lib.json"

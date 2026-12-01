@@ -1,4 +1,4 @@
-import type { KeyValueStore } from '@chatic/storage';
+import type { KeyValueStore } from '@chatic/storage-compose';
 
 import {
     describeStoreRoles,
@@ -42,7 +42,11 @@ describe('activeStorage', () => {
         recordCacheRoutes([{ type: 'chat', route: 'native' }]);
 
         expect(readActiveStores()?.webLocal).toBe(webLocal);
-        expect(readPortChoices()).toEqual({ storage: 'storage.resolved', cache: 'cache.web-local', engine: 'engine.page' });
+        expect(readPortChoices()).toEqual({
+            storage: 'storage.resolved',
+            cache: 'cache.web-local',
+            engine: 'engine.page',
+        });
         expect(readCacheRoutes()).toEqual([{ type: 'chat', route: 'native' }]);
     });
 
@@ -62,14 +66,26 @@ describe('activeStorage', () => {
 
         it('puts the whole session in sessionStorage for a plain tab', () => {
             const webSession = store();
-            const stores: ActiveStores = { secret: webSession, plain: webSession, vault: null, webLocal: store(), webSession };
+            const stores: ActiveStores = {
+                secret: webSession,
+                plain: webSession,
+                vault: null,
+                webLocal: store(),
+                webSession,
+            };
 
             expect(describeStoreRoles(stores)).toMatchObject({ secret: 'sessionStorage', plain: 'sessionStorage' });
         });
     });
 
     it('answers null for a store that is none of the set', () => {
-        const stores: ActiveStores = { secret: store(), plain: store(), vault: null, webLocal: store(), webSession: store() };
+        const stores: ActiveStores = {
+            secret: store(),
+            plain: store(),
+            vault: null,
+            webLocal: store(),
+            webSession: store(),
+        };
 
         expect(mediumOf(stores.secret, stores)).toBeNull();
     });

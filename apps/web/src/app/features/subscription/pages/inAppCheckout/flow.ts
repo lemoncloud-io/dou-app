@@ -1,15 +1,13 @@
+import { type PaymentAttempt, type Payer, type PlanId } from '@chatic/subscription';
 import {
     createPaymentPort,
     createSandboxWindow,
     type CardEntryChannel,
-    type PaymentAttempt,
     type PaymentMethods,
     type PaymentWindow,
     type PaymentWindowPresenter,
-    type Payer,
-    type PlanId,
     type SubscriptionApi,
-} from '@chatic/web-checkout';
+} from '@chatic/checkout-web';
 
 interface ProviderWindows {
     portOneWindow: PaymentWindow;

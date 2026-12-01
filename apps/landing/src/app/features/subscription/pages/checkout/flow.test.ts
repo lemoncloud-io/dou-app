@@ -21,7 +21,7 @@ import {
     statusUrl,
 } from './flow';
 
-import type { Account, Invoice, PaymentAttempt } from '@chatic/web-checkout';
+import type { Account, Invoice, PaymentAttempt } from '@chatic/subscription';
 
 const [cloud1, cloud2, cloud3] = MOCK_PLANS;
 

@@ -1,4 +1,5 @@
-import { MemoryStore, NativeSecureStore } from '@chatic/storage';
+import { MemoryStore } from '@chatic/storage-memory';
+import { NativeSecureStore } from '@chatic/storage-vault-bridge';
 
 import { prepareSecretStorage, setSecretLogoutPending } from './secretStorage';
 

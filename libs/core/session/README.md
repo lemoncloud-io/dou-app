@@ -118,7 +118,7 @@ vault's, because the plain one is the id the page accepted invites under.
 
 The stores do not hold a storage of their own. They hold two **ports** that the session declares in
 [`store/ports/`](./src/store/ports/index.ts), and each app's runtime declaration decides which
-`KeyValueStore` ([`@chatic/storage`](../../storage/README.md)) backs each port in its environment, through
+`KeyValueStore` ([`@chatic/storage-compose`](../../storage/compose/README.md)) backs each port in its environment, through
 its `storage` adapter; `startRuntime` hands them to `createRuntime`, which calls `sessionStores.configure`.
 
 | Port     | Keys                                                                                                                                                                                                                                                                                                                 |

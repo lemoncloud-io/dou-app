@@ -1,5 +1,5 @@
 import { runtime } from '@chatic/runtime-react';
-import { WebStore } from '@chatic/storage';
+import { WebStore } from '@chatic/storage-web-local';
 import { syncThemeFromSharedKey } from './themeSharedKeySync';
 
 describe('syncThemeFromSharedKey', () => {

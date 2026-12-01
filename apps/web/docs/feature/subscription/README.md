@@ -275,7 +275,7 @@ instead of the website: a billing country, the plans, the payer fields the won p
 window and the start of the subscription, on the app's own session. Managing a subscription ("manage on the
 web") still leaves for the website through `runtime.checkout.open`. The calls and the provider windows come
 from [`@chatic/checkout-web`](../../../../../libs/checkout/web/README.md) and the rules from
-[`@chatic/subscription`](../../../../../libs/core/subscription/README.md), both through `@chatic/web-checkout` and shared with the website;
+[`@chatic/subscription`](../../../../../libs/core/subscription/README.md), both shared with the website;
 the screen and its words are this app's. The server answers these calls for an account's main user only, so a
 guest or a paired device is told to sign in with Google. Leaving the screen re-reads the membership.
 

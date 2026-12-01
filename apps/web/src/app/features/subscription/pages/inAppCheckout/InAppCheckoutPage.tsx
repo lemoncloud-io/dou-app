@@ -7,18 +7,20 @@ import { runtime } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../../navigation/usePageTransition';
 import {
     BILLING_COUNTRY_OPTIONS,
-    createCardEntryChannel,
     currencyOfCountry,
     formatMoney,
-    isPortError,
     payerRequiredIn,
-    windowResultOfQuery,
     type BillingCountryOption,
     type Payer,
-    type PaymentWindowRequest,
     type PlanId,
     type RegistrationOutcome,
-} from '@chatic/web-checkout';
+} from '@chatic/subscription';
+import {
+    createCardEntryChannel,
+    isPortError,
+    windowResultOfQuery,
+    type PaymentWindowRequest,
+} from '@chatic/checkout-web';
 import { Button, IconButton, TextField } from '@chatic/design-system-components-mobile';
 import { ModalTopBar, ScreenLayout, SelectableCard } from '@chatic/design-system-patterns-mobile';
 import { IconBack } from '@chatic/design-system-assets/icons';

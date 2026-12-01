@@ -1,10 +1,10 @@
-export type { SubscriptionPort } from '@chatic/web-checkout';
+export type { SubscriptionPort } from '@chatic/checkout-web';
 export {
     SubscriptionPortError,
     isPortError,
     type SubscriptionPortErrorCode,
     type SubscriptionPortErrorDetail,
-} from '@chatic/web-checkout';
+} from '@chatic/checkout-web';
 export {
     PortProvider,
     usePort,

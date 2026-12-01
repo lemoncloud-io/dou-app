@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
 import type { DomainChat, RoomMediaItem } from '@chatic/runtime-react';
-import { MemoryStore } from '@chatic/storage';
+import { MemoryStore } from '@chatic/storage-memory';
 
 import { hideMedia, setLocalMediaPrefsStorage } from '../lib/localMediaPrefs';
 import { useRoomFiles, useRoomMediaCounts, withNewestPage, withOlderPage } from './useRoomFiles';

@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useCompletePaymentMethodRegistration } from '../../hooks';
 import { takePendingCardChange } from '../../lib/pendingCheckout';
 
-import type { RegistrationResult } from '@chatic/web-checkout';
+import type { RegistrationResult } from '@chatic/subscription';
 
 export const useCardWindowReturn = ({
     onResult,

@@ -1,4 +1,5 @@
-import { MemoryStore, NativeSecureStore, type NativeReadResult } from '@chatic/storage';
+import { MemoryStore } from '@chatic/storage-memory';
+import { NativeSecureStore, type NativeReadResult } from '@chatic/storage-vault-bridge';
 
 import { dropLemonLeftovers } from './lemonLeftovers.util';
 import { secretStorageMigration } from './secretStorageMigration';

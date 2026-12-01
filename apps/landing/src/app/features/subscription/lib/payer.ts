@@ -1,4 +1,4 @@
-import type { Payer } from '@chatic/web-checkout';
+import type { Payer } from '@chatic/subscription';
 import { isEmailAddress } from '../utils/email';
 
 export interface PayerDraft {

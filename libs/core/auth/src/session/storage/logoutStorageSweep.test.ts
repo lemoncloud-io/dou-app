@@ -1,6 +1,6 @@
 import { authPlatform } from '../../platform';
 import { fakeAuthPorts } from '../../testing/platform';
-import { MemoryStore } from '@chatic/storage';
+import { MemoryStore } from '@chatic/storage-memory';
 import { sessionStores } from '@chatic/session/store/ports';
 
 import { logoutStorageSweeper } from './logoutStorageSweep';

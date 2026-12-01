@@ -12,7 +12,10 @@
     "include": ["src/**/*.js", "src/**/*.jsx", "src/**/*.ts", "src/**/*.tsx"],
     "references": [
         {
-            "path": "../../libs/storage/tsconfig.lib.json"
+            "path": "../../libs/storage/web-local/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/storage/compose/tsconfig.lib.json"
         },
         {
             "path": "../../libs/design-system/theme/tsconfig.lib.json"

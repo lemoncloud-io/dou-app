@@ -11,7 +11,7 @@ import { localCachePlatform } from '@chatic/runtime/engine/data/localCachePlatfo
 import { runtimeStores } from '@chatic/runtime/engine/storage/runtimeStores';
 // eslint-disable-next-line @nx/enforce-module-boundaries
 import { IndexedDBAdapter, IndexedDBDatabase } from '@chatic/db-indexeddb';
-import { MemoryStore } from '@chatic/storage';
+import { MemoryStore } from '@chatic/storage-memory';
 import { getGlobalSessionContext, getUidInCloud } from '@chatic/session/store';
 import { SocketManager } from '@chatic/transport/socket/SocketManager';
 import { getSocketManager } from '@chatic/transport/socket/runtime';

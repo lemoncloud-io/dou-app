@@ -1,5 +1,5 @@
 import type { DbPort } from '@chatic/data';
-import type { KeyValueStore } from '@chatic/storage';
+import type { KeyValueStore } from '@chatic/storage-compose';
 
 import { browserCachePorts } from './browserCachePorts';
 import { indexedDbCache } from './indexedDbCache';

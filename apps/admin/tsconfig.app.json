@@ -18,7 +18,10 @@
             "path": "../../libs/foundation/config/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/storage/tsconfig.lib.json"
+            "path": "../../libs/storage/web-local/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/storage/compose/tsconfig.lib.json"
         },
         {
             "path": "../../libs/design-system/primitives/tsconfig.lib.json"

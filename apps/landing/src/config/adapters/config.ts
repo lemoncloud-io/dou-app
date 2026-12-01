@@ -1,5 +1,5 @@
 import { createWebEnvAdapter, type ConfigRuntimePorts } from '@chatic/config';
-import { asDomStorage } from '@chatic/storage';
+import { asDomStorage } from '@chatic/storage-compose';
 
 import { localStore, tabStore } from '../../app/storage';
 

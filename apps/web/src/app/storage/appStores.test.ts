@@ -1,4 +1,4 @@
-import { MemoryStore } from '@chatic/storage';
+import { MemoryStore } from '@chatic/storage-memory';
 
 import { configureAppStores, deviceStore, resetAppStores, tabStore } from './appStores';
 

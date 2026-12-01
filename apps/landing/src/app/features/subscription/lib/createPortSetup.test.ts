@@ -1,6 +1,6 @@
 import { createPortSetup, sandboxOf, serverPortOf } from './createPortSetup';
 import { isPortError } from './port';
-import { createCardEntryChannel } from '@chatic/web-checkout';
+import { createCardEntryChannel } from '@chatic/checkout-web';
 import { HTTP_METHODS, type HttpPort, type HttpSandbox, type HttpSetup } from './port/http';
 
 import type { SubscriptionServer } from '../../../config/subscriptionServer';

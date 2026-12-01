@@ -5,7 +5,7 @@ import { EmailVerificationForm } from '../../components';
 import { Button, Dialog, useToast } from '../../components/ui';
 import { useBillingInfo } from '../../hooks';
 
-import type { BillingEmail } from '@chatic/web-checkout';
+import type { BillingEmail } from '@chatic/subscription';
 
 const k = (key: string) => `subscription.billing.info.dialog.${key}`;
 

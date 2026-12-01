@@ -7,7 +7,7 @@ import Backend from 'i18next-xhr-backend';
 
 import { logger } from '@chatic/bridges';
 
-import { asDomStorage } from '@chatic/storage';
+import { asDomStorage } from '@chatic/storage-compose';
 
 import { deviceStore } from '../app/storage';
 

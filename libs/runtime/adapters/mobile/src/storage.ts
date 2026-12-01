@@ -1,7 +1,9 @@
 import { AppState } from 'react-native';
 
-import { MemoryStore, NativeSecureStore } from '@chatic/storage';
-import type { KeyValueStore, NativeReadResult, NativeStore } from '@chatic/storage';
+import { MemoryStore } from '@chatic/storage-memory';
+import { NativeSecureStore } from '@chatic/storage-vault-bridge';
+import type { KeyValueStore } from '@chatic/storage-compose';
+import type { NativeReadResult, NativeStore } from '@chatic/storage-vault-bridge';
 
 import type { AppStateSource } from './foreground';
 

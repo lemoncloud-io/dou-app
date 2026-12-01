@@ -1,7 +1,7 @@
 import type { CacheModelOf, CacheQueryOf, CacheType } from '@chatic/bridge-messages';
 import type { DataContextProvider } from '@chatic/data-model';
 import { logger } from '@chatic/logger';
-import type { KeyValueStore } from '@chatic/storage';
+import type { KeyValueStore } from '@chatic/storage-compose';
 
 import { withCacheMeta } from '../ports/policy';
 import type { AdapterScope } from '../ports/policy';

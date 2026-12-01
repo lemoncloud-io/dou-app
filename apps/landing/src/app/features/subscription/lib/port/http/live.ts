@@ -1,14 +1,14 @@
-import { asDomStorage } from '@chatic/storage';
+import { asDomStorage } from '@chatic/storage-compose';
 
 import { tabStore } from '../../../../../storage';
 import { createHttpPort } from './createHttpPort';
-import { portOneWindow } from '@chatic/web-checkout/windows';
+import { portOneWindow } from '@chatic/checkout-web/windows';
 import { relaySession, startSessionRuntime, subscriptionApi } from './runtime';
-import { createStripeWindow } from '@chatic/web-checkout/windows';
+import { createStripeWindow } from '@chatic/checkout-web/windows';
 
 import type { HttpSandbox, PaymentWindow } from './createHttpPort';
-import type { HttpPort } from '@chatic/web-checkout';
-import type { CardEntryChannel } from '@chatic/web-checkout';
+import type { HttpPort } from '@chatic/checkout-web';
+import type { CardEntryChannel } from '@chatic/checkout-web';
 import type { SubscriptionServer } from '../../../../../config/subscriptionServer';
 
 export { SessionHost } from './SessionHost';

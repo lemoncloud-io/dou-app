@@ -1,6 +1,6 @@
-import { changeKindOf } from '@chatic/web-checkout';
+import { changeKindOf } from '@chatic/subscription';
 
-import type { Account, Plan } from '@chatic/web-checkout';
+import type { Account, Plan } from '@chatic/subscription';
 
 export type PlansMode = 'visitor' | 'new' | 'change' | 'changeUnavailable' | 'storeBilled';
 

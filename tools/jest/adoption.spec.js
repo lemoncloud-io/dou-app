@@ -34,6 +34,13 @@ const WITHOUT_TRANSFORMER_YET = new Set([
     'libs/push/desktop/jest.config.js',
     'libs/push/mobile/jest.config.js',
     'libs/sign-in/mobile/jest.config.js',
+    'libs/storage/compose/jest.config.js',
+    'libs/storage/file/jest.config.js',
+    'libs/storage/memory/jest.config.js',
+    'libs/storage/safe-storage/jest.config.js',
+    'libs/storage/vault-bridge/jest.config.js',
+    'libs/storage/web-local/jest.config.js',
+    'libs/storage/web-session/jest.config.js',
 ]);
 
 const tsJestOptions = config =>

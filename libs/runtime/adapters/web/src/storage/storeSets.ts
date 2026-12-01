@@ -1,5 +1,7 @@
-import { TolerantStore, WebStore } from '@chatic/storage';
-import type { KeyValueStore, NativeSecureStore } from '@chatic/storage';
+import { TolerantStore } from '@chatic/storage-compose';
+import { WebStore } from '@chatic/storage-web-local';
+import type { KeyValueStore } from '@chatic/storage-compose';
+import type { NativeSecureStore } from '@chatic/storage-vault-bridge';
 
 export interface StorageStores {
     secret: KeyValueStore;

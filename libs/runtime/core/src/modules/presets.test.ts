@@ -1,4 +1,4 @@
-import type * as StorageLib from '@chatic/storage';
+import type * as StorageLib from '@chatic/storage-memory';
 import type * as TransportLib from '@chatic/transport';
 import type * as TransportTesting from '@chatic/transport/testing/platform';
 import type * as AuthTesting from '@chatic/auth/testing/platform';
@@ -17,7 +17,7 @@ jest.mock('@chatic/logger', () => ({
 }));
 
 const memoryStorage = () => {
-    const { MemoryStore } = jest.requireActual<typeof StorageLib>('@chatic/storage');
+    const { MemoryStore } = jest.requireActual<typeof StorageLib>('@chatic/storage-memory');
     return { secret: new MemoryStore(), plain: new MemoryStore(), device: new MemoryStore() };
 };
 

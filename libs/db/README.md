@@ -201,7 +201,7 @@ to `web`.
 **Two pieces left this package for `@chatic/data` (`data/local`, `tables/`).** `BaseDbAdapter` — scope
 resolution and the defaults every table inherits — is domain policy over the `DbTable` contract, and
 `KeyValueTable` is the former `WebStorageAdapter`'s body, now written over a `KeyValueStore` from
-`@chatic/storage` instead of a DOM `Storage`: a small cache domain kept in the storage port's `tab` store,
+a `storage/*` store instead of a DOM `Storage`: a small cache domain kept in the storage port's `tab` store,
 one JSON value per partition, under the same key (`chatic-cache:<type>:<cid>:<uid>`). `WebStorageAdapter`
 stays here as a thin class that wraps a DOM `Storage` in a store and hands it to `KeyValueTable`.
 

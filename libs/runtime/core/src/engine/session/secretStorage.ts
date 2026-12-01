@@ -1,7 +1,7 @@
 import { secretStorageMigration } from '@chatic/auth';
 import type { SecretStorageBoot, SecretStorageOutcome } from '@chatic/auth';
 import { SECRET_LOGOUT_PENDING_KEY } from '@chatic/session';
-import type { KeyValueStore } from '@chatic/storage';
+import type { KeyValueStore } from '@chatic/storage-compose';
 
 export type { SecretStorageBoot, SecretStorageOutcome } from '@chatic/auth';
 

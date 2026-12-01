@@ -85,7 +85,7 @@ in them, until the IndexedDB assembly moves out of the core. The compiler catche
 has; names React Native also declares (`WebSocket`, `XMLHttpRequest`, `File`, `fetch`) arrive through
 `@chatic/bridge-messages` and type-check, so for those the lint list is the check.
 
-Not enforced yet, because today's code still does it: the core packages import `@chatic/storage` and
+Not enforced yet, because today's code still does it: the core packages import the `storage/*` packages and
 `@chatic/http`, and `apps/mobile` may import an adapter from any file rather than its declaration and
 entry point (the four web apps may not — a root lint block keeps the adapters, config, data and db to
 their `src/config/` and `main.tsx`). Each goes when the code it describes moves.

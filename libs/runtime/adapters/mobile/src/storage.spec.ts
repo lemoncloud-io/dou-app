@@ -1,4 +1,4 @@
-import type { NativeReadResult } from '@chatic/storage';
+import type { NativeReadResult } from '@chatic/storage-vault-bridge';
 
 import type { AppStateSource } from './foreground';
 import { keyValueStoreOn, nativeSecretStore, nativeStoragePorts, waitForUnlockedVault } from './storage';

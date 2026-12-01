@@ -1,6 +1,6 @@
-import type { KeyValueStore } from '@chatic/storage';
+import type { KeyValueStore } from '@chatic/storage-compose';
 
-import type { SignInProvider } from '@chatic/web-checkout';
+import type { SignInProvider } from '@chatic/subscription';
 
 export const DEVICE_ID_KEY = 'subscription.deviceId';
 

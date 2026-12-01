@@ -96,7 +96,7 @@ store over a different channel, not a new store:
 
 - **`secret` is the page's vault store.** A page keeps the session's four tokens, and a copy of the
   device guest's id, in the device vault
-  through `NativeSecureStore` (`@chatic/storage`) and the bridge's `StorageGet`/`StorageSave`/
+  through `NativeSecureStore` (`@chatic/storage-vault-bridge`) and the bridge's `StorageGet`/`StorageSave`/
   `StorageClear`. `nativeSecretStore` is the same class on the same vault, reached in-process: the same
   keychain item, the same keys, so a session a page signed in is the session this runtime reads, with
   nothing to move. It keeps the page's rules with it — values in memory once loaded, writes after and in

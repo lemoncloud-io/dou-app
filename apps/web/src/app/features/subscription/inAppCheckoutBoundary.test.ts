@@ -15,7 +15,7 @@ describe('the in-app checkout stays in its own lazy chunk', () => {
     it('is the only place that takes values from the payment library', () => {
         const outside = sources(APP)
             .filter(file => !file.startsWith(SCREEN))
-            .filter(file => /^import (?!type)[^;]*from '@chatic\/web-checkout/m.test(readFileSync(file, 'utf8')))
+            .filter(file => /^import (?!type)[^;]*from '@chatic\/checkout-web/m.test(readFileSync(file, 'utf8')))
             .map(file => relative(APP, file));
         expect(outside).toEqual([]);
     });

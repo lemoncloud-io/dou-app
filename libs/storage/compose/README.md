@@ -19,7 +19,7 @@ against `KeyValueStore` (the session's `secret` and `plain`), and a core package
 `layer:contract`. So the type is declared in this foundation package and `@chatic/ports` re-exports it
 beside `StoragePorts`; an implementation can take it from either.
 
-The contract and its rules are in [`@chatic/storage`](../README.md#the-contract).
+The contract and its rules are in [the storage family README](../README.md#the-contract).
 
 ## How to verify
 

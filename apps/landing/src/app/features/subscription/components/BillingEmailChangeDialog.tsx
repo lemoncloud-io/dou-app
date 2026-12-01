@@ -6,7 +6,7 @@ import { EmailVerificationForm } from './EmailVerificationForm';
 import { Badge, Button, Dialog, useToast } from './ui';
 import { commonErrorKey } from '../lib/errorKey';
 
-import type { BillingEmail } from '@chatic/web-checkout';
+import type { BillingEmail } from '@chatic/subscription';
 
 const k = (key: string) => `subscription.common.emailChange.${key}`;
 

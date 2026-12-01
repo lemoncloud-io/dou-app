@@ -1,6 +1,6 @@
 # Where desktop-web keeps its state
 
-Everything this app keeps between loads goes through a store from `@chatic/storage`; no feature names
+Everything this app keeps between loads goes through a store from the [`storage/*` packages](../../../../libs/storage/README.md); no feature names
 `localStorage` or `sessionStorage` itself, and the root ESLint config refuses it — along with a zustand
 `persist` given no `storage`, which would fall back to `localStorage` directly.
 

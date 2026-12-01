@@ -11,13 +11,16 @@
     // dependencies through references, or their sources come in as unlisted files (TS6307).
     "references": [
         {
-            "path": "../../storage/tsconfig.lib.json"
-        },
-        {
             "path": "../../foundation/config/tsconfig.lib.json"
         },
         {
             "path": "../../data/tsconfig.lib.json"
+        },
+        {
+            "path": "../../storage/compose/tsconfig.lib.json"
+        },
+        {
+            "path": "../../storage/memory/tsconfig.lib.json"
         }
     ]
 }

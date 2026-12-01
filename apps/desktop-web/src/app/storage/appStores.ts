@@ -1,6 +1,7 @@
-import { SwitchableStore, TolerantStore, WebStore } from '@chatic/storage';
+import { SwitchableStore, TolerantStore } from '@chatic/storage-compose';
+import { WebStore } from '@chatic/storage-web-local';
 
-import type { KeyValueStore } from '@chatic/storage';
+import type { KeyValueStore } from '@chatic/storage-compose';
 
 interface AppStorePorts {
     device: KeyValueStore;

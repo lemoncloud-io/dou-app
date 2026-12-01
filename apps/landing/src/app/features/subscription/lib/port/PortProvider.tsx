@@ -1,6 +1,6 @@
 import { type JSX, type ReactNode, createContext, useContext } from 'react';
 
-import type { SubscriptionPort } from '@chatic/web-checkout';
+import type { SubscriptionPort } from '@chatic/checkout-web';
 
 export interface Clock {
     now(): Date;

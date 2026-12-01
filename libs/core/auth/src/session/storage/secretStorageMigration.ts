@@ -1,7 +1,8 @@
 import { logger } from '@chatic/logger';
 import { DELEGATOR_ID_KEY, SECRET_LOGOUT_PENDING_KEY, SESSION_KEYS, type SessionKey } from '@chatic/session';
 
-import type { KeyValueStore, NativeStore } from '@chatic/storage';
+import type { KeyValueStore } from '@chatic/storage-compose';
+import type { NativeStore } from '@chatic/storage-vault-bridge';
 import { dropLemonLeftovers } from './lemonLeftovers.util';
 
 import type { ISecretStorageMigration, SecretStorageBoot, SecretStorageOutcome } from './types';

@@ -1,6 +1,6 @@
 import type { RuntimePorts } from '@chatic/runtime/engine';
-import { MemoryStore } from '@chatic/storage';
-import type { NativeReadResult } from '@chatic/storage';
+import { MemoryStore } from '@chatic/storage-memory';
+import type { NativeReadResult } from '@chatic/storage-vault-bridge';
 
 import { HOME_SEARCH_KEY } from '../auth';
 import { NativeRuntimeNoSessionError } from '../boot';

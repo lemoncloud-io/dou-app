@@ -1,5 +1,5 @@
 import { logger } from '@chatic/logger';
-import { WebStore } from '@chatic/storage';
+import { WebStore } from '@chatic/storage-web-local';
 
 import { KeyValueTable } from './KeyValueTable';
 

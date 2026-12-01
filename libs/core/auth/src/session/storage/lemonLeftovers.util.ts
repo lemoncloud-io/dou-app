@@ -1,6 +1,6 @@
 import { legacyLemonKeyPrefix } from '@chatic/transport';
 
-import type { KeyValueStore } from '@chatic/storage';
+import type { KeyValueStore } from '@chatic/storage-compose';
 
 export const dropLemonLeftovers = (store: KeyValueStore): void => {
     const prefix = legacyLemonKeyPrefix();

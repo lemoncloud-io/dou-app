@@ -1,8 +1,8 @@
 import { hostProfile } from '@chatic/bridges';
 import { createWebEnvAdapter, type ConfigRuntimePorts } from '@chatic/config';
-import { asDomStorage } from '@chatic/storage';
+import { asDomStorage } from '@chatic/storage-compose';
 
-import type { KeyValueStore } from '@chatic/storage';
+import type { KeyValueStore } from '@chatic/storage-compose';
 
 const read = (name: string): string | undefined => {
     if (name.startsWith('VITE_')) return (import.meta.env as Record<string, string | undefined>)[name];

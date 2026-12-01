@@ -1,4 +1,4 @@
-import { MemoryStore } from '@chatic/storage';
+import { MemoryStore } from '@chatic/storage-memory';
 
 import { runtimeStores } from './runtimeStores';
 

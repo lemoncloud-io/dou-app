@@ -1,7 +1,8 @@
 import { BridgeStorageChannel, webClient } from '@chatic/bridges';
 import type { IWebBridgeClient } from '@chatic/bridges';
-import { NativeSecureStore, WebStore } from '@chatic/storage';
-import type { KeyValueStore } from '@chatic/storage';
+import { WebStore } from '@chatic/storage-web-local';
+import { NativeSecureStore } from '@chatic/storage-vault-bridge';
+import type { KeyValueStore } from '@chatic/storage-compose';
 
 export interface ShellVaultOptions {
     client?: IWebBridgeClient;

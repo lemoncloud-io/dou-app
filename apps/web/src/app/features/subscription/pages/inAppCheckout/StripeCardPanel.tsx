@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@chatic/design-system-components-mobile';
 
-import type { CardEntryChannel, CardEntryRequest } from '@chatic/web-checkout';
+import type { CardEntryChannel, CardEntryRequest } from '@chatic/checkout-web';
 
 export const StripeCardPanel = ({ channel, request }: { channel: CardEntryChannel; request: CardEntryRequest }) => {
     const { t, i18n } = useTranslation();

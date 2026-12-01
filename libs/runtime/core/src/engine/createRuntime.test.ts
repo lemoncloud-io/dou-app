@@ -5,7 +5,7 @@
  * document's visibility (through `@chatic/perf`). The package's own tests run in `node` otherwise.
  */
 import type * as Session from '@chatic/session';
-import type * as StorageLib from '@chatic/storage';
+import type * as StorageLib from '@chatic/storage-memory';
 import type * as AuthRepository from '@chatic/auth/session/authRepository';
 import type * as SyncDataGraph from '@chatic/sync/dataGraph';
 import type * as TransportLib from '@chatic/transport';
@@ -27,7 +27,7 @@ const load = async () => {
 };
 
 const memoryStorage = () => {
-    const { MemoryStore } = jest.requireActual<typeof StorageLib>('@chatic/storage');
+    const { MemoryStore } = jest.requireActual<typeof StorageLib>('@chatic/storage-memory');
     return { secret: new MemoryStore(), plain: new MemoryStore(), device: new MemoryStore(), tab: new MemoryStore() };
 };
 
@@ -194,7 +194,7 @@ describe('createRuntime', () => {
     });
 
     it("keeps the runtime's own state in the device store the entry point hands over", async () => {
-        const { MemoryStore } = jest.requireActual<typeof StorageLib>('@chatic/storage');
+        const { MemoryStore } = jest.requireActual<typeof StorageLib>('@chatic/storage-memory');
         const device = new MemoryStore();
         device.set('chatic.syncCursors.resetPending', '1');
         const { createRuntime } = await load();
@@ -214,7 +214,7 @@ describe('createRuntime', () => {
     });
 
     it('sweeps the signed-out keys the app declared on a document opened by logout', async () => {
-        const { MemoryStore } = jest.requireActual<typeof StorageLib>('@chatic/storage');
+        const { MemoryStore } = jest.requireActual<typeof StorageLib>('@chatic/storage-memory');
         const plain = new MemoryStore();
         plain.set('@chatic/web.log.pending.tab-1', '[]');
         plain.set('@chatic/config.ui.theme', '"dark"');

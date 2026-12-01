@@ -1,7 +1,7 @@
 import { hostProfile } from '@chatic/bridges';
 import { createWebEnvAdapter, type ConfigRuntimePorts, type IShellKvAdapter } from '@chatic/config';
-import { asDomStorage } from '@chatic/storage';
-import type { KeyValueStore } from '@chatic/storage';
+import { asDomStorage } from '@chatic/storage-compose';
+import type { KeyValueStore } from '@chatic/storage-compose';
 
 import { onDuplicateKey, onShellWriteFailed } from './configPortCallbacks';
 import { readBuildValue } from './viteEnv';

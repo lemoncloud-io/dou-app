@@ -14,15 +14,15 @@ import {
     useSession,
     useSubscriptions,
 } from '../../hooks';
-import { currencyOfLanguage } from '@chatic/web-checkout';
-import { ENTRY_PLAN_SORT } from '@chatic/web-checkout';
+import { currencyOfLanguage } from '@chatic/subscription';
+import { ENTRY_PLAN_SORT } from '@chatic/subscription';
 import { useToday } from '../../lib/port';
 import { sceneOf } from '../../lib/sceneOf';
 import { formatMoney } from '../../utils';
 import { type PlanChoice, type PlanTag, planChoicesOf } from './planChoices';
 import { commonErrorKey } from '../../lib/errorKey';
 
-import type { Plan, Subscription } from '@chatic/web-checkout';
+import type { Plan, Subscription } from '@chatic/subscription';
 
 const TAG_TONES: Record<PlanTag, BadgeTone> = {
     firstTrial: 'navy',
