@@ -15,6 +15,12 @@ jest.mock('@chatic/host-node', () => ({
     pairNode: (o: unknown) => pairNode(o),
 }));
 
+const phoneLogin = jest.fn();
+jest.mock('./login/phone', () => ({
+    ...jest.requireActual('./login/phone'),
+    phoneLogin: (input: unknown) => phoneLogin(input),
+}));
+
 const listSites = jest.fn();
 const enterSite = jest.fn();
 jest.mock('./sites', () => ({
@@ -68,6 +74,7 @@ describe('dou commands', () => {
     afterEach(() => {
         resetRuntimeEngine();
         pairNode.mockReset();
+        phoneLogin.mockReset();
         listSites.mockReset();
         enterSite.mockReset();
     });
@@ -254,24 +261,70 @@ describe('dou commands', () => {
 
         it('refuses a method that is not available yet', async () => {
             const h = harness();
-            await expect(runCli(['login', '--method', 'phone'], { ...h, presets: {} })).resolves.toBe(2);
-            expect(h.err[0]).toBe('sign-in with phone is not available yet; use pair');
+            await expect(runCli(['login', '--method', 'google'], { ...h, presets: {} })).resolves.toBe(2);
+            expect(h.err[0]).toBe('sign-in with google is not available yet; use pair or phone');
             expect(pairNode).not.toHaveBeenCalled();
         });
 
         it('asks for a method in a terminal, draws the QR and closes the prompt', async () => {
             const h = harness();
-            const answers = ['2', '1'];
+            const answers = ['3', '1'];
             const close = jest.fn();
             const prompter = { ask: jest.fn(async () => answers.shift() ?? ''), close };
             pairNode.mockImplementationOnce(waitingThen({ phase: 'done', target: { type: 'relay' } }));
             await expect(runCli(['login'], { ...h, presets: {}, prompter: () => prompter })).resolves.toBe(0);
             expect(h.err[0]).toBe('Sign in to DoU (prod)');
-            expect(h.err).toContain('Phone verification code is not available yet.');
+            expect(h.err).toContain('Google account is not available yet.');
             expect(h.err.some(line => line.includes('█'))).toBe(true);
             expect(h.err).toContain('Code 8070 3969 — approve it in DoU on a device that is signed in.');
             expect(h.err.at(-1)).toBe('Signed in (relay).');
             expect(close).toHaveBeenCalled();
+        });
+
+        it('hands the phone choice in the menu to the phone sign-in with the prompt', async () => {
+            const h = harness();
+            const prompter = { ask: jest.fn(async () => '2'), close: jest.fn() };
+            phoneLogin.mockResolvedValueOnce(0);
+            await expect(runCli(['login'], { ...h, presets: {}, prompter: () => prompter })).resolves.toBe(0);
+            expect(phoneLogin).toHaveBeenCalledWith(expect.objectContaining({ json: false, prompter }));
+            expect(pairNode).not.toHaveBeenCalled();
+        });
+
+        it('opens a prompt for --method phone in a terminal when no number is given', async () => {
+            const h = harness();
+            const prompter = { ask: jest.fn(), close: jest.fn() };
+            phoneLogin.mockResolvedValueOnce(0);
+            await runCli(['login', '--method', 'phone'], { ...h, presets: {}, prompter: () => prompter });
+            expect(phoneLogin).toHaveBeenCalledWith(expect.objectContaining({ prompter }));
+            expect(prompter.ask).not.toHaveBeenCalled();
+        });
+
+        it('takes --phone and --code as the phone method without a prompt', async () => {
+            const h = harness();
+            const prompter = { ask: jest.fn(), close: jest.fn() };
+            phoneLogin.mockResolvedValueOnce(1);
+            await expect(
+                runCli(['login', '--phone', '+821012345678', '--code', '123456', '--country', 'kr', '--json'], {
+                    ...h,
+                    presets: {},
+                    prompter: () => prompter,
+                })
+            ).resolves.toBe(1);
+            expect(phoneLogin).toHaveBeenCalledWith(
+                expect.objectContaining({ json: true, phone: '+821012345678', code: '123456', country: 'kr' })
+            );
+            expect(phoneLogin.mock.calls[0][0].prompter).toBeUndefined();
+        });
+
+        it.each([
+            [['login', '--code', '123456']],
+            [['login', '--method', 'pair', '--phone', '+821012345678']],
+            [['whoami', '--phone', '+821012345678']],
+        ])('refuses phone options that do not fit (%j)', async argv => {
+            const h = harness();
+            await expect(runCli(argv, { ...h, presets: {} })).resolves.toBe(2);
+            expect(phoneLogin).not.toHaveBeenCalled();
+            expect(h.boot).not.toHaveBeenCalled();
         });
     });
 
