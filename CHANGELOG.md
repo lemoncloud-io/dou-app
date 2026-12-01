@@ -4,6 +4,16 @@
 
 ### Refactor
 
+- (cli,desktop-tauri) rename apps/dou-cli to apps/cli and the engine executable to dou
+
+### Other
+
+- style: (desktop-tauri) keep the shorter executable_name on one line for rustfmt
+
+## [2026-12-01] - No version updates
+
+### Refactor
+
 - (data) import the four data packages instead of the @chatic/data entry
 
 ## [2026-12-01] - No version updates
