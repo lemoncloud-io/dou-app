@@ -165,4 +165,89 @@ describe('OAuthResponsePage', () => {
             expect(new URL(replace.mock.calls[0][0]).protocol).toBe('chatic-dev:');
         });
     });
+
+    describe('for a command-line sign-in', () => {
+        const replace = vi.fn();
+        const originalLocation = window.location;
+        const cli = (extra = '') => page(`code=abc&provider=google&nonce=n1&app=cli&port=53682${extra}`);
+
+        beforeEach(() => {
+            replace.mockReset();
+            sessionStorage.clear();
+            Object.defineProperty(window, 'location', {
+                configurable: true,
+                value: { ...originalLocation, replace },
+            });
+        });
+
+        afterEach(() => {
+            Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
+        });
+
+        it('returns the code to the loopback port', () => {
+            native = false;
+            render(cli());
+
+            expect(replace).toHaveBeenCalledTimes(1);
+            const target = new URL(replace.mock.calls[0][0]);
+            expect(target.origin).toBe('http://127.0.0.1:53682');
+            expect(target.pathname).toBe('/oauth');
+            expect(Object.fromEntries(target.searchParams)).toEqual({ provider: 'google', code: 'abc', nonce: 'n1' });
+            expect(completeFromHandoff).not.toHaveBeenCalled();
+        });
+
+        it('tells the person to go back to the terminal and offers no app to open', () => {
+            native = false;
+            render(cli());
+
+            expect(liveRegion()?.textContent).toContain(i18n.t('auth.social.handoffToCli'));
+            expect(screen.queryByRole('link')).toBeNull();
+            expect(screen.queryByRole('button')).toBeNull();
+        });
+
+        it('sends the code once per sign-in, not again when the tab is reloaded', () => {
+            native = false;
+            const { unmount } = render(cli());
+            unmount();
+
+            render(cli());
+
+            expect(replace).toHaveBeenCalledTimes(1);
+            expect(liveRegion()?.textContent).toContain(i18n.t('auth.social.handoffToCli'));
+        });
+
+        it.each([
+            ['no port', 'code=abc&provider=google&nonce=n1&app=cli'],
+            ['a port below 1024', 'code=abc&provider=google&nonce=n1&app=cli&port=80'],
+            ['a port above 65535', 'code=abc&provider=google&nonce=n1&app=cli&port=70000'],
+            ['a port that is not an integer', 'code=abc&provider=google&nonce=n1&app=cli&port=8080.5'],
+            ['a host other than 127.0.0.1', 'code=abc&provider=google&nonce=n1&app=cli&port=53682&host=localhost'],
+            ['an unknown provider', 'code=abc&provider=evil&nonce=n1&app=cli&port=53682'],
+            ['no provider', 'code=abc&nonce=n1&app=cli&port=53682'],
+            ['no nonce', 'code=abc&provider=google&app=cli&port=53682'],
+            ['no code', 'provider=google&nonce=n1&app=cli&port=53682'],
+        ])('shows the failure screen and redirects nowhere with %s', (_label, search) => {
+            native = false;
+            render(page(search));
+
+            expect(replace).not.toHaveBeenCalled();
+            expect(completeFromHandoff).not.toHaveBeenCalled();
+            expect(liveRegion()?.textContent).toContain(i18n.t('auth.social.failedTitle'));
+            expect(liveRegion()?.textContent).toContain(i18n.t('auth.social.failedForCli'));
+            expect(screen.queryByRole('link')).toBeNull();
+        });
+
+        it.each([
+            ['a good address', 'code=abc&provider=google&nonce=n1&app=cli&port=53682'],
+            ['a refused address', 'code=abc&provider=google&nonce=n1&app=cli&port=80'],
+        ])('refuses a command-line hand-off with %s inside the shell and offers the way back', (_label, search) => {
+            native = true;
+            render(page(search));
+
+            expect(completeFromHandoff).not.toHaveBeenCalled();
+            expect(replace).not.toHaveBeenCalled();
+            expect(liveRegion()?.textContent).toContain(i18n.t('auth.social.failedTitle'));
+            expect(screen.getByRole('button', { name: i18n.t('auth.social.backToWelcome') })).toBeTruthy();
+        });
+    });
 });
