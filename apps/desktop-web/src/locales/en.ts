@@ -54,6 +54,10 @@ export const en = {
     'auth.social.failedTitle': 'Sign-in failed',
     'auth.social.failed': "We couldn't complete the sign-in. Please try again.",
     'auth.social.failedInBrowser': "The sign-in didn't finish. Go back to DoU and try again; you can close this tab.",
+    'auth.social.confirmCliTitle': 'Send this sign-in to the terminal?',
+    'auth.social.confirmCliBody':
+        'A program on this computer asked for this sign-in. Continue only if you started it from a terminal; otherwise close this tab.',
+    'auth.social.sendToCli': 'Send to the terminal',
     'auth.social.handoffToCli': 'You can close this tab and return to the terminal.',
     'auth.social.failedForCli':
         "The sign-in didn't finish. Go back to the terminal and try again; you can close this tab.",

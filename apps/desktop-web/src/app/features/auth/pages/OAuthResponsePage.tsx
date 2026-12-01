@@ -11,47 +11,80 @@ import { tabStore } from '../../../storage';
 
 const HANDOFF_SENT_KEY = 'chatic-oauth-handoff-sent';
 
-export const OAuthResponsePage = () => {
+const CliHandoff = () => {
+    const { t } = useTranslation();
+    const navigate = useNavigate();
+    const [params] = useSearchParams();
+    const code = params.get('code') ?? '';
+    const nonce = params.get('nonce') ?? '';
+    const [sent, setSent] = useState(() => nonce.length > 0 && tabStore.get(HANDOFF_SENT_KEY) === nonce);
+
+    const inShell = runtime.signIn.relayOAuth?.returnedCode === 'complete';
+    const cliUrl = inShell
+        ? null
+        : buildCliLoopbackUrl({
+              port: params.get('port'),
+              host: params.get('host'),
+              provider: params.get('provider'),
+              code,
+              nonce,
+          });
+
+    if (!cliUrl) {
+        return (
+            <AuthCard live title={t('auth.social.failedTitle')} subtitle={t('auth.social.failedForCli')}>
+                {inShell ? (
+                    <Button size="lg" onClick={() => navigate('/auth/welcome', { replace: true })}>
+                        {t('auth.social.backToWelcome')}
+                    </Button>
+                ) : null}
+            </AuthCard>
+        );
+    }
+
+    if (sent) {
+        return (
+            <AuthCard live title={t('auth.social.handoffTitle')} subtitle={t('auth.social.handoffToCli')}>
+                {null}
+            </AuthCard>
+        );
+    }
+
+    const send = () => {
+        tabStore.set(HANDOFF_SENT_KEY, nonce);
+        setSent(true);
+        window.location.replace(cliUrl);
+    };
+
+    return (
+        <AuthCard live title={t('auth.social.confirmCliTitle')} subtitle={t('auth.social.confirmCliBody')}>
+            <Button size="lg" onClick={send}>
+                {t('auth.social.sendToCli')}
+            </Button>
+        </AuthCard>
+    );
+};
+
+const RelayHandoff = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const [params] = useSearchParams();
     const { completeFromHandoff, isError } = useSocialLogin();
     const ranRef = useRef(false);
     const [deeplink, setDeeplink] = useState<string | null>(null);
-    const [sentToCli, setSentToCli] = useState(false);
 
     const code = params.get('code') ?? '';
     const provider = params.get('provider') || 'google';
     const nonce = params.get('nonce') ?? '';
     const app = params.get('app');
     const isComplete = code.length > 0 && nonce.length > 0;
-    const forCli = app === CLI_APP;
-    const shellCompletes = runtime.signIn.relayOAuth?.returnedCode === 'complete';
-    const cliUrl =
-        forCli && !shellCompletes
-            ? buildCliLoopbackUrl({
-                  port: params.get('port'),
-                  host: params.get('host'),
-                  provider: params.get('provider'),
-                  code,
-                  nonce,
-              })
-            : null;
-    const completesInPlace = !forCli && shellCompletes;
+    const completesInPlace = runtime.signIn.relayOAuth?.returnedCode === 'complete';
 
     useEffect(() => {
         if (ranRef.current) return;
         ranRef.current = true;
         if (!isComplete) return;
 
-        if (forCli) {
-            if (!cliUrl) return;
-            setSentToCli(true);
-            if (tabStore.get(HANDOFF_SENT_KEY) === nonce) return;
-            tabStore.set(HANDOFF_SENT_KEY, nonce);
-            window.location.replace(cliUrl);
-            return;
-        }
         if (completesInPlace) {
             void completeFromHandoff({ provider, code, nonce }).then(done => {
                 if (done === 'link') navigate('/account', { replace: true });
@@ -63,30 +96,7 @@ export const OAuthResponsePage = () => {
         if (tabStore.get(HANDOFF_SENT_KEY) === nonce) return;
         tabStore.set(HANDOFF_SENT_KEY, nonce);
         window.location.replace(url);
-    }, [isComplete, provider, code, nonce, app, completeFromHandoff, navigate, completesInPlace, forCli, cliUrl]);
-
-    if (forCli) {
-        const cliFailed = !isComplete || !cliUrl;
-        return (
-            <AuthCard
-                live
-                title={cliFailed ? t('auth.social.failedTitle') : t('auth.social.handoffTitle')}
-                subtitle={
-                    cliFailed
-                        ? t('auth.social.failedForCli')
-                        : sentToCli
-                          ? t('auth.social.handoffToCli')
-                          : t('auth.social.signingIn')
-                }
-            >
-                {cliFailed && shellCompletes ? (
-                    <Button size="lg" onClick={() => navigate('/auth/welcome', { replace: true })}>
-                        {t('auth.social.backToWelcome')}
-                    </Button>
-                ) : null}
-            </AuthCard>
-        );
-    }
+    }, [isComplete, provider, code, nonce, app, completeFromHandoff, navigate, completesInPlace]);
 
     const failed = !isComplete || isError;
     const inApp = completesInPlace;
@@ -129,4 +139,9 @@ export const OAuthResponsePage = () => {
             </div>
         </AuthCard>
     );
+};
+
+export const OAuthResponsePage = () => {
+    const [params] = useSearchParams();
+    return params.get('app') === CLI_APP ? <CliHandoff /> : <RelayHandoff />;
 };

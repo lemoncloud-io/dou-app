@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -184,9 +184,24 @@ describe('OAuthResponsePage', () => {
             Object.defineProperty(window, 'location', { configurable: true, value: originalLocation });
         });
 
-        it('returns the code to the loopback port', () => {
+        const sendButton = () => screen.getByRole('button', { name: i18n.t('auth.social.sendToCli') });
+
+        it('asks before sending anything, so a link someone else wrote sends nothing on its own', () => {
             native = false;
             render(cli());
+
+            expect(replace).not.toHaveBeenCalled();
+            expect(liveRegion()?.textContent).toContain(i18n.t('auth.social.confirmCliTitle'));
+            expect(liveRegion()?.textContent).toContain(i18n.t('auth.social.confirmCliBody'));
+            expect(screen.queryByRole('link')).toBeNull();
+            expect(sendButton()).toBeTruthy();
+        });
+
+        it('returns the code to the loopback port once the person confirms', () => {
+            native = false;
+            render(cli());
+
+            fireEvent.click(sendButton());
 
             expect(replace).toHaveBeenCalledTimes(1);
             const target = new URL(replace.mock.calls[0][0]);
@@ -194,26 +209,21 @@ describe('OAuthResponsePage', () => {
             expect(target.pathname).toBe('/oauth');
             expect(Object.fromEntries(target.searchParams)).toEqual({ provider: 'google', code: 'abc', nonce: 'n1' });
             expect(completeFromHandoff).not.toHaveBeenCalled();
-        });
-
-        it('tells the person to go back to the terminal and offers no app to open', () => {
-            native = false;
-            render(cli());
-
             expect(liveRegion()?.textContent).toContain(i18n.t('auth.social.handoffToCli'));
-            expect(screen.queryByRole('link')).toBeNull();
             expect(screen.queryByRole('button')).toBeNull();
         });
 
-        it('sends the code once per sign-in, not again when the tab is reloaded', () => {
+        it('sends the code once per sign-in, not again when the hand-off address is opened again', () => {
             native = false;
             const { unmount } = render(cli());
+            fireEvent.click(sendButton());
             unmount();
 
             render(cli());
 
             expect(replace).toHaveBeenCalledTimes(1);
             expect(liveRegion()?.textContent).toContain(i18n.t('auth.social.handoffToCli'));
+            expect(screen.queryByRole('button')).toBeNull();
         });
 
         it.each([
@@ -235,6 +245,7 @@ describe('OAuthResponsePage', () => {
             expect(liveRegion()?.textContent).toContain(i18n.t('auth.social.failedTitle'));
             expect(liveRegion()?.textContent).toContain(i18n.t('auth.social.failedForCli'));
             expect(screen.queryByRole('link')).toBeNull();
+            expect(screen.queryByRole('button', { name: i18n.t('auth.social.sendToCli') })).toBeNull();
         });
 
         it.each([
@@ -248,6 +259,7 @@ describe('OAuthResponsePage', () => {
             expect(replace).not.toHaveBeenCalled();
             expect(liveRegion()?.textContent).toContain(i18n.t('auth.social.failedTitle'));
             expect(screen.getByRole('button', { name: i18n.t('auth.social.backToWelcome') })).toBeTruthy();
+            expect(screen.queryByRole('button', { name: i18n.t('auth.social.sendToCli') })).toBeNull();
         });
     });
 });

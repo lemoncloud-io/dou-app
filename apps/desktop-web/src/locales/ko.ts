@@ -56,6 +56,10 @@ export const ko: EnTranslation = {
     'auth.social.failedTitle': '로그인 실패',
     'auth.social.failed': '로그인을 끝내지 못했어요. 다시 시도해 주세요.',
     'auth.social.failedInBrowser': '로그인을 끝내지 못했어요. DoU로 돌아가 다시 시도해 주세요. 이 탭은 닫아도 돼요.',
+    'auth.social.confirmCliTitle': '이 로그인을 터미널로 보낼까요?',
+    'auth.social.confirmCliBody':
+        '이 컴퓨터의 프로그램이 이 로그인을 요청했어요. 터미널에서 직접 시작했을 때만 계속하고, 아니라면 이 탭을 닫아 주세요.',
+    'auth.social.sendToCli': '터미널로 보내기',
     'auth.social.handoffToCli': '이 탭을 닫고 터미널로 돌아가세요.',
     'auth.social.failedForCli': '로그인을 끝내지 못했어요. 터미널로 돌아가 다시 시도해 주세요. 이 탭은 닫아도 돼요.',
     'auth.social.backToWelcome': '처음으로 돌아가기',
