@@ -15,7 +15,7 @@
 > panel's recent row
 > · The module docs are [apps/web channels/photo-edit.md](../../apps/web/docs/feature/channels/photo-edit.md),
 > [apps/web channels/image-send.md](../../apps/web/docs/feature/channels/image-send.md) and
-> [libs/runtime data/image-send.md](../../libs/runtime/docs/data/image-send.md)
+> [libs/runtime data/image-send.md](../../libs/runtime/core/docs/data/image-send.md)
 
 ## Context
 

@@ -2,12 +2,7 @@
 
 const FIELDS = ['comments', 'asAny', 'tsIgnore', 'tsExpectError', 'eslintDisableNoReason', 'useEffect'];
 
-const PUBLIC_JSDOC_PACKAGES = [
-    'libs/chatic-apps-sdk/',
-    'libs/chatic-apps-devtools/',
-    'libs/mini-app/sdk/',
-    'libs/mini-app/devtools/',
-];
+const PUBLIC_JSDOC_PACKAGES = ['libs/mini-app/sdk/', 'libs/mini-app/devtools/'];
 const TEST_FILE = /(\.(spec|test)\.[cm]?[jt]sx?$)|(^|\/)(__tests__|__mocks__)\//;
 const LICENSE = /licen[cs]e|copyright|SPDX-License-Identifier/i;
 const LICENSE_LINE = /^(copyright\b|SPDX-License-Identifier:|@license\b|licensed under\b)/i;

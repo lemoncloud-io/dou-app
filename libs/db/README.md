@@ -25,16 +25,16 @@ Outside the family, four places import a web or bridge engine at all — three o
 grep -rnE "@chatic/db-(indexeddb|bridge)" --include='*.ts' --include='*.tsx' apps libs | grep -v node_modules
 ```
 
-Outside tests, they are the browser cache in `libs/runtime-web` (`src/localCache/indexedDbCache.ts`) — the
-page's answer to `@chatic/data`'s `LocalCachePorts` —, the shell SQLite cache in `libs/runtime-hybrid-web`
+Outside tests, they are the browser cache in `libs/runtime/adapters/web` (`src/localCache/indexedDbCache.ts`) — the
+page's answer to `@chatic/data`'s `LocalCachePorts` —, the shell SQLite cache in `libs/runtime/adapters/hybrid-web`
 (`src/localCache/shellSqliteCache.ts`, with the metrics source in `routedCachePorts.ts`), and the native ones
-in `libs/runtime-mobile` (`src/localCache.ts`), the answer of a runtime inside the phone app. (`apps/mobile` imports one type,
+in `libs/runtime/adapters/mobile` (`src/localCache.ts`), the answer of a runtime inside the phone app. (`apps/mobile` imports one type,
 `CacheBridgeClient`, to build the client the native ones are given.) Screens, repositories and data
 sources see a `CacheStorage` and never learn which engine answered.
 
 This lib **does not decide which engine a domain gets.** In a page that is `resolveCacheBackendFor` in
-`libs/runtime-hybrid-web/src/localCache/routing.ts` — a page's policy about the installed shell, not a
-storage concern; inside the phone app it is `nativeLocalCachePorts` in `libs/runtime-mobile`, which
+`libs/runtime/adapters/hybrid-web/src/localCache/routing.ts` — a page's policy about the installed shell, not a
+storage concern; inside the phone app it is `nativeLocalCachePorts` in `libs/runtime/adapters/mobile`, which
 routes every domain to the app's database (`NATIVE_CACHE_ROUTE`). An engine that knew the conditions of its own selection would be the wrong shape.
 
 It also does not own the TTL and scope policy it calls. `resolveScopedContext`, `createTtlMeta`,
@@ -375,7 +375,7 @@ implementations. A semantic change made to one and not the other fails there.
 the classes here are constructor arguments for one set of ports, not an API.
 
 ```ts
-// libs/runtime-web/src/localCache/indexedDbCache.ts — the browser cache
+// libs/runtime/adapters/web/src/localCache/indexedDbCache.ts — the browser cache
 import {
     ChatQueryExecutor,
     IndexedDBAdapter,
@@ -394,12 +394,12 @@ export const indexedDbCache = ({ database = sharedIndexedDbDatabase } = {}) => (
     globalSearch: () => new IndexedDbGlobalSearchSource(database()),
 });
 
-// libs/runtime-hybrid-web/src/localCache/shellSqliteCache.ts — the shell's SQLite over the bridge
+// libs/runtime/adapters/hybrid-web/src/localCache/shellSqliteCache.ts — the shell's SQLite over the bridge
 import { NativeDBAdapter, NativeGlobalSearchSource } from '@chatic/db-bridge';
 ```
 
 Invited clouds in a plain browser tab are kept by `@chatic/data`'s `KeyValueTable` over the storage port's
-`tab` store (`libs/runtime-web/src/localCache/webStorageCache.ts`). `WebStorageAdapter`, the same table over a
+`tab` store (`libs/runtime/adapters/web/src/localCache/webStorageCache.ts`). `WebStorageAdapter`, the same table over a
 DOM `Storage`, has no consumer today.
 
 The `contextProvider` is required, not optional: it is what makes principle 4 work. In production the

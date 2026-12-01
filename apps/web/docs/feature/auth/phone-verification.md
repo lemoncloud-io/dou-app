@@ -250,7 +250,7 @@ false }`; an unset switch is left out so the server default survives.
 ## How to verify
 
 ```bash
-npx jest --config libs/auth/jest.config.js --runInBand --watchman=false --testPathPatterns "applySessionToken|phoneLogin"
+npx jest --config libs/core/auth/jest.config.js --runInBand --watchman=false --testPathPatterns "applySessionToken|phoneLogin"
 npx jest --config apps/web/jest.config.js --runInBand --watchman=false --testPathPatterns "features/auth"
 npx jest --config apps/web/jest.config.js --runInBand --watchman=false --testPathPatterns "features/invite"
 npx tsc -b apps/web/tsconfig.app.json
@@ -278,5 +278,5 @@ the jsdom test setup. Keep it that way when adding an import to either file.
   how a typed number becomes E.164.
 - [README.md](./README.md) — the auth feature overview, and where login returns to.
 - [invite](../invite/README.md) — the issue and accept flows that open these shells.
-- [`libs/auth`](../../../../../libs/auth/docs/socket/README.md) — the controller that
+- [`libs/core/auth`](../../../../../libs/core/auth/docs/socket/README.md) — the controller that
   owns the socket handshake the phone login's switch (`applySessionToken`) drives.

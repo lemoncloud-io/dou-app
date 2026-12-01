@@ -53,7 +53,7 @@ filed under every place.
 ## The message feed
 
 `useChats` is a binder over the runtime's room feed, `runtime.data.useChatFeed`
-([runtime data docs](../../../../libs/runtime/docs/data/README.md#the-room-feed--usechatfeed)), the same
+([runtime data docs](../../../../libs/runtime/core/docs/data/README.md#the-room-feed--usechatfeed)), the same
 core apps/web builds its room on. The desktop picks its policy by parameter: unsent rows in the window
 (`includeUnsent`), the paging depth remembered per cloud, account and channel (`windowMemory`, read only for
 the thread panel), and paging past runs of deleted messages from the channel head (`pagePastEmpty`,

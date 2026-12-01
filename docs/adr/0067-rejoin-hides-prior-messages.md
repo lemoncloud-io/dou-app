@@ -19,9 +19,9 @@ and renders a local cache.
 The message stream is [`useChats`](../../libs/runtime/react/src/data/hooks/useChatFeed.ts)'s
 `chatRepository.observeList` — a cache subscription. And nowhere on the departure path is the chat cache cleared:
 
-- [`ChannelRepository.leaveChannel`](../../libs/data/repositories/src/ChannelRepository.ts) only clears the
+- [`ChannelRepository.leaveChannel`](../../libs/core/data/repositories/src/ChannelRepository.ts) only clears the
   **channel** cache.
-- `ChatSyncPlan` has no `onRemove` — a comment in [`plans.ts`](../../libs/sync/src/plans.ts)
+- `ChatSyncPlan` has no `onRemove` — a comment in [`plans.ts`](../../libs/core/sync/src/plans.ts)
   deliberately states the design: "message history is kept for lazy-load/offline."
 - `ChatRepository.refreshList` only does `cacheWriteMany` and doesn't prune. Rows the server no longer sends stay
   put.
@@ -38,9 +38,9 @@ already searchable today, independent of rejoining).
 
 ### A separate bug that blocks this in front
 
-[`ChannelRepository`](../../libs/data/repositories/src/ChannelRepository.ts)'s `leftChannelIds` is an in-memory Set
+[`ChannelRepository`](../../libs/core/data/repositories/src/ChannelRepository.ts)'s `leftChannelIds` is an in-memory Set
 that filters **both** `refreshList` and `syncChannels`, but it's only ever cleared on a leave-failure rollback.
-[`DataManager`](../../libs/runtime/src/engine/data/DataManager.ts) constructs repositories once in its constructor and
+[`DataManager`](../../libs/runtime/core/src/engine/data/DataManager.ts) constructs repositories once in its constructor and
 only swaps context via `ensure()`, so this Set survives even a cloud switch. In other words, **leave, then get
 reinvited, and the channel doesn't come back to the list until a refresh.** Rejoin behavior can't even be verified
 without fixing this first.
@@ -50,7 +50,7 @@ without fixing this first.
 The native chat table already filters by the `channel_id` column
 ([`ChatDataSource`](../../libs/db/sqlite/src/dataSources/ChatDataSource.ts)) — the exact path used to read a room's
 feed — so **every deployed app build supports it.** A channel-scoped purge therefore doesn't require a new bridge
-message. The warning in [`storages/types.ts`](../../libs/data/local/src/data-sources/types.ts) about "pulling an
+message. The warning in [`storages/types.ts`](../../libs/core/data/local/src/data-sources/types.ts) about "pulling an
 entire table over the bridge" is about the base calling `loadAll()` with no arguments, and doesn't apply to a chat
 call carrying `ChatQueryOptions.channelId`.
 

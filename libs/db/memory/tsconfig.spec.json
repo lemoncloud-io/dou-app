@@ -17,7 +17,7 @@
             "path": "../../../libs/data/tsconfig.lib.json"
         },
         {
-            "path": "../../../libs/bridge-messages/tsconfig.lib.json"
+            "path": "../../foundation/bridge-messages/tsconfig.lib.json"
         }
     ]
 }

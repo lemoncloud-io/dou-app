@@ -4,7 +4,7 @@
 checkout (`apps/web`, a browser tab or a virtual shell that declares the web) share to sell a subscription billed by a payment provider rather
 than a store. It holds no screens, no words and no sign-in: each app draws its own pages and signs in its
 own way, and hands this library what it needs. The rules it applies — catalog, provider by country, plan
-changes, dates, money and the view types — are [`@chatic/subscription`](../../subscription/README.md).
+changes, dates, money and the view types — are [`@chatic/subscription`](../../core/subscription/README.md).
 
 Tags: `layer:adapter` · `platform:web` · `formfactor:any`. The apps still import it through
 [`@chatic/web-checkout`](../../web-checkout/README.md), which re-exports this package and `@chatic/subscription`.

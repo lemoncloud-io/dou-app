@@ -24,7 +24,7 @@ sits in the client.
 
 Each sentence below that says "this lib" means the two packages together.
 
-[`@chatic/bridge-messages`](../bridge-messages/README.md) is the other half of the boundary. **That package
+[`@chatic/bridge-messages`](../foundation/bridge-messages/README.md) is the other half of the boundary. **That package
 declares what a message is; this one decides what happens to it.** Every cross-boundary type —
 including `BridgeError`, which this lib constructs on both sides but does not declare — lives over
 there, because the installed native shell has to be able to build one and it compiles against the
@@ -55,14 +55,14 @@ the named imports, none of which this package owns. `src/index.ts` re-exports th
 resolve to symbols declared here, `isNative` (69) and `webClient` (28) are almost all of them.
 
 What this lib does **not** own: message names, payload shapes and the request→reply map
-([`@chatic/bridge-messages`](../bridge-messages/README.md)); the log entry contract, the hub, masking and
-the upload queue ([`@chatic/logger`](../logger/README.md)); the handlers that answer messages
+([`@chatic/bridge-messages`](../foundation/bridge-messages/README.md)); the log entry contract, the hub, masking and
+the upload queue ([`@chatic/logger`](../foundation/logger/README.md)); the handlers that answer messages
 (`apps/mobile/src/app/webview/hooks/useWebMessageRouter.ts`,
 `apps/desktop/src/main/bridgeHandlers.ts`); and the injection that puts a channel on `window` in
 the first place — each shell does that for itself.
 
 `AppBridgeHost` has one host outside a shell, through
-[`libs/fake-shell`](../fake-shell/README.md): `apps/web-e2e` runs it in a Node test process as the
+[`libs/bridge/fake-shell`](../bridge/fake-shell/README.md): `apps/web-e2e` runs it in a Node test process as the
 fake native shell its browser tests talk to. That is why it must stay free of React Native
 dependencies, and must not assume a DOM — the e2e host has none.
 
@@ -115,8 +115,8 @@ shell's boot globals and capability declaration it is built from; the protocol v
 web→native log relay (`setupBridgeLogger`, `createNativeForwarder`, `appLogInfoCodec`).
 
 **Out** — the message vocabulary and every cross-boundary type
-([`@chatic/bridge-messages`](../bridge-messages/README.md)); the logging core this package re-exports
-([`@chatic/logger`](../logger/README.md)); the handlers (`apps/mobile`, `apps/desktop`); the channel
+([`@chatic/bridge-messages`](../foundation/bridge-messages/README.md)); the logging core this package re-exports
+([`@chatic/logger`](../foundation/logger/README.md)); the handlers (`apps/mobile`, `apps/desktop`); the channel
 injection (each shell's preload or injected script); and the console listener, which moved to
 `apps/web` because choosing which sinks run is an app decision, not a bridging one.
 
@@ -300,7 +300,7 @@ ignored. Every capability has a legacy rule, and where nothing the page did befo
 existed can be reproduced its legacy rule answers "unavailable", so a new key never needs a guess
 written for it. The keys and their versions — `checkout` 1, `media` 2, `files` 3, and `links`,
 `appShell`, `signIn`, `diagnostics`, `push` 4 — are read into the host ports by
-[`@chatic/runtime-hybrid-web`](../runtime-hybrid-web/README.md#the-host-ports-a-page-publishes).
+[`@chatic/runtime-hybrid-web`](../runtime/adapters/hybrid-web/README.md#the-host-ports-a-page-publishes).
 
 ### Directories
 
@@ -483,7 +483,7 @@ the web as legacy. The sub WebView's host passes the other two options: `subWebV
 the handshake reports as `subWebView`, read when the reply is built, and `maxMessageLength`, past
 which a message is answered `TOO_LARGE` (as an `ERROR`, with its `refId`) without reaching a handler.
 It still counts as the page's first message and releases held pushes. The main hosts set no limit. The negotiation those fields feed is
-[`runtime-hybrid-web`'s](../runtime-hybrid-web/docs/cache/README.md).
+[`runtime-hybrid-web`'s](../runtime/adapters/hybrid-web/docs/cache/README.md).
 
 ## Scenarios
 
@@ -541,7 +541,7 @@ that its handshake advertises exactly the registered ones — the vocabulary min
 `NATIVE_NOT_SUPPORTED`. Callers are expected to branch on `isNative()` first rather than pay the
 deadline; `useDesktopNotifications` in `apps/desktop-web` does exactly that, and skips the round trip
 entirely. That branch is now the entry point's to make: a feature asks a host port
-([`@chatic/runtime-client`](../runtime/docs/api/README.md#the-host-ports), read as `runtime.<port>`), and `@nx/workspace-host-facts` reports `isNative()` outside the
+([`@chatic/runtime-client`](../runtime/core/docs/api/README.md#the-host-ports), read as `runtime.<port>`), and `@nx/workspace-host-facts` reports `isNative()` outside the
 entry point and the files on its allow-list.
 
 ### 6. A web log crossing to the native console
@@ -646,7 +646,7 @@ for p in libs/bridge/host libs/bridge/client libs/bridges; do (cd $p && npx jest
   timer, so fake timers are load-bearing rather than an optimisation.
 - `setupBridgeLogger` keeps module state — a `handle` that makes it idempotent. A spec that does not
   call `teardown()` leaves the forwarder subscribed to the hub for the next one.
-- Downstream: 260 files across `apps/web`, `libs/runtime`, `apps/desktop-web`, `apps/mobile`,
+- Downstream: 260 files across `apps/web`, `libs/runtime/core`, `apps/desktop-web`, `apps/mobile`,
   `libs/db`, `libs/data`, `apps/admin`, `apps/desktop` and `libs/design-system/theme` import this
   barrel. `.github/workflows/verify.yml` type checks all of those except `@chatic/mobile`,
   and excludes `web` from the test run — those are the ones to check by hand.

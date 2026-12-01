@@ -17,13 +17,13 @@
             "path": "../../data/tsconfig.lib.json"
         },
         {
-            "path": "../../auth/tsconfig.lib.json"
+            "path": "../../core/auth/tsconfig.lib.json"
         },
         {
-            "path": "../../transport/tsconfig.lib.json"
+            "path": "../../core/transport/tsconfig.lib.json"
         },
         {
-            "path": "../../session/tsconfig.lib.json"
+            "path": "../../core/session/tsconfig.lib.json"
         }
     ]
 }

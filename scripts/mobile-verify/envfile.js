@@ -53,7 +53,7 @@ function deriveEnv({ localText, devText, web, webUrl }) {
 
 /**
  * The build values the app's own runtime cannot start without — `NATIVE_RUNTIME_ENV_KEYS` in
- * libs/runtime-mobile/src/boot.ts, which a test keeps this list equal to. Without them the runtime's
+ * libs/runtime/adapters/mobile/src/boot.ts, which a test keeps this list equal to. Without them the runtime's
  * boot fails, and the page keeps the session though the launch was set to the app's runtime.
  */
 const NATIVE_RUNTIME_ENV_KEYS = [

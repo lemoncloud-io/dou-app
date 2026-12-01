@@ -284,7 +284,10 @@ describe('mobile-verify', () => {
 
     describe('env file', () => {
         it("lists the same runtime keys as the app's runtime requires", () => {
-            const boot = fs.readFileSync(path.join(__dirname, '../../libs/runtime-mobile/src/boot.ts'), 'utf8');
+            const boot = fs.readFileSync(
+                path.join(__dirname, '../../libs/runtime/adapters/mobile/src/boot.ts'),
+                'utf8'
+            );
             const declared = boot.match(/NATIVE_RUNTIME_ENV_KEYS = \[([\s\S]*?)\]/)[1].match(/'[A-Z_]+'/g);
             expect(declared.map(key => key.slice(1, -1))).toEqual(NATIVE_RUNTIME_ENV_KEYS);
         });

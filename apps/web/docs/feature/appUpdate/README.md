@@ -69,7 +69,7 @@ trade, not an oversight.
 
 ### The dismissal is a local-lane config row
 
-`ui.dismissedUpdateVersion` is a registry key in [`@chatic/config`](../../../../../libs/config/README.md)
+`ui.dismissedUpdateVersion` is a registry key in [`@chatic/config`](../../../../../libs/foundation/config/README.md)
 — `writableBy: ['local']`, `persist: 'local'`, default `''`. It is per device, which is right: being
 told about an update on a phone says nothing about a tablet.
 
@@ -172,5 +172,5 @@ npx jest --config apps/web/jest.config.js features/appUpdate
 - [bridge/](../../bridge/README.md) — the seam `checkAppUpdate` and `openStore` cross, behind the
   `appShell` port's `storeUpdate` ([host ports](../../bridge/host-ports.md)).
 - [mypage](../mypage/README.md) — the settings version row.
-- [`@chatic/config`](../../../../../libs/config/README.md) — the registry, the lanes, and what
+- [`@chatic/config`](../../../../../libs/foundation/config/README.md) — the registry, the lanes, and what
   `persist: 'local'` means.

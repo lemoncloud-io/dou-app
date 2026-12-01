@@ -1,5 +1,18 @@
 # Changelog
 
+## [2026-12-01] - No version updates
+
+### Refactor
+
+- (libs) move fake-shell and the mini-app packages into their families
+- (libs) move runtime packages into libs/runtime
+- (libs) move core packages into libs/core
+- (libs) move foundation packages into libs/foundation
+
+### Other
+
+- build: (libs) keep the moved packages in the yarn workspaces
+
 ## [2026-11-30] - root@0.179.0, @chatic/landing@0.20.0
 
 ### Features

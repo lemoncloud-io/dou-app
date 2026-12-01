@@ -28,16 +28,16 @@
     "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.js", "src/**/*.jsx"],
     "references": [
         {
-            "path": "../../libs/config/tsconfig.lib.json"
+            "path": "../../libs/foundation/config/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/chatic-apps-sdk/tsconfig.lib.json"
+            "path": "../../libs/mini-app/sdk/tsconfig.lib.json"
         },
         {
             "path": "../../libs/bridges/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/runtime-mobile/tsconfig.lib.json"
+            "path": "../../libs/runtime/adapters/mobile/tsconfig.lib.json"
         },
         {
             "path": "../../libs/checkout/store/tsconfig.lib.json"
@@ -64,7 +64,7 @@
             "path": "../../libs/db/sqlite-op/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/perf/tsconfig.lib.json"
+            "path": "../../libs/foundation/perf/tsconfig.lib.json"
         },
         {
             "path": "../../libs/data/tsconfig.lib.json"
@@ -82,10 +82,10 @@
             "path": "../../libs/mini-app/host/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/logger/tsconfig.lib.json"
+            "path": "../../libs/foundation/logger/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/bridge-messages/tsconfig.lib.json"
+            "path": "../../libs/foundation/bridge-messages/tsconfig.lib.json"
         }
     ]
 }

@@ -99,6 +99,6 @@ A role on `dou-d1` only matters to a build signed in there, such as a local run 
   without a forced logout. Confirm in dev tools: the relay socket connects, an `onTokenRefresh` event
   fires, and the subsequent signed HTTP request succeeds.
 - **Refresh without the wait:** in a signed-in tab, import `requestRelaySessionRefresh` from
-  `libs/auth/src/index.ts` (the dev server's `/@fs/…` URL) and call it. It resolves `true` and the
+  `libs/core/auth/src/index.ts` (the dev server's `/@fs/…` URL) and call it. It resolves `true` and the
   stored token's `iat` moves to now. `false` with a `no auth found` backend error means the session
   came from a backend the relay socket cannot refresh against.

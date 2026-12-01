@@ -234,5 +234,5 @@ npx jest --config apps/web/jest.config.js features/search
   screen mirrors.
 - [`@chatic/data`](../../../../../libs/data/README.md) — the global cache search source, the
   partitioning, and the join window.
-- [`@chatic/config`](../../../../../libs/config/README.md) — the lane the recent keywords are
+- [`@chatic/config`](../../../../../libs/foundation/config/README.md) — the lane the recent keywords are
   stored on.

@@ -11,7 +11,7 @@
             "path": "./tsconfig.lib.json"
         },
         {
-            "path": "../subscription/tsconfig.lib.json"
+            "path": "../core/subscription/tsconfig.lib.json"
         },
         {
             "path": "../checkout/web/tsconfig.lib.json"

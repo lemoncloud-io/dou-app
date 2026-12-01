@@ -22,7 +22,7 @@
     "include": ["src/**/*.ts"],
     "references": [
         {
-            "path": "../subscription/tsconfig.lib.json"
+            "path": "../core/subscription/tsconfig.lib.json"
         },
         {
             "path": "../checkout/web/tsconfig.lib.json"

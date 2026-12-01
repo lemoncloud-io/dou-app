@@ -3,11 +3,19 @@ import ko from '../src/i18n/locales/ko.json' with { type: 'json' };
 
 export const ORIGIN = 'https://app.chatic.io';
 
-const STORE_URLS = ['https://apps.apple.com/app/id6758658673', 'https://play.google.com/store/apps/details?id=io.chatic.dou'];
+const STORE_URLS = [
+    'https://apps.apple.com/app/id6758658673',
+    'https://play.google.com/store/apps/details?id=io.chatic.dou',
+];
 
 const ORGANIZATION_ID = 'https://chatic.io/#organization';
 
-const organization = { '@type': 'Organization', '@id': ORGANIZATION_ID, name: 'LEMONCLOUD Co., Ltd.', url: 'https://lemoncloud.io' };
+const organization = {
+    '@type': 'Organization',
+    '@id': ORGANIZATION_ID,
+    name: 'LEMONCLOUD Co., Ltd.',
+    url: 'https://lemoncloud.io',
+};
 
 const HOME = {
     en: { title: en.meta.title, description: en.meta.description },

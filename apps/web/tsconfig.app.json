@@ -29,19 +29,19 @@
             "path": "../../libs/host/web/mobile-shell/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/config/tsconfig.lib.json"
+            "path": "../../libs/foundation/config/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/runtime-hybrid-web/tsconfig.lib.json"
+            "path": "../../libs/runtime/adapters/hybrid-web/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/logger/tsconfig.lib.json"
+            "path": "../../libs/foundation/logger/tsconfig.lib.json"
         },
         {
             "path": "../../libs/web-checkout/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/http/tsconfig.lib.json"
+            "path": "../../libs/foundation/http/tsconfig.lib.json"
         },
         {
             "path": "../../libs/policy-content/tsconfig.lib.json"
@@ -74,13 +74,13 @@
             "path": "../../libs/design-system/primitives/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/perf/tsconfig.lib.json"
+            "path": "../../libs/foundation/perf/tsconfig.lib.json"
         },
         {
             "path": "../../libs/runtime/react/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/bridge-messages/tsconfig.lib.json"
+            "path": "../../libs/foundation/bridge-messages/tsconfig.lib.json"
         },
         {
             "path": "../../libs/bridges/tsconfig.lib.json"
@@ -95,7 +95,7 @@
             "path": "../../libs/mini-app/protocol/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/subscription/tsconfig.lib.json"
+            "path": "../../libs/core/subscription/tsconfig.lib.json"
         }
     ]
 }

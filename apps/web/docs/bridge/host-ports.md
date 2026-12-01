@@ -2,7 +2,7 @@
 
 > Scope: the `host` slot of `apps/web/src/config/`'s two declarations, `config/adapters/checkout/`, and
 > `config/adapters/{media,files,links,appShell,signIn,diagnostics,push}.ts`.
-> The port types and the adapters are [`@chatic/runtime-hybrid-web`](../../../../libs/runtime-hybrid-web/README.md#the-host-port-adapters);
+> The port types and the adapters are [`@chatic/runtime-hybrid-web`](../../../../libs/runtime/adapters/hybrid-web/README.md#the-host-port-adapters);
 > the implementations are [`@chatic/host-web-mobile-shell`](../../../../libs/host/web/mobile-shell/README.md) and
 > [`@chatic/host-web-browser`](../../../../libs/host/web/browser/README.md);
 > the host profile they read is [`@chatic/bridges`](../../../../libs/bridges/README.md#the-host-profile).

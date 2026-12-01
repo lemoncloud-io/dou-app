@@ -14,10 +14,11 @@ import hostFactsAllowlist from './tools/eslint-rules/host-facts-allowlist.js';
  * nothing, loading the config fails rather than letting every tag through unchecked.
  */
 const LOG_AREAS = (() => {
-    const source = readFileSync(new URL('./libs/logger/src/core/areas.ts', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('./libs/foundation/logger/src/core/areas.ts', import.meta.url), 'utf8');
     const body = source.match(/export const LOG_AREAS = \[([\s\S]*?)\] as const;/)?.[1] ?? '';
     const areas = [...body.matchAll(/'([a-z0-9_]+)'/g)].map(match => match[1]);
-    if (!areas.length) throw new Error('eslint.config.mjs: no LOG_AREAS found in libs/logger/src/core/areas.ts');
+    if (!areas.length)
+        throw new Error('eslint.config.mjs: no LOG_AREAS found in libs/foundation/logger/src/core/areas.ts');
     return new Set(areas);
 })();
 
@@ -110,7 +111,7 @@ const REPO_ROOT = path.dirname(fileURLToPath(import.meta.url));
 
 /**
  * The direction the runtime's layers depend in, read from the `nx.tags` in each package's
- * `package.json`. `libs/runtime/docs/layers/README.md` draws the layers and says why each edge points the
+ * `package.json`. `libs/runtime/core/docs/layers/README.md` draws the layers and says why each edge points the
  * way it does; in short:
  *
  * - `layer:core-lib` — session, transport, sync, auth, data. Platform-neutral. They know nothing
@@ -120,7 +121,7 @@ const REPO_ROOT = path.dirname(fileURLToPath(import.meta.url));
  * - `layer:runtime` — `@chatic/runtime`, the headless runtime: the engine that collects the ports and
  *   assembles the runtime, the remote connection across a bridge, the app API (the engine holder, the
  *   commands and reads, the same `runtime` with no hook group) and the declaration. Its folders keep
- *   their own direction, engine ← remote ← api ← declare, held by `libs/runtime/src/layering.test.ts`.
+ *   their own direction, engine ← remote ← api ← declare, held by `libs/runtime/core/src/layering.test.ts`.
  *   It sits on the core libs, the contracts and the foundation and nothing else. An allow-list, not a
  *   deny-list; `layer:contract` is `@chatic/ports`, types only. A new dependency is tagged on purpose
  *   rather than slipping in untagged. `@chatic/runtime-core` and `@chatic/runtime-client` carry the
@@ -273,7 +274,7 @@ const RUNTIME_WIRING = {
         { object: 'authRepositorySource', name: 'provide' },
         { object: 'syncDataGraph', name: 'provide' },
     ],
-    allowedFiles: ['libs/runtime/src/engine/createRuntime.ts'],
+    allowedFiles: ['libs/runtime/core/src/engine/createRuntime.ts'],
 };
 
 const DATA_SUBPACKAGES = ['@chatic/data-model', '@chatic/data-api', '@chatic/data-local', '@chatic/data-repositories'];
@@ -294,32 +295,32 @@ const CLOSED_PATHS = [
     {
         name: '@chatic/session',
         message:
-            'Read the session through `runtime.session` from @chatic/runtime-react. @chatic/session is for the runtime modules — see libs/session/README.md.',
+            'Read the session through `runtime.session` from @chatic/runtime-react. @chatic/session is for the runtime modules — see libs/core/session/README.md.',
     },
     {
         name: '@chatic/auth',
         message:
-            'Use the session through `runtime.session` from @chatic/runtime-react. @chatic/auth is for the runtime modules — see libs/auth/README.md.',
+            'Use the session through `runtime.session` from @chatic/runtime-react. @chatic/auth is for the runtime modules — see libs/core/auth/README.md.',
     },
     {
         name: '@chatic/sync',
         message:
-            'Register sync through `runtime.sync` from @chatic/runtime-react. @chatic/sync is for the runtime modules — see libs/sync/README.md.',
+            'Register sync through `runtime.sync` from @chatic/runtime-react. @chatic/sync is for the runtime modules — see libs/core/sync/README.md.',
     },
     {
         name: '@chatic/transport',
         message:
-            'Reach sockets and HTTP through `runtime` from @chatic/runtime-react. @chatic/transport is for the runtime modules — see libs/transport/README.md.',
+            'Reach sockets and HTTP through `runtime` from @chatic/runtime-react. @chatic/transport is for the runtime modules — see libs/core/transport/README.md.',
     },
     {
         name: '@chatic/runtime-client',
         message:
-            'Read the runtime through `runtime` from @chatic/runtime-react. @chatic/runtime-client re-exports the app API and the declaration of @chatic/runtime — see libs/runtime/README.md.',
+            'Read the runtime through `runtime` from @chatic/runtime-react. @chatic/runtime-client re-exports the app API and the declaration of @chatic/runtime — see libs/runtime/core/README.md.',
     },
     {
         name: '@chatic/runtime-core',
         message:
-            'Declare the runtime in the app src/config/ and start it with `startRuntime` from @chatic/runtime-web (a browser-only page), @chatic/runtime-hybrid-web (a page that also runs in a shell) or @chatic/runtime-mobile (React Native), and read it through `runtime` from @chatic/runtime-react. @chatic/runtime-core re-exports the engine and the remote connection of @chatic/runtime — see libs/runtime/README.md.',
+            'Declare the runtime in the app src/config/ and start it with `startRuntime` from @chatic/runtime-web (a browser-only page), @chatic/runtime-hybrid-web (a page that also runs in a shell) or @chatic/runtime-mobile (React Native), and read it through `runtime` from @chatic/runtime-react. @chatic/runtime-core re-exports the engine and the remote connection of @chatic/runtime — see libs/runtime/core/README.md.',
     },
     ...DATA_SUBPACKAGES.map(name => ({ name, message: DATA_SUBPACKAGE_MESSAGE })),
 ];
@@ -336,32 +337,32 @@ const CLOSED_PATTERNS = [
     {
         group: ['@chatic/runtime-client/*'],
         message:
-            'Read the runtime through `runtime` from @chatic/runtime-react. @chatic/runtime-client re-exports the app API and the declaration of @chatic/runtime — see libs/runtime/README.md.',
+            'Read the runtime through `runtime` from @chatic/runtime-react. @chatic/runtime-client re-exports the app API and the declaration of @chatic/runtime — see libs/runtime/core/README.md.',
     },
     {
         group: ['@chatic/session/*'],
         message:
-            'Read the session through `runtime.session` from @chatic/runtime-react. @chatic/session is for the runtime modules — see libs/session/README.md.',
+            'Read the session through `runtime.session` from @chatic/runtime-react. @chatic/session is for the runtime modules — see libs/core/session/README.md.',
     },
     {
         group: ['@chatic/auth/*'],
         message:
-            'Use the session through `runtime.session` from @chatic/runtime-react. @chatic/auth is for the runtime modules — see libs/auth/README.md.',
+            'Use the session through `runtime.session` from @chatic/runtime-react. @chatic/auth is for the runtime modules — see libs/core/auth/README.md.',
     },
     {
         group: ['@chatic/sync/*'],
         message:
-            'Register sync through `runtime.sync` from @chatic/runtime-react. @chatic/sync is for the runtime modules — see libs/sync/README.md.',
+            'Register sync through `runtime.sync` from @chatic/runtime-react. @chatic/sync is for the runtime modules — see libs/core/sync/README.md.',
     },
     {
         group: ['@chatic/transport/*'],
         message:
-            'Reach sockets and HTTP through `runtime` from @chatic/runtime-react. @chatic/transport is for the runtime modules — see libs/transport/README.md.',
+            'Reach sockets and HTTP through `runtime` from @chatic/runtime-react. @chatic/transport is for the runtime modules — see libs/core/transport/README.md.',
     },
     {
         group: ['@chatic/runtime-core/*'],
         message:
-            'Declare the runtime in the app src/config/ and start it with `startRuntime` from @chatic/runtime-web (a browser-only page), @chatic/runtime-hybrid-web (a page that also runs in a shell) or @chatic/runtime-mobile (React Native), and read it through `runtime` from @chatic/runtime-react. @chatic/runtime-core re-exports the engine and the remote connection of @chatic/runtime — see libs/runtime/README.md.',
+            'Declare the runtime in the app src/config/ and start it with `startRuntime` from @chatic/runtime-web (a browser-only page), @chatic/runtime-hybrid-web (a page that also runs in a shell) or @chatic/runtime-mobile (React Native), and read it through `runtime` from @chatic/runtime-react. @chatic/runtime-core re-exports the engine and the remote connection of @chatic/runtime — see libs/runtime/core/README.md.',
     },
 ];
 
@@ -468,7 +469,7 @@ const WEB_STORAGE_BAN_SCOPE = {
         'apps/*-e2e/**',
         'apps/shell-adapter/**',
         'libs/storage/**',
-        'libs/chatic-apps-sdk/**',
+        'libs/mini-app/sdk/**',
     ],
 };
 
@@ -490,7 +491,7 @@ const CORE_LIB_SOURCES = ['session', 'transport', 'sync', 'auth', 'data', 'data/
 );
 
 const PAGE_GLOBAL_MESSAGE =
-    'The core packages run outside a page too. Take what the platform answers through a port its adapter fills — see libs/runtime/README.md.';
+    'The core packages run outside a page too. Take what the platform answers through a port its adapter fills — see libs/runtime/core/README.md.';
 
 const PAGE_GLOBALS = [
     'window',
@@ -632,10 +633,10 @@ export default [
         // one and may import one of the packages — transport, sync, auth, @chatic/runtime, and the two
         // adapters runtime-web and runtime-mobile — sets the rule again for its own files.
         //
-        // No package is exempt here, `libs/data` and `libs/session` included: each passes the whole
+        // No package is exempt here, `libs/data` and `libs/core/session` included: each passes the whole
         // list, its own name among it. An `ignores` for either would open more than its own name —
         // `@chatic/session`, `auth`, `sync` and `transport` to `libs/data`, the data barrel's inner
-        // paths to `libs/session` — so a package that needs an opening writes it in its own config.
+        // paths to `libs/core/session` — so a package that needs an opening writes it in its own config.
         files: ['**/*.ts', '**/*.tsx'],
         rules: {
             '@typescript-eslint/no-restricted-imports': ['error', { paths: CLOSED_PATHS, patterns: CLOSED_PATTERNS }],
@@ -661,14 +662,14 @@ export default [
     },
     {
         basePath: REPO_ROOT,
-        files: ['libs/data/model/src/**/*.ts'],
+        files: ['libs/core/data/model/src/**/*.ts'],
         rules: {
             '@typescript-eslint/no-restricted-imports': ['error', { paths: dataPaths([]), patterns: CLOSED_PATTERNS }],
         },
     },
     {
         basePath: REPO_ROOT,
-        files: ['libs/data/api/src/**/*.ts', 'libs/data/local/src/**/*.ts'],
+        files: ['libs/core/data/api/src/**/*.ts', 'libs/core/data/local/src/**/*.ts'],
         rules: {
             '@typescript-eslint/no-restricted-imports': [
                 'error',
@@ -678,7 +679,7 @@ export default [
     },
     {
         basePath: REPO_ROOT,
-        files: ['libs/data/repositories/src/**/*.ts'],
+        files: ['libs/core/data/repositories/src/**/*.ts'],
         rules: {
             '@typescript-eslint/no-restricted-imports': [
                 'error',
@@ -691,7 +692,7 @@ export default [
     },
     {
         basePath: REPO_ROOT,
-        files: ['libs/data/repositories/src/**/*.test.ts'],
+        files: ['libs/core/data/repositories/src/**/*.test.ts'],
         rules: {
             '@typescript-eslint/no-restricted-imports': [
                 'error',

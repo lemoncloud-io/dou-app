@@ -5,7 +5,7 @@
 > `relayCredentialProbe`), `libs/transport` (lemon in memory), `libs/bridge-messages` (`StorageGet` ·
 > `StorageSave` · `StorageClear`, bridge 2.21.0), `apps/mobile` (`services/secureStorage`), `apps/desktop`
 > (`main/secureStorage`), the entry points of `apps/web` · `apps/desktop-web` · `apps/admin`
-> · The behaviour is documented in [libs/auth docs/session](../../libs/auth/docs/session/README.md) and
+> · The behaviour is documented in [libs/auth docs/session](../../libs/core/auth/docs/session/README.md) and
 > [libs/storage](../../libs/storage/README.md)
 > · Amended by: [ADR-0331](./0331-a-web-copy-no-page-moved-wins-over-the-vault.md) — a web copy no page moved replaces the tokens
 > already in the vault, instead of being deleted

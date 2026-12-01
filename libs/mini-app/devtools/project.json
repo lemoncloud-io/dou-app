@@ -1,0 +1,17 @@
+{
+    "name": "@chatic/chatic-apps-devtools",
+    "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+    "sourceRoot": "libs/mini-app/devtools/src",
+    "projectType": "library",
+    "tags": ["layer:app", "platform:node", "formfactor:any"],
+    "targets": {
+        "build": {
+            "executor": "nx:run-commands",
+            "outputs": ["{workspaceRoot}/dist/libs/chatic-apps-devtools"],
+            "options": {
+                "cwd": "libs/mini-app/devtools",
+                "command": "vite build"
+            }
+        }
+    }
+}

@@ -14,7 +14,7 @@
             "path": "../sqlite/tsconfig.lib.json"
         },
         {
-            "path": "../../logger/tsconfig.lib.json"
+            "path": "../../foundation/logger/tsconfig.lib.json"
         }
     ]
 }

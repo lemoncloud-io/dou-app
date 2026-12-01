@@ -27,7 +27,7 @@ grep -rhn "from '" apps/web/src/app/features/account --include='*.tsx' --include
 
 1. **The step vocabulary is the server's, not ours.** `mode` (`'signup'` | `'find'`) and `step`
    (`'send'` | `'resend'` | `'check'` | `'change'` | `'confirm'`) come from `VerifyAliasBody` in
-   `libs/http/src/gateways/oauth.ts`. A screen picks a pair; it does not invent a step name or map
+   `libs/foundation/http/src/gateways/oauth.ts`. A screen picks a pair; it does not invent a step name or map
    one onto another.
 2. **Pages hold the flow, components hold the form.** Each page is a thin wrapper that supplies
    `translationPrefix` and an `onSubmit`; the component underneath knows nothing about sign-up or
@@ -49,8 +49,8 @@ from screen to `mode`/`step`.
 **Out**
 
 - The mutations themselves (`useVerifyAlias`, `useFindAlias`, `useSessionIdentity`) —
-  [`libs/runtime`](../../../../../libs/runtime/docs/session/README.md).
-- The wire contract (`POST /oauth/verify-alias`, `POST /oauth/find-alias`) — `libs/http`.
+  [`libs/runtime/core`](../../../../../libs/runtime/core/docs/session/README.md).
+- The wire contract (`POST /oauth/verify-alias`, `POST /oauth/find-alias`) — `libs/foundation/http`.
 - Login, logout and the OAuth callback — [auth](../auth/README.md).
 - Linking a phone number or a social account to an existing user — [auth](../auth/README.md) owns
   the contract, [social-links.md](./social-links.md) the screen.
@@ -66,7 +66,7 @@ changes — and differs in two places: `ResetPasswordEmailPage` asks `useFindAli
 has a user **before** sending a code, and its last step carries the code forward from step two.
 
 There is no `hooks/`, no `types/` and no `utils/` to open, and `constants/` holds one value
-(`MIN_PASSWORD_LENGTH`). The mutations are the runtime's, the bodies are typed in `libs/http`, and
+(`MIN_PASSWORD_LENGTH`). The mutations are the runtime's, the bodies are typed in `libs/foundation/http`, and
 the shared helpers moved out when a second feature needed them — the code length and timer, the
 email check and the countdown formatter live in `app/utils/verification.ts`, and
 `VerificationCodeInput` and `KeyboardAwareLayout` in `app/ui`. The

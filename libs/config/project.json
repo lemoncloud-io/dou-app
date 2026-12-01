@@ -1,9 +1,0 @@
-{
-    "name": "@chatic/config",
-    "$schema": "../../node_modules/nx/schemas/project-schema.json",
-    "sourceRoot": "libs/config/src",
-    "projectType": "library",
-    "tags": ["layer:foundation", "platform:any", "formfactor:any"],
-    "// targets": "to see all targets run: nx show project config --web",
-    "targets": {}
-}

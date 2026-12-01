@@ -1,6 +1,6 @@
 # remote/socket — the socket axis
 
-> Status: Live · Last updated: 2026-11-24 · Shared contract in the [remote README](./README.md) · Canonical code: [gateways/socket.ts](../../api/src/gateways/socket.ts) · [socket-data-sources/](../../api/src/socket-data-sources/)
+> Status: Live · Last updated: 2026-11-24 · Shared contract in the [remote README](./README.md) · Canonical code: [gateways/socket.ts](../../../core/data/api/src/gateways/socket.ts) · [socket-data-sources/](../../../core/data/api/src/socket-data-sources/)
 
 The remote axis that uses socket transport. It has 14 domains. For the HTTP axis see [http.md](./http.md).
 
@@ -181,7 +181,7 @@ for a silent leak to the active cloud. Re-open a route parameter when a second, 
 caller-dependent destination appears.
 
 The wiring itself belongs to
-[the transport's slot-pinned routing](../../../transport/docs/socket/README.md).
+[the transport's slot-pinned routing](../../../core/transport/docs/socket/README.md).
 
 ## Calls by SocketDataSource
 

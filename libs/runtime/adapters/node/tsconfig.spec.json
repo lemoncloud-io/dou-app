@@ -1,0 +1,53 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "outDir": "../../../../dist/out-tsc/runtime-node-spec",
+        "lib": ["es2022"],
+        "types": ["jest", "node"]
+    },
+    "include": ["src/**/*.ts", "src/**/*.d.ts"],
+    "references": [
+        {
+            "path": "./tsconfig.lib.json"
+        },
+        {
+            "path": "../../../contracts/ports/tsconfig.lib.json"
+        },
+        {
+            "path": "../../core/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../storage/memory/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../storage/file/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../db/memory/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../host/node/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../core/transport/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../core/auth/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../foundation/config/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../storage/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../data/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../core/session/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../foundation/logger/tsconfig.lib.json"
+        }
+    ]
+}

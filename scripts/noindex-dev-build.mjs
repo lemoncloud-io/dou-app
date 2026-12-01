@@ -18,7 +18,13 @@ export const noindexHtml = html => {
 };
 
 export const devRobotsTxt = publishedOrigin =>
-    [`# Not the published site: see ${publishedOrigin}.`, '# Crawling is allowed so the noindex in every page head is read.', 'User-agent: *', 'Allow: /', ''].join('\n');
+    [
+        `# Not the published site: see ${publishedOrigin}.`,
+        '# Crawling is allowed so the noindex in every page head is read.',
+        'User-agent: *',
+        'Allow: /',
+        '',
+    ].join('\n');
 
 export const noindexDevBuild = (distDir, publishedOrigin) => {
     const files = htmlFiles(distDir);

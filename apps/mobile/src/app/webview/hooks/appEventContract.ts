@@ -4,7 +4,7 @@ import * as ts from 'typescript';
 
 const WORKSPACE = join(__dirname, '../../../../../..');
 const PROBE = join(WORKSPACE, '__app_event_probe__.ts');
-const VOCABULARY = join(WORKSPACE, 'libs/bridge-messages/src');
+const VOCABULARY = join(WORKSPACE, 'libs/foundation/bridge-messages/src');
 
 const OPTIONS: ts.CompilerOptions = {
     strict: true,
@@ -15,7 +15,7 @@ const OPTIONS: ts.CompilerOptions = {
     moduleResolution: ts.ModuleResolutionKind.Bundler,
     lib: ['lib.es2022.d.ts'],
     types: [],
-    paths: { '@chatic/bridge-messages': [join(WORKSPACE, 'libs/bridge-messages/src/index.ts')] },
+    paths: { '@chatic/bridge-messages': [join(WORKSPACE, 'libs/foundation/bridge-messages/src/index.ts')] },
 };
 
 const parsed = new Map<string, ts.SourceFile>();

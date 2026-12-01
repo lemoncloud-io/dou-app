@@ -21,7 +21,7 @@
             "path": "../../libs/bridges"
         },
         {
-            "path": "../../libs/bridge-messages"
+            "path": "../../libs/foundation/bridge-messages"
         },
         {
             "path": "../../libs/mini-app/host/tsconfig.lib.json"

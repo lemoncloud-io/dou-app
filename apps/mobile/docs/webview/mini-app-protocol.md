@@ -8,7 +8,7 @@
 What a mini app — a page shown in the app's mini app view — and the shell say to each other, stated as
 rules. The shell
 side is this app; the page side is whatever runs on an allowlisted origin, normally through
-[`chatic-apps-sdk`](../../../../libs/chatic-apps-sdk/README.md), the library page authors use
+[`chatic-apps-sdk`](../../../../libs/mini-app/sdk/README.md), the library page authors use
 instead of speaking this protocol by hand. Both sides
 are held to this document: the SDK may hide it from authors, but it may not disagree with it.
 

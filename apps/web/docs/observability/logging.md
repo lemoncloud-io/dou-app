@@ -2,7 +2,7 @@
 
 > Scope: `apps/web/src/main.tsx`, `apps/web/src/app/app.tsx`, `apps/web/src/app/runtime/logging/`
 > (14 files) and three sibling modules under `app/runtime/`. The entry contract, the hub, masking
-> and the upload queue itself are owned by [`@chatic/logger`](../../../../libs/logger/README.md);
+> and the upload queue itself are owned by [`@chatic/logger`](../../../../libs/foundation/logger/README.md);
 > this document covers only what `apps/web` does with them.
 
 Every call site uses one API — `logger.{debug,info,warn,error}(tag, message, data)` — imported from
@@ -92,6 +92,6 @@ queue instead of pausing it.
 ## Related
 
 - The entry contract, the hub, masking, and the upload schedule are canonical in
-  [`@chatic/logger`](../../../../libs/logger/README.md).
+  [`@chatic/logger`](../../../../libs/foundation/logger/README.md).
 - The web→native relay (`setupBridgeLogger`) is [bridge.md](../bridge/README.md).
 - The debug overlay itself is [debug feature](../feature/debug/README.md).

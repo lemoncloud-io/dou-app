@@ -32,7 +32,7 @@ files' seven, `useAudioWaveform`, `useChatMessage`, `useFreshAudioAddress`, `use
 cache ([dm-and-self-chat.md](./dm-and-self-chat.md)). They fall
 into five groups: the observers (`useChannel`, `useChannelJoins`, `useChannelMembers`, `useChannelProfiles`,
 `useChats` — a binder in `useRoomChats.ts` over the shared feed core `runtime.data.useChatFeed`, see
-[the runtime's data docs](../../../../../libs/runtime/docs/data/README.md#the-room-feed--usechatfeed)), the sync registrars and refreshers (`useJoinPositions`, `useForegroundChatRefresh`,
+[the runtime's data docs](../../../../../libs/runtime/core/docs/data/README.md#the-room-feed--usechatfeed)), the sync registrars and refreshers (`useJoinPositions`, `useForegroundChatRefresh`,
 `useChannelHeadRefresh`), the screen
 mechanics (`useChatScroll`, `useReadMarker`, `useMessageJump`, `useUrlMetadata`), the four
 `use*Mutations` write hooks, and `useSendImages`.

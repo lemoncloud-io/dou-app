@@ -1,0 +1,8 @@
+{
+    "name": "@chatic/runtime-web",
+    "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+    "sourceRoot": "libs/runtime/adapters/web/src",
+    "projectType": "library",
+    "tags": ["layer:adapter", "platform:web", "formfactor:any"],
+    "targets": {}
+}

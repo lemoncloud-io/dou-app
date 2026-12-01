@@ -8,8 +8,8 @@
 > (one set of limits for every backend) and decision 3 (the log pipeline as a sampled fallback only).
 > Its other decisions stand: Firebase is recorded natively, forwarded over the bridge, unsampled, and
 > its targets live in its console.
-> · The module docs are [libs/perf](../../libs/perf/README.md),
-> [libs/logger docs/sampling](../../libs/logger/docs/sampling/README.md) and
+> · The module docs are [libs/perf](../../libs/foundation/perf/README.md),
+> [libs/logger docs/sampling](../../libs/foundation/logger/docs/sampling/README.md) and
 > [apps/web/docs/observability/performance.md](../../apps/web/docs/observability/performance.md)
 
 ## Context

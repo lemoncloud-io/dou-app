@@ -45,7 +45,7 @@ const release = require('../mobile-release/release');
 const { injectIosVersion } = require('../mobile-release/ios-version');
 const store = require('../mobile-release/store');
 
-const ROOTS = binaryRoots(['libs/runtime', 'libs/data']);
+const ROOTS = binaryRoots(['libs/runtime/core', 'libs/data']);
 
 describe('mobile-release commits', () => {
     it('Conventional Commits 타입과 스코프를 읽는다', () => {
@@ -120,7 +120,7 @@ describe('mobile-release paths', () => {
     const graph = {
         nodes: {
             '@chatic/mobile': { data: { root: 'apps/mobile' } },
-            '@chatic/runtime': { data: { root: 'libs/runtime' } },
+            '@chatic/runtime': { data: { root: 'libs/runtime/core' } },
             '@chatic/data': { data: { root: 'libs/data' } },
             '@chatic/web': { data: { root: 'apps/web' } },
             '@chatic/ui': { data: { root: 'libs/ui' } },
@@ -133,7 +133,7 @@ describe('mobile-release paths', () => {
     };
 
     it('nx 그래프에서 mobile이 기대는 lib을 전이적으로 모은다', () => {
-        expect(mobileDependencyRoots(graph)).toEqual(['libs/data', 'libs/runtime']);
+        expect(mobileDependencyRoots(graph)).toEqual(['libs/data', 'libs/runtime/core']);
     });
 
     it('mobile 프로젝트가 그래프에 없으면 에러를 던진다', () => {
@@ -148,17 +148,19 @@ describe('mobile-release paths', () => {
     });
 
     it('의존 lib 폴더 안에 있어도 mobile이 기대지 않는 하위 프로젝트는 빼고, 설정 파일도 뺀다', () => {
-        const others = ['libs/runtime/node', 'apps/web'];
-        expect(reachesBinary('libs/runtime/node/src/boot.ts', ROOTS, others)).toBe(false);
-        expect(reachesBinary('libs/runtime/src/boot.ts', ROOTS, others)).toBe(true);
+        const others = ['libs/runtime/core/node', 'apps/web'];
+        expect(reachesBinary('libs/runtime/core/node/src/boot.ts', ROOTS, others)).toBe(false);
+        expect(reachesBinary('libs/runtime/core/src/boot.ts', ROOTS, others)).toBe(true);
         expect(
-            reachesBinary('apps/mobile/src/a.ts', binaryRoots(['libs/runtime', 'apps/mobile/sub']), ['apps/mobile'])
+            reachesBinary('apps/mobile/src/a.ts', binaryRoots(['libs/runtime/core', 'apps/mobile/sub']), [
+                'apps/mobile',
+            ])
         ).toBe(true);
         for (const file of [
-            'libs/runtime/project.json',
-            'libs/runtime/jest.config.ts',
-            'libs/runtime/eslint.config.mjs',
-            'libs/runtime/tsconfig.spec.json',
+            'libs/runtime/core/project.json',
+            'libs/runtime/core/jest.config.ts',
+            'libs/runtime/core/eslint.config.mjs',
+            'libs/runtime/core/tsconfig.spec.json',
             'apps/mobile/.gitignore',
         ]) {
             expect(reachesBinary(file, ROOTS)).toBe(false);
@@ -173,9 +175,9 @@ describe('mobile-release paths', () => {
         for (const file of [
             'apps/mobile/README.md',
             'apps/mobile/docs/release/deploy.md',
-            'libs/runtime/src/a.test.ts',
-            'libs/runtime/src/a.spec.tsx',
-            'libs/runtime/src/__tests__/a.ts',
+            'libs/runtime/core/src/a.test.ts',
+            'libs/runtime/core/src/a.spec.tsx',
+            'libs/runtime/core/src/__tests__/a.ts',
             'apps/mobile/e2e/flows/a.yaml',
             'apps/mobile/fastlane/Fastfile',
             'apps/mobile/android/app/src/test/java/AppTest.kt',
@@ -386,7 +388,7 @@ describe('mobile-release plan', () => {
         },
         repoSlug: () => 'o/r',
         nxGraph: () => ({
-            nodes: { m: { data: { root: 'apps/mobile' } }, r: { data: { root: 'libs/runtime' } } },
+            nodes: { m: { data: { root: 'apps/mobile' } }, r: { data: { root: 'libs/runtime/core' } } },
             dependencies: { m: [{ target: 'r' }] },
         }),
         mapLimit: (items, limit, fn) => Promise.all(items.map(fn)),
@@ -407,10 +409,10 @@ describe('mobile-release plan', () => {
             'apps/mobile/android/app/build.gradle': gradle('0.32.5', 99),
         });
         shas.web = commit('feat(web): web only', { 'apps/web/src/a.ts': '1' });
-        shas.lib = commit('fix(runtime): lib only', { 'libs/runtime/src/a.ts': '1' });
+        shas.lib = commit('fix(runtime): lib only', { 'libs/runtime/core/src/a.ts': '1' });
         shas.docs = commit('feat(mobile): docs only', {
             'apps/mobile/docs/a.md': '1',
-            'libs/runtime/src/a.test.ts': '1',
+            'libs/runtime/core/src/a.test.ts': '1',
         });
         shas.app = commit('fix(mobile): app fix', { 'apps/mobile/src/a.ts': '1' });
         pulls[shas.lib] = [
@@ -554,7 +556,7 @@ describe('mobile-release plan', () => {
     it('!는 major 제안이지만 auto는 minor로 낸다', async () => {
         const head = run(['rev-parse', 'HEAD']);
         try {
-            commit('feat(runtime)!: drop the v1 bridge', { 'libs/runtime/src/b.ts': '1' });
+            commit('feat(runtime)!: drop the v1 bridge', { 'libs/runtime/core/src/b.ts': '1' });
             const plan = await buildPlan({ prodTags: [], prs: false }, deps());
             expect(plan.proposal).toEqual(expect.objectContaining({ unit: 'major', autoUnit: 'minor' }));
             expect(plan.release.version).toBe('0.33.0');

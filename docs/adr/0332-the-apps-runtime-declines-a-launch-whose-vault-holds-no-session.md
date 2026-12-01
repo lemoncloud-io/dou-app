@@ -7,7 +7,7 @@
 > `apps/mobile/src/app/webview/hooks/` (`secureStorageHandlers.ts`, `useSecureStorageHandler.ts`) and
 > `apps/mobile/src/app/services/runtime/runtimeLogoutMarker.ts` (a page's clear reaches the runtime's file)
 > · The behaviour is documented in [apps/mobile docs/runtime](../../apps/mobile/docs/runtime/README.md#an-install-that-skipped-the-pages-move)
-> and [libs/runtime-mobile](../../libs/runtime-mobile/README.md)
+> and [libs/runtime-mobile](../../libs/runtime/adapters/mobile/README.md)
 > · Amends: [ADR-0330](./0330-production-starts-on-the-apps-runtime-and-the-web-names-the-default.md)
 > decision 1 (an unswitched install starts on the runtime, unless its vault holds no session)
 > · Follows: [ADR-0331](./0331-a-web-copy-no-page-moved-wins-over-the-vault.md)

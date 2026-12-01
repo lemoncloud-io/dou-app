@@ -130,7 +130,7 @@ app is told about by name: `runtime.data.recoverInvitedCloudIfMissing` asks the 
 delegation token for that cloud (`delegate-cloud`), which carries its endpoints, and writes the row
 back. It does nothing when the row is already there, and a revoked grant just leaves the rail as it
 was — the refusal is remembered for a day, so later pushes from that cloud do not ask again
-([auth docs/socket/](../../../../libs/auth/docs/socket/README.md#a-cloud-the-relay-refuses-to-delegate)). The row comes back without a name, so the row reads as the cloud's id until the cloud is
+([auth docs/socket/](../../../../libs/core/auth/docs/socket/README.md#a-cloud-the-relay-refuses-to-delegate)). The row comes back without a name, so the row reads as the cloud's id until the cloud is
 entered and its name is fetched over its own socket.
 
 The row and the joined-clouds entry are recorded under the account that joined (`acceptedBy` /
@@ -176,7 +176,7 @@ and the owner would walk into their own cloud as the guest's member.
 (`runtime.connection.useReclaimOwnedClouds`) re-issues each of those once per signed-in account,
 socket included. The invited row stays, still drawn as owned. A cloud written as invited while the
 catalog was still loading (see above) lands in that list too, which costs one extra re-issue. The
-rules (when it records, how it backs off) are the runtime's: `libs/auth` docs/socket, "An
+rules (when it records, how it backs off) are the runtime's: `libs/core/auth` docs/socket, "An
 owned cloud held as its invitee".
 
 ## A failed switch
