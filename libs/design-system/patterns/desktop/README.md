@@ -24,7 +24,7 @@ Tailwind `content` names this package's `src` so a build without the Nx graph st
 
 - No copy: every label is a prop. The app passes its translations.
 - No router, runtime, shell or logger: a block takes a callback (`onBack`, `onAction`) and the app decides
-  what it does. Nothing imports `@chatic/runtime*`, `@chatic/host-*`, `@chatic/bridges` or `react-router-dom`.
+  what it does. Nothing imports `@chatic/runtime*`, `@chatic/host-*`, `@chatic/bridge-*` or `react-router-dom`.
 - Semantic token classes only, so the desktop token set decides the colours.
 
 ## Verify

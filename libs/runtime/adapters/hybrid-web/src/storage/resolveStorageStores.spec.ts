@@ -6,7 +6,7 @@ import type { NativeSecureStore } from '@chatic/storage-vault-bridge';
 
 const mockIsNative = jest.fn();
 const mockShellKeeps = jest.fn();
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/bridge-client', () => ({
     hostProfile: () => ({ bridge: mockIsNative() ? 'react-native-webview' : null }),
     shellKeepsStorageMedium: (medium: string) => mockShellKeeps(medium),
     webClient: {},

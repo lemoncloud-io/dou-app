@@ -1,6 +1,6 @@
 import { MemoryStore } from '@chatic/storage-memory';
 import { NativeSecureStore } from '@chatic/storage-vault-bridge';
-import type { IWebBridgeClient } from '@chatic/bridges';
+import type { IWebBridgeClient } from '@chatic/bridge-client';
 
 import { createShellVault } from './shellVault';
 

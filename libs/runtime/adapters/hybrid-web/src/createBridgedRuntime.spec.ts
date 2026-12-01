@@ -1,4 +1,4 @@
-import type { IWebBridgeClient } from '@chatic/bridges';
+import type { IWebBridgeClient } from '@chatic/bridge-client';
 
 import { RUNTIME_CALL_TIMEOUT_MS, createBridgedRuntime, webMirrorPort } from './createBridgedRuntime';
 

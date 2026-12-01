@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 
 import { runtime } from '@chatic/runtime-react';
-import { hostProfile } from '@chatic/bridges';
+import { hostProfile } from '@chatic/bridge-client';
 
 export const useDevicePushMute = () => {
     const { device } = runtime.data.useRuntimeRepositories();

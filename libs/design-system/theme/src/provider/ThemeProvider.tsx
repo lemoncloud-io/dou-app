@@ -1,5 +1,5 @@
 import { createContext, useEffect, useState } from 'react';
-import { hostProfile, webClient } from '@chatic/bridges';
+import { hostProfile, webClient } from '@chatic/bridge-client';
 import { TolerantStore } from '@chatic/storage-compose';
 import { WebStore } from '@chatic/storage-web-local';
 

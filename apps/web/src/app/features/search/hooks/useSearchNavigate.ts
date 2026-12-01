@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 import { runtime } from '@chatic/runtime-react';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 const HANDSHAKE_WAIT_TIMEOUT_MS = 10_000;

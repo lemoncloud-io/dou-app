@@ -1,8 +1,8 @@
-import { toLogEntry } from '@chatic/bridges';
+import { toLogEntry } from '@chatic/bridge-client';
 
 import { appBridge } from '../../bridge/appBridge';
 
-import type { LogStoreReader } from '@chatic/bridges';
+import type { LogStoreReader } from '@chatic/logger';
 
 let lastKnownSize = 0;
 

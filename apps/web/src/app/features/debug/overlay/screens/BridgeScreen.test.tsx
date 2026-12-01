@@ -7,12 +7,14 @@ import { setDebugLanguageForTests } from '../../i18n';
 
 const request = jest.fn();
 const post = jest.fn();
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/bridge-client', () => ({
     isNative: () => false,
     webClient: {
         request: (message: unknown) => request(message),
         post: (message: unknown) => post(message),
     },
+}));
+jest.mock('@chatic/bridge-host', () => ({
     BRIDGE_VERSION_INFO: { bridgeVersion: '2.2.0', protocolVersion: '2.2.0' },
 }));
 

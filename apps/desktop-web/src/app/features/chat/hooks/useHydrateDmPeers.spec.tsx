@@ -13,7 +13,9 @@ vi.mock('@chatic/runtime-react', async () =>
         connection: { useRuntimeSocketState: () => ({ isVerified: state.verified }) },
     })
 );
-vi.mock('@chatic/bridges', () => ({ logger: { warn: (...args: unknown[]) => warn(...args) } }));
+vi.mock('@chatic/logger', () => ({
+    logger: { warn: (...args: unknown[]) => warn(...args) },
+}));
 vi.mock('../../../shared', async () => await vi.importActual<object>('../../../shared/utils/displayName'));
 
 import { useHydrateDmPeers } from './useHydrateDmPeers';

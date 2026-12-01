@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
-import { logger, webClient } from '@chatic/bridges';
+import { webClient } from '@chatic/bridge-client';
+import { logger } from '@chatic/logger';
 import { runtime } from '@chatic/runtime-react';
 
 import { createNativeDownloads, type NativeDownloads } from '../runtime/transfer';

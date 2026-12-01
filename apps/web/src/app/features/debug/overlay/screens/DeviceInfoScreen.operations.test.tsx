@@ -27,7 +27,9 @@ jest.mock('../../../../bridge', () => ({
         openShareSheet: (u: string) => openShareSheet(u),
     },
 }));
-jest.mock('@chatic/bridges', () => ({ logger: { warn: jest.fn(), info: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { warn: jest.fn(), info: jest.fn() },
+}));
 jest.mock('../../../../hooks/useDeviceInfo', () => ({
     useDeviceInfo: () => ({ versionInfo: null, deviceInfo: null }),
 }));

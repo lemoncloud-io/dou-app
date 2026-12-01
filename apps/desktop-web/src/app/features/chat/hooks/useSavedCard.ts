@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { runtime } from '@chatic/runtime-react';
 import type { DomainChat } from '@chatic/runtime-react';
 

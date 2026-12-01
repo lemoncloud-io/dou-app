@@ -2,7 +2,7 @@ import { PERF_TELEMETRY_CATALOG } from '@chatic/perf';
 
 import { APP_ICON_ATTR_VALUES } from './appIcon';
 
-import type { TelemetryCatalog } from '@chatic/bridges';
+import type { TelemetryCatalog } from '@chatic/logger';
 
 const USAGE_CATALOG: TelemetryCatalog = {
     'usage.screen_view': {

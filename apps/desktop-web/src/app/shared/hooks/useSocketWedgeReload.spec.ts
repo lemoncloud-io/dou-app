@@ -5,7 +5,7 @@ import { act, renderHook } from '@testing-library/react';
 import type * as ZustandModule from 'zustand';
 
 const { ownsWindow } = vi.hoisted(() => ({ ownsWindow: vi.fn(() => true) }));
-vi.mock('@chatic/bridges', () => ({
+vi.mock('@chatic/logger', () => ({
     logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@chatic/runtime-react', async () => {

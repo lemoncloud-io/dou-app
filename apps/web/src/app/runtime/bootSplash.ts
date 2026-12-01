@@ -1,6 +1,6 @@
 import { useLayoutEffect } from 'react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { appBridge } from '../bridge/appBridge';
 

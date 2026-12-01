@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 import type { WebMessageType } from '@chatic/bridge-messages';
-import type { IAppBridgeHost } from '@chatic/bridges';
+import type { IAppBridgeHost } from '@chatic/bridge-host';
 
 import { launchSessionOwner } from '../../services/runtime/launchSessionOwner';
 import type * as RuntimeBridgeModule from '../../services/runtime/runtimeBridge';

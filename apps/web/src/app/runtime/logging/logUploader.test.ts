@@ -1,9 +1,9 @@
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { getLogQueueView } from './logQueueView';
 import { startLogUploader } from './logUploader';
 
-import type { LogEntry } from '@chatic/bridges';
+import type { LogEntry } from '@chatic/logger';
 import type { LogUploaderHandle } from './logUploader';
 
 let mockIsNative = false;

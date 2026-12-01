@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react';
 
 import { runtime } from '@chatic/runtime-react';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { usePeerCloudNames } from '../../channels/hooks/usePeerCloudNames';
 import { useSenderProfiles } from '../../../hooks/useSenderProfiles';
@@ -19,7 +19,9 @@ jest.mock('@chatic/runtime-react', () =>
 );
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock('../../../hooks/useSenderProfiles', () => ({ useSenderProfiles: jest.fn(() => new Map()) }));
-jest.mock('@chatic/bridges', () => ({ logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
+}));
 jest.mock('../../channels/hooks/usePeerCloudNames', () => ({ usePeerCloudNames: jest.fn(() => new Map()) }));
 
 const resolveContext = jest.fn();

@@ -1,4 +1,5 @@
-import { buildHostProfile, logger } from '@chatic/bridges';
+import { buildHostProfile } from '@chatic/bridge-client';
+import { logger } from '@chatic/logger';
 
 import { resolveMediaMethod } from './media';
 

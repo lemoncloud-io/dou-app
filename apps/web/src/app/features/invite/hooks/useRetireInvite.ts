@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import type { MyInviteView } from '@lemoncloud/chatic-backend-api';
 
 import { useRelayInviteMutations, useRelayInvites } from '../../../hooks';

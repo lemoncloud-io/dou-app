@@ -10,7 +10,7 @@ The capability `web-bridge` (added at start-up for the baked origin) is the only
 
 ## Envelope
 
-`crates/bridge-host` repeats the contract of `libs/bridges/src/app/AppBridgeHost.ts`:
+`crates/bridge-host` repeats the contract of `libs/bridge/host/src/app/AppBridgeHost.ts`:
 
 - `WebAppReady` answers `OnWebAppReady` with the shell version, the request's protocol version, the request types it handles, their response types and `subWebViewOpenScope: 'anyHttps'`.
 - `Ping` answers `Pong` with the payload.

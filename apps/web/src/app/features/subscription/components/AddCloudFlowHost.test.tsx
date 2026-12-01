@@ -14,8 +14,8 @@ jest.mock('react-i18next', () => ({
         t: (key: string, opts?: Record<string, unknown>) => (opts && 'max' in opts ? `${key}:${opts.max}` : key),
     }),
 }));
-jest.mock('@chatic/bridges', () => ({
-    ...jest.requireActual('@chatic/bridges'),
+jest.mock('@chatic/logger', () => ({
+    ...jest.requireActual('@chatic/logger'),
     logger: { warn: jest.fn(), info: jest.fn(), error: jest.fn() },
 }));
 

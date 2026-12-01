@@ -1,8 +1,8 @@
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { divergenceReporter } from './divergenceReporter';
 
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 

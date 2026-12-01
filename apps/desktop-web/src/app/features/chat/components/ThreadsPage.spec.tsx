@@ -35,7 +35,9 @@ vi.mock('@chatic/runtime-react', async () =>
         },
     })
 );
-vi.mock('@chatic/bridges', () => ({ logger: { warn: vi.fn() } }));
+vi.mock('@chatic/logger', () => ({
+    logger: { warn: vi.fn() },
+}));
 
 const sendMessage = vi.fn();
 const retryMessage = vi.fn();

@@ -1,5 +1,5 @@
 import type { CacheType } from '@chatic/bridge-messages';
-import type { BridgeChannel } from '@chatic/bridges';
+import type { BridgeChannel } from '@chatic/bridge-client';
 
 import { chooseCandidate, type Candidate, type CandidateChoice } from '../candidates';
 import { isCacheTypeUsableBy } from './nativeCacheSupport';

@@ -1,4 +1,4 @@
-import type { IAppBridgeHost } from '@chatic/bridges';
+import type { IAppBridgeHost } from '@chatic/bridge-host';
 import type {
     StartAudioRecordingErrorCode,
     StopAudioRecordingErrorCode,

@@ -115,7 +115,7 @@ what that means (`@chatic/auth`'s secret storage boot keeps the person signed in
 falls back to `localStorage`: that is the copy the vault exists to replace.
 
 The store reaches the shell through a `NativeStorageChannel` the entry point hands it
-(`@chatic/bridges`' `BridgeStorageChannel`), so [`@chatic/storage-vault-bridge`](./vault-bridge/README.md)
+(`@chatic/bridge-client`' `BridgeStorageChannel`), so [`@chatic/storage-vault-bridge`](./vault-bridge/README.md)
 imports no bridge. Whether the shell keeps a vault at all is read from `window.CHATIC_APP_STORAGE_MEDIA`
 (`shellKeepsStorageMedium`), never from `isNative()`, which is true in every shell.
 

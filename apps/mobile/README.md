@@ -29,7 +29,7 @@ grep -rhoE "from '@chatic/[a-z-]+'" --include='*.ts' --include='*.tsx' apps/mobi
 
 Twenty workspace packages, and `@chatic/bridge-messages` is imported about as often as the rest together.
 [`@chatic/bridge-messages`](../../libs/foundation/bridge-messages/README.md) declares every message name and payload;
-[`@chatic/bridges`](../../libs/bridges/README.md) owns the transport, the reply matching and the
+[`@chatic/bridge-*`](../../libs/bridge/README.md) owns the transport, the reply matching and the
 timeouts on both sides of the boundary; [`@chatic/logger`](../../libs/foundation/logger/README.md) owns the log
 entry contract and the upload queue; [`@chatic/perf`](../../libs/foundation/perf/README.md) the performance
 traces; [`@chatic/mini-app-protocol`](../../libs/mini-app/protocol/README.md) and `@chatic/chatic-apps-sdk` supply the small
@@ -53,7 +53,7 @@ The SQLite schema, data sources and cache services live in [`@chatic/db-sqlite`]
 
 What this app does **not** own: product screens, routing between them, data fetching and the debug
 panel UI (`apps/web`); the message vocabulary (`@chatic/bridge-messages`); the framing and the request
-bookkeeping (`@chatic/bridges`); the desktop shell's answers to the same messages (`apps/desktop`).
+bookkeeping (`@chatic/bridge-*`); the desktop shell's answers to the same messages (`apps/desktop`).
 
 `@chatic/config` is a special case: one file imports it, and only that file may. The runtime's
 declaration (`src/config/mobile.ts`) hands it the build's values, and the runtime's start calls
@@ -97,7 +97,7 @@ and system bars; the build, run and store-deploy pipelines.
 **Out** — screens, navigation between them, data fetching, product state and the debug panel UI
 (`apps/web`); message names and payload shapes
 ([`@chatic/bridge-messages`](../../libs/foundation/bridge-messages/README.md)); the transport and reply bookkeeping
-([`@chatic/bridges`](../../libs/bridges/README.md)); log entry shape, masking and the upload queue
+([`@chatic/bridge-*`](../../libs/bridge/README.md)); log entry shape, masking and the upload queue
 ([`@chatic/logger`](../../libs/foundation/logger/README.md)); the same messages answered on desktop
 (`apps/desktop`).
 
@@ -106,7 +106,7 @@ and system bars; the build, run and store-deploy pipelines.
 ```mermaid
 flowchart TD
     Web["apps/web<br/>(in the WebView)"]:::ext
-    Msgs["@chatic/bridge-messages<br/>@chatic/bridges"]:::ext
+    Msgs["@chatic/bridge-messages<br/>@chatic/bridge-*"]:::ext
     NativeSrc["android/ Kotlin<br/>ios/ Swift"]:::ext
     OS["iOS · Android"]:::ext
 
@@ -257,7 +257,7 @@ call, not at boot.
 the page is on a trusted origin ([docs/webview](./docs/webview/README.md#trust-boundary)), then hands it
 to `useWebMessageRouter`, which dispatches it by type, without queueing, to one handler hook. The handler calls a
 service and returns a response object; the router posts it back with the original `refId`, and
-`@chatic/bridges` resolves the caller's promise. A message with no handler still gets a reply — that
+`@chatic/bridge-*` resolves the caller's promise. A message with no handler still gets a reply — that
 is the bridge's job, not this app's.
 
 ### 2. Adding a native capability
@@ -353,5 +353,5 @@ The traps here, some of which differ from the libraries:
 - **Native code is not checked by any of this.** Kotlin and Swift compile only in a real build:
   `yarn mobile:android:dev` and `yarn mobile:ios:dev`. A bridge changed on the TypeScript side alone
   passes every command above and fails on the device.
-- Changing anything under `@chatic/bridge-messages` or `@chatic/bridges` reaches `apps/desktop` and
+- Changing anything under `@chatic/bridge-messages` or `@chatic/bridge-*` reaches `apps/desktop` and
   `apps/web` as well. Neither is covered by this app's commands.

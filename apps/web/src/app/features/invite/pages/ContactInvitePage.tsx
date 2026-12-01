@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { runtime } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { FloatingButton, TextField } from '@chatic/design-system-components-mobile';

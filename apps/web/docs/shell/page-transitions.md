@@ -23,7 +23,7 @@ Every navigation that should animate goes through `useNavigateWithTransition`
 | `customization` | none                                  | per-navigation duration or easing                          |
 
 The platform comes from `CHATIC_APP_PLATFORM`, which the shell injects at boot (read through
-`@chatic/bridges`' host profile). In a plain browser there is none, and the package guesses from the user
+`@chatic/bridge-*`' host profile). In a plain browser there is none, and the package guesses from the user
 agent.
 
 It takes the same options and returns the same promise as `@lemoncloud/react-page-transition`'s hook, but

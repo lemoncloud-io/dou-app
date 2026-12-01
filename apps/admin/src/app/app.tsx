@@ -1,7 +1,7 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router-dom';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { runtime } from '@chatic/runtime-react';
 
 import { installGlobalErrorCapture } from './globalErrorCapture';

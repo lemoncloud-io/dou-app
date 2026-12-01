@@ -1,5 +1,5 @@
 import type { SubWebViewCloseReason, SubWebViewErrorCode } from '@chatic/bridge-messages';
-import type { IAppBridgeHost } from '@chatic/bridges';
+import type { IAppBridgeHost } from '@chatic/bridge-host';
 import { checkDesktopSubWebViewOpen } from '@chatic/mini-app-host';
 import type { SubWebViewTrust } from '@chatic/mini-app-protocol';
 import { fitsSubWebViewData } from '@chatic/mini-app-protocol';

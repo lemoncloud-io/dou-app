@@ -5,7 +5,7 @@ import type { SubWebViewOpenScope } from '@chatic/bridge-messages';
 import type { MiniAppUrlProblem, SubWebViewTrust } from '@chatic/mini-app-protocol';
 
 import { runtime } from '@chatic/runtime-react';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { buildMiniAppLaunchParams, checkMiniAppUrl, subWebViewTrustOf } from '@chatic/mini-app-protocol';
 
 import {

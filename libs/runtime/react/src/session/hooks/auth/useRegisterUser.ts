@@ -1,7 +1,7 @@
 import { useCustomMutation } from '../../../reactUtils/hooks/useCustomMutation';
 import type { UserBody } from '@lemoncloud/chatic-backend-api';
 import type { DomainUser } from '@chatic/runtime/api';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { registerUser } from '@chatic/runtime/api';
 
 export const useRegisterUser = () =>

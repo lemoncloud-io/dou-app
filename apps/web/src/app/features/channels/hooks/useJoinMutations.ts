@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 
 import { runtime, type WriteReceipt } from '@chatic/runtime-react';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import type { ChannelUpdateJoinInput } from '@lemoncloud/chatic-sockets-api';
 
 type PendingKey = 'update';

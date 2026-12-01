@@ -18,7 +18,10 @@
     "exclude": ["node_modules", "out", "dist", "src/**/*.test.ts"],
     "references": [
         {
-            "path": "../../libs/bridges"
+            "path": "../../libs/bridge/client/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/bridge/host/tsconfig.lib.json"
         },
         {
             "path": "../../libs/foundation/bridge-messages"

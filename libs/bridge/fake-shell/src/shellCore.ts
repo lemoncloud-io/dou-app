@@ -1,4 +1,4 @@
-import { AppBridgeHost } from '@chatic/bridges';
+import { AppBridgeHost } from '@chatic/bridge-host';
 import type {
     AppMessageDataMap,
     AppMessageType,

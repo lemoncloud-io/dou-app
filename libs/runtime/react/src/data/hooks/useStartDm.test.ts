@@ -5,7 +5,7 @@ import type { RuntimeGroups } from './runtimeGroups';
 
 const logError = jest.fn();
 const logWarn = jest.fn();
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: {
         error: (...args: unknown[]) => logError(...args),
         warn: (...args: unknown[]) => logWarn(...args),

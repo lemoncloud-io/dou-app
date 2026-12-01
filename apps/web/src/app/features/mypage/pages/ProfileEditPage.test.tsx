@@ -14,7 +14,9 @@ jest.mock('react-i18next', () => ({
         t: (key: string, opts?: Record<string, unknown>) => (opts?.max ? `${key}:${opts.max}` : key),
     }),
 }));
-jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn(), warn: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { error: jest.fn(), warn: jest.fn() },
+}));
 jest.mock('../../../navigation/usePageTransition', () => ({ useNavigateWithTransition: () => navigate }));
 jest.mock('@chatic/host-web-browser', () => ({ AVATAR_IMAGE: {}, prepareImage: jest.fn() }));
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));

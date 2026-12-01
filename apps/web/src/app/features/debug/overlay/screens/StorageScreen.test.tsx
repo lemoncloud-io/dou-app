@@ -19,8 +19,10 @@ jest.mock('../../../../bridge', () => ({
         clearNativeCache: (include: boolean) => clearNativeCache(include),
     },
 }));
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/bridge-client', () => ({
     isNative: () => native,
+}));
+jest.mock('@chatic/logger', () => ({
     logger: { warn: jest.fn(), info: jest.fn() },
 }));
 jest.mock('../../../../runtime/launchSessionOwner', () => ({ readLaunchSessionOwner: () => undefined }));

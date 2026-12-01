@@ -1,4 +1,4 @@
-import { liveShellValue } from '@chatic/bridges';
+import { liveShellValue } from '@chatic/bridge-client';
 import type { IShellKvAdapter } from '@chatic/config';
 import { appBridge } from '../app/bridge';
 

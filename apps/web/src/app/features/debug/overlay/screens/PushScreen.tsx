@@ -1,6 +1,6 @@
 import { BellRing, CheckCircle2, FileText, RefreshCw, Trash2, XCircle } from 'lucide-react';
 
-import { isNative } from '@chatic/bridges';
+import { isNative } from '@chatic/bridge-client';
 
 import { useDebugOperation, usePushRegistration, useReceivedPushLog } from '../../hooks';
 import { CopyRow } from '../../components/CopyRow';

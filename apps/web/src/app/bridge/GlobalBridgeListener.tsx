@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { useDeviceInfoStore } from '../stores/useDeviceInfoStore';
 import { appBridge } from './appBridge';

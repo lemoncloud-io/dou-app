@@ -1,7 +1,7 @@
 import { Activity, FilePlus2, FileText, Inbox, RefreshCw, Trash2, Upload, XCircle } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { OnFileTransferStatePayload } from '@chatic/bridge-messages';
-import { webClient } from '@chatic/bridges';
+import { webClient } from '@chatic/bridge-client';
 
 import { useUploadTestScreenStrings } from '../../i18n/screens/UploadTestScreen';
 

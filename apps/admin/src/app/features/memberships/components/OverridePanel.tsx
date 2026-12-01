@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { Badge } from '@chatic/design-system-primitives/components/ui/badge';
 import { Button } from '@chatic/design-system-primitives/components/ui/button';
 import { Input } from '@chatic/design-system-primitives/components/ui/input';

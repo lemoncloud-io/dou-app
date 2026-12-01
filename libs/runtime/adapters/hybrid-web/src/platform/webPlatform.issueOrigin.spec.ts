@@ -1,8 +1,8 @@
 import { webPlatform } from './webPlatform';
 
 let mockBridge: string | null = null;
-jest.mock('@chatic/bridges', () => ({
-    ...jest.requireActual('@chatic/bridges'),
+jest.mock('@chatic/bridge-client', () => ({
+    ...jest.requireActual('@chatic/bridge-client'),
     hostProfile: () => ({ bridge: mockBridge, globals: {} }),
 }));
 

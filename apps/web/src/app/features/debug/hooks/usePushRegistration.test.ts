@@ -2,7 +2,9 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 
 const mockIsNative = jest.fn();
 const mockFetchToken = jest.fn();
-jest.mock('@chatic/bridges', () => ({ hostProfile: () => ({ globals: {} }) }));
+jest.mock('@chatic/bridge-client', () => ({
+    hostProfile: () => ({ globals: {} }),
+}));
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
         push: {

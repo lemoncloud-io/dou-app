@@ -1,4 +1,4 @@
-import type { LogEntry } from '@chatic/bridges';
+import type { LogEntry } from '@chatic/logger';
 
 export interface LogQueueView {
     snapshot(): LogEntry[];

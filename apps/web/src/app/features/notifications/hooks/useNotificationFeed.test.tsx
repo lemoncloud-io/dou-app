@@ -8,7 +8,9 @@ import { useNotificationStore } from '../../../stores/useNotificationStore';
 import { EMPTY_OVERLAY } from '../../../utils/notifications';
 import { NOTIFICATION_ROOM_ROWS, useNotificationFeed } from './useNotificationFeed';
 
-jest.mock('@chatic/bridges', () => ({ logger: { warn: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { warn: jest.fn() },
+}));
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
         session: { useSessionSelection: jest.fn(), useUidInCloud: jest.fn(), useSessionIdentity: jest.fn() },

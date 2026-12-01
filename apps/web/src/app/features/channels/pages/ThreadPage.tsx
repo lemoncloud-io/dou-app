@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { runtime, canModifyMessage, isInJoinWindow } from '@chatic/runtime-react';
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';

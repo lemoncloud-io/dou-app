@@ -1,6 +1,6 @@
 import type { RuntimeWireValue } from '@chatic/bridge-messages';
-import { webClient } from '@chatic/bridges';
-import type { IWebBridgeClient } from '@chatic/bridges';
+import { webClient } from '@chatic/bridge-client';
+import type { IWebBridgeClient } from '@chatic/bridge-client';
 import { logger } from '@chatic/logger';
 import {
     RUNTIME_CONTRACTS,

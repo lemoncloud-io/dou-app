@@ -187,7 +187,7 @@ The server files the device by its `platform` — `ios` · `android` are mobile,
 shell, every client sent `web`, so phones and desktops were listed as browsers.
 
 `resolveSocketDevice` decides it from what the platform's `device()` port answers when the client is
-created — in a page, the shell-injected global from `@chatic/bridges`' host profile and the user agent:
+created — in a page, the shell-injected global from `@chatic/bridge-*`' host profile and the user agent:
 
 | Shell                       | `CHATIC_APP_PLATFORM` | `platform` sent                                   | `name` sent                               |
 | --------------------------- | --------------------- | ------------------------------------------------- | ----------------------------------------- |
@@ -195,7 +195,7 @@ created — in a page, the shell-injected global from `@chatic/bridges`' host pr
 | Desktop (Electron)          | `desktop`             | `macos` · `windows` · `linux` from the user agent | none                                      |
 | Browser, or any other value | absent                | `web`                                             | `<browser> · <OS>`, e.g. `Chrome · macOS` |
 
-- The web port reads the platform from `@chatic/bridges`' host profile, not from `apps/web`'s device
+- The web port reads the platform from `@chatic/bridge-*`' host profile, not from `apps/web`'s device
   store: the store is filled by a React hook on mount, and the first socket can be created before that
   hook runs. The profile is taken at boot, from the globals the shells inject before the page's own
   script.

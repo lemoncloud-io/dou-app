@@ -36,7 +36,10 @@
             "path": "../../libs/runtime/react/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/bridges/tsconfig.lib.json"
+            "path": "../../libs/bridge/client/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/foundation/logger/tsconfig.lib.json"
         }
     ]
 }

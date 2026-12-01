@@ -10,7 +10,7 @@ const mockEncode = jest.fn((file: File) => Promise.resolve({ photo: `data:image/
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'ko' } }),
 }));
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn() },
 }));
 jest.mock('../../../hooks/useDeviceInfo', () => ({

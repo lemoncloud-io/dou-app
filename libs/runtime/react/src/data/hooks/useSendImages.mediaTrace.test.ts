@@ -21,7 +21,9 @@ jest.mock('@chatic/data-repositories', () => ({
     sendImageMessage: (...args: unknown[]) => mockSendImageMessage(...args),
 }));
 jest.mock('@chatic/host-web-browser', () => ({ prepareChatAttachment: jest.fn(), makeVideoPoster: jest.fn() }));
-jest.mock('@chatic/bridges', () => ({ logger: { info: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { info: jest.fn() },
+}));
 
 const chat = {
     createPendingImageChat: jest.fn(async ({ pendingId }: { pendingId?: string }) => pendingId ?? 'row-1'),

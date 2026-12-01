@@ -1,6 +1,6 @@
 import type { OnRuntimeSessionChangedPayload, RuntimeWireValue } from '@chatic/bridge-messages';
-import { webClient } from '@chatic/bridges';
-import type { IWebBridgeClient } from '@chatic/bridges';
+import { webClient } from '@chatic/bridge-client';
+import type { IWebBridgeClient } from '@chatic/bridge-client';
 import { createMirrorEngine } from '@chatic/runtime/remote';
 import type { MirrorEngine, RuntimeMirrorPort } from '@chatic/runtime/remote';
 

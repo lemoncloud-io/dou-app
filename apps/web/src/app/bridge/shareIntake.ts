@@ -1,4 +1,4 @@
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { runtime, type ShellFileRef } from '@chatic/runtime-react';
 import type { RefusedAttachment } from '@chatic/bridge-messages';
 

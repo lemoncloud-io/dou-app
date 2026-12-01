@@ -6,7 +6,9 @@ import { PlaceProfileCreateDialog } from './PlaceProfileCreateDialog';
 
 const onSubmitMock = jest.fn();
 
-jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { error: jest.fn() },
+}));
 jest.mock('@chatic/host-web-browser', () => ({ prepareImage: jest.fn() }));
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string, o?: { place?: string }) => (o?.place ? `${k}|${o.place}` : k) }),

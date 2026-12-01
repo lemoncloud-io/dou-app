@@ -42,7 +42,9 @@ jest.mock('react-i18next', () => ({
         i18n: { language: 'ko' },
     }),
 }));
-jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { error: jest.fn() },
+}));
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 
 jest.mock('@chatic/runtime-react', () =>

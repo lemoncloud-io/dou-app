@@ -8,7 +8,9 @@ let mockPlace: Partial<MySiteView> | null = null;
 const navigate = jest.fn();
 const observeItem = jest.fn();
 const mockLogger = { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() };
-jest.mock('@chatic/bridges', () => ({ logger: mockLogger }));
+jest.mock('@chatic/logger', () => ({
+    logger: mockLogger,
+}));
 
 const updatePlace = jest.fn();
 const toast = jest.fn();

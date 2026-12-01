@@ -21,7 +21,7 @@ new RuleTester({
     valid: [
         // A listed file and the profile's own package may ask.
         {
-            code: "import { isNative } from '@chatic/bridges'; isNative(); window.CHATIC_APP_PLATFORM;",
+            code: "import { isNative } from '@chatic/bridge-client'; isNative(); window.CHATIC_APP_PLATFORM;",
             filename: at('apps/web/src/config/webRuntime.ts'),
             options,
         },
@@ -46,13 +46,13 @@ new RuleTester({
     ],
     invalid: [
         {
-            code: "import { isNative } from '@chatic/bridges'; if (isNative()) {}",
+            code: "import { isNative } from '@chatic/bridge-client'; if (isNative()) {}",
             filename: FEATURE,
             options,
             errors: [probe('isNative()')],
         },
         {
-            code: "import { isNative as inShell } from '@chatic/bridges'; inShell();",
+            code: "import { isNative as inShell } from '@chatic/bridge-client'; inShell();",
             filename: FEATURE,
             options,
             errors: [probe('isNative()')],
@@ -64,7 +64,7 @@ new RuleTester({
             errors: [probe('isNative()')],
         },
         {
-            code: "import * as bridges from '@chatic/bridges'; bridges.isNative();",
+            code: "import * as bridges from '@chatic/bridge-client'; bridges.isNative();",
             filename: FEATURE,
             options,
             errors: [probe('isNative()')],
@@ -121,7 +121,7 @@ new RuleTester({
         },
         // isNative handed on as a value is still the question asked.
         {
-            code: "import { isNative } from '@chatic/bridges'; useSyncExternalStore(subscribe, isNative);",
+            code: "import { isNative } from '@chatic/bridge-client'; useSyncExternalStore(subscribe, isNative);",
             filename: FEATURE,
             options,
             errors: [probe('isNative()')],

@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 
 import { runtime } from '@chatic/runtime-react';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { getActivePerfTrace } from '@chatic/perf';
 
 import { useAppForeground } from '../../../bridge';

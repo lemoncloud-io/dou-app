@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from 'react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import type { AppMessageData } from '@chatic/bridge-messages';
 
 import { channelIdOfRoomPath, roomOpenTrace } from '../../runtime/perf';

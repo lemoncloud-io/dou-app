@@ -71,9 +71,6 @@
             "path": "../../libs/foundation/bridge-messages/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/bridges/tsconfig.lib.json"
-        },
-        {
             "path": "../../libs/design-system/patterns/mobile/tsconfig.lib.json"
         },
         {
@@ -96,6 +93,12 @@
         },
         {
             "path": "../../libs/storage/web-local/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/bridge/client/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/bridge/host/tsconfig.lib.json"
         }
     ]
 }

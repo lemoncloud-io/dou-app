@@ -1,6 +1,6 @@
 import { createLogUploadStore, ORPHAN_AFTER_MS, resolveTabId } from './logUploadStore';
 
-import type { LogEntry } from '@chatic/bridges';
+import type { LogEntry } from '@chatic/logger';
 
 const entry = (id: string, timestamp = 1): LogEntry => ({
     id,

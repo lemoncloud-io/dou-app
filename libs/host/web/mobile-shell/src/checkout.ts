@@ -1,4 +1,4 @@
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import type { StoreCheckout, StoreName, StorePurchase, StorePurchaseError } from '@chatic/ports';
 
 import type { ShellBridge } from './bridge';

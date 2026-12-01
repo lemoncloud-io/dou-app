@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 
-import { hostProfile } from '@chatic/bridges';
+import { hostProfile } from '@chatic/bridge-client';
 import { runtime } from '@chatic/runtime-react';
 import { useDeviceInfo } from '../../../hooks/useDeviceInfo';
 

@@ -21,7 +21,7 @@ const mockLoggerError = jest.fn();
 const mockOwnedClouds = jest.fn();
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: {
         error: (...args: unknown[]) => mockLoggerError(...args),
         warn: (...args: unknown[]) => mockLoggerWarn(...args),

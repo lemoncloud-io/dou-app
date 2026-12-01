@@ -9,7 +9,7 @@ import { BrandMark } from '@chatic/design-system-components-mobile';
 import { runtime } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import type { AppMessageData, OAuthCodeResult, OAuthLoginResult } from '@chatic/bridge-messages';
 
 import { PageHeader } from '../../../ui/components';

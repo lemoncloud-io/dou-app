@@ -2,7 +2,7 @@ import { useIsMutating } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
 
 import { runtime, type DomainPlace } from '@chatic/runtime-react';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { useSiteSwitch } from '../../../runtime/useSiteSwitch';
 

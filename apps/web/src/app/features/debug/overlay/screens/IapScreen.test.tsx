@@ -21,8 +21,10 @@ jest.mock('../../../../bridge', () => ({
         openSubscriptionManagement: () => openSubscriptionManagement(),
     },
 }));
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { warn: jest.fn(), info: jest.fn() },
+}));
+jest.mock('@chatic/bridge-client', () => ({
     webClient: {
         onEvent: (type: string, cb: (m: unknown) => void) => {
             listeners[type] = cb;

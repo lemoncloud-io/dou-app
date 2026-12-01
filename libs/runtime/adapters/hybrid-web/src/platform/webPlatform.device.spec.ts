@@ -1,4 +1,4 @@
-import { resetHostProfileForTests } from '@chatic/bridges';
+import { resetHostProfileForTests } from '@chatic/bridge-client';
 
 import { webPlatform } from './webPlatform';
 

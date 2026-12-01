@@ -1,4 +1,5 @@
-import { isAppVersionAtLeast, liveShellGlobals } from '@chatic/bridges';
+import { liveShellGlobals } from '@chatic/bridge-client';
+import { isAppVersionAtLeast } from '@chatic/logger';
 
 export const APP_VERSION_FLOOR = '0.30.0';
 

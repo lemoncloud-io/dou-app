@@ -1,4 +1,4 @@
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { runtime, RELAY_CLOUD_ID, type DomainChat } from '@chatic/runtime-react';
 
 import { useChannelChatFeeds, type ChannelChatFeed } from './useChannelChatFeeds';

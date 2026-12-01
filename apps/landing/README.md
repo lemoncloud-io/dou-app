@@ -176,14 +176,14 @@ flowchart TD
     HO --> AS[["@chatic/assets"]]
     DL --> AS
     DL --> SH
-    TH -.-> BR[["@chatic/bridges → logger, bridge-messages"]]
+    TH -.-> BR[["@chatic/bridge-* → logger, bridge-messages"]]
 
     classDef ext stroke-dasharray: 4 4;
     class PC,TH,AS,SH,BR,RQ ext;
 ```
 
 The dashed arrow out of `@chatic/design-system-theme` is the one the diagram cannot explain: **no file in this app
-imports `@chatic/bridges`, `@chatic/logger` or `@chatic/bridge-messages`** — see
+imports `@chatic/bridge-*`, `@chatic/logger` or `@chatic/bridge-messages`** — see
 [Dependencies](#dependencies-why-a-marketing-site-pulls-a-bridge-and-a-logger).
 
 ### Routes
@@ -836,7 +836,7 @@ the workspace root, inside its own chunk. The table is about the public pages.
 | `@chatic/design-system-theme`                                                     | direct, 2 files           | `ThemeProvider` in `app.tsx`, the theme toggle in `Header`                             |
 | `@chatic/assets`                                                                  | direct, 6 files           | illustrations and icons (also a Vite alias to `assets/src`)                            |
 | `@chatic/format`, `@chatic/mini-app-protocol`, `@chatic/design-system-components` | direct, 4 files           | invite-link decoding, the sub WebView link reader, the error screen's English defaults |
-| `@chatic/bridges`                                                                 | via `theme`               | nothing here calls it                                                                  |
+| `@chatic/bridge-*`                                                                | via `theme`               | nothing here calls it                                                                  |
 | `@chatic/logger`                                                                  | transitive, via `bridges` | nothing here calls it                                                                  |
 | `@chatic/bridge-messages`                                                         | transitive, via `bridges` | nothing here calls it                                                                  |
 | `@chatic/config`                                                                  | direct, 1 file            | `src/config/`: the session runtime's config ports                                      |
@@ -848,7 +848,7 @@ libraries behind it are in the graph for the rest of that barrel. On the theme's
 hangs off one import inside `libs/design-system/theme/src/provider/ThemeProvider.tsx`:
 
 ```ts
-import { isNative, webClient } from '@chatic/bridges';
+import { isNative, webClient } from '@chatic/bridge-client';
 ```
 
 `ThemeProvider` mirrors the theme into native storage by posting a `SavePreference` message, but only
@@ -863,7 +863,7 @@ whose job is to load fast for a stranger is a real cost. And the lever is not in
 it means making `libs/design-system/theme`'s native sync optional, not editing anything under `apps/landing`.
 
 ```bash
-grep -rn "@chatic/bridges\|@chatic/logger\|@chatic/bridge-messages" apps/landing/src   # 0 hits
+grep -rn "@chatic/bridge-\|@chatic/logger\|@chatic/bridge-messages" apps/landing/src   # 0 hits
 ```
 
 The landing app's own diagnostics are plain `console.log` / `console.error` calls in

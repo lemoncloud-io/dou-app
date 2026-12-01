@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { runtime } from '@chatic/runtime-react';
 
 import { compareByChatNo } from '../utils/chatSort';

@@ -36,7 +36,9 @@ vi.mock('../../../shared', async () => ({
     useDisplayProfile: () => ({ name: 'Me', thumbnail: undefined }),
 }));
 vi.mock('../../auth', () => ({ useJoinDialogStore: () => vi.fn() }));
-vi.mock('@chatic/bridges', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() } }));
+vi.mock('@chatic/logger', () => ({
+    logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
+}));
 
 import '../../../../i18n';
 import { useNavStore } from '../../../shared';

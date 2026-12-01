@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { toast } from 'sonner';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { LoadingFallback } from '@chatic/design-system-components';
 
 import { useSessionLogout } from '../../../runtime/useSessionLogout';

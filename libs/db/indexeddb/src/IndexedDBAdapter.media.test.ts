@@ -3,7 +3,7 @@ import type { ChatMediaEntry } from '@chatic/bridge-messages';
 import { IndexedDBDatabase } from './IndexedDBDatabase';
 import { IndexedDBAdapter } from './IndexedDBAdapter';
 
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 

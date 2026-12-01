@@ -1,6 +1,6 @@
-import { toWireLogEntry } from '@chatic/bridges';
+import { toWireLogEntry } from '@chatic/logger';
 
-import type { LogEntry, LogLevel } from '@chatic/bridges';
+import type { LogEntry, LogLevel } from '@chatic/logger';
 
 import { deviceStore, tabStore } from '../../storage';
 

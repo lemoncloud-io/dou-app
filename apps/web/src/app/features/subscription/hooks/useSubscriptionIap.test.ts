@@ -1,13 +1,13 @@
 import { renderHook } from '@testing-library/react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { WebSubscriptionActiveError } from '../lib/webSubscriptionActive';
 import { useSubscriptionIap } from './useSubscriptionIap';
 import { useLinkedAccounts } from '../../../hooks';
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 const mockInvalidate = jest.fn();

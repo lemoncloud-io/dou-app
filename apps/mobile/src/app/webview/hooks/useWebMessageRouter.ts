@@ -38,7 +38,7 @@ import {
 
 import type { WebMessageData, WebMessageType } from '@chatic/bridge-messages';
 import { useAppStateHandler } from './useAppStateHandler';
-import type { IAppBridgeHost } from '@chatic/bridges';
+import type { IAppBridgeHost } from '@chatic/bridge-host';
 
 export interface UseWebMessageRouterProps {
     bridge: IAppBridgeHost;

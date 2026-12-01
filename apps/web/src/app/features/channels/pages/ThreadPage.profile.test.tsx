@@ -15,8 +15,10 @@ jest.mock('react-router-dom', () => ({
     useSearchParams: () => [new URLSearchParams(), jest.fn()],
 }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { error: jest.fn() },
+}));
+jest.mock('@chatic/bridge-client', () => ({
     liveShellValue: () => undefined,
 }));
 jest.mock('../../../navigation/usePageTransition', () => ({

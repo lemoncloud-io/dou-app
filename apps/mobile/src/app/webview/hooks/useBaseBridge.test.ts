@@ -11,7 +11,7 @@ jest.mock('../../services/cache/cacheDomainVersions', () => ({
 }));
 
 const hostConfigs: any[] = [];
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/bridge-host', () => ({
     AppBridgeHost: jest.fn().mockImplementation(config => {
         hostConfigs.push(config);
         return { handleMessage: jest.fn() };

@@ -14,7 +14,7 @@ const session = vi.hoisted(() => ({
     signOutGuest: vi.fn(),
 }));
 
-vi.mock('@chatic/bridges', () => ({
+vi.mock('@chatic/logger', () => ({
     logger: { error: vi.fn(), warn: session.warn, info: vi.fn() },
 }));
 vi.mock('@chatic/runtime-react', async () => {

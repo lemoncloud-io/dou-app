@@ -90,7 +90,7 @@ Every one of those is a library's. The app calls hooks and it never holds the pr
 - **Session, socket, repositories, sync** — `runtime.*` from `@chatic/runtime-react`, seven groups
   under one identifier (`runtime.session`, `runtime.connection`, `runtime.data`, `runtime.sync`,
   `runtime.boot`, `runtime.push`, `runtime.report`).
-- **The native shell** — `@chatic/bridges`, reached only through `app/bridge/` (see
+- **The native shell** — `@chatic/bridge-*`, reached only through `app/bridge/` (see
   [bridge/](./bridge/README.md)).
 - **What the host can do** — `runtime.checkout`, `runtime.media`, `runtime.files`, `runtime.links`,
   `runtime.appShell`, `runtime.signIn`, `runtime.diagnostics`, the ports `main.tsx` publishes.

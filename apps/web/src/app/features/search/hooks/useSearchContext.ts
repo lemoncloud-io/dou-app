@@ -8,7 +8,7 @@ import {
     type GlobalCacheContext,
     type GlobalCacheRef,
 } from '@chatic/runtime-react';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { unreadOf } from '../../../utils/countUnread';
 import {

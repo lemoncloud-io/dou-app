@@ -1,4 +1,4 @@
-import { recordTelemetry } from '@chatic/bridges';
+import { recordTelemetry } from '@chatic/logger';
 
 export const APP_ICON_IDS = ['DefaultIcon', 'WhiteIcon', 'MidnightIcon', 'AuroraIcon', 'SkyIcon'] as const;
 

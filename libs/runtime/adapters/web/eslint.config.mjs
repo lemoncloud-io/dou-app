@@ -13,7 +13,7 @@ export default [
                             name: `@chatic/${name}`,
                             message: `@chatic/${name} is for the runtime modules; an adapter fills ports and reads none of it.`,
                         })),
-                        ...['@chatic/bridges', '@chatic/bridge-client', '@chatic/bridge-host'].map(name => ({
+                        ...['@chatic/bridge-client', '@chatic/bridge-host'].map(name => ({
                             name,
                             allowTypeImports: true,
                             message:

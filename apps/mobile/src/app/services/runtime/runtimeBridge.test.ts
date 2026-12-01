@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import type { IAppBridgeHost } from '@chatic/bridges';
+import type { IAppBridgeHost } from '@chatic/bridge-host';
 import { RUNTIME_CONTRACTS } from '@chatic/runtime-mobile';
 
 import { pushedEventErrors, pushedEvents } from '../../webview/hooks/appEventContract';

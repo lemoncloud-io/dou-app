@@ -1,4 +1,5 @@
-import { logger, webClient } from '@chatic/bridges';
+import { webClient } from '@chatic/bridge-client';
+import { logger } from '@chatic/logger';
 import { browserFiles } from '@chatic/host-web-browser';
 import { mobileShellFiles } from '@chatic/host-web-mobile-shell';
 import { filesAdapters } from '@chatic/runtime-hybrid-web';

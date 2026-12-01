@@ -1,7 +1,7 @@
 import { appBridge } from './appBridge';
-import { webClient } from '@chatic/bridges';
+import { webClient } from '@chatic/bridge-client';
 
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/bridge-client', () => ({
     webClient: {
         post: jest.fn(),
         request: jest.fn(),

@@ -1,4 +1,4 @@
-import { hostProfile } from '@chatic/bridges';
+import { hostProfile } from '@chatic/bridge-client';
 import { prepareSecretStorage } from '@chatic/runtime/engine';
 import {
     indexedDbCache,

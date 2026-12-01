@@ -1,4 +1,4 @@
-import { webClient } from '@chatic/bridges';
+import { webClient } from '@chatic/bridge-client';
 import { browserPush } from '@chatic/host-web-browser';
 import { mobileShellPush } from '@chatic/host-web-mobile-shell';
 import { pushAdapters } from '@chatic/runtime-hybrid-web';

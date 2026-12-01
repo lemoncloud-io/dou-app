@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import type { AppIconOption } from '@chatic/bridge-messages';
 import { runtime } from '@chatic/runtime-react';
 

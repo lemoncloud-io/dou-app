@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { formatDate } from '@chatic/format';
 
 import { SERVICE_CODES, type CloudService } from '../lib/cloudGroups';

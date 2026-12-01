@@ -23,7 +23,12 @@ jest.mock('../../../../bridge', () => ({
         openURL: (u: string) => openURL(u),
     },
 }));
-jest.mock('@chatic/bridges', () => ({ isNative: () => true, logger: { warn: jest.fn(), info: jest.fn() } }));
+jest.mock('@chatic/bridge-client', () => ({
+    isNative: () => true,
+}));
+jest.mock('@chatic/logger', () => ({
+    logger: { warn: jest.fn(), info: jest.fn() },
+}));
 jest.mock('../../hooks', () => ({
     usePushRegistration: () => ({ state: 'idle', token: null, summary: null, error: null, check: jest.fn() }),
     useReceivedPushLog: () => ({ entries: [], clear: jest.fn() }),

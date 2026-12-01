@@ -4,7 +4,7 @@
 > · Scope: `libs/bridges/src/app/AppBridgeHost.ts` (the `WebAppReady` reply, `Ping`) ·
 > `apps/desktop/src/main/bridgeHandlers.ts` (`SavePreference`) · the two shell contract suites
 > (`useWebMessageRouter.contract.test.ts`, `bridgeHandlers.contract.test.ts`)
-> · The module doc is [libs/bridges README](../../libs/bridges/README.md#2-the-handshake)
+> · The module doc is [libs/bridges README](../../libs/bridge/README.md#2-the-handshake)
 > · Amends: [ADR-0155](./0155-the-viewer-offers-save-and-share-when-the-handshake-lists-both.md)
 > — the gap between the message map and the handlers is now closed in the bridge, not by a router test
 > · Related: [ADR-0123](./0123-picking-a-photo-sends-it-and-the-shell-decides-how-it-is-picked.md),

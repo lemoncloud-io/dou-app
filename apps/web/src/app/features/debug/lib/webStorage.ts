@@ -1,5 +1,5 @@
 import { runtime } from '@chatic/runtime-react';
-import { BridgeStorageChannel, shellKeepsStorageMedium, webClient } from '@chatic/bridges';
+import { BridgeStorageChannel, shellKeepsStorageMedium, webClient } from '@chatic/bridge-client';
 import { asDomStorage } from '@chatic/storage-compose';
 import { WebStore } from '@chatic/storage-web-local';
 

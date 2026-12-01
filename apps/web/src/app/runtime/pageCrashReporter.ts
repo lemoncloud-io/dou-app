@@ -1,4 +1,4 @@
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import type { WebCrashSentinelResult } from './webCrashSentinel';
 
 export const schedulePageCrashReport = (boot: WebCrashSentinelResult): void => {

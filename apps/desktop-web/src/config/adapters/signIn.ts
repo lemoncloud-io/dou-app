@@ -1,4 +1,4 @@
-import { webClient } from '@chatic/bridges';
+import { webClient } from '@chatic/bridge-client';
 import { desktopBrowserSignIn, desktopShellSignIn } from '@chatic/host-web-desktop-shell';
 import { signInAdapters } from '@chatic/runtime-hybrid-web';
 import type { ShellOrBrowserImplementations } from '@chatic/runtime-hybrid-web';

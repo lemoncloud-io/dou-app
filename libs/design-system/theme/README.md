@@ -67,7 +67,7 @@ settings with lanes and shell hydration are `@chatic/config`'s.
    `NOT_FOUND`, which a post never sees. Treat the native copy as a convenience for the shell, never
    as the source of truth.
 5. **The DOM effect and the bridge effect are separate, and only the second is gated.** Whether the
-   host profile has a bridge (`hostProfile().bridge !== null`, from `@chatic/bridges`) guards the
+   host profile has a bridge (`hostProfile().bridge !== null`, from `@chatic/bridge-client`) guards the
    `SavePreference` post; the class write runs everywhere. Keep it that way — the class is
    what the page looks like and it must not depend on which shell is hosting it.
 6. **`useTheme` must be called under a provider, and nothing enforces it.** See
@@ -81,7 +81,7 @@ to a native shell, and the `useTheme` hook with its `isDarkTheme` derivation.
 
 **Out** — colour tokens and every rule keyed on `.dark` (each app's stylesheet, `@chatic/design-system-primitives`), the
 pre-paint script (each app's `index.html`), the `theme-color` meta tag, native preference storage and
-the bridge transport (`@chatic/bridges`), lane-aware settings and shell hydration
+the bridge transport (`@chatic/bridge-*`), lane-aware settings and shell hydration
 (`@chatic/config`, ADR-0079), and `apps/web`'s theme entirely.
 
 ## Structure
@@ -100,7 +100,7 @@ flowchart TD
     Hook["hooks/useTheme<br/><i>+ isDarkTheme</i>"]:::hook
 
     Root["document.documentElement<br/><i>one class: light or dark</i>"]:::ext
-    Bridge["@chatic/bridges<br/><i>hostProfile · webClient.post</i>"]:::ext
+    Bridge["@chatic/bridge-client<br/><i>hostProfile · webClient.post</i>"]:::ext
     Consumer["Header · ThemeToggle · BuilderLayout · SettingsPage"]:::ext
 
     Pre -->|reads, before the bundle| LS

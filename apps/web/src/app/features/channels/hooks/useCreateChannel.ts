@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import type { DomainChannel } from '@chatic/runtime-react';
 import type { ChannelCreateInput } from '@lemoncloud/chatic-sockets-api';
 

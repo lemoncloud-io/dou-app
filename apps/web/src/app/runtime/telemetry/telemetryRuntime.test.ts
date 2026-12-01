@@ -1,4 +1,4 @@
-import { logHub, recordTelemetry } from '@chatic/bridges';
+import { logHub, recordTelemetry } from '@chatic/logger';
 
 import { recordAppIconChange, reportAppIconInUse } from './appIcon';
 import {
@@ -9,7 +9,7 @@ import {
     startTelemetry,
 } from './telemetryRuntime';
 
-import type { LogEntry } from '@chatic/bridges';
+import type { LogEntry } from '@chatic/logger';
 
 jest.mock('../perf', () => ({ setPerfTelemetryRecorder: jest.fn() }));
 jest.mock('@chatic/runtime-react', () =>

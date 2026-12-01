@@ -52,6 +52,9 @@
         },
         {
             "path": "../../../core/data/model/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../bridge/client/tsconfig.lib.json"
         }
     ]
 }

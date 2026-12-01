@@ -27,4 +27,4 @@ before, around, and underneath the web client. Product behaviour inside the WebV
 | [release/](./release/README.md) | Building, shipping, updating, running against a local web server, and device scenarios                       |
 
 Shared libraries the shell depends on are documented in their own packages: `libs/foundation/bridge-messages`,
-`libs/bridges`, `libs/foundation/logger`, `libs/mini-app/protocol`.
+`libs/bridge`, `libs/foundation/logger`, `libs/mini-app/protocol`.

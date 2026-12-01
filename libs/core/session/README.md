@@ -55,7 +55,7 @@ captured after module load and still be picked up, because every access re-resol
 `createRuntime()` runs them, `relayStore.getBackend()` and `getWss()` **throw**, with a message
 naming that function. A loud failure beats a request going out to an empty host.
 
-**Nothing in this package imports `@chatic/bridges`**, and the same eslint config refuses it in
+**Nothing in this package imports `@chatic/bridge-*`**, and the same eslint config refuses it in
 every file, `store/configure.ts` and type-only imports included. Who is signed in is not a WebView
 concern: the package has to be able to run in a runtime that has no bridge, and a logger, should one
 be needed here, comes from `@chatic/logger`.

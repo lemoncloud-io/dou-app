@@ -2,7 +2,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { runtime, isPendingUploadSlot, type ChatFileSlot, type DomainChat } from '@chatic/runtime-react';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { ToastAction } from '@chatic/design-system-primitives/components/ui/toast';
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { messageFileKind, type MessageFileDownloadState } from '@chatic/design-system-chat-mobile';

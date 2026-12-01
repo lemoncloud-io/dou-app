@@ -52,7 +52,7 @@ flowchart TD
 | `formfactor:any`     | a `formfactor:mobile` or `formfactor:desktop` package, directly or through another package                                                                                                       |
 | `formfactor:mobile`  | a `formfactor:desktop` package, directly or through another package                                                                                                                              |
 | `formfactor:desktop` | a `formfactor:mobile` package, directly or through another package                                                                                                                               |
-| `layer:bridge`       | — (`@chatic/bridges`, the WebView transport, with `@chatic/fake-shell` and `@chatic/chatic-apps-sdk`; tagged so the layers above can refuse it)                                                  |
+| `layer:bridge`       | — (`@chatic/bridge-*`, the WebView transport, with `@chatic/fake-shell` and `@chatic/chatic-apps-sdk`; tagged so the layers above can refuse it)                                                 |
 | `layer:ui`           | — (`@chatic/design-system-*`, `@chatic/assets`; tagged so the runtime side can refuse them)                                                                                                      |
 
 Two packages carry `platform:any` while they are web in practice: `@chatic/db-indexeddb` (its
@@ -71,7 +71,7 @@ made of React Native modules, so that is its platform tag's decision. The `db/*`
 the adapters build on, are tagged `layer:adapter` too: nothing in the runtime may reach it, and the
 React surface's one integration test that builds an IndexedDB engine says so where it imports it.
 
-`@chatic/bridges` is refused by tag, not by a lint pattern in each package: the core libs and the
+`@chatic/bridge-*` is refused by tag, not by a lint pattern in each package: the core libs and the
 runtime hold nothing specific to a WebView, and what a page's bridge answers reaches them through a
 port an adapter fills. The message vocabulary (`@chatic/bridge-messages`) carries no transport and
 stays `layer:foundation`.

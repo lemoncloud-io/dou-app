@@ -15,8 +15,10 @@ jest.mock('react-i18next', () => ({
 
 let native = true;
 const request = jest.fn();
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { error: jest.fn() },
+}));
+jest.mock('@chatic/bridge-client', () => ({
     webClient: { request: (message: unknown, options: unknown) => request(message, options) },
 }));
 

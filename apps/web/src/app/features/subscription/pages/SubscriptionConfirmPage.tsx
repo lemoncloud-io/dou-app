@@ -4,7 +4,7 @@ import { Navigate, useSearchParams } from 'react-router-dom';
 
 import type { MembershipView, ProductView } from '@lemoncloud/chatic-backend-api';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { FloatingButton, IconButton } from '@chatic/design-system-components-mobile';

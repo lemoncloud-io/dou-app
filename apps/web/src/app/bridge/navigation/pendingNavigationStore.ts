@@ -1,4 +1,5 @@
-import { logger, webClient } from '@chatic/bridges';
+import { webClient } from '@chatic/bridge-client';
+import { logger } from '@chatic/logger';
 import type { AppMessageData } from '@chatic/bridge-messages';
 
 import { bootSplash } from '../../runtime/bootSplash';

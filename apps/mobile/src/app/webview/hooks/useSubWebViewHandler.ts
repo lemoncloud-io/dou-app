@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import type { IAppBridgeHost } from '@chatic/bridges';
+import type { IAppBridgeHost } from '@chatic/bridge-host';
 
 import { subWebViewService } from '../../services';
 import { createSubWebViewHandlers, forwardSubWebViewClosed } from './subWebViewHandlers';

@@ -20,7 +20,7 @@ import { useFirebaseInstallId, useVersionCheckHandler } from './hooks';
 import { FullScreenLoader, ResumeOverlay } from '../features/core/components';
 import { configKvService } from '../services';
 import { useDebugSettingsStore, useThemeStore } from '../stores';
-import type { IAppBridgeHost } from '@chatic/bridges';
+import type { IAppBridgeHost } from '@chatic/bridge-host';
 import type { RuntimeOffer } from '@chatic/bridge-messages';
 
 import { launchSessionOwner } from '../services/runtime/launchSessionOwner';

@@ -1,4 +1,4 @@
-import type { AppBridgeHost } from '@chatic/bridges';
+import type { AppBridgeHost } from '@chatic/bridge-host';
 import { ipcMain } from 'electron';
 import { fromTrustedFrame } from './ipcSenderGate';
 

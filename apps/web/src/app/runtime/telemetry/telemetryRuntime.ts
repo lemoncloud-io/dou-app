@@ -1,10 +1,4 @@
-import {
-    TelemetryRecorder,
-    TelemetrySampler,
-    createLogId,
-    ingestLogEntry,
-    setTelemetryRecorder,
-} from '@chatic/bridges';
+import { TelemetryRecorder, TelemetrySampler, createLogId, ingestLogEntry, setTelemetryRecorder } from '@chatic/logger';
 import { runtime } from '@chatic/runtime-react';
 
 import { getLongTaskStats } from '../../features/debug/metrics/longTasks';
@@ -14,7 +8,7 @@ import { builtInTelemetryPolicySource, loadStartingPolicy, refreshPolicy } from 
 import { createScreenViewTracker } from './screenViews';
 import { TelemetrySession } from './session';
 
-import type { LogContextProvider, LogEntry, TelemetryRejection } from '@chatic/bridges';
+import type { LogContextProvider, LogEntry, TelemetryRejection } from '@chatic/logger';
 import type { TelemetryPolicySource } from './policy';
 
 const POLICY_REFRESH_MS = 60_000;

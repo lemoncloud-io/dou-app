@@ -16,7 +16,9 @@ jest.mock('@chatic/runtime-react', () =>
         connection: { waitUntilVerified: (...args: unknown[]) => mockWaitUntilVerified(...args) },
     })
 );
-jest.mock('@chatic/bridges', () => ({ logger: { warn: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { warn: jest.fn() },
+}));
 
 let mockCatalog: Array<Record<string, unknown>>;
 let mockInvited: Array<Record<string, unknown>>;

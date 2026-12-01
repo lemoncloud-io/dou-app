@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { postAutoDeploy } from '../api/goodsApi';
 import { abortableDelay, runDeploys, type DeployResult, type DeploySummary } from '../lib/runDeploys';

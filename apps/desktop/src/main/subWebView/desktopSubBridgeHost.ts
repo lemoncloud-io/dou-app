@@ -1,5 +1,5 @@
 import type { SubWebViewContext } from '@chatic/bridge-messages';
-import { AppBridgeHost, type IAppBridgeHost } from '@chatic/bridges';
+import { AppBridgeHost, type IAppBridgeHost } from '@chatic/bridge-host';
 import { SUB_WEBVIEW_MESSAGE_LIMIT, SUB_WEBVIEW_TITLE_LIMIT } from '@chatic/mini-app-protocol';
 
 import type { DesktopSubWebViewService } from './DesktopSubWebViewService';

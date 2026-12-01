@@ -3,7 +3,9 @@ import { act, renderHook } from '@testing-library/react';
 import { readMarkRegistry } from '../../../runtime/logging/readMarkRegistry';
 import { useReadMarker } from './useReadMarker';
 
-jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { error: jest.fn() },
+}));
 
 const markRead = jest.fn();
 

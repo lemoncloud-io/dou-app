@@ -11,7 +11,9 @@ jest.mock('@chatic/runtime-react', () =>
         session: { useSessionSelection: jest.fn(), getGlobalSessionContext: jest.fn(), useUidInCloud: jest.fn() },
     })
 );
-jest.mock('@chatic/bridges', () => ({ logger: { warn: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { warn: jest.fn() },
+}));
 
 const observeItem = jest.fn();
 const cacheRead = jest.fn();

@@ -11,7 +11,7 @@ const toast = jest.fn();
 const switchCloud = jest.fn();
 let clouds: Partial<CloudView>[] = [];
 
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));

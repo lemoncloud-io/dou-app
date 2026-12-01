@@ -9,7 +9,7 @@ const { register, fetchToken, onRenew, port } = vi.hoisted(() => ({
     port: { inShell: true },
 }));
 
-vi.mock('@chatic/bridges', () => ({
+vi.mock('@chatic/bridge-client', () => ({
     hostProfile: () => ({
         globals: { CHATIC_APP_PLATFORM: 'macos', CHATIC_APP_INSTALLATION_ID: 'install-1', CHATIC_APP_STAGE: 'prod' },
     }),

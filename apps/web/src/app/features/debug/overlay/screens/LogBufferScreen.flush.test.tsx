@@ -16,8 +16,10 @@ jest.mock('../../../../runtime/logging/logUploadSwitch', () => ({
     isLogUploadHeldByApp: () => false,
     setLogUploadHold: jest.fn(),
 }));
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { warn: jest.fn(), info: jest.fn() },
+}));
+jest.mock('@chatic/bridge-client', () => ({
     isNative: () => true,
 }));
 jest.mock('../../../../bridge', () => ({

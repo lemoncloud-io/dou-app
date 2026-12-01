@@ -1,5 +1,5 @@
 import type { SubWebViewErrorCode } from '@chatic/bridge-messages';
-import type { AppBridgeHostConfig, IAppBridgeHost } from '@chatic/bridges';
+import type { AppBridgeHostConfig, IAppBridgeHost } from '@chatic/bridge-host';
 import { DESKTOP_SUB_WEBVIEW_OPEN_SCOPE } from '@chatic/mini-app-host';
 import type { ISecureStorage } from '@chatic/storage-safe-storage';
 

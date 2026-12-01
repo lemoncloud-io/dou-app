@@ -54,9 +54,6 @@
             "path": "../../libs/design-system/primitives/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/bridges/tsconfig.lib.json"
-        },
-        {
             "path": "../../libs/mini-app/protocol/tsconfig.lib.json"
         },
         {
@@ -64,6 +61,12 @@
         },
         {
             "path": "../../libs/design-system/theme/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/bridge/client/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/foundation/logger/tsconfig.lib.json"
         }
     ]
 }

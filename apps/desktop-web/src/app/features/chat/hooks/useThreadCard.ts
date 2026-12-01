@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { runtime, isEventChat, isInJoinWindow, type DomainChat } from '@chatic/runtime-react';
 
 import { classifyWireError, extractErrorMessage, isNotifiableChat, threadRootNo } from '../../../shared';

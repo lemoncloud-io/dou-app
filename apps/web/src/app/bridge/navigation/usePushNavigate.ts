@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
 import { runtime, RELAY_ORIGIN_CID } from '@chatic/runtime-react';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { readSubWebViewLinkPath, subWebViewPageUrlOfNavigatePath } from '@chatic/mini-app-protocol';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 

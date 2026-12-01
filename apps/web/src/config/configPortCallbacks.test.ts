@@ -1,9 +1,9 @@
 import { onDuplicateKey, onShellWriteFailed } from './configPortCallbacks';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 const mockToast = jest.fn();
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast: (o: unknown) => mockToast(o) }));
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { error: jest.fn(), info: jest.fn(), warn: jest.fn(), debug: jest.fn() },
 }));
 jest.mock('i18next', () => ({

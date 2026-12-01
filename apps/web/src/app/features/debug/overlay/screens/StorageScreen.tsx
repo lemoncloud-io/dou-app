@@ -2,7 +2,8 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import type { OnFetchNativeStorageSummaryPayload } from '@chatic/bridge-messages';
 import { runtime } from '@chatic/runtime-react';
-import { isNative, logger } from '@chatic/bridges';
+import { isNative } from '@chatic/bridge-client';
+import { logger } from '@chatic/logger';
 
 import { Row } from '../../components/Row';
 import { Section } from '../../components/Section';

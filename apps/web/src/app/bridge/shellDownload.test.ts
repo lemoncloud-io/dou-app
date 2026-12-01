@@ -9,8 +9,10 @@ jest.mock('@chatic/runtime-react', () => {
         },
     });
 });
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { info: jest.fn() },
+}));
+jest.mock('@chatic/bridge-client', () => ({
     webClient: {
         request: (message: unknown) => request(message),
         onEvent: () => () => undefined,

@@ -3,7 +3,9 @@ import { act, renderHook } from '@testing-library/react';
 import { useDebugOperation } from './useDebugOperation';
 import { setDebugLanguageForTests } from '../i18n';
 
-jest.mock('@chatic/bridges', () => ({ logger: { warn: jest.fn(), info: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { warn: jest.fn(), info: jest.fn() },
+}));
 
 describe('useDebugOperation', () => {
     let restoreLanguage: () => void;

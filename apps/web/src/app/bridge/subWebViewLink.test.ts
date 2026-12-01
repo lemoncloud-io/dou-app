@@ -1,9 +1,11 @@
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { openSubWebView } from './subWebView';
 import { openSubWebViewTarget, subWebViewTargetOfUrl } from './subWebViewLink';
 
-jest.mock('@chatic/bridges', () => ({ logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
+}));
 jest.mock('./subWebView', () => ({ openSubWebView: jest.fn() }));
 
 let mockDevBuild = false;

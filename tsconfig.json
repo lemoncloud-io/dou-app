@@ -46,9 +46,6 @@
             "path": "./libs/bridge/host"
         },
         {
-            "path": "./libs/bridges"
-        },
-        {
             "path": "./libs/runtime/core"
         },
         {

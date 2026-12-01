@@ -7,7 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { CloudView } from '@lemoncloud/chatic-backend-api';
 import type { ListResult } from '@lemoncloud/chatic-backend-api/dist/cores/types';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';

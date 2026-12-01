@@ -21,7 +21,10 @@ jest.mock('react-i18next', () => ({
     }),
 }));
 jest.mock('../../../bridge/appBridge', () => ({ appBridge: { openSettings: jest.fn() } }));
-jest.mock('@chatic/bridges', () => ({ ...jest.requireActual('@chatic/bridges'), isNative: () => false }));
+jest.mock('@chatic/bridge-client', () => ({
+    ...jest.requireActual('@chatic/bridge-client'),
+    isNative: () => false,
+}));
 jest.mock('@chatic/runtime-react', () => {
     const { browserAppShell, browserMedia, fakeRuntimeModule } = require('@chatic/runtime-react/testing');
     return fakeRuntimeModule({

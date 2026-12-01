@@ -1,4 +1,5 @@
-import { buildHostProfile, logger } from '@chatic/bridges';
+import { buildHostProfile } from '@chatic/bridge-client';
+import { logger } from '@chatic/logger';
 import { HOST_PORT_NAMES } from '@chatic/runtime/api';
 import { defineRuntime, startRuntime } from '@chatic/runtime/declare';
 import type { HostPorts, StoreCheckout } from '@chatic/runtime/api';

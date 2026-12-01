@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from 'react';
 import { useAppState } from '../../hooks';
-import type { IAppBridgeHost } from '@chatic/bridges';
+import type { IAppBridgeHost } from '@chatic/bridge-host';
 import type { AppBackgroundStatus, WebMessageData } from '@chatic/bridge-messages';
 import { logger } from '../../services';
 

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { runtime, isInJoinWindow, type DomainChannel, type DomainChat } from '@chatic/runtime-react';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { lastChatNoOf } from '../../../shared';
 

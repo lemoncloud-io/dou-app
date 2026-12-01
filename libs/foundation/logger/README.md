@@ -22,13 +22,11 @@ paths number **zero**, which is what lets the inside be rearranged with no blast
 grep -rn "@chatic/logger/" --include='*.ts' --include='*.tsx' apps libs | grep -v node_modules
 ```
 
-`@chatic/bridges` re-exports this whole barrel, so `apps/web` and `apps/mobile` reach the logger
-through that package rather than declaring a second dependency. An import of `logger` from
-`@chatic/bridges` and one from `@chatic/logger` are the same object.
+Every consumer imports `logger` from this package by name; the bridge packages do not hand it on.
 
-Five packages are closed to that route: the eslint configs of `libs/core/session`, `libs/core/transport`,
-`libs/core/sync`, `libs/core/auth` and `libs/data` refuse `@chatic/bridges` outright, and the four of them that
-log import `@chatic/logger` by name (session does not log). They hold the session and the
+The core packages — `libs/core/session`, `libs/core/transport`, `libs/core/sync`, `libs/core/auth` and the
+data packages — never import `@chatic/bridge-*`, and the ones that log import `@chatic/logger` (session
+does not log). They hold the session and the
 communication with the servers, and that has to be able to run in a runtime with no WebView bridge
 in it. Logging was the only thing any of them still took from the bridge package, so the rule costs
 them nothing — and it keeps a second reason to depend on the bridge from growing in unnoticed.
@@ -68,7 +66,7 @@ discriminator and the foreign-drop aggregator.
 
 **Out** — the HTTP call that uploads a batch (`libs/data`'s report repository), queue persistence
 and host wiring (`apps/web`, `apps/mobile`), the web→native relay and the `AppLogInfo` codec
-(`libs/bridges`), the bridge message types (`libs/foundation/bridge-messages`), Crashlytics and the native logger
+(`libs/bridge`), the bridge message types (`libs/foundation/bridge-messages`), Crashlytics and the native logger
 modules (`apps/mobile`), the admin console that reads the stored logs (`apps/admin`), performance
 traces (`libs/foundation/perf`), and the trigger catalogue itself (kept outside the repo).
 
@@ -82,7 +80,7 @@ flowchart TD
     classDef root fill:#f9f0ff,stroke:#d3adf7,stroke-width:2px,color:#22075e;
     classDef ext fill:#ffffff,stroke:#d9d9d9,stroke-width:2px,color:#595959,stroke-dasharray: 5 5;
 
-    Host["host wiring<br/>apps/web · apps/mobile · libs/bridges"]:::ext
+    Host["host wiring<br/>apps/web · apps/mobile · libs/bridge"]:::ext
 
     RT["runtime.ts<br/><i>the composition root: logger · logHub</i>"]:::root
     Core["core/<br/><i>contract + engine</i><br/>LogEntry · LogHub · CoreLogger · tags · observation"]:::core
@@ -165,7 +163,7 @@ which holds no code at all — it is a type file.
 Logging is four calls, and only the first appears in ordinary code.
 
 ```ts
-import { logger } from '@chatic/bridges'; // or '@chatic/logger' — the same object
+import { logger } from '@chatic/logger';
 
 // Every level takes the same third argument.
 logger.info('CHAT', 'room opened', { channelId });
@@ -284,5 +282,5 @@ npx jest --config libs/foundation/logger/jest.config.js
 - **The two type checks are separate on purpose.** `tsconfig.lib.json` excludes `*.spec.ts`, and jest does not type check at all — the base sets `isolatedModules`, so ts-jest transpiles and a fixture that has drifted from the type it imitates surfaces as `… is not a function` at runtime. `npx tsc -b libs/foundation/logger/tsconfig.json` runs both, because `tsconfig.json` references both projects.
 - `tsconfig.spec.json` must not set `module: "commonjs"`. The base sets `moduleResolution: bundler`, which rejects it with TS5095 — the config then cannot compile at all, which is how these tests went years without a check.
 - Every directory has specs except the barrels: 5 in `core`, 6 in `redaction`, 3 in `serialization`, 5 in `upload`, 4 in `sampling`, 1 each in `sinks` and `observation`, plus `runtime.spec.ts`. The commands above are what answers whether they pass, not this sentence.
-- Downstream: a changed barrel identifier reaches `libs/bridges`, `libs/core/transport`, `libs/core/sync`, `libs/core/auth`, `libs/data`, `libs/foundation/http`, `libs/foundation/perf` and `libs/runtime/core` directly, and through `libs/bridges`' re-export it reaches `apps/web`, `apps/desktop-web` and `apps/mobile` as well (`apps/desktop` aliases the package in its electron-vite config). `.github/workflows/verify.yml` type checks every one of those except `@chatic/mobile`, so that is the one to run by hand.
+- Downstream: a changed barrel identifier reaches `libs/bridge/client`, `libs/core/transport`, `libs/core/sync`, `libs/core/auth`, `libs/core/data/*`, `libs/foundation/http`, `libs/foundation/perf`, `libs/runtime/core`, `apps/web`, `apps/desktop-web` and `apps/mobile` directly (`apps/desktop` aliases the package in its electron-vite config). `.github/workflows/verify.yml` type checks every one of those except `@chatic/mobile`, so that is the one to run by hand.
 - A stale `dist`/`out-tsc` produces phantom errors after a directory moves. `rm -rf` and look again. The lib and spec projects emit to different directories (`dist/out-tsc` and `dist/out-tsc/logger-spec`) so they cannot overwrite each other's declarations.

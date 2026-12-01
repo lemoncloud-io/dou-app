@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { X } from 'lucide-react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { runtime } from '@chatic/runtime-react';
 import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
 import { Button } from '@chatic/design-system-primitives/components/ui/button';

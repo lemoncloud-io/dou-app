@@ -1,11 +1,11 @@
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { findAlias, verifyAlias } from '@chatic/runtime/api';
 import type { VerifyAliasBody } from '@chatic/auth';
 import { useFindAlias } from './useFindAlias';
 import { useVerifyAlias } from './useVerifyAlias';
 
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 jest.mock('../../../reactUtils/hooks/useCustomMutation', () => ({

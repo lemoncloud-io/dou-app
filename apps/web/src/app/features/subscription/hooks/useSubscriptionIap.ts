@@ -7,7 +7,7 @@ import { subscriptionKeys } from '../../../hooks/queryKeys';
 import { useValidateMembership } from '../../../hooks/useMembership';
 
 import type { IapProductSubscription } from '@chatic/bridge-messages';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { useLinkedAccounts } from '../../../hooks';
 import { APP_ID } from '../consts';
 import { asWebSubscriptionActive, isWebSubscriptionActiveError } from '../lib/webSubscriptionActive';

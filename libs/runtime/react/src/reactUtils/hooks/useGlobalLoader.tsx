@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 const LOADER_TIMEOUT_MS = 30_000;
 

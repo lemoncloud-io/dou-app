@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { logger, webClient } from '@chatic/bridges';
+import { webClient } from '@chatic/bridge-client';
+import { logger } from '@chatic/logger';
 import type { AppMessageData, AppMessageType } from '@chatic/bridge-messages';
 
 export const useHandleAppMessage = <T extends AppMessageType>(

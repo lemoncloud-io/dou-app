@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useIsMutating } from '@tanstack/react-query';
 
 import { RELAY_CLOUD_ID, runtime } from '@chatic/runtime-react';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 export const useEnsureSelfChannel = (): void => {
     const { channel: channelRepository } = runtime.data.useRuntimeRepositories();

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { useDebugSharedStrings } from '../i18n/screens/shared';
 

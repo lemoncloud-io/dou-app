@@ -9,7 +9,9 @@ import { useMarkDrops, useMembershipInfo } from '../../../hooks/useMembership';
 import { ROUTES } from '../../../routes/paths';
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { error: jest.fn() },
+}));
 
 const navigateMock = jest.fn();
 jest.mock('../../../navigation/usePageTransition', () => ({ useNavigateWithTransition: () => navigateMock }));

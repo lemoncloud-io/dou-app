@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { runtime } from '@chatic/runtime-react';
-import { hostProfile } from '@chatic/bridges';
+import { hostProfile } from '@chatic/bridge-client';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { haptics } from '../../../bridge/haptics';

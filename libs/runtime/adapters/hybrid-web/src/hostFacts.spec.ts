@@ -1,4 +1,4 @@
-import { buildHostProfile, resetHostProfileForTests } from '@chatic/bridges';
+import { buildHostProfile, resetHostProfileForTests } from '@chatic/bridge-client';
 
 import { readWebHostFacts } from './hostFacts';
 

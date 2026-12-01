@@ -4,7 +4,7 @@ import { executePageTransition, isViewTransitionSupported } from '@lemoncloud/pa
 import type { PlatformType } from '@lemoncloud/page-transition-core';
 import type { NavigateWithTransitionFn } from '@lemoncloud/react-page-transition';
 
-import { hostProfile } from '@chatic/bridges';
+import { hostProfile } from '@chatic/bridge-client';
 
 import { waitForDestination } from '@chatic/runtime-react/react-utils';
 

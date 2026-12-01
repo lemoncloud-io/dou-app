@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import { runInNewContext } from 'node:vm';
 
 import type { SubWebViewContext } from '@chatic/bridge-messages';
-import { JsonProtocol } from '@chatic/bridges';
+import { JsonProtocol } from '@chatic/bridge-host';
 import * as electron from 'electron';
 
 import { pushedEventErrors, pushedEvents } from '../appEventContract';

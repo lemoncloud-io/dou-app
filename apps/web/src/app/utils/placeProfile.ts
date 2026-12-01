@@ -1,4 +1,4 @@
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import type { DomainProfile } from '@chatic/runtime-react';
 
 export interface MyPlaceProfileReader {

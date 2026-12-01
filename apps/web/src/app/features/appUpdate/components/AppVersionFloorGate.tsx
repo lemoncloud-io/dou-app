@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { isBelowAppVersionFloor, readShellVersion } from '../lib/appVersionFloor';
 import { RequiredUpdateScreen } from './RequiredUpdateScreen';

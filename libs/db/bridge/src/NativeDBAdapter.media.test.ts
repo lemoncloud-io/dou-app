@@ -2,7 +2,7 @@ import type { DataContextProvider } from '@chatic/data-model';
 import type { CacheBridgeClient } from './cacheBridge';
 import { NativeDBAdapter, type OptionalNativeCacheMessage } from './NativeDBAdapter';
 
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 

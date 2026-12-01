@@ -23,7 +23,9 @@ vi.mock('@chatic/runtime-react', async () =>
         },
     })
 );
-vi.mock('@chatic/bridges', () => ({ logger: { warn: vi.fn() } }));
+vi.mock('@chatic/logger', () => ({
+    logger: { warn: vi.fn() },
+}));
 vi.mock('../../../shared/hooks/useChatMutations', () => ({
     useChatMutations: () => ({ sendMessage: vi.fn(), retryMessage: vi.fn(), discardMessage: vi.fn() }),
 }));

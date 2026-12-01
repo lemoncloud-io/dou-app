@@ -17,7 +17,10 @@ jest.mock('react-i18next', () => ({
         i18n: { language: 'ko' },
     }),
 }));
-jest.mock('@chatic/bridges', () => ({ ...jest.requireActual('@chatic/bridges'), logger: { warn: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    ...jest.requireActual('@chatic/logger'),
+    logger: { warn: jest.fn() },
+}));
 
 const navigateMock = jest.fn();
 jest.mock('../../../navigation/usePageTransition', () => ({

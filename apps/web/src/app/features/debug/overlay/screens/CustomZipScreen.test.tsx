@@ -16,7 +16,9 @@ jest.mock('../../../../bridge', () => ({
         fetchCustomZipStatus: () => fetchCustomZipStatus(),
     },
 }));
-jest.mock('@chatic/bridges', () => ({ logger: { warn: jest.fn(), info: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { warn: jest.fn(), info: jest.fn() },
+}));
 
 const status = (over: Record<string, unknown> = {}) =>
     Promise.resolve({ data: { allowed: true, localRoot: null, serverUrl: null, ...over } });

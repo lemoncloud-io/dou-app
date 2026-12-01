@@ -6,7 +6,9 @@ const mockLive = { cloudId: 'cloud-1', siteId: 'site-1' as string | null };
 const createChannel = jest.fn();
 const repositories = { channel: { createChannel }, join: {} };
 
-jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn() },
+}));
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
         data: { useRuntimeRepositories: () => repositories },

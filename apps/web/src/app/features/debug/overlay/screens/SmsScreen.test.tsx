@@ -11,7 +11,9 @@ const getContacts = jest.fn();
 jest.mock('../../../../bridge', () => ({
     appBridge: { sendSms: (n: string[], m: string) => sendSms(n, m), getContacts: () => getContacts() },
 }));
-jest.mock('@chatic/bridges', () => ({ logger: { warn: jest.fn(), info: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { warn: jest.fn(), info: jest.fn() },
+}));
 
 describe('SmsScreen', () => {
     let restoreLanguage: () => void;

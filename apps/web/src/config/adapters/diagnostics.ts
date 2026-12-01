@@ -1,4 +1,4 @@
-import { webClient } from '@chatic/bridges';
+import { webClient } from '@chatic/bridge-client';
 import { browserDiagnostics } from '@chatic/host-web-browser';
 import { mobileShellDiagnostics } from '@chatic/host-web-mobile-shell';
 import { diagnosticsAdapters } from '@chatic/runtime-hybrid-web';

@@ -24,7 +24,9 @@ vi.mock('@chatic/runtime-react', async () =>
         connection: { useRuntimeSocketState: () => ({ isVerified: state.verified }) },
     })
 );
-vi.mock('@chatic/bridges', () => ({ logger: { warn: (...args: unknown[]) => warn(...args) } }));
+vi.mock('@chatic/logger', () => ({
+    logger: { warn: (...args: unknown[]) => warn(...args) },
+}));
 
 import { useEnsureSelfChannel } from './useEnsureSelfChannel';
 

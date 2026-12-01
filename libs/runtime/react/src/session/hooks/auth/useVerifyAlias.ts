@@ -1,4 +1,4 @@
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { useCustomMutation } from '../../../reactUtils/hooks/useCustomMutation';
 import { verifyAlias } from '@chatic/runtime/api';
 import type { VerifyAliasBody, VerifyAliasView } from '@chatic/runtime/api';

@@ -13,7 +13,9 @@ jest.mock('@chatic/runtime-react', () =>
     })
 );
 const mockWarn = jest.fn();
-jest.mock('@chatic/bridges', () => ({ logger: { warn: (...args: unknown[]) => mockWarn(...args) } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { warn: (...args: unknown[]) => mockWarn(...args) },
+}));
 jest.mock('../../../bridge/shareIntake', () => ({ releaseShareIntake: jest.fn().mockResolvedValue(undefined) }));
 const mockReadPhotos = jest.fn();
 jest.mock('../../../bridge/attachmentPicker', () => ({

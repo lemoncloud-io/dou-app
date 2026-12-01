@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { isNative } from '@chatic/bridges';
+import { isNative } from '@chatic/bridge-client';
 
 const POLL_MS = 1000;
 

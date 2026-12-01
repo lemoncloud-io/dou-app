@@ -14,7 +14,9 @@ jest.mock('../../../../bridge', () => ({
         setSessionOwner: (owner: string) => setSessionOwner(owner),
     },
 }));
-jest.mock('@chatic/bridges', () => ({ logger: { warn: jest.fn(), info: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { warn: jest.fn(), info: jest.fn() },
+}));
 const readLaunchSessionOwner = jest.fn();
 jest.mock('../../../../runtime/launchSessionOwner', () => ({
     readLaunchSessionOwner: () => readLaunchSessionOwner(),

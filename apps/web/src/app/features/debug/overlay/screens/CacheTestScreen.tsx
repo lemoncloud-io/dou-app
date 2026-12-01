@@ -3,7 +3,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react
 
 import type { AppMessageData } from '@chatic/bridge-messages';
 import { type TestRecord } from '@chatic/bridge-messages';
-import { webClient } from '@chatic/bridges';
+import { webClient } from '@chatic/bridge-client';
 
 import { useCacheTestStrings } from '../../i18n/screens/CacheTestScreen';
 

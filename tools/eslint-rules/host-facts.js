@@ -40,7 +40,7 @@ const path = require('node:path');
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const GLOBAL_PREFIX = 'CHATIC_APP_';
 const GLOBAL_OBJECTS = new Set(['window', 'globalThis', 'self']);
-const BRIDGES = new Set(['@chatic/bridges', '@chatic/bridge-client']);
+const BRIDGES = new Set(['@chatic/bridge-client']);
 const APP_PROBE = 'isNativeApp';
 
 /** `window` through casts, non-null assertions and parentheses: `(window as unknown as X)`. */

@@ -2,11 +2,13 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 
 import { runtime } from '@chatic/runtime-react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { useJoinMutations } from './useJoinMutations';
 
-jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { error: jest.fn() },
+}));
 
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({

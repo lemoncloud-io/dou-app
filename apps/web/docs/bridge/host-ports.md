@@ -5,7 +5,7 @@
 > The port types and the adapters are [`@chatic/runtime-hybrid-web`](../../../../libs/runtime/adapters/hybrid-web/README.md#the-host-port-adapters);
 > the implementations are [`@chatic/host-web-mobile-shell`](../../../../libs/host/web/mobile-shell/README.md) and
 > [`@chatic/host-web-browser`](../../../../libs/host/web/browser/README.md);
-> the host profile they read is [`@chatic/bridges`](../../../../libs/bridges/README.md#the-host-profile).
+> the host profile they read is [`@chatic/bridge-*`](../../../../libs/bridge/README.md#the-host-profile).
 
 What the host does for a feature — sell a subscription, pick and move files, open links, run the app's
 frame, sign in, collect diagnostics, receive push — reaches the feature through a host port, never
@@ -104,7 +104,7 @@ tests. A test starts from `browserMedia()`, `browserFiles()`, `browserLinks()`, 
 members it watches on top.
 
 Identity and config values the shell injects — device ids, version, stage, the config bag — are not
-ports: they are read from `@chatic/bridges` (`hostProfile().globals`, or `liveShellGlobals()` /
+ports: they are read from `@chatic/bridge-client` (`hostProfile().globals`, or `liveShellGlobals()` /
 `liveShellValue()` where the shell rewrites them after load).
 
 ## Where the members decide

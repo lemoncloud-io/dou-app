@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
 import { runtime } from '@chatic/runtime-react';
-import { hostProfile } from '@chatic/bridges';
+import { hostProfile } from '@chatic/bridge-client';
 
 import { appBridge } from './appBridge';
 

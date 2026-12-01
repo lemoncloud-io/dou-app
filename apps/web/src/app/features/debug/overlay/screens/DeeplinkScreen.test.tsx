@@ -9,7 +9,9 @@ import { setDebugLanguageForTests } from '../../i18n';
 const openURL = jest.fn();
 
 jest.mock('../../../../bridge', () => ({ appBridge: { openURL: (u: string) => openURL(u) } }));
-jest.mock('@chatic/bridges', () => ({ isNative: () => true }));
+jest.mock('@chatic/bridge-client', () => ({
+    isNative: () => true,
+}));
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({ settings: { get: () => 'chatic-dev' } })
 );

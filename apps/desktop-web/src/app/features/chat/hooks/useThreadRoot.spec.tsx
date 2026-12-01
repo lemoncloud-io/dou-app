@@ -9,7 +9,9 @@ const repositories = { chat: { getChat } };
 const warn = vi.fn();
 const session = vi.hoisted(() => ({ siteId: 'place-a' as string | null, switching: 0 }));
 
-vi.mock('@chatic/bridges', () => ({ logger: { warn: (...args: unknown[]) => warn(...args) } }));
+vi.mock('@chatic/logger', () => ({
+    logger: { warn: (...args: unknown[]) => warn(...args) },
+}));
 vi.mock('@tanstack/react-query', () => ({ useIsMutating: () => session.switching }));
 vi.mock('@chatic/runtime-react', async () =>
     (await import('@chatic/runtime-react/testing')).fakeRuntimeModule({

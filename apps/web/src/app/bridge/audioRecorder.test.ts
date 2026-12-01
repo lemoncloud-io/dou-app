@@ -1,10 +1,10 @@
-import { webClient } from '@chatic/bridges';
+import { webClient } from '@chatic/bridge-client';
 import type { OnWebAppReadyPayload } from '@chatic/bridge-messages';
 
 import { audioRecorder, VOICE_MESSAGE_MAX_MS } from './audioRecorder';
 import { shellCapabilities } from './shellCapabilities';
 
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/bridge-client', () => ({
     webClient: { request: jest.fn(), onEvent: jest.fn() },
 }));
 

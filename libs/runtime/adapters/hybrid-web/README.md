@@ -48,7 +48,7 @@ runtime-web's answer for a browser.
 | `readStorageEnvironment()`                                | what that choice depends on: in a shell, the shell keeps a vault, a late vault already confirmed                                                                                        |
 | `LATE_VAULT_MARK`                                         | the tab mark apps/web writes when a shell turns out to keep a vault only after its handshake                                                                                            |
 | `setNativeCacheSupport(report)`                           | the phone shell's cache capability, which the cache routing reads; called by apps/web after the bridge handshake, before the data graph is built                                        |
-| `readWebHostFacts(sources?)`                              | `WebHostFacts`: what the page knows about its host, read from `@chatic/bridges`' host profile, as one frozen value                                                                      |
+| `readWebHostFacts(sources?)`                              | `WebHostFacts`: what the page knows about its host, read from `@chatic/bridge-*`' host profile, as one frozen value                                                                     |
 | `resolveCheckoutMethod()` and the other host-port readers | what the shell declared it does, read into the host ports the entry point publishes — see [The host ports a page publishes](#the-host-ports-a-page-publishes)                           |
 
 Where each cache domain goes is [docs/cache](./docs/cache/README.md).
@@ -251,7 +251,7 @@ browser it ends with the tab like the sign-in does. `device` is `localStorage` e
 
 A web app's entry point chooses its host ports — the contracts and the holder are
 [the runtime API's](../../core/docs/api/README.md#the-host-ports) — from what the shell declared before the
-page ran (`CHATIC_APP_CAPABILITIES`, read through `@chatic/bridges`' host profile, beside the rest of
+page ran (`CHATIC_APP_CAPABILITIES`, read through `@chatic/bridge-client`'s host profile, beside the rest of
 `readWebHostFacts`). `src/hostCapabilities/` reads it, one resolver per port, each defaulting to this
 page's own profile:
 
@@ -287,7 +287,7 @@ way the host sells, in its order, for the checkout adapters a toggle may switch 
 ## Rules
 
 - Tagged `layer:adapter` and `platform:web`, like runtime-web. It imports runtime-web; runtime-web never
-  imports it, and runtime-web may import `@chatic/bridges` for types only (its lint config holds both).
+  imports it, and runtime-web may import `@chatic/bridge-*` for types only (its lint config holds both).
 - It never imports `@chatic/runtime-mobile`. What it shares with the phone app is platform-neutral: the
   bridge messages, the remote protocol, the bridge-backed cache and vault.
 - An app that runs inside a shell declares this package, not runtime-web. Declaring runtime-web there

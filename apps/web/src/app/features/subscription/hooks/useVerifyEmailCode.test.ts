@@ -1,13 +1,13 @@
 import { renderHook } from '@testing-library/react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { useVerifyEmailCode } from './useVerifyEmailCode';
 
 const mutateAsync = jest.fn();
 const verifyCloudEmail = jest.fn();
 
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 jest.mock('@chatic/runtime-react', () =>

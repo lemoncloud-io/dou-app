@@ -130,7 +130,7 @@ The rules the ports keep:
   membership — those stay in the feature, and take a port's facts as input.
 - **Libraries do not read the ports.** `@chatic/runtime` and `@chatic/design-system-theme` are also rendered by apps
   that declare no host ports (`apps/admin`, `apps/landing`), where a read would throw. They read
-  `@chatic/bridges`' host profile instead.
+  `@chatic/bridge-*`' host profile instead.
 
 Asking the host what it is — `isNative()`, `isNativeApp()`, a `CHATIC_APP_*` global off `window` — is
 reported outside an allow-list by `@nx/workspace-host-facts`

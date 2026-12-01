@@ -1,15 +1,15 @@
-# bridge — the app-side seam over `@chatic/bridges`
+# bridge — the app-side seam over `@chatic/bridge-*`
 
 > Scope: `apps/web/src/app/bridge/` (45 files). The transport itself — `webClient`, readiness
-> polling, timeouts, the message vocabulary — is [`@chatic/bridges`](../../../../libs/bridges/README.md);
+> polling, timeouts, the message vocabulary — is [`@chatic/bridge-*`](../../../../libs/bridge/README.md);
 > this document covers only the wrapper this app builds on top of it.
 
-`app/bridge/` is the one place in `apps/web` that touches `@chatic/bridges`. No feature imports
+`app/bridge/` is the one place in `apps/web` that touches `@chatic/bridge-*`. No feature imports
 `webClient`, `appBridge`, or `isNative` from anywhere else — a feature that needs the native shell
 goes through this folder's hooks.
 
 ```bash
-grep -rln "from '@chatic/bridges'" apps/web/src/app/features --include='*.ts' --include='*.tsx'
+grep -rln "from '@chatic/bridge-" apps/web/src/app/features --include='*.ts' --include='*.tsx'
 ```
 
 This document is also the index for the category. Four subjects are large enough to own their own

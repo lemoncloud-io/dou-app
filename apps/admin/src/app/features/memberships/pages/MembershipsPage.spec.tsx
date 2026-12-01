@@ -19,7 +19,9 @@ vi.mock('@chatic/runtime-react', async () =>
     })
 );
 
-vi.mock('@chatic/bridges', () => ({ logger: { error: vi.fn() } }));
+vi.mock('@chatic/logger', () => ({
+    logger: { error: vi.fn() },
+}));
 
 import { MembershipsPage } from './MembershipsPage';
 

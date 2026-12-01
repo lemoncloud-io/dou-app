@@ -6,7 +6,9 @@ import { prepareImage } from '@chatic/host-web-browser';
 
 import { PlaceProfileFormDialog, type PlaceProfileFormDialogProps } from './PlaceProfileFormDialog';
 
-jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { error: jest.fn() },
+}));
 jest.mock('@chatic/host-web-browser', () => ({ prepareImage: jest.fn() }));
 
 const resizeMock = prepareImage as jest.Mock;

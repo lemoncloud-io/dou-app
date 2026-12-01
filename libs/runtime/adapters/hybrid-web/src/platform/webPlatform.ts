@@ -1,4 +1,4 @@
-import { hostProfile } from '@chatic/bridges';
+import { hostProfile } from '@chatic/bridge-client';
 import type { RuntimePlatform } from '@chatic/runtime/api/platform';
 
 export const webPlatform: RuntimePlatform = {

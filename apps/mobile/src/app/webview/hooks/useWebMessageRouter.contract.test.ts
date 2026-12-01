@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from 'fs';
 import { join, relative } from 'path';
 import { renderHook } from '@testing-library/react';
 import { WEB_MESSAGE_RESPONSE_TYPE, type BridgeError, type WebMessageType } from '@chatic/bridge-messages';
-import { AppBridgeHost, InMemoryAdapter, JsonProtocol, WebBridgeClient } from '@chatic/bridges';
+import { AppBridgeHost, JsonProtocol } from '@chatic/bridge-host';
+import { InMemoryAdapter, WebBridgeClient } from '@chatic/bridge-client';
 
 import { useWebMessageRouter } from './useWebMessageRouter';
 import { useWebViewNavigation } from './useWebViewNavigation';

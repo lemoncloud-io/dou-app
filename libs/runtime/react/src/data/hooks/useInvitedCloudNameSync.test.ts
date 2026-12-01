@@ -19,8 +19,8 @@ jest.mock('../../connection/hooks/useSlotVerified', () => ({
     useSlotVerified: (slot: string) => (slot === RELAY_SLOT ? isRelayVerified : false),
 }));
 jest.mock('../../session', () => ({ useSessionSelection: () => ({ selectedCloudId }) }));
-jest.mock('@chatic/bridges', () => ({
-    ...jest.requireActual('@chatic/bridges'),
+jest.mock('@chatic/bridge-client', () => ({
+    ...jest.requireActual('@chatic/bridge-client'),
     hostProfile: () => ({ bridge: mockBridge }),
 }));
 

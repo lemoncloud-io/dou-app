@@ -232,7 +232,7 @@ has to build the string itself.
 - Its own source compiles without the DOM's types or Node's (`tsconfig.lib.json`); React Native's own
   types supply its globals.
 - The cache ports import `@chatic/db-bridge` alone, not the page's IndexedDB and Web Storage engines. It
-  reaches `@chatic/bridges` (genuinely both sides) and is compiled with the DOM's types (this package
+  reaches `@chatic/bridge-*` (genuinely both sides) and is compiled with the DOM's types (this package
   type-checks it only through `skipLibCheck`). What runs here is `NativeDBAdapter`,
   `NativeGlobalSearchSource` and the metrics source, which touch no page global — the device check
   covers them — and a DOM use added to `BaseDbAdapter` or those three would fail on a device first.

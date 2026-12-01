@@ -156,7 +156,7 @@ dialog. `UpdatePromptDialog.test.tsx` covers the dialog itself.
 npx jest --config apps/web/jest.config.js features/appUpdate
 ```
 
-- **A partial `@chatic/bridges` logger mock breaks these suites.** The status hook logs, and a mock
+- **A partial `@chatic/logger` logger mock breaks these suites.** The status hook logs, and a mock
   missing a level turns a new log line into a `TypeError` inside the effect. Mock all four.
 - **Transitions are logged, standing state is not.** `logger.info('VERSION', …)` fires only when
   `updateAvailable` flips, because the hook runs on every mount and every foreground return; a

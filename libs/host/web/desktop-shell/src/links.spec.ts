@@ -1,9 +1,9 @@
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import type { DesktopShellBridge } from './bridge';
 import { desktopShellLinks } from './links';
 
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn() },
 }));
 

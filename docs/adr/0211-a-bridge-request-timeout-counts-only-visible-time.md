@@ -7,7 +7,7 @@
 > · Related: [ADR-0089](./0089-relay-dm-invite-and-auth-parallel-tracks.md) — the SMS composer with
 > its clipboard fallback · [ADR-0167](./0167-bridge-requests-are-measured-before-the-bridge-is-split.md)
 > — the request samples whose round trips this lengthens
-> · The module doc is [`libs/bridges` scenario 7](../../libs/bridges/README.md#7-another-app-in-front-of-this-one)
+> · The module doc is [`libs/bridges` scenario 7](../../libs/bridge/README.md#7-another-app-in-front-of-this-one)
 
 ## Context
 

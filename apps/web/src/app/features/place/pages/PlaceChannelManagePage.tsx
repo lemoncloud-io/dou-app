@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { runtime, type DomainChannel, type DomainChat } from '@chatic/runtime-react';
 
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';

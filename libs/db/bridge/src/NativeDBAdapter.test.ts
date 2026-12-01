@@ -1,5 +1,5 @@
 import { NativeDBAdapter } from './NativeDBAdapter';
-import type { IWebBridgeClient } from '@chatic/bridges';
+import type { IWebBridgeClient } from '@chatic/bridge-client';
 import type { DataContextProvider } from '@chatic/data-model';
 
 jest.mock('@chatic/data-local', () => {

@@ -1,8 +1,10 @@
-import { recordTelemetry } from '@chatic/bridges';
+import { recordTelemetry } from '@chatic/logger';
 
 import { recordAppIconChange, reportAppIconInUse, startAppIconUsage, toAppIconAttr } from './appIcon';
 
-jest.mock('@chatic/bridges', () => ({ recordTelemetry: jest.fn() }));
+jest.mock('@chatic/logger', () => ({
+    recordTelemetry: jest.fn(),
+}));
 
 const recordMock = recordTelemetry as jest.Mock;
 

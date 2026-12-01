@@ -3,7 +3,7 @@ import { matchPath } from 'react-router-dom';
 import { toast } from 'sonner';
 
 import { runtime } from '@chatic/runtime-react';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import type { AppMessageData } from '@chatic/bridge-messages';
 
 import { useOnReceiveNotification, usePushNavigate } from '../bridge';

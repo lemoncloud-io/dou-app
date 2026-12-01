@@ -37,7 +37,9 @@ vi.mock('@chatic/runtime-react', async () =>
 );
 
 const warn = vi.fn();
-vi.mock('@chatic/bridges', () => ({ logger: { warn: (...args: unknown[]) => warn(...args) } }));
+vi.mock('@chatic/logger', () => ({
+    logger: { warn: (...args: unknown[]) => warn(...args) },
+}));
 
 vi.mock('./useChannelChatFeeds', () => ({
     useChannelChatFeeds: (handler: (feed: unknown) => void) => {

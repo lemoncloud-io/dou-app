@@ -1,4 +1,4 @@
-import { ingestLogEntry, logger } from '@chatic/bridges';
+import { ingestLogEntry, logger } from '@chatic/logger';
 import type { PendingReportInfo } from '@chatic/bridge-messages';
 import { runtime } from '@chatic/runtime-react';
 

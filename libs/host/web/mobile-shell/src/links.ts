@@ -1,4 +1,4 @@
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import type { LinksPort, SubWebViewOpenScope } from '@chatic/ports';
 
 import type { ShellBridge } from './bridge';

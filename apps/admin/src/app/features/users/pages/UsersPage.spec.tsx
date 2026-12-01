@@ -13,7 +13,12 @@ vi.mock('@chatic/runtime-react', async () =>
     })
 );
 
-vi.mock('@chatic/bridges', () => ({ logger: { error: vi.fn() }, hostProfile: () => ({ globals: {} }) }));
+vi.mock('@chatic/logger', () => ({
+    logger: { error: vi.fn() },
+}));
+vi.mock('@chatic/bridge-client', () => ({
+    hostProfile: () => ({ globals: {} }),
+}));
 
 import { UsersPage } from './UsersPage';
 

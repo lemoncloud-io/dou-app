@@ -1,4 +1,4 @@
-import type { IAppBridgeHost } from '@chatic/bridges';
+import type { IAppBridgeHost } from '@chatic/bridge-host';
 import type { OnAudioRecordingEndedPayload } from '@chatic/bridge-messages';
 import type { IAudioRecorderBridge } from '../../bridge';
 import type { ILogService, IPermissionService } from '../../services';

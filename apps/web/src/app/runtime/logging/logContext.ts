@@ -1,4 +1,5 @@
-import { createLogId, liveShellGlobals, liveShellValue, logger, setLogContextProvider } from '@chatic/bridges';
+import { liveShellGlobals, liveShellValue } from '@chatic/bridge-client';
+import { createLogId, logger, setLogContextProvider } from '@chatic/logger';
 import { runtime } from '@chatic/runtime-react';
 
 import { getRouteTrail } from '../../utils/routeTrail';
@@ -7,7 +8,8 @@ import { currentTelemetrySessionId } from '../telemetry/telemetryRuntime';
 import { routeTemplateOf } from '../telemetry/routeTemplate';
 import { diagnosticsKind } from '../../../config/diagnosticsKind';
 
-import type { LogContext, ShellGlobals } from '@chatic/bridges';
+import type { ShellGlobals } from '@chatic/bridge-client';
+import type { LogContext } from '@chatic/logger';
 
 declare const __APP_VERSION__: string;
 const WEB_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : undefined;

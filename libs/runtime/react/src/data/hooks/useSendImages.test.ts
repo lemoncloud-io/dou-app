@@ -30,7 +30,9 @@ jest.mock('@chatic/data-repositories', () => ({
 }));
 
 jest.mock('@chatic/host-web-browser', () => ({ prepareChatAttachment: jest.fn(), makeVideoPoster: jest.fn() }));
-jest.mock('@chatic/bridges', () => ({ logger: { info: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { info: jest.fn() },
+}));
 
 const put = jest.fn();
 const beforeSweep = jest.fn(async () => undefined);

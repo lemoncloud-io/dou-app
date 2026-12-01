@@ -395,7 +395,7 @@ cannot deliver anything to the page while the app is in the background: a reply 
 the page only when the user returns, all at once. The page keeps running meanwhile — its timers fire
 and its requests still reach the host — so a timeout that counts through the wait fails a request
 that succeeded. The main web's client does the same; its reasoning and measurements are in
-[`libs/bridges`' README, scenario 7](../../../../libs/bridges/README.md#7-another-app-in-front-of-this-one).
+[`libs/bridge`'s README, scenario 7](../../../../libs/bridge/README.md#7-another-app-in-front-of-this-one).
 
 ## Limits
 

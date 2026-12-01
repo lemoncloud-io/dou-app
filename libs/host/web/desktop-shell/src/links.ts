@@ -1,5 +1,5 @@
 import type { OnWebAppReadyPayload } from '@chatic/bridge-messages';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { pageLinks } from '@chatic/host-web-browser';
 import type { LinksPort } from '@chatic/ports';
 

@@ -6,7 +6,7 @@
 > this document covers only what `apps/web` does with them.
 
 Every call site uses one API — `logger.{debug,info,warn,error}(tag, message, data)` — imported from
-`@chatic/bridges` (which re-exports `@chatic/logger`). Where an entry ends up is decided by whoever
+`@chatic/logger`. Where an entry ends up is decided by whoever
 subscribes to the hub, and this app is one of those subscribers.
 
 ## Boot order (`main.tsx`)

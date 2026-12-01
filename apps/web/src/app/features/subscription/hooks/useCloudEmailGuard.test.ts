@@ -7,7 +7,7 @@ const verifyEmailCode = jest.fn();
 let clouds: { id: string; email?: string; status?: string }[] = [];
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 jest.mock('../../../hooks/useCloudCatalog', () => ({ useClouds: () => ({ data: { list: clouds } }) }));

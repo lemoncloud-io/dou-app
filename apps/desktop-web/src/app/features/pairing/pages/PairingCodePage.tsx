@@ -4,7 +4,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 
 import { QRCodeSVG } from 'qrcode.react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { cn, Button, toast } from '@chatic/design-system-primitives';
 import { runtime } from '@chatic/runtime-react';
 

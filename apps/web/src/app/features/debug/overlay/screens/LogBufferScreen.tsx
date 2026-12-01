@@ -1,7 +1,8 @@
 import { ChevronDown, ChevronRight, Copy, RefreshCw, Search, Trash2, Zap } from 'lucide-react';
 import { type ReactNode, type UIEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { isNative, logger, toAppLogInfo } from '@chatic/bridges';
+import { isNative, toAppLogInfo } from '@chatic/bridge-client';
+import { logger } from '@chatic/logger';
 import type { AppLogInfo, AppLogLevel } from '@chatic/bridge-messages';
 
 import { appBridge } from '../../../../bridge';
