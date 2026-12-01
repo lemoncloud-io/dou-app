@@ -89,7 +89,7 @@ const COMMANDS = {
 type CommandName = keyof typeof COMMANDS;
 
 const USAGE =
-    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] <login [--method pair|phone] [--phone n [--code c]] [--country cc] [--json]|status [--json]|cloud [--id id]|place [--id id]|connect claude|logout|rooms [--tier t] [--allow ids] [--write ids]|pair|whoami|clouds|sites|serve [--site <id>]>';
+    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] <login [--method pair|phone|google] [--phone n [--code c]] [--country cc] [--json]|status [--json]|cloud [--id id]|place [--id id]|connect claude|logout|rooms [--tier t] [--allow ids] [--write ids]|pair|whoami|clouds|sites|serve [--site <id>]>';
 
 const SOCKET_COMMANDS: ReadonlySet<CommandName> = new Set(['serve', 'sites', 'cloud', 'place']);
 

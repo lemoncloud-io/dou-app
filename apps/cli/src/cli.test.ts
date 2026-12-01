@@ -259,22 +259,22 @@ describe('dou commands', () => {
             expect(JSON.parse(h.out[1])).toEqual({ event: 'ended', phase: 'denied' });
         });
 
-        it('refuses a method that is not available yet', async () => {
+        it('refuses an unknown method', async () => {
             const h = harness();
-            await expect(runCli(['login', '--method', 'google'], { ...h, presets: {} })).resolves.toBe(2);
-            expect(h.err[0]).toBe('sign-in with google is not available yet; use pair or phone');
+            await expect(runCli(['login', '--method', 'sms'], { ...h, presets: {} })).resolves.toBe(2);
+            expect(h.err[0]).toBe('unknown sign-in method sms; use pair, phone or google');
             expect(pairNode).not.toHaveBeenCalled();
         });
 
         it('asks for a method in a terminal, draws the QR and closes the prompt', async () => {
             const h = harness();
-            const answers = ['3', '1'];
+            const answers = ['4', '1'];
             const close = jest.fn();
             const prompter = { ask: jest.fn(async () => answers.shift() ?? ''), close };
             pairNode.mockImplementationOnce(waitingThen({ phase: 'done', target: { type: 'relay' } }));
             await expect(runCli(['login'], { ...h, presets: {}, prompter: () => prompter })).resolves.toBe(0);
             expect(h.err[0]).toBe('Sign in to DoU (prod)');
-            expect(h.err).toContain('Google account is not available yet.');
+            expect(h.err).toContain('Type a number from 1 to 3.');
             expect(h.err.some(line => line.includes('█'))).toBe(true);
             expect(h.err).toContain('Code 8070 3969 — approve it in DoU on a device that is signed in.');
             expect(h.err.at(-1)).toBe('Signed in (relay).');
