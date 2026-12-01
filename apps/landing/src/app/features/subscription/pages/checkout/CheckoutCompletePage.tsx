@@ -15,7 +15,7 @@ import {
     useSubscription,
     useSubscriptions,
 } from '../../hooks';
-import { toIsoDate } from '@chatic/web-checkout';
+import { toIsoDate } from '@chatic/subscription';
 import { useSupports, useToday } from '../../lib/port';
 import { formatDate, formatMoney } from '../../utils';
 import { type CompleteScene, chargedToday, completeSceneOf, dayBefore, formatShortDate, statusUrl } from './flow';
@@ -31,7 +31,7 @@ import {
     secondaryLink,
 } from './parts';
 
-import type { Account, Plan, Subscription } from '@chatic/web-checkout';
+import type { Account, Plan, Subscription } from '@chatic/subscription';
 
 export const CheckoutCompletePage = (): JSX.Element => {
     const [params] = useSearchParams();

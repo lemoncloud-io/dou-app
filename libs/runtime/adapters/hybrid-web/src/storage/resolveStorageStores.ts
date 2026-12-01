@@ -1,6 +1,6 @@
 import { hostProfile, shellKeepsStorageMedium } from '@chatic/bridges';
-import { WebStore } from '@chatic/storage';
-import type { NativeSecureStore } from '@chatic/storage';
+import { WebStore } from '@chatic/storage-web-local';
+import type { NativeSecureStore } from '@chatic/storage-vault-bridge';
 import {
     localStorageStores,
     pageStorageAreas,

@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 
-import { MemoryStore, type KeyValueStore } from '@chatic/storage';
+import { type KeyValueStore } from '@chatic/storage-compose';
+import { MemoryStore } from '@chatic/storage-memory';
 
 import {
     hiddenMediaKey,

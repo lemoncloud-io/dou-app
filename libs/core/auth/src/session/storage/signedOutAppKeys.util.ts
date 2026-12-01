@@ -1,4 +1,4 @@
-import type { KeyValueStore } from '@chatic/storage';
+import type { KeyValueStore } from '@chatic/storage-compose';
 
 class SignedOutAppKeys {
     private prefixes: readonly string[] = [];

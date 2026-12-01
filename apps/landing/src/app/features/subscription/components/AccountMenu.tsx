@@ -7,7 +7,7 @@ import { useSignOut } from '../hooks';
 import { cn } from '../utils';
 import { useToast } from './ui';
 
-import type { Account } from '@chatic/web-checkout';
+import type { Account } from '@chatic/subscription';
 
 export const accountLabel = (account: Account, t: (key: string) => string): string =>
     account.email ?? account.emailHint ?? t(`subscription.common.account.${account.provider}`);

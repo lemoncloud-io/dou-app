@@ -1,6 +1,6 @@
 import type { CachedCloudTokens } from '@chatic/session';
 import { cloudStore, relayStore, sessionSignal, sessionStores } from '@chatic/session';
-import { MemoryStore } from '@chatic/storage';
+import { MemoryStore } from '@chatic/storage-memory';
 
 import { createCoreSessionView } from './sessionView';
 

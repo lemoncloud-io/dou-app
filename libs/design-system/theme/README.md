@@ -60,7 +60,7 @@ settings with lanes and shell hydration are `@chatic/config`'s.
    default key before React runs.
    **The store it is kept in is a prop too.** `storage` takes the app's store for state that
    outlives the window (desktop-web passes its `deviceStore`); left out, it is this origin's
-   `localStorage` through `@chatic/storage`, tolerant of a full or blocked one. Either way the key lands
+   `localStorage` through a `storage/*` store, tolerant of a full or blocked one. Either way the key lands
    in `localStorage`, where the pre-paint scripts read it — the prop only decides who writes it.
 4. **Native sync is one-way and unconfirmed.** The provider does `webClient.post`, not `request`, so
    nothing waits for the shell and nothing retries. A shell without a `SavePreference` handler answers

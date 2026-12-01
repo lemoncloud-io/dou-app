@@ -24,7 +24,8 @@ import { pairedClouds } from '../pairing/pairedClouds';
 import { relayCredentialProbe } from './relayCredentialProbe';
 import { dropSignedOutAppKeys } from './storage/signedOutAppKeys.util';
 import { authPlatform } from '../platform';
-import { isNativeStore, WebStore } from '@chatic/storage';
+import { WebStore } from '@chatic/storage-web-local';
+import { isNativeStore } from '@chatic/storage-vault-bridge';
 import { withoutToken } from './accountView';
 import type { SessionAccountView } from './accountView';
 

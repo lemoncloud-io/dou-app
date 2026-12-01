@@ -33,7 +33,10 @@
             "path": "../../libs/design-system/chat/core/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/storage/tsconfig.lib.json"
+            "path": "../../libs/storage/compose/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/storage/web-local/tsconfig.lib.json"
         },
         {
             "path": "../../libs/policy-content/tsconfig.lib.json"

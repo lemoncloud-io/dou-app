@@ -1,6 +1,6 @@
 import { ddayOf } from './ddayOf';
 
-import type { Money, PlanId, Subscription } from '@chatic/web-checkout';
+import type { Money, PlanId, Subscription } from '@chatic/subscription';
 
 export type SceneBanner =
     | { kind: 'pending' }

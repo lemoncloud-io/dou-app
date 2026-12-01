@@ -1,6 +1,6 @@
 import { DEVICE_ID_KEY, exchangeSignInCode, readDeviceId } from './signInExchange';
 
-import type { KeyValueStore } from '@chatic/storage';
+import type { KeyValueStore } from '@chatic/storage-compose';
 
 const memoryStore = (): KeyValueStore => {
     const values = new Map<string, string>();

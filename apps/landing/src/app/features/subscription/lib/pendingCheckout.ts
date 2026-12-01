@@ -1,6 +1,6 @@
 import { tabStore } from '../../../storage';
 
-import type { Payer, PlanId } from '@chatic/web-checkout';
+import type { Payer, PlanId } from '@chatic/subscription';
 
 export interface PendingDetails {
     country: string;

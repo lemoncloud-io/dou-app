@@ -2,7 +2,8 @@ import { authPlatform } from '../platform';
 import { fakeAuthPorts } from '../testing/platform';
 import type { UserTokenView } from '@lemoncloud/chatic-backend-api';
 
-import { MemoryStore, NativeSecureStore } from '@chatic/storage';
+import { MemoryStore } from '@chatic/storage-memory';
+import { NativeSecureStore } from '@chatic/storage-vault-bridge';
 import { sessionStores } from '@chatic/session/store/ports';
 
 import { createCredentialsByProvider, relaySession } from './relaySession';

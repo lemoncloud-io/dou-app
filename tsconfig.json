@@ -100,9 +100,6 @@
             "path": "./apps/shell-adapter"
         },
         {
-            "path": "./libs/storage"
-        },
-        {
             "path": "./libs/runtime-client"
         },
         {
@@ -215,9 +212,6 @@
         },
         {
             "path": "./libs/runtime/adapters/web"
-        },
-        {
-            "path": "./libs/web-checkout"
         },
         {
             "path": "./tools/eslint-rules"

@@ -1,5 +1,5 @@
 import { relayStore, sessionStores, setSelectedSiteId } from '@chatic/session';
-import { MemoryStore } from '@chatic/storage';
+import { MemoryStore } from '@chatic/storage-memory';
 
 import { createCoreSessionCommands } from './commands';
 import { createCoreSessionView } from './sessionView';

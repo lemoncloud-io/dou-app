@@ -1,4 +1,4 @@
-import type { KeyValueStore } from '@chatic/storage';
+import type { KeyValueStore } from '@chatic/storage-compose';
 
 export type ActiveVault = KeyValueStore & { readonly status: 'available' | 'unavailable' };
 

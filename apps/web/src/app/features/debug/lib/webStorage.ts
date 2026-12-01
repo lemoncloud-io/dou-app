@@ -1,6 +1,7 @@
 import { runtime } from '@chatic/runtime-react';
 import { BridgeStorageChannel, shellKeepsStorageMedium, webClient } from '@chatic/bridges';
-import { asDomStorage, WebStore } from '@chatic/storage';
+import { asDomStorage } from '@chatic/storage-compose';
+import { WebStore } from '@chatic/storage-web-local';
 
 export type WebKeyGroup = 'session' | 'config' | 'logs' | 'other';
 

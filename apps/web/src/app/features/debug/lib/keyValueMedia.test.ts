@@ -1,4 +1,4 @@
-import { MemoryStore } from '@chatic/storage';
+import { MemoryStore } from '@chatic/storage-memory';
 
 import type { ActiveStores, ActiveVault } from '../../../runtime/activeStorage';
 import { activeKeyValueMedia, formatValueForEdit, readKeyValueEntries, valueToStore } from './keyValueMedia';

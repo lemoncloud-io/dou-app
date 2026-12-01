@@ -48,10 +48,10 @@
             "path": "../../foundation/http/tsconfig.lib.json"
         },
         {
-            "path": "../../storage/tsconfig.lib.json"
+            "path": "../../foundation/logger/tsconfig.lib.json"
         },
         {
-            "path": "../../foundation/logger/tsconfig.lib.json"
+            "path": "../../storage/compose/tsconfig.lib.json"
         }
     ]
 }

@@ -1,8 +1,9 @@
 import { createContext, useEffect, useState } from 'react';
 import { hostProfile, webClient } from '@chatic/bridges';
-import { TolerantStore, WebStore } from '@chatic/storage';
+import { TolerantStore } from '@chatic/storage-compose';
+import { WebStore } from '@chatic/storage-web-local';
 
-import type { KeyValueStore } from '@chatic/storage';
+import type { KeyValueStore } from '@chatic/storage-compose';
 
 export type Theme = 'dark' | 'light' | 'system';
 

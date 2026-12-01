@@ -6,8 +6,8 @@ than a store. It holds no screens, no words and no sign-in: each app draws its o
 own way, and hands this library what it needs. The rules it applies — catalog, provider by country, plan
 changes, dates, money and the view types — are [`@chatic/subscription`](../../core/subscription/README.md).
 
-Tags: `layer:adapter` · `platform:web` · `formfactor:any`. The apps still import it through
-[`@chatic/web-checkout`](../../web-checkout/README.md), which re-exports this package and `@chatic/subscription`.
+Tags: `layer:adapter` · `platform:web` · `formfactor:any`. The apps import it directly, beside
+[`@chatic/subscription`](../../core/subscription/README.md) for the rules.
 
 | Part                                                    | What it does                                                                                                                                    |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |

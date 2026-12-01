@@ -513,7 +513,7 @@ chunk, though only the plans page runs there.
 
 `createPortSetup({ account })` (`lib/createPortSetup.ts`) is where the port is chosen, and the only
 place. Where the account surface is open and the build carries the server's addresses, a tab runs on
-the server alone. The methods it answers (`HTTP_METHODS`, from `@chatic/web-checkout`) come from the HTTP port; every
+the server alone. The methods it answers (`HTTP_METHODS`, from `@chatic/checkout-web`) come from the HTTP port; every
 other one — billing emails, invoices, undoing a cancellation or a scheduled downgrade,
 retrying — refuses, and nothing stands in for it. The port's `supports` says which methods are
 real (`PortSupports`, read with `useSupports()`), and the screens leave out what would call the rest:
@@ -638,8 +638,8 @@ gateway names the eight `/subscriptions/0/*` requests and declares their shapes,
 `lib/port/http/runtime.ts` hands the port as its `SubscriptionApi`. The translation into the screens' view types, the rules around the calls and the provider windows
 (`paymentPort.ts`, `wire.ts`, `errors.ts`, `portOneWindow.ts`, `stripeWindow.ts`) live in
 [`@chatic/checkout-web`](../../libs/checkout/web/README.md) and the rules in
-[`@chatic/subscription`](../../libs/core/subscription/README.md), both imported through `@chatic/web-checkout`, which the
-web app's shell-only checkout uses too. What stays in this app is sign-in (`createHttpPort.ts` adds `startSignIn`, `completeSignIn` and
+[`@chatic/subscription`](../../libs/core/subscription/README.md), both imported directly, and the
+web app's shell-only checkout uses them too. What stays in this app is sign-in (`createHttpPort.ts` adds `startSignIn`, `completeSignIn` and
 `signOut` to the library's port), the screens and their words.
 
 The subscription has no read of its own. The membership (`GET /memberships/0/mine`) carries the record

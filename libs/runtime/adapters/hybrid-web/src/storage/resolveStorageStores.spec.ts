@@ -1,8 +1,8 @@
-import { TolerantStore } from '@chatic/storage';
+import { TolerantStore } from '@chatic/storage-compose';
 
 import { LATE_VAULT_MARK, readStorageEnvironment, resolveStorageStores } from './resolveStorageStores';
 
-import type { NativeSecureStore } from '@chatic/storage';
+import type { NativeSecureStore } from '@chatic/storage-vault-bridge';
 
 const mockIsNative = jest.fn();
 const mockShellKeeps = jest.fn();

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePort } from '../lib/port';
 import { subscriptionKeys } from './keys';
 
-import type { SignInProvider } from '@chatic/web-checkout';
+import type { SignInProvider } from '@chatic/subscription';
 
 export const useSession = () => {
     const port = usePort();

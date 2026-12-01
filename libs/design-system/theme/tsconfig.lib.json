@@ -12,7 +12,10 @@
             "path": "../../bridges/tsconfig.lib.json"
         },
         {
-            "path": "../../storage/tsconfig.lib.json"
+            "path": "../../storage/web-local/tsconfig.lib.json"
+        },
+        {
+            "path": "../../storage/compose/tsconfig.lib.json"
         }
     ],
     "exclude": ["src/**/*.spec.ts", "src/**/*.spec.tsx"]

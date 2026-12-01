@@ -1,15 +1,8 @@
 import { ROUTES } from '../../../../../routes/paths';
-import { createPaymentPort, failureOf, SubscriptionPortError } from '@chatic/web-checkout';
+import { createPaymentPort, failureOf, SubscriptionPortError } from '@chatic/checkout-web';
 
-import type {
-    AttemptPurpose,
-    HttpPort,
-    HttpSandbox,
-    PaymentWindow,
-    PlanId,
-    SignInProvider,
-    SubscriptionApi,
-} from '@chatic/web-checkout';
+import type { AttemptPurpose, PlanId, SignInProvider } from '@chatic/subscription';
+import type { HttpPort, HttpSandbox, PaymentWindow, SubscriptionApi } from '@chatic/checkout-web';
 
 export type {
     HttpSandbox,
@@ -17,7 +10,7 @@ export type {
     PaymentWindowResult,
     SandboxQuery,
     SubscriptionApi,
-} from '@chatic/web-checkout';
+} from '@chatic/checkout-web';
 
 export interface SessionAccess {
     user(): Record<string, unknown> | null;

@@ -17,7 +17,7 @@ their `medium` stay where they are.
 | `isNativeStore(store)` | tells this store from a plain one                                              |
 
 How it batches, when it falls back for the run and why unavailable is never read as empty:
-[`@chatic/storage` § `nativeSecure`](../README.md#nativesecure-the-device-vault).
+[the storage family § `nativeSecure`](../README.md#nativesecure-the-device-vault).
 
 ## How to verify
 

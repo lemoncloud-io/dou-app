@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from '@testing-library/react';
 
-import { MemoryStore } from '@chatic/storage';
+import { MemoryStore } from '@chatic/storage-memory';
 
 import { WAVEFORM_BARS, type WaveformDeps } from '../lib/audioWaveform';
 import { readWaveform, setLocalMediaPrefsStorage, writeWaveform } from '../lib/localMediaPrefs';

@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '@chatic/design-system-components-mobile';
 
-import type { RegistrationOutcome } from '@chatic/web-checkout';
+import type { RegistrationOutcome } from '@chatic/subscription';
 
 export const StandInCardDialog = ({ onAnswer }: { onAnswer: (outcome: RegistrationOutcome) => void }) => {
     const { t } = useTranslation();

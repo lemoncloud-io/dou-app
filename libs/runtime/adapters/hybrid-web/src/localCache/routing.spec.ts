@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 
 import type { CacheType } from '@chatic/bridge-messages';
 import type { CacheAssemblyOptions, DataContextProvider } from '@chatic/data';
-import { MemoryStore } from '@chatic/storage';
+import { MemoryStore } from '@chatic/storage-memory';
 
 import type * as LocalCache from './index';
 import { readNativeCacheSupport } from './nativeCacheSupport';

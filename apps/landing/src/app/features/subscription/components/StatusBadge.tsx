@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { cn } from '../utils';
 
-import type { Subscription } from '@chatic/web-checkout';
+import type { Subscription } from '@chatic/subscription';
 
 type BadgeState = Subscription['status'] | 'downgradeScheduled';
 

@@ -13,7 +13,7 @@ import {
     splitSubscriptions,
 } from './manageModel';
 
-import type { Account, PaymentMethod, Subscription } from '@chatic/web-checkout';
+import type { Account, PaymentMethod, Subscription } from '@chatic/subscription';
 
 const sub = (overrides: Partial<Subscription> = {}): Subscription => ({
     id: 'sub-2',

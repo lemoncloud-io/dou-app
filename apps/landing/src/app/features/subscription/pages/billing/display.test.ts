@@ -1,6 +1,6 @@
 import { addedCardOf, cardExpiry, cardExpiryMonth, nextRetryOf, regionName, toggleReceive } from './display';
 
-import type { PaymentMethod, Subscription } from '@chatic/web-checkout';
+import type { PaymentMethod, Subscription } from '@chatic/subscription';
 
 const card = (id: string, overrides: Partial<PaymentMethod> = {}): PaymentMethod => ({
     id,

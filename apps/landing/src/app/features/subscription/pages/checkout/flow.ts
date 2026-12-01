@@ -1,7 +1,7 @@
 import { ROUTES } from '../../../../routes/paths';
-import { KOREA, billableIn, isBillingCountry, payerRequiredIn } from '@chatic/web-checkout';
-import { addDays } from '@chatic/web-checkout';
-import { changeKindOf } from '@chatic/web-checkout';
+import { KOREA, billableIn, isBillingCountry, payerRequiredIn } from '@chatic/subscription';
+import { addDays } from '@chatic/subscription';
+import { changeKindOf } from '@chatic/subscription';
 import { type PayerDraft, isPayerComplete } from '../../lib/payer';
 import { formatDate } from '../../utils';
 
@@ -14,12 +14,12 @@ import type {
     Plan,
     PlanId,
     RegistrationOutcome,
-} from '@chatic/web-checkout';
+} from '@chatic/subscription';
 
 export const planFromQuery = (plans: Plan[] | undefined, value: string | null): Plan | undefined =>
     value ? plans?.find(plan => plan.id === value) : undefined;
 
-export { BILLING_COUNTRY_OPTIONS } from '@chatic/web-checkout';
+export { BILLING_COUNTRY_OPTIONS } from '@chatic/subscription';
 
 export const CONSENTS = ['terms', 'privacy', 'autoRenew'] as const;
 export type Consent = (typeof CONSENTS)[number];

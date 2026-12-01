@@ -37,7 +37,13 @@
             "path": "../../../runtime-client/tsconfig.lib.json"
         },
         {
-            "path": "../../../storage/tsconfig.lib.json"
+            "path": "../../../storage/compose/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../storage/vault-bridge/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../storage/memory/tsconfig.lib.json"
         },
         {
             "path": "../../../runtime-core/tsconfig.lib.json"

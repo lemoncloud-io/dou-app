@@ -1,12 +1,12 @@
 import { primaryVerifiedEmail } from './billingEmail';
-import { addDays, addMonths, toIsoDate } from '@chatic/web-checkout';
+import { addDays, addMonths, toIsoDate } from '@chatic/subscription';
 import { canRemovePaymentMethod } from './canRemovePaymentMethod';
-import { changeKindOf } from '@chatic/web-checkout';
+import { changeKindOf } from '@chatic/subscription';
 import { ddayOf } from './ddayOf';
 import { landingAfterSignIn, safeNext } from './safeNext';
 import { sceneOf } from './sceneOf';
 
-import type { Account, BillingEmail, PaymentMethod, Plan, Subscription } from '@chatic/web-checkout';
+import type { Account, BillingEmail, PaymentMethod, Plan, Subscription } from '@chatic/subscription';
 
 const plan = (sort: Plan['sort']): Plan => ({
     id: `pro-tier-0${sort}` as Plan['id'],

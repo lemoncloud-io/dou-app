@@ -38,9 +38,6 @@
             "path": "../../../foundation/config/tsconfig.lib.json"
         },
         {
-            "path": "../../../storage/tsconfig.lib.json"
-        },
-        {
             "path": "../../../data/tsconfig.lib.json"
         },
         {

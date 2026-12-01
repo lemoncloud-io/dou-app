@@ -195,7 +195,7 @@ dou-app/
 │   ├── design-system/       # Design system: tokens, assets, theme, primitives (shadcn/ui), components, patterns, chat
 │   ├── policy-content/      # Legal text (terms, privacy, child safety)
 │   ├── subscription/ui/     # Subscription screen cards for the mobile form factor
-│   └── …                    # Re-export entries kept until their consumers move: data, storage, bridges, runtime-core, runtime-client, web-checkout
+│   └── …                    # Re-export entries kept until their consumers move: data, bridges, runtime-core, runtime-client
 ├── assets/                  # Shared images, logos, icons
 ├── tools/eslint-rules/      # The workspace's own ESLint rules (`@nx/workspace-<name>`)
 ├── tools/reviewer-eval/     # Recall of the dou-reviewer agent on past defects and clean controls

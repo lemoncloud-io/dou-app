@@ -8,7 +8,7 @@ import type {
     PlanId,
     SignInProvider,
     Subscription,
-} from '@chatic/web-checkout';
+} from '@chatic/subscription';
 
 export const SCENARIOS = [
     'visitor',

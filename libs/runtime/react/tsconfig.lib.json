@@ -22,7 +22,7 @@
             "path": "../../core/sync/tsconfig.lib.json"
         },
         {
-            "path": "../../storage/tsconfig.lib.json"
+            "path": "../../storage/memory/tsconfig.lib.json"
         },
         {
             "path": "../../db/indexeddb/tsconfig.lib.json"

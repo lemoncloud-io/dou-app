@@ -1,4 +1,5 @@
-import type { KeyValueStore, NativeStore } from '@chatic/storage';
+import type { KeyValueStore } from '@chatic/storage-compose';
+import type { NativeStore } from '@chatic/storage-vault-bridge';
 
 export interface SecretStorageBoot {
     vault: NativeStore;

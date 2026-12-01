@@ -1,9 +1,9 @@
-# @chatic/storage
+# storage — the `storage/*` family
 
 **Storage split by where a value physically lives, not by what it means.** A domain declares
 the storage ports it needs (the session declares `secret` and `plain`); each app's entry point decides
-which store backs each port in its environment. This package holds the stores and nothing that
-knows about a domain.
+which store backs each port in its environment. The packages in this folder hold the stores and
+nothing that knows about a domain.
 
 **Why "store".** These were called _media_ (one _medium_) at first. In an app full of photos and
 videos the word kept reading as those, and the shape every one of them has was already named
@@ -33,9 +33,9 @@ talking to every shell still in use.
 
 ## Layout — the `storage/*` family
 
-This package is now the old entry: `src/index.ts` re-exports, under the names it always had, what the
-family packages beside it hold ([ADR-0375](../../docs/adr/0375-platform-implementations-live-in-libs-as-families-of-one-port.md)).
-Importers do not change; a new implementation imports the family package it needs.
+This folder is the family, not a package: each store lives in a package of its own
+([ADR-0375](../../docs/adr/0375-platform-implementations-live-in-libs-as-families-of-one-port.md)), and an
+importer names the one that holds what it uses.
 
 | Package                                                    | Folder          | Holds                                                                            | Layer      | Platform |
 | ---------------------------------------------------------- | --------------- | -------------------------------------------------------------------------------- | ---------- | -------- |
@@ -49,7 +49,7 @@ Importers do not change; a new implementation imports the family package it need
 | [`@chatic/storage-mmkv`](./mmkv/README.md)                 | `mmkv/`         | `mmkvStore()`, `MmkvStorage`, `MmkvSecureStorageInstallFlag`                     | adapter    | mobile   |
 | [`@chatic/storage-keychain`](./keychain/README.md)         | `keychain/`     | `SecureStorageService`, `keychainStore()`                                        | adapter    | mobile   |
 
-Every package but `file`, `safe-storage`, `mmkv` and `keychain` is `layer:foundation`, as this one has always been: `@chatic/session` and
+Every package but `file`, `safe-storage`, `mmkv` and `keychain` is `layer:foundation`: `@chatic/session` and
 `@chatic/auth` (core) import the stores, and a core package may depend on the foundation but not on an
 adapter or a contract. The web stores stay `platform:any` because they fall back to memory where web
 storage does not exist, and the session's default store is one of them. `memory` and `file` were built
@@ -57,8 +57,6 @@ first, for the Node runtime; `MemoryStore` joined `memory`, where the functional
 
 The four roles a runtime fills — `secret`, `plain`, `device`, `tab`, a store each — are `StoragePorts`
 in [`@chatic/ports`](../contracts/ports/README.md), which also re-exports `KeyValueStore`.
-
-This project's Jest config skips the family folders; each runs its own.
 
 ## The contract
 
@@ -154,6 +152,5 @@ await startRuntime(declareRuntime(stores)); // the app's src/config/ declaration
 ## How to verify
 
 ```bash
-npx tsc -b libs/storage/tsconfig.json
 npx nx run-many -t test,lint --projects='@chatic/storage*'
 ```

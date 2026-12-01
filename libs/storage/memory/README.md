@@ -13,5 +13,3 @@ foundation stores (`web-local`, `vault-bridge`) are built on it; it takes nothin
 | `MemoryStore`          | the store as a class, on a `Map`                                           |
 | `memoryStore()`        | one `MemoryStore`                                                          |
 | `memoryStoragePorts()` | the four storage roles — `secret`, `plain`, `device`, `tab` — a store each |
-
-`@chatic/storage` re-exports `MemoryStore` under its old name.

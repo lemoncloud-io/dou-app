@@ -1,4 +1,4 @@
-import { MemoryStore } from '@chatic/storage';
+import { MemoryStore } from '@chatic/storage-memory';
 
 import { cloudStore } from '../cloudStore';
 import { identityStore } from '../identityStore';

@@ -1,4 +1,4 @@
-import type { KeyValueStore } from '@chatic/storage';
+import type { KeyValueStore } from '@chatic/storage-compose';
 
 import { LOG_KEY_PREFIX } from './logging/logUploadStore';
 import { dropSignedOutKeys } from './signedOutKeys';

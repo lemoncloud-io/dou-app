@@ -1,6 +1,6 @@
-import { PLAN_CATALOG, PRICE_PER_TIER, TRIAL_DAYS, planCatalogIn } from '@chatic/web-checkout';
+import { PLAN_CATALOG, PRICE_PER_TIER, TRIAL_DAYS, planCatalogIn } from '@chatic/subscription';
 
-import type { Currency, Plan } from '@chatic/web-checkout';
+import type { Currency, Plan } from '@chatic/subscription';
 
 export const MOCK_POLICY = {
     pricePerTier: PRICE_PER_TIER,

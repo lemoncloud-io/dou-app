@@ -1,4 +1,4 @@
-import { planCatalogIn } from '@chatic/web-checkout';
+import { planCatalogIn } from '@chatic/subscription';
 import { SubscriptionPortError, type SubscriptionPort } from './port';
 
 const shut = (): Promise<never> =>

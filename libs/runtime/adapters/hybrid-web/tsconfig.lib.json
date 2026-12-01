@@ -33,7 +33,16 @@
             "path": "../../../db/bridge/tsconfig.lib.json"
         },
         {
-            "path": "../../../storage/tsconfig.lib.json"
+            "path": "../../../storage/web-local/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../storage/compose/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../storage/vault-bridge/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../storage/memory/tsconfig.lib.json"
         },
         {
             "path": "../../../bridges/tsconfig.lib.json"

@@ -1,5 +1,6 @@
-import { MemoryStore, TolerantStore } from '@chatic/storage';
-import type { NativeSecureStore } from '@chatic/storage';
+import { TolerantStore } from '@chatic/storage-compose';
+import { MemoryStore } from '@chatic/storage-memory';
+import type { NativeSecureStore } from '@chatic/storage-vault-bridge';
 
 import { localStorageStores, pageStorageAreas, tabStorageStores, vaultStorageStores } from './storeSets';
 

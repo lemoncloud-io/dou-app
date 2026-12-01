@@ -1,6 +1,6 @@
 import type { CacheModelOf } from '@chatic/bridge-messages';
 import type { CacheStorage, DataContextProvider } from '@chatic/data';
-import { MemoryStore } from '@chatic/storage';
+import { MemoryStore } from '@chatic/storage-memory';
 
 import type { WebCacheStore } from './cacheStore';
 import { INVITED_CLOUD_IMPORT_MARKER_KEY } from './invitedCloudImport';

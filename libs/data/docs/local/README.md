@@ -24,7 +24,7 @@ queries (`ChatQueryExecutor`, `IndexedDBDatabase`) live in the `db/*` family. `p
 interfaces they satisfy, under db names with the old ones kept as aliases (`DbTable`, `IndexedDbConnection`,
 `DbQueryExecutor`, `DbSearchSource`, `DbMetricsSource`, and the runtime's `DbPort`). `tables/` holds what
 is domain policy rather than a medium: `BaseDbAdapter`, and `KeyValueTable`, which keeps a small domain in
-a `KeyValueStore` from `@chatic/storage` — the storage port's `tab` store, in a page.
+a `KeyValueStore` from `@chatic/storage-compose` — the storage port's `tab` store, in a page.
 
 **And on native, `@chatic/db-bridge` is not the end of the line either.** `NativeDBAdapter` holds no rows —
 it turns every call into a bridge message. The SQLite that actually stores them belongs to the app

@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 import type { DomainChat, RoomMediaItem } from '@chatic/runtime-react';
-import { MemoryStore } from '@chatic/storage';
+import { MemoryStore } from '@chatic/storage-memory';
 
 import { readHiddenMedia, setLocalMediaPrefsStorage } from '../lib/localMediaPrefs';
 import { resetRoomAudioStore } from '../stores/roomAudioStore';

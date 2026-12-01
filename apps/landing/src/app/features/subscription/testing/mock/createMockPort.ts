@@ -1,10 +1,10 @@
-import { addDays, addMonths, dayNumber } from '@chatic/web-checkout';
-import { KOREA, currencyOfProvider, payerRequiredFor, providerOfCountry } from '@chatic/web-checkout';
+import { addDays, addMonths, dayNumber } from '@chatic/subscription';
+import { KOREA, currencyOfProvider, payerRequiredFor, providerOfCountry } from '@chatic/subscription';
 import { canRemovePaymentMethod } from '../../lib/canRemovePaymentMethod';
-import { planCatalogIn } from '@chatic/web-checkout';
-import { changeKindOf } from '@chatic/web-checkout';
+import { planCatalogIn } from '@chatic/subscription';
+import { changeKindOf } from '@chatic/subscription';
 import { isLive } from '../../lib/sceneOf';
-import { SubscriptionPortError, type SubscriptionPortErrorDetail } from '@chatic/web-checkout';
+import { SubscriptionPortError, type SubscriptionPortErrorDetail } from '@chatic/checkout-web';
 import { MOCK_POLICY, planOf } from './policy';
 import { ROUTES } from '../../../../routes/paths';
 import { buildScenario, isScenario, mockReceiptUrl } from './scenarios';
@@ -19,7 +19,7 @@ import {
 import { type StateStore, memoryStateStore } from './storage';
 
 import type { Clock, SubscriptionPort } from '../../lib/port';
-import type { PaymentWindowHost, PaymentWindowPresenter } from '@chatic/web-checkout';
+import type { PaymentWindowHost, PaymentWindowPresenter } from '@chatic/checkout-web';
 import type {
     BillingEmail,
     CardToken,
@@ -35,7 +35,7 @@ import type {
     RegistrationOutcome,
     RegistrationResult,
     Subscription,
-} from '@chatic/web-checkout';
+} from '@chatic/subscription';
 
 export interface MockController extends PaymentWindowHost {
     getState(): MockState;

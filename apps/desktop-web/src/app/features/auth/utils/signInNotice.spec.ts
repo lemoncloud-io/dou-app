@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { WebStore } from '@chatic/storage';
+import { WebStore } from '@chatic/storage-web-local';
 
 import { configureAppStores } from '../../../storage';
 

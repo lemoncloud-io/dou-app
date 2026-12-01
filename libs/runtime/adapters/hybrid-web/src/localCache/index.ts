@@ -1,7 +1,7 @@
 import { hostProfile, webClient } from '@chatic/bridges';
 import type { DbPort } from '@chatic/data';
 import { indexedDbCache, webStorageCache } from '@chatic/runtime-web';
-import type { KeyValueStore } from '@chatic/storage';
+import type { KeyValueStore } from '@chatic/storage-compose';
 
 import { getNativeCacheSupport } from './nativeCacheSupport';
 import { routedCachePorts } from './routedCachePorts';

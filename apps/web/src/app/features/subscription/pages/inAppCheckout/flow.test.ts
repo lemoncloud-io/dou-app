@@ -1,6 +1,6 @@
 import { buyPlan, mainUserOf, paymentWindowFor } from './flow';
 
-import type { CardEntryChannel, Issue, PaymentWindow } from '@chatic/web-checkout';
+import type { CardEntryChannel, Issue, PaymentWindow } from '@chatic/checkout-web';
 
 const request = (provider: 'portone' | 'stripe') =>
     ({

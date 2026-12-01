@@ -13,8 +13,8 @@ import {
     useStartCheckout,
     useStartPaymentMethodRegistration,
 } from '../../hooks';
-import { currencyOfCountry } from '@chatic/web-checkout';
-import { toIsoDate } from '@chatic/web-checkout';
+import { currencyOfCountry } from '@chatic/subscription';
+import { toIsoDate } from '@chatic/subscription';
 import { clearPendingCheckout, peekPendingCheckout, savePendingCheckout } from '../../lib/pendingCheckout';
 import { isPortError, useToday } from '../../lib/port';
 import { formatDate, formatMoney } from '../../utils';
@@ -34,7 +34,7 @@ import { CheckoutLayout, CheckoutSteps, FactRows, LoadError, OrderSummary } from
 import { usePlanRoute } from './usePlanRoute';
 import { commonErrorKey } from '../../lib/errorKey';
 
-import type { CardToken, PlanId } from '@chatic/web-checkout';
+import type { CardToken, PlanId } from '@chatic/subscription';
 
 const detailOf = (error: unknown): string | undefined =>
     isDevStage && !isPortError(error) ? (error instanceof Error ? error.message : String(error)) : undefined;

@@ -18,9 +18,6 @@
     // dependencies through references, or their sources come in as unlisted files (TS6307).
     "references": [
         {
-            "path": "../../storage/tsconfig.lib.json"
-        },
-        {
             "path": "../../foundation/bridge-messages/tsconfig.lib.json"
         },
         {
@@ -43,6 +40,18 @@
         },
         {
             "path": "../transport/tsconfig.lib.json"
+        },
+        {
+            "path": "../../storage/compose/tsconfig.lib.json"
+        },
+        {
+            "path": "../../storage/memory/tsconfig.lib.json"
+        },
+        {
+            "path": "../../storage/vault-bridge/tsconfig.lib.json"
+        },
+        {
+            "path": "../../storage/web-local/tsconfig.lib.json"
         }
     ]
 }

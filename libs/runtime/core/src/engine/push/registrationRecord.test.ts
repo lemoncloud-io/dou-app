@@ -1,5 +1,5 @@
 import { sessionStores } from '@chatic/session';
-import { MemoryStore } from '@chatic/storage';
+import { MemoryStore } from '@chatic/storage-memory';
 
 import { PushRegistrationRecord, type RegistrationIdentity } from './registrationRecord';
 

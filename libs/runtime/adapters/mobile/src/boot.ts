@@ -1,7 +1,7 @@
 import { prepareSecretStorage } from '@chatic/runtime-core';
 import type { RuntimeEngine, SecretStorageOutcome } from '@chatic/runtime-core';
-import { MemoryStore } from '@chatic/storage';
-import type { NativeReadResult } from '@chatic/storage';
+import { MemoryStore } from '@chatic/storage-memory';
+import type { NativeReadResult } from '@chatic/storage-vault-bridge';
 
 import { HOME_SEARCH_KEY } from './auth';
 import type { AppStateSource } from './foreground';

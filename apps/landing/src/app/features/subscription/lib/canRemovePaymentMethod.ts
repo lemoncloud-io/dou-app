@@ -1,6 +1,6 @@
 import { isLive } from './sceneOf';
 
-import type { PaymentMethod, Subscription } from '@chatic/web-checkout';
+import type { PaymentMethod, Subscription } from '@chatic/subscription';
 
 export type RemovalCheck = 'ok' | 'default' | 'last';
 

@@ -4,7 +4,7 @@
  * A page, because this case drives one: the fixtures read `window.location`, `localStorage` or the
  * document's visibility (through `@chatic/perf`). The package's own tests run in `node` otherwise.
  */
-import { MemoryStore } from '@chatic/storage';
+import { MemoryStore } from '@chatic/storage-memory';
 import { credentialRecovery } from '@chatic/transport/http/credentialRecovery';
 import { fakeTransportPorts } from '@chatic/transport/testing/platform';
 import { fakeAuthPorts } from '@chatic/auth/testing/platform';

@@ -1,5 +1,5 @@
 import type { RuntimeStorePorts } from '@chatic/ports';
-import type { KeyValueStore } from '@chatic/storage';
+import type { KeyValueStore } from '@chatic/storage-compose';
 
 export type { RuntimeStorePorts };
 

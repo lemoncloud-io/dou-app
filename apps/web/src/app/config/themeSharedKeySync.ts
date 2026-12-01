@@ -1,5 +1,5 @@
 import { runtime } from '@chatic/runtime-react';
-import type { KeyValueStore } from '@chatic/storage';
+import type { KeyValueStore } from '@chatic/storage-compose';
 
 export const syncThemeFromSharedKey = (local: KeyValueStore): void => {
     try {

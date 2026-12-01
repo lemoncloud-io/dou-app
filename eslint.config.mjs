@@ -128,7 +128,7 @@ const REPO_ROOT = path.dirname(fileURLToPath(import.meta.url));
  *   same tag: each re-exports part of `@chatic/runtime` under its old name, so the allow-list names
  *   `layer:runtime` itself for their one edge into it. No UI library, react-query or zustand.
  * - `layer:adapter` — the packages that fill the ports for one platform (`@chatic/runtime-web`,
- *   `@chatic/runtime-mobile`, `@chatic/web-checkout`), and the cache engines they build on (`@chatic/db-*`: IndexedDB, the
+ *   `@chatic/runtime-mobile`, `@chatic/checkout-web`), and the cache engines they build on (`@chatic/db-*`: IndexedDB, the
  *   shell's SQLite over the bridge, Web Storage). Nothing in the runtime depends on them; they never reach up into the
  *   binding, and a port is not UI, so no React either. They do depend on `layer:runtime`: an
  *   app's declaration (`defineRuntime`, `startRuntime`) lives there, and each adapter package hands
