@@ -1,4 +1,4 @@
-import type { IWebBridgeClient } from '@chatic/bridges';
+import type { IWebBridgeClient } from '@chatic/bridge-client';
 import { NativeGlobalSearchSource } from './NativeGlobalSearchSource';
 
 const okResponse = (items: unknown[]) => ({

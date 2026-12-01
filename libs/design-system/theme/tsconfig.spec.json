@@ -9,13 +9,13 @@
     "include": ["src/**/*.ts", "src/**/*.tsx"],
     "references": [
         {
-            "path": "../../bridges/tsconfig.lib.json"
-        },
-        {
             "path": "../../storage/compose/tsconfig.lib.json"
         },
         {
             "path": "../../storage/web-local/tsconfig.lib.json"
+        },
+        {
+            "path": "../../bridge/client/tsconfig.lib.json"
         }
     ]
 }

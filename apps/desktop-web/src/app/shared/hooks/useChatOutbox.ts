@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { RELAY_CLOUD_ID, toMentionBody, runtime } from '@chatic/runtime-react';
 import type { ChatSendPayload, DomainChat } from '@chatic/runtime-react';
 

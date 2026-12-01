@@ -2,7 +2,9 @@ import type { DomainProfile } from '@chatic/runtime-react';
 
 import { isPlaceProfileAbsent, type MyPlaceProfileReader } from './placeProfile';
 
-jest.mock('@chatic/bridges', () => ({ logger: { warn: jest.fn(), error: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { warn: jest.fn(), error: jest.fn() },
+}));
 
 const reader = (result: Partial<DomainProfile> | null): MyPlaceProfileReader => ({
     getMyProfile: jest.fn().mockResolvedValue(result as DomainProfile | null),

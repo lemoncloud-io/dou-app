@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react';
-import type { IAppBridgeHost } from '@chatic/bridges';
+import type { IAppBridgeHost } from '@chatic/bridge-host';
 
 import { useWebMessageRouter } from './useWebMessageRouter';
 

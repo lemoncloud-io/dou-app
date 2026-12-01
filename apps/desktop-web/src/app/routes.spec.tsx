@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as BridgesModule from '@chatic/bridges';
+import type * as BridgeClientModule from '@chatic/bridge-client';
 
 const session = (() => {
     const snapshots = { in: { isAuthenticated: true }, out: { isAuthenticated: false } };
@@ -29,8 +29,8 @@ vi.mock('@chatic/runtime-react', async () =>
         },
     })
 );
-vi.mock('@chatic/bridges', async () => ({
-    ...(await vi.importActual<typeof BridgesModule>('@chatic/bridges')),
+vi.mock('@chatic/bridge-client', async () => ({
+    ...(await vi.importActual<typeof BridgeClientModule>('@chatic/bridge-client')),
     isNative: () => false,
 }));
 vi.mock('./features/chat', () => ({

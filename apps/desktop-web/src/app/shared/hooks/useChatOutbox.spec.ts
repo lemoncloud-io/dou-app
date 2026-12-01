@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { act, renderHook, waitFor } from '@testing-library/react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import type { DataRepositories, DomainChat } from '@chatic/runtime-react';
 import { runtime } from '@chatic/runtime-react';
 

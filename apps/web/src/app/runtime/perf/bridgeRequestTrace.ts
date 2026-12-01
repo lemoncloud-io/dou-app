@@ -1,6 +1,6 @@
 import { isSampledRun, recordPerfSample } from '@chatic/perf';
 
-import type { BridgeRequestSample, IWebBridgeClient } from '@chatic/bridges';
+import type { BridgeRequestSample, IWebBridgeClient } from '@chatic/bridge-client';
 
 export const BRIDGE_REQUEST_SAMPLES_PER_MINUTE = 10;
 

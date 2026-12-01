@@ -5,7 +5,7 @@ the iOS Keychain or the Android Keystore, the desktop shell in Electron's `safeS
 the page's side of it ([ADR-0375](../../../docs/adr/0375-platform-implementations-live-in-libs-as-families-of-one-port.md)).
 
 Tags: `layer:foundation` · `platform:any` · `formfactor:any`. It imports no bridge: the entry point
-hands it a `NativeStorageChannel` (`@chatic/bridges`' `BridgeStorageChannel` in a page, the device vault
+hands it a `NativeStorageChannel` (`@chatic/bridge-client`' `BridgeStorageChannel` in a page, the device vault
 in the phone's own process), so the bridge messages `StorageGet` · `StorageSave` · `StorageClear` and
 their `medium` stay where they are.
 

@@ -4,7 +4,9 @@ import { useNavigateToLogin } from './useNavigateToLogin';
 
 const navigate = jest.fn();
 jest.mock('../../../navigation/usePageTransition', () => ({ useNavigateWithTransition: () => navigate }));
-jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { error: jest.fn() },
+}));
 
 let currentLocation = { pathname: '/mypage', search: '', hash: '' };
 jest.mock('react-router-dom', () => ({ useLocation: () => currentLocation }));

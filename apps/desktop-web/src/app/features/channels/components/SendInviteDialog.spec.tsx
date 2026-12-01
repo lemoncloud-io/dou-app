@@ -27,7 +27,7 @@ vi.mock('@chatic/runtime-react', async () =>
 const relayUser = vi.hoisted(() => ({ current: { userRole: 'user' } as { userRole: string } | null }));
 
 const logError = vi.hoisted(() => vi.fn());
-vi.mock('@chatic/bridges', async importOriginal => {
+vi.mock('@chatic/logger', async importOriginal => {
     const actual = await importOriginal<{ logger: object }>();
     return { ...actual, logger: { ...actual.logger, error: logError } };
 });

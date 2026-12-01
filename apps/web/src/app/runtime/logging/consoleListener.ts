@@ -1,4 +1,4 @@
-import { createConsoleListener, logHub } from '@chatic/bridges';
+import { createConsoleListener, logHub } from '@chatic/logger';
 
 import { diagnosticsKind } from '../../../config/diagnosticsKind';
 

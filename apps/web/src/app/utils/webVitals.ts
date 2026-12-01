@@ -1,6 +1,6 @@
 import { onCLS, onFCP, onINP, onLCP, onTTFB } from 'web-vitals';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import type { Metric } from 'web-vitals';
 
 import { receiveVital } from './webVitalsReporter';

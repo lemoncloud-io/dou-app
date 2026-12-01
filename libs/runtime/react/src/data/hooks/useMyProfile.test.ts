@@ -3,7 +3,9 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { createMyProfileHook } from './useMyProfile';
 import type { RuntimeGroups } from './runtimeGroups';
 
-jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn(), warn: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { error: jest.fn(), warn: jest.fn() },
+}));
 
 const observeItem = jest.fn();
 const getMyProfile = jest.fn();

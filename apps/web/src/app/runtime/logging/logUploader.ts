@@ -4,7 +4,7 @@ import {
     createLogUploadScheduler,
     createQueueLogStore,
     logHub,
-} from '@chatic/bridges';
+} from '@chatic/logger';
 import { runtime } from '@chatic/runtime-react';
 
 import { isBelowAppVersionFloor, readShellVersion } from '../../features/appUpdate/lib/appVersionFloor';
@@ -15,7 +15,7 @@ import { registerLogQueueView } from './logQueueView';
 import { createLogUploadStore, resolveTabId } from './logUploadStore';
 import { createLogUploadSwitch, isLogCollectionEnabled } from './logUploadSwitch';
 
-import type { LogEntry, LogStoreReader } from '@chatic/bridges';
+import type { LogEntry, LogStoreReader } from '@chatic/logger';
 
 const PERSIST_DEBOUNCE_MS = 1_000;
 

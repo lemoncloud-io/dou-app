@@ -52,7 +52,7 @@ the effective dismissal simply because it no longer matches.
 ```mermaid
 sequenceDiagram
     participant Web as apps/web<br/>(useAppUpdateStatus)
-    participant Bridge as libs/bridges
+    participant Bridge as libs/bridge
     participant Router as mobile WebView<br/>useWebMessageRouter
     participant Svc as mobile<br/>VersionService
     participant Store as iTunes lookup

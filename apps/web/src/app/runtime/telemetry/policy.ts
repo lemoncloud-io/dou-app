@@ -1,6 +1,6 @@
-import { DEFAULT_TELEMETRY_POLICY, parseTelemetryPolicy } from '@chatic/bridges';
+import { DEFAULT_TELEMETRY_POLICY, parseTelemetryPolicy } from '@chatic/logger';
 
-import type { TelemetryPolicy, TelemetryPolicyMatch, TelemetryPolicyRule } from '@chatic/bridges';
+import type { TelemetryPolicy, TelemetryPolicyMatch, TelemetryPolicyRule } from '@chatic/logger';
 
 import { deviceStore } from '../../storage';
 

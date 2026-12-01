@@ -45,7 +45,9 @@ jest.mock('@chatic/runtime-react', () => {
         },
     });
 });
-jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { error: jest.fn() },
+}));
 
 const fetchInBrowser = jest.fn();
 jest.mock('../lib/fileDownload', () => ({

@@ -12,7 +12,7 @@ jest.mock('@chatic/runtime-react', () => {
         },
     });
 });
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: mockLogger,
 }));
 

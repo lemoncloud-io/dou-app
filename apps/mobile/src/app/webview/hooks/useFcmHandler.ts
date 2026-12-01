@@ -3,7 +3,7 @@ import { DeviceEventEmitter, Platform } from 'react-native';
 import { logger, notificationService, pushEventManager } from '../../services';
 import { BadgeSyncBridge, PushMarksBridge } from '../../bridge';
 import { acquirePushToken } from '@chatic/push-mobile';
-import type { IAppBridgeHost } from '@chatic/bridges';
+import type { IAppBridgeHost } from '@chatic/bridge-host';
 import type { WebMessageData } from '@chatic/bridge-messages';
 
 export const useFcmHandler = (bridge: IAppBridgeHost) => {

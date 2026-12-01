@@ -88,7 +88,7 @@ which backend a type is routed to (`@chatic/runtime-web`'s `resolveCacheBackendF
 `@chatic/runtime-mobile`'s `nativeLocalCachePorts` in the phone app); the SQLite
 implementation on the far side of the bridge ([`@chatic/db-sqlite`](./sqlite/README.md) on
 [`@chatic/db-sqlite-op`](./sqlite-op/README.md), wired by `apps/mobile`); the bridge transport itself
-(`@chatic/bridges`).
+(`@chatic/bridge-*`).
 
 ## Structure
 
@@ -112,7 +112,7 @@ flowchart TD
     Search["IndexedDbGlobalSearchSource<br/>NativeGlobalSearchSource"]:::eng
 
     Browser["browser IndexedDB"]:::ext
-    Shell["app shell SQLite<br/><i>via @chatic/bridges webClient</i>"]:::ext
+    Shell["app shell SQLite<br/><i>via @chatic/bridge-client webClient</i>"]:::ext
     Session["browser sessionStorage"]:::ext
 
     DS -->|"CacheStorage only"| IDB
@@ -293,7 +293,7 @@ media index messages: the reads `FetchChatMediaCacheData` and `CountChatMediaCac
 `SaveChatMediaCacheData`.
 
 **The bridge is whatever answers a request.** The adapter and `NativeGlobalSearchSource` take a
-`CacheBridgeClient` — the `request` method of `@chatic/bridges`' client and nothing else, rejecting
+`CacheBridgeClient` — the `request` method of `@chatic/bridge-*`' client and nothing else, rejecting
 when the answer is `success: false`. A page passes its WebView client. A runtime inside the phone app
 passes one that answers the same messages in its own process, through the handlers the WebView's are
 built from, so the same adapter reaches the same SQLite from either side of the bridge.

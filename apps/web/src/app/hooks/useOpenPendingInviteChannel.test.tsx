@@ -7,7 +7,9 @@ import { usePendingInviteChannel } from '../stores/usePendingInviteChannel';
 
 const enterStack = jest.fn();
 
-jest.mock('@chatic/bridges', () => ({ logger: { info: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { info: jest.fn() },
+}));
 jest.mock('../navigation', () => ({ useStackNavigate: () => enterStack }));
 
 const ROOM = '/channels/ch-invited/room';

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { runtime } from '@chatic/runtime-react';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { usePendingOpenStore } from '../stores';
 import { toastFailure } from '../utils';

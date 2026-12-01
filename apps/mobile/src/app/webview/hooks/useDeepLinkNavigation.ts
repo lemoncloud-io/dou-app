@@ -6,7 +6,7 @@ import { isChannelRoomPath } from '@chatic/host-mobile/links';
 // eslint-disable-next-line @nx/enforce-module-boundaries -- host-mobile still reads its link and store-URL helpers from web-only shared until they move to a platform-free package
 import type { NativeRouteState, PushNavigationData } from '@chatic/host-mobile/links';
 import { navigationRef } from '../../features/core/navigation/navigationRef';
-import type { IAppBridgeHost } from '@chatic/bridges';
+import type { IAppBridgeHost } from '@chatic/bridge-host';
 import type { HandedOverPerfTrace } from '@chatic/bridge-messages';
 import { startPerfTrace } from '@chatic/perf';
 

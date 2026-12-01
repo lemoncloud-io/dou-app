@@ -1,4 +1,4 @@
-import type { BridgeChannel, CapabilityDeclaration } from '@chatic/bridges';
+import type { BridgeChannel, CapabilityDeclaration } from '@chatic/bridge-client';
 
 export interface WebHostFacts {
     readonly bridge: BridgeChannel | null;

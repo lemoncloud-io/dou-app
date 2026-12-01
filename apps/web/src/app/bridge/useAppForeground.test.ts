@@ -1,11 +1,13 @@
 import { renderHook } from '@testing-library/react';
 
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
+}));
+jest.mock('@chatic/bridge-client', () => ({
     webClient: { onEvent: jest.fn() },
 }));
 
-import { webClient } from '@chatic/bridges';
+import { webClient } from '@chatic/bridge-client';
 
 import { useAppForeground } from './useAppForeground';
 

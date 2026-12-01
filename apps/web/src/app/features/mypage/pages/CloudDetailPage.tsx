@@ -4,7 +4,7 @@ import { useParams } from 'react-router-dom';
 
 import { useQueryClient } from '@tanstack/react-query';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { runtime } from '@chatic/runtime-react';

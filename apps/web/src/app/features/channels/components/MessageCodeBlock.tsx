@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { CodeBlock } from '@chatic/design-system-chat-mobile';
 
 import { copyMessageToClipboard } from '../utils/copyMessageToClipboard';

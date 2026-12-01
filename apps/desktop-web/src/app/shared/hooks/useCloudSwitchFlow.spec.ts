@@ -36,7 +36,9 @@ vi.mock('./useCloudCatalog', () => ({
     useCloudSessionCatalog: () => ({ clouds: catalog.ownedClouds }),
     useOwnedCloudIds: () => new Set(catalog.ownedClouds.map((c: { id: string }) => c.id)),
 }));
-vi.mock('@chatic/bridges', () => ({ logger: { error: vi.fn() } }));
+vi.mock('@chatic/logger', () => ({
+    logger: { error: vi.fn() },
+}));
 vi.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast: session.toast }));
 
 import '../../../i18n';

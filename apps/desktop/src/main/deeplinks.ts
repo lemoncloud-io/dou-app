@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 
-import type { AppBridgeHost } from '@chatic/bridges';
+import type { AppBridgeHost } from '@chatic/bridge-host';
 import { app, type BrowserWindow } from 'electron';
 import { PROTOCOL_SCHEME } from './appChannel';
 import { bringToFront } from './bringToFront';

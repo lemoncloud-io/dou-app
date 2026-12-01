@@ -4,7 +4,7 @@ import { useParams } from 'react-router-dom';
 
 import { ChevronRight } from 'lucide-react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { DefaultAvatar, MessageInput } from '@chatic/design-system-components-mobile';
 import { ChatRoomHeader, EmptyState } from '@chatic/design-system-patterns-mobile';

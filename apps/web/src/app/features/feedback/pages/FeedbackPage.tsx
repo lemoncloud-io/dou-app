@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { useDeviceInfo } from '../../../hooks/useDeviceInfo';
 import { prepareImage, REPORT_PHOTO } from '@chatic/host-web-browser';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';

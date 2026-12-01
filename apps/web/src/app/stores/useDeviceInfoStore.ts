@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 import type { DeviceInfo, Env, PageLanguage, Platform, VersionInfo } from '@chatic/bridge-messages';
-import { liveShellGlobals } from '@chatic/bridges';
+import { liveShellGlobals } from '@chatic/bridge-client';
 
 declare const __APP_VERSION__: string;
 

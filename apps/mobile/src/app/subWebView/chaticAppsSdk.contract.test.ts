@@ -1,4 +1,4 @@
-import { BRIDGE_VERSION } from '@chatic/bridges';
+import { BRIDGE_VERSION } from '@chatic/bridge-host';
 import { SDK_BRIDGE_VERSION, type Capability } from '@chatic/chatic-apps-sdk';
 import { connectOver, type Transport } from '@chatic/chatic-apps-sdk/internal';
 

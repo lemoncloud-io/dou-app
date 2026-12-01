@@ -79,7 +79,7 @@ What else still has a browser answer inside a package moves here as its wiring b
 - Tagged `layer:adapter` and `platform:web`: it may not import `@chatic/runtime-react` (the React
   binding), React, or React Native. It imports `@chatic/runtime/platform` alone from the headless
   runtime, to hand its platform in. See [the layers](../../core/docs/engine/README.md#layers).
-- It imports `@chatic/bridges` for types only and never imports `@chatic/runtime-hybrid-web`; its lint
+- It imports `@chatic/bridge-*` for types only and never imports `@chatic/runtime-hybrid-web`; its lint
   config holds both. A page that runs inside a shell declares runtime-hybrid-web.
 - Nothing in the runtime imports it. An app's declaration and entry point do, and `startRuntime` passes
   what the declared adapters build into the assembly.

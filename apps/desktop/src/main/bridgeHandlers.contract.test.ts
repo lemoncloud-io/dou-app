@@ -3,14 +3,8 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 
 import { WEB_MESSAGE_RESPONSE_TYPE, type WebMessagePayloadMap, type WebMessageType } from '@chatic/bridge-messages';
-import {
-    AppBridgeHost,
-    InMemoryAdapter,
-    JsonProtocol,
-    WebBridgeClient,
-    type RequestMessage,
-    type ResponseMessage,
-} from '@chatic/bridges';
+import { AppBridgeHost, JsonProtocol, type RequestMessage, type ResponseMessage } from '@chatic/bridge-host';
+import { InMemoryAdapter, WebBridgeClient } from '@chatic/bridge-client';
 
 import { DESKTOP_MAIN_HOST_OPTIONS, registerHandlers, type DesktopBridgeDeps } from './bridgeHandlers';
 import { startUpdater } from './updater';

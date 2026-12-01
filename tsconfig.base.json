@@ -28,7 +28,6 @@
             "@chatic/bridge-messages/testing": ["libs/foundation/bridge-messages/src/testing/index.ts"],
             "@chatic/bridge-client": ["libs/bridge/client/src/index.ts"],
             "@chatic/bridge-host": ["libs/bridge/host/src/index.ts"],
-            "@chatic/bridges": ["libs/bridges/src/index.ts"],
             "@chatic/chatic-apps-devtools": ["libs/mini-app/devtools/src/index.ts"],
             "@chatic/chatic-apps-sdk": ["libs/mini-app/sdk/src/index.ts"],
             "@chatic/chatic-apps-sdk/mock": ["libs/mini-app/sdk/src/mock.ts"],

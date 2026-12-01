@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import Config from 'react-native-config';
 
-import type { IAppBridgeHost } from '@chatic/bridges';
+import type { IAppBridgeHost } from '@chatic/bridge-host';
 
 import { appRestart } from '../../services/appRestart';
 import { launchSessionOwner, unswitchedSessionOwner } from '../../services/runtime/launchSessionOwner';

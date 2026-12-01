@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { LoginPage } from './LoginPage';
 
@@ -53,7 +53,7 @@ jest.mock('@chatic/runtime-react', () =>
 let mockPairingEnabled = false;
 
 let mockIsNative = true;
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn() },
 }));
 

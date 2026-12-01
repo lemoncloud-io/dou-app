@@ -6,7 +6,7 @@
 
 ## Why some requests do not use the default timeout
 
-`@chatic/bridges` gives a request a 15 second budget. A request that times out drops the answer
+`@chatic/bridge-*` gives a request a 15 second budget. A request that times out drops the answer
 that arrives afterwards, so a budget shorter than the real wait turns a result that was on its way into
 a failure. Every method below waits on something other than the shell itself — a person or the OS:
 

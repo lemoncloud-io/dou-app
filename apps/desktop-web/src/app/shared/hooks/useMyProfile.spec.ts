@@ -11,7 +11,9 @@ const mockRepositories = {
 let mockSelectedSiteId: string | null = 'place-a';
 let mockVerified = true;
 
-vi.mock('@chatic/bridges', () => ({ logger: { error: vi.fn() } }));
+vi.mock('@chatic/logger', () => ({
+    logger: { error: vi.fn() },
+}));
 vi.mock('@chatic/runtime-react', async () =>
     (await import('@chatic/runtime-react/testing')).fakeRuntimeModule({
         data: {

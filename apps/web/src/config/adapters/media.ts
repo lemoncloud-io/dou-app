@@ -1,4 +1,4 @@
-import { webClient } from '@chatic/bridges';
+import { webClient } from '@chatic/bridge-client';
 import { browserMedia } from '@chatic/host-web-browser';
 import { mobileShellMedia } from '@chatic/host-web-mobile-shell';
 import { mediaAdapters } from '@chatic/runtime-hybrid-web';

@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { runtime } from '@chatic/runtime-react';
 
 import { useAccountResetOnLogout } from '../../../shared';

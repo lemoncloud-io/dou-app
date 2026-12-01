@@ -11,7 +11,9 @@ vi.mock('../../../shared', async () => ({
     ...(await vi.importActual<typeof SharedModule>('../../../shared')),
     useDesktopChannelMutations: () => ({ createChannel, isMutating: mutation.isMutating }),
 }));
-vi.mock('@chatic/bridges', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() } }));
+vi.mock('@chatic/logger', () => ({
+    logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
+}));
 
 import '../../../../i18n';
 import { useCreateChannelDialogStore } from '../stores';

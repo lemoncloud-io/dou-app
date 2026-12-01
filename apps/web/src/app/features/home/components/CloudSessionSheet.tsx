@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Inbox } from 'lucide-react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { useInterval } from '@chatic/runtime-react/react-utils';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';

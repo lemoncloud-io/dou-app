@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { readMarkRegistry } from '../../../runtime/logging/readMarkRegistry';
 

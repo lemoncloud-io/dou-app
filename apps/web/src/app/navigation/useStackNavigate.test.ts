@@ -4,7 +4,9 @@ import { routeStackTracker } from './stackTracker';
 import { useStackNavigate } from './useStackNavigate';
 
 jest.mock('react-router-dom', () => ({ useNavigate: () => navigate }));
-jest.mock('@chatic/bridges', () => ({ logger: { info: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { info: jest.fn() },
+}));
 
 const navigate = jest.fn();
 

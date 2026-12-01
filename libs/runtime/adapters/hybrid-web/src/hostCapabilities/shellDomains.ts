@@ -1,4 +1,4 @@
-import { hostProfile } from '@chatic/bridges';
+import { hostProfile } from '@chatic/bridge-client';
 import type { AppShellPort, ShellOrBrowser, SignInPort } from '@chatic/runtime-client';
 
 import { hostOsOf, resolveShellOrBrowser, SHELL_DOMAINS_INTRODUCED_IN, type DeclaredHost } from './shellOrBrowser';

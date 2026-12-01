@@ -1,4 +1,4 @@
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import type { DomainPlace } from '@chatic/runtime-react';
 
 import { classifyWireError, extractErrorMessage } from '../../../shared';

@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import type { RefObject } from 'react';
 import type { WebView } from 'react-native-webview';
-import { JsonProtocol } from '@chatic/bridges';
+import { JsonProtocol } from '@chatic/bridge-host';
 
 // eslint-disable-next-line no-restricted-imports -- a test file, no runtime import (see above)
 import { useAppBridgeHost } from '../webview/hooks/useBaseBridge';

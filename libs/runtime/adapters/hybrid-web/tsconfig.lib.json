@@ -45,9 +45,6 @@
             "path": "../../../storage/memory/tsconfig.lib.json"
         },
         {
-            "path": "../../../bridges/tsconfig.lib.json"
-        },
-        {
             "path": "../../../runtime-client/tsconfig.lib.json"
         },
         {
@@ -61,6 +58,9 @@
         },
         {
             "path": "../../../core/data/model/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../bridge/client/tsconfig.lib.json"
         }
     ]
 }

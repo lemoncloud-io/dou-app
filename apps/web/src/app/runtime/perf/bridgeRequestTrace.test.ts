@@ -8,7 +8,7 @@ import {
     toPerfSample,
 } from './bridgeRequestTrace';
 
-import type { BridgeRequestObserver, BridgeRequestSample } from '@chatic/bridges';
+import type { BridgeRequestObserver, BridgeRequestSample } from '@chatic/bridge-client';
 
 const SAMPLED_RUN = 'run-8';
 const UNSAMPLED_RUN = 'run-0';

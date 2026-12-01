@@ -24,7 +24,7 @@ jest.mock('@chatic/runtime-react/react-utils', () => ({
 }));
 
 let mockPlatform = 'ios';
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/bridge-client', () => ({
     hostProfile: () => ({ globals: { CHATIC_APP_PLATFORM: mockPlatform } }),
 }));
 

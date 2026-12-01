@@ -2,7 +2,7 @@ import '@testing-library/jest-dom';
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import type { CloudView } from '@lemoncloud/chatic-backend-api';
 
@@ -16,7 +16,9 @@ let clouds: Partial<CloudView>[] = [];
 let hasCloudCatalog = true;
 let selectedCloudId = 'default';
 
-jest.mock('@chatic/bridges', () => ({ logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
+}));
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
         data: { cloudsKeys: { lists: () => ['clouds', 'list'] } },

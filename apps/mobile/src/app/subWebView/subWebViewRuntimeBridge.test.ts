@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import type { SubWebViewRuntimePermission } from '@chatic/bridge-messages';
-import type { IAppBridgeHost } from '@chatic/bridges';
+import type { IAppBridgeHost } from '@chatic/bridge-host';
 import { RUNTIME_CONTRACTS, createRuntimeBridgeHost } from '@chatic/runtime-mobile';
 import type { RuntimeEngine } from '@chatic/runtime-mobile';
 

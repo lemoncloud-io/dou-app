@@ -100,7 +100,7 @@ IndexedDB outlived it and reached every later tab's list, where only the `accept
 apps/web kept it out, and a row written before that field existed could not be kept out at all.
 
 So the row is stored where its only user is: `sessionStorage`, routed ahead of every other check. The
-test is whether `@chatic/bridges`' host profile found a bridge, not whether it is the phone app's, because it is the
+test is whether `@chatic/bridge-*`' host profile found a bridge, not whether it is the phone app's, because it is the
 same answer the app entry points use to choose `sessionStorage` for the session itself — the row and the guest share a
 lifetime by construction. Inside a desktop shell the session is in `localStorage`, so the shell's
 invited clouds stay in IndexedDB; inside the mobile shell they stay native. A reload keeps the tab's

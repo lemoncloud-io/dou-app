@@ -1,11 +1,11 @@
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import type { SubWebViewOpenScope } from '@chatic/ports';
 
 import type { ShellBridge } from './bridge';
 import { CONTACTS_READ_TIMEOUT_MS, mobileShellLinks, SHARE_INTAKE_FETCH_TIMEOUT_MS } from './links';
 
-jest.mock('@chatic/bridges', () => ({
-    ...jest.requireActual('@chatic/bridges'),
+jest.mock('@chatic/logger', () => ({
+    ...jest.requireActual('@chatic/logger'),
     logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn() },
 }));
 

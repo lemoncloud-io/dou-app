@@ -1,4 +1,4 @@
-import type { IAppBridgeHost } from '@chatic/bridges';
+import type { IAppBridgeHost } from '@chatic/bridge-host';
 import { useEffect, useMemo } from 'react';
 import { AudioRecorderBridge } from '../../bridge';
 import { useServices } from '../../hooks';

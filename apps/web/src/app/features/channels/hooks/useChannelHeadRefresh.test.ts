@@ -7,7 +7,7 @@ jest.mock('@chatic/runtime-react', () =>
         session: { getGlobalSessionContext: jest.fn() },
     })
 );
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 

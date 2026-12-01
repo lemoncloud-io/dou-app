@@ -1,7 +1,7 @@
 import type { JSX } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { buildInviteEntryParams } from '../features/invite/utils/buildInviteEntryParams';
 import { ROUTES } from './paths';

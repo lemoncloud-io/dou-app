@@ -3,7 +3,7 @@ import { BackNavigationBridge } from '../../bridge';
 import { subWebViewService } from '../../services';
 import { useAndroidBack } from './useAndroidBack';
 import type { WebMessageData } from '@chatic/bridge-messages';
-import type { IAppBridgeHost } from '@chatic/bridges';
+import type { IAppBridgeHost } from '@chatic/bridge-host';
 
 export interface WebBackReport {
     canGoBack: boolean;

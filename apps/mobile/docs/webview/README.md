@@ -16,7 +16,7 @@ typed message, and a handler hook answers it through a service.
 | File                                                         | Role                                                                                                         |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
 | `src/app/webview/AppWebView.tsx`                             | Renders the `WebView`, wires the injected runtime scripts, tracks ready state                                |
-| `src/app/webview/hooks/useBaseBridge.ts`                     | Builds the `AppBridgeHost` (`@chatic/bridges`) and its `onMessage` handler                                   |
+| `src/app/webview/hooks/useBaseBridge.ts`                     | Builds the `AppBridgeHost` (`@chatic/bridge-host`) and its `onMessage` handler                               |
 | `src/app/webview/hooks/useAppBridge.ts`                      | Thin wrapper exposing `{ bridge, onMessage }` to `MainScreen`                                                |
 | `src/app/webview/hooks/useWebMessageRouter.ts`               | Central message router; dispatches to 34 handler hooks (`useVersionCheckHandler` is mounted by `AppWebView`) |
 | `src/app/webview/hooks/*Handler.ts`                          | 35 domain handlers, one per capability group                                                                 |
@@ -24,7 +24,7 @@ typed message, and a handler hook answers it through a service.
 | `src/app/webview/utils/injectionScripts.ts`                  | Builds the scripts injected before the WebView loads                                                         |
 
 `webview/core/bridge.ts` (`createBridge`, `postAppMessage`, `receiveWebMessage`) has no importer
-anywhere in `apps/mobile/src` — the bridge actually in use is `AppBridgeHost` from `@chatic/bridges`,
+anywhere in `apps/mobile/src` — the bridge actually in use is `AppBridgeHost` from `@chatic/bridge-host`,
 assembled in `useBaseBridge.ts`.
 
 ```bash
@@ -54,7 +54,7 @@ opened — every invite fell back to the clipboard. The reply is `success: true`
 callback, which it stops while the activity is paused. A request answered while the SMS composer (or
 any other app) is in front lands when the user comes back. The web side holds its request timeouts
 while the page is hidden for exactly this reason — see
-[`libs/bridges` scenario 7](../../../../libs/bridges/README.md#7-another-app-in-front-of-this-one).
+[`libs/bridge` scenario 7](../../../../libs/bridge/README.md#7-another-app-in-front-of-this-one).
 
 The page is always served over http(s), so file-URL pages get no extra reach
 (`allowFileAccessFromFileURLs` / `allowUniversalAccessFromFileURLs` are off).
@@ -157,7 +157,7 @@ Then:
   `satisfies` type also catches a line whose request left the map, but only to `tsc`, and CI does
   not type check this project — the runtime check is the one that runs.
 - **The round trip behaves as the web expects.** A real `WebBridgeClient` over `InMemoryAdapter`
-  (`@chatic/bridges`) talks to that host and router in one process: a request resolves with its
+  (`@chatic/bridge-*`) talks to that host and router in one process: a request resolves with its
   handler's reply, a fire-and-forget `SendLog` reaches its handler, a throwing handler rejects as a
   `BridgeError`, a reply of the wrong type rejects as `RESPONSE_TYPE_MISMATCH`, and every
   unsupported request gets `NOT_FOUND`.
@@ -193,7 +193,7 @@ npx jest --config apps/desktop/jest.config.js bridgeHandlers
 
 ## The WebAppReady handshake
 
-`WebAppReady` is not one of the routed messages — `AppBridgeHost` (`@chatic/bridges`) answers it
+`WebAppReady` is not one of the routed messages — `AppBridgeHost` (`@chatic/bridge-host`) answers it
 internally, inside `handleMessage`, before a message ever reaches `useWebMessageRouter`. It is a
 capability handshake, not a plain ready ping: the reply reports the app's local-cache schema version
 and supported cache types (read from the SQLite install, warmed in parallel with the WebView's bundle
@@ -207,8 +207,8 @@ own repaint animation after a resume has finished, and is what actually hides `R
 
 | Message                          | What it does                                                                                                                                                   |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `WebAppReady`                    | Handshake, answered inside `@chatic/bridges`; buffers and flushes any push events queued before it                                                             |
-| `Ping`                           | Liveness probe, answered inside `@chatic/bridges` with a `Pong` carrying the payload back                                                                      |
+| `WebAppReady`                    | Handshake, answered inside `@chatic/bridge-*`; buffers and flushes any push events queued before it                                                            |
+| `Ping`                           | Liveness probe, answered inside `@chatic/bridge-*` with a `Pong` carrying the payload back                                                                     |
 | `DismissResumeOverlay`           | Routed handler (`useAppStateHandler`); clears the resume overlay after the web's repaint                                                                       |
 | `FirstScreenReady`               | Routed handler (`useBootSplashHandler`); lifts the launch splash and the crash-reload cover — see [../boot/boot-splash.md](../boot/boot-splash.md)             |
 | `SavePreference` with `theme`    | Routed handler (`usePreferenceCacheHandler`); updates the native theme store — see [../system/theme.md](../system/theme.md)                                    |

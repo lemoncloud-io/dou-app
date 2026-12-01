@@ -1,4 +1,4 @@
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import type { CacheType } from '@chatic/bridge-messages';
 import type { CacheMetricsSnapshot, DbMetricsSource } from '@chatic/data-local';
 

@@ -1,5 +1,5 @@
 import type { WebMessageData, WebMessageHandlerResponse } from '@chatic/bridge-messages';
-import type { IAppBridgeHost } from '@chatic/bridges';
+import type { IAppBridgeHost } from '@chatic/bridge-host';
 import { createRuntimeBridgeHost } from '@chatic/runtime-mobile';
 import type { RuntimeHostAnswer, RuntimePayloadSample } from '@chatic/runtime-mobile';
 

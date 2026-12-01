@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { runtime } from '@chatic/runtime-react';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { useCloudSessionCatalog } from '../../hooks/useCloudCatalog';
 import type { AppMessageData } from '@chatic/bridge-messages';
 

@@ -1,6 +1,6 @@
-import { parseTelemetryPolicy, resolveTelemetryRate } from '@chatic/bridges';
+import { parseTelemetryPolicy, resolveTelemetryRate } from '@chatic/logger';
 
-import type { TelemetryRateQuery } from '@chatic/bridges';
+import type { TelemetryRateQuery } from '@chatic/logger';
 
 import {
     BUILT_IN_TELEMETRY_POLICY,

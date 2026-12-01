@@ -1,10 +1,10 @@
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import type { ShellBridge } from './bridge';
 import { FETCH_PRODUCTS_TIMEOUT_MS, mobileShellStoreCheckout, PURCHASE_TIMEOUT_MS } from './checkout';
 
-jest.mock('@chatic/bridges', () => ({
-    ...jest.requireActual('@chatic/bridges'),
+jest.mock('@chatic/logger', () => ({
+    ...jest.requireActual('@chatic/logger'),
     logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 

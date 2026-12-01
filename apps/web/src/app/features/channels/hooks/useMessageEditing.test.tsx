@@ -9,7 +9,9 @@ const deleteServerMessage = jest.fn();
 const toast = jest.fn();
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
-jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn() },
+}));
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
     toast: (...args: unknown[]) => toast(...args),
 }));

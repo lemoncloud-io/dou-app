@@ -1,4 +1,4 @@
-import { liveShellValue } from '@chatic/bridges';
+import { liveShellValue } from '@chatic/bridge-client';
 import { runtime } from '@chatic/runtime-react';
 
 export const isLogCollectionEnabled = (): boolean => runtime.settings.get<boolean>('log.collection.enabled') !== false;

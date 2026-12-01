@@ -1,5 +1,5 @@
 import type { OnFileTransferStatePayload } from '@chatic/bridge-messages';
-import type { IWebBridgeClient } from '@chatic/bridges';
+import type { IWebBridgeClient } from '@chatic/bridge-client';
 import {
     chatAttachmentFormat,
     type PutPort,

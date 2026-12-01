@@ -1,4 +1,4 @@
-import { hostProfile } from '@chatic/bridges';
+import { hostProfile } from '@chatic/bridge-client';
 import type { MediaMethod } from '@chatic/runtime-client';
 
 import { resolveShellOrBrowser, type DeclaredHost } from './shellOrBrowser';

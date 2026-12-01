@@ -11,7 +11,7 @@ import {
     setNativeCacheSupport,
 } from './nativeCacheSupport';
 
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 

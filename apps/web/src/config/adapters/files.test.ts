@@ -3,8 +3,10 @@ import type { WebHostFacts } from '@chatic/runtime-hybrid-web';
 import { createNativeTransfers, syncFileTransfers } from '../../app/runtime/upload';
 import { resetNativeTransfersForTest, webFiles } from './files';
 
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { info: jest.fn(), error: jest.fn(), warn: jest.fn() },
+}));
+jest.mock('@chatic/bridge-client', () => ({
     webClient: { post: jest.fn(), request: jest.fn(), onEvent: jest.fn(() => () => undefined) },
 }));
 jest.mock('../../app/runtime/upload', () => ({

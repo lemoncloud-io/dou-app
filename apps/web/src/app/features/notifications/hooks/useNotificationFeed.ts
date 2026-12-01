@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as i18next from 'i18next';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { runtime, type DomainChannel, type DomainChat, type DomainJoin } from '@chatic/runtime-react';
 
 import { useActiveCloudData } from '../../../hooks/activeCloudDataContext';

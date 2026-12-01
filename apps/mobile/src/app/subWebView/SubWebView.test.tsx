@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, render } from '@testing-library/react';
-import { BRIDGE_VERSION, JsonProtocol } from '@chatic/bridges';
+import { BRIDGE_VERSION, JsonProtocol } from '@chatic/bridge-host';
 
 import { pushedEventErrors } from '../webview/hooks/appEventContract';
 import { SUB_WEBVIEW_SAFE_AREA_SETTLE_MS, SubWebView, type SubWebViewHandle } from './SubWebView';

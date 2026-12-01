@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { runtime } from '@chatic/runtime-react';
 import { Button } from '@chatic/design-system-components-mobile';
 import { InviteLinkCard } from '@chatic/design-system-patterns-mobile';

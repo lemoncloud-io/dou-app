@@ -1,11 +1,11 @@
 import 'fake-indexeddb/auto';
 import type { IndexedDbConnection } from '@chatic/data-local';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { ChatQueryExecutor } from './ChatQueryExecutor';
 import { IndexedDBDatabase } from './IndexedDBDatabase';
 import { IndexedDBAdapter } from './IndexedDBAdapter';
 
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 

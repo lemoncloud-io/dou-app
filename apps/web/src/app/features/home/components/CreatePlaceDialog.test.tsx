@@ -31,7 +31,9 @@ jest.mock('../../../ui/components/PlaceProfileCreateDialog', () => ({
 }));
 jest.mock('../../../runtime/useSiteSwitch', () => ({ useSiteSwitch: () => ({ switchSite: switchSiteMock }) }));
 jest.mock('@chatic/host-web-browser', () => ({ prepareImage: jest.fn() }));
-jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { error: jest.fn() },
+}));
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string) => k }),
 }));

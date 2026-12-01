@@ -1,4 +1,4 @@
-import { webClient } from '@chatic/bridges';
+import { webClient } from '@chatic/bridge-client';
 import type {
     HapticKind,
     OnFetchPushMarksPayload,

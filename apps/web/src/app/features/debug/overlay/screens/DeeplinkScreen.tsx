@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 
 import { ExternalLink } from 'lucide-react';
 
-import { isNative } from '@chatic/bridges';
+import { isNative } from '@chatic/bridge-client';
 
 import { buildAppDeeplink } from '../../lib';
 import { appBridge } from '../../../../bridge';

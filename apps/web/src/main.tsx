@@ -5,7 +5,8 @@ import * as ReactDOM from 'react-dom/client';
 import '@lemoncloud/page-transition-core/styles.css';
 import './pageTransitions.css';
 
-import { logger, setupBridgeLogger, webClient } from '@chatic/bridges';
+import { setupBridgeLogger, webClient } from '@chatic/bridge-client';
+import { logger } from '@chatic/logger';
 import { migrateLegacyPhoneCountry } from '@chatic/format/phone';
 import { runtime } from '@chatic/runtime-react';
 import {

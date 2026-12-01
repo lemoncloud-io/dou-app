@@ -1,4 +1,4 @@
-import { BRIDGE_VERSION, JsonProtocol } from '@chatic/bridges';
+import { BRIDGE_VERSION, JsonProtocol } from '@chatic/bridge-host';
 import type { SubWebViewRequestType } from '@chatic/bridge-messages';
 
 import { memoryStorageFile } from '../services/subWebView/memoryStorageFile';

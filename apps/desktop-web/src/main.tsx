@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 
 import * as ReactDOM from 'react-dom/client';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { migrateLegacyPhoneCountry } from '@chatic/format/phone';
 import { startRuntime } from '@chatic/runtime-hybrid-web';
 import { runtime } from '@chatic/runtime-react';

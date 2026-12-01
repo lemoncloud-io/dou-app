@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 
-import { hostProfile } from '@chatic/bridges';
+import { hostProfile } from '@chatic/bridge-client';
 import type { PairingListItem } from '@chatic/http';
 
 import { useRuntimeRepositories } from '../../../data/hooks/useRuntimeRepositories';

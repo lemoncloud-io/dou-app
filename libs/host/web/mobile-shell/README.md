@@ -9,7 +9,7 @@ contract is `HostPorts` from [`@chatic/ports`](../../../contracts/ports/README.m
 Tags: `layer:adapter` · `platform:web` · `formfactor:any`.
 
 **Every implementation takes its bridge client** (`ShellBridge`: `post`, `request` and `onEvent` of
-`@chatic/bridges`' web client) instead of reaching for an app's bridge wrapper. Each returns the `shell`
+`@chatic/bridge-*`' web client) instead of reaching for an app's bridge wrapper. Each returns the `shell`
 half of runtime-hybrid-web's `ShellOrBrowserImplementations`, handed the runtime's choice (`base`):
 
 | Export                                              | Port          | What it asks the shell                                                                                                                  |
@@ -28,7 +28,7 @@ moves uploads (`sender`, made once per page on the first upload) and the open sc
 for sub web views (`subWebViewOpenScope`).
 
 ```ts
-import { webClient } from '@chatic/bridges';
+import { webClient } from '@chatic/bridge-client';
 import { browserMedia } from '@chatic/host-web-browser';
 import { mobileShellMedia } from '@chatic/host-web-mobile-shell';
 import { mediaAdapters } from '@chatic/runtime-hybrid-web';

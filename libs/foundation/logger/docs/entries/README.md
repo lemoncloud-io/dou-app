@@ -70,7 +70,7 @@ because React Native's Hermes and older WebViews ship neither of the first two r
 WebViews expose `randomUUID` but reject it outside a secure context.
 
 **Across the bridge as they are.** In a hybrid run the web relays each entry to the app as
-`AppLogInfo` (`libs/bridges`' codec), which carries `kind`, `httpStatus`, `errorCode` and the
+`AppLogInfo` (`libs/bridge/client`'s codec), which carries `kind`, `httpStatus`, `errorCode` and the
 statistics fields as numbers and objects in both directions, so a statistic stays a statistic in the
 app's queue and when the web draws it back for upload.
 

@@ -50,7 +50,7 @@ that opened. Reading it the other way copied over the user's clipboard on top of
 had just opened, and toasted "copied" instead of "sent".
 
 Opening the composer puts the app in the background, and on Android the reply cannot reach the page
-until the user comes back ([`libs/bridges` scenario 7](../../../../../libs/bridges/README.md#7-another-app-in-front-of-this-one)).
+until the user comes back ([`libs/bridge` scenario 7](../../../../../libs/bridge/README.md#7-another-app-in-front-of-this-one)).
 The bridge holds its timeout while the page is hidden, so a user who spends a minute writing the SMS
 comes back to `'sms'`, not to a 15-second timeout followed by a clipboard request that times out too
 and reports the invite as undelivered.

@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@chatic/bridges', () => ({ logger: { error: vi.fn() } }));
+vi.mock('@chatic/logger', () => ({
+    logger: { error: vi.fn() },
+}));
 
 import { createChannelFailure } from './createChannelError';
 

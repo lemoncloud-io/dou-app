@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { BackHandler, Platform } from 'react-native';
-import type { IAppBridgeHost } from '@chatic/bridges';
+import type { IAppBridgeHost } from '@chatic/bridge-host';
 import { subWebViewService } from '../../services';
 
 export const useAndroidBack = (bridge: IAppBridgeHost, canGoBack: boolean) => {

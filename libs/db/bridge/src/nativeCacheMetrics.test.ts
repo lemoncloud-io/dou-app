@@ -1,7 +1,7 @@
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { getNativeCacheMetrics, recordNativeCacheOperation, resetNativeCacheMetrics } from './nativeCacheMetrics';
 
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
 }));
 

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { IapProductSubscription } from '@chatic/bridge-messages';
 import type { MembershipView, ProductView } from '@lemoncloud/chatic-backend-api';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { buildPurchaseProduct, getTierChangeKind, matchNativeProduct, type TierChangeKind } from '../lib';
 import { PageState } from '../types';

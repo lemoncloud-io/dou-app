@@ -2,8 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { act, renderHook } from '@testing-library/react';
 
-vi.mock('@chatic/bridges', () => ({
+vi.mock('@chatic/bridge-client', () => ({
     isNative: vi.fn(() => false),
+}));
+vi.mock('@chatic/logger', () => ({
     logger: { warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 

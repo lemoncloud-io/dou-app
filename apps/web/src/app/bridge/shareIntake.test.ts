@@ -14,7 +14,7 @@ jest.mock('@chatic/runtime-react', () => {
         },
     });
 });
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { warn: (...args: unknown[]) => mockLogger.warn(...args), info: jest.fn(), error: jest.fn() },
 }));
 jest.mock('./appBridge', () => ({ appBridge: {} }));

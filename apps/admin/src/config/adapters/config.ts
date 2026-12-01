@@ -1,4 +1,4 @@
-import { hostProfile } from '@chatic/bridges';
+import { hostProfile } from '@chatic/bridge-client';
 import { createWebEnvAdapter, type ConfigRuntimePorts } from '@chatic/config';
 import { asDomStorage } from '@chatic/storage-compose';
 

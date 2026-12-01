@@ -20,7 +20,7 @@ jest.mock('./appBridge', () => ({
 }));
 
 import { runtime } from '@chatic/runtime-react';
-import { resetHostProfileForTests } from '@chatic/bridges';
+import { resetHostProfileForTests } from '@chatic/bridge-client';
 
 import { appBridge } from './appBridge';
 import { useDeviceTokenRegistration } from './useDeviceTokenRegistration';

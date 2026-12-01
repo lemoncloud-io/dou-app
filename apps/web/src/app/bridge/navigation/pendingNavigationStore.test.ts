@@ -1,8 +1,10 @@
 import { createPendingNavigationStore } from './pendingNavigationStore';
 import type { AppMessageData } from '@chatic/bridge-messages';
 
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/bridge-client', () => ({
     webClient: { onEvent: jest.fn() },
+}));
+jest.mock('@chatic/logger', () => ({
     logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 

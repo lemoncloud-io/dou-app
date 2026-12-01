@@ -12,7 +12,7 @@ jest.mock('@chatic/runtime-react', () =>
 );
 
 import { runtime } from '@chatic/runtime-react';
-import { logger, setLogContextProvider } from '@chatic/bridges';
+import { logger, setLogContextProvider } from '@chatic/logger';
 
 import { attachLogContext, readLogContext, reportRunIdJoin, resetWebRunId } from './logContext';
 import { setLaunchSessionOwner } from '../launchSessionOwner';

@@ -1,4 +1,4 @@
-import { liveShellGlobals, liveShellValue } from '@chatic/bridges';
+import { liveShellGlobals, liveShellValue } from '@chatic/bridge-client';
 import { runtime } from '@chatic/runtime-react';
 
 export const SUPPORTED_LANGUAGES = ['ko', 'en'] as const;

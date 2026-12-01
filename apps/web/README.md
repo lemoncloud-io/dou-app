@@ -30,7 +30,7 @@ What the app does **not** own:
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | Session, auth, connection lifecycle, sync, push, boot | [`@chatic/runtime-react`](../../libs/runtime/core/README.md)                                                         |
 | Repositories, local cache, observe streams            | [`@chatic/data-*`](../../libs/core/data/README.md)                                                                   |
-| The native ↔ web message seam, and the logger facade | [`@chatic/bridges`](../../libs/bridges/README.md)                                                                    |
+| The native ↔ web message seam, and the logger facade | [`@chatic/bridge-*`](../../libs/bridge/README.md)                                                                    |
 | Settings, environment, feature flags                  | [`@chatic/config`](../../libs/foundation/config/README.md)                                                           |
 | The logging hub, its listeners, its levels            | [`@chatic/logger`](../../libs/foundation/logger/README.md)                                                           |
 | Web design-system components                          | [mobile design system](../../libs/design-system/components/mobile/docs/guide/README.md)                              |
@@ -38,11 +38,11 @@ What the app does **not** own:
 | Stores                                                | [`storage/*`](../../libs/storage/README.md)                                                                          |
 | Bridge message payload types                          | [`@chatic/bridge-messages`](../../libs/foundation/bridge-messages/README.md)                                         |
 | HTTP request building and signing                     | [`@chatic/http`](../../libs/foundation/http/README.md)                                                               |
-| What the host injected at boot (the host profile)     | [`@chatic/bridges`](../../libs/bridges/README.md)                                                                    |
+| What the host injected at boot (the host profile)     | [`@chatic/bridge-*`](../../libs/bridge/README.md)                                                                    |
 | Policy copy (terms, privacy, licenses)                | [`@chatic/policy-content`](../../libs/policy-content/README.md)                                                      |
 
 `@chatic/http` and `@chatic/logger` reach the app indirectly: HTTP through `@chatic/runtime-react`,
-the logger through the `logger` re-export in `@chatic/bridges`. The app imports neither package
+the logger from `@chatic/logger`. The app imports neither package
 directly, and it should stay that way — the command above says whether it has.
 
 ## Design principles
@@ -84,7 +84,7 @@ resources; the app side of the native bridge; the debug overlay; boot wiring in 
   [`@chatic/runtime-react`](../../libs/runtime/core/README.md).
 - Repositories, local caches, observe streams — [`@chatic/data-*`](../../libs/core/data/README.md).
 - The native message transport and the logger facade —
-  [`@chatic/bridges`](../../libs/bridges/README.md).
+  [`@chatic/bridge-*`](../../libs/bridge/README.md).
 - Settings resolution and storage — [`@chatic/config`](../../libs/foundation/config/README.md).
 - Reusable components and tokens — [the mobile design system](../../libs/design-system/components/mobile/docs/guide/README.md).
 - The native shell itself — `apps/mobile`. The desktop shell — `apps/desktop-web`.
@@ -107,7 +107,7 @@ flowchart TD
 
     Runtime["@chatic/runtime-react<br/><i>runtime.session · connection · data · sync · boot · push · report</i>"]:::lib
     Data["@chatic/data-*"]:::lib
-    Bridges["@chatic/bridges"]:::lib
+    Bridges["@chatic/bridge-*"]:::lib
     Config["@chatic/config"]:::lib
     Backend["relay server · cloud server · socket"]:::ext
 
@@ -418,7 +418,7 @@ The theme is a setting (`ui.theme`) that `app/runtime/ThemeApplier.tsx` mirrors 
 
 `app.tsx` installs the global handlers — `window.onerror`, `unhandledrejection`, capture-phase
 resource-load failures, CSP violations — and every one of them writes through `logger` from
-`@chatic/bridges`. The entries reach the upload queue started in `main.tsx`. The in-app view is the
+`@chatic/bridge-*`. The entries reach the upload queue started in `main.tsx`. The in-app view is the
 debug overlay (`DebugOverlayHost`), documented under [docs/observability/](./docs/observability/README.md).
 
 ## Documents

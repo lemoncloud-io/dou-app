@@ -15,7 +15,9 @@ jest.mock('../../../../bridge', () => ({
         clearBootRecords: (...args: unknown[]) => clearBootRecords(...args),
     },
 }));
-jest.mock('@chatic/bridges', () => ({ logger: { warn: jest.fn(), error: jest.fn(), info: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { warn: jest.fn(), error: jest.fn(), info: jest.fn() },
+}));
 jest.mock('../../lib', () => ({ copyText: jest.fn() }));
 
 const record = (over: Record<string, unknown> = {}) => ({

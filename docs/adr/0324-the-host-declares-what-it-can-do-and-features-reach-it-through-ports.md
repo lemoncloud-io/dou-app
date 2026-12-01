@@ -8,7 +8,7 @@
 > (§ 5, for `checkout`), `feat/host-media-port` (step 3, `media`), `feat/host-files-port` (step 3, `files`),
 > `feat/host-ports-rest` (steps 4–7, together), `refactor/host-shell-browser-methods` (the values' names),
 > `fix/host-capability-legacy-values` (the old spellings read again)
-> · The profile is documented in [libs/bridges § The host profile](../../libs/bridges/README.md#the-host-profile),
+> · The profile is documented in [libs/bridges § The host profile](../../libs/bridge/README.md#the-host-profile),
 > the ports in `libs/host` until ADR-0346 removed it (now
 > [libs/runtime-client § The host ports](../../libs/runtime/core/docs/api/README.md#the-host-ports))
 > · Scope (step 0): removed `libs/device-utils`; `libs/bridges` (`src/host/`), `libs/bridge-messages`,

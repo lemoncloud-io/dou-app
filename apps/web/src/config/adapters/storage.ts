@@ -1,4 +1,4 @@
-import { BridgeStorageChannel, webClient } from '@chatic/bridges';
+import { BridgeStorageChannel, webClient } from '@chatic/bridge-client';
 import { runtime } from '@chatic/runtime-react';
 import { defineAdapter } from '@chatic/runtime-hybrid-web';
 import type { StorageStores, WebHostFacts } from '@chatic/runtime-hybrid-web';

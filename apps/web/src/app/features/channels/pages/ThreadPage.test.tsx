@@ -47,8 +47,10 @@ jest.mock('react-router-dom', () => ({
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string, o?: any) => (o && 'count' in o ? `${k}:${o.count}` : k) }),
 }));
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { error: jest.fn() },
+}));
+jest.mock('@chatic/bridge-client', () => ({
     liveShellValue: () => undefined,
 }));
 jest.mock('../../../navigation/usePageTransition', () => ({

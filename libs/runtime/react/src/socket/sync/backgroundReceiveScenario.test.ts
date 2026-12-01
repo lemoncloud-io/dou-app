@@ -30,8 +30,8 @@ jest.mock('@lemoncloud/chatic-sockets-lib', () => ({
     ...jest.requireActual('@lemoncloud/chatic-sockets-lib'),
     createClientSocketV2: jest.fn(),
 }));
-jest.mock('@chatic/bridges', () => ({
-    ...jest.requireActual('@chatic/bridges'),
+jest.mock('@chatic/logger', () => ({
+    ...jest.requireActual('@chatic/logger'),
     logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 jest.mock('@chatic/transport/socket/runtime', () => ({ getSocketManager: jest.fn() }));

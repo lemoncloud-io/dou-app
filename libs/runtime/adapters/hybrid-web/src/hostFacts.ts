@@ -1,5 +1,5 @@
-import { hostProfile } from '@chatic/bridges';
-import type { HostProfile } from '@chatic/bridges';
+import { hostProfile } from '@chatic/bridge-client';
+import type { HostProfile } from '@chatic/bridge-client';
 import type { WebHostFacts } from '@chatic/runtime-web';
 
 export type { WebHostFacts } from '@chatic/runtime-web';

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 import { runtime } from '@chatic/runtime-react';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { displayName } from '../../../shared';
 

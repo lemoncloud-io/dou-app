@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { runtime } from '@chatic/runtime-react';
 
 import { useLinkAccount, useLinkedAccounts, type SocialAccountTokens } from '../../../hooks';

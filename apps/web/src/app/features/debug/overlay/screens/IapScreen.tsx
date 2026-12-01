@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import type { IapProductSubscription } from '@chatic/bridge-messages';
-import { webClient } from '@chatic/bridges';
+import { webClient } from '@chatic/bridge-client';
 
 import { useDebugOperation } from '../../hooks';
 import { CopyButton } from '../../components/CopyButton';

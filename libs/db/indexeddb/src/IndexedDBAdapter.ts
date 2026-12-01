@@ -19,7 +19,7 @@ import type {
     IndexedDbRow,
 } from '@chatic/data-local';
 import { createTtlMeta, withCacheMeta } from '@chatic/data-local';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { BaseDbAdapter } from '@chatic/data-local';
 import { CHAT_MEDIA_INDEX, CHAT_PAGINATION_INDEX, TYPE_CID_UID_INDEX, UNSENT_CHAT_NO } from './IndexedDBDatabase';
 

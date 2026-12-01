@@ -11,8 +11,8 @@ jest.mock('@chatic/runtime-react', () =>
 );
 
 const mockRead = jest.fn();
-jest.mock('@chatic/bridges', () => ({
-    ...jest.requireActual('@chatic/bridges'),
+jest.mock('@chatic/bridge-client', () => ({
+    ...jest.requireActual('@chatic/bridge-client'),
     BridgeStorageChannel: jest.fn().mockImplementation(() => ({ read: () => mockRead() })),
 }));
 

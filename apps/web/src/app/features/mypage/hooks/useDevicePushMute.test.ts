@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 
 import { runtime } from '@chatic/runtime-react';
-import { resetHostProfileForTests } from '@chatic/bridges';
+import { resetHostProfileForTests } from '@chatic/bridge-client';
 
 import { useDevicePushMute } from './useDevicePushMute';
 

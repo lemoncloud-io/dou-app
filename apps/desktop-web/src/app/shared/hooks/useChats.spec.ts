@@ -30,7 +30,9 @@ const cacheReadList = vi.fn(() => Promise.resolve({ list: [] }));
 const repositories = { chat: { observeList, refreshList, observeFeedCoverage, cacheReadList } };
 const warn = vi.fn();
 
-vi.mock('@chatic/bridges', () => ({ logger: { warn: (...args: unknown[]) => warn(...args) } }));
+vi.mock('@chatic/logger', () => ({
+    logger: { warn: (...args: unknown[]) => warn(...args) },
+}));
 
 vi.mock('@chatic/runtime-react', async () =>
     (await import('@chatic/runtime-react/testing')).fakeRuntimeModule({

@@ -17,7 +17,9 @@ vi.mock('@chatic/runtime-react', async () =>
 );
 const toast = vi.hoisted(() => vi.fn());
 vi.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast }));
-vi.mock('@chatic/bridges', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() } }));
+vi.mock('@chatic/logger', () => ({
+    logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
+}));
 
 import '../../../../i18n';
 import { useCreatePlaceDialogStore } from '../stores';

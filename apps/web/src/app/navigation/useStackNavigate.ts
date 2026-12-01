@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { readHistoryIndex } from './stackDepth';
 import { resolveEntryAction, type EntryKind } from './stackPolicy';

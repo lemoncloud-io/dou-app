@@ -95,7 +95,7 @@ scenario that opts into a browser tab (see "A browser tab"), which has the relay
 
 ### The shell
 
-The shell is the mobile app's own `AppBridgeHost` (`@chatic/bridges`) running in the test process, with
+The shell is the mobile app's own `AppBridgeHost` (`@chatic/bridge-host`) running in the test process, with
 a Playwright transport in place of the WebView: the page's `postMessage` reaches it through
 `page.exposeFunction`, and its replies go back as a JSON string dispatched as a `message` event.
 Everything but that transport lives in [`libs/bridge/fake-shell`](../../libs/bridge/fake-shell/README.md), whose

@@ -9,7 +9,7 @@ contract is `HostPorts` from [`@chatic/ports`](../../../contracts/ports/README.m
 Tags: `layer:adapter` · `platform:web` · `formfactor:any`.
 
 **Every implementation that talks to the shell takes its bridge client** (`DesktopShellBridge`: `post`,
-`request` and `onEvent` of `@chatic/bridges`' web client) instead of reaching for an app's bridge wrapper.
+`request` and `onEvent` of `@chatic/bridge-*`' web client) instead of reaching for an app's bridge wrapper.
 Each returns a half of runtime-hybrid-web's `ShellOrBrowserImplementations`, handed the runtime's choice
 (`base`):
 
@@ -29,7 +29,7 @@ The other browser halves are `@chatic/host-web-browser`'s (`browserAppShell`, `b
 tab the page sends with its own PUT, so desktop-web declares `browserFiles(pageUploadPut)` on both sides.
 
 ```ts
-import { webClient } from '@chatic/bridges';
+import { webClient } from '@chatic/bridge-client';
 import { browserPush } from '@chatic/host-web-browser';
 import { desktopShellPush } from '@chatic/host-web-desktop-shell';
 import { pushAdapters } from '@chatic/runtime-hybrid-web';

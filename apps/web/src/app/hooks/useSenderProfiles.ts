@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { runtime, type DomainProfile } from '@chatic/runtime-react';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 export interface SenderProfileRef {
     sid: string;

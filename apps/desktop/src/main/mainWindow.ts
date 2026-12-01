@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-import { AppBridgeHost } from '@chatic/bridges';
+import { AppBridgeHost } from '@chatic/bridge-host';
 import { awaitFcmToken, startPush } from '@chatic/push-desktop';
 import type { SecureStorage } from '@chatic/storage-safe-storage';
 import { app, BrowserWindow, nativeTheme } from 'electron';

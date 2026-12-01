@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import type { DomainChannel } from '@chatic/data-model';
 import type {
     ChannelCreateInput,

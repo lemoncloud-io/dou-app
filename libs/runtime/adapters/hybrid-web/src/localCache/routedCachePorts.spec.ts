@@ -1,5 +1,5 @@
 import type { CacheType } from '@chatic/bridge-messages';
-import type { BridgeChannel } from '@chatic/bridges';
+import type { BridgeChannel } from '@chatic/bridge-client';
 import type { DataContextProvider } from '@chatic/data-model';
 import type { ICacheMetricsSource, IGlobalCacheSearchSource } from '@chatic/data-local';
 

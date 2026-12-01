@@ -1,4 +1,5 @@
-import { buildHostProfile, logger } from '@chatic/bridges';
+import { buildHostProfile } from '@chatic/bridge-client';
+import { logger } from '@chatic/logger';
 
 import { resolveCheckoutMethod } from './checkout';
 import { resolveFilesMethod } from './files';

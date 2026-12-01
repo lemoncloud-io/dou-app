@@ -11,7 +11,7 @@ import type {
     WebMessageData,
     WebMessageHandlerResponse,
 } from '@chatic/bridge-messages';
-import type { IAppBridgeHost } from '@chatic/bridges';
+import type { IAppBridgeHost } from '@chatic/bridge-host';
 import { AppState } from 'react-native';
 import {
     SUB_WEB_VIEW_ALLOWED,

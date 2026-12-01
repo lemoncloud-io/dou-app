@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import type { MyInviteView } from '@lemoncloud/chatic-backend-api';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { runtime } from '@chatic/runtime-react';
 
 import { serverErrorText, toError, toastFailure, useJoinedCloudsStore } from '../../../shared';

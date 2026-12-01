@@ -131,7 +131,7 @@ adapter that forgot it, not a fallback discovered on a device.
 ["es2022"]`, `types: []` in `libs/runtime/core/tsconfig.neutral.json`, which `tsc -b libs/runtime/core/tsconfig.json`
    builds beside the lib), its tests run in jest's `node` environment (a test whose fixtures play a page
    names `tools/jest/jsdom-environment.js` in a docblock), and it imports neither React nor React Native
-   nor `@chatic/bridges`. One gap: React Native's global
+   nor `@chatic/bridge-*`. One gap: React Native's global
    types (`fetch` among them) still arrive through `@chatic/bridge-messages`, which `@chatic/data-*`
    imports, and through `@chatic/ports`, whose store checkout types are `react-native-iap`'s — globals
    both runtimes have.

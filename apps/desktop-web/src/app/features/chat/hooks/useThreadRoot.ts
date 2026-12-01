@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useIsMutating } from '@tanstack/react-query';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { isInJoinWindow, runtime } from '@chatic/runtime-react';
 import type { DomainChat } from '@chatic/runtime-react';
 

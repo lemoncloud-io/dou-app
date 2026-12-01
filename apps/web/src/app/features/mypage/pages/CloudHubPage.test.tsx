@@ -26,7 +26,9 @@ const toast = jest.fn();
 const retryCloudSetup = jest.fn();
 let isRetryPending = false;
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
-jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn(), info: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { error: jest.fn(), info: jest.fn() },
+}));
 jest.mock('../hooks/useRetryCloudSetup', () => ({
     useRetryCloudSetup: () => ({ mutateAsync: retryCloudSetup, isPending: isRetryPending }),
 }));

@@ -1,4 +1,4 @@
-# @chatic/bridges
+# bridge — the WebView bridge family
 
 **The transport that carries a message across the WebView boundary, and the bookkeeping that gets
 the reply back to whoever asked.** It holds the web-side client, the native-side host, the two
@@ -7,15 +7,14 @@ log entries into the native runtime.
 
 ## Packages
 
-The code lives in two packages, split by which side of the boundary runs it. `@chatic/bridges` is the
-old entry: it holds no code of its own and re-exports both, plus `@chatic/logger`, so the files that
-import it keep compiling unchanged. A new consumer imports the side it is on.
+The code lives in two packages, split by which side of the boundary runs it, and a consumer imports
+the side it is on. This folder also holds [`@chatic/fake-shell`](./fake-shell/README.md), the fake
+native shell behind web-e2e.
 
-| Package                                               | Side                           | Holds                                                                                                                            |
-| ----------------------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| [`@chatic/bridge-host`](../bridge/host/README.md)     | the shell, which answers       | `AppBridgeHost` · `IAppBridgeHost`, `JsonProtocol`, `MessageQueue`, the message and adapter-neutral types, `BRIDGE_VERSION`      |
-| [`@chatic/bridge-client`](../bridge/client/README.md) | the page, which asks the shell | `WebBridgeClient` · `webClient`, both adapters, `isNative()`, the host profile, `BridgeStorageChannel`, the web→native log relay |
-| `@chatic/bridges`                                     | either — the old entry         | `export *` of both, and of `@chatic/logger`                                                                                      |
+| Package                                       | Side                           | Holds                                                                                                                            |
+| --------------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| [`@chatic/bridge-host`](./host/README.md)     | the shell, which answers       | `AppBridgeHost` · `IAppBridgeHost`, `JsonProtocol`, `MessageQueue`, the message and adapter-neutral types, `BRIDGE_VERSION`      |
+| [`@chatic/bridge-client`](./client/README.md) | the page, which asks the shell | `WebBridgeClient` · `webClient`, both adapters, `isNative()`, the host profile, `BridgeStorageChannel`, the web→native log relay |
 
 The client imports the host package (the framing, the queue, the version, and `IAppBridgeHost` for
 `InMemoryAdapter`); the host package never imports the client, and a spec in it fails if it does. The
@@ -33,11 +32,11 @@ channel exists, giving up on a timeout, answering a message nobody handles.
 
 ## Purpose
 
-Consumers see the three barrels and nothing else. `tsconfig.base.json` maps `@chatic/bridges`,
-`@chatic/bridge-client` and `@chatic/bridge-host` with no `/*` entry, so a deep import does not resolve:
+Consumers see the two barrels and nothing else. `tsconfig.base.json` maps `@chatic/bridge-client` and
+`@chatic/bridge-host` with no `/*` entry, so a deep import does not resolve:
 
 ```bash
-grep -rn "@chatic/bridges/" --include='*.ts' --include='*.tsx' apps libs | grep -v node_modules
+grep -rnE "@chatic/bridge-(client|host)/" --include='*.ts' --include='*.tsx' apps libs | grep -v node_modules
 ```
 
 Besides each other, the two packages import exactly two workspace packages, and the command that
@@ -62,7 +61,7 @@ the upload queue ([`@chatic/logger`](../foundation/logger/README.md)); the handl
 the first place — each shell does that for itself.
 
 `AppBridgeHost` has one host outside a shell, through
-[`libs/bridge/fake-shell`](../bridge/fake-shell/README.md): `apps/web-e2e` runs it in a Node test process as the
+[`libs/bridge/fake-shell`](./fake-shell/README.md): `apps/web-e2e` runs it in a Node test process as the
 fake native shell its browser tests talk to. That is why it must stay free of React Native
 dependencies, and must not assume a DOM — the e2e host has none.
 
@@ -319,14 +318,7 @@ libs/bridge/client/src/          @chatic/bridge-client
 ├── logger/        the web→native relay
 ├── storage/       BridgeStorageChannel (StorageGet · StorageSave · StorageClear), shellKeepsStorageMedium
 └── host/          hostProfile · buildHostProfile, the boot globals, the capability declaration
-
-libs/bridges/src/                @chatic/bridges
-└── index.ts       export * from the two packages and from @chatic/logger
 ```
-
-The old barrel exports both packages' classes, constants and functions, their interfaces and type
-aliases, and everything `@chatic/logger` exports; `src/index.spec.ts` pins its runtime names to the
-list it had before the split.
 
 Names you would not find by guessing at a filename:
 
@@ -373,7 +365,7 @@ The web entry point is the singleton. Callers name the message type and nothing 
 types come from the map.
 
 ```ts
-import { isNative, webClient } from '@chatic/bridges';
+import { isNative, webClient } from '@chatic/bridge-client';
 
 // Awaits the mapped reply. Rejects with a BridgeError — a plain object, not an Error.
 const { data } = await webClient.request({ type: 'FetchBadgeCount', data: {} });
@@ -392,7 +384,7 @@ pair for messages whose answer arrives late or more than once.
 The native side constructs a host and registers handlers against the same map:
 
 ```ts
-import { AppBridgeHost } from '@chatic/bridges';
+import { AppBridgeHost } from '@chatic/bridge-host';
 
 const host = new AppBridgeHost({
     sendToWeb: message => win.webContents.send(TO_WEB_CHANNEL, message),
@@ -618,8 +610,8 @@ hide and show the page.
 ## How to verify
 
 ```bash
-for p in libs/bridge/host libs/bridge/client libs/bridges; do npx tsc -b $p/tsconfig.json --force; done
-for p in libs/bridge/host libs/bridge/client libs/bridges; do (cd $p && npx jest); done
+for p in libs/bridge/host libs/bridge/client; do npx tsc -b $p/tsconfig.json --force; done
+for p in libs/bridge/host libs/bridge/client; do (cd $p && npx jest); done
 ```
 
 - Type checking must be `tsc -b`. Inside the lib, `tsc --noEmit` checks zero files and succeeds, so
@@ -635,11 +627,11 @@ for p in libs/bridge/host libs/bridge/client libs/bridges; do (cd $p && npx jest
   deleted, because `tsc -b` does not clean orphaned `.d.ts` files. `rm -rf` them and look again.
 - **A jest config that maps `@chatic/*` by name needs one more line.** The generic
   `'^@chatic/(.*)$'` mapper looks for `libs/<name>/src`, and the packages sit one folder deeper, so a
-  consumer whose tests load `@chatic/bridges` maps `'^@chatic/bridge-(client|host)$'` to
+  consumer whose tests load `@chatic/bridge-*` maps `'^@chatic/bridge-(client|host)$'` to
   `libs/bridge/$1/src/index.ts` ahead of it. Configs built from `tsconfig.base.json` paths
   (`apps/mobile`, `apps/desktop`) and the Vite apps need nothing. The desktop main and preload
   bundles resolve no package names, so `apps/desktop/electron.vite.config.ts` aliases both packages
-  next to `@chatic/bridges`.
+  next to `@chatic/bridge-*`.
 - The specs run under `jsdom` and reach into `window` directly, deleting `ReactNativeWebView`,
   `ChaticMessageHandler` and `webkit` in `beforeEach` and `afterEach`. A spec that adds a channel and
   forgets to remove it changes which branch a later one takes, and `WebBridgeClient` polls on a

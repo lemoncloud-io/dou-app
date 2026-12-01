@@ -23,8 +23,10 @@ jest.mock('react-router-dom', () => ({
     useNavigationType: () => 'PUSH',
 }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { error: jest.fn(), info: jest.fn() },
+}));
+jest.mock('@chatic/bridge-client', () => ({
     isNative: () => false,
     liveShellValue: () => undefined,
 }));

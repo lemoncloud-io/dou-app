@@ -1,4 +1,4 @@
-import type { IAppBridgeHost } from '@chatic/bridges';
+import type { IAppBridgeHost } from '@chatic/bridge-host';
 import type { FileTransferErrorCode, WebMessageData } from '@chatic/bridge-messages';
 import type { IFileManagerBridge, ITransferManagerBridge } from '../../bridge';
 import { safeHost } from '../../bridge';

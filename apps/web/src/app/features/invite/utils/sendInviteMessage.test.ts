@@ -16,7 +16,7 @@ jest.mock('@chatic/runtime-react', () => {
         },
     });
 });
-jest.mock('@chatic/bridges', () => ({
+jest.mock('@chatic/logger', () => ({
     logger: { error: jest.fn() },
 }));
 jest.mock('../../channels/utils/copyMessageToClipboard', () => ({

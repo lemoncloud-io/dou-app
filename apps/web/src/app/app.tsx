@@ -8,7 +8,7 @@ import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@ta
 
 import { ErrorFallback } from '@chatic/design-system-patterns-mobile/error';
 import { LoadingFallback } from '@chatic/design-system-components';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import i18n from '../i18n';
 import { toError } from './utils/errors';

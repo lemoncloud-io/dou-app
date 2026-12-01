@@ -14,7 +14,12 @@ const rt = vi.hoisted(() => ({
 
 const ui = vi.hoisted(() => ({ language: 'en' }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ i18n: { language: ui.language } }) }));
-vi.mock('@chatic/bridges', () => ({ isNative: () => true, logger: { error: rt.error, warn: vi.fn() } }));
+vi.mock('@chatic/bridge-client', () => ({
+    isNative: () => true,
+}));
+vi.mock('@chatic/logger', () => ({
+    logger: { error: rt.error, warn: vi.fn() },
+}));
 vi.mock('@chatic/runtime-react', async () =>
     (await import('@chatic/runtime-react/testing')).fakeRuntimeModule({
         connection: {

@@ -3,7 +3,6 @@ import { resolve } from 'node:path';
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite';
 
 const bridgesAlias = {
-    '@chatic/bridges': resolve(__dirname, '../../libs/bridges/src/index.ts'),
     '@chatic/bridge-client': resolve(__dirname, '../../libs/bridge/client/src/index.ts'),
     '@chatic/bridge-host': resolve(__dirname, '../../libs/bridge/host/src/index.ts'),
     '@chatic/bridge-messages': resolve(__dirname, '../../libs/foundation/bridge-messages/src/index.ts'),

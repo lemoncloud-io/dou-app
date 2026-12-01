@@ -1,9 +1,11 @@
-import { webClient } from '@chatic/bridges';
+import { webClient } from '@chatic/bridge-client';
 import { createShellKvAdapter } from './shellKvAdapter';
 
-jest.mock('@chatic/bridges', () => ({
-    liveShellValue: jest.requireActual('@chatic/bridges').liveShellValue,
+jest.mock('@chatic/bridge-client', () => ({
+    liveShellValue: jest.requireActual('@chatic/bridge-client').liveShellValue,
     webClient: { post: jest.fn(), request: jest.fn() },
+}));
+jest.mock('@chatic/logger', () => ({
     logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
 

@@ -21,9 +21,9 @@ Imports: `@chatic/bridge-host` (framing, queue, version, `IAppBridgeHost`), `@ch
 and `@chatic/logger`. The host package never imports this one.
 
 How a request outruns its channel, the timeouts, the host profile and the scenarios are written once
-for both sides, in [`libs/bridges/README.md`](../../bridges/README.md) — see
-[The host profile](../../bridges/README.md#the-host-profile) and
-[Scenarios](../../bridges/README.md#scenarios).
+for both sides, in [`libs/bridge/README.md`](../README.md) — see
+[The host profile](../README.md#the-host-profile) and
+[Scenarios](../README.md#scenarios).
 
 ```bash
 npx tsc -b libs/bridge/client/tsconfig.json --force

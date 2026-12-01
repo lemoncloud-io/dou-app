@@ -1,6 +1,6 @@
 import * as i18next from 'i18next';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 export const onDuplicateKey = (key: string): void => {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { createInvitedCloudNameSync, RELAY_SLOT } from '@chatic/runtime-client';
-import { hostProfile } from '@chatic/bridges';
+import { hostProfile } from '@chatic/bridge-client';
 
 import { useSessionSelection } from '../../session';
 import { useRuntimeSocketState } from '../../connection/hooks/useRuntimeSocketState';

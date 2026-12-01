@@ -1,5 +1,5 @@
 import type { SubWebViewErrorCode, WebMessageData } from '@chatic/bridge-messages';
-import type { IAppBridgeHost } from '@chatic/bridges';
+import type { IAppBridgeHost } from '@chatic/bridge-host';
 
 import type { ISubWebViewService } from '../../services';
 

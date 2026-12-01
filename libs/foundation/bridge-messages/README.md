@@ -6,13 +6,13 @@ shape of each, and the one map that says which reply a request is owed. It carri
 almost no runtime code: the reply map, a few constant tables — the chat media kinds, the User-Agent
 prefixes the phone app stamps on its WebView — and types either side of them.
 
-[`@chatic/bridges`](../../bridges/README.md) is the other half of the boundary. **This package declares
+[`@chatic/bridge-*`](../../bridge/README.md) is the other half of the boundary. **This package declares
 what a message is; that one decides what happens to it** — matching a reply to the caller waiting for
 it, buffering until the channel exists, giving up on a timeout, reporting a message nobody answers.
 The two are separate packages because their build graphs are: the installed app compiles against the
 vocabulary, and it must be able to do that without a browser transport coming along.
 
-The package was called `@chatic/app-messages` until it was renamed to match `@chatic/bridges`.
+The package was called `@chatic/app-messages` until it was renamed to match `@chatic/bridge-*`.
 "App message" is one direction of the bridge in this package's own vocabulary (`AppMessage` is
 app→web), and in a chat app "messages" alone reads as chat messages. ADRs and changelog entries
 written before the rename keep the old name.
@@ -33,13 +33,13 @@ The package imports **no workspace package at all**, in either direction:
 grep -rn "from '@chatic/" --include='*.ts' libs/foundation/bridge-messages/src   # must print nothing
 ```
 
-That is the whole reason this lib exists apart from `@chatic/bridges`. The native shell in
+That is the whole reason this lib exists apart from `@chatic/bridge-*`. The native shell in
 `apps/mobile` and the Electron main process in `apps/desktop` need the message shapes and nothing
 else; an edge to a sibling here would drag a WebView client into a React Native bundle and an
 Electron main process, neither of which has a `window`.
 
 What this package does **not** own: delivery, request/reply matching, readiness buffering and
-timeouts ([`@chatic/bridges`](../../bridges/README.md)); the handlers that answer these messages
+timeouts ([`@chatic/bridge-*`](../../bridge/README.md)); the handlers that answer these messages
 (`apps/mobile/src/app/webview/hooks/useWebMessageRouter.ts`,
 `apps/desktop/src/main/bridgeHandlers.ts`); the storage engines behind the cache messages
 ([`libs/db`](../../db/README.md)); which cache domain is routed to which engine
@@ -49,7 +49,7 @@ mirrors on the wire ([`@chatic/logger`](../logger/README.md)).
 ## Design principles
 
 1. **No workspace dependency.** The grep above is the rule. Where a type here has to agree with a
-   type elsewhere, the agreement is asserted from the other side — `@chatic/bridges` declares
+   type elsewhere, the agreement is asserted from the other side — `@chatic/bridge-*` declares
    `Pick<AppLogInfo, keyof LogContext>` in `appLogInfoCodec.ts` precisely because this package cannot
    import `LogContext` to derive it.
 2. **Types, with one message value.** `WEB_MESSAGE_RESPONSE_TYPE` is the only runtime export that
@@ -97,7 +97,7 @@ the envelopes around them (`BaseMessage`, `WebDefaultMessage`, `AppDefaultMessag
 `BridgeError`, `BridgeErrorResponse`); and 28 payload files under `model/`.
 
 **Out** — everything that runs. Transport, matching, buffering, timeouts and teardown are
-[`@chatic/bridges`](../../bridges/README.md). The handlers are the shells (`apps/mobile`,
+[`@chatic/bridge-*`](../../bridge/README.md). The handlers are the shells (`apps/mobile`,
 `apps/desktop`). The cache engines the cache messages reach are [`libs/db`](../../db/README.md), and
 the routing decision in front of them is [`@chatic/runtime`](../../runtime/core/README.md).
 
@@ -123,7 +123,7 @@ flowchart TD
 
     Web["apps/web<br/><i>webClient.request · onEvent</i>"]:::ext
     Shell["apps/mobile · apps/desktop<br/><i>registerHandler · pushEvent</i>"]:::ext
-    Br["@chatic/bridges"]:::ext
+    Br["@chatic/bridge-*"]:::ext
 
     Model --> WM
     Model --> AM
@@ -138,7 +138,7 @@ flowchart TD
 ```
 
 Every arrow crossing this package's boundary is dashed, and every one of them points **in** — the
-solid arrows are internal. `@chatic/bridges` is the one
+solid arrows are internal. `@chatic/bridge-*` is the one
 consumer that reads `WEB_MESSAGE_RESPONSE_TYPE` as a **value** — twice, in `WebBridgeClient` to know
 what reply to wait for and in `AppBridgeHost` to pair the handshake's handled requests with their
 replies.
@@ -146,7 +146,7 @@ Everyone else takes types.
 
 ### What governs each hop of a round trip
 
-The runtime mechanics of this exchange belong to [`@chatic/bridges`](../../bridges/README.md). What is
+The runtime mechanics of this exchange belong to [`@chatic/bridge-*`](../../bridge/README.md). What is
 drawn here is only which declaration constrains each step, because that is what breaks when a
 message is added wrong.
 
@@ -242,7 +242,7 @@ Names you would not find by guessing at a filename:
   leaves the map. It is a type, not a list — the phone shell's sub WebView host registers those
   handlers and nothing else, and its own test checks the handshake against it.
 - **`BridgeError`, `BridgeErrorCode` and `BridgeErrorResponse` live here**, in
-  `web-message-response.ts`, not in `@chatic/bridges` — the native shell constructs error responses
+  `web-message-response.ts`, not in `@chatic/bridge-*` — the native shell constructs error responses
   too, and this package is the only one it compiles against.
 - **The native handler signatures are in `web-message-response.ts`**, beside the map they narrow
   against: `WebMessageHandler`, `WebMessageHandlerResponse`, `WebMessageHandlerMap`, and the strict
@@ -275,7 +275,7 @@ Callers import types. The message `type` string is the only thing they name — 
 inferred from it.
 
 ```ts
-import { webClient } from '@chatic/bridges';
+import { webClient } from '@chatic/bridge-client';
 
 // The reply type is never written down: WEB_MESSAGE_RESPONSE_TYPE maps
 // 'FetchBadgeCount' to 'OnFetchBadgeCount', and the payload follows.
@@ -368,7 +368,7 @@ push it always also was.
 
 `SendLog` carries one log entry web→app, at a rate set by however much the web logs. It is declared
 with a reply (`OnSendLog`) like everything else, but the shell's handler returns nothing, and
-`@chatic/bridges` reads that as "no response" and sends none. The reply would have no caller waiting
+`@chatic/bridge-*` reads that as "no response" and sends none. The reply would have no caller waiting
 for it and would cost a main-thread hop per log line.
 
 ### 6. Negotiating cache domains in the handshake
@@ -395,7 +395,7 @@ npx tsc -b libs/foundation/bridge-messages/tsconfig.json --force     # the whole
   `test` target — `nx test @chatic/bridge-messages` does not exist, and CI's `run-many -t test` skips
   the project rather than failing it.
 - The compile-time checks that matter are assertions, not tests: the `satisfies` clause on
-  `WEB_MESSAGE_RESPONSE_TYPE`, and `AppLogInfoLogContext` over in `@chatic/bridges`. Both fail the
+  `WEB_MESSAGE_RESPONSE_TYPE`, and `AppLogInfoLogContext` over in `@chatic/bridge-client`. Both fail the
   type check and neither produces a test failure, so a green jest run says nothing about them.
 - The map is exercised at run time from the shells' side: `apps/mobile`'s
   `useWebMessageRouter.contract.test.ts` and `apps/desktop`'s `bridgeHandlers.contract.test.ts` read

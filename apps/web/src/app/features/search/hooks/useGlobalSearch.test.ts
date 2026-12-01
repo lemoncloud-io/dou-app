@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { runtime } from '@chatic/runtime-react';
 
 import { useCloudSessionCatalog } from '../../../hooks/useCloudCatalog';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { useInvitedClouds } from '../../../hooks/useInvitedClouds';
 import { useGlobalSearch } from './useGlobalSearch';
@@ -21,7 +21,9 @@ jest.mock('@chatic/runtime-react', () =>
     })
 );
 
-jest.mock('@chatic/bridges', () => ({ logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
+}));
 jest.mock('../../../hooks/useInvitedClouds', () => ({ useInvitedClouds: jest.fn() }));
 
 const search = jest.fn();

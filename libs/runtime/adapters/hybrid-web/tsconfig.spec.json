@@ -25,9 +25,6 @@
             "path": "../../../foundation/bridge-messages/tsconfig.lib.json"
         },
         {
-            "path": "../../../bridges/tsconfig.lib.json"
-        },
-        {
             "path": "../../../db/bridge/tsconfig.lib.json"
         },
         {
@@ -53,6 +50,9 @@
         },
         {
             "path": "../../../core/data/model/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../bridge/client/tsconfig.lib.json"
         }
     ]
 }

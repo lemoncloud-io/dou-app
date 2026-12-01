@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { cn } from '@chatic/design-system-primitives';
 import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
 import { runtime } from '@chatic/runtime-react';

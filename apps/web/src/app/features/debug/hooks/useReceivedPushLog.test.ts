@@ -2,10 +2,12 @@ import { act, renderHook } from '@testing-library/react';
 
 import type { AppMessageData } from '@chatic/bridge-messages';
 
-jest.mock('@chatic/bridges', () => ({ logger: { info: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { info: jest.fn() },
+}));
 jest.mock('../../../bridge', () => ({ useOnReceiveNotification: jest.fn() }));
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { useOnReceiveNotification } from '../../../bridge';
 import { useReceivedPushLog } from './useReceivedPushLog';

@@ -6,7 +6,7 @@ shells, or by a production shell while its debug mode is on.
 
 ## Logs
 
-The `LogEntry` contract is `@chatic/logger`'s; `AppLogInfo` mirrors it on the wire, and `@chatic/bridges`
+The `LogEntry` contract is `@chatic/logger`'s; `AppLogInfo` mirrors it on the wire, and `@chatic/bridge-client`
 asserts the agreement because this package cannot import the logger.
 
 - **`SendLog`** (web→native) — one log entry, at whatever rate the web logs. Declared with a reply like every

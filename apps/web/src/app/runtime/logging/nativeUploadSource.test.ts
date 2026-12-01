@@ -1,6 +1,6 @@
 import { clearNativeLogQueue, createNativeUploadSource, resetNativeUploadQueueSize } from './nativeUploadSource';
 
-import type { LogEntry } from '@chatic/bridges';
+import type { LogEntry } from '@chatic/logger';
 
 const mockFetchLogUploadQueue = jest.fn();
 const mockAckLogUploadQueue = jest.fn();

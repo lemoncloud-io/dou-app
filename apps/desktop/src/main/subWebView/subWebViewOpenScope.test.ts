@@ -1,4 +1,4 @@
-import { AppBridgeHost, JsonProtocol } from '@chatic/bridges';
+import { AppBridgeHost, JsonProtocol } from '@chatic/bridge-host';
 
 import { DESKTOP_MAIN_HOST_OPTIONS, registerHandlers } from '../bridgeHandlers';
 import { DesktopSubWebViewService } from './DesktopSubWebViewService';

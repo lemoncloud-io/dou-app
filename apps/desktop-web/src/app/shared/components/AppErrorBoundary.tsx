@@ -1,7 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { ErrorScreen } from '@chatic/design-system-patterns-desktop';
 
 const AppErrorScreen = ({ onReload }: { onReload: () => void }) => {

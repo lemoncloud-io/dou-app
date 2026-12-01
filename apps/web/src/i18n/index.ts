@@ -5,7 +5,7 @@ import ChainedBackend from 'i18next-chained-backend';
 import LocalStorageBackend from 'i18next-localstorage-backend';
 import Backend from 'i18next-xhr-backend';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { asDomStorage } from '@chatic/storage-compose';
 

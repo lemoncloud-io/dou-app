@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 import Config from 'react-native-config';
 
 import { onVersionCheckComplete } from '../../hooks';
-import type { IAppBridgeHost } from '@chatic/bridges';
+import type { IAppBridgeHost } from '@chatic/bridge-host';
 import type { OnUpdateDeviceInfoPayload, Platform as AppPlatform } from '@chatic/bridge-messages';
 import { toEnvStage } from '../../utils';
 

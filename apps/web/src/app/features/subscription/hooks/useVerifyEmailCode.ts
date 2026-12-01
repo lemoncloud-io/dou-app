@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 
 import { runtime } from '@chatic/runtime-react';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { useCustomMutation } from '@chatic/runtime-react/react-utils';
 
 import { IS_DEV } from '../consts';

@@ -15,7 +15,9 @@ jest.mock('@chatic/runtime/api/session', () => ({
 }));
 jest.mock('../../session', () => ({ useSessionSelection: jest.fn() }));
 jest.mock('./useRuntimeRepositories', () => ({ useRuntimeRepositories: jest.fn() }));
-jest.mock('@chatic/bridges', () => ({ logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { error: jest.fn(), warn: jest.fn(), info: jest.fn() },
+}));
 
 const channel = {
     createChannel: jest.fn(),

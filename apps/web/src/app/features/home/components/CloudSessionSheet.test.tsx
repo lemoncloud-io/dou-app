@@ -2,7 +2,7 @@ import '@testing-library/jest-dom';
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { CloudSessionSheet } from './CloudSessionSheet';
 import { useCloudPushMarkStore } from '../stores/useCloudPushMarkStore';
@@ -19,7 +19,9 @@ jest.mock('../../../navigation/usePageTransition', () => ({
 }));
 const toast = jest.fn();
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
-jest.mock('@chatic/bridges', () => ({ logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
+jest.mock('@chatic/logger', () => ({
+    logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
+}));
 
 const switchCloud = jest.fn().mockResolvedValue(undefined);
 const logoutCloudSession = jest.fn().mockResolvedValue(undefined);

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { ContactInfo } from '@chatic/bridge-messages';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 import { runtime } from '@chatic/runtime-react';
 import { Button, FloatingButton, SearchInput } from '@chatic/design-system-components-mobile';
 import { SelectableUserItem, SelectedAvatarRow } from '@chatic/design-system-patterns-mobile';

@@ -1,6 +1,6 @@
 import { getLogQueueView, registerLogQueueView } from './logQueueView';
 
-import type { LogEntry } from '@chatic/bridges';
+import type { LogEntry } from '@chatic/logger';
 
 const entry = (message: string): LogEntry => ({
     id: message,

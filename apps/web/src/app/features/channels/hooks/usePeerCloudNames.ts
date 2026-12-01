@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { runtime } from '@chatic/runtime-react';
-import { logger } from '@chatic/bridges';
+import { logger } from '@chatic/logger';
 
 import { readSelectedCloudId, useSelectedCloudId } from '../../../hooks/useCloudScope';
 import { peerCloudNameOf } from '../utils/dmPeer';

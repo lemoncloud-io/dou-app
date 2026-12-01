@@ -14,15 +14,15 @@ A shell — `apps/mobile`, `apps/desktop`, or the fake shell `apps/web-e2e` runs
 
 The framing, the queue and the version are here rather than in the client because both sides need
 them and the host must not depend on page code: the dependency runs one way, client → host.
-`src/boundary.spec.ts` fails if a file here imports `@chatic/bridge-client` or `@chatic/bridges`.
+`src/boundary.spec.ts` fails if a file here imports `@chatic/bridge-client` or `@chatic/bridge-*`.
 Nothing here touches `window` or React Native, so the same host runs in a phone, in Electron's main
 process and in a Node test.
 
 Imports: `@chatic/bridge-messages` (types and `WEB_MESSAGE_RESPONSE_TYPE`) and `@chatic/logger`.
 
 How a request travels, the handshake, the failure codes and when to bump `BRIDGE_VERSION` are
-written once for both sides, in [`libs/bridges/README.md`](../../bridges/README.md) — see
-[The two ends](../../bridges/README.md#the-two-ends) and [Versioning](../../bridges/README.md#versioning).
+written once for both sides, in [`libs/bridge/README.md`](../README.md) — see
+[The two ends](../README.md#the-two-ends) and [Versioning](../README.md#versioning).
 The message vocabulary is [`@chatic/bridge-messages`](../../foundation/bridge-messages/README.md).
 
 ```bash
