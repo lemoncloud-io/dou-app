@@ -208,6 +208,7 @@
     "mermaid": "^11.12.0",
     "moment": "^2.30.1",
     "pdfjs-dist": "^6.3.289",
+    "qrcode-generator": "2.0.4",
     "qrcode.react": "4.2.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

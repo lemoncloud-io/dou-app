@@ -202,6 +202,57 @@ describe('dou commands', () => {
         expect(h.boot).toHaveBeenCalledWith(expect.objectContaining({ profile: '/tmp/dou-x' }));
     });
 
+    describe('login', () => {
+        const waitingThen = (ended: unknown) => (options: { onChange?: (state: unknown) => void }) => {
+            options.onChange?.({
+                phase: 'waiting',
+                code: '80703969',
+                expiredAt: Date.now() + 600_000,
+                pairingId: 'p1',
+            });
+            return Promise.resolve(ended);
+        };
+
+        it('pairs without a terminal and prints the code and the result as JSON lines', async () => {
+            const h = harness();
+            pairNode.mockImplementationOnce(waitingThen({ phase: 'done', target: { type: 'relay' } }));
+            await expect(runCli(['login', '--json'], { ...h, presets: {} })).resolves.toBe(0);
+            expect(h.out.map(line => JSON.parse(line))).toEqual([
+                { event: 'code', code: '80703969', expiresAt: expect.any(String) },
+                { event: 'done', target: { type: 'relay' } },
+            ]);
+        });
+
+        it('reports an ended pairing as JSON and exits 1', async () => {
+            const h = harness();
+            pairNode.mockImplementationOnce(waitingThen({ phase: 'denied' }));
+            await expect(runCli(['login', '--json'], { ...h, presets: {} })).resolves.toBe(1);
+            expect(JSON.parse(h.out[1])).toEqual({ event: 'ended', phase: 'denied' });
+        });
+
+        it('refuses a method that is not available yet', async () => {
+            const h = harness();
+            await expect(runCli(['login', '--method', 'phone'], { ...h, presets: {} })).resolves.toBe(2);
+            expect(h.err[0]).toBe('sign-in with phone is not available yet; use pair');
+            expect(pairNode).not.toHaveBeenCalled();
+        });
+
+        it('asks for a method in a terminal, draws the QR and closes the prompt', async () => {
+            const h = harness();
+            const answers = ['2', '1'];
+            const close = jest.fn();
+            const prompter = { ask: jest.fn(async () => answers.shift() ?? ''), close };
+            pairNode.mockImplementationOnce(waitingThen({ phase: 'done', target: { type: 'relay' } }));
+            await expect(runCli(['login'], { ...h, presets: {}, prompter: () => prompter })).resolves.toBe(0);
+            expect(h.err[0]).toBe('Sign in to DoU (prod)');
+            expect(h.err).toContain('Phone verification code is not available yet.');
+            expect(h.err.some(line => line.includes('█'))).toBe(true);
+            expect(h.err).toContain('Code 8070 3969 — approve it in DoU on a device that is signed in.');
+            expect(h.err.at(-1)).toBe('Signed in (relay).');
+            expect(close).toHaveBeenCalled();
+        });
+    });
+
     it('pair exits 0 when the pairing is done and 1 otherwise', async () => {
         const h = harness();
         pairNode.mockResolvedValueOnce({ phase: 'done', target: { type: 'relay' } });

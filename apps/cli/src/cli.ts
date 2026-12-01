@@ -3,6 +3,7 @@ import { parseArgs } from 'node:util';
 import { readEnvFile } from './boot';
 import type { Boot, Booted } from './boot';
 import { cloudsCommand } from './commands/clouds';
+import { loginCommand } from './commands/login';
 import { pairCommand } from './commands/pair';
 import { serveCommand } from './commands/serve';
 import type { ServeHooks } from './commands/serve';
@@ -10,6 +11,7 @@ import { sitesCommand } from './commands/sites';
 import { whoamiCommand } from './commands/whoami';
 import { resolveProfile } from './profile';
 import { builtPresets, stageEnv } from './stage/presets';
+import type { Prompter } from './tty/prompt';
 import type { Presets, Stage } from './stage/presets';
 
 export interface CliIo {
@@ -26,9 +28,18 @@ export interface CommandContext {
     stage: Stage;
     env: Record<string, string | undefined>;
     site?: string;
+    login?: LoginOptions;
+}
+
+export interface LoginOptions {
+    stage: Stage;
+    method?: string;
+    json: boolean;
+    prompter?: Prompter;
 }
 
 const COMMANDS = {
+    login: loginCommand,
     pair: pairCommand,
     whoami: whoamiCommand,
     clouds: cloudsCommand,
@@ -39,9 +50,11 @@ const COMMANDS = {
 type CommandName = keyof typeof COMMANDS;
 
 const USAGE =
-    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] <pair|whoami|clouds|sites|serve [--site <id>]>';
+    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] <login [--method pair] [--json]|pair|whoami|clouds|sites|serve [--site <id>]>';
 
 const SOCKET_COMMANDS: ReadonlySet<CommandName> = new Set(['serve', 'sites']);
+
+const withPrompter = (prompter: Prompter | undefined): { prompter?: Prompter } => (prompter ? { prompter } : {});
 
 const isCommand = (name: string | undefined): name is CommandName => name !== undefined && name in COMMANDS;
 
@@ -51,11 +64,12 @@ export interface RunCliOptions {
     signal?: AbortSignal;
     hooks?: ServeHooks;
     presets?: Presets;
+    prompter?: () => Prompter | undefined;
 }
 
 export const runCli = async (
     argv: string[],
-    { boot, io, signal, hooks = {}, presets = builtPresets() }: RunCliOptions
+    { boot, io, signal, hooks = {}, presets = builtPresets(), prompter }: RunCliOptions
 ): Promise<number> => {
     let parsed: ReturnType<typeof parse>;
     try {
@@ -93,6 +107,17 @@ export const runCli = async (
         io.err(error instanceof Error ? error.message : String(error));
         return 2;
     }
+    const json = parsed.values.json === true;
+    const method = parsed.values.method;
+    const login: LoginOptions | undefined =
+        name === 'login'
+            ? {
+                  stage,
+                  json,
+                  ...(method !== undefined ? { method } : {}),
+                  ...(!json && method === undefined ? withPrompter(prompter?.()) : {}),
+              }
+            : undefined;
     const booted = await boot({ profile, stage, writeLine: io.out, sockets: SOCKET_COMMANDS.has(name), env });
     try {
         return await COMMANDS[name]({
@@ -104,8 +129,10 @@ export const runCli = async (
             stage,
             env,
             ...(site !== undefined ? { site } : {}),
+            ...(login ? { login } : {}),
         });
     } finally {
+        login?.prompter?.close();
         if (name !== 'serve') await booted.stop();
     }
 };
@@ -120,6 +147,8 @@ const parse = (argv: string[]) =>
             'env-file': { type: 'string' },
             'parent-pipe': { type: 'boolean' },
             site: { type: 'string' },
+            method: { type: 'string' },
+            json: { type: 'boolean' },
             help: { type: 'boolean', short: 'h' },
         },
     });
