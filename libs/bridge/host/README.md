@@ -23,7 +23,7 @@ Imports: `@chatic/bridge-messages` (types and `WEB_MESSAGE_RESPONSE_TYPE`) and `
 How a request travels, the handshake, the failure codes and when to bump `BRIDGE_VERSION` are
 written once for both sides, in [`libs/bridges/README.md`](../../bridges/README.md) — see
 [The two ends](../../bridges/README.md#the-two-ends) and [Versioning](../../bridges/README.md#versioning).
-The message vocabulary is [`@chatic/bridge-messages`](../../bridge-messages/README.md).
+The message vocabulary is [`@chatic/bridge-messages`](../../foundation/bridge-messages/README.md).
 
 ```bash
 npx tsc -b libs/bridge/host/tsconfig.json --force

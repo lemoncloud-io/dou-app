@@ -4,8 +4,8 @@
 > · Scope: `libs/session` (`chatic-paired-cloud-names`), `libs/auth` (`PairedCloudStore`), `libs/data`
 > (`CloudRepository.getCloud`'s `cache` option), `libs/runtime` (`syncPairedCloudName`,
 > `usePairedCloudNameSync`, `usePairedCloudNames`), `apps/web` (home header, cloud switch sheet)
-> · The behaviour is documented in [libs/runtime-core docs/data](../../libs/runtime/docs/engine/data.md#paired-clouds-names)
-> and [libs/auth docs/pairing](../../libs/auth/docs/pairing/README.md)
+> · The behaviour is documented in [libs/runtime-core docs/data](../../libs/runtime/core/docs/engine/data.md#paired-clouds-names)
+> and [libs/auth docs/pairing](../../libs/core/auth/docs/pairing/README.md)
 
 ## Context
 

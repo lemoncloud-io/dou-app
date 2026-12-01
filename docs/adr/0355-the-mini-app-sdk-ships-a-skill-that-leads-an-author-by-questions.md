@@ -3,7 +3,7 @@
 > Status: Accepted · Decided: 2026-11-19 · Implemented: `feat/chatic-apps-sdk-skill`
 > · Scope: `libs/chatic-apps-sdk/skill/` (new) · `libs/chatic-apps-sdk/docs/guide/` ·
 > `libs/chatic-apps-devtools` (`bundle`)
-> · The skill is [libs/chatic-apps-sdk/skill/SKILL.md](../../libs/chatic-apps-sdk/skill/SKILL.md)
+> · The skill is [libs/chatic-apps-sdk/skill/SKILL.md](../../libs/mini-app/sdk/skill/SKILL.md)
 > · Related: [ADR-0351](./0351-mini-app-dev-tools-are-a-package-beside-the-sdk-not-in-it.md), the
 > verifier the skill ends with
 

@@ -15,7 +15,7 @@ The runtime the app can run the session in has three MMKV files of its own
 stores as plain strings, and `chatic-runtime-mode` holds only which side owns the session
 ([../runtime/README.md](../runtime/README.md)). None is opened through `MmkvStorage`, which JSON-encodes
 and shares the app's default file — see
-[`@chatic/runtime-mobile`](../../../../libs/runtime-mobile/README.md#the-stores-and-the-cache).
+[`@chatic/runtime-mobile`](../../../../libs/runtime/adapters/mobile/README.md#the-stores-and-the-cache).
 
 ```bash
 grep -cE "^    [A-Z_]+: '" libs/db/sqlite/src/tables.ts

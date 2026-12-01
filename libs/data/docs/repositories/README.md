@@ -1,6 +1,6 @@
 # repositories — the data facade
 
-> Status: Live · Last updated: 2026-09-23 · Overview in the [lib README](../../README.md) · Canonical code: [repositories/index.ts](../../repositories/src/index.ts) · [repositories/types.ts](../../repositories/src/types.ts)
+> Status: Live · Last updated: 2026-09-23 · Overview in the [lib README](../../README.md) · Canonical code: [repositories/index.ts](../../../core/data/repositories/src/index.ts) · [repositories/types.ts](../../../core/data/repositories/src/types.ts)
 
 A repository bundles a remote data source and a local data source and exposes them to the app as a
 **data facade**. It is also the layer that interprets server-side changes into a local read-model.
@@ -166,7 +166,7 @@ classDiagram
 
 `CacheStorage` and `ScopedCacheStorage` belong to this lib — interfaces `ports/` declares, plus the
 slot that builds one adapter per partition (`createScopedCacheStorage`). The adapters below it
-are owned by the `db/*` packages, and which domain gets which adapter is decided by `libs/runtime`.
+are owned by the `db/*` packages, and which domain gets which adapter is decided by `libs/runtime/core`.
 
 ## Repository wiring
 
@@ -273,7 +273,7 @@ This is inference, so it is kept narrow and reversible:
 - `ChatRepository` additionally provides `cacheClearByChannelId(channelId)`.
 - Logout, cloud switch and test setup each have to decide their clear scope explicitly.
 - **Clearing a domain's rows means clearing the partition's sync cursors after them** (`syncMeta.cacheClear()`). A cursor that outlives its data still claims "synced up to T", so the next sync asks only for the delta after T and the gap never fills. A whole-partition clear of `chat` counts as refillable despite the bullet below, because `join` goes with it and the rows the server will not return were hidden by the join window anyway — what is lost is unsent messages.
-- Two domains hold data the server cannot give back, and a clear meant to be refilled from the server must skip them: `cloud` (the `invitecloud` slot — there is no list API for invited clouds) and `invite` (its `dismissedAt` is written only on this device). The whole-device sweep that follows these rules is `clearLocalCaches` in `libs/runtime`.
+- Two domains hold data the server cannot give back, and a clear meant to be refilled from the server must skip them: `cloud` (the `invitecloud` slot — there is no list API for invited clouds) and `invite` (its `dismissedAt` is written only on this device). The whole-device sweep that follows these rules is `clearLocalCaches` in `libs/runtime/core`.
 - **Deleting chat cannot be undone.** Other domains can be refilled by the server if wrongly cleared, but the message feed is windowed by `join.joinedNo`, and the server will not hand back anything before it. So chat deletion is attached to explicit signals only, never to inference → below. A `hidden` mark inferred from a re-read feed page is not a deletion: the row stays and the mark is reversible ([What a feed page proves](#what-a-feed-page-proves)).
 
 How storage carries that request out is in
@@ -331,4 +331,4 @@ whatever rows remain.
 
 ## Further reading
 
-- [libs/sync](../../../sync/README.md) — the path by which a join row's removal becomes a purge signal (owned by `@chatic/sync`).
+- [libs/core/sync](../../../core/sync/README.md) — the path by which a join row's removal becomes a purge signal (owned by `@chatic/sync`).

@@ -6,7 +6,7 @@ folder itself only fully explains the first:
 
 1. **Transient client-only state** — five zustand stores, none of them persisted.
 2. **Preference plumbing** — types, constants and defensive parsers for the settings that used to
-   live in a single `usePreferenceStore` and now live in [`@chatic/config`](../../../../libs/config/README.md)'s
+   live in a single `usePreferenceStore` and now live in [`@chatic/config`](../../../../libs/foundation/config/README.md)'s
    `ui.*` registry keys (ADR-0079/0080). The lane/persistence policy is that library's canon; this
    section says only how apps/web wires into it.
 
@@ -85,7 +85,7 @@ Every hook reads with `runtime.settings.useConfigValue('ui.x')` and writes with
 four keys with `persist: 'shell'` (`theme`, `language`, `blurLastMessage`, `onboardingCompleted`) must write
 with `{ lane: 'shell' }`: a `local` write lands in a lower-priority row than a native-hydrated
 `shell` value and is silently shadowed (`ConfigLanePolicy`'s row order, in the
-[`@chatic/config` README](../../../../libs/config/README.md)). Every other key here is
+[`@chatic/config` README](../../../../libs/foundation/config/README.md)). Every other key here is
 `persist: 'local'`, written with `{ lane: 'local' }`.
 
 ```bash

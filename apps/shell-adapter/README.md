@@ -74,7 +74,7 @@ its vault — is checked on a simulator ([a device check](../../docs/config/skil
 | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | [`hybrid-shell.config.ts`](../../hybrid-shell.config.ts) | The ports, the web command, the env files, and the shell's events and requests under this app's message names                 |
 | `src/types.ts`                                           | The bridge contract as the shell's method and event tables, so a renamed message fails the config and the handlers to compile |
-| `src/handlers.ts`                                        | The answers to app-only messages: `libs/fake-shell`'s boot answers and cache, preferences, sign-in, opening a URL             |
+| `src/handlers.ts`                                        | The answers to app-only messages: `libs/bridge/fake-shell`'s boot answers and cache, preferences, sign-in, opening a URL      |
 | `src/routes.ts`, `src/mobile.d.ts`                       | The mobile app's `resolvePushTapPath` and `resolveDeepLink`, as the push-tap and link events call them                        |
 | `vite.shell.config.mts`, `src/stubs/`                    | The alias that reaches those functions, and the stub for the one native module they import — read by the shell server only    |
 | `scenarios/`                                             | Scenario files the shell lists and runs                                                                                       |

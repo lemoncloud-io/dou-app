@@ -4,7 +4,7 @@ Covers `apps/web/src/app/hooks/useTheme.ts`, `runtime/ThemeApplier.tsx` and
 `config/themeSharedKeySync.ts`. The value model, default, storage format and web↔native
 contract are owned by [`apps/mobile/docs/system/theme.md`](../../../mobile/docs/system/theme.md) — this document
 covers only the web-internal wiring. The storage/lane mechanism itself is
-[`@chatic/config`](../../../../libs/config/README.md)'s canon; see also [stores.md](../state/stores.md)
+[`@chatic/config`](../../../../libs/foundation/config/README.md)'s canon; see also [stores.md](../state/stores.md)
 for how apps/web wires into that mechanism generally.
 
 Theme is the `ui.theme` registry key of `@chatic/config` (moved 2026-09-09, retiring the old
@@ -57,7 +57,7 @@ means changing all of them together.
 
 `ui.theme` is `persist: 'shell'`, so `runtime.settings.set('ui.theme', theme, { lane: 'shell' })` already
 handles the bridge round-trip (`SaveConfigValue`), one retry, and the local mirror — canon in the
-[`@chatic/config` README](../../../../libs/config/README.md). That alone is not enough, though:
+[`@chatic/config` README](../../../../libs/foundation/config/README.md). That alone is not enough, though:
 the native shell's own status bar, root background and `window.CHATIC_APP_THEME` pre-injection
 read the native's own legacy `themeStore` (updated by the mobile `usePreferenceCacheHandler`'s
 `'theme'` case), not `ConfigKvService`. So `hooks/useTheme.ts`'s `setTheme` writes **twice**:

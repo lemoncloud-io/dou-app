@@ -33,8 +33,8 @@ jest.mock('@chatic/runtime-hybrid-web', () => {
     };
 });
 const mockMirrorEngine = { mirror: true };
-jest.mock('../../../../libs/runtime-hybrid-web/src/createBridgedRuntime', () => ({
-    ...jest.requireActual('../../../../libs/runtime-hybrid-web/src/createBridgedRuntime'),
+jest.mock('../../../../libs/runtime/adapters/hybrid-web/src/createBridgedRuntime', () => ({
+    ...jest.requireActual('../../../../libs/runtime/adapters/hybrid-web/src/createBridgedRuntime'),
     createBridgedRuntime: jest.fn(() => mockMirrorEngine),
 }));
 const mockPrepare = jest.fn(async () => 'vault');

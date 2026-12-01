@@ -37,7 +37,7 @@ they line up for reading side by side.
 ## The Firebase `boot` trace
 
 The same span is also recorded as a Firebase Performance trace named `boot`, through
-[`@chatic/perf`](../../../../libs/perf/README.md). This is what the 1.5-second target (judged at p95)
+[`@chatic/perf`](../../../../libs/foundation/perf/README.md). This is what the 1.5-second target (judged at p95)
 is watched on.
 
 - **It opens in the constructor, with the baseline.** Firebase times the trace itself, so its duration

@@ -2,7 +2,7 @@
 
 > Status: Accepted, its rejected CLI alternative partly revisited by [ADR-0351](./0351-mini-app-dev-tools-are-a-package-beside-the-sdk-not-in-it.md) · Decided: 2026-11-03 · Implemented: `feat/chatic-apps-sdk`
 > · Scope: `libs/chatic-apps-sdk` (new) · `apps/mobile/src/app/subWebView/chaticAppsSdk.contract.test.ts`
-> · The library's own documentation is [libs/chatic-apps-sdk/README.md](../../libs/chatic-apps-sdk/README.md);
+> · The library's own documentation is [libs/chatic-apps-sdk/README.md](../../libs/mini-app/sdk/README.md);
 > the protocol it speaks is [apps/mobile docs/webview/mini-app-protocol.md](../../apps/mobile/docs/webview/mini-app-protocol.md)
 > · Related: [ADR-0277](./0277-the-sub-webview-page-protocol-is-specified-and-versioned-apart-from-the-bridge.md),
 > which specified the protocol; [ADR-0278](./0278-a-sub-webview-page-declares-what-it-reaches-in-a-manifest-on-its-own-origin.md),

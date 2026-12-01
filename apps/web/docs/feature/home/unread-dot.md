@@ -169,7 +169,7 @@ A push naming the **active** cloud is never marked; its live socket already owns
 state.
 
 **A mark is a bridge between hearing of a message and that cloud's cache holding it.** A cloud off
-screen is not sent the message on its socket (measured on the dev servers — see `libs/runtime`'s
+screen is not sent the message on its socket (measured on the dev servers — see `libs/runtime/core`'s
 sync doc), so its count would only move on its next once-a-minute delta. Marking therefore does two
 things: it lights the dot, and it asks that one cloud for its delta now
 (`runtime.sync.refreshBackgroundClouds(cid)`). That delta also re-reads the cloud's place list, so
@@ -229,10 +229,10 @@ sit on the icon indefinitely.
 
 The web side of this feature depends on two things from the shell, and on nothing else about it:
 
-| Contract           | Shape                                                                                       |
-| ------------------ | ------------------------------------------------------------------------------------------- |
-| Stored hint record | `{ cid, uid, channelId, sid, channelName }` — raw strings, fields omitted when absent       |
-| Drain message      | `FetchPushMarks` (`libs/bridge-messages`) — returns the records and clears the native store |
+| Contract           | Shape                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------------ |
+| Stored hint record | `{ cid, uid, channelId, sid, channelName }` — raw strings, fields omitted when absent                  |
+| Drain message      | `FetchPushMarks` (`libs/foundation/bridge-messages`) — returns the records and clears the native store |
 
 The records are written inside the same guard that increments the app-icon badge, so a push that
 does not raise a badge does not leave a mark either. The native badge counter itself is a separate

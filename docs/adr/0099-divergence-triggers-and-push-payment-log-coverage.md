@@ -8,8 +8,8 @@
 > logged is owned by the trigger catalogue, which is kept outside this repo; this ADR records **the decision to
 > add a new section (divergence checks) to that table** and the reasoning for it. The
 > implementation narrative lives in
-> [`libs/logger/docs/architecture.md`](../../libs/logger/README.md) (Live). (Note: this
-> path has since moved — see [libs/logger's documents table](../../libs/logger/README.md).)
+> [`libs/logger/docs/architecture.md`](../../libs/foundation/logger/README.md) (Live). (Note: this
+> path has since moved — see [libs/logger's documents table](../../libs/foundation/logger/README.md).)
 
 ## Context
 
@@ -100,8 +100,8 @@ since a single chatty room could produce dozens of entries and push out the unse
 > is checked once per list mount; members are checked once when leaving the screen (a snapshot
 > mid-hydration produces a false positive). The principle — not continuous, not per-render — holds.
 > The reasoning for each timing lives in
-> [divergence checks](../../libs/logger/docs/observations/README.md) §Implementation detail. (Note:
-> this path has since moved — see [libs/logger's documents table](../../libs/logger/README.md).)
+> [divergence checks](../../libs/foundation/logger/docs/observations/README.md) §Implementation detail. (Note:
+> this path has since moved — see [libs/logger's documents table](../../libs/foundation/logger/README.md).)
 
 ### 2. Judge only, do not correct
 

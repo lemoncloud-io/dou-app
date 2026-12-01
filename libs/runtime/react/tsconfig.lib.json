@@ -19,7 +19,7 @@
     "include": ["src/**/*.ts", "src/**/*.tsx"],
     "references": [
         {
-            "path": "../../sync/tsconfig.lib.json"
+            "path": "../../core/sync/tsconfig.lib.json"
         },
         {
             "path": "../../storage/tsconfig.lib.json"
@@ -28,13 +28,13 @@
             "path": "../../db/indexeddb/tsconfig.lib.json"
         },
         {
-            "path": "../../http/tsconfig.lib.json"
+            "path": "../../foundation/http/tsconfig.lib.json"
         },
         {
-            "path": "../../config/tsconfig.lib.json"
+            "path": "../../foundation/config/tsconfig.lib.json"
         },
         {
-            "path": "../../perf/tsconfig.lib.json"
+            "path": "../../foundation/perf/tsconfig.lib.json"
         },
         {
             "path": "../../data/tsconfig.lib.json"
@@ -43,7 +43,7 @@
             "path": "../../bridges/tsconfig.lib.json"
         },
         {
-            "path": "../tsconfig.lib.json"
+            "path": "../core/tsconfig.lib.json"
         },
         {
             "path": "../../runtime-client/tsconfig.lib.json"
@@ -52,13 +52,13 @@
             "path": "../../runtime-core/tsconfig.lib.json"
         },
         {
-            "path": "../../transport/tsconfig.lib.json"
+            "path": "../../core/transport/tsconfig.lib.json"
         },
         {
-            "path": "../../session/tsconfig.lib.json"
+            "path": "../../core/session/tsconfig.lib.json"
         },
         {
-            "path": "../../auth/tsconfig.lib.json"
+            "path": "../../core/auth/tsconfig.lib.json"
         },
         {
             "path": "../../host/web/browser/tsconfig.lib.json"

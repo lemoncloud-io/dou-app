@@ -11,12 +11,12 @@ rendered document back as HTML, with that page's title, description, canonical U
 Open Graph tags and JSON-LD in the head. `yarn landing:build:dev` and `yarn landing:build:prod` run it, so
 the deploy workflows install Chromium for this project.
 
-| Path | File in `dist` | S3 key |
-|---|---|---|
-| `/` | `index.html` | `index.html` |
-| `/ko` | `ko/index.html` | `ko` |
-| `/policy/terms`, `/policy/privacy`, `/policy/child` | `policy/<name>/index.html` | `policy/<name>` |
-| `/subscription/plans` | `subscription/plans/index.html` | `subscription/plans` |
+| Path                                                | File in `dist`                  | S3 key               |
+| --------------------------------------------------- | ------------------------------- | -------------------- |
+| `/`                                                 | `index.html`                    | `index.html`         |
+| `/ko`                                               | `ko/index.html`                 | `ko`                 |
+| `/policy/terms`, `/policy/privacy`, `/policy/child` | `policy/<name>/index.html`      | `policy/<name>`      |
+| `/subscription/plans`                               | `subscription/plans/index.html` | `subscription/plans` |
 
 `scripts/deploy-landing.sh` uploads each nested `index.html` under the extensionless key, so the S3 origin
 answers `/ko` with that file and no CloudFront rewrite is needed. Every other path still falls back to

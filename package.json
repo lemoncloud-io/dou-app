@@ -336,7 +336,25 @@
   },
   "workspaces": [
     "apps/*",
-    "libs/*"
+    "libs/*",
+    "libs/foundation/config",
+    "libs/foundation/logger",
+    "libs/foundation/http",
+    "libs/foundation/perf",
+    "libs/foundation/bridge-messages",
+    "libs/core/session",
+    "libs/core/transport",
+    "libs/core/sync",
+    "libs/core/auth",
+    "libs/core/subscription",
+    "libs/runtime/core",
+    "libs/runtime/adapters/web",
+    "libs/runtime/adapters/hybrid-web",
+    "libs/runtime/adapters/mobile",
+    "libs/runtime/adapters/node",
+    "libs/bridge/fake-shell",
+    "libs/mini-app/sdk",
+    "libs/mini-app/devtools"
   ],
   "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"
 }

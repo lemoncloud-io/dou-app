@@ -33,7 +33,7 @@ flowchart LR
     subgraph WEB["apps/web/.../features/debug — the panel"]
         SCR["overlay screen"]
     end
-    subgraph CONTRACT["libs/bridge-messages — WEB_MESSAGE_RESPONSE_TYPE"]
+    subgraph CONTRACT["libs/foundation/bridge-messages — WEB_MESSAGE_RESPONSE_TYPE"]
         REQ["named request/reply pair"]
     end
     subgraph MOBILE["apps/mobile — the device"]
@@ -49,7 +49,7 @@ Three rules hold on every crossing:
 
 1. **Every command is named.** There is no general "run this native code" request — a screen that
    needs a new capability adds a request/reply pair to `WEB_MESSAGE_RESPONSE_TYPE`
-   ([`libs/bridge-messages`](../../../../libs/bridge-messages/README.md)), not a channel the panel can
+   ([`libs/foundation/bridge-messages`](../../../../libs/foundation/bridge-messages/README.md)), not a channel the panel can
    reuse for anything else.
 2. **A write gets an answer.** `useDebugOperation` (`hooks/useDebugOperation.ts`) splits every
    screen's call into `run`, for a command the app replies to, and `fire`, for the handful that
@@ -89,7 +89,7 @@ machine, the on-device checklist — is in
 
 - [`docs/feature/debug/`](../feature/debug/README.md) — the panel itself: the 26 screens, the
   unlock gate, the manifest, how to add a screen.
-- [`libs/bridge-messages`](../../../../libs/bridge-messages/README.md) — the request/reply contract every
+- [`libs/foundation/bridge-messages`](../../../../libs/foundation/bridge-messages/README.md) — the request/reply contract every
   bridge command follows, including the web-ships-before-app rule.
 - [`bridge.md`](../bridge/README.md) — the `appBridge` / `useOn*` pattern the panel's screens use like any
   other feature.

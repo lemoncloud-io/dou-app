@@ -29,7 +29,7 @@ describe('review-items', () => {
     });
 
     it('fires an item on a matching path', () => {
-        const titles = evaluate("m.fired(items, ['libs/session/src/storage/keys.ts'], '').map(i => i.title)");
+        const titles = evaluate("m.fired(items, ['libs/core/session/src/storage/keys.ts'], '').map(i => i.title)");
         expect(titles).toContain('An app updated from the previous release still boots signed in');
     });
 

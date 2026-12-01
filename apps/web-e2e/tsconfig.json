@@ -8,10 +8,10 @@
     "include": ["playwright.config.ts", "src/**/*.ts"],
     "references": [
         {
-            "path": "../../libs/fake-shell"
+            "path": "../../libs/bridge/fake-shell"
         },
         {
-            "path": "../../libs/bridge-messages"
+            "path": "../../libs/foundation/bridge-messages"
         }
     ]
 }

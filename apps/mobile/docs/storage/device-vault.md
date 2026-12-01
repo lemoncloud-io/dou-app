@@ -4,7 +4,7 @@ The device vault is a storage medium the shell keeps for the web: a small key-va
 Keychain or Android Keystore protects, for the values that must not sit in WebView storage (the
 session's secrets). The web keeps a copy in memory and reads it synchronously; three bridge messages
 fill that copy at boot and write it back. The contract — payloads, reasons, `reset` — is
-`libs/bridge-messages/src/types/model/storage.ts`; this page is how the phone keeps it.
+`libs/foundation/bridge-messages/src/types/model/storage.ts`; this page is how the phone keeps it.
 
 | File                                                                                             | Role                                                              |
 | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
@@ -97,7 +97,7 @@ process, through `@chatic/runtime-mobile`. That runtime keeps its `secret` store
 in-process (its declaration, `src/config/mobile.ts`): the same item and the same keys, so the session a page
 signed in is the one the runtime reads, with nothing to move. Everything in the vault is the session's
 four tokens and a copy of the device guest's id, which the page's boot copies in so the runtime can read
-it too (`libs/session` README, `identityStore`). So once the app holds the session, the handlers take an `ownsSession` flag and the page is
+it too (`libs/core/session` README, `identityStore`). So once the app holds the session, the handlers take an `ownsSession` flag and the page is
 answered as by a vault it cannot use: `StorageGet` is `unavailable` (`error`) without a read, and
 `StorageSave` and `StorageClear` are `ok: false` without a write. The refusal is logged once per kind
 of message, not on every ask. The flag is read on every message and is off — the page holds the

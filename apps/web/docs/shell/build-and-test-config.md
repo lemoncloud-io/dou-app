@@ -7,12 +7,12 @@ and the translation cache. Each item is something that fails quietly if undone.
 
 - **Mapper order matters.** The generic `^@chatic/(.*)$` rule maps to `libs/$1/src/index.ts`, so it
   captures a subpath like `config/react` and points at a file that does not exist (the real entry is
-  `libs/config/src/react/index.ts`). Subpath entries therefore come first: `@chatic/design-system-primitives/*`,
+  `libs/foundation/config/src/react/index.ts`). Subpath entries therefore come first: `@chatic/design-system-primitives/*`,
   `@chatic/config/*`, `@chatic/format/phone` (kept out of the root entry because of libphonenumber's
   metadata), `@chatic/runtime-react` and its `/testing` (the package lives at `libs/runtime/react`, one
   folder deeper than the rule assumes) and `@chatic/runtime/testing` (the runtime's test fake, kept out of
   its barrel, which runtime-react's fake re-exports). The same
-  trap bit `libs/config`'s own Jest config.
+  trap bit `libs/foundation/config`'s own Jest config.
 - **`@chatic/assets` lives at the repository root**, so the greedy fallback would resolve it to a
   `libs/assets/` that does not exist. It is stubbed with a recursive `Proxy` (`__mocks__/assetsMock.js`)
   rather than a fixed object: the module's exported maps grow over time, tests only pass these values to

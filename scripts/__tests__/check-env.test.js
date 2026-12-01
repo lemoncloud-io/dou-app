@@ -267,7 +267,10 @@ describe('env-keys', () => {
     it('lists every endpoint the runtime config reads from an env key as a backend key', () => {
         // The net registry is where the runtime takes its server addresses from; a key added there
         // and not here would be one the check never holds the apps to.
-        const registry = fs.readFileSync(path.join(__dirname, '../../libs/config/src/registry/net.ts'), 'utf8');
+        const registry = fs.readFileSync(
+            path.join(__dirname, '../../libs/foundation/config/src/registry/net.ts'),
+            'utf8'
+        );
         const keys = [...registry.matchAll(/envDefaultKey:\s*'([A-Z0-9_]+)'/g)].map(match => match[1]);
         expect(keys.length).toBeGreaterThan(0);
         expect(keys.filter(key => !BACKEND_KEYS.includes(key))).toEqual([]);

@@ -1,0 +1,8 @@
+{
+    "name": "@chatic/transport",
+    "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+    "sourceRoot": "libs/core/transport/src",
+    "projectType": "library",
+    "tags": ["layer:core-lib", "platform:any", "formfactor:any"],
+    "targets": {}
+}

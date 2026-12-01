@@ -10,7 +10,7 @@
             "path": "./apps/web"
         },
         {
-            "path": "./libs/bridge-messages"
+            "path": "./libs/foundation/bridge-messages"
         },
         {
             "path": "./libs/design-system/primitives"
@@ -31,16 +31,16 @@
             "path": "./libs/data"
         },
         {
-            "path": "./libs/data/model"
+            "path": "./libs/core/data/model"
         },
         {
-            "path": "./libs/data/api"
+            "path": "./libs/core/data/api"
         },
         {
-            "path": "./libs/data/local"
+            "path": "./libs/core/data/local"
         },
         {
-            "path": "./libs/data/repositories"
+            "path": "./libs/core/data/repositories"
         },
         {
             "path": "./libs/bridge/client"
@@ -52,40 +52,40 @@
             "path": "./libs/bridges"
         },
         {
-            "path": "./libs/runtime"
+            "path": "./libs/runtime/core"
         },
         {
             "path": "./apps/desktop-web"
         },
         {
-            "path": "./libs/logger"
+            "path": "./libs/foundation/logger"
         },
         {
             "path": "./apps/admin"
         },
         {
-            "path": "./libs/http"
+            "path": "./libs/foundation/http"
         },
         {
             "path": "./apps/block-kit-builder"
         },
         {
-            "path": "./libs/config"
+            "path": "./libs/foundation/config"
         },
         {
-            "path": "./libs/perf"
+            "path": "./libs/foundation/perf"
         },
         {
-            "path": "./libs/session"
+            "path": "./libs/core/session"
         },
         {
-            "path": "./libs/transport"
+            "path": "./libs/core/transport"
         },
         {
-            "path": "./libs/sync"
+            "path": "./libs/core/sync"
         },
         {
-            "path": "./libs/auth"
+            "path": "./libs/core/auth"
         },
         {
             "path": "./apps/web-e2e"
@@ -94,7 +94,7 @@
             "path": "./apps/desktop-web-e2e"
         },
         {
-            "path": "./libs/fake-shell"
+            "path": "./libs/bridge/fake-shell"
         },
         {
             "path": "./apps/shell-adapter"
@@ -121,7 +121,7 @@
             "path": "./libs/checkout/web"
         },
         {
-            "path": "./libs/subscription"
+            "path": "./libs/core/subscription"
         },
         {
             "path": "./libs/subscription/ui"
@@ -136,7 +136,7 @@
             "path": "./libs/sign-in/mobile"
         },
         {
-            "path": "./libs/runtime-node"
+            "path": "./libs/runtime/adapters/node"
         },
         {
             "path": "./libs/agent-tools"
@@ -211,10 +211,10 @@
             "path": "./libs/db/bridge"
         },
         {
-            "path": "./libs/runtime-hybrid-web"
+            "path": "./libs/runtime/adapters/hybrid-web"
         },
         {
-            "path": "./libs/runtime-web"
+            "path": "./libs/runtime/adapters/web"
         },
         {
             "path": "./libs/web-checkout"
@@ -223,10 +223,10 @@
             "path": "./tools/eslint-rules"
         },
         {
-            "path": "./libs/runtime-mobile"
+            "path": "./libs/runtime/adapters/mobile"
         },
         {
-            "path": "./libs/chatic-apps-devtools"
+            "path": "./libs/mini-app/devtools"
         },
         {
             "path": "./libs/design-system/assets"
@@ -256,7 +256,7 @@
             "path": "./apps/dou-cli"
         },
         {
-            "path": "./libs/chatic-apps-sdk"
+            "path": "./libs/mini-app/sdk"
         }
     ]
 }

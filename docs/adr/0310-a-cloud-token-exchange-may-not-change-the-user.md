@@ -7,9 +7,9 @@
 > `libs/runtime/react/src/session/hooks/pairing/usePairedCloudCheck.ts` — has a guest that signs in end
 > its paired clouds); `libs/session/src/store/cloudStore.ts` and `expiry.ts`
 > (`getCachedCloudTokens` measures an entry by its identity token)
-> · The behaviour is documented in [libs/auth docs/session](../../libs/auth/docs/session/README.md),
-> [libs/auth docs/pairing](../../libs/auth/docs/pairing/README.md) and
-> [libs/session](../../libs/session/README.md)
+> · The behaviour is documented in [libs/auth docs/session](../../libs/core/auth/docs/session/README.md),
+> [libs/auth docs/pairing](../../libs/core/auth/docs/pairing/README.md) and
+> [libs/session](../../libs/core/session/README.md)
 
 ## Context
 

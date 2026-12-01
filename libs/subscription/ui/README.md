@@ -2,7 +2,7 @@
 
 The subscription screens' cards for the mobile form factor: `StatusBanner`, `ProductCard`, `PlanCompareCard`,
 `PlanBulletList`, `SelectableCard`, `KeyValueRows` and `BenefitItem`. They draw what they are handed and hold no
-words, no plan rules and no payment calls; the rules are [`@chatic/subscription`](../README.md) and the screens are
+words, no plan rules and no payment calls; the rules are [`@chatic/subscription`](../../core/subscription/README.md) and the screens are
 the apps' own. It was `libs/design-system/patterns/mobile/src/subscription`.
 
 | Tags                                          | Depends on                                                                                                       |

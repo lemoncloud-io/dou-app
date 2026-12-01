@@ -1,6 +1,6 @@
 # domain — models, mappers and the rules both apps share
 
-> Canonical code: [model/src/](../../model/src/) · The facade that uses these is in [repositories](../repositories/README.md) · The cache that stores them is in [local](../local/README.md)
+> Canonical code: [model/src/](../../../core/data/model/src/) · The facade that uses these is in [repositories](../repositories/README.md) · The cache that stores them is in [local](../local/README.md)
 
 `@chatic/data-model` (`model/src/`) holds the shapes the apps read (`Domain*` models), the one-way view-to-domain mappers, and
 small pure predicates that web and desktop must answer identically. They live here, not in an app,

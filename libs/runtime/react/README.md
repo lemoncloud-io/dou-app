@@ -1,7 +1,7 @@
 # @chatic/runtime-react
 
 **The runtime a React app imports.** One name, `runtime`: the same object the headless
-[`@chatic/runtime`](../README.md) sells, with the hook groups on it, and beside it the domain's names
+[`@chatic/runtime`](../core/README.md) sells, with the hook groups on it, and beside it the domain's names
 ([ADR-0378](../../../docs/adr/0378-a-react-app-imports-one-runtime-from-runtime-react.md)). The four React
 apps — `apps/web`, `apps/desktop-web`, `apps/admin` and `apps/landing` — import the runtime from here and
 from nowhere else; their lint refuses `@chatic/runtime` in an app's call part.
@@ -26,7 +26,7 @@ headless group through its subpath (`export * from '@chatic/runtime/session'`) a
 facade takes `boot`, `report` and the host ports from `@chatic/runtime/facade` unchanged — so every
 headless name is the very same value here. [`src/public-surface.test.ts`](./src/public-surface.test.ts)
 holds both: today's 165 symbols, and each headless name equal to the headless one. How the pieces work is
-documented with the headless package, in [`libs/runtime/docs/`](../docs/).
+documented with the headless package, in [`libs/runtime/core/docs/`](../core/docs/).
 
 `@chatic/runtime-react/testing` is the headless fake built over this facade (`fakeRuntimeOf`), so a mocked
 group keeps its real hooks. `data.useSwitchGuard` reads the session group of that same fake, so a test that

@@ -13,8 +13,8 @@
 > too · [ADR-0117](./0117-socket-auth-is-keyed-by-the-slot-s-cloud.md) decision 4 — terminal expiry
 > drops the cloud's own cached tokens whether or not it is committed, and leaving a cloud keeps the
 > other clouds' cache
-> · The module docs are [libs/runtime/docs/socket](../../libs/runtime/docs/engine/connection.md#background-slots)
-> and [libs/auth docs/socket](../../libs/auth/docs/socket/README.md#tokens-for-a-background-slot-before-it-boots)
+> · The module docs are [libs/runtime/docs/socket](../../libs/runtime/core/docs/engine/connection.md#background-slots)
+> and [libs/auth docs/socket](../../libs/core/auth/docs/socket/README.md#tokens-for-a-background-slot-before-it-boots)
 
 ## Context
 

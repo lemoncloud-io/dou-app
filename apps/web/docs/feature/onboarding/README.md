@@ -27,7 +27,7 @@ order and their draft state; the wizard's route.
 - **Whether the carousel opens.** `useOnboarding()` in `app/hooks/` reads the flag, and `HomePage`
   mounts the modal. This feature exports a controlled component and takes `open` as a prop.
 - **The flag's storage.** `ui.onboardingCompleted` is a registry key in
-  [`@chatic/config`](../../../../../libs/config/README.md).
+  [`@chatic/config`](../../../../../libs/foundation/config/README.md).
 - **Creating the cloud, place and profile.** The wizard calls `app/hooks/` mutations; the writes
   belong to [`@chatic/data`](../../../../../libs/data/README.md) through `runtime.data`.
 - **Place profile editing after first run.** That is [home](../home/README.md)'s overlay.
@@ -168,7 +168,7 @@ routes all three through the same prop, so there is no "skipped" state distinct 
 
 - [state/stores.md](../../state/stores.md) — where app-level state lives and what is
   left in the preference store.
-- [`@chatic/config`](../../../../../libs/config/README.md) — the registry, the lanes, and what
+- [`@chatic/config`](../../../../../libs/foundation/config/README.md) — the registry, the lanes, and what
   `persist: 'shell'` means.
 - [mypage](../mypage/README.md) — the settings row that calls `resetOnboarding()`.
 - [home](../home/README.md) — the host of the carousel, and the place-profile overlay that follows

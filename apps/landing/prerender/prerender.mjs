@@ -136,7 +136,8 @@ const main = async () => {
             await tab.evaluate(applyHead, headSpec(page));
             const rendered = `<!doctype html>\n${await tab.evaluate(() => document.documentElement.outerHTML)}\n`;
             const html = rendered.replaceAll(base, '');
-            if (/127\.0\.0\.1|localhost:/.test(html)) throw new Error(`${page.path}: the snapshot still names the prerender server`);
+            if (/127\.0\.0\.1|localhost:/.test(html))
+                {throw new Error(`${page.path}: the snapshot still names the prerender server`);}
             await context.close();
             if (errors.length) throw new Error(`${page.path}: ${errors.join('; ')}`);
             const out = join(DIST, outputFileOf(page));

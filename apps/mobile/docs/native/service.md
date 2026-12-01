@@ -44,7 +44,7 @@ is framed, what the reply payload looks like, or how a native screen renders —
   `secureStorageService` (its keychain read starts in the constructor, so the web's first
   `StorageGet` finds it done — [../storage/device-vault.md](../storage/device-vault.md)). `logService` is
   constructed first, because most other services take it as their first constructor argument.
-  `perfTraceBackend` (Firebase Performance, see [`@chatic/perf`](../../../../libs/perf/README.md))
+  `perfTraceBackend` (Firebase Performance, see [`@chatic/perf`](../../../../libs/foundation/perf/README.md))
   comes next and is installed as the process trace backend, because the boot service opens its trace
   in its constructor. `bootMetricsService` follows right after, so its boot-timeline baseline sits as
   close to JS entry as possible.

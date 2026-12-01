@@ -5,7 +5,11 @@ module.exports = {
     transformIgnorePatterns: ['node_modules/(?!(@chatic|@lemoncloud)/)'],
     moduleNameMapper: {
         '^@chatic/bridge-(client|host)$': '<rootDir>/../$1/src/index.ts',
-        '^@chatic/(.*)$': '<rootDir>/../../$1/src/index.ts',
+        '^@chatic/(.*)$': [
+            '<rootDir>/../../$1/src/index.ts',
+            '<rootDir>/../../foundation/$1/src/index.ts',
+            '<rootDir>/../../core/$1/src/index.ts',
+        ],
     },
     transform: {
         '^.+\\.[tj]sx?$': [

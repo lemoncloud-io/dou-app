@@ -15,7 +15,7 @@ agent folder by folder.
 1. **Read the project's `README.md` and `docs/`** first: a comment that explains a constraint the doc does
    not have moves into the doc in your own words. Everything else is deleted.
 2. **Keep only the allowed comments**: public-API JSDoc of the published SDK packages
-   (`libs/chatic-apps-sdk`, `libs/chatic-apps-devtools`), an `eslint-disable` with its reason, license
+   (`libs/mini-app/sdk`, `libs/mini-app/devtools`), an `eslint-disable` with its reason, license
    headers.
 3. **Delete** comments only. No renames, no reformatting beyond what Prettier does, no logic.
 4. **Prove it**: commit, then `node scripts/comment-only-diff/cli.js` ([its README](../../../../scripts/comment-only-diff/README.md))

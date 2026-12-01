@@ -8,7 +8,7 @@
     "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.d.ts", "src/**/__mocks__/**/*.ts"],
     "references": [
         {
-            "path": "../tsconfig.lib.json"
+            "path": "../core/tsconfig.lib.json"
         },
         {
             "path": "../../runtime-client/tsconfig.lib.json"
@@ -23,37 +23,37 @@
             "path": "../../storage/tsconfig.lib.json"
         },
         {
-            "path": "../../http/tsconfig.lib.json"
+            "path": "../../foundation/http/tsconfig.lib.json"
         },
         {
-            "path": "../../config/tsconfig.lib.json"
+            "path": "../../foundation/config/tsconfig.lib.json"
         },
         {
-            "path": "../../logger/tsconfig.lib.json"
+            "path": "../../foundation/logger/tsconfig.lib.json"
         },
         {
-            "path": "../../bridge-messages/tsconfig.lib.json"
+            "path": "../../foundation/bridge-messages/tsconfig.lib.json"
         },
         {
             "path": "../../data/tsconfig.lib.json"
         },
         {
-            "path": "../../session/tsconfig.lib.json"
+            "path": "../../core/session/tsconfig.lib.json"
         },
         {
-            "path": "../../transport/tsconfig.lib.json"
+            "path": "../../core/transport/tsconfig.lib.json"
         },
         {
-            "path": "../../sync/tsconfig.lib.json"
+            "path": "../../core/sync/tsconfig.lib.json"
         },
         {
-            "path": "../../auth/tsconfig.lib.json"
+            "path": "../../core/auth/tsconfig.lib.json"
         },
         {
             "path": "../../bridges/tsconfig.lib.json"
         },
         {
-            "path": "../../perf/tsconfig.lib.json"
+            "path": "../../foundation/perf/tsconfig.lib.json"
         },
         {
             "path": "../../host/web/browser/tsconfig.lib.json"

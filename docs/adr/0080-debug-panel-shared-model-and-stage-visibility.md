@@ -225,7 +225,7 @@ config registry's job.
 ### Decision 5 — Split `env.stage` and `env.buildStage` (amends ADR-0079)
 
 The moment exposure decisions move onto stage, stage becomes a security-relevant input. But the current
-[env.ts](../../libs/config/src/registry/env.ts) reads:
+[env.ts](../../libs/foundation/config/src/registry/env.ts) reads:
 
 ```ts
 export const WEB_ENV = (window.ENV || import.meta.env.VITE_ENV || '').toLowerCase();
@@ -450,11 +450,11 @@ Decision 1's shared menu model.
 
 All three are **things the feature already does, but nothing can call.** Almost no new code needs writing.
 
-| Item                      | What already exists                                                                   | Why it can't be used today                                                                          |
-| ------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| **Send logs now**         | [`LogUploadScheduler.flushNow()`](../../libs/logger/src/upload/LogUploadScheduler.ts) | Only fires on app quit/logout. No way to send right after reproducing a bug                         |
-| **View current settings** | `config.snapshotAll()` (ADR-0079 Decisions 3·16)                                      | There's no screen. Just needs to render the list                                                    |
-| **Clear cache by domain** | The cache screen's clear path                                                         | Only "clear everything" exists. Clearing just channel or just profile to reproduce is a common need |
+| Item                      | What already exists                                                                              | Why it can't be used today                                                                          |
+| ------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| **Send logs now**         | [`LogUploadScheduler.flushNow()`](../../libs/foundation/logger/src/upload/LogUploadScheduler.ts) | Only fires on app quit/logout. No way to send right after reproducing a bug                         |
+| **View current settings** | `config.snapshotAll()` (ADR-0079 Decisions 3·16)                                                 | There's no screen. Just needs to render the list                                                    |
+| **Clear cache by domain** | The cache screen's clear path                                                                    | Only "clear everything" exists. Clearing just channel or just profile to reproduce is a common need |
 
 `platforms` is `['web']` for all three — the web calls it and the web shows the result. Only cache clearing needs a
 bridge command, since it must clear native cache too (included in Decision 11's per-screen commands).

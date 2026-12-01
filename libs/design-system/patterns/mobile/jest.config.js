@@ -14,7 +14,11 @@ module.exports = {
         '^@chatic/runtime-react/react-utils$': '<rootDir>/../../../../libs/runtime/react/src/reactUtils/index.ts',
         '^@chatic/runtime-react$': '<rootDir>/../../../../libs/runtime/react/src/index.ts',
         '^@chatic/assets$': '<rootDir>/../../../../assets/src/index.ts',
-        '^@chatic/(.*)$': '<rootDir>/../../../../libs/$1/src/index.ts',
+        '^@chatic/(.*)$': [
+            '<rootDir>/../../../../libs/$1/src/index.ts',
+            '<rootDir>/../../../../libs/foundation/$1/src/index.ts',
+            '<rootDir>/../../../../libs/core/$1/src/index.ts',
+        ],
         '\\.(css|less|scss)$': '<rootDir>/src/__mocks__/styleMock.js',
         '\\.(png|jpe?g|gif|svg|webp)$': '<rootDir>/src/__mocks__/fileMock.js',
     },

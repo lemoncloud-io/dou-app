@@ -25,10 +25,11 @@ if (!handledBlock) throw new Error('HANDLED list not found in src-tauri/src/hand
 const tauri = new Set([...handledBlock[1].matchAll(/"(\w+)"/g)].map(match => match[1]));
 
 const tsResponses = new Map(
-    [...read('libs/bridge-messages/src/types/web-message-response.ts').matchAll(/^\s{4}(\w+): '(\w+)',$/gm)].map(m => [
-        m[1],
-        m[2],
-    ])
+    [
+        ...read('libs/foundation/bridge-messages/src/types/web-message-response.ts').matchAll(
+            /^\s{4}(\w+): '(\w+)',$/gm
+        ),
+    ].map(m => [m[1], m[2]])
 );
 const rustResponses = new Map(
     [

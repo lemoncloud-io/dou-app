@@ -105,7 +105,7 @@ that a zero-argument host cannot supply.
 
 ## Notes for implementers
 
-- `POST /users/0/reg-dev` is built by `libs/http`'s `users` gateway, and production reaches it from
+- `POST /users/0/reg-dev` is built by `libs/foundation/http`'s `users` gateway, and production reaches it from
   runtime-core's `PushRegistration`, which calls the gateway directly. The app never calls it
   itself — the debug screen's check is the one exception, and it calls the same gateway method
   through `runtime.push.useRegisterDeviceTokenMutation()`, so it confirms the record production

@@ -5,7 +5,7 @@
 > `libs/runtime/src/session/pairing/`, `libs/data` (`PairingRepository`, `UserRepository.listDevices`)
 > · The module docs are [apps/web pairing](../../apps/web/docs/feature/pairing/README.md),
 > [apps/desktop-web pairing](../../apps/desktop-web/docs/pairing/README.md) and
-> [libs/auth pairing](../../libs/auth/docs/pairing/README.md)
+> [libs/auth pairing](../../libs/core/auth/docs/pairing/README.md)
 
 ## Context
 

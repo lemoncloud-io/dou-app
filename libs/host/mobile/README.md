@@ -6,7 +6,7 @@ read contacts, ask a permission, open the SMS composer, preview a link, follow a
 app icon, check the store version, report a native error — a bridge handler in the app calls one of
 these services ([ADR-0375](../../../docs/adr/0375-platform-implementations-live-in-libs-as-families-of-one-port.md)).
 The web page asks through the bridge messages in
-[`@chatic/bridge-messages`](../../bridge-messages/README.md); these services do the work.
+[`@chatic/bridge-messages`](../../foundation/bridge-messages/README.md); these services do the work.
 
 Tags: `layer:adapter` · `platform:mobile` · `formfactor:any`.
 

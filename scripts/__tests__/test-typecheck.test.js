@@ -79,7 +79,7 @@ describe('the project a test file belongs to', () => {
 
     beforeEach(() => {
         dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'tp-')));
-        write(dir, 'libs/runtime/package.json', { name: '@chatic/runtime' });
+        write(dir, 'libs/runtime/core/package.json', { name: '@chatic/runtime' });
         write(dir, 'libs/runtime/react/project.json', { name: '@chatic/runtime-react' });
     });
 
@@ -87,7 +87,7 @@ describe('the project a test file belongs to', () => {
 
     it('is the nearest folder with a project file, so a project nested in another counts on its own', () => {
         expect(projectDirOf('libs/runtime/react/src/hooks/useX.test.ts', dir)).toBe('libs/runtime/react');
-        expect(projectDirOf('libs/runtime/src/a.test.ts', dir)).toBe('libs/runtime');
+        expect(projectDirOf('libs/runtime/core/src/a.test.ts', dir)).toBe('libs/runtime/core');
     });
 
     it('falls back to the first two segments when no project file is found', () => {

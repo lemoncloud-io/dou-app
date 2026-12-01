@@ -323,8 +323,8 @@ limit per page would need patching the library (see [ADR-0289](../../../../docs/
 
 ### For a page's author
 
-Pages talk to the shell through [`chatic-apps-sdk`](../../../../libs/chatic-apps-sdk/README.md)
-(`libs/chatic-apps-sdk`, published as `@lemoncloud/chatic-apps-sdk`), or by hand following
+Pages talk to the shell through [`chatic-apps-sdk`](../../../../libs/mini-app/sdk/README.md)
+(`libs/mini-app/sdk`, published as `@lemoncloud/chatic-apps-sdk`), or by hand following
 [mini-app-protocol.md](./mini-app-protocol.md), which is the contract either way: the envelope,
 the handshake, every request and push, errors, timeouts and limits. Three things from it that a page
 most often gets wrong:

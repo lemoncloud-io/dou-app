@@ -5,7 +5,7 @@
 > Crashlytics sink
 > · Amends: [ADR-0050](./0050-redact-report-breadcrumbs.md) (a sensitive key's value was always
 > `[REDACTED]`)
-> · The module doc is [libs/logger docs/redaction](../../libs/logger/docs/redaction/README.md)
+> · The module doc is [libs/logger docs/redaction](../../libs/foundation/logger/docs/redaction/README.md)
 
 ## Context
 

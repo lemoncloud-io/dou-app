@@ -18,7 +18,7 @@
  * "fixing" one would falsify history rather than correct a live document.
  *
  * The mini app packages' Korean author documents are exempt too, and nothing else: a `.ko.md` file
- * inside `libs/chatic-apps-sdk/` or `libs/chatic-apps-devtools/`. They ship on npm beside their English
+ * inside `libs/mini-app/sdk/` or `libs/mini-app/devtools/`. They ship on npm beside their English
  * originals for Korean page authors, the English file stays the canonical one, and each package's own
  * test holds every pair to the same headings and code blocks. Korean prose anywhere else — a `.ko.md`
  * in another module included — still fails.
@@ -38,7 +38,7 @@ const { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const EXEMPT_FILES = new Set(['CHANGELOG.md']);
 /** The mini app packages' Korean translations of their author documents (see above). */
-const TRANSLATED_PACKAGES = ['libs/chatic-apps-sdk/', 'libs/chatic-apps-devtools/'];
+const TRANSLATED_PACKAGES = ['libs/mini-app/sdk/', 'libs/mini-app/devtools/'];
 const isExemptTranslation = file =>
     TRANSLATED_PACKAGES.some(prefix => file.startsWith(prefix)) && file.endsWith('.ko.md');
 

@@ -15,16 +15,16 @@ const options = [
             { object: 'sessionStores', name: 'configure' },
             { object: 'syncDataGraph', name: 'provide' },
         ],
-        allowedFiles: ['libs/runtime/src/engine/createRuntime.ts'],
+        allowedFiles: ['libs/runtime/core/src/engine/createRuntime.ts'],
     },
 ];
 
-const ASSEMBLY = at('libs/runtime/src/engine/createRuntime.ts');
+const ASSEMBLY = at('libs/runtime/core/src/engine/createRuntime.ts');
 const ELSEWHERE = at('apps/web/src/main.tsx');
 
 const outside = call => ({
     messageId: 'outsideAssembly',
-    data: { call, allowed: 'libs/runtime/src/engine/createRuntime.ts' },
+    data: { call, allowed: 'libs/runtime/core/src/engine/createRuntime.ts' },
 });
 
 new RuleTester({
@@ -99,7 +99,7 @@ new RuleTester({
         },
         {
             name: 'a file with the assembly point name in another package',
-            filename: at('libs/session/src/init.ts'),
+            filename: at('libs/core/session/src/init.ts'),
             options,
             code: `syncDataGraph.provide(getDataManager);`,
             errors: [outside('syncDataGraph.provide')],

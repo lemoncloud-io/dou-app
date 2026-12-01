@@ -38,7 +38,7 @@ Both hooks below run only where the host says the page owns its window (`appShel
   coalesced to one attempt per five seconds, and a wake that found nothing to do still starts that
   window, so a socket that drops just after it waits for the next wake or the wedge reload below. The
   hook and its options are the runtime's
-  ([connection docs](../../../../libs/runtime/docs/connection/README.md#waking-the-sockets)); the desktop
+  ([connection docs](../../../../libs/runtime/core/docs/connection/README.md#waking-the-sockets)); the desktop
   keeps the defaults and only says where it runs.
 - **Wedge reload** (`useSocketWedgeReload`). After a long sleep the cloud-token refresh can fail and
   the socket stays unverified for good, so live messages and same-cloud banners stop until a manual

@@ -120,7 +120,7 @@ Principles 1–6 were written for the public surface and keep their numbers; 1 a
 9. **The account surface talks to a server through one port.** Pages, hooks and components call
    `SubscriptionPort` (`features/subscription/lib/port/`) and nothing else — no `fetch`, no HTTP
    client. Of its implementations, only the HTTP one (`lib/port/http/`) reaches the network, and it
-   does so through the runtime's subscription repository (`libs/data`, over `libs/http`'s gateway),
+   does so through the runtime's subscription repository (`libs/data`, over `libs/foundation/http`'s gateway),
    as every other app's server calls do: the session runtime is started from there and the payment
    SDKs are imported there, and nowhere else (ADR-0248, ADR-0262). The runtime itself is declared in
    `src/config/` — see [The session runtime](#the-session-runtime).
@@ -632,13 +632,13 @@ names the country and the currency and never a provider — the last boundary co
   records the decision and these costs, ADR-0311 the won-only production it opened with, and ADR-0327
   the server's dollar catalog as the switch that replaced it.
 
-The server's calls themselves live in the shared libraries, not here: `libs/http`'s subscription
+The server's calls themselves live in the shared libraries, not here: `libs/foundation/http`'s subscription
 gateway names the eight `/subscriptions/0/*` requests and declares their shapes, and `libs/data`'s
 `SubscriptionRepository` (`fetchMembershipInfo`, `startSubscription`, `cancelSubscription`, …) is what
 `lib/port/http/runtime.ts` hands the port as its `SubscriptionApi`. The translation into the screens' view types, the rules around the calls and the provider windows
 (`paymentPort.ts`, `wire.ts`, `errors.ts`, `portOneWindow.ts`, `stripeWindow.ts`) live in
 [`@chatic/checkout-web`](../../libs/checkout/web/README.md) and the rules in
-[`@chatic/subscription`](../../libs/subscription/README.md), both imported through `@chatic/web-checkout`, which the
+[`@chatic/subscription`](../../libs/core/subscription/README.md), both imported through `@chatic/web-checkout`, which the
 web app's shell-only checkout uses too. What stays in this app is sign-in (`createHttpPort.ts` adds `startSignIn`, `completeSignIn` and
 `signOut` to the library's port), the screens and their words.
 
@@ -742,7 +742,7 @@ page has no in-memory stand-in for the server any more (ADR-0264).
   server reads it per call and one card call without it would mix in the payer's real cards. The
   calls on the subscription itself (`change`, `cancel`) and the membership read carry nothing:
   the server follows the record. `?interval` goes on a sandboxed `start` only. The query is passed
-  through the runtime's subscription repository (`libs/data`, `libs/http`), whose payer-scoped calls
+  through the runtime's subscription repository (`libs/data`, `libs/foundation/http`), whose payer-scoped calls
   take it as an optional last argument.
 - **The card window.** The mock provider's `issue` values are fake, so neither provider's window or SDK
   is opened: the stand-in window (`MockPaymentWindow`) asks how it ends, and a registered card is
@@ -823,7 +823,7 @@ reader walks away.
 
 Most of the libraries Nx's graph gives this app are not called from it. The public surface imports
 four; the account surface adds three more, `@chatic/runtime-react` (which reaches the server through
-`libs/data` and `libs/http`), and `@chatic/runtime-web` and `@chatic/config` for the session runtime's
+`libs/data` and `libs/foundation/http`), and `@chatic/runtime-web` and `@chatic/config` for the session runtime's
 declaration in `src/config/`, with
 `@portone/browser-sdk` and `@stripe/stripe-js` from the workspace root, inside a chunk of their own that loads on first use (see
 [The server](#the-server)) — and through the runtime, much of `libs/` reaches that chunk. The account
@@ -1084,5 +1084,5 @@ Then the boundary commands in [Layering](#layering).
 Nothing imports this app, so a change here reaches no other project — the reverse is not true:
 `libs/policy-content`, `libs/design-system/theme`, `libs/foundation/format`, `libs/mini-app/protocol`,
 `libs/design-system/components`, `assets`, and — for the account surface's HTTP port —
-`libs/config` and `libs/runtime` all reach it, and `tsconfig.app.json` and `tsconfig.spec.json`
+`libs/foundation/config` and `libs/runtime/core` all reach it, and `tsconfig.app.json` and `tsconfig.spec.json`
 both reference exactly those six.

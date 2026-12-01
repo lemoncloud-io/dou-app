@@ -12,10 +12,10 @@
     "include": ["src/**/*.js", "src/**/*.jsx", "src/**/*.ts", "src/**/*.tsx"],
     "references": [
         {
-            "path": "../../libs/runtime-web/tsconfig.lib.json"
+            "path": "../../libs/runtime/adapters/web/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/config/tsconfig.lib.json"
+            "path": "../../libs/foundation/config/tsconfig.lib.json"
         },
         {
             "path": "../../libs/storage/tsconfig.lib.json"
@@ -27,7 +27,7 @@
             "path": "../../libs/foundation/format/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/subscription/tsconfig.lib.json"
+            "path": "../../libs/core/subscription/tsconfig.lib.json"
         },
         {
             "path": "../../libs/runtime/react/tsconfig.lib.json"

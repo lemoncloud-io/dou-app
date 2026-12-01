@@ -11,7 +11,7 @@
     "include": ["src/**/*.ts"],
     "references": [
         {
-            "path": "../runtime/tsconfig.lib.json"
+            "path": "../runtime/core/tsconfig.lib.json"
         }
     ]
 }

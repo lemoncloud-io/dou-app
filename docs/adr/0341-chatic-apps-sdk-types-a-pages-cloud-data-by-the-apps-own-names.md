@@ -7,7 +7,7 @@
 > · Supersedes in part decision 11 of
 > [ADR-0320](./0320-a-sub-webview-page-reads-the-current-cloud-through-a-whitelist-of-runtime-requests.md)
 > (the SDK's untyped `apps.runtime`)
-> · The module doc is the [chatic-apps-sdk README](../../libs/chatic-apps-sdk/README.md)
+> · The module doc is the [chatic-apps-sdk README](../../libs/mini-app/sdk/README.md)
 
 ## Context
 

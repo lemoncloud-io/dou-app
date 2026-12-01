@@ -26,7 +26,7 @@ collected examples all show the same problems.
   `"Script error."` share one bucket, so one per 60 seconds gets through and the rest are dropped
   silently — lost signal.
 - **There is no breadcrumb of what came just before.** The ring buffer in
-  [`libs/logger`](../../libs/logger/README.md) already exists and `reportIssue` attaches
+  [`libs/logger`](../../libs/foundation/logger/README.md) already exists and `reportIssue` attaches
   recent logs as `extras`, but `reportError` does not.
 - **`ErrorEvent`'s `filename` / `lineno` / `colno` are thrown away.** The browser fills those three in
   separately even when the message is opaque, and the current handler discards them.

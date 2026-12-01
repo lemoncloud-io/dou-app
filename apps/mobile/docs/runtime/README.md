@@ -2,7 +2,7 @@
 
 On every launch so far the page in the WebView has held the session: it signs in, keeps the tokens,
 opens the sockets and reads the cache. The app can hold it instead, in its own JS process, with
-[`@chatic/runtime-mobile`](../../../../libs/runtime-mobile/README.md) — the same runtime code a page
+[`@chatic/runtime-mobile`](../../../../libs/runtime/adapters/mobile/README.md) — the same runtime code a page
 runs, on the app's own storage and network. This document is how the app does that: who decides, how
 the runtime starts, and what it keeps running.
 
@@ -79,7 +79,7 @@ effect without the person relaunching the app.
 Every native log entry carries it as the `sessionOwner` context field (`nativeLogContext.ts`), so a
 run's entries say which side held the session. The log-pipeline copies of the shell's `boot` and
 `first_screen` traces carry `session_owner` too, but from what the app answered the page's hello
-(`settledSessionOwner`), so a launch whose runtime could not start counts as the page's (libs/perf
+(`settledSessionOwner`), so a launch whose runtime could not start counts as the page's (libs/foundation/perf
 README, `ambientAttributes`).
 
 ### The switch
@@ -235,7 +235,7 @@ that moves to the runtime starts them empty once.
 The device guest's id is the exception, because without it the invited clouds an account accepted are
 hidden from it and a new invite cannot be accepted. It is kept in the vault as well as in the plain
 store, and a launch the page owns copies it from the page's storage into a vault that lacks it
-(`libs/session` README, `identityStore`). The runtime reads it from the vault. So an install that has
+(`libs/core/session` README, `identityStore`). The runtime reads it from the vault. So an install that has
 had one launch of a page build that copies it has the id on either side. One switched to the runtime
 before such a launch reads none until it logs in as a guest, which also writes it. Dev and production
 builds accept that gap since they default to the runtime: an install that never ran a copying page
@@ -247,7 +247,7 @@ straight to 0.32.1, and those have neither the id nor their tokens in the vault;
 ### An install that skipped the page's move
 
 The tokens reach the vault the same way as the guest's id: a launch the page owns moves them out of the
-page's `localStorage` (`secretStorageMigration` in `libs/auth`). Apps before 0.32.0 have no vault, and
+page's `localStorage` (`secretStorageMigration` in `libs/core/auth`). Apps before 0.32.0 have no vault, and
 production installs went from 0.31.2 straight to 0.32.1, whose first launch is the runtime's. That launch
 finds an empty vault and signs the device in as a guest, so the person looks signed out: their own clouds
 are gone, and an invited cloud answers `delegate-cloud` with 403. The page, mirroring, never opens the vault,

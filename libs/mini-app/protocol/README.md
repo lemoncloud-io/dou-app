@@ -6,7 +6,7 @@ it opens with and the mini app links an owner saves. Every side reads the same r
 (mobile and desktop), both webs, and landing.
 
 Tags: `layer:foundation` · `platform:any` · `formfactor:any`. Foundation, because it is wire
-vocabulary like [`@chatic/bridge-messages`](../../bridge-messages/README.md) — the only package it
+vocabulary like [`@chatic/bridge-messages`](../../foundation/bridge-messages/README.md) — the only package it
 imports, for types — and both shells and both webs sit above it. It has no DOM, no React Native and
 no timers, so a React Native app, Electron's main process and a browser load it as it is. Folders and
 tags follow [ADR-0377](../../../docs/adr/0377-every-project-carries-a-layer-a-platform-and-a-form-factor-tag-and-folders-group-families.md).

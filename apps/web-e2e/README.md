@@ -98,7 +98,7 @@ scenario that opts into a browser tab (see "A browser tab"), which has the relay
 The shell is the mobile app's own `AppBridgeHost` (`@chatic/bridges`) running in the test process, with
 a Playwright transport in place of the WebView: the page's `postMessage` reaches it through
 `page.exposeFunction`, and its replies go back as a JSON string dispatched as a `message` event.
-Everything but that transport lives in [`libs/fake-shell`](../../libs/fake-shell/README.md), whose
+Everything but that transport lives in [`libs/bridge/fake-shell`](../../libs/bridge/fake-shell/README.md), whose
 handler tables the virtual shell answers with too ([`apps/shell-adapter`](../shell-adapter/README.md)),
 so a message contract has one set of fake answers to follow. Because the host is the app's own, the envelope rules — matching a reply to its
 `refId`, `NOT_FOUND` for a message without a handler, the WebAppReady handshake, holding events until
@@ -157,7 +157,7 @@ before the page's first script.
 
 ### An older app
 
-The fake shell injects a current app version (`FAKE_SHELL_APP_VERSION` in `libs/fake-shell`), at or
+The fake shell injects a current app version (`FAKE_SHELL_APP_VERSION` in `libs/bridge/fake-shell`), at or
 above the web's version floor. `test.use({ shellAppVersion: '0.29.2' })` installs it as an older app
 instead, which is how `app-version-floor.spec.ts` reaches the update screen. Nothing else about the
 shell changes: it still answers what a current app answers.

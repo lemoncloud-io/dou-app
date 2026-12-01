@@ -28,16 +28,16 @@ What the app does **not** own:
 
 | Concern                                               | Owner                                                                                                                |
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Session, auth, connection lifecycle, sync, push, boot | [`@chatic/runtime-react`](../../libs/runtime/README.md)                                                              |
+| Session, auth, connection lifecycle, sync, push, boot | [`@chatic/runtime-react`](../../libs/runtime/core/README.md)                                                         |
 | Repositories, local cache, observe streams            | [`@chatic/data`](../../libs/data/README.md)                                                                          |
 | The native ↔ web message seam, and the logger facade | [`@chatic/bridges`](../../libs/bridges/README.md)                                                                    |
-| Settings, environment, feature flags                  | [`@chatic/config`](../../libs/config/README.md)                                                                      |
-| The logging hub, its listeners, its levels            | [`@chatic/logger`](../../libs/logger/README.md)                                                                      |
+| Settings, environment, feature flags                  | [`@chatic/config`](../../libs/foundation/config/README.md)                                                           |
+| The logging hub, its listeners, its levels            | [`@chatic/logger`](../../libs/foundation/logger/README.md)                                                           |
 | Web design-system components                          | [mobile design system](../../libs/design-system/components/mobile/docs/guide/README.md)                              |
 | Error screens, global loader, version banner          | [`@chatic/design-system-patterns-mobile`](../../libs/design-system/patterns/mobile/docs/components/error-screens.md) |
 | Stores                                                | [`@chatic/storage`](../../libs/storage/README.md)                                                                    |
-| Bridge message payload types                          | [`@chatic/bridge-messages`](../../libs/bridge-messages/README.md)                                                    |
-| HTTP request building and signing                     | [`@chatic/http`](../../libs/http/README.md)                                                                          |
+| Bridge message payload types                          | [`@chatic/bridge-messages`](../../libs/foundation/bridge-messages/README.md)                                         |
+| HTTP request building and signing                     | [`@chatic/http`](../../libs/foundation/http/README.md)                                                               |
 | What the host injected at boot (the host profile)     | [`@chatic/bridges`](../../libs/bridges/README.md)                                                                    |
 | Policy copy (terms, privacy, licenses)                | [`@chatic/policy-content`](../../libs/policy-content/README.md)                                                      |
 
@@ -81,11 +81,11 @@ resources; the app side of the native bridge; the debug overlay; boot wiring in 
 **Out** —
 
 - Session, auth, connection lifecycle, background sync, push registration, boot —
-  [`@chatic/runtime-react`](../../libs/runtime/README.md).
+  [`@chatic/runtime-react`](../../libs/runtime/core/README.md).
 - Repositories, local caches, observe streams — [`@chatic/data`](../../libs/data/README.md).
 - The native message transport and the logger facade —
   [`@chatic/bridges`](../../libs/bridges/README.md).
-- Settings resolution and storage — [`@chatic/config`](../../libs/config/README.md).
+- Settings resolution and storage — [`@chatic/config`](../../libs/foundation/config/README.md).
 - Reusable components and tokens — [the mobile design system](../../libs/design-system/components/mobile/docs/guide/README.md).
 - The native shell itself — `apps/mobile`. The desktop shell — `apps/desktop-web`.
 
@@ -326,8 +326,8 @@ main.tsx
 ### The runtime declarations
 
 `main.tsx` boots from a declaration (`defineRuntime` / `startRuntime` from `@chatic/runtime-hybrid-web`, which sits on runtime-web — see
-[runtime-web § The adapters](../../libs/runtime-web/README.md#the-adapters) and
-[runtime-hybrid-web](../../libs/runtime-hybrid-web/README.md)) instead of wiring the
+[runtime-web § The adapters](../../libs/runtime/adapters/web/README.md#the-adapters) and
+[runtime-hybrid-web](../../libs/runtime/adapters/hybrid-web/README.md)) instead of wiring the
 runtime by hand. There are two, in `src/config/`, and the entry picks one once:
 
 **The rule** (`chooseWebRuntime`, `config/webRuntime.ts`): `web-hybrid` when the host profile found a
