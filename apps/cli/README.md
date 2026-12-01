@@ -34,6 +34,8 @@ The app is `apps/cli` (`@chatic/cli`, Nx project `cli`) and its executable is `d
 
 Commands that write the session (`login`, `pair`, `logout`, `cloud`, `place`) on a stage's default profile stop that stage's background service first and start it again afterwards, because one process may own a profile.
 
+The [Claude plugin](../../plugins/dou/README.md) walks a person through `login --json`, `start`, `connect claude` and `rooms`, and reads `status --json` out; a change to those flags or their JSON output changes its skills too.
+
 ## Sidecar
 
 `--parent-pipe` makes dou exit when its standard input closes: a parent that starts it with a pipe on stdin and keeps the write end open (the desktop shell does) ends it by dying, so no orphan keeps `mcp.sock`. `yarn nx run cli:build-sidecar` bundles the CLI again as CommonJS (a Node 22 single executable cannot load an ES module main) and turns that into a Node single executable named `dou-<target triple>` in `apps/desktop-tauri/src-tauri/binaries` (override with a folder argument). It needs a Node build with single-executable support (the official builds; Homebrew's lacks it), `rustc` for the triple, and fetches `postject` through `npx` on first use. On macOS it re-signs ad hoc.
