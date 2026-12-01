@@ -148,6 +148,8 @@ export const en = {
     'chat.composer.link.address': 'Link',
     'chat.composer.link.placeholder': 'Paste or type a link',
     'chat.composer.link.save': 'Save',
+    'chat.composer.format.bulletList': 'Bulleted list (⌘⇧8)',
+    'chat.composer.format.numberList': 'Numbered list (⌘⇧7)',
     'chat.composer.format.quote': 'Quote',
     'chat.composer.format.codeBlock': 'Code block (⌘⇧⌥C)',
     'chat.more': 'More actions',

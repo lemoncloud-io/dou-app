@@ -6,6 +6,7 @@ import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
 import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary';
 import { HistoryPlugin } from '@lexical/react/LexicalHistoryPlugin';
+import { ListPlugin } from '@lexical/react/LexicalListPlugin';
 import { MarkdownShortcutPlugin } from '@lexical/react/LexicalMarkdownShortcutPlugin';
 import { OnChangePlugin } from '@lexical/react/LexicalOnChangePlugin';
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
@@ -213,6 +214,7 @@ const ComposerInner = ({
                 </div>
             </div>
             <HistoryPlugin />
+            <ListPlugin />
             <OnChangePlugin onChange={handleChange} ignoreSelectionChange />
             <MarkdownShortcutPlugin transformers={COMPOSER_TRANSFORMERS} />
             <CodeFenceShortcutPlugin />

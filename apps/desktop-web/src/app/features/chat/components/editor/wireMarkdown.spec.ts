@@ -1,13 +1,17 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { $createLinkNode, $isLinkNode } from '@lexical/link';
+import { $createListItemNode, $createListNode } from '@lexical/list';
 import { $dfs } from '@lexical/utils';
 
 import {
+    $createLineBreakNode,
     $createParagraphNode,
     $createTextNode,
     $getRoot,
     createEditor,
+    type ElementNode,
     type LexicalEditor,
     type TextNode,
 } from 'lexical';
@@ -43,7 +47,13 @@ describe('wire markdown round trip', () => {
         ['a fenced block with a language', fence('const a = 1;', 'ts')],
         ['asterisks and underscores in a fence', fence('a \\* b\nsnake_case *x*', 'js')],
         ['a quote', '> quote'],
-        ['list markers, which are plain text here', '- item'],
+        ['a bulleted list', '- one\n- two'],
+        ['a numbered list', '1. one\n2. two\n3. three'],
+        ['a list between paragraphs', 'before\n- one\n- two\nafter'],
+        ['a number inside a bullet', '- 1. not a number'],
+        ['a bold word in a list item', '- **b** and `c`'],
+        ['a number too long to be a list', '2026. meeting'],
+        ['a plus sign, which is not a marker', '+ item'],
         ['heading markers, which are plain text here', '# heading'],
         ['an underscore word', 'snake_case_name'],
         ['spaced asterisks', 'a * b * c'],
@@ -388,5 +398,74 @@ describe('collected mention', () => {
         restored.setEditorState(restored.parseEditorState(serialised));
         expect(restored.read(() => $getRoot().getAllTextNodes().filter($isMentionNode).length)).toBe(1);
         expect(restored.read(() => $collectMention())).toBeUndefined();
+    });
+});
+describe('wire markdown lists', () => {
+    it('sends a star bullet as a dash', () => {
+        expect(roundTrip('* one\n* two')).toBe('- one\n- two');
+    });
+
+    it('leaves out an empty item', () => {
+        const editor = makeEditor();
+        editor.update(() => $importWireMarkdown('- one\n- two'), { discrete: true });
+        editor.update(
+            () => {
+                const list = $getRoot().getFirstChildOrThrow<ElementNode>();
+                list.getLastChildOrThrow<ElementNode>().clear();
+            },
+            { discrete: true }
+        );
+        expect(editor.read(() => $exportWireMarkdown())).toBe('- one');
+    });
+
+    const word = fc.stringMatching(/^[a-z가-힣]{1,6}$/);
+    const line = fc.oneof(
+        fc
+            .tuple(fc.constantFrom('- ', '* ', '1. ', '7. ', '12. '), fc.array(word, { minLength: 1, maxLength: 3 }))
+            .map(([marker, words]) => marker + words.join(' ')),
+        fc.array(word, { minLength: 1, maxLength: 3 }).map(words => words.join(' '))
+    );
+
+    const exported = (build: () => ElementNode): string => {
+        const editor = makeEditor();
+        editor.update(() => $getRoot().clear().append(build()), { discrete: true });
+        return editor.read(() => $exportWireMarkdown());
+    };
+
+    it('keeps a pasted item with a line break inside its list', () => {
+        const broken = () =>
+            $createListNode('bullet').append(
+                $createListItemNode().append($createTextNode('a'), $createLineBreakNode(), $createTextNode('b'))
+            );
+        expect(exported(broken)).toBe('- a b');
+    });
+
+    it('sends a pasted checklist as bullets', () => {
+        const checklist = () =>
+            $createListNode('check').append(
+                $createListItemNode(true).append($createTextNode('done')),
+                $createListItemNode(false).append($createTextNode('open'))
+            );
+        expect(exported(checklist)).toBe('- done\n- open');
+    });
+
+    it('sends a pasted list deeper than three levels at the third level', () => {
+        const nest = (depth: number): ElementNode => {
+            const item = $createListItemNode().append($createTextNode(`d${depth}`));
+            const list = $createListNode('bullet').append(item);
+            if (depth < 3) list.append($createListItemNode().append(nest(depth + 1)));
+            return list;
+        };
+        expect(exported(() => nest(0))).toBe('- d0\n    - d1\n        - d2\n        - d3');
+    });
+
+    it('reaches a fixed point after one pass, with no escaped marker', () => {
+        fc.assert(
+            fc.property(fc.array(line, { minLength: 1, maxLength: 8 }), lines => {
+                const once = roundTrip(lines.join('\n'));
+                expect(roundTrip(once)).toBe(once);
+                expect(once).not.toMatch(/\\\./);
+            })
+        );
     });
 });

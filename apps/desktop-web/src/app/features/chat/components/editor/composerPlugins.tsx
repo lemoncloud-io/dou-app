@@ -2,6 +2,14 @@ import { useEffect, useRef } from 'react';
 
 import { $createCodeNode, $isCodeNode } from '@lexical/code-core';
 import { $isAutoLinkNode, createLinkMatcherWithRegExp, LinkNode } from '@lexical/link';
+import {
+    $isListItemNode,
+    $isListNode,
+    INSERT_ORDERED_LIST_COMMAND,
+    INSERT_UNORDERED_LIST_COMMAND,
+    type ListType,
+    REMOVE_LIST_COMMAND,
+} from '@lexical/list';
 import { AutoLinkPlugin } from '@lexical/react/LexicalAutoLinkPlugin';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { $setBlocksType } from '@lexical/selection';
@@ -22,6 +30,7 @@ import {
     COMMAND_PRIORITY_LOW,
     FORMAT_TEXT_COMMAND,
     HISTORIC_TAG,
+    INSERT_PARAGRAPH_COMMAND,
     HISTORY_PUSH_TAG,
     KEY_ARROW_DOWN_COMMAND,
     KEY_DOWN_COMMAND,
@@ -49,6 +58,25 @@ export const toggleCodeBlock = (editor: LexicalEditor): void => {
         if ($isCodeNode(top)) $setBlocksType(selection, () => $createParagraphNode());
         else $setBlocksType(selection, () => $createCodeNode());
     });
+};
+
+export const $selectedListType = (): ListType | null => {
+    const selection = $getSelection();
+    if (!$isRangeSelection(selection)) return null;
+    const list = $findMatchingParent(selection.anchor.getNode(), $isListNode);
+    return $isListNode(list) ? list.getListType() : null;
+};
+
+export const toggleList = (editor: LexicalEditor, type: Extract<ListType, 'bullet' | 'number'>): void => {
+    const current = editor.getEditorState().read($selectedListType);
+    if (current === type) editor.dispatchCommand(REMOVE_LIST_COMMAND, undefined);
+    else if (type === 'bullet') editor.dispatchCommand(INSERT_UNORDERED_LIST_COMMAND, undefined);
+    else editor.dispatchCommand(INSERT_ORDERED_LIST_COMMAND, undefined);
+};
+
+const $inListItem = (): boolean => {
+    const selection = $getSelection();
+    return $isRangeSelection(selection) && $findMatchingParent(selection.anchor.getNode(), $isListItemNode) !== null;
 };
 
 const URL_MATCHERS = [createLinkMatcherWithRegExp(new RegExp(LINK_URL_SOURCE))];
@@ -246,7 +274,12 @@ export const SubmitPlugin = ({ onSubmit }: { onSubmit: () => void }) => {
             editor.registerCommand(
                 KEY_ENTER_COMMAND,
                 event => {
-                    if (!event || event.shiftKey) return false;
+                    if (!event) return false;
+                    if (event.shiftKey) {
+                        if (event.isComposing || !$inListItem()) return false;
+                        event.preventDefault();
+                        return editor.dispatchCommand(INSERT_PARAGRAPH_COMMAND, undefined);
+                    }
                     event.preventDefault();
                     if (!event.isComposing) onSubmitRef.current();
                     return true;
@@ -281,6 +314,11 @@ export const FormatShortcutsPlugin = () => {
                         return false;
                     }
                     if (!event.shiftKey) return false;
+                    if ((event.code === 'Digit8' || event.code === 'Digit7') && !event.altKey) {
+                        event.preventDefault();
+                        toggleList(editor, event.code === 'Digit8' ? 'bullet' : 'number');
+                        return true;
+                    }
                     if (event.code === 'KeyX' && !event.altKey) {
                         event.preventDefault();
                         editor.dispatchCommand(FORMAT_TEXT_COMMAND, 'strikethrough');

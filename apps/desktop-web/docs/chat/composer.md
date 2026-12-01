@@ -8,8 +8,8 @@ markdown-lite string the message view renders; the conversion is `editor/wireMar
 
 Three rows, in Slack's order:
 
-1. **Formats** — bold, italic, strikethrough, inline code and link, a rule, then quote and code
-   block. Each format button lights up while the caret's text or block carries that format. The row is
+1. **Formats** — bold, italic, strikethrough, inline code and link, a rule, then bulleted list,
+   numbered list, quote and code block. Each format button lights up while the caret's text or block carries that format. The row is
    the same component the message editor uses, so the two always offer the same set.
    Inline code is drawn as a bordered chip in the `code-inline` colour, in the composer and the message
    view alike (both read `MSG_CODE_INLINE_CLASS`), so it stands apart from the sentence around it.
@@ -18,7 +18,7 @@ Three rows, in Slack's order:
    (shown once there is text) and send on the right.
 
 The two button rows are two sizes on purpose, and one size each. Formats are 28px squares with 16px
-icons: seven of them have to fit the thread panel. Actions are 32px squares with 18px icons, attach and
+icons: nine of them have to fit the thread panel. Actions are 32px squares with 18px icons, attach and
 emoji drawn alike (`COMPOSER_ACTION_BUTTON`) and send in the same box with its own fill.
 
 A format that is on carries an inset edge as well as the hover fill. The fill alone is what hovering
@@ -31,9 +31,29 @@ The placeholder that stands in while the editor's chunk loads (`LazyComposer`) i
 empty box, 121px, so the feed does not move when the editor arrives. Changing a row's height means
 changing that number too.
 
-Slack's row also has underline and list buttons. They are left out on purpose: the wire format has
-no form for them that the web and mobile readers understand, so a message sent with one would lose it
-on every other client. Adding them means changing that shared format first.
+Slack's row also has an underline button. It is left out on purpose: the wire format has no form for
+it that the web and mobile readers understand, so a message sent with one would lose it on every other
+client.
+
+## Lists
+
+A list is sent as markdown lines, the one form every reader draws
+([ADR-0389](../../../../docs/adr/0389-messages-carry-one-markdown-list-form.md)): `- ` for a bullet and
+`1. ` for a number. The composer's list rules are the ones the readers use (`BULLET_LINE_PATTERN`,
+`NUMBER_LINE_PATTERN`, `LIST_MAX_DEPTH` from `@chatic/runtime-react`), so what the shortcut turns into
+a list is exactly what the feed draws as one.
+
+- **Starting one.** Typing `- `, `* ` or `1. ` at the start of a line, the two list buttons, ⌘⇧8
+  (bulleted) and ⌘⇧7 (numbered) all turn the line into a list. The buttons and shortcuts take it back
+  out, and ⌘Z right after the typed shortcut restores the typed text. `+ ` is not a marker.
+- **Continuing and leaving.** ↵ still sends. ⇧↵ inside a list starts the next item, and ⇧↵ on an empty
+  item leaves the list; outside a list ⇧↵ stays a line break. This lives in `SubmitPlugin`, which owns
+  Enter.
+- **What is sent.** Bullets always go out as `- `, numbers as the list counts them from its first
+  number, and empty items are dropped. A list with nothing in it is no text: it lights neither send nor
+  a draft, like an empty code block.
+- **Pasted lists.** A pasted HTML list arrives as a list. A checklist goes out as plain bullets and
+  anything nested deeper than three levels goes out at the third, since no reader draws more.
 
 ## Emoji picker
 
@@ -146,7 +166,7 @@ lengthened to four backticks, and the reader pairs fences by length so the block
   most 50, and every sign-out empties them ([storage](../storage/README.md#why-a-store-lives-where-it-does)).
 - Shortcuts read `event.code`, because macOS Option remaps `key`. ⌘B and ⌘I are bound explicitly: the
   desktop shell does not fire Lexical's built-in ones reliably. The shortcuts are ⌘B bold, ⌘I italic,
-  ⌘⇧X strikethrough, ⌘⇧C inline code and ⌘⇧⌥C code block.
+  ⌘⇧X strikethrough, ⌘⇧C inline code, ⌘⇧⌥C code block, ⌘⇧8 bulleted list and ⌘⇧7 numbered list.
 - **Pasted files** join the attachment tray and the text goes in untouched. A copy out of Excel or Word
   puts the cells' text and a picture of them on the clipboard together; taking the picture used to
   throw the text away, so the plain text is inserted too, but only for a rich copy (HTML or RTF on the

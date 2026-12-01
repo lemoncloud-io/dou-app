@@ -237,6 +237,7 @@ const DOMAIN_VALUES = [
     'judgeChatAttachments',
     'judgeChatImages',
     'BULLET_LINE_PATTERN',
+    'LIST_MAX_DEPTH',
     'NUMBER_LINE_PATTERN',
     'nestListItems',
     'normalizeListIndent',
