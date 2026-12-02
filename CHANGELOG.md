@@ -1,5 +1,25 @@
 # Changelog
 
+## [2026-12-02] - No version updates
+
+### Features
+
+- (cli) name the CLI device after the computer
+- (cli) keep a post approval once the person grants it (ADR-0397)
+- (plugins) connect dou through dou setup and explain chat-confirmed posts (0.1.3)
+- (cli) open reads, confirm posts in the chat, push events and add dou setup (ADR-0397)
+
+### Bug Fixes
+
+- (cli) hide the punycode warning and keep dou stop stopped
+- (agent-tools) deliver every message between two updates, not only the newest
+- (cli) name the dou CLI device instead of showing an unknown device
+- (agent-tools) read every room page and sync each watched room
+
+### Documentation
+
+- (cli) add a quick start and cautions, and cautions to the dou guide skill
+
 ## [2026-12-01] - No version updates
 
 ### Features
