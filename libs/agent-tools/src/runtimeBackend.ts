@@ -59,6 +59,8 @@ export interface RuntimeRepositories {
     };
     channel: {
         fetchList(query: { page?: number; limit?: number }): Promise<{ list: RuntimeChannel[]; total?: number }>;
+        syncChannels?(since: number): Promise<{ syncedAt: number }>;
+        cacheReadList?(query: Record<string, never>): Promise<{ list: RuntimeChannel[] } | null>;
     };
     user: {
         refreshList(query: { channelId: string }): Promise<unknown>;
@@ -128,8 +130,19 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
     };
     const repositories = (): RuntimeRepositories => runtime.data.getCloudRepositories(cloud().id);
 
-    const rooms = async (): Promise<AgentRoom[]> => {
-        const channel = repositories().channel;
+    const syncedAt = new Map<string, number>();
+    type Channels = RuntimeRepositories['channel'];
+    const syncedRooms = async (channel: Channels): Promise<AgentRoom[] | null> => {
+        if (!channel.syncChannels || !channel.cacheReadList) return null;
+        const cid = cloud().id;
+        const result = await channel.syncChannels(syncedAt.get(cid) ?? 0);
+        syncedAt.set(cid, result.syncedAt);
+        const cached = await channel.cacheReadList({});
+        const list = (cached?.list ?? []).filter(item => !!item.id);
+        return list.length > 0 ? list.map(toRoom) : null;
+    };
+
+    const pagedRooms = async (channel: Channels): Promise<AgentRoom[]> => {
         const byId = new Map<string, AgentRoom>();
         for (let page = 0; page < MAX_ROOM_PAGES; page += 1) {
             const result = await channel.fetchList({ page, limit: ROOM_PAGE });
@@ -139,6 +152,11 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
             if (seenAll || result.list.length === 0) break;
         }
         return [...byId.values()];
+    };
+
+    const rooms = async (): Promise<AgentRoom[]> => {
+        const channel = repositories().channel;
+        return (await syncedRooms(channel).catch(() => null)) ?? pagedRooms(channel);
     };
 
     return {
