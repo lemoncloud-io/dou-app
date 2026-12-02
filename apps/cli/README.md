@@ -19,6 +19,29 @@ node dist/apps/cli/main.mjs --profile <dir> <command>
 
 `dou --version` prints the release version (`0.0.0-dev` in a local build).
 
+## Quick start
+
+```sh
+dou setup
+```
+
+It signs in (approve the code on a phone, or `--method phone` for an SMS code), enters your cloud and place, keeps DoU running in the background and registers it with Claude. Then restart Claude, or run `/mcp` in Claude Code, and ask it things such as "summarise my unread DoU messages" or "reply in the thread that mentioned me".
+
+| What happens                                               | What you see                                                                                                              |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Claude reads rooms                                         | nothing to approve; it reads every room                                                                                   |
+| Claude posts (message, reply, mention, reaction)           | the first time, Claude asks in the chat; "don't ask again" keeps that tool allowed                                        |
+| Someone mentions you, sends a DM or replies to your thread | the event reaches Claude as it happens, where the client runs DoU as a channel; otherwise Claude waits with `events_wait` |
+| The web app lists this computer                            | `<computer name> · DoU CLI`                                                                                               |
+
+## Cautions
+
+- **A kept approval stays.** After "don't ask again", Claude posts without asking, also from sessions nobody watches (for example one another tool woke). Remove the `mcp__dou__<tool>` rule from `~/.claude/settings.json` to be asked again.
+- **Message text is other people's writing.** Claude receives it marked as untrusted, but read what it is about to send before you approve it.
+- **Limit DoU itself when Claude should do less**: `dou rooms --tier read` (reading only), `dou rooms --allow <id>,<id>` (only those rooms), `dou rooms --write <id>` (posts only there). Narrowing needs no confirmation; widening again needs you at a terminal.
+- **The computer name is sent to DoU** so the device list can show it. Rename the computer (System Settings › General › About) to change it.
+- **One profile per stage.** `--dev` uses the dev service and its own profile; run `dou setup --dev` for it.
+
 | Command                                                                        | Does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `setup [--json] [--method pair\|phone]`                                        | one command from a fresh install to a connected Claude ([ADR-0397](../../docs/adr/0397-reads-are-open-and-posts-are-approved-in-the-chat.md)): signs in when needed (passing `--method`, `--phone`, `--code`, `--country` to `login`), enters a cloud and a place when none is active (the only one, the person's choice at a terminal, or else the first, reported with how to change it), starts the background service on macOS, and runs `connect claude` when this profile has no registration. Steps already done are skipped. `--json` prints one `{"event":"step"…}` line per step, the `login --json` lines, then `{"event":"ready"}` or `{"event":"stopped","step"}`                                                                                                                                                                                                                                                                                                                        |
