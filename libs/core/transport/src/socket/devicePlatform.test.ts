@@ -51,14 +51,14 @@ describe('resolveSocketDevice', () => {
 
     describe('node engine', () => {
         it.each([
-            ['darwin', { platform: 'macos', name: 'DoU CLI · macOS' }],
-            ['win32', { platform: 'windows', name: 'DoU CLI · Windows' }],
-            ['linux', { platform: 'linux', name: 'DoU CLI · Linux' }],
-            ['aix', { platform: 'web', name: 'DoU CLI' }],
-        ])('names itself with its own label and system (%s)', (os, identity) => {
+            ['darwin', 'macos'],
+            ['win32', 'windows'],
+            ['linux', 'linux'],
+            ['aix', 'web'],
+        ])('names itself as the host says and reads the system from os (%s)', (os, platform) => {
             expect(
-                resolveSocketDevice({ appPlatform: 'node', userAgent: 'dou-cli/1', os, deviceName: 'DoU CLI' })
-            ).toEqual(identity);
+                resolveSocketDevice({ appPlatform: 'node', userAgent: 'dou-cli/1', os, deviceName: 'Mina · DoU CLI' })
+            ).toEqual({ platform, name: 'Mina · DoU CLI' });
         });
 
         it('stays unnamed when the host gives no label', () => {

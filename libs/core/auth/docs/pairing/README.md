@@ -114,7 +114,7 @@ failures.
   platform and label, and `iPhone` / `Android` for a phone, whose injected model is only a hardware id.
   App-runtime passes it the page's own platform and user agent, so it needs no transport configured. The Node
   engine reports `appPlatform: 'node'` with its own label and `process.platform`, so the `dou` CLI asks as
-  `DoU CLI · macOS` and lists the same way.
+  `<computer name> · DoU CLI` (for example `Mina's MacBook Pro · DoU CLI`) and lists the same way.
 
 The hooks over these — `usePairingRequest`, `useIsPairedSession`, `usePairedCloudIds`,
 `usePairedCloudNames`, `usePairingAwareLogout`, `usePairedCloudCheck` — are @chatic/runtime's

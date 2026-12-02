@@ -39,9 +39,16 @@ describe('deviceDisplayName', () => {
 
     it('labels the Node engine with its own name and system, so approvers and device lists can tell it apart', () => {
         expect(
-            pairingClientOf({ appPlatform: 'node', userAgent: 'dou-cli/1', os: 'darwin', deviceName: 'DoU CLI' })
-        ).toEqual({ name: 'DoU CLI · macOS', platform: 'macos' });
-        expect(deviceDisplayName({ platform: 'macos', name: 'DoU CLI · macOS' })).toBe('DoU CLI · macOS');
+            pairingClientOf({
+                appPlatform: 'node',
+                userAgent: 'dou-cli/1',
+                os: 'darwin',
+                deviceName: 'Mina의 MacBook Pro · DoU CLI',
+            })
+        ).toEqual({ name: 'Mina의 MacBook Pro · DoU CLI', platform: 'macos' });
+        expect(deviceDisplayName({ platform: 'macos', name: 'Mina의 MacBook Pro · DoU CLI' })).toBe(
+            'Mina의 MacBook Pro · DoU CLI'
+        );
     });
 
     it('keeps a name the device saved itself', () => {
