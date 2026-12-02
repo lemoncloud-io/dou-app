@@ -2,6 +2,12 @@
 
 ## [2026-12-02] - No version updates
 
+### Features
+
+- (cli) change access from the chat with settings_update (ADR-0398)
+
+## [2026-12-02] - No version updates
+
 ### Bug Fixes
 
 - (agent-tools) list rooms from the channel sync the app uses
