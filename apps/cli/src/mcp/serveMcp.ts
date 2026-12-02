@@ -9,6 +9,7 @@ import { createMcpHandler } from './server';
 import type { RpcMethod } from './server';
 import { readSettingsFile } from '../settings/settingsFile';
 import { listenMcp } from './socket';
+import { settingsTools } from './settingsTools';
 import type { OnMcpSession } from './socket';
 import { shellLink } from './shellLink';
 
@@ -39,6 +40,7 @@ export const statusMethods = (): Record<string, RpcMethod> => ({
 
 export const MCP_INSTRUCTIONS = [
     'DoU is a chat app. These tools read the rooms of the signed-in person and post for them.',
+    'To change which rooms you may read or post in, call settings_update; the person approves each change in this chat.',
     'Reading is always allowed. Posts (message_send, thread_reply, mention_send, reaction_set) need approval from the person in this chat until they choose to keep it; say what you will send and where before you call it.',
     'New mentions, direct messages and thread replies arrive by themselves as <channel source="dou"> notifications when this client supports channels. Otherwise call events_wait with the last cursor to wait for them.',
     'Rooms are listed with rooms_list; you do not need to choose a cloud or place first.',
@@ -57,7 +59,7 @@ export const startMcp = async (profile: string, version: string): Promise<() => 
     const getSettings = readSettingsFile(profile);
     const agent = createAgentTools({ backend: runtimeBackend(runtime), getSettings });
     const handler = createMcpHandler({
-        tools: [...agent.tools, ...harnessTools(shellLink(profile), getSettings)],
+        tools: [...agent.tools, ...settingsTools({ profile }), ...harnessTools(shellLink(profile), getSettings)],
         name: MCP_NAME,
         version,
         methods: statusMethods(),

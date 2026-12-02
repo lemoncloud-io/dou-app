@@ -23,6 +23,6 @@ It prints one JSON line. Explain it in short, plain sentences, in the person's l
 End with the one next step that matters most, if any:
 
 - not signed in, not running or not registered: offer the `connect` skill (it runs `dou setup`);
-- tier `off` or no rooms: the person runs `dou rooms --tier write --allow '*' --write '*'` in their own terminal to go
-  back to the default, or names the rooms instead of `*` (it asks them to confirm). Never widen the rooms or the tier
-  yourself.
+- tier `off` or no rooms: offer to open access with the `settings_update` tool (for the default, tier `write` with
+  `allowRooms` and `writeRooms` both `["*"]`); the person approves the change in the chat. Never change access
+  without being asked.

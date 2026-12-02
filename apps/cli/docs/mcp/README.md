@@ -50,8 +50,12 @@ The shelved Tauri app still carries the Rust `dou-mcp`, which waits 3 s on a mis
 
 When the shell is not running a harness tool returns the tool error `shell_unavailable`; DoU tools are unaffected.
 
+## Changing access
+
+`settings_update` (`src/mcp/settingsTools.ts`) changes `tier`, `allowRooms` and `writeRooms` (`*` for every room) with the same checks as `dou rooms`, and answers `{before, after, widened}`. It runs at any tier, including `off`. `dou connect claude` puts it in Claude Code's `permissions.ask`, so the person approves every call in the chat ([ADR-0398](../../../../docs/adr/0398-access-changes-are-approved-in-the-chat-every-time.md)).
+
 ## Permissions
 
-`<profile>/settings.json` is read on every call ([permissions](../../../../libs/agent-tools/docs/permissions/README.md)). A missing file means the open start of ADR-0397 (tier `write`, every room, posts approved in the Claude chat); one that cannot be read or parsed means tier `off`, no rooms. Harness tools follow the tier only: `off` refuses all, `read` refuses the ones marked write. The owner edits the file from the shell's Agent window; no tool changes it.
+`<profile>/settings.json` is read on every call ([permissions](../../../../libs/agent-tools/docs/permissions/README.md)). A missing file means the open start of ADR-0397 (tier `write`, every room, posts approved in the Claude chat); one that cannot be read or parsed means tier `off`, no rooms. Harness tools follow the tier only: `off` refuses all, `read` refuses the ones marked write. The owner edits the file from the shell's Agent window, with `dou rooms`, or by approving a `settings_update` call.
 
 A screenshot shows whatever is on screen, including rooms outside `allowRooms`; it is allowed at tier `read` because the owner who runs the harness sees the same screen.

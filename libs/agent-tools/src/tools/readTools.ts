@@ -200,7 +200,7 @@ export const readTools = (context: ToolContext): ToolDef[] => {
         {
             name: 'settings_get',
             description:
-                'Read the permission tier, the room allow-list and the rate limit. Only the person changes them, with dou rooms in a terminal or in the app. "*" means every room.',
+                'Read the permission tier, the room allow-list and the rate limit. Change them with settings_update, which the person approves in the chat, or with dou rooms in a terminal. "*" means every room.',
             inputSchema: objectSchema({}),
             async handler() {
                 return context.authorize({ kind: 'read' });

@@ -12,9 +12,10 @@ what is already done. Tell the person in one line what it will do, then run it.
 
 - Never install anything without asking first. The only install command you may run is DoU's own install script in
   step 1, and only after the person says yes.
-- Never widen what Claude may do in DoU. Do not run `dou rooms` with options, do not answer a `dou` prompt for the
+- Change what Claude may do in DoU only with the `settings_update` tool, and only when the person asks; it shows each
+  change in the chat for their approval. Do not run `dou rooms` with options, do not answer a `dou` prompt for the
   person, do not run `dou` under a pseudo-terminal (`script`, `expect` or similar), and do not edit `settings.json` in
-  the DoU profile. Narrowing is fine when the person asks (for example `dou rooms --tier read`).
+  the DoU profile.
 - Do not run `dou logout` or `dou uninstall`; they need the person at a terminal.
 - If you have no shell, or your shell runs in a sandbox rather than on the person's own computer (Claude Desktop chat,
   claude.ai, Cowork), do not run anything: give the person `dou setup` to run in Terminal and ask them to paste the
@@ -64,5 +65,5 @@ Tell the person, in two or three short lines:
 - Restart Claude (in Claude Code, `/mcp` reconnects without a restart) so it loads DoU.
 - Claude can read every room now. The first time it sends, replies, mentions or reacts, it shows the post here and
   waits for their approval; choosing "don't ask again" keeps that tool allowed.
-- To limit Claude, they run `dou rooms` in their own terminal, for example `dou rooms --tier read` (reading only) or
-  `dou rooms --allow <id>,<id>` (only those rooms).
+- To change which rooms Claude reads or posts in, they just ask in the chat (for example "read only the develop room");
+  Claude shows the change and they approve it there.
