@@ -34,7 +34,9 @@ const { tools, dispose } = createAgentTools({
 - Events of every kind are shown only for rooms on `allowRooms` (`*` is every room), and the gate is checked again after `events_wait` returns.
 - `AgentTools.onEvent` hands each new event in a readable room to a listener as it arrives; `apps/cli` turns mentions, DMs and thread replies into Claude channel notifications with `channelNotice`.
 - A reply counts as a reply to me when its parent is in the local cache and I wrote it.
-- Incoming events come from `chat.observeLastList`, so only the newest message per room is seen between two updates.
+- Incoming events come from `chat.observeLastList`, which reports only the newest message per room. When the newest
+  number jumps by more than one, the backend reads the messages in between from the cache (asking the server once when
+  the cache lacks some) and delivers them in order, up to 50 per jump.
   The backend registers a `chat` sync target per room (`runtime.sync.registerSyncTarget`, as the app does per room) so
   new messages reach the local cache without a read, and re-reads the room list every minute to watch rooms joined later.
 - `rooms()` walks every page of `channel.mine` (100 per page); the server answers 5 per page by default.

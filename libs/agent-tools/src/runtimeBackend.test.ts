@@ -191,6 +191,35 @@ describe('runtimeBackend', () => {
         expect(unobserved()).toBe(1);
     });
 
+    it('delivers every message that arrived between two updates, in order, not only the newest', async () => {
+        const between = [
+            chat({ id: 'r1:6', chatNo: 6, content: 'one' }),
+            chat({ id: 'r1:7', chatNo: 7, ownerId: 'u1', content: 'mine' }),
+            chat({ id: 'r1:8', chatNo: 8, ownerId: 'u3', content: 'two' }),
+        ];
+        const { backend, emit, calls } = build({ chats: between });
+        const seen: string[] = [];
+        backend.subscribe(incoming => seen.push(incoming.message.id));
+        await new Promise(resolve => setTimeout(resolve, 0));
+        emit([{ channelId: 'r1', lastNo: 5, chat: chat() }]);
+        emit([{ channelId: 'r1', lastNo: 9, chat: chat({ id: 'r1:9', chatNo: 9, content: 'three' }) }]);
+        await new Promise(resolve => setTimeout(resolve, 10));
+        expect(seen).toEqual(['r1:6', 'r1:8', 'r1:9']);
+        expect(calls.refreshed).toEqual([]);
+    });
+
+    it('asks the server once when the cache is missing messages of the gap', async () => {
+        const { backend, emit, calls } = build({ chats: [chat({ id: 'r1:7', chatNo: 7 })] });
+        const seen: string[] = [];
+        backend.subscribe(incoming => seen.push(incoming.message.id));
+        await new Promise(resolve => setTimeout(resolve, 0));
+        emit([{ channelId: 'r1', lastNo: 5, chat: chat() }]);
+        emit([{ channelId: 'r1', lastNo: 9, chat: chat({ id: 'r1:9', chatNo: 9 }) }]);
+        await new Promise(resolve => setTimeout(resolve, 10));
+        expect(calls.refreshed).toEqual([{ channelId: 'r1', limit: 4 }]);
+        expect(seen).toEqual(['r1:7', 'r1:9']);
+    });
+
     it('marks a reply to my message', async () => {
         const mine = chat({ id: 'r1:3', chatNo: 3, ownerId: 'u1' });
         const { backend, emit } = build({ chats: [mine] });
