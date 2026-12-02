@@ -73,13 +73,15 @@ export const connectCommand = async (
             connected: result.connected,
             name: result.name,
             profile,
-            ...(permissions && 'added' in permissions ? { permissions: 'reads allowed, posts ask in the chat' } : {}),
+            ...(permissions && 'added' in permissions
+                ? { permissions: 'reads allowed, posts approved in the chat' }
+                : {}),
         })
     );
     io.err(
         result.connected === 'claude-code'
-            ? `Connected as ${result.name}. Claude reads DoU without asking and asks you in the chat before it posts anything. Restart Claude (or run /mcp) so it loads DoU.`
-            : `Connected as ${result.name}. Open Claude again so it loads DoU. Leave the posting tools (message_send, thread_reply, mention_send, reaction_set) on "ask".`
+            ? `Connected as ${result.name}. Claude reads DoU without asking. The first time it posts, Claude asks you in the chat; choose "don't ask again" to keep it allowed. Restart Claude (or run /mcp) so it loads DoU.`
+            : `Connected as ${result.name}. Open Claude again so it loads DoU. Claude asks before its first post; "Allow always" keeps it allowed.`
     );
     return 0;
 };

@@ -8,15 +8,15 @@ description: Give a short overview of using DoU with Claude and point to the DoU
 Answer in the person's language, in a few short lines:
 
 1. **What it is.** DoU is a chat service. Connected through the `dou` command, Claude can read the person's rooms and,
-   with their approval for each post, send messages, replies, mentions and reactions there. New mentions, direct
+   with their approval in the chat, send messages, replies, mentions and reactions there. New mentions, direct
    messages and thread replies reach Claude as they arrive.
 2. **Getting connected.** Install `dou` with the install script, then run `dou setup`: it signs in (a code approved on a
    device that is already signed in, or sent to their phone), picks the cloud and place, keeps DoU running and registers
    it with Claude. The `connect` skill of this plugin does both.
 3. **Checking it.** The `status` skill explains whether DoU is signed in, running and registered, and what Claude may
    do.
-4. **Who decides what Claude does.** Claude may read every room from the start. Each post waits for the person's approval
-   in the Claude chat. To limit Claude, the person runs `dou rooms` in their own terminal (for example
+4. **Who decides what Claude does.** Claude may read every room from the start. Posting waits for the person's approval
+   in the Claude chat, and "don't ask again" keeps it. To limit Claude, the person runs `dou rooms` in their own terminal (for example
    `dou rooms --tier read`); widening again needs them at a terminal to confirm, and Claude is told never to try.
 5. **More detail.** The full DoU guide is the one the person's team shares. Ask the team where it is if they do not have
    it.

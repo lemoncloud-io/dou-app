@@ -62,7 +62,7 @@ their own terminal, where it asks before replacing.
 Tell the person, in two or three short lines:
 
 - Restart Claude (in Claude Code, `/mcp` reconnects without a restart) so it loads DoU.
-- Claude can read every room now. Before it sends, replies, mentions or reacts, it shows the post here and waits for
-  their approval; they should not set those tools to "always allow".
+- Claude can read every room now. The first time it sends, replies, mentions or reacts, it shows the post here and
+  waits for their approval; choosing "don't ask again" keeps that tool allowed.
 - To limit Claude, they run `dou rooms` in their own terminal, for example `dou rooms --tier read` (reading only) or
   `dou rooms --allow <id>,<id>` (only those rooms).

@@ -148,12 +148,12 @@ export const claudeSettingsPath = (env: ConnectEnv): string => join(env.home, '.
 
 export interface PermissionRules {
     allow: string[];
-    ask: string[];
+    posts: string[];
 }
 
 export const permissionRules = (name: string): PermissionRules => ({
     allow: [...READ_TOOL_NAMES, ...HARNESS_READ_TOOLS].map(tool => `mcp__${name}__${tool}`),
-    ask: POST_TOOL_NAMES.map(tool => `mcp__${name}__${tool}`),
+    posts: POST_TOOL_NAMES.map(tool => `mcp__${name}__${tool}`),
 });
 
 const strings = (value: unknown): string[] =>
@@ -165,14 +165,12 @@ export const grantClaudeCodePermissions = (env: ConnectEnv, name: string): { add
     if (!config) return { failed: `${path} is not a JSON object; DoU's permission rules were not added.` };
     const rules = permissionRules(name);
     const permissions = isRecord(config.permissions) ? { ...config.permissions } : {};
-    const allow = strings(permissions.allow).filter(rule => !rules.ask.includes(rule));
-    const ask = strings(permissions.ask);
-    const added = [
-        ...rules.allow.filter(rule => !allow.includes(rule)),
-        ...rules.ask.filter(rule => !ask.includes(rule)),
-    ];
-    permissions.allow = [...allow, ...rules.allow.filter(rule => !allow.includes(rule))];
-    permissions.ask = [...ask, ...rules.ask.filter(rule => !ask.includes(rule))];
+    const allow = strings(permissions.allow);
+    const added = rules.allow.filter(rule => !allow.includes(rule));
+    permissions.allow = [...allow, ...added];
+    if (Array.isArray(permissions.ask)) {
+        permissions.ask = strings(permissions.ask).filter(rule => !rules.posts.includes(rule));
+    }
     config.permissions = permissions;
     mkdirSync(dirname(path), { recursive: true });
     const backup = `${path}.dou-backup`;

@@ -6,9 +6,9 @@ never calls the backend.
 `settings.json` has the shape of the Rust `dou-control` settings, for example `{ "tier": "read", "allowRooms": [],
 "rateLimit": { "perMinute": 10, "perHour": 100 } }`. `parseSettings` defaults to tier `off`: a file with no `tier`
 gives `off`, as the desktop Agent window reads it. The `dou` CLI starts a profile that has no `settings.json` from
-`openSettings()` instead ([ADR-0397](../../../../docs/adr/0397-reads-are-open-and-each-post-is-confirmed-in-the-chat.md)):
-tier `write`, `allowRooms` and `writeRooms` both `["*"]`. The person confirms each post in the Claude chat, through the
-Claude Code ask rules `dou connect claude` writes.
+`openSettings()` instead ([ADR-0397](../../../../docs/adr/0397-reads-are-open-and-posts-are-approved-in-the-chat.md)):
+tier `write`, `allowRooms` and `writeRooms` both `["*"]`. The person approves posts in the Claude chat: Claude Code asks
+before the first post, and the person's "don't ask again" keeps the approval.
 
 | Tier            | Reads                                       | Writes                                                                                                             |
 | --------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |

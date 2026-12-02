@@ -149,7 +149,7 @@ describe('connecting Claude', () => {
         expect(existsSync(`${desktopConfigPath(env)}.dou-backup`)).toBe(true);
     });
 
-    it('lets Claude Code read DoU without asking and makes every post ask, keeping the other rules', () => {
+    it('lets Claude Code read DoU without asking and leaves posts to its own prompt, keeping the other rules', () => {
         const { env } = fakeEnv(home);
         mkdirSync(join(home, '.claude'), { recursive: true });
         writeFileSync(
@@ -158,7 +158,7 @@ describe('connecting Claude', () => {
                 model: 'opus',
                 permissions: {
                     allow: ['Bash(ls)', 'mcp__dou__message_send'],
-                    ask: ['Bash(rm *)'],
+                    ask: ['Bash(rm *)', 'mcp__dou__thread_reply'],
                     deny: ['Read(.env)'],
                 },
             })
@@ -171,19 +171,14 @@ describe('connecting Claude', () => {
         expect(saved.permissions.allow).toEqual(
             expect.arrayContaining([
                 'Bash(ls)',
+                'mcp__dou__message_send',
                 'mcp__dou__rooms_list',
                 'mcp__dou__events_wait',
                 'mcp__dou__messages_read',
             ])
         );
-        expect(saved.permissions.allow).not.toContain('mcp__dou__message_send');
-        expect(saved.permissions.ask).toEqual([
-            'Bash(rm *)',
-            'mcp__dou__message_send',
-            'mcp__dou__thread_reply',
-            'mcp__dou__reaction_set',
-            'mcp__dou__mention_send',
-        ]);
+        expect(saved.permissions.allow).not.toContain('mcp__dou__thread_reply');
+        expect(saved.permissions.ask).toEqual(['Bash(rm *)']);
         expect(existsSync(`${claudeSettingsPath(env)}.dou-backup`)).toBe(true);
         expect(grantClaudeCodePermissions(env, 'dou')).toEqual({ added: [] });
     });
@@ -191,9 +186,9 @@ describe('connecting Claude', () => {
     it('creates Claude Code settings when there are none and refuses to touch a file that is not JSON', () => {
         const { env } = fakeEnv(home);
         expect('added' in grantClaudeCodePermissions(env, 'dou-dev')).toBe(true);
-        expect(JSON.parse(readFileSync(claudeSettingsPath(env), 'utf8')).permissions.ask[0]).toBe(
-            'mcp__dou-dev__message_send'
-        );
+        const saved = JSON.parse(readFileSync(claudeSettingsPath(env), 'utf8'));
+        expect(saved.permissions.allow[0]).toBe('mcp__dou-dev__clouds_list');
+        expect(saved.permissions.ask).toBeUndefined();
         writeFileSync(claudeSettingsPath(env), '{ nope');
         expect(grantClaudeCodePermissions(env, 'dou')).toMatchObject({ failed: expect.stringContaining('not a JSON') });
     });

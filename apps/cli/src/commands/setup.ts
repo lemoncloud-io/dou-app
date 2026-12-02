@@ -183,7 +183,7 @@ export const setupCommand = async (options: SetupOptions): Promise<number> => {
         [
             '',
             'DoU is ready.',
-            `Claude can read ${now.agent?.readRooms ?? 0} rooms and post in ${now.agent?.writeRooms ?? 0}; it asks you in the chat before each post.`,
+            `Claude can read ${now.agent?.readRooms ?? 0} rooms and post in ${now.agent?.writeRooms ?? 0}; it asks you in the chat before it first posts, and "don't ask again" keeps that.`,
             'Restart Claude (or run /mcp in Claude Code) so it picks up DoU.',
         ].join('\n')
     );
