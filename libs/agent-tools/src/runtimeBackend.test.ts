@@ -277,6 +277,50 @@ describe('runtimeBackend', () => {
         jest.useRealTimers();
     });
 
+    it('lists rooms from the channel sync the app uses, continuing from the last sync, and falls back to pages', async () => {
+        const synced: number[] = [];
+        let fail = false;
+        const fetched: unknown[] = [];
+        const surface: RuntimeSurface = {
+            session: {
+                getActiveServerContext: () => ({ kind: 'cloud', cloudId: 'c1', siteId: 's1' }),
+                getIdentityContext: () => ({ userId: 'u1' }),
+            },
+            data: {
+                getCloudRepositories: () => ({
+                    chat: {} as never,
+                    channel: {
+                        fetchList: async (query: unknown) => {
+                            fetched.push(query);
+                            return { list: [channel({ id: 'paged' })], total: 1 };
+                        },
+                        syncChannels: async (since: number) => {
+                            synced.push(since);
+                            if (fail) throw new Error('offline');
+                            return { syncedAt: 1000 + synced.length };
+                        },
+                        cacheReadList: async () => ({
+                            list: [
+                                channel({ id: 'r1' }),
+                                channel({ id: 'r2', name: 'Ops' }),
+                                channel({ id: 'U:1', stereo: 'self' }),
+                            ],
+                        }),
+                    },
+                    user: {} as never,
+                }),
+                sendChatInCloud: () => Promise.reject(new Error('unused')),
+            },
+        };
+        const backend = runtimeBackend(surface);
+        expect((await backend.rooms()).map(room => room.id)).toEqual(['r1', 'r2', 'U:1']);
+        await backend.rooms();
+        expect(synced).toEqual([0, 1001]);
+        expect(fetched).toEqual([]);
+        fail = true;
+        expect((await backend.rooms()).map(room => room.id)).toEqual(['paged']);
+    });
+
     it('walks every page of the room list instead of stopping at the server default', async () => {
         const all = Array.from({ length: 230 }, (_, index) => channel({ id: `r${index}`, name: `Room ${index}` }));
         const pages: unknown[] = [];

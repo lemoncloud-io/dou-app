@@ -39,7 +39,9 @@ const { tools, dispose } = createAgentTools({
   the cache lacks some) and delivers them in order, up to 50 per jump.
   The backend registers a `chat` sync target per room (`runtime.sync.registerSyncTarget`, as the app does per room) so
   new messages reach the local cache without a read, and re-reads the room list every minute to watch rooms joined later.
-- `rooms()` walks every page of `channel.mine` (100 per page); the server answers 5 per page by default.
+- `rooms()` lists rooms from `channel.sync` into the local cache, as the app does, continuing from the last sync of
+  each cloud. `channel.mine` answers from a per-device index that can miss rooms, so it is only the fallback: every page
+  of it (100 per page) when the sync is unavailable or empty.
 
 ## Docs
 
