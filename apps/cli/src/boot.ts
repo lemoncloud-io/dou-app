@@ -21,6 +21,8 @@ import type { Stage } from './stage/presets';
 
 export const USER_AGENT = 'dou-cli/0.0.1';
 
+export const DEVICE_NAME = 'DoU CLI';
+
 export interface Booted {
     stop(): Promise<void>;
 }
@@ -45,7 +47,7 @@ export const bootNode: Boot = async ({ profile, stage, writeLine, env = process.
     const started = await startRuntime(
         defineRuntime({
             name: 'dou-cli',
-            facts: nodeHostFacts({ userAgent: USER_AGENT }),
+            facts: nodeHostFacts({ userAgent: USER_AGENT, deviceName: DEVICE_NAME }),
             modules: headlessModules(),
             ports: {
                 storage: { default: storageFile(directory) },

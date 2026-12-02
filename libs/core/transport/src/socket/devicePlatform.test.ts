@@ -49,6 +49,25 @@ describe('resolveSocketDevice', () => {
         });
     });
 
+    describe('node engine', () => {
+        it.each([
+            ['darwin', { platform: 'macos', name: 'DoU CLI · macOS' }],
+            ['win32', { platform: 'windows', name: 'DoU CLI · Windows' }],
+            ['linux', { platform: 'linux', name: 'DoU CLI · Linux' }],
+            ['aix', { platform: 'web', name: 'DoU CLI' }],
+        ])('names itself with its own label and system (%s)', (os, identity) => {
+            expect(
+                resolveSocketDevice({ appPlatform: 'node', userAgent: 'dou-cli/1', os, deviceName: 'DoU CLI' })
+            ).toEqual(identity);
+        });
+
+        it('stays unnamed when the host gives no label', () => {
+            expect(resolveSocketDevice({ appPlatform: 'node', userAgent: 'dou-cli/1', os: 'darwin' })).toEqual({
+                platform: 'macos',
+            });
+        });
+    });
+
     describe('browser', () => {
         it.each([
             [UA.macChrome, 'Chrome · macOS'],

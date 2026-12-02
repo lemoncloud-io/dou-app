@@ -18,7 +18,12 @@ export type NodeAdapter<P extends PortName> = Adapter<P, RuntimePorts[P], NodeHo
 export const transportNode = (options: { WebSocket?: NodeWebSocketConstructor } = {}): NodeAdapter<'transport'> => ({
     id: 'transport.node',
     port: 'transport',
-    create: ({ facts }) => nodeTransportPorts({ userAgent: facts.userAgent, WebSocket: options.WebSocket }),
+    create: ({ facts }) =>
+        nodeTransportPorts({
+            userAgent: facts.userAgent,
+            ...(facts.deviceName ? { deviceName: facts.deviceName } : {}),
+            WebSocket: options.WebSocket,
+        }),
 });
 
 export const foregroundNode: NodeAdapter<'foreground'> = {

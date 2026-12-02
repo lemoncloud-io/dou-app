@@ -8,6 +8,8 @@ export interface OnlineSignal {
 export interface DeviceEnvironment {
     appPlatform?: string;
     userAgent?: string;
+    os?: string;
+    deviceName?: string;
 }
 
 export interface TransportPlatformPorts {

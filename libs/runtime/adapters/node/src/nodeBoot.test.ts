@@ -124,6 +124,19 @@ describe('the headless preset boots in Node on the Node adapters', () => {
         expect(transport.online.read()).toBe(true);
     });
 
+    it('hands the device label and the operating system to the transport when the host names itself', () => {
+        const transport = transportNode({ WebSocket: class {} as never }).create({
+            facts: { platform: 'node', userAgent: 'dou-cli/1', deviceName: 'DoU CLI' },
+            storage: {} as never,
+        }) as TransportPort;
+        expect(transport.device()).toEqual({
+            appPlatform: 'node',
+            userAgent: 'dou-cli/1',
+            deviceName: 'DoU CLI',
+            os: process.platform,
+        });
+    });
+
     it('refuses to start without a WebSocket, naming the fix', async () => {
         const original = (globalThis as { WebSocket?: unknown }).WebSocket;
         delete (globalThis as { WebSocket?: unknown }).WebSocket;

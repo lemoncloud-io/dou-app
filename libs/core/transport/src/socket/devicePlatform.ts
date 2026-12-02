@@ -32,6 +32,19 @@ const BROWSER_PATTERNS: ReadonlyArray<[RegExp, string]> = [
 const match = <T>(patterns: ReadonlyArray<[RegExp, T]>, userAgent: string): T | undefined =>
     patterns.find(([pattern]) => pattern.test(userAgent))?.[1];
 
+const NODE_OS: Record<string, { platform: SocketDeviceIdentity['platform']; label: OsName }> = {
+    darwin: { platform: 'macos', label: 'macOS' },
+    win32: { platform: 'windows', label: 'Windows' },
+    linux: { platform: 'linux', label: 'Linux' },
+};
+
+const nodeDevice = (environment: DeviceEnvironment): SocketDeviceIdentity => {
+    const os = environment.os ? NODE_OS[environment.os] : undefined;
+    const name = environment.deviceName?.trim();
+    if (!name) return { platform: os?.platform ?? 'web' };
+    return { platform: os?.platform ?? 'web', name: os ? `${name} · ${os.label}` : name };
+};
+
 const DESKTOP_PLATFORM: Partial<Record<OsName, SocketDeviceIdentity['platform']>> = {
     macOS: 'macos',
     Windows: 'windows',
@@ -53,6 +66,7 @@ export const resolveSocketDevice = (
     const userAgent = environment.userAgent ?? '';
 
     if (appPlatform === 'ios' || appPlatform === 'android') return { platform: appPlatform };
+    if (appPlatform === 'node') return nodeDevice(environment);
 
     const os = match(OS_PATTERNS, userAgent);
     if (appPlatform === 'desktop') {
