@@ -1,6 +1,6 @@
 # ADR-0397: Reads are open and posts are approved in the chat
 
-> Status: Accepted · Decided: 2026-12-02 · Amends: decision "only a person widens permissions" of [ADR-0391](./0391-one-engine-two-launchers-and-only-a-person-widens-permissions.md) for the `dou` CLI · Scope: `apps/cli/`, `libs/agent-tools/`, `plugins/dou/`
+> Status: Accepted (decision 3, widening only at a terminal, is Superseded by [ADR-0398](./0398-access-changes-are-approved-in-the-chat-every-time.md), which approves access changes in the chat; the open default, post approvals, `dou setup` and live events stand) · Decided: 2026-12-02 · Amends: decision "only a person widens permissions" of [ADR-0391](./0391-one-engine-two-launchers-and-only-a-person-widens-permissions.md) for the `dou` CLI · Scope: `apps/cli/`, `libs/agent-tools/`, `plugins/dou/`
 
 ## Context
 
