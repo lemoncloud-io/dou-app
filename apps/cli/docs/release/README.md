@@ -13,9 +13,11 @@ The script installs into `~/.local/bin` (`DOU_INSTALL_DIR` changes it) and check
 ## Publishing a version
 
 ```sh
-git tag cli-v0.1.0 origin/develop
-git push origin cli-v0.1.0
+git tag cli-v0.2.0 <commit>
+git push origin cli-v0.2.0
 ```
+
+Tag a commit whose message has no `[skip ci]`. GitHub runs no workflow for a push whose commit carries it, a tag push included, and the bot's root version bump (`chore(release): bump root version … [skip ci]`) often sits at the tip of `develop`. Pick the merge commit below it (`git log --oneline -3 origin/develop`). If a tag already landed on such a commit, delete it (`git push origin :refs/tags/cli-vX`), move it (`git tag -f`) and push it again.
 
 [`release-cli.yml`](../../../../.github/workflows/release-cli.yml) then:
 

@@ -1,6 +1,6 @@
 # ADR-0391: One engine, two launchers, and only a person widens permissions
 
-> Status: Accepted · Decided: 2026-12-01 · Builds on: [ADR-0387](./0387-desktop-v2-runs-the-ts-runtime-in-node-and-rust-is-the-shell.md) · Scope: `apps/cli/`, `apps/desktop-tauri/`, `libs/agent-tools/`
+> Status: Accepted · Decided: 2026-12-01 · Amended by [ADR-0397](./0397-reads-are-open-and-posts-are-approved-in-the-chat.md) and [ADR-0398](./0398-access-changes-are-approved-in-the-chat-every-time.md) for the `dou` CLI: a person still approves every widening, now in the Claude chat · Builds on: [ADR-0387](./0387-desktop-v2-runs-the-ts-runtime-in-node-and-rust-is-the-shell.md) · Scope: `apps/cli/`, `apps/desktop-tauri/`, `libs/agent-tools/`
 
 ## Context
 
