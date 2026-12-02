@@ -166,6 +166,16 @@ describe('service commands', () => {
         expect(s.out).toEqual([JSON.stringify({ stopped: true }), JSON.stringify({ stopped: true })]);
     });
 
+    it('stop leaves a marker that keeps DoU stopped, and start removes it', async () => {
+        const s = setup();
+        roots.push(s.root);
+        await expect(stopCommand(s.context(), s.host)).resolves.toBe(0);
+        expect(existsSync(join(s.profile, 'stopped'))).toBe(true);
+        expect(s.err.at(-1)).toContain('stays stopped until you run dou start');
+        await expect(startCommand(s.context(), s.host)).resolves.toBe(0);
+        expect(existsSync(join(s.profile, 'stopped'))).toBe(false);
+    });
+
     it('uninstall refuses without a terminal', async () => {
         const s = setup();
         roots.push(s.root);

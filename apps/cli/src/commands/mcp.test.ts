@@ -106,6 +106,26 @@ posix('dou mcp', () => {
         }
     });
 
+    it('starts nothing after dou stop and says how to start again', async () => {
+        writeFileSync(join(profile, 'stopped'), 'x');
+        const { host, calls } = fakeHost(root, false);
+        await expect(wakeEngine(host, { profile, stage: 'prod' })).resolves.toBe('stopped');
+        expect(calls).toEqual([]);
+        const { io, err } = capture();
+        const started = Date.now();
+        const code = await mcpPipe({
+            io,
+            host,
+            input: new PassThrough(),
+            output: new PassThrough(),
+            profile,
+            stage: 'prod',
+        });
+        expect(code).toBe(1);
+        expect(err).toEqual([`DoU is stopped for ${profile}. Run: dou start`]);
+        expect(Date.now() - started).toBeLessThan(1000);
+    });
+
     it('wakes the engine when a stale socket refuses', async () => {
         writeFileSync(join(profile, 'mcp.sock'), '');
         const { host, calls } = fakeHost(root, false);

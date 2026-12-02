@@ -1,3 +1,4 @@
+import './quietWarnings';
 import { mcpArgs, mcpPipe } from './commands/mcp';
 import { defaultServiceHost } from './service/host';
 

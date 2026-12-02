@@ -5,7 +5,7 @@ import type { CliIo } from '../cli';
 import { bridgeMcp, NOT_RUNNING_WAIT_MS, PIPE_WAIT_MS, reachMcp } from '../mcp/pipe';
 import { endpointFile } from '../mcp/paths';
 import { socketPathProblem } from '../mcp/socket';
-import { startAgent } from '../service/agent';
+import { isStopped, startAgent } from '../service/agent';
 import type { ServiceHost } from '../service/host';
 import {
     findPlistsForProfile,
@@ -31,12 +31,15 @@ export interface McpPipeOptions extends McpTarget {
     waitMs?: number;
 }
 
-export type Wake = 'kickstarted' | 'started' | 'waiting' | 'none' | { failed: string };
+export type Wake = 'kickstarted' | 'started' | 'waiting' | 'none' | 'stopped' | { failed: string };
+
+export const stoppedMessage = (profile: string): string => `DoU is stopped for ${profile}. Run: dou start`;
 
 const loaded = (host: ServiceHost, label: string): Promise<boolean> => isLoaded(host.exec, host.uid, label);
 
 export const wakeEngine = async (host: ServiceHost, { profile, stage }: McpTarget): Promise<Wake> => {
     if (host.platform !== 'darwin') return 'none';
+    if (isStopped(profile)) return 'stopped';
     const label = serviceLabel(stage);
     const plist = plistPath(host.home, stage);
     const serving = findPlistsForProfile(launchAgentsDir(host.home), profile);
@@ -79,6 +82,10 @@ export const mcpPipe = async ({
     }
     let wait = waitMs;
     const woken = await wakeEngine(host, { profile, stage });
+    if (woken === 'stopped') {
+        io.err(stoppedMessage(profile));
+        return 1;
+    }
     if (typeof woken === 'object') io.err(`The background service did not start: ${woken.failed}`);
     if (woken === 'none' || typeof woken === 'object') wait = Math.min(waitMs, NOT_RUNNING_WAIT_MS);
     const reached = await reachMcp(profile, wait);

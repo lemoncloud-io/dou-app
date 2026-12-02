@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { Stage } from '../stage/presets';
@@ -26,6 +26,17 @@ export type StartResult =
     | { ok: false; message: string };
 
 export const logFileFor = (profile: string): string => join(profile, 'logs', 'cli.log');
+
+export const stoppedMarker = (profile: string): string => join(profile, 'stopped');
+
+export const isStopped = (profile: string): boolean => existsSync(stoppedMarker(profile));
+
+export const markStopped = (profile: string): void => {
+    mkdirSync(profile, { recursive: true });
+    writeFileSync(stoppedMarker(profile), `${new Date().toISOString()}\n`, { mode: 0o600 });
+};
+
+export const clearStopped = (profile: string): void => rmSync(stoppedMarker(profile), { force: true });
 
 export const startAgent = async (host: ServiceHost, { profile, stage }: AgentTarget): Promise<StartResult> => {
     let program: string[];

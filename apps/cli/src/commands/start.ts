@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 
 import type { CommandContext } from '../cli';
-import { startAgent } from '../service/agent';
+import { clearStopped, startAgent } from '../service/agent';
 import { defaultServiceHost, MACOS_ONLY } from '../service/host';
 import type { ServiceHost } from '../service/host';
 
@@ -13,6 +13,7 @@ export const startCommand = async (
         io.err(MACOS_ONLY);
         return 2;
     }
+    clearStopped(resolve(profile));
     const result = await startAgent(host, { profile: resolve(profile), stage });
     if (!result.ok) {
         io.err(result.message);
