@@ -58,7 +58,7 @@ export interface RuntimeRepositories {
         observeLastList(channelIds: string[], callback: (result: RuntimeLastChat[]) => void): () => void;
     };
     channel: {
-        fetchList(query: Record<string, never>): Promise<{ list: RuntimeChannel[] }>;
+        fetchList(query: { page?: number; limit?: number }): Promise<{ list: RuntimeChannel[]; total?: number }>;
     };
     user: {
         refreshList(query: { channelId: string }): Promise<unknown>;
@@ -67,6 +67,9 @@ export interface RuntimeRepositories {
 }
 
 export interface RuntimeSurface {
+    sync?: {
+        registerSyncTarget(target: { type: 'chat'; id: string }, options?: { cid?: string }): () => void;
+    };
     session: {
         getActiveServerContext(): { kind: string; cloudId?: string; siteId: string | null };
         getIdentityContext(): { userId: string | null };
@@ -88,6 +91,10 @@ export interface RuntimeSurface {
 const RELAY_CLOUD = 'default';
 const SEARCH_WINDOW = 500;
 const SUBSCRIBE_RETRY_MS = 5000;
+const ROOM_PAGE = 100;
+const MAX_ROOM_PAGES = 50;
+const ROOM_REFRESH_MS = 60_000;
+const MAX_GAP = 50;
 
 const toMessage = (chat: RuntimeChat): AgentMessage => ({
     id: chat.id,
@@ -122,8 +129,16 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
     const repositories = (): RuntimeRepositories => runtime.data.getCloudRepositories(cloud().id);
 
     const rooms = async (): Promise<AgentRoom[]> => {
-        const result = await repositories().channel.fetchList({});
-        return result.list.map(toRoom);
+        const channel = repositories().channel;
+        const byId = new Map<string, AgentRoom>();
+        for (let page = 0; page < MAX_ROOM_PAGES; page += 1) {
+            const result = await channel.fetchList({ page, limit: ROOM_PAGE });
+            result.list.forEach(item => byId.set(item.id, toRoom(item)));
+            const total = typeof result.total === 'number' ? result.total : undefined;
+            const seenAll = total !== undefined ? (page + 1) * ROOM_PAGE >= total : result.list.length < ROOM_PAGE;
+            if (seenAll || result.list.length === 0) break;
+        }
+        return [...byId.values()];
     };
 
     return {
@@ -189,9 +204,9 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
             let stop: (() => void) | undefined;
             let retry: ReturnType<typeof setTimeout> | undefined;
             const seen = new Map<string, number>();
-            const deliver = async (entry: RuntimeLastChat, direct: Set<string>, me: string): Promise<void> => {
-                const chat = entry.chat;
-                if (!chat) return;
+            const chains = new Map<string, Promise<void>>();
+            const deliverOne = async (chat: RuntimeChat, direct: Set<string>, me: string): Promise<void> => {
+                if (chat.ownerId === me) return;
                 const parent = chat.parentId
                     ? await repositories()
                           .chat.cacheRead(chat.parentId)
@@ -200,30 +215,82 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
                 if (stopped) return;
                 listener({
                     message: toMessage(chat),
-                    isDirect: direct.has(entry.channelId),
+                    isDirect: direct.has(chat.channelId),
                     repliesToMe: parent?.ownerId === me,
                 });
             };
+            const missedBetween = async (channelId: string, after: number, upTo: number): Promise<RuntimeChat[]> => {
+                const want = Math.min(upTo - after - 1, MAX_GAP);
+                if (want <= 0) return [];
+                const chat = repositories().chat;
+                const read = async (): Promise<RuntimeChat[]> =>
+                    ((await chat.cacheReadList({ channelId, limit: want, cursorNo: upTo }))?.list ?? []).filter(
+                        item => item.chatNo > after && item.chatNo < upTo
+                    );
+                let found = await read();
+                if (found.length < want) {
+                    await chat.refreshList({ channelId, limit: want + 1 }).catch(() => undefined);
+                    found = await read();
+                }
+                return found.sort((a, b) => a.chatNo - b.chatNo);
+            };
+            const deliver = (entry: RuntimeLastChat, after: number, direct: Set<string>, me: string): void => {
+                const latest = entry.chat;
+                if (!latest) return;
+                const previous = chains.get(entry.channelId) ?? Promise.resolve();
+                const next = previous
+                    .then(async () => {
+                        const missed = await missedBetween(entry.channelId, after, latest.chatNo).catch(
+                            (): RuntimeChat[] => []
+                        );
+                        for (const chat of [...missed, latest]) await deliverOne(chat, direct, me);
+                    })
+                    .catch(() => undefined);
+                chains.set(entry.channelId, next);
+            };
+            let watched = '';
             const observe = (list: AgentRoom[]): void => {
+                const key = list
+                    .map(room => room.id)
+                    .sort()
+                    .join(',');
+                if (key === watched) return;
+                watched = key;
+                stop?.();
                 const me = cloud().me;
+                const cid = cloud().id;
+                const synced = list.flatMap(room => {
+                    try {
+                        const sync = runtime.sync;
+                        return sync ? [sync.registerSyncTarget({ type: 'chat', id: room.id }, { cid })] : [];
+                    } catch {
+                        return [];
+                    }
+                });
                 const direct = new Set(list.filter(room => room.stereo === 'dm').map(room => room.id));
-                stop = repositories().chat.observeLastList(
+                const unobserve = repositories().chat.observeLastList(
                     list.map(room => room.id),
                     results => {
                         for (const entry of results) {
                             const previous = seen.get(entry.channelId);
                             seen.set(entry.channelId, entry.lastNo);
                             if (previous === undefined || entry.lastNo <= previous) continue;
-                            if (entry.chat?.ownerId === me) continue;
-                            void deliver(entry, direct, me).catch(() => undefined);
+                            deliver(entry, previous, direct, me);
                         }
                     }
                 );
+                stop = () => {
+                    unobserve();
+                    synced.forEach(dispose => dispose());
+                };
             };
             const start = (): void => {
                 rooms()
                     .then(list => {
-                        if (!stopped) observe(list);
+                        if (stopped) return;
+                        observe(list);
+                        retry = setTimeout(start, ROOM_REFRESH_MS);
+                        (retry as { unref?: () => void }).unref?.();
                     })
                     .catch(() => {
                         if (!stopped) retry = setTimeout(start, SUBSCRIBE_RETRY_MS);

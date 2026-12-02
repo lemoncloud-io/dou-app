@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -358,7 +358,7 @@ describe('dou commands', () => {
                 stage: 'dev',
                 signedIn: true,
                 place: { cloudId: 'cloud-9', siteId: 's1' },
-                agent: { tier: 'off', readRooms: 0, writeRooms: 0 },
+                agent: { tier: 'write', readRooms: 'all', writeRooms: 'all' },
             });
         });
 
@@ -387,8 +387,11 @@ describe('dou commands', () => {
 
     describe('rooms', () => {
         let profile: string;
+        const OFF = `${JSON.stringify({ tier: 'off', allowRooms: [], rateLimit: { perMinute: 10, perHour: 100 } })}\n`;
+        const settingsText = () => readFileSync(join(profile, 'settings.json'), 'utf8');
         beforeEach(() => {
             profile = mkdtempSync(join(tmpdir(), 'dou-rooms-'));
+            writeFileSync(join(profile, 'settings.json'), OFF);
         });
         afterEach(() => rmSync(profile, { recursive: true, force: true }));
 
@@ -409,7 +412,7 @@ describe('dou commands', () => {
             const { h, done } = run(['--tier', 'read', '--allow', 'r1']);
             await expect(done).resolves.toBe(1);
             expect(h.err[0]).toContain('needs a person at a terminal');
-            expect(readdirSync(profile)).not.toContain('settings.json');
+            expect(settingsText()).toBe(OFF);
         });
 
         it('widens in a terminal after a yes, scoping the rooms to the current place', async () => {
@@ -426,7 +429,7 @@ describe('dou commands', () => {
         it('keeps the file when the person answers no', async () => {
             const { done } = run(['--tier', 'read', '--allow', 'r1'], ['n']);
             await expect(done).resolves.toBe(1);
-            expect(readdirSync(profile)).not.toContain('settings.json');
+            expect(settingsText()).toBe(OFF);
         });
 
         it('narrows without a terminal', async () => {
@@ -440,6 +443,26 @@ describe('dou commands', () => {
             const { h, done } = run(['--tier', 'write', '--allow', 'r1', '--write', 'r2'], ['y']);
             await expect(done).resolves.toBe(2);
             expect(h.err[0]).toBe('write rooms must also be allowed: r2');
+        });
+
+        it('starts a profile without settings.json open: every room readable and writable, narrowed without a terminal', async () => {
+            rmSync(join(profile, 'settings.json'));
+            const shown = run([]);
+            await expect(shown.done).resolves.toBe(0);
+            expect(JSON.parse(shown.h.out[0]).settings).toMatchObject({
+                tier: 'write',
+                allowRooms: ['*'],
+                writeRooms: ['*'],
+            });
+            const narrowed = run(['--write', 'r1']);
+            await expect(narrowed.done).resolves.toBe(0);
+            expect(JSON.parse(narrowed.h.out[0]).saved).toMatchObject({ allowRooms: ['*'], writeRooms: ['r1'] });
+        });
+
+        it('widens to every room with * after a yes', async () => {
+            const { h, done } = run(['--tier', 'read', '--allow', '*'], ['y']);
+            await expect(done).resolves.toBe(0);
+            expect(h.err.some(line => line.includes('read all rooms'))).toBe(true);
         });
 
         it('prints the settings and the place when given nothing to change', async () => {

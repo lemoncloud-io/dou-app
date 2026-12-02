@@ -9,6 +9,8 @@ export type NodeWebSocketConstructor = new (
 
 export interface NodeTransportOptions {
     userAgent: string;
+    deviceName?: string;
+    os?: string;
     WebSocket?: NodeWebSocketConstructor;
 }
 
@@ -35,8 +37,13 @@ export const nodeSocketFactory = (
     return ({ url, protocols }) => new Constructor(url, { protocols, headers: { 'User-Agent': userAgent } });
 };
 
-export const nodeTransportPorts = ({ userAgent, WebSocket }: NodeTransportOptions): TransportPort => ({
+export const nodeTransportPorts = ({
+    userAgent,
+    deviceName,
+    os = process.platform,
+    WebSocket,
+}: NodeTransportOptions): TransportPort => ({
     online: alwaysOnline,
-    device: () => ({ appPlatform: NODE_APP_PLATFORM, userAgent }),
+    device: () => ({ appPlatform: NODE_APP_PLATFORM, userAgent, ...(deviceName ? { deviceName, os } : {}) }),
     createSocket: nodeSocketFactory(userAgent, WebSocket),
 });

@@ -29,6 +29,7 @@ export interface EventLog {
     push(incoming: AgentIncoming): void;
     since(query: EventQuery): EventPage;
     wait(query: EventQuery, timeoutMs: number): Promise<EventPage>;
+    listen(listener: (event: AgentEvent) => void): () => void;
 }
 
 const DEFAULT_CAPACITY = 500;
@@ -49,6 +50,7 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
     const entries: AgentEvent[] = [];
     const visible = (entry: AgentEvent): boolean => options.isRoomAllowed(entry.message.channelId);
     const waiters = new Set<() => void>();
+    const listeners = new Set<(event: AgentEvent) => void>();
     let seq = 0;
 
     const read = ({ since, limit, tail }: EventQuery): EventPage => {
@@ -67,9 +69,23 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
             const kinds = kindsOf(incoming, options);
             if (kinds.length === 0) return;
             seq += 1;
-            entries.push({ seq, kind: kinds[0], message: { ...incoming.message, kinds } });
+            const entry: AgentEvent = { seq, kind: kinds[0], message: { ...incoming.message, kinds } };
+            entries.push(entry);
             if (entries.length > capacity) entries.shift();
             [...waiters].forEach(wake => wake());
+            if (visible(entry)) {
+                [...listeners].forEach(listener => {
+                    try {
+                        listener(entry);
+                    } catch {
+                        listeners.delete(listener);
+                    }
+                });
+            }
+        },
+        listen(listener) {
+            listeners.add(listener);
+            return () => listeners.delete(listener);
         },
         since: read,
         wait(query, timeoutMs) {

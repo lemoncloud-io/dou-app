@@ -16,6 +16,7 @@ import {
 } from '@chatic/runtime-node';
 
 import { startConnection } from './connection';
+import { cliDeviceName } from './deviceName';
 import { claimStage, nodeDataDirectory } from './profile';
 import type { Stage } from './stage/presets';
 
@@ -45,7 +46,7 @@ export const bootNode: Boot = async ({ profile, stage, writeLine, env = process.
     const started = await startRuntime(
         defineRuntime({
             name: 'dou-cli',
-            facts: nodeHostFacts({ userAgent: USER_AGENT }),
+            facts: nodeHostFacts({ userAgent: USER_AGENT, deviceName: cliDeviceName() }),
             modules: headlessModules(),
             ports: {
                 storage: { default: storageFile(directory) },

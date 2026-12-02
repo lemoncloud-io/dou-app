@@ -16,12 +16,13 @@ It prints one JSON line. Explain it in short, plain sentences, in the person's l
 | `place`, `server`    | the cloud and place DoU is in; `cloudId` null and `server` `relay` mean the default service                                                                                                                                                                                                                                     |
 | `service`            | `true`: DoU runs as a background service; `false`: no background service (`dou start` adds one), so Claude reaches DoU only while `dou serve` runs in a terminal; `null`: not known on this system                                                                                                                              |
 | `agent.tier`         | what Claude may do: `off` nothing; `read` see the room list (names, members, unread counts) and read messages only in the chosen rooms; `write` or `full` also send messages in the rooms chosen for writing                                                                                                                    |
-| `agent.readRooms`    | how many rooms Claude may read                                                                                                                                                                                                                                                                                                  |
-| `agent.writeRooms`   | how many rooms Claude may send messages to                                                                                                                                                                                                                                                                                      |
+| `agent.readRooms`    | how many rooms Claude may read; `all` means every room                                                                                                                                                                                                                                                                          |
+| `agent.writeRooms`   | how many rooms Claude may send messages to (Claude asks in the chat before its first post unless the person kept the approval); `all` means every room                                                                                                                                                                          |
 | `claude`             | where DoU is registered for this profile: `claude-code:<name>` (Claude Code, this user), `claude-code-project:<name>` (one project), `claude-desktop:<name>` (Claude Desktop). Empty means not connected from this profile; a person who connected through the DoU app has its registration under the app's own profile instead |
 
 End with the one next step that matters most, if any:
 
-- not signed in, not running or not registered: offer the `connect` skill;
-- tier `off` or no rooms: the person runs `dou rooms` in their own terminal to choose rooms (it asks them to confirm).
-  Never change the rooms or the tier yourself.
+- not signed in, not running or not registered: offer the `connect` skill (it runs `dou setup`);
+- tier `off` or no rooms: the person runs `dou rooms --tier write --allow '*' --write '*'` in their own terminal to go
+  back to the default, or names the rooms instead of `*` (it asks them to confirm). Never widen the rooms or the tier
+  yourself.

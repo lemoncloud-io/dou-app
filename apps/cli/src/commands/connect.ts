@@ -1,5 +1,11 @@
 import type { CommandContext } from '../cli';
-import { connectClaude, defaultConnectEnv, findRegistrations, serverName } from '../connect/claude';
+import {
+    connectClaude,
+    defaultConnectEnv,
+    findRegistrations,
+    grantClaudeCodePermissions,
+    serverName,
+} from '../connect/claude';
 import type { Registration } from '../connect/claude';
 import { defaultServiceHost } from '../service/host';
 import type { ServiceHost } from '../service/host';
@@ -57,9 +63,25 @@ export const connectCommand = async (
         io.err('Other DoU registrations on this computer:');
         others.forEach(other => io.err(listed(other)));
     }
-    io.out(JSON.stringify({ connected: result.connected, name: result.name, profile }));
+    let permissions: { added: string[] } | { failed: string } | null = null;
+    if (result.connected === 'claude-code') {
+        permissions = grantClaudeCodePermissions(env, result.name);
+        if ('failed' in permissions) io.err(permissions.failed);
+    }
+    io.out(
+        JSON.stringify({
+            connected: result.connected,
+            name: result.name,
+            profile,
+            ...(permissions && 'added' in permissions
+                ? { permissions: 'reads allowed, posts approved in the chat' }
+                : {}),
+        })
+    );
     io.err(
-        `Connected as ${result.name}. Open Claude again so it loads DoU. Do not set the write tools to always allow.`
+        result.connected === 'claude-code'
+            ? `Connected as ${result.name}. Claude reads DoU without asking. The first time it posts, Claude asks you in the chat; choose "don't ask again" to keep it allowed. Restart Claude (or run /mcp) so it loads DoU.`
+            : `Connected as ${result.name}. Open Claude again so it loads DoU. Claude asks before its first post; "Allow always" keeps it allowed.`
     );
     return 0;
 };

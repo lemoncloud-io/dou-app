@@ -1,5 +1,6 @@
 import type { AgentBackend } from './backend';
 import { createEventLog } from './events';
+import type { AgentEvent } from './events';
 import { assertAuthorized } from './gate';
 import { createLimiter } from './limiter';
 import { READ_RATE_LIMIT, allowsRoom } from './settings';
@@ -7,7 +8,8 @@ import type { Settings } from './settings';
 import { eventTools } from './tools/eventTools';
 import { readTools } from './tools/readTools';
 import { writeTools } from './tools/writeTools';
-import type { ToolContext, ToolDef } from './toolTypes';
+import { POSTS, READ_ONLY } from './toolTypes';
+import type { ToolAnnotations, ToolContext, ToolDef } from './toolTypes';
 import { AgentToolError } from './errors';
 import { wrapUntrusted } from './untrusted';
 
@@ -19,6 +21,7 @@ export interface AgentToolsOptions {
 
 export interface AgentTools {
     tools: ToolDef[];
+    onEvent(listener: (event: AgentEvent) => void): () => void;
     dispose(): void;
 }
 
@@ -50,12 +53,19 @@ export const createAgentTools = (options: AgentToolsOptions): AgentTools => {
         },
     };
 
-    const tools = [...readTools(context), ...writeTools(context), ...eventTools(context)].map(
+    const annotate =
+        (annotations: ToolAnnotations) =>
+        (tool: ToolDef): ToolDef => ({ ...tool, annotations: tool.annotations ?? annotations });
+    const tools = [
+        ...readTools(context).map(annotate(READ_ONLY)),
+        ...writeTools(context).map(annotate(POSTS)),
+        ...eventTools(context).map(annotate(READ_ONLY)),
+    ].map(
         (tool): ToolDef => ({
             ...tool,
             handler: async params => wrapUntrusted(await tool.handler(params)),
         })
     );
 
-    return { tools, dispose: unsubscribe };
+    return { tools, onEvent: listener => events.listen(listener), dispose: unsubscribe };
 };

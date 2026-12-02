@@ -11,6 +11,8 @@ export interface McpListener {
     close(): Promise<void>;
 }
 
+export type OnMcpSession = (send: (line: string) => void) => () => void;
+
 const isAlive = (path: string): Promise<boolean> =>
     new Promise(resolve => {
         const probe = createConnection(path);
@@ -23,11 +25,27 @@ const isAlive = (path: string): Promise<boolean> =>
 
 const pipeName = (): string => `\\\\.\\pipe\\dou-mcp-${process.pid}-${Date.now().toString(36)}`;
 
-const serveConnection = (socket: Socket, handler: McpHandler): void => {
+const isInitialized = (line: string): boolean => {
+    if (!line.includes('notifications/initialized')) return false;
+    try {
+        const message: unknown = JSON.parse(line);
+        return (
+            typeof message === 'object' &&
+            message !== null &&
+            (message as { method?: unknown }).method === 'notifications/initialized'
+        );
+    } catch {
+        return false;
+    }
+};
+
+const serveConnection = (socket: Socket, handler: McpHandler, onSession?: OnMcpSession): void => {
     let buffer = '';
     let chain = Promise.resolve();
+    let release: (() => void) | undefined;
     socket.setEncoding('utf8');
     socket.on('error', () => socket.destroy());
+    socket.once('close', () => release?.());
     socket.once('end', () => {
         void chain.then(() => socket.end());
     });
@@ -41,6 +59,11 @@ const serveConnection = (socket: Socket, handler: McpHandler): void => {
         buffer = lines.pop() ?? '';
         for (const line of lines) {
             if (!line.trim()) continue;
+            if (onSession && !release && isInitialized(line)) {
+                release = onSession(push => {
+                    if (!socket.destroyed) socket.write(`${push}\n`);
+                });
+            }
             chain = chain.then(async () => {
                 const answer = await handler(line).catch(() => undefined);
                 if (answer !== undefined && !socket.destroyed) socket.write(`${answer}\n`);
@@ -67,7 +90,11 @@ export const socketPathProblem = (file: string): string | null => {
         : null;
 };
 
-export const listenMcp = async (profile: string, handler: McpHandler): Promise<McpListener> => {
+export const listenMcp = async (
+    profile: string,
+    handler: McpHandler,
+    onSession?: OnMcpSession
+): Promise<McpListener> => {
     const file = endpointFile(profile, 'mcp');
     const windows = process.platform === 'win32';
     const tooLong = windows ? null : socketPathProblem(file);
@@ -80,7 +107,7 @@ export const listenMcp = async (profile: string, handler: McpHandler): Promise<M
     const server = createServer({ allowHalfOpen: true }, socket => {
         sockets.add(socket);
         socket.once('close', () => sockets.delete(socket));
-        serveConnection(socket, handler);
+        serveConnection(socket, handler, onSession);
     });
     if (windows) {
         const name = pipeName();

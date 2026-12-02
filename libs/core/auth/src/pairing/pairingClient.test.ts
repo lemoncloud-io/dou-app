@@ -37,6 +37,20 @@ describe('deviceDisplayName', () => {
         expect(deviceDisplayName({ name: MAC_CHROME })).toBe('Chrome · macOS');
     });
 
+    it('labels the Node engine with its own name and system, so approvers and device lists can tell it apart', () => {
+        expect(
+            pairingClientOf({
+                appPlatform: 'node',
+                userAgent: 'dou-cli/1',
+                os: 'darwin',
+                deviceName: 'Mina의 MacBook Pro · DoU CLI',
+            })
+        ).toEqual({ name: 'Mina의 MacBook Pro · DoU CLI', platform: 'macos' });
+        expect(deviceDisplayName({ platform: 'macos', name: 'Mina의 MacBook Pro · DoU CLI' })).toBe(
+            'Mina의 MacBook Pro · DoU CLI'
+        );
+    });
+
     it('keeps a name the device saved itself', () => {
         expect(deviceDisplayName({ platform: 'web', name: 'Chrome · macOS' })).toBe('Chrome · macOS');
     });

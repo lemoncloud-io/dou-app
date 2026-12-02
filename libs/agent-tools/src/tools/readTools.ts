@@ -37,7 +37,7 @@ export const readTools = (context: ToolContext): ToolDef[] => {
         {
             name: 'rooms_list',
             description:
-                "List rooms with unread counts. 'readable' and 'writable' say whether messages can be read and sent there; only rooms the owner selected are readable.",
+                "List every room with unread counts. 'readable' and 'writable' say whether messages can be read and sent there.",
             inputSchema: objectSchema({}),
             async handler() {
                 const settings = context.authorize({ kind: 'read' });
@@ -200,7 +200,7 @@ export const readTools = (context: ToolContext): ToolDef[] => {
         {
             name: 'settings_get',
             description:
-                'Read the permission tier, the room allow-list and the rate limit. They can only be changed in the app.',
+                'Read the permission tier, the room allow-list and the rate limit. Only the person changes them, with dou rooms in a terminal or in the app. "*" means every room.',
             inputSchema: objectSchema({}),
             async handler() {
                 return context.authorize({ kind: 'read' });

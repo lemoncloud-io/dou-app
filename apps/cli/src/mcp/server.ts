@@ -19,6 +19,8 @@ export interface McpHandlerOptions {
     name: string;
     version: string;
     methods?: Record<string, RpcMethod>;
+    channel?: boolean;
+    instructions?: string;
 }
 
 export type McpHandler = (line: string) => Promise<string | undefined>;
@@ -33,7 +35,14 @@ const failure = (id: unknown, code: number, message: string): string =>
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
 
-export const createMcpHandler = ({ tools, name, version, methods = {} }: McpHandlerOptions): McpHandler => {
+export const createMcpHandler = ({
+    tools,
+    name,
+    version,
+    methods = {},
+    channel = false,
+    instructions,
+}: McpHandlerOptions): McpHandler => {
     const byName = new Map(tools.map(tool => [tool.name, tool]));
 
     const call = async (params: unknown): Promise<unknown> => {
@@ -64,17 +73,19 @@ export const createMcpHandler = ({ tools, name, version, methods = {} }: McpHand
             const asked = isRecord(params) ? params.protocolVersion : undefined;
             return reply(id, {
                 protocolVersion: typeof asked === 'string' ? asked : DEFAULT_PROTOCOL,
-                capabilities: { tools: {} },
+                capabilities: { tools: {}, ...(channel ? { experimental: { 'claude/channel': {} } } : {}) },
                 serverInfo: { name, version },
+                ...(instructions ? { instructions } : {}),
             });
         }
         if (method === 'ping') return reply(id, {});
         if (method === 'tools/list') {
             return reply(id, {
-                tools: tools.map(({ name: toolName, description, inputSchema }) => ({
+                tools: tools.map(({ name: toolName, description, inputSchema, annotations }) => ({
                     name: toolName,
                     description,
                     inputSchema,
+                    ...(annotations ? { annotations } : {}),
                 })),
             });
         }

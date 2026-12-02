@@ -10,6 +10,8 @@ export type {
     AgentSearchResult,
     AgentSendOptions,
 } from './backend';
+export { CHANNEL_METHOD, PUSHED_KINDS, channelNotice } from './channel';
+export type { ChannelNotice } from './channel';
 export { AgentToolError, toolErrorBody } from './errors';
 export type { AgentEvent, EventKind } from './events';
 export { authorize } from './gate';
@@ -20,7 +22,19 @@ export { createLimiter } from './limiter';
 export type { Limiter } from './limiter';
 export { createAgentTools } from './registry';
 export type { AgentTools, AgentToolsOptions } from './registry';
-export { DEFAULT_RATE_LIMIT, TIERS, allowsWrite, defaultSettings, parseSettings, scopedSettings } from './settings';
+export {
+    ALL_ROOMS,
+    DEFAULT_RATE_LIMIT,
+    TIERS,
+    allowsRoom,
+    allowsWrite,
+    defaultSettings,
+    openSettings,
+    parseSettings,
+    roomCount,
+    scopedSettings,
+} from './settings';
 export type { Place, RateLimit, Scope, Settings, Tier } from './settings';
-export type { ToolDef } from './toolTypes';
+export { POSTS, POST_TOOL_NAMES, READ_ONLY, READ_TOOL_NAMES } from './toolTypes';
+export type { ToolAnnotations, ToolDef } from './toolTypes';
 export { UNTRUSTED_NOTICE, wrapUntrusted } from './untrusted';

@@ -1,7 +1,7 @@
 {
     "name": "dou",
-    "version": "0.1.2",
-    "description": "Connect DoU to Claude: install, sign-in, background service and registration through the dou command, plus status and a short guide.",
+    "version": "0.1.3",
+    "description": "Connect DoU to Claude: one dou setup command for sign-in, place, background service and registration, plus status and a short guide.",
     "author": {
         "name": "LemonCloud"
     },
