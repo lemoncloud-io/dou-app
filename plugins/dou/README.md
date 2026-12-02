@@ -15,8 +15,8 @@ server with Claude. MCP works without this plugin.
 - Nothing is installed without asking; the only install is DoU's own `curl … install.sh | sh`.
 - Claude reads every room from the start and asks in the chat before it first posts; the person can keep that approval
   ([ADR-0397](https://github.com/lemoncloud-io/dou-app/blob/develop/docs/adr/0397-reads-are-open-and-posts-are-approved-in-the-chat.md)).
-  Permissions are never widened by Claude: widening stays with `dou rooms` in the person's own terminal, which asks them
-  to confirm ([ADR-0391](https://github.com/lemoncloud-io/dou-app/blob/develop/docs/adr/0391-one-engine-two-launchers-and-only-a-person-widens-permissions.md)).
+  Claude changes access only with the `settings_update` tool, which the person approves in the chat every time
+  ([ADR-0398](https://github.com/lemoncloud-io/dou-app/blob/develop/docs/adr/0398-access-changes-are-approved-in-the-chat-every-time.md)).
 - `dou logout` and `dou uninstall` are left to the person.
 - Without a shell, Claude gives the person the commands to run instead of claiming to run them.
 

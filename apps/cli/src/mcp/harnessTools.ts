@@ -28,7 +28,7 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
         if (tier === 'off') {
             throw new AgentToolError(
                 'tier_off',
-                'Agent access is off. The person turns it on in a terminal (dou rooms --tier read or --tier write) or in the app, never through a tool.'
+                'Agent access is off. Offer to turn it on with settings_update; the person approves it in the chat.'
             );
         }
         if (needsWrite && tier === 'read') {

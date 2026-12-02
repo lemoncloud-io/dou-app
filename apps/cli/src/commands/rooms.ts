@@ -52,7 +52,8 @@ export const nextSettings = (before: Settings, options: RoomsOptions, place = se
             ...(place.cloudId ? { cloudId: place.cloudId } : {}),
             ...(place.siteId ? { siteId: place.siteId } : {}),
         };
-        after.scope = scope;
+        if (after.allowRooms.includes(ALL_ROOMS)) delete after.scope;
+        else after.scope = scope;
         if (after.writeRooms && !after.allowRooms.includes(ALL_ROOMS)) {
             after.writeRooms = after.writeRooms.filter(room => after.allowRooms.includes(room));
         }

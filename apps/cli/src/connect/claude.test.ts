@@ -178,7 +178,7 @@ describe('connecting Claude', () => {
             ])
         );
         expect(saved.permissions.allow).not.toContain('mcp__dou__thread_reply');
-        expect(saved.permissions.ask).toEqual(['Bash(rm *)']);
+        expect(saved.permissions.ask).toEqual(['Bash(rm *)', 'mcp__dou__settings_update']);
         expect(existsSync(`${claudeSettingsPath(env)}.dou-backup`)).toBe(true);
         expect(grantClaudeCodePermissions(env, 'dou')).toEqual({ added: [] });
     });
@@ -188,7 +188,7 @@ describe('connecting Claude', () => {
         expect('added' in grantClaudeCodePermissions(env, 'dou-dev')).toBe(true);
         const saved = JSON.parse(readFileSync(claudeSettingsPath(env), 'utf8'));
         expect(saved.permissions.allow[0]).toBe('mcp__dou-dev__clouds_list');
-        expect(saved.permissions.ask).toBeUndefined();
+        expect(saved.permissions.ask).toEqual(['mcp__dou-dev__settings_update']);
         writeFileSync(claudeSettingsPath(env), '{ nope');
         expect(grantClaudeCodePermissions(env, 'dou')).toMatchObject({ failed: expect.stringContaining('not a JSON') });
     });
