@@ -4,17 +4,19 @@
 done by the [`dou` command](https://github.com/lemoncloud-io/dou-app/blob/develop/apps/cli/README.md), which signs in, keeps the engine running and registers DoU's MCP
 server with Claude. MCP works without this plugin.
 
-| Skill         | Answers                                                                                                                                                               |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dou:connect` | "connect DoU": finds `dou` (offers the install script when missing), signs in by a code approved on another device or a phone code, `dou start`, `dou connect claude` |
-| `dou:status`  | "DoU status": reads `dou status --json` out in plain words                                                                                                            |
-| `dou:guide`   | "DoU guide": a short overview and a pointer to the guide the person's team shares                                                                                     |
+| Skill         | Answers                                                                                                                                                                                                                                       |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dou:connect` | "connect DoU": finds `dou` (offers the install script when missing), then runs `dou setup` (sign-in by a code approved on another device or a phone code, cloud and place, background service, Claude registration with its permission rules) |
+| `dou:status`  | "DoU status": reads `dou status --json` out in plain words                                                                                                                                                                                    |
+| `dou:guide`   | "DoU guide": a short overview and a pointer to the guide the person's team shares                                                                                                                                                             |
 
 ## Rules the skills keep
 
 - Nothing is installed without asking; the only install is DoU's own `curl … install.sh | sh`.
-- Permissions are never widened by Claude. Choosing rooms stays with `dou rooms` in the person's own terminal, which asks
-  them to confirm ([ADR-0391](https://github.com/lemoncloud-io/dou-app/blob/develop/docs/adr/0391-one-engine-two-launchers-and-only-a-person-widens-permissions.md)).
+- Claude reads every room from the start and asks in the chat before each post
+  ([ADR-0397](https://github.com/lemoncloud-io/dou-app/blob/develop/docs/adr/0397-reads-are-open-and-each-post-is-confirmed-in-the-chat.md)).
+  Permissions are never widened by Claude: widening stays with `dou rooms` in the person's own terminal, which asks them
+  to confirm ([ADR-0391](https://github.com/lemoncloud-io/dou-app/blob/develop/docs/adr/0391-one-engine-two-launchers-and-only-a-person-widens-permissions.md)).
 - `dou logout` and `dou uninstall` are left to the person.
 - Without a shell, Claude gives the person the commands to run instead of claiming to run them.
 
@@ -53,5 +55,5 @@ The plugin reaches people only through an organisation's plugin catalog. This re
 whose entry points here with a `git-subdir` source. Bump `version` in `plugin.json` with every change people should
 receive.
 
-The skills repeat the flags and JSON output of `dou status`, `dou login`, `dou connect claude` and `dou rooms`; change
+The skills repeat the flags and JSON output of `dou setup`, `dou status`, `dou login`, `dou connect claude` and `dou rooms`; change
 them together with those commands.
