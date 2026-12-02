@@ -247,4 +247,83 @@ describe('runtimeBackend', () => {
         expect(fetches).toBe(2);
         jest.useRealTimers();
     });
+
+    it('walks every page of the room list instead of stopping at the server default', async () => {
+        const all = Array.from({ length: 230 }, (_, index) => channel({ id: `r${index}`, name: `Room ${index}` }));
+        const pages: unknown[] = [];
+        const surface: RuntimeSurface = {
+            session: {
+                getActiveServerContext: () => ({ kind: 'cloud', cloudId: 'c1', siteId: 's1' }),
+                getIdentityContext: () => ({ userId: 'u1' }),
+            },
+            data: {
+                getCloudRepositories: () => ({
+                    chat: {} as never,
+                    channel: {
+                        fetchList: async (query: { page?: number; limit?: number }) => {
+                            pages.push(query);
+                            const page = query.page ?? 0;
+                            const limit = query.limit ?? 5;
+                            return { list: all.slice(page * limit, (page + 1) * limit), total: all.length };
+                        },
+                    },
+                    user: {} as never,
+                }),
+                sendChatInCloud: () => Promise.reject(new Error('unused')),
+            },
+        };
+        const rooms = await runtimeBackend(surface).rooms();
+        expect(rooms).toHaveLength(230);
+        expect(pages).toEqual([
+            { page: 0, limit: 100 },
+            { page: 1, limit: 100 },
+            { page: 2, limit: 100 },
+        ]);
+    });
+
+    it('registers a chat sync target per watched room and picks up rooms joined later', async () => {
+        jest.useFakeTimers();
+        let list = [channel({ id: 'r1' })];
+        const registered: string[] = [];
+        const released: string[] = [];
+        const watched: string[][] = [];
+        const backend = runtimeBackend({
+            sync: {
+                registerSyncTarget: target => {
+                    registered.push(target.id);
+                    return () => released.push(target.id);
+                },
+            },
+            session: {
+                getActiveServerContext: () => ({ kind: 'cloud', cloudId: 'c1', siteId: 's1' }),
+                getIdentityContext: () => ({ userId: 'u1' }),
+            },
+            data: {
+                getCloudRepositories: () => ({
+                    chat: {
+                        observeLastList: (ids: string[]) => {
+                            watched.push(ids);
+                            return () => undefined;
+                        },
+                    } as never,
+                    channel: { fetchList: async () => ({ list, total: list.length }) },
+                    user: {} as never,
+                }),
+                sendChatInCloud: () => Promise.reject(new Error('unused')),
+            },
+        });
+        const stop = backend.subscribe(() => undefined);
+        await jest.advanceTimersByTimeAsync(0);
+        expect(registered).toEqual(['r1']);
+        await jest.advanceTimersByTimeAsync(60_000);
+        expect(watched).toEqual([['r1']]);
+        list = [channel({ id: 'r1' }), channel({ id: 'r2' })];
+        await jest.advanceTimersByTimeAsync(60_000);
+        expect(watched).toEqual([['r1'], ['r1', 'r2']]);
+        expect(released).toEqual(['r1']);
+        expect(registered).toEqual(['r1', 'r1', 'r2']);
+        stop();
+        expect(released).toEqual(['r1', 'r1', 'r2']);
+        jest.useRealTimers();
+    });
 });

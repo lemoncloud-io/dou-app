@@ -58,7 +58,7 @@ export interface RuntimeRepositories {
         observeLastList(channelIds: string[], callback: (result: RuntimeLastChat[]) => void): () => void;
     };
     channel: {
-        fetchList(query: Record<string, never>): Promise<{ list: RuntimeChannel[] }>;
+        fetchList(query: { page?: number; limit?: number }): Promise<{ list: RuntimeChannel[]; total?: number }>;
     };
     user: {
         refreshList(query: { channelId: string }): Promise<unknown>;
@@ -67,6 +67,9 @@ export interface RuntimeRepositories {
 }
 
 export interface RuntimeSurface {
+    sync?: {
+        registerSyncTarget(target: { type: 'chat'; id: string }, options?: { cid?: string }): () => void;
+    };
     session: {
         getActiveServerContext(): { kind: string; cloudId?: string; siteId: string | null };
         getIdentityContext(): { userId: string | null };
@@ -88,6 +91,9 @@ export interface RuntimeSurface {
 const RELAY_CLOUD = 'default';
 const SEARCH_WINDOW = 500;
 const SUBSCRIBE_RETRY_MS = 5000;
+const ROOM_PAGE = 100;
+const MAX_ROOM_PAGES = 50;
+const ROOM_REFRESH_MS = 60_000;
 
 const toMessage = (chat: RuntimeChat): AgentMessage => ({
     id: chat.id,
@@ -122,8 +128,16 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
     const repositories = (): RuntimeRepositories => runtime.data.getCloudRepositories(cloud().id);
 
     const rooms = async (): Promise<AgentRoom[]> => {
-        const result = await repositories().channel.fetchList({});
-        return result.list.map(toRoom);
+        const channel = repositories().channel;
+        const byId = new Map<string, AgentRoom>();
+        for (let page = 0; page < MAX_ROOM_PAGES; page += 1) {
+            const result = await channel.fetchList({ page, limit: ROOM_PAGE });
+            result.list.forEach(item => byId.set(item.id, toRoom(item)));
+            const total = typeof result.total === 'number' ? result.total : undefined;
+            const seenAll = total !== undefined ? (page + 1) * ROOM_PAGE >= total : result.list.length < ROOM_PAGE;
+            if (seenAll || result.list.length === 0) break;
+        }
+        return [...byId.values()];
     };
 
     return {
@@ -204,10 +218,27 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
                     repliesToMe: parent?.ownerId === me,
                 });
             };
+            let watched = '';
             const observe = (list: AgentRoom[]): void => {
+                const key = list
+                    .map(room => room.id)
+                    .sort()
+                    .join(',');
+                if (key === watched) return;
+                watched = key;
+                stop?.();
                 const me = cloud().me;
+                const cid = cloud().id;
+                const synced = list.flatMap(room => {
+                    try {
+                        const sync = runtime.sync;
+                        return sync ? [sync.registerSyncTarget({ type: 'chat', id: room.id }, { cid })] : [];
+                    } catch {
+                        return [];
+                    }
+                });
                 const direct = new Set(list.filter(room => room.stereo === 'dm').map(room => room.id));
-                stop = repositories().chat.observeLastList(
+                const unobserve = repositories().chat.observeLastList(
                     list.map(room => room.id),
                     results => {
                         for (const entry of results) {
@@ -219,11 +250,18 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
                         }
                     }
                 );
+                stop = () => {
+                    unobserve();
+                    synced.forEach(dispose => dispose());
+                };
             };
             const start = (): void => {
                 rooms()
                     .then(list => {
-                        if (!stopped) observe(list);
+                        if (stopped) return;
+                        observe(list);
+                        retry = setTimeout(start, ROOM_REFRESH_MS);
+                        (retry as { unref?: () => void }).unref?.();
                     })
                     .catch(() => {
                         if (!stopped) retry = setTimeout(start, SUBSCRIBE_RETRY_MS);
