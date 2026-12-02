@@ -3,7 +3,15 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { connectClaude, desktopConfigPath, findRegistrations, mcpCommandLine, serverName } from './claude';
+import {
+    claudeSettingsPath,
+    connectClaude,
+    desktopConfigPath,
+    findRegistrations,
+    grantClaudeCodePermissions,
+    mcpCommandLine,
+    serverName,
+} from './claude';
 import type { ConnectEnv } from './claude';
 
 const fakeEnv = (home: string, claudeInstalled = true) => {
@@ -139,5 +147,54 @@ describe('connecting Claude', () => {
             },
         });
         expect(existsSync(`${desktopConfigPath(env)}.dou-backup`)).toBe(true);
+    });
+
+    it('lets Claude Code read DoU without asking and makes every post ask, keeping the other rules', () => {
+        const { env } = fakeEnv(home);
+        mkdirSync(join(home, '.claude'), { recursive: true });
+        writeFileSync(
+            claudeSettingsPath(env),
+            JSON.stringify({
+                model: 'opus',
+                permissions: {
+                    allow: ['Bash(ls)', 'mcp__dou__message_send'],
+                    ask: ['Bash(rm *)'],
+                    deny: ['Read(.env)'],
+                },
+            })
+        );
+        const first = grantClaudeCodePermissions(env, 'dou');
+        expect('added' in first && first.added.length).toBeGreaterThan(0);
+        const saved = JSON.parse(readFileSync(claudeSettingsPath(env), 'utf8'));
+        expect(saved.model).toBe('opus');
+        expect(saved.permissions.deny).toEqual(['Read(.env)']);
+        expect(saved.permissions.allow).toEqual(
+            expect.arrayContaining([
+                'Bash(ls)',
+                'mcp__dou__rooms_list',
+                'mcp__dou__events_wait',
+                'mcp__dou__messages_read',
+            ])
+        );
+        expect(saved.permissions.allow).not.toContain('mcp__dou__message_send');
+        expect(saved.permissions.ask).toEqual([
+            'Bash(rm *)',
+            'mcp__dou__message_send',
+            'mcp__dou__thread_reply',
+            'mcp__dou__reaction_set',
+            'mcp__dou__mention_send',
+        ]);
+        expect(existsSync(`${claudeSettingsPath(env)}.dou-backup`)).toBe(true);
+        expect(grantClaudeCodePermissions(env, 'dou')).toEqual({ added: [] });
+    });
+
+    it('creates Claude Code settings when there are none and refuses to touch a file that is not JSON', () => {
+        const { env } = fakeEnv(home);
+        expect('added' in grantClaudeCodePermissions(env, 'dou-dev')).toBe(true);
+        expect(JSON.parse(readFileSync(claudeSettingsPath(env), 'utf8')).permissions.ask[0]).toBe(
+            'mcp__dou-dev__message_send'
+        );
+        writeFileSync(claudeSettingsPath(env), '{ nope');
+        expect(grantClaudeCodePermissions(env, 'dou')).toMatchObject({ failed: expect.stringContaining('not a JSON') });
     });
 });

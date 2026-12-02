@@ -14,19 +14,31 @@ const deny = (code: string, message: string): Denial => ({ code, message });
 
 export const authorize = (settings: Settings, action: Action, limiter: Limiter, now: number): Denial | null => {
     if (settings.tier === 'off') {
-        return deny('tier_off', 'Agent access is off. The owner turns it on from the app, never through a tool.');
+        return deny(
+            'tier_off',
+            'Agent access is off. The person turns it on in a terminal (dou rooms --tier read or --tier write) or in the app, never through a tool.'
+        );
     }
     if (action.kind === 'read') return null;
     if (action.kind === 'readRoom') {
         return allowsRoom(settings, action.channelId)
             ? null
-            : deny('room_not_allowed', `Room ${action.channelId} is not on the allow-list, so it was not read.`);
+            : deny(
+                  'room_not_allowed',
+                  `Room ${action.channelId} is not on the allow-list, so it was not read. The person can allow it with dou rooms --allow in a terminal.`
+              );
     }
     if (settings.tier === 'read') {
-        return deny('tier_read_only', 'The permission tier is read only, so writes are refused.');
+        return deny(
+            'tier_read_only',
+            'The permission tier is read only, so writes are refused. The person can allow writes with dou rooms --tier write in a terminal.'
+        );
     }
     if (!allowsRoom(settings, action.channelId)) {
-        return deny('room_not_allowed', `Room ${action.channelId} is not on the allow-list, so nothing was sent.`);
+        return deny(
+            'room_not_allowed',
+            `Room ${action.channelId} is not on the allow-list, so nothing was sent. The person can allow it with dou rooms in a terminal.`
+        );
     }
     if (!allowsWrite(settings, action.channelId)) {
         return deny('room_read_only', `Room ${action.channelId} is allowed for reading only, so nothing was sent.`);

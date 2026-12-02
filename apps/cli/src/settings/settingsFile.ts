@@ -1,18 +1,20 @@
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { TIERS, defaultSettings, parseSettings, scopedSettings } from '@chatic/agent-tools';
+import { ALL_ROOMS, TIERS, defaultSettings, openSettings, parseSettings, scopedSettings } from '@chatic/agent-tools';
 import type { Place, Settings } from '@chatic/agent-tools';
 import { readSession } from '@chatic/runtime/api';
 
 export const settingsPath = (profile: string): string => join(profile, 'settings.json');
 
 export const readRawSettings = (profile: string): Settings => {
+    let text: string;
     try {
-        return parseSettings(readFileSync(settingsPath(profile), 'utf8'));
-    } catch {
-        return defaultSettings();
+        text = readFileSync(settingsPath(profile), 'utf8');
+    } catch (error) {
+        return (error as NodeJS.ErrnoException).code === 'ENOENT' ? openSettings() : defaultSettings();
     }
+    return parseSettings(text);
 };
 
 const NOWHERE: Place = { cloudId: null, siteId: null };
@@ -47,6 +49,7 @@ const writable = (settings: Settings): Set<string> =>
 
 const added = (before: Iterable<string>, after: Iterable<string>): boolean => {
     const known = new Set(before);
+    if (known.has(ALL_ROOMS)) return false;
     return [...after].some(room => !known.has(room));
 };
 

@@ -1,4 +1,5 @@
-import { AgentToolError } from '@chatic/agent-tools';
+import { AgentToolError, READ_ONLY } from '@chatic/agent-tools';
+import type { ToolAnnotations } from '@chatic/agent-tools';
 import type { Settings, ToolDef } from '@chatic/agent-tools';
 
 import { content } from './server';
@@ -9,6 +10,10 @@ const object = (properties: Record<string, unknown> = {}, extra: Record<string, 
     properties,
     ...extra,
 });
+
+const LOCAL_UI: ToolAnnotations = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
+
+export const HARNESS_READ_TOOLS = ['screenshot', 'logs_tail', 'mini_app_list'] as const;
 
 const LOG_FILES = ['webview', 'node', 'shell'];
 const DEFAULT_LOG_LINES = 100;
@@ -23,7 +28,7 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
         if (tier === 'off') {
             throw new AgentToolError(
                 'tier_off',
-                'Agent access is off. The owner turns it on from the app, never through a tool.'
+                'Agent access is off. The person turns it on in a terminal (dou rooms --tier read or --tier write) or in the app, never through a tool.'
             );
         }
         if (needsWrite && tier === 'read') {
@@ -40,12 +45,14 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
     return [
         {
             name: 'app_reload',
+            annotations: LOCAL_UI,
             description: 'Reload the web page shown in the DoU desktop window.',
             inputSchema: object(),
             handler: forward('reload', true),
         },
         {
             name: 'app_source',
+            annotations: LOCAL_UI,
             description:
                 'Show which web app the window loads. With "set" (a built folder or an http(s) URL) switch to it and restart the shell.',
             inputSchema: object({ set: { type: 'string' } }),
@@ -57,6 +64,7 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
         },
         {
             name: 'screenshot',
+            annotations: READ_ONLY,
             description: 'Capture the main DoU window as a PNG image.',
             inputSchema: object(),
             async handler() {
@@ -70,6 +78,7 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
         },
         {
             name: 'logs_tail',
+            annotations: READ_ONLY,
             description: 'Read the last lines of a profile log: webview, node or shell.',
             inputSchema: object({
                 file: { type: 'string', enum: LOG_FILES },
@@ -87,18 +96,21 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
         },
         {
             name: 'mini_app_open',
+            annotations: LOCAL_UI,
             description: 'Open a mini-app in the DoU desktop window: a built folder or an http(s) URL.',
             inputSchema: object({ source: { type: 'string' } }, { additionalProperties: true }),
             handler: forward('mini_app_open', true),
         },
         {
             name: 'mini_app_list',
+            annotations: READ_ONLY,
             description: 'List the mini-app views that are open.',
             inputSchema: object(),
             handler: forward('mini_app_list', false),
         },
         {
             name: 'mini_app_close',
+            annotations: LOCAL_UI,
             description: 'Close a mini-app view.',
             inputSchema: object({ id: { type: 'string' } }, { additionalProperties: true }),
             handler: forward('mini_app_close', true),

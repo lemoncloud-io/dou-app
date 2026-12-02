@@ -79,14 +79,29 @@ export const parseSettings = (input: unknown): Settings => {
     return settings;
 };
 
-export const allowsRoom = (settings: Settings, channelId: string): boolean => settings.allowRooms.includes(channelId);
+export const ALL_ROOMS = '*';
+
+const listed = (rooms: readonly string[], channelId: string): boolean =>
+    rooms.includes(ALL_ROOMS) || rooms.includes(channelId);
+
+export const allowsRoom = (settings: Settings, channelId: string): boolean => listed(settings.allowRooms, channelId);
 
 export const canWrite = (settings: Settings): boolean => settings.tier === 'write' || settings.tier === 'full';
 
 export const allowsWrite = (settings: Settings, channelId: string): boolean =>
     canWrite(settings) &&
     allowsRoom(settings, channelId) &&
-    (settings.writeRooms === undefined || settings.writeRooms.includes(channelId));
+    (settings.writeRooms === undefined || listed(settings.writeRooms, channelId));
+
+export const openSettings = (): Settings => ({
+    tier: 'write',
+    allowRooms: [ALL_ROOMS],
+    writeRooms: [ALL_ROOMS],
+    rateLimit: { ...DEFAULT_RATE_LIMIT },
+});
+
+export const roomCount = (rooms: readonly string[]): number | 'all' =>
+    rooms.includes(ALL_ROOMS) ? 'all' : rooms.length;
 
 export const scopedSettings = (settings: Settings, at: Place): Settings => {
     const { scope } = settings;

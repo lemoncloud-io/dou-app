@@ -29,8 +29,9 @@ The shelved Tauri app still carries the Rust `dou-mcp`, which waits 3 s on a mis
 
 - Newline-delimited JSON-RPC 2.0, the MCP stdio framing, over a Unix socket (mode `0600`, removed on exit). A socket left by a dead process is replaced; a live one makes `serve` fail with `another dou already serves …`.
 - Windows: a named pipe `\\.\pipe\dou-mcp-…`; its name is written to `<profile>/mcp.pipe` (the shell does the same for `shell.pipe`).
-- Implemented methods: `initialize` (echoes the client's protocol version), `ping`, `tools/list`, `tools/call`; notifications get no answer. No MCP SDK is used.
-- Non-MCP methods for the shell's Agent window, ignored by MCP clients: `dou/status` (signed in, user, active server; for a cloud also `siteId`, the selected place, and `committedSiteId`, the place the session token names), `dou/clouds` (active cloud and the clouds the pairing entered) and `dou/sites` (the active cloud's places, as `dou sites` prints them). Choosing the cloud or the place is not offered over MCP: the place is chosen with `serve --site`.
+- Implemented methods: `initialize` (echoes the client's protocol version, returns `instructions` and declares the `claude/channel` capability), `ping`, `tools/list` (with MCP `annotations`: `readOnlyHint` for reads, `openWorldHint` for posts), `tools/call`; notifications get no answer. No MCP SDK is used.
+- **Pushed events.** After a client sends `notifications/initialized`, `serve` writes a `notifications/claude/channel` notification on that connection for every new mention, direct message or thread reply in a readable room: `params.content` holds the sender and the text in the untrusted envelope plus how to answer, `params.meta` holds `kind`, `seq`, `room_id`, `message_id`, `sender_id` and `parent_id`. Plain room messages are not pushed; `events_list` and `events_wait` still return them. A client that does not support channels ignores the notification, and `events_wait` keeps working.
+- Non-MCP methods for the shell's Agent window, ignored by MCP clients: `dou/status` (signed in, user, active server; for a cloud also `siteId`, the selected place, and `committedSiteId`, the place the session token names), `dou/clouds` (active cloud and the clouds the pairing entered) and `dou/sites` (the active cloud's places, as `dou sites` prints them). Choosing the cloud or the place is not offered over MCP: `dou setup` enters one, and `dou cloud --id` / `dou place --id` change it.
 
 ## Tools
 
@@ -50,6 +51,6 @@ When the shell is not running a harness tool returns the tool error `shell_unava
 
 ## Permissions
 
-`<profile>/settings.json` is read on every call ([permissions](../../../../libs/agent-tools/docs/permissions/README.md)). A missing file, or one that cannot be read or parsed, means the default: tier `off`, no rooms. Harness tools follow the tier only: `off` refuses all, `read` refuses the ones marked write. The owner edits the file from the shell's Agent window; no tool changes it.
+`<profile>/settings.json` is read on every call ([permissions](../../../../libs/agent-tools/docs/permissions/README.md)). A missing file means the open start of ADR-0397 (tier `write`, every room, each post confirmed in the chat); one that cannot be read or parsed means tier `off`, no rooms. Harness tools follow the tier only: `off` refuses all, `read` refuses the ones marked write. The owner edits the file from the shell's Agent window; no tool changes it.
 
 A screenshot shows whatever is on screen, including rooms outside `allowRooms`; it is allowed at tier `read` because the owner who runs the harness sees the same screen.

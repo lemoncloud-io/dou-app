@@ -1,8 +1,11 @@
 import { execFile } from 'node:child_process';
-import { copyFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
+import { POST_TOOL_NAMES, READ_TOOL_NAMES } from '@chatic/agent-tools';
+
+import { HARNESS_READ_TOOLS } from '../mcp/harnessTools';
 import type { Stage } from '../stage/presets';
 
 export interface Registration {
@@ -140,6 +143,45 @@ const writeDesktopConfig = (env: ConnectEnv, change: (servers: Record<string, un
 };
 
 const hasClaude = async (env: ConnectEnv): Promise<boolean> => (await env.exec('claude', ['--version'])).code === 0;
+
+export const claudeSettingsPath = (env: ConnectEnv): string => join(env.home, '.claude', 'settings.json');
+
+export interface PermissionRules {
+    allow: string[];
+    ask: string[];
+}
+
+export const permissionRules = (name: string): PermissionRules => ({
+    allow: [...READ_TOOL_NAMES, ...HARNESS_READ_TOOLS].map(tool => `mcp__${name}__${tool}`),
+    ask: POST_TOOL_NAMES.map(tool => `mcp__${name}__${tool}`),
+});
+
+const strings = (value: unknown): string[] =>
+    Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+
+export const grantClaudeCodePermissions = (env: ConnectEnv, name: string): { added: string[] } | { failed: string } => {
+    const path = claudeSettingsPath(env);
+    const config = readObject(env.read(path));
+    if (!config) return { failed: `${path} is not a JSON object; DoU's permission rules were not added.` };
+    const rules = permissionRules(name);
+    const permissions = isRecord(config.permissions) ? { ...config.permissions } : {};
+    const allow = strings(permissions.allow).filter(rule => !rules.ask.includes(rule));
+    const ask = strings(permissions.ask);
+    const added = [
+        ...rules.allow.filter(rule => !allow.includes(rule)),
+        ...rules.ask.filter(rule => !ask.includes(rule)),
+    ];
+    permissions.allow = [...allow, ...rules.allow.filter(rule => !allow.includes(rule))];
+    permissions.ask = [...ask, ...rules.ask.filter(rule => !ask.includes(rule))];
+    config.permissions = permissions;
+    mkdirSync(dirname(path), { recursive: true });
+    const backup = `${path}.dou-backup`;
+    if (env.exists(path) && !env.exists(backup)) copyFileSync(path, backup);
+    const staged = `${path}.tmp`;
+    writeFileSync(staged, `${JSON.stringify(config, null, 2)}\n`);
+    renameSync(staged, path);
+    return { added };
+};
 
 export const connectClaude = async (env: ConnectEnv, request: ConnectRequest): Promise<ConnectResult> => {
     const name = serverName(request.stage);

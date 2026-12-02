@@ -3,7 +3,7 @@ import { getRepositories } from '@chatic/runtime/engine';
 
 import type { CommandContext } from '../cli';
 import { defaultConnectEnv, findRegistrations } from '../connect/claude';
-import { scopedSettings } from '@chatic/agent-tools';
+import { roomCount, scopedSettings } from '@chatic/agent-tools';
 
 import { readRawSettings, sessionPlace } from '../settings/settingsFile';
 import { CLOUD_SOCKET_TIMEOUT_MS, enterSite, listSites } from '../sites';
@@ -12,7 +12,9 @@ export const statusCommand = async ({ io, profile, stage, status, connectEnv }: 
     const { auth, context } = readSession();
     const settings = scopedSettings(readRawSettings(profile), sessionPlace());
     const writes =
-        settings.tier === 'write' || settings.tier === 'full' ? (settings.writeRooms ?? settings.allowRooms).length : 0;
+        settings.tier === 'write' || settings.tier === 'full'
+            ? roomCount(settings.writeRooms ?? settings.allowRooms)
+            : 0;
     const claude = findRegistrations(connectEnv ?? defaultConnectEnv()).filter(
         registration => registration.profile === profile
     );
@@ -25,7 +27,7 @@ export const statusCommand = async ({ io, profile, stage, status, connectEnv }: 
         place: sessionPlace(),
         server: context.activeServer.kind,
         service,
-        agent: { tier: settings.tier, readRooms: settings.allowRooms.length, writeRooms: writes },
+        agent: { tier: settings.tier, readRooms: roomCount(settings.allowRooms), writeRooms: writes },
         claude: claude.map(registration => `${registration.where}:${registration.name}`),
     };
     if (status?.json) {
@@ -36,7 +38,7 @@ export const statusCommand = async ({ io, profile, stage, status, connectEnv }: 
     io.out(report.signedIn ? `Signed in as ${report.userId ?? '(unknown)'}` : 'Not signed in. Run dou login.');
     io.out(`Place: ${report.place.cloudId ?? 'relay'}${report.place.siteId ? ` / ${report.place.siteId}` : ''}`);
     io.out(`Background: ${service === null ? 'unknown' : service ? 'running' : 'stopped'}`);
-    io.out(`Agent: tier ${settings.tier}, read ${settings.allowRooms.length} rooms, write ${writes} rooms`);
+    io.out(`Agent: tier ${settings.tier}, read ${roomCount(settings.allowRooms)} rooms, write ${writes} rooms`);
     io.out(`Claude: ${report.claude.length > 0 ? report.claude.join(', ') : 'not connected. Run dou connect claude.'}`);
     return 0;
 };

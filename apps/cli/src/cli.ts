@@ -11,6 +11,7 @@ import { pairCommand } from './commands/pair';
 import { roomsCommand } from './commands/rooms';
 import type { RoomsOptions } from './commands/rooms';
 import { serveCommand } from './commands/serve';
+import { setupCommand } from './commands/setup';
 import { startCommand } from './commands/start';
 import { stopCommand } from './commands/stop';
 import { uninstallCommand } from './commands/uninstall';
@@ -90,7 +91,7 @@ const COMMANDS = {
 type CommandName = keyof typeof COMMANDS;
 
 const USAGE =
-    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] <login [--method pair|phone] [--phone n [--code c]] [--country cc] [--json]|status [--json]|cloud [--id id]|place [--id id]|connect claude|mcp|logout|rooms [--tier t] [--allow ids] [--write ids]|pair|whoami|clouds|sites|serve [--site <id>]>';
+    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] <setup [--json]|login [--method pair|phone] [--phone n [--code c]] [--country cc] [--json]|status [--json]|cloud [--id id]|place [--id id]|connect claude|mcp|logout|rooms [--tier t] [--allow ids] [--write ids]|pair|whoami|clouds|sites|serve [--site <id>]>';
 
 const SOCKET_COMMANDS: ReadonlySet<CommandName> = new Set(['serve', 'sites', 'cloud', 'place']);
 
@@ -147,6 +148,31 @@ export const runCli = async (
         const stage: Stage = parsed.values.dev ? 'dev' : 'prod';
         const profile = resolveProfile(parsed.values.profile, stage);
         return mcpPipe({ io, host: service, ...stdio, profile, stage });
+    }
+    if (name === 'setup' && !parsed.values.help) {
+        const global = [
+            ...(parsed.values.dev ? ['--dev'] : []),
+            ...(parsed.values.profile !== undefined ? ['--profile', parsed.values.profile] : []),
+            ...(parsed.values['env-file'] !== undefined ? ['--env-file', parsed.values['env-file']] : []),
+        ];
+        const { method, phone, code, country } = parsed.values;
+        const loginArgs = [
+            ...(method !== undefined ? ['--method', method] : []),
+            ...(phone !== undefined ? ['--phone', phone] : []),
+            ...(code !== undefined ? ['--code', code] : []),
+            ...(country !== undefined ? ['--country', country] : []),
+        ];
+        const options: RunCliOptions = { boot, io, hooks, presets, service, stdio, ...(signal ? { signal } : {}) };
+        if (prompter) options.prompter = prompter;
+        if (connectEnv) options.connectEnv = connectEnv;
+        return setupCommand({
+            io,
+            json: parsed.values.json === true,
+            platform: service.platform,
+            loginArgs,
+            ...(prompter ? { prompter } : {}),
+            run: (args, stepIo) => runCli([...global, ...args], { ...options, io: stepIo }),
+        });
     }
     if (parsed.values.help || !isCommand(name)) {
         io.err(USAGE);

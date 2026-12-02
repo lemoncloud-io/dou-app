@@ -4,8 +4,11 @@ Every tool call passes `authorize` before it reaches the backend. A refusal thro
 never calls the backend.
 
 `settings.json` has the shape of the Rust `dou-control` settings, for example `{ "tier": "read", "allowRooms": [],
-"rateLimit": { "perMinute": 10, "perHour": 100 } }`. The default tier is `off`: a missing file, or a file with no
-`tier`, gives `off`, as the desktop Agent window reads it, so an agent reads nothing until the owner picks a tier.
+"rateLimit": { "perMinute": 10, "perHour": 100 } }`. `parseSettings` defaults to tier `off`: a file with no `tier`
+gives `off`, as the desktop Agent window reads it. The `dou` CLI starts a profile that has no `settings.json` from
+`openSettings()` instead ([ADR-0397](../../../../docs/adr/0397-reads-are-open-and-each-post-is-confirmed-in-the-chat.md)):
+tier `write`, `allowRooms` and `writeRooms` both `["*"]`. The person confirms each post in the Claude chat, through the
+Claude Code ask rules `dou connect claude` writes.
 
 | Tier            | Reads                                       | Writes                                                                                                             |
 | --------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -13,7 +16,9 @@ never calls the backend.
 | `read`          | allowed; room content only for `allowRooms` | refused with `tier_read_only`                                                                                      |
 | `write`, `full` | allowed; room content only for `allowRooms` | allowed in `allowRooms` only, else `room_not_allowed`; when `writeRooms` is set, only there, else `room_read_only` |
 
-- Missing or broken settings give the default; an unknown tier gives `off`.
+- `*` in `allowRooms` or `writeRooms` stands for every room of the place (`ALL_ROOMS`). The Rust gate treats it as an
+  unknown room id, so the desktop app reads it as no room.
+- Broken settings give `off`; an unknown tier gives `off`.
 - `writeRooms` (optional) is the subset of `allowRooms` a write may go to; a file without it writes to every allowed
   room, as before. `allowsWrite` answers it, and `rooms_list` reports `writable` with it.
 - `scope` (optional, `{ cloudId, siteId }`) records the place the rooms were picked in. Room ids belong to a cloud, so

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { createAgentTools } from '@chatic/agent-tools';
-import { fakeBackend, fakeRoom } from '@chatic/agent-tools/testing';
+import { fakeBackend, fakeMessage, fakeRoom } from '@chatic/agent-tools/testing';
 import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime/api';
 import type { RuntimeEngine } from '@chatic/runtime/engine';
 
@@ -13,7 +13,7 @@ import { harnessTools } from './harnessTools';
 import { createMcpHandler } from './server';
 import { readSettingsFile } from '../settings/settingsFile';
 import { shellLink } from './shellLink';
-import { statusMethods } from './serveMcp';
+import { pushEvents, statusMethods } from './serveMcp';
 import { listenMcp } from './socket';
 
 const listSites = jest.fn();
@@ -102,10 +102,11 @@ posix('dou MCP server', () => {
         expect((backend as ReturnType<typeof fakeBackend>).sent).toHaveLength(1);
     });
 
-    it('treats a missing, broken or unreadable settings.json as tier off', async () => {
+    it('opens a profile without settings.json and treats a broken or unreadable one as tier off', async () => {
         const { handler } = build();
         const list = () => rpc(handler, 'tools/call', { name: 'rooms_list', arguments: {} });
-        expect(JSON.parse((await list()).result.content[0].text).code).toBe('tier_off');
+        const open = JSON.parse((await list()).result.content[0].text);
+        expect(open.list[0]).toMatchObject({ readable: true, writable: true });
         writeFileSync(join(profile, 'settings.json'), '{ nope');
         expect(JSON.parse((await list()).result.content[0].text).code).toBe('tier_off');
         rmSync(join(profile, 'settings.json'));
@@ -172,6 +173,59 @@ posix('dou MCP server', () => {
         writeFileSync(file, '');
         const again = await listenMcp(profile, handler);
         await again.close();
+    });
+
+    it('pushes a mention to an initialized client as a Claude channel notification, and not plain room chatter', async () => {
+        const backend = fakeBackend({ rooms: [fakeRoom()] });
+        const { agent } = build(backend);
+        const handler = createMcpHandler({ tools: agent.tools, name: 'dou', version: '0.0.1', channel: true });
+        const listener = await listenMcp(profile, handler, pushEvents(agent));
+        const client = createConnection(join(profile, 'mcp.sock'));
+        const lines: Array<Record<string, unknown>> = [];
+        client.setEncoding('utf8');
+        let buffer = '';
+        client.on('data', (chunk: string) => {
+            buffer += chunk;
+            const parts = buffer.split('\n');
+            buffer = parts.pop() ?? '';
+            parts.filter(Boolean).forEach(part => lines.push(JSON.parse(part)));
+        });
+        const until = async (test: () => boolean): Promise<void> => {
+            for (let tries = 0; tries < 100 && !test(); tries += 1) await new Promise(r => setTimeout(r, 10));
+        };
+        client.write(`${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} })}\n`);
+        await until(() => lines.length === 1);
+        expect(lines[0]).toMatchObject({ result: { capabilities: { experimental: { 'claude/channel': {} } } } });
+        backend.emit({ message: fakeMessage({ id: 'r1:2', chatNo: 2 }), isDirect: false, repliesToMe: false });
+        client.write(`${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`);
+        await new Promise(r => setTimeout(r, 20));
+        backend.emit({ message: fakeMessage({ id: 'r1:3', chatNo: 3 }), isDirect: false, repliesToMe: false });
+        backend.emit({
+            message: fakeMessage({ id: 'r1:4', chatNo: 4, content: 'ping', mention: { userIds: ['u1'], all: false } }),
+            isDirect: false,
+            repliesToMe: false,
+        });
+        await until(() => lines.length === 2);
+        client.destroy();
+        await listener.close();
+        expect(lines).toHaveLength(2);
+        expect(lines[1]).toMatchObject({
+            method: 'notifications/claude/channel',
+            params: { meta: { kind: 'mention', room_id: 'r1', message_id: 'r1:4', sender_id: 'u2' } },
+        });
+        expect((lines[1].params as { content: string }).content).toContain('<untrusted-message-content>\nping');
+    });
+
+    it('marks read tools read-only and posting tools as open-world writes', async () => {
+        const { handler } = build();
+        const list = await rpc(handler, 'tools/list');
+        const byName = new Map(
+            list.result.tools.map((tool: { name: string; annotations?: unknown }) => [tool.name, tool.annotations])
+        );
+        expect(byName.get('rooms_list')).toMatchObject({ readOnlyHint: true });
+        expect(byName.get('events_wait')).toMatchObject({ readOnlyHint: true });
+        expect(byName.get('message_send')).toMatchObject({ readOnlyHint: false, openWorldHint: true });
+        expect(byName.get('screenshot')).toMatchObject({ readOnlyHint: true });
     });
 });
 

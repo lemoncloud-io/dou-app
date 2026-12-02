@@ -31,9 +31,13 @@ const { tools, dispose } = createAgentTools({
 - `room_members` reports every member as `member` and not left; the runtime gives no role. Names come from one page of
   the room roster, so in a large room a member outside that page who is not cached has an empty name.
 - Search results carry `localOnly: true` instead of a relay error.
-- Events of every kind are shown only for rooms on `allowRooms`, and the gate is checked again after `events_wait` returns.
+- Events of every kind are shown only for rooms on `allowRooms` (`*` is every room), and the gate is checked again after `events_wait` returns.
+- `AgentTools.onEvent` hands each new event in a readable room to a listener as it arrives; `apps/cli` turns mentions, DMs and thread replies into Claude channel notifications with `channelNotice`.
 - A reply counts as a reply to me when its parent is in the local cache and I wrote it.
 - Incoming events come from `chat.observeLastList`, so only the newest message per room is seen between two updates.
+  The backend registers a `chat` sync target per room (`runtime.sync.registerSyncTarget`, as the app does per room) so
+  new messages reach the local cache without a read, and re-reads the room list every minute to watch rooms joined later.
+- `rooms()` walks every page of `channel.mine` (100 per page); the server answers 5 per page by default.
 
 ## Docs
 
