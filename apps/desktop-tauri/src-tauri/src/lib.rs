@@ -123,6 +123,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             bridge::bridge_request,
             bridge::log_event,
+            handlers::back::back_pressed,
             handlers::subview::sub_bridge_request,
             handlers::subview::sub_close_request,
             agent::commands::agent_state,

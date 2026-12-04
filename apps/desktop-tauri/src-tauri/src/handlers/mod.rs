@@ -1,3 +1,4 @@
+pub mod back;
 pub mod data;
 mod diagnostics;
 mod files;
@@ -6,11 +7,13 @@ mod notify;
 mod oauth;
 mod prefs;
 mod push;
+mod record;
 mod simple;
 mod storage;
 pub mod subview;
 mod unfurl;
 mod update;
+mod video;
 
 use std::future::ready;
 use std::path::PathBuf;
@@ -71,6 +74,13 @@ pub const HANDLED: &[&str] = &[
     "SaveFile",
     "CopyToClipboard",
     "OpenSettings",
+    "SetCanGoBack",
+    "CheckAppUpdate",
+    "RequestPermission",
+    "StartAudioRecording",
+    "StopAudioRecording",
+    "PrepareVideo",
+    "ReadVideoFrame",
 ];
 
 pub struct Context {
@@ -94,6 +104,23 @@ pub fn fail(response: &str, code: &str, message: &str) -> Value {
         "type": response,
         "success": false,
         "error": { "code": code, "message": message },
+    })
+}
+
+/// A handler that does its work off the async threads: it may block on a
+/// file, the OS media framework or a question to the person.
+pub fn off_thread<S: Send + Sync + 'static>(
+    state: &Arc<S>,
+    work: fn(&S, &Value) -> Value,
+) -> Handler {
+    let state = Arc::clone(state);
+    Arc::new(move |message| {
+        let state = Arc::clone(&state);
+        Box::pin(async move {
+            tauri::async_runtime::spawn_blocking(move || Some(work(&state, &message)))
+                .await
+                .map_err(|e| HandlerError::new("INTERNAL_ERROR", &e.to_string()))
+        })
     })
 }
 
@@ -127,6 +154,9 @@ pub fn register_all(host: &mut BridgeHost, context: &Context) {
     diagnostics::register(host, &data, &context.app);
     push::register(host, &data);
     files::register(host, &data, &context.app);
+    record::register(host, context, &data);
+    video::register(host, &data);
+    back::register(host, context);
     simple::register(host, context);
     notify::register(host, context);
     subview::register(host, context);
@@ -175,7 +205,10 @@ mod tests {
     #[test]
     fn handled_equals_what_the_handlers_register() {
         let sources = [
+            include_str!("back.rs"),
             include_str!("diagnostics.rs"),
+            include_str!("record.rs"),
+            include_str!("video.rs"),
             include_str!("files.rs"),
             include_str!("prefs.rs"),
             include_str!("push.rs"),
