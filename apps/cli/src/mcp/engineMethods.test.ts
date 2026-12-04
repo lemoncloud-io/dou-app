@@ -94,7 +94,9 @@ describe('register methods', () => {
         mkdirSync(dirname(config), { recursive: true });
         expect(await list({})).toMatchObject({ claudeDesktop: 'not-registered' });
 
-        const entry = (profile: string) => ({ mcpServers: { dou: { command: '/bin/dou', args: ['mcp', '--profile', profile] } } });
+        const entry = (profile: string) => ({
+            mcpServers: { dou: { command: '/bin/dou', args: ['mcp', '--profile', profile] } },
+        });
         writeFileSync(config, JSON.stringify(entry('/p/prod')));
         expect(await list({})).toMatchObject({ claudeDesktop: 'registered' });
         writeFileSync(config, JSON.stringify(entry('/p/other')));
@@ -148,7 +150,9 @@ describe('pair methods', () => {
 
     it('goes back to idle when cancelled', async () => {
         const pair: Pair = (({ signal }: { signal: AbortSignal }) =>
-            new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted'))))) as unknown as Pair;
+            new Promise((_, reject) =>
+                signal.addEventListener('abort', () => reject(new Error('aborted')))
+            )) as unknown as Pair;
         const methods = pairMethods(pair);
         await methods['dou/pair/start']({});
         expect(await methods['dou/pair/cancel']({})).toEqual({ phase: 'idle' });

@@ -208,17 +208,29 @@ pub fn open_agent(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-pub fn install_menu(app: &AppHandle) -> tauri::Result<()> {
+pub fn set_menu(app: &AppHandle) -> tauri::Result<()> {
+    use crate::locale::{Text, current, text};
+    let lang = current(app);
     let menu = Menu::default(app)?;
     let open = MenuItem::with_id(
         app,
         AGENT_MENU_ID,
-        "Open DoU Agent…",
+        text(lang, Text::OpenAgent),
         true,
         Some("CmdOrCtrl+Shift+A"),
     )?;
-    menu.append(&Submenu::with_items(app, "Agent", true, &[&open])?)?;
+    menu.append(&Submenu::with_items(
+        app,
+        text(lang, Text::AgentMenu),
+        true,
+        &[&open],
+    )?)?;
     app.set_menu(menu)?;
+    Ok(())
+}
+
+pub fn install_menu(app: &AppHandle) -> tauri::Result<()> {
+    set_menu(app)?;
     app.on_menu_event(|app, event| {
         if event.id().as_ref() == AGENT_MENU_ID {
             let _ = open_agent(app);

@@ -7,6 +7,7 @@ mod command_drift_tests;
 mod fcm;
 mod globals;
 pub mod handlers;
+mod locale;
 mod login_item;
 mod logs;
 pub mod mcp_pipe;
@@ -129,6 +130,11 @@ pub fn run() {
             handlers::subview::sub_close_request,
             agent::commands::agent_state,
             agent::commands::agent_pair_start,
+            agent::commands::agent_language,
+            agent::commands::agent_set_language,
+            agent::commands::agent_pair_cancel,
+            agent::commands::agent_activity,
+            agent::commands::agent_open_main,
             agent::commands::agent_clouds,
             agent::commands::agent_choose_cloud,
             agent::commands::agent_open_approve_page,
@@ -250,6 +256,7 @@ pub fn run() {
             );
             app.manage(Arc::new(fcm::TokenSlot::new(node.is_some())));
             app.manage(Arc::new(agent::Agent::new(paths.clone(), node)));
+            app.manage(locale::Locale::load(paths.root().join("app-language.json")));
             handlers::listen_for_sign_in(app.handle());
             handlers::listen_for_taps(app.handle());
             window::open_main(
