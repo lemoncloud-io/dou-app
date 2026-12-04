@@ -21,6 +21,10 @@ export type AuthHttpDomainGateway = Pick<
     | 'exchangeCode'
     | 'verifyOAuthCode'
     | 'delegateCloud'
+    | 'sendInviteAcceptCode'
+    | 'issueInviteAcceptToken'
+    | 'linkGuest'
+    | 'listJoinedClouds'
     | 'exchangeToken'
 >;
 export type UserHttpDomainGateway = Pick<UserHttpGateway, 'list' | 'tryProfile'>;

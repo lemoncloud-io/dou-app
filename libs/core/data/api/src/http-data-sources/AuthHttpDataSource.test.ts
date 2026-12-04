@@ -21,6 +21,10 @@ describe('AuthHttpDataSource', () => {
             exchangeCode: jest.fn(),
             verifyOAuthCode: jest.fn(),
             delegateCloud: jest.fn(),
+            sendInviteAcceptCode: jest.fn(),
+            issueInviteAcceptToken: jest.fn(),
+            linkGuest: jest.fn(),
+            listJoinedClouds: jest.fn(),
             exchangeToken: jest.fn(),
         };
         dataSource = new AuthHttpDataSource(gateway);
@@ -78,5 +82,42 @@ describe('AuthHttpDataSource', () => {
 
         expect(gateway.inviteInfo).toHaveBeenCalledWith({ code: 'invt:1:abc', backend: 'https://target.test' });
         expect(result).toEqual({ id: 'invite-1' });
+    });
+
+    it('loginWithInviteCode — carries the invite accept token to the gateway', async () => {
+        gateway.loginInvite.mockResolvedValue({ id: 'u1' });
+
+        await dataSource.loginWithInviteCode({ code: 'invt:1:abc', delegatorId: 'u1', acceptToken: 'accept-jwt' });
+
+        expect(gateway.loginInvite).toHaveBeenCalledWith({
+            code: 'invt:1:abc',
+            delegatorId: 'u1',
+            acceptToken: 'accept-jwt',
+        });
+    });
+
+    it('sendInviteAcceptCode / issueInviteAcceptToken / linkGuest — passthrough', async () => {
+        gateway.sendInviteAcceptCode.mockResolvedValue({ step: 'send', sent: true, expiredAt: 1 });
+        gateway.issueInviteAcceptToken.mockResolvedValue({ acceptToken: 't', expiredAt: 2, cloudId: 'c1' });
+        gateway.linkGuest.mockResolvedValue({ id: 'm1' });
+
+        await expect(dataSource.sendInviteAcceptCode({ phone: '01012345678' })).resolves.toEqual({
+            step: 'send',
+            sent: true,
+            expiredAt: 1,
+        });
+        await expect(
+            dataSource.issueInviteAcceptToken({ target: 'c1', phone: '01012345678', otp: '1' })
+        ).resolves.toEqual({ acceptToken: 't', expiredAt: 2, cloudId: 'c1' });
+        await expect(dataSource.linkGuest('c1')).resolves.toEqual({ id: 'm1' });
+        expect(gateway.linkGuest).toHaveBeenCalledWith('c1');
+    });
+
+    it('listJoinedClouds — unwraps the list, and an empty answer is an empty list', async () => {
+        gateway.listJoinedClouds.mockResolvedValueOnce({ list: [{ id: 'c1', isOwner: false }], total: 1 });
+        await expect(dataSource.listJoinedClouds()).resolves.toEqual([{ id: 'c1', isOwner: false }]);
+
+        gateway.listJoinedClouds.mockResolvedValueOnce(undefined as unknown as { list: []; total: 0 });
+        await expect(dataSource.listJoinedClouds()).resolves.toEqual([]);
     });
 });

@@ -70,11 +70,8 @@ export type CacheChatView = Omit<ChatView, 'upload$$'> &
         mediaEntriesVersion?: number;
     };
 
-export type CacheSiteView = Omit<MySiteView, 'owner$'> &
+export type CacheSiteView = MySiteView &
     CacheViewBase & {
-        owner$?: Omit<NonNullable<MySiteView['owner$']>, 'adminMemo' | 'agree$'> & {
-            agree$?: { [term: string]: number };
-        };
         id: string;
         cid: string;
         order: number;

@@ -23,7 +23,7 @@ export { INVITE_LOGIN_UNKNOWN } from '@chatic/auth';
 export { forgetInviteLogin } from './sessionCommands';
 export { createCredentialsByProvider } from './sessionCommands';
 export { registerSessionLogoutCallback } from './logoutCallbacks';
-export { registerUserWithInviteCode } from './sessionCommands';
+export { refreshCloudTokens, registerUserWithInviteCode } from './sessionCommands';
 export { fetchInviteInfoWithCode } from './authLookups';
 export { clearSiteSelection } from './sessionCommands';
 export { patchRelaySessionUser } from './sessionCommands';

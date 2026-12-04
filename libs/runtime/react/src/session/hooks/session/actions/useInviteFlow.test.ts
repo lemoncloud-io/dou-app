@@ -39,7 +39,12 @@ describe('useInviteFlow', () => {
             backend: 'https://cloud.example.com',
         });
 
-        expect(loginWithInviteCode).toHaveBeenCalledWith('INVITE', 'delegator-1', 'https://cloud.example.com');
+        expect(loginWithInviteCode).toHaveBeenCalledWith(
+            'INVITE',
+            'delegator-1',
+            'https://cloud.example.com',
+            undefined
+        );
         expect(login).toEqual({ handle: 'invite-login-1', cloudId: 'cloud-1' });
     });
 

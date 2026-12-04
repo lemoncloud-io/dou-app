@@ -28,6 +28,10 @@ export const REPOSITORY_METHODS = {
         findAlias: 'call',
         verifyAlias: 'call',
         fetchInviteInfo: 'call',
+        sendInviteAcceptCode: 'call',
+        issueInviteAcceptToken: 'call',
+        linkGuest: 'call',
+        listJoinedClouds: 'call',
     } satisfies CrossingsOf<PageAuthRepository>,
     channel: {
         observeList: 'stream',

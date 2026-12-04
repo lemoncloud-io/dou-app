@@ -69,6 +69,7 @@ const sessionCommandMethods: {
     cancelPhoneLogin: true,
     loginWithInviteCode: true,
     forgetInviteLogin: true,
+    refreshCloudTokens: true,
     switchCloud: true,
     switchSite: true,
     clearSiteSelection: true,

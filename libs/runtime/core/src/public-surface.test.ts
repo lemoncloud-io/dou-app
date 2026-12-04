@@ -58,6 +58,7 @@ const GROUPS: Record<string, readonly string[]> = {
         'logoutSession',
         'pairingClientOf',
         'patchRelaySessionUser',
+        'refreshCloudTokens',
         'registerSessionLogoutCallback',
         'registerUserWithInviteCode',
         'retryPhoneLogin',

@@ -550,7 +550,7 @@ export interface CloudAccountUserView {
     identityId?: string;
     lastAuthId?: string;
     /** When the user agreed to each term, in epoch ms, by the term's name: `service`, `privacy`, `privacy3rd`, … */
-    agree$?: { [term: string]: number };
+    agree$?: { [term: string]: number | undefined };
     parent?: string;
     childs?: string[];
     otpSentCount?: number;
