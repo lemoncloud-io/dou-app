@@ -296,6 +296,15 @@ from the cache would otherwise label the tile with nothing but its id. The accep
 before the exchange, which can replace the relay session. Then the app enters the cloud and the
 invited place, and refetches the catalog.
 
+**With `feature.auth.inviteAcceptPhoneVerify` on**, an invite that names a phone shows a phone and code
+step in place of the Join button (`InvitePhoneCheck`). It runs the shared accept flow from `runtime.session` and hands
+the token to the exchange. Invites with no phone, or with the flag off, keep the Join button.
+
+**With `feature.auth.guestCloudSave` on and an account signed in**, `JoinedCloudListRunner` reads the clouds the
+account joined into a small store, and the rail joins them with the device's: clouds held only on this device are
+labelled, clouds saved to another account are hidden. The desktop app has no save screen; see
+[ADR-0401](../../../../docs/adr/0401-a-cloud-invite-checks-the-phone-and-a-guest-join-is-saved-after-sign-in.md).
+
 ## The auth card and the development sign-in
 
 `AuthCard` is the shell of the pre-sign-in screens (Welcome, the invite page, phone sign-in).

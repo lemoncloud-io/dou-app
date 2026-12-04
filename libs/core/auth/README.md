@@ -108,6 +108,7 @@ They are two primitives because they answer different questions:
 | Doc                                                        | Covers                                                                                                                                       |
 | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | [docs/session/](./docs/session/README.md)                  | The use cases: relay and cloud sessions, the token exchange and its cache, teardown                                                          |
+| [docs/invite/](./docs/invite/README.md)                    | Accepting a cloud invite with its phone check, and saving clouds joined without an account                                                   |
 | [docs/pairing/](./docs/pairing/README.md)                  | Device pairing: the request flow, paired clouds and their checks, the secondary-device rule                                                  |
 | [docs/socket/](./docs/socket/README.md)                    | Staying authenticated on every socket: who owns what, the status truth table, booting, re-auth, renewal, background tokens, ending a session |
 | [docs/socket/signing.md](./docs/socket/signing.md)         | The per-server `authId` / signature / writeback contract, and the HMAC formula                                                               |

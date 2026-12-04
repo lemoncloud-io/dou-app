@@ -339,6 +339,7 @@ then a full page load, which would take an in-memory id with it.
 | [relay-invite-sender.md](./relay-invite-sender.md) | The issue form and its three gates, SMS hand-off, re-invite detection, the retire rules, the waiting screen, list rows |
 | [relay-invite-accept.md](./relay-invite-accept.md) | The accept state machine, the notice mapping, the profile precondition, decline, and the room hunt with its push       |
 | [place-invite.md](./place-invite.md)               | The cloud place invite: the session-site rule and its gate, what the server does with no room, and what it leaves open |
+| [cloud-access.md](./cloud-access.md)               | The phone check before a cloud invite is accepted, the sign-in card, saving guest clouds, the merged list              |
 
 ## Where the backend still has gaps
 
