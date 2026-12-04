@@ -34,6 +34,7 @@ export type CacheCloudView = Omit<CloudView, 'isOwner' | 'miniAppUrl'> &
         cid: string;
         cloudType?: 'invited' | 'owner';
         acceptedBy?: string[];
+        linkedAccount?: { state: 'account'; uid: string } | { state: 'other' };
     };
 
 export type CacheChannelView = ChannelView &

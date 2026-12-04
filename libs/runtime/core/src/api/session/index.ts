@@ -56,3 +56,26 @@ export {
     traceCloudSwitch,
 } from './sessionQueries';
 export type { LoginVariables, SessionMutation, SessionQuery } from './sessionQueries';
+export {
+    INVITE_ACCEPT_MAX_OTP_MISSES,
+    adoptJoinedDeviceClouds,
+    createInviteAcceptFlow,
+    guestSaveCandidates,
+    isOtpFailure,
+    linkedAccountAfterSave,
+    mergeJoinedClouds,
+    needsInvitePhoneVerify,
+    saveGuestClouds,
+    summarizeGuestSave,
+} from '@chatic/auth';
+export type {
+    CloudLinkedAccount,
+    DeviceCloudRecord,
+    GuestSaveCandidate,
+    GuestSaveOutcome,
+    GuestSaveResult,
+    InviteAcceptFailure,
+    InviteAcceptFlow,
+    InviteAcceptState,
+    JoinedCloudRow,
+} from '@chatic/auth';
