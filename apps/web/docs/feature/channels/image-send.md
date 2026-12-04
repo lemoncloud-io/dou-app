@@ -439,6 +439,16 @@ The button shares the composer's lock (nobody left in a 1:1, a message being edi
 also stays locked until the root is loaded: a reply needs the root's full id, and a photo sent without
 one would land in the main feed.
 
+### Dropped and pasted files
+
+A file dragged onto a room (`ChannelRoomPage`) or pasted into it goes the way "Choose from files"
+does: `dropFiles` keeps it above the field with the full judgement, so the per-kind limits, ten a
+message and the refusal notice are the ones above. It waits for the send button and goes out with the
+typed text as its caption, like any file held there; an audio-only drop opens the audio sheet. While a drag that carries files is over the room, a "여기에 놓으면 첨부돼요" cover shows.
+A paste with no files (plain text) is left to the field. A locked composer takes neither. The page
+only ever sees a browser `File`, never a path on disk. Phones do not drag, so nothing changes there;
+a desktop browser tab and the desktop app's DoU window both take it. A thread does not take drops yet.
+
 ## Rendering
 
 `MessageImages` splits a row's `upload$$` with `chatMediaItems` (`@chatic/data-*`): photos and videos as

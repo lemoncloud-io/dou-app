@@ -3,6 +3,8 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
+use crate::locale::{Lang, Text, current, text};
+
 pub const SHORTCUT: &str = "CommandOrControl+Alt+D";
 const OPEN_ID: &str = "tray-open";
 const AGENT_ID: &str = "tray-agent";
@@ -11,18 +13,34 @@ const QUIT_ID: &str = "tray-quit";
 const STATUS_ID: &str = "tray-status";
 const STATUS_EVERY: std::time::Duration = std::time::Duration::from_secs(3);
 
-pub fn status_line(state: &serde_json::Value, attached: bool) -> String {
-    let line = match state["engine"]["kind"].as_str() {
-        Some("running") => "Signed in",
-        Some("starting") => "Starting…",
-        Some("failed") => "DoU stopped — see the Agent window",
-        _ => "Not signed in — open DoU Agent",
+pub fn status_line(state: &serde_json::Value, attached: bool, lang: Lang) -> String {
+    let key = match state["engine"]["kind"].as_str() {
+        Some("running") if attached => Text::SignedInShared,
+        Some("running") => Text::SignedIn,
+        Some("starting") => Text::Starting,
+        Some("failed") => Text::Stopped,
+        _ => Text::SignedOut,
     };
-    if attached && line == "Signed in" {
-        "Signed in · shared with the dou command".to_string()
-    } else {
-        line.to_string()
+    text(lang, key).to_string()
+}
+
+struct TrayItems {
+    open: MenuItem<tauri::Wry>,
+    agent: MenuItem<tauri::Wry>,
+    quit: MenuItem<tauri::Wry>,
+}
+
+pub fn relabel(app: &AppHandle) {
+    let lang = current(app);
+    if let Some(items) = app.try_state::<TrayItems>() {
+        let _ = items.open.set_text(text(lang, Text::OpenDou));
+        let _ = items.agent.set_text(text(lang, Text::OpenAgent));
+        let _ = items.quit.set_text(text(lang, Text::Quit));
     }
+    if let Some(login) = app.try_state::<LoginCheck>() {
+        let _ = login.0.set_text(text(lang, Text::OpenAtLogin));
+    }
+    let _ = crate::window::set_menu(app);
 }
 
 fn watch_status(app: &AppHandle, item: MenuItem<tauri::Wry>) {
@@ -38,6 +56,7 @@ fn watch_status(app: &AppHandle, item: MenuItem<tauri::Wry>) {
                 continue;
             };
             let web_url = crate::agent::commands::bridge_origin(&app);
+            let lang = current(&app);
             let line = tauri::async_runtime::spawn_blocking(move || {
                 let attached = agent
                     .sidecar()
@@ -45,6 +64,7 @@ fn watch_status(app: &AppHandle, item: MenuItem<tauri::Wry>) {
                 status_line(
                     &crate::agent::commands::current_state(&agent, &web_url),
                     attached,
+                    lang,
                 )
             })
             .await
@@ -192,24 +212,31 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         eprintln!("the {SHORTCUT} shortcut is unavailable: {error}");
     }
 
-    let status = MenuItem::with_id(app, STATUS_ID, "Starting…", false, None::<&str>)?;
-    let open = MenuItem::with_id(app, OPEN_ID, "Open DoU", true, None::<&str>)?;
+    let lang = current(app);
+    let status = MenuItem::with_id(
+        app,
+        STATUS_ID,
+        text(lang, Text::Starting),
+        false,
+        None::<&str>,
+    )?;
+    let open = MenuItem::with_id(app, OPEN_ID, text(lang, Text::OpenDou), true, None::<&str>)?;
     let agent = MenuItem::with_id(
         app,
         AGENT_ID,
-        "Open DoU Agent…",
+        text(lang, Text::OpenAgent),
         true,
         Some("CmdOrCtrl+Shift+A"),
     )?;
     let login = CheckMenuItem::with_id(
         app,
         LOGIN_ID,
-        "Open at Login",
+        text(lang, Text::OpenAtLogin),
         true,
         crate::login_item::is_on(app),
         None::<&str>,
     )?;
-    let quit = MenuItem::with_id(app, QUIT_ID, "Quit DoU", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, QUIT_ID, text(lang, Text::Quit), true, None::<&str>)?;
     let menu = Menu::with_items(
         app,
         &[
@@ -224,6 +251,11 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         ],
     )?;
     app.manage(LoginCheck(login));
+    app.manage(TrayItems {
+        open: open.clone(),
+        agent: agent.clone(),
+        quit: quit.clone(),
+    });
     watch_status(app, status);
     let mut tray = TrayIconBuilder::with_id("main")
         .tooltip("DoU")
@@ -277,20 +309,21 @@ mod tests {
     fn the_status_line_says_whether_the_engine_is_signed_in() {
         use serde_json::json;
         let state = |kind: &str| json!({ "engine": { "kind": kind } });
-        assert_eq!(status_line(&state("running"), false), "Signed in");
+        assert_eq!(status_line(&state("running"), false, Lang::En), "Signed in");
         assert_eq!(
-            status_line(&state("running"), true),
+            status_line(&state("running"), true, Lang::En),
             "Signed in · shared with the dou command"
         );
-        assert_eq!(status_line(&state("starting"), true), "Starting…");
+        assert_eq!(status_line(&state("starting"), true, Lang::En), "Starting…");
         assert_eq!(
-            status_line(&state("stopped"), false),
+            status_line(&state("stopped"), false, Lang::En),
             "Not signed in — open DoU Agent"
         );
         assert_eq!(
-            status_line(&state("failed"), false),
+            status_line(&state("failed"), false, Lang::En),
             "DoU stopped — see the Agent window"
         );
+        assert_eq!(status_line(&state("running"), false, Lang::Ko), "로그인됨");
     }
 
     #[test]

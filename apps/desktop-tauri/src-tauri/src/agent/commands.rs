@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 use tauri::{AppHandle, Manager, State, Webview};
 
 use super::Agent;
+use crate::locale::{Choice, Lang, Locale, Text, access_name, current, text};
 use crate::mcp_pipe::{call_tool, request};
 use crate::sidecar::Status;
 
@@ -22,13 +23,32 @@ pub(super) fn from_agent_window(webview: &Webview) -> Result<(), String> {
     }
 }
 
+pub fn qr_svg(text: &str) -> Option<String> {
+    use qrcode::render::svg;
+    let code = qrcode::QrCode::new(text.as_bytes()).ok()?;
+    Some(
+        code.render::<svg::Color>()
+            .min_dimensions(160, 160)
+            .quiet_zone(true)
+            .build(),
+    )
+}
+
 pub fn pairing_value(pair: &Result<Value, String>) -> Value {
     let Ok(pair) = pair else {
         return json!({ "kind": "idle" });
     };
     match pair["phase"].as_str() {
         Some("starting") => json!({ "kind": "starting" }),
-        Some("waiting") => json!({ "kind": "waiting", "code": pair["code"] }),
+        Some("waiting") => {
+            let code = pair["code"].as_str().unwrap_or_default();
+            json!({
+                "kind": "waiting",
+                "code": code,
+                "expiredAt": pair["expiredAt"],
+                "qr": qr_svg(code),
+            })
+        }
         Some("applying") => json!({ "kind": "applying" }),
         Some("failed") => json!({ "kind": "failed", "message": pair["message"] }),
         _ => json!({ "kind": "idle" }),
@@ -154,6 +174,35 @@ pub async fn agent_pair_start(webview: Webview, agent: Shared<'_>) -> Result<(),
 }
 
 #[tauri::command]
+pub async fn agent_pair_cancel(webview: Webview, agent: Shared<'_>) -> Result<(), String> {
+    from_agent_window(&webview)?;
+    let agent = Arc::clone(&agent);
+    blocking(move || request(agent.paths(), "dou/pair/cancel", json!({})).map(|_| ())).await
+}
+
+#[tauri::command]
+pub async fn agent_activity(webview: Webview, agent: Shared<'_>) -> Result<Value, String> {
+    from_agent_window(&webview)?;
+    let agent = Arc::clone(&agent);
+    blocking(move || {
+        request(agent.paths(), "dou/activity", json!({ "limit": 200 }))
+            .map(|r| r["entries"].clone())
+    })
+    .await
+}
+
+#[tauri::command]
+pub fn agent_open_main(webview: Webview, app: AppHandle) -> Result<(), String> {
+    from_agent_window(&webview)?;
+    let main = app
+        .get_webview_window("main")
+        .ok_or("the main window is gone")?;
+    main.show().map_err(|e| e.to_string())?;
+    main.unminimize().map_err(|e| e.to_string())?;
+    main.set_focus().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 pub async fn agent_clouds(webview: Webview, agent: Shared<'_>) -> Result<Value, String> {
     from_agent_window(&webview)?;
     let agent = Arc::clone(&agent);
@@ -203,38 +252,74 @@ pub fn settings_params(settings: &Value) -> Value {
     Value::Object(params)
 }
 
-pub fn widening_text(before: &Value, after: &Value) -> String {
+pub fn widening_text(before: &Value, after: &Value, lang: Lang) -> String {
     let rooms = |settings: &Value| -> String {
         let list: Vec<&str> = settings["allowRooms"]
             .as_array()
             .map(|rooms| rooms.iter().filter_map(Value::as_str).collect())
             .unwrap_or_default();
-        if list.contains(&"*") {
-            "every room".to_string()
-        } else {
-            format!("{} room(s)", list.len())
+        match (lang, list.contains(&"*")) {
+            (Lang::Ko, true) => "모든 방".to_string(),
+            (Lang::Ko, false) => format!("방 {}개", list.len()),
+            (Lang::En, true) => "every room".to_string(),
+            (Lang::En, false) => format!("{} room(s)", list.len()),
         }
     };
-    format!(
-        "Claude will get more access to DoU.\n\nFrom: {} in {}\nTo: {} in {}",
-        before["tier"].as_str().unwrap_or("off"),
-        rooms(before),
-        after["tier"].as_str().unwrap_or("off"),
-        rooms(after),
-    )
+    let tier = |settings: &Value| access_name(lang, settings["tier"].as_str().unwrap_or("off"));
+    match lang {
+        Lang::Ko => format!(
+            "Claude가 DoU에서 할 수 있는 일이 넓어져요.\n\n지금: {} · {}\n바꾼 뒤: {} · {}",
+            tier(before),
+            rooms(before),
+            tier(after),
+            rooms(after),
+        ),
+        Lang::En => format!(
+            "Claude will get more access to DoU.\n\nNow: {} in {}\nAfter: {} in {}",
+            tier(before),
+            rooms(before),
+            tier(after),
+            rooms(after),
+        ),
+    }
 }
 
-fn confirm_widening(app: &AppHandle, text: String) -> bool {
+fn confirm_widening(app: &AppHandle, message: String) -> bool {
     use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+    let lang = current(app);
     app.dialog()
-        .message(text)
-        .title("Allow more access?")
+        .message(message)
+        .title(text(lang, Text::WideningTitle))
         .kind(MessageDialogKind::Warning)
         .buttons(MessageDialogButtons::OkCancelCustom(
-            "Allow".to_string(),
-            "Cancel".to_string(),
+            text(lang, Text::Allow).to_string(),
+            text(lang, Text::Cancel).to_string(),
         ))
         .blocking_show()
+}
+
+pub fn language_value(choice: Choice, lang: Lang) -> Value {
+    json!({ "choice": choice.name(), "lang": lang.name() })
+}
+
+#[tauri::command]
+pub fn agent_language(webview: Webview, locale: State<'_, Locale>) -> Result<Value, String> {
+    from_agent_window(&webview)?;
+    Ok(language_value(locale.choice(), locale.lang()))
+}
+
+#[tauri::command]
+pub fn agent_set_language(
+    webview: Webview,
+    app: AppHandle,
+    locale: State<'_, Locale>,
+    choice: String,
+) -> Result<Value, String> {
+    from_agent_window(&webview)?;
+    let choice = Choice::parse(&choice).ok_or("choice must be auto, ko or en")?;
+    locale.set(choice)?;
+    crate::shell_ui::relabel(&app);
+    Ok(language_value(locale.choice(), locale.lang()))
 }
 
 #[tauri::command]
@@ -261,10 +346,11 @@ pub async fn agent_settings_set(
         let mut dry = params.clone();
         dry["dryRun"] = json!(true);
         let check = request(agent.paths(), "dou/settings/set", dry)?;
+        let lang = current(&app);
         if check["widened"] == true
-            && !confirm_widening(&app, widening_text(&check["before"], &check["after"]))
+            && !confirm_widening(&app, widening_text(&check["before"], &check["after"], lang))
         {
-            return Err("Not saved: the wider access was not allowed.".to_string());
+            return Err(text(lang, Text::NotWidened).to_string());
         }
         request(agent.paths(), "dou/settings/set", params).map(|r| r["after"].clone())
     })
@@ -356,7 +442,14 @@ mod tests {
         let waiting = pairing_value(&Ok(
             json!({ "phase": "waiting", "code": "AB-12", "expiredAt": 1, "pairingId": "p" }),
         ));
-        assert_eq!(waiting, json!({ "kind": "waiting", "code": "AB-12" }));
+        assert_eq!(waiting["kind"], "waiting");
+        assert_eq!(waiting["code"], "AB-12");
+        assert_eq!(waiting["expiredAt"], 1);
+        assert!(
+            waiting["qr"]
+                .as_str()
+                .is_some_and(|svg| svg.contains("<svg"))
+        );
         let failed = pairing_value(&Ok(json!({ "phase": "failed", "message": "denied" })));
         assert_eq!(failed, json!({ "kind": "failed", "message": "denied" }));
         assert_eq!(
@@ -393,11 +486,14 @@ mod tests {
 
     #[test]
     fn the_widening_text_names_every_room_for_star() {
-        let text = widening_text(
-            &json!({ "tier": "off", "allowRooms": [] }),
-            &json!({ "tier": "read", "allowRooms": ["*"] }),
-        );
-        assert!(text.contains("off in 0 room(s)"));
-        assert!(text.contains("read in every room"));
+        let before = json!({ "tier": "off", "allowRooms": [] });
+        let after = json!({ "tier": "read", "allowRooms": ["*"] });
+        let english = widening_text(&before, &after, Lang::En);
+        assert!(english.contains("off in 0 room(s)"));
+        assert!(english.contains("read only in every room"));
+        let korean = widening_text(&before, &after, Lang::Ko);
+        assert!(korean.contains("끔 · 방 0개"));
+        assert!(korean.contains("읽기만 · 모든 방"));
+        assert!(!korean.contains("tier"));
     }
 }

@@ -25,6 +25,14 @@ dou also runs without this app, for example `dou --profile <dir> --env-file <fil
 
 While the Agent window is visible and not minimised, `src-tauri/src/agent_push.rs` builds the window state once a second and emits `agent-state` to that window only when it differs from the last one sent; `agent.js` re-renders the Account tab on the event instead of polling. A hidden, closed or minimised window costs one visibility check a second. Each tick asks the dou sidecar for `dou/status` over `mcp.sock` and reads its process status, the same as the `agent_state` command. The tick lives in Rust because the sidecar sends no change notification; one would replace the tick.
 
+## Tabs and language
+
+The window has three tabs: Connection (sign-in, account, Claude Desktop and Claude Code), Permissions (what Claude may do, which rooms it may read, which rooms it may post in, the posting limit) and Activity (what Claude read, posted or did to the window, newest first, filtered by kind). The copy avoids internal names: access levels read as off, read only, read and post, everything. Each unclear item has an `i` mark whose tooltip explains it.
+
+Sign-in shows the pairing code and a QR of the same code (the shell renders it as SVG with the `qrcode` crate); the phone's pairing scanner reads the bare code. Cancel stops the pairing (`dou/pair/cancel`).
+
+The language is Korean or English. The choice (system, `한국어`, English) is in the window header and is saved in `app-language.json` in the profile folder; "system" follows the OS language. The shell's own words follow the same choice: the tray menu and status line, the app's Agent menu, the widening dialog and the connect messages (`src-tauri/src/locale.rs`). The DoU window keeps the web's own language setting.
+
 ## Permissions
 
 The Permissions tab reads and writes `settings.json` through dou, so the rules are the ones `dou rooms` and the `settings_update` tool use: the tier (off, read, write, full; off by default), the rooms (`*` is every room, including new ones), and the write rate limit. The shell keeps no copy of these rules.

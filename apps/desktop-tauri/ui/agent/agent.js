@@ -2,6 +2,227 @@
     const invoke = (command, args) => window.__TAURI_INTERNALS__.invoke(command, args);
     const $ = id => document.getElementById(id);
 
+    const TEXT = {
+        ko: {
+            language: '언어',
+            languages: { auto: '시스템 설정', ko: '한국어', en: 'English' },
+            tabConnection: '연결',
+            tabPermissions: '권한',
+            tabActivity: '활동',
+            openMain: 'DoU 창 열기',
+            signInTitle: 'DoU 계정으로 로그인',
+            signInLead: '로그인하면 Claude가 내 방의 대화를 읽고, 내가 허락할 때 글을 올려요.',
+            signInStart: '로그인 시작',
+            signInAgain: '다른 계정으로 로그인',
+            requesting: '코드를 받는 중…',
+            applying: '승인됐어요. 로그인하는 중…',
+            waitingTitle: '폰으로 QR을 찍거나 코드를 승인하세요',
+            waitingLead: '폰의 DoU 앱에 “컴퓨터에서 로그인하려고 해요” 알림이 와요. 같은 코드인지 보고 승인을 눌러요.',
+            scanQr: '폰 카메라로 찍기',
+            or: '또는',
+            remaining: s => `승인을 기다리는 중 · ${Math.floor(s / 60)}분 ${s % 60}초 남음`,
+            openApprove: 'DoU 창에서 승인하기',
+            cancel: '취소',
+            pairFailed: '로그인하지 못했어요.',
+            account: 'DoU 계정',
+            accountHelp: '어느 DoU 서버에 붙어 있는지예요. 바꾸려면 다시 로그인해요.',
+            running: 'DoU가 켜져 있어요',
+            starting: 'DoU를 켜는 중…',
+            stopped: 'DoU가 꺼져 있어요',
+            signedOut: 'DoU가 켜져 있어요 · 로그인 전',
+            failed: m => `DoU가 멈췄어요: ${m}`,
+            claude: 'Claude 연결',
+            claudeCode: 'Claude Code',
+            claudeDesktop: 'Claude 데스크톱',
+            codeHelp: '이 컴퓨터의 Claude Code에 DoU를 더해요. Claude가 방을 읽고, 허락받고 글을 올려요.',
+            desktopHelp: 'Claude 데스크톱 설정에 DoU를 더해요. 더한 뒤 Claude 데스크톱을 다시 켜요.',
+            registered: '연결됨',
+            notRegistered: '설치돼 있어요',
+            notInstalled: '이 컴퓨터에 없어요',
+            different: '다른 DoU가 연결돼 있어요',
+            unknown: '확인하지 못했어요',
+            connect: '연결하기',
+            disconnect: '연결 끊기',
+            copyCommand: '명령 복사',
+            copied: '복사했어요.',
+            engineDown: 'DoU가 켜지면 볼 수 있어요.',
+            accessTitle: 'Claude가 할 수 있는 일',
+            accessHelp: '끔이면 Claude는 DoU를 전혀 볼 수 없어요. 넓히면 확인 창이 한 번 더 떠요.',
+            access: {
+                off: '끔 — 아무것도 보지 않아요',
+                read: '읽기만 — 방과 메시지를 읽어요',
+                write: '올리기까지 — 고른 방에 글을 올려요',
+                full: '모두 — 미니앱 · 화면 도구까지 써요',
+            },
+            readRooms: 'Claude가 읽을 수 있는 방',
+            readRoomsHelp: 'Claude가 대화를 읽을 수 있는 방이에요. 읽기만 하고 글은 올리지 않아요.',
+            everyRoom: '모든 방 · 새로 들어간 방도 포함',
+            pickedRooms: '고른 방만',
+            writeRooms: 'Claude가 글을 올릴 수 있는 방',
+            writeRoomsHelp: '여기 있는 방에만 Claude가 글을 올릴 수 있어요. 그래도 올릴 때마다 채팅에서 먼저 물어봐요.',
+            noRooms: '방이 없어요.',
+            roomsNeedEngine: 'DoU에 로그인하고 읽기를 켜면 방 목록이 보여요.',
+            speed: '올리기 횟수 제한',
+            speedHelp: 'Claude가 너무 자주 올리지 않게 막아요.',
+            perMinute: '1분에',
+            perHour: '1시간에',
+            times: '번',
+            save: '저장',
+            revert: '되돌리기',
+            saved: '저장했어요.',
+            filters: { all: '전체', read: '읽음', post: '올림', screen: '화면', other: '기타' },
+            badges: { read: '읽음', post: '올림', screen: '화면', other: '요청' },
+            noActivity: '아직 기록이 없어요. Claude가 DoU를 쓰면 여기에 시간순으로 쌓여요.',
+            activityNote: 'DoU를 다시 켜면 기록이 지워져요. 메시지 내용은 남기지 않아요.',
+            blocked: code =>
+                '막힘 · ' +
+                ({
+                    not_allowed: '허락하지 않은 방이에요',
+                    tier_read_only: '읽기만 허락돼 있어요',
+                    rate_limited: '올리기 횟수 제한에 걸렸어요',
+                    bad_params: '요청이 잘못됐어요',
+                    shell_unavailable: 'DoU 창이 꺼져 있었어요',
+                    shell_timeout: 'DoU 창이 답하지 않았어요',
+                }[code] || code),
+            aRoom: '어느 방',
+            say: {
+                rooms_list: () => '방 목록을 봤어요',
+                clouds_list: () => '서버 목록을 봤어요',
+                messages_read: r => `${r}의 메시지를 읽었어요`,
+                thread_read: r => `${r}의 스레드를 읽었어요`,
+                messages_search: () => '메시지를 검색했어요',
+                room_members: r => `${r}의 멤버를 봤어요`,
+                unread_digest: () => '안 읽은 소식을 확인했어요',
+                events_list: () => '새 소식을 확인했어요',
+                events_wait: () => '새 소식을 기다렸어요',
+                message_send: r => `${r}에 글을 올렸어요`,
+                thread_reply: r => `${r}의 스레드에 답했어요`,
+                mention_send: r => `${r}에서 멘션을 보냈어요`,
+                reaction_set: r => `${r}에 반응을 남겼어요`,
+                settings_get: () => '허락받은 범위를 확인했어요',
+                settings_update: () => '허락 범위를 바꿔 달라고 했어요',
+                screenshot: () => 'DoU 창을 캡처했어요',
+                app_reload: () => 'DoU 창을 새로 고쳤어요',
+                app_source: () => 'DoU 창의 주소를 확인했어요',
+                logs_tail: () => 'DoU 기록을 읽었어요',
+                mini_app_open: () => '미니앱을 열었어요',
+                mini_app_list: () => '열린 미니앱을 봤어요',
+                mini_app_close: () => '미니앱을 닫았어요',
+            },
+        },
+        en: {
+            language: 'Language',
+            languages: { auto: 'System', ko: '한국어', en: 'English' },
+            tabConnection: 'Connection',
+            tabPermissions: 'Permissions',
+            tabActivity: 'Activity',
+            openMain: 'Open DoU',
+            signInTitle: 'Sign in with your DoU account',
+            signInLead: 'Once signed in, Claude can read your rooms and post when you allow it.',
+            signInStart: 'Sign in',
+            signInAgain: 'Sign in with another account',
+            requesting: 'Getting a code…',
+            applying: 'Approved. Signing in…',
+            waitingTitle: 'Scan the QR or approve the code on your phone',
+            waitingLead:
+                'The DoU app on your phone shows a sign-in request. Check that the code matches, then approve.',
+            scanQr: 'Scan with the phone camera',
+            or: 'or',
+            remaining: s => `Waiting for approval · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} left`,
+            openApprove: 'Approve in the DoU window',
+            cancel: 'Cancel',
+            pairFailed: 'Sign-in did not finish.',
+            account: 'DoU account',
+            accountHelp: 'The DoU server this computer is on. Sign in again to change it.',
+            running: 'DoU is on',
+            starting: 'Starting DoU…',
+            stopped: 'DoU is off',
+            signedOut: 'DoU is on · not signed in',
+            failed: m => `DoU stopped: ${m}`,
+            claude: 'Connect Claude',
+            claudeCode: 'Claude Code',
+            claudeDesktop: 'Claude Desktop',
+            codeHelp: 'Adds DoU to Claude Code on this computer. Claude reads rooms and posts after asking.',
+            desktopHelp: 'Adds DoU to Claude Desktop. Restart Claude Desktop afterwards.',
+            registered: 'Connected',
+            notRegistered: 'Installed',
+            notInstalled: 'Not on this computer',
+            different: 'Another DoU is connected',
+            unknown: 'Could not check',
+            connect: 'Connect',
+            disconnect: 'Disconnect',
+            copyCommand: 'Copy command',
+            copied: 'Copied.',
+            engineDown: 'Shown once DoU is on.',
+            accessTitle: 'What Claude may do',
+            accessHelp: 'Off hides DoU from Claude. Giving more access asks you to confirm.',
+            access: {
+                off: 'Off — sees nothing',
+                read: 'Read only — rooms and messages',
+                write: 'Read and post — posts in the rooms you pick',
+                full: 'Everything — also mini apps and window tools',
+            },
+            readRooms: 'Rooms Claude may read',
+            readRoomsHelp: 'Claude can read these rooms. Reading never posts.',
+            everyRoom: 'Every room, including new ones',
+            pickedRooms: 'Only the rooms I pick',
+            writeRooms: 'Rooms Claude may post in',
+            writeRoomsHelp: 'Claude posts only in these rooms, and still asks in the chat every time.',
+            noRooms: 'No rooms.',
+            roomsNeedEngine: 'Sign in and allow reading to see your rooms.',
+            speed: 'Posting limit',
+            speedHelp: 'Keeps Claude from posting too often.',
+            perMinute: 'per minute',
+            perHour: 'per hour',
+            times: '',
+            save: 'Save',
+            revert: 'Revert',
+            saved: 'Saved.',
+            filters: { all: 'All', read: 'Read', post: 'Posted', screen: 'Window', other: 'Other' },
+            badges: { read: 'Read', post: 'Posted', screen: 'Window', other: 'Asked' },
+            noActivity: 'Nothing yet. What Claude does in DoU shows up here, newest first.',
+            activityNote: 'Cleared when DoU restarts. Message text is not kept.',
+            blocked: code =>
+                'blocked · ' +
+                ({
+                    not_allowed: 'that room is not allowed',
+                    tier_read_only: 'only reading is allowed',
+                    rate_limited: 'over the posting limit',
+                    bad_params: 'the request was wrong',
+                    shell_unavailable: 'the DoU window was closed',
+                    shell_timeout: 'the DoU window did not answer',
+                }[code] || code),
+            aRoom: 'a room',
+            say: {
+                rooms_list: () => 'Listed the rooms',
+                clouds_list: () => 'Listed the servers',
+                messages_read: r => `Read messages in ${r}`,
+                thread_read: r => `Read a thread in ${r}`,
+                messages_search: () => 'Searched messages',
+                room_members: r => `Looked at the members of ${r}`,
+                unread_digest: () => 'Checked what is unread',
+                events_list: () => 'Checked for news',
+                events_wait: () => 'Waited for news',
+                message_send: r => `Posted in ${r}`,
+                thread_reply: r => `Replied in a thread in ${r}`,
+                mention_send: r => `Sent a mention in ${r}`,
+                reaction_set: r => `Reacted in ${r}`,
+                settings_get: () => 'Checked what it may do',
+                settings_update: () => 'Asked to change what it may do',
+                screenshot: () => 'Captured the DoU window',
+                app_reload: () => 'Reloaded the DoU window',
+                app_source: () => 'Checked the DoU window address',
+                logs_tail: () => 'Read the DoU logs',
+                mini_app_open: () => 'Opened a mini app',
+                mini_app_list: () => 'Listed open mini apps',
+                mini_app_close: () => 'Closed a mini app',
+            },
+        },
+    };
+    const systemLang = (navigator.language || 'en').toLowerCase().startsWith('ko') ? 'ko' : 'en';
+    let lang = systemLang;
+    let t = TEXT[lang];
+
     const el = (tag, props = {}, ...children) => {
         const node = document.createElement(tag);
         for (const [key, value] of Object.entries(props)) {
@@ -10,7 +231,7 @@
             else if (value === true) node.setAttribute(key, '');
             else if (value !== false && value != null) node.setAttribute(key, String(value));
         }
-        for (const child of children.flat()) node.append(child);
+        for (const child of children.flat()) if (child != null) node.append(child);
         return node;
     };
 
@@ -27,9 +248,31 @@
     const badge = (text, kind) => el('span', { class: 'badge ' + (kind || '') }, text);
     const button = (label, onclick, primary = false, disabled = false) =>
         el('button', { class: 'action' + (primary ? ' primary' : ''), type: 'button', onclick, disabled }, label);
+    const help = text => el('i', { class: 'help', tabindex: 0, role: 'img', title: text, 'aria-label': text }, 'i');
+    const heading = (text, helpText) => el('h2', {}, text, helpText ? help(helpText) : null);
 
-    const tabs = ['account', 'permissions', 'connectors'];
-    let current = 'account';
+    const tabs = ['connection', 'permissions', 'activity'];
+    let current = 'connection';
+    let editing = false;
+
+    const applyLanguage = (choice, resolved) => {
+        lang = TEXT[resolved] ? resolved : systemLang;
+        t = TEXT[lang];
+        document.documentElement.lang = lang;
+        $('tab-connection').textContent = t.tabConnection;
+        $('tab-permissions').textContent = t.tabPermissions;
+        $('tab-activity').textContent = t.tabActivity;
+        $('open-main').textContent = t.openMain;
+        $('language-label').textContent = t.language;
+        const select = $('language');
+        select.replaceChildren(
+            ...['auto', 'ko', 'en'].map(value =>
+                el('option', { value, selected: value === choice }, t.languages[value])
+            )
+        );
+        editing = false;
+    };
+
     const show = name => {
         current = name;
         for (const tab of tabs) {
@@ -39,352 +282,388 @@
         render();
     };
     for (const tab of tabs) $('tab-' + tab).addEventListener('click', () => show(tab));
+    $('open-main').addEventListener('click', () => invoke('agent_open_main').catch(fail));
+    $('language').addEventListener('change', event =>
+        invoke('agent_set_language', { choice: event.target.value })
+            .then(({ choice, lang: resolved }) => {
+                applyLanguage(choice, resolved);
+                render();
+            })
+            .catch(fail)
+    );
 
-    let cloudsCache = null;
-    let pickedCloud = null;
+    let roomsCache = [];
+    const loadRooms = async state => {
+        if (state.engine.kind !== 'running') return [];
+        roomsCache = await invoke('agent_rooms').catch(() => roomsCache);
+        return roomsCache;
+    };
+    const roomTitle = id => roomsCache.find(room => room.id === id)?.title || t.aRoom;
 
-    const engineText = engine => {
+    const qrNode = svg => {
+        const parsed = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
+        if (parsed.nodeName !== 'svg') return null;
+        parsed.setAttribute('role', 'img');
+        parsed.setAttribute('aria-label', t.scanQr);
+        return el('div', { class: 'qr' }, document.importNode(parsed, true));
+    };
+    const spacedCode = code => (code.length === 8 ? code.slice(0, 4) + ' ' + code.slice(4) : code);
+
+    const signInCard = (state, signedIn, bare = false) => {
+        const pairing = state.pairing;
+        const card = el('div', { class: bare ? '' : 'card' });
+        if (pairing.kind === 'waiting') {
+            const left = Math.max(0, Math.round(((pairing.expiredAt || 0) - Date.now()) / 1000));
+            card.append(
+                el('h2', {}, t.waitingTitle),
+                el('p', { class: 'muted' }, t.waitingLead),
+                el(
+                    'div',
+                    { class: 'pair' },
+                    pairing.qr ? el('div', {}, qrNode(pairing.qr), el('p', { class: 'muted' }, t.scanQr)) : null,
+                    pairing.qr ? el('span', { class: 'or' }, t.or) : null,
+                    el('div', { class: 'code', 'aria-label': pairing.code }, spacedCode(pairing.code))
+                ),
+                pairing.expiredAt ? el('p', { class: 'muted' }, t.remaining(left)) : null,
+                el(
+                    'div',
+                    { class: 'row' },
+                    button(t.openApprove, () => invoke('agent_open_approve_page').catch(fail)),
+                    button(t.cancel, () => invoke('agent_pair_cancel').catch(fail).then(render))
+                )
+            );
+            return card;
+        }
+        if (pairing.kind === 'starting' || pairing.kind === 'applying') {
+            card.append(el('p', {}, pairing.kind === 'starting' ? t.requesting : t.applying));
+            return card;
+        }
+        if (!signedIn) card.append(el('h2', {}, t.signInTitle), el('p', { class: 'muted' }, t.signInLead));
+        if (pairing.kind === 'failed') {
+            card.append(el('p', {}, badge(t.pairFailed, 'bad'), ' ' + (pairing.message || '')));
+        }
+        card.append(
+            el(
+                'div',
+                { class: 'row' },
+                button(
+                    signedIn ? t.signInAgain : t.signInStart,
+                    () => invoke('agent_pair_start').catch(fail).then(render),
+                    !signedIn,
+                    !state.connected
+                )
+            )
+        );
+        return card;
+    };
+
+    const engineLine = (engine, connected) => {
+        if (connected && engine.kind === 'stopped') return badge(t.signedOut);
         switch (engine.kind) {
             case 'running':
-                return 'Running as ' + engine.me + ' in cloud ' + engine.cloud;
+                return badge(t.running, 'ok');
             case 'starting':
-                return 'Starting in cloud ' + engine.cloud + '…';
+                return badge(t.starting);
             case 'failed':
-                return 'Stopped: ' + engine.message;
+                return badge(t.failed(engine.message), 'bad');
             default:
-                return 'Not running';
+                return badge(t.stopped, 'bad');
         }
     };
 
-    const renderAccount = async () => {
-        const panel = $('panel-account');
+    const statusText = kind =>
+        ({
+            registered: t.registered,
+            'not-registered': t.notRegistered,
+            'not-installed': t.notInstalled,
+            different: t.different,
+        })[kind] || t.unknown;
+
+    const clientRow = (name, helpText, target, status, extra) => {
+        const act = command => () =>
+            invoke(command, { target })
+                .then(message => {
+                    notice(message);
+                    render();
+                })
+                .catch(fail);
+        const kind = status.kind;
+        return el(
+            'div',
+            { class: 'card client' },
+            el(
+                'div',
+                { class: 'grow' },
+                el('strong', {}, name),
+                help(helpText),
+                el('p', { class: 'muted' }, statusText(kind))
+            ),
+            kind === 'not-registered' ? button(t.connect, act('agent_connect'), true) : null,
+            kind === 'registered' || kind === 'different' ? button(t.disconnect, act('agent_disconnect')) : null,
+            extra
+        );
+    };
+
+    const renderConnection = async () => {
+        const panel = $('panel-connection');
         const state = await invoke('agent_state');
         const nodes = [];
-
-        nodes.push(el('h2', {}, 'Engine sign-in'));
-        const card = el('div', { class: 'card' });
-        card.append(
-            el(
-                'p',
-                {},
-                'The engine is dou, a Node process the shell runs. It signs in as its own device, approved from the account you are signed in with in the DoU window.'
-            )
-        );
-        card.append(
-            el('div', { class: 'row' }, state.signedIn ? badge('signed in', 'ok') : badge('signed out', 'bad'))
-        );
-
-        const pairing = state.pairing;
-        if (pairing.kind === 'waiting') {
-            card.append(
-                el('p', {}, 'Approve this code in the DoU window (My page → Pairing → Approve):'),
-                el('div', { class: 'code' }, pairing.code),
+        if (!state.signedIn || state.pairing.kind !== 'idle') nodes.push(signInCard(state, state.signedIn));
+        if (state.signedIn) {
+            nodes.push(
+                heading(t.account, t.accountHelp),
                 el(
                     'div',
-                    { class: 'row' },
-                    button('Open the approve page', () => invoke('agent_open_approve_page').catch(fail), true)
-                )
-            );
-        } else if (pairing.kind === 'starting' || pairing.kind === 'applying') {
-            card.append(
-                el(
-                    'p',
-                    { class: 'muted' },
-                    pairing.kind === 'starting' ? 'Requesting a code…' : 'Approved, signing in…'
+                    { class: 'card' },
+                    el('p', {}, el('strong', {}, String(state.engine.me ?? '')), ' · ', String(state.cloud ?? '')),
+                    el('div', { class: 'row' }, engineLine(state.engine, state.connected)),
+                    state.pairing.kind === 'idle' ? signInCard(state, true, true) : null
                 )
             );
         } else {
-            if (pairing.kind === 'failed') {
-                card.append(el('p', {}, badge('pairing failed', 'bad'), ' ' + pairing.message));
-            }
-            card.append(
-                el(
-                    'div',
-                    { class: 'row' },
-                    button(
-                        state.signedIn ? 'Sign the engine in again' : 'Sign the engine in',
-                        () => invoke('agent_pair_start').catch(fail).then(render),
-                        !state.signedIn
-                    )
-                )
-            );
+            nodes.push(el('div', { class: 'row' }, engineLine(state.engine, state.connected)));
         }
-        nodes.push(card);
-
-        if (state.signedIn) {
-            nodes.push(el('h2', {}, 'Cloud'));
-            const cloudCard = el('div', { class: 'card' });
-            const select = el('select', { 'aria-label': 'Cloud' });
-            if (cloudsCache) {
-                for (const cloud of cloudsCache) {
-                    const option = el('option', { value: cloud.id }, cloud.name || cloud.id);
-                    if (cloud.id === (pickedCloud ?? state.cloud)) option.selected = true;
-                    select.append(option);
-                }
-            } else {
-                select.append(el('option', { value: '' }, 'Loading…'));
-                invoke('agent_clouds')
-                    .then(list => {
-                        cloudsCache = list;
-                        render();
-                    })
-                    .catch(fail);
-            }
-            select.addEventListener('change', () => {
-                pickedCloud = select.value;
-                render();
-            });
-            const running = state.engine.cloud;
-            const switching = Boolean(running) && Boolean(select.value) && select.value !== running;
-            cloudCard.append(
-                el(
-                    'div',
-                    { class: 'row' },
-                    select,
-                    button(
-                        switching ? 'Switch cloud and restart' : 'Use this cloud',
-                        () => {
-                            if (!select.value) return;
-                            invoke('agent_choose_cloud', { cloud: select.value })
-                                .then(restarting => {
-                                    pickedCloud = null;
-                                    notice(restarting ? 'Restarting the app to switch cloud…' : 'Cloud chosen.');
-                                })
-                                .catch(fail)
-                                .then(render);
-                        },
-                        true
-                    )
-                ),
-                el('p', {}, engineText(state.engine))
+        nodes.push(heading(t.claude));
+        if (!state.connected) {
+            nodes.push(el('p', { class: 'muted' }, t.engineDown));
+        } else {
+            const info = await invoke('agent_connectors');
+            const copy =
+                info.code.status.kind === 'not-installed'
+                    ? button(t.copyCommand, () =>
+                          navigator.clipboard
+                              .writeText(info.code.command)
+                              .then(() => notice(t.copied))
+                              .catch(fail)
+                      )
+                    : null;
+            nodes.push(
+                clientRow(t.claudeCode, t.codeHelp, 'code', info.code.status, copy),
+                clientRow(t.claudeDesktop, t.desktopHelp, 'desktop', info.desktop.status, null)
             );
-            nodes.push(cloudCard);
         }
         panel.replaceChildren(...nodes);
     };
 
-    let editing = null;
-    const renderPermissions = async () => {
-        const panel = $('panel-permissions');
-        if (editing) return;
-        const [settings, state] = await Promise.all([invoke('agent_settings_get'), invoke('agent_state')]);
-        let rooms = [];
-        if (state.engine.kind === 'running') rooms = await invoke('agent_rooms').catch(() => []);
-        editing = { settings };
-
-        const tierNames = {
-            off: 'Off — nothing is exposed',
-            read: 'Read — rooms and messages',
-            write: 'Write — read, plus send in allowed rooms',
-            full: 'Full — everything the engine can do',
-        };
-        const tierBox = el('div', { class: 'card' });
-        for (const tier of ['off', 'read', 'write', 'full']) {
-            tierBox.append(
-                el(
-                    'label',
-                    { class: 'row' },
-                    el('input', { type: 'radio', name: 'tier', value: tier, checked: settings.tier === tier }),
-                    tierNames[tier]
-                )
-            );
-        }
-
+    const roomChecks = (rooms, chosen, name, disabled) => {
+        const box = el('div', { class: 'rooms' });
         const known = new Set(rooms.map(room => room.id));
-        const everyRoom = settings.allowRooms.includes('*');
-        const roomBox = el('div', { class: 'rooms' });
-        const every = el('input', { type: 'checkbox', name: 'every-room', checked: everyRoom });
-        every.addEventListener('change', () => {
-            for (const input of roomBox.querySelectorAll('input[name="room"]')) input.disabled = every.checked;
-        });
-        roomBox.append(el('label', {}, every, ' Every room, including new ones'));
-        const rows = [
-            ...rooms,
-            ...settings.allowRooms.filter(id => id !== '*' && !known.has(id)).map(id => ({ id, title: id })),
-        ];
+        const rows = [...rooms, ...chosen.filter(id => id !== '*' && !known.has(id)).map(id => ({ id, title: id }))];
         for (const room of rows) {
-            roomBox.append(
+            box.append(
                 el(
                     'label',
                     {},
                     el('input', {
                         type: 'checkbox',
-                        name: 'room',
+                        name,
                         value: room.id,
-                        checked: everyRoom || settings.allowRooms.includes(room.id),
-                        disabled: everyRoom,
+                        checked: chosen.includes('*') || chosen.includes(room.id),
+                        disabled,
                     }),
                     ' ' + (room.title || room.id)
                 )
             );
         }
-        if (rows.length === 0) {
-            roomBox.append(
+        if (rows.length === 0) box.append(el('p', { class: 'muted' }, rooms.length ? t.noRooms : t.roomsNeedEngine));
+        return box;
+    };
+
+    const checked = (panel, name) => [...panel.querySelectorAll(`input[name="${name}"]:checked`)].map(i => i.value);
+
+    const renderPermissions = async () => {
+        const panel = $('panel-permissions');
+        if (editing) return;
+        const state = await invoke('agent_state');
+        if (!state.connected) {
+            panel.replaceChildren(el('p', { class: 'muted' }, t.engineDown));
+            return;
+        }
+        const [settings, rooms] = await Promise.all([invoke('agent_settings_get'), loadRooms(state)]);
+        editing = true;
+        const allow = settings.allowRooms || [];
+        const write = settings.writeRooms || [];
+
+        const access = el('div', { class: 'card choices' });
+        for (const tier of ['off', 'read', 'write', 'full']) {
+            access.append(
                 el(
-                    'p',
-                    { class: 'muted' },
-                    state.engine.kind === 'running' ? 'No rooms.' : 'Start the engine to list rooms.'
+                    'label',
+                    {},
+                    el('input', { type: 'radio', name: 'access', value: tier, checked: settings.tier === tier }),
+                    ' ' + t.access[tier]
                 )
             );
         }
 
+        const everyRead = el('input', {
+            type: 'radio',
+            name: 'read-scope',
+            value: 'every',
+            checked: allow.includes('*'),
+        });
+        const pickedRead = el('input', {
+            type: 'radio',
+            name: 'read-scope',
+            value: 'picked',
+            checked: !allow.includes('*'),
+        });
+        const readBox = roomChecks(rooms, allow, 'read-room', allow.includes('*'));
+        const syncRead = () => {
+            for (const input of readBox.querySelectorAll('input')) input.disabled = everyRead.checked;
+        };
+        everyRead.addEventListener('change', syncRead);
+        pickedRead.addEventListener('change', syncRead);
+
+        const everyWrite = el('input', { type: 'checkbox', name: 'write-every', checked: write.includes('*') });
+        const writeBox = roomChecks(rooms, write, 'write-room', write.includes('*'));
+        everyWrite.addEventListener('change', () => {
+            for (const input of writeBox.querySelectorAll('input')) input.disabled = everyWrite.checked;
+        });
+        const writeSection = el(
+            'div',
+            {},
+            heading(t.writeRooms, t.writeRoomsHelp),
+            el('label', { class: 'row' }, everyWrite, ' ' + t.everyRoom),
+            writeBox
+        );
+        const syncWrite = () => {
+            const tier = panel.querySelector('input[name="access"]:checked')?.value;
+            writeSection.hidden = tier !== 'write' && tier !== 'full';
+        };
+        access.addEventListener('change', syncWrite);
+
+        const limit = settings.rateLimit || {};
         const perMinute = el('input', {
             type: 'number',
             min: 1,
             max: 600,
-            value: settings.rateLimit.perMinute,
-            'aria-label': 'Per minute',
+            value: limit.perMinute,
+            'aria-label': t.perMinute,
         });
         const perHour = el('input', {
             type: 'number',
             min: 1,
             max: 10000,
-            value: settings.rateLimit.perHour,
-            'aria-label': 'Per hour',
+            value: limit.perHour,
+            'aria-label': t.perHour,
         });
 
         const save = () => {
-            const tier = panel.querySelector('input[name="tier"]:checked')?.value ?? 'off';
-            const allowRooms = every.checked
-                ? ['*']
-                : [...panel.querySelectorAll('input[name="room"]:checked')].map(input => input.value);
+            const tier = panel.querySelector('input[name="access"]:checked')?.value ?? 'off';
+            const allowRooms = everyRead.checked ? ['*'] : checked(panel, 'read-room');
+            const writeRooms = everyWrite.checked ? ['*'] : checked(panel, 'write-room');
             invoke('agent_settings_set', {
                 settings: {
                     tier,
                     allowRooms,
+                    writeRooms,
                     rateLimit: { perMinute: Number(perMinute.value), perHour: Number(perHour.value) },
                 },
             })
                 .then(() => {
-                    notice('Permissions saved.');
-                    editing = null;
+                    notice(t.saved);
+                    editing = false;
                     render();
                 })
                 .catch(fail);
         };
 
         panel.replaceChildren(
-            el('h2', {}, 'What Claude may do'),
-            el('p', { class: 'muted' }, 'The default is Off. Giving Claude more access asks you to confirm first.'),
-            tierBox,
-            el('h2', {}, 'Rooms Claude may write to'),
-            roomBox,
-            el('h2', {}, 'Rate limit for writes'),
-            el('div', { class: 'row' }, perMinute, ' per minute ', perHour, ' per hour'),
+            heading(t.accessTitle, t.accessHelp),
+            access,
+            heading(t.readRooms, t.readRoomsHelp),
+            el(
+                'div',
+                { class: 'choices' },
+                el('label', {}, everyRead, ' ' + t.everyRoom),
+                el('label', {}, pickedRead, ' ' + t.pickedRooms)
+            ),
+            readBox,
+            writeSection,
+            heading(t.speed, t.speedHelp),
             el(
                 'div',
                 { class: 'row' },
-                button('Save', save, true),
-                button('Revert', () => {
-                    editing = null;
+                el('span', {}, t.perMinute),
+                perMinute,
+                el('span', {}, t.times),
+                el('span', { class: 'gap' }, t.perHour),
+                perHour,
+                el('span', {}, t.times)
+            ),
+            el(
+                'div',
+                { class: 'row' },
+                button(t.save, save, true),
+                button(t.revert, () => {
+                    editing = false;
                     render();
                 })
             )
         );
+        syncWrite();
     };
 
-    const statusBadge = status => {
-        switch (status.kind) {
-            case 'registered':
-                return badge('registered', 'ok');
-            case 'not-registered':
-                return badge('not registered');
-            case 'not-installed':
-                return badge('not installed');
-            case 'different':
-                return badge('registered to another launcher', 'bad');
-            default:
-                return badge('unreadable: ' + (status.reason || ''), 'bad');
+    let filter = 'all';
+    const time = at => new Date(at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    const sentence = entry => {
+        const say = t.say[entry.tool];
+        return say ? say(entry.room ? `‘${roomTitle(entry.room)}’` : t.aRoom) : entry.tool;
+    };
+    const renderActivity = async () => {
+        const panel = $('panel-activity');
+        const state = await invoke('agent_state');
+        if (!state.connected) {
+            panel.replaceChildren(el('p', { class: 'muted' }, t.engineDown));
+            return;
         }
-    };
-
-    const renderConnectors = async () => {
-        const panel = $('panel-connectors');
-        const info = await invoke('agent_connectors');
-        const act = (command, target, done) => () =>
-            invoke(command, { target })
-                .then(message => {
-                    notice(message || done);
-                    render();
-                })
-                .catch(fail);
-
-        const desktop = el(
-            'div',
-            { class: 'card' },
-            el('div', { class: 'row' }, el('strong', {}, 'Claude Desktop'), statusBadge(info.desktop.status)),
-            el(
-                'p',
-                { class: 'muted' },
-                'Adds the launcher to claude_desktop_config.json, keeping everything else. Restart Claude Desktop afterwards.'
-            ),
-            el(
-                'div',
-                { class: 'row' },
-                button(
-                    'Register',
-                    act('agent_connect', 'desktop'),
-                    true,
-                    !info.launcher.exists || info.desktop.status.kind === 'not-installed'
-                ),
-                button(
-                    'Remove',
-                    act('agent_disconnect', 'desktop'),
-                    false,
-                    info.desktop.status.kind !== 'registered' && info.desktop.status.kind !== 'different'
+        const [entries] = await Promise.all([invoke('agent_activity'), roomsCache.length ? null : loadRooms(state)]);
+        const filters = el('div', { class: 'filters', role: 'group' });
+        for (const key of ['all', 'read', 'post', 'screen', 'other']) {
+            filters.append(
+                el(
+                    'button',
+                    {
+                        class: 'action',
+                        type: 'button',
+                        'aria-pressed': String(filter === key),
+                        onclick: () => {
+                            filter = key;
+                            render();
+                        },
+                    },
+                    t.filters[key]
                 )
-            ),
-            el('p', { class: 'muted' }, el('code', {}, info.desktop.path))
-        );
-
-        const code = el(
-            'div',
-            { class: 'card' },
-            el('div', { class: 'row' }, el('strong', {}, 'Claude Code'), statusBadge(info.code.status)),
-            el(
-                'p',
-                { class: 'muted' },
-                info.code.claude
-                    ? 'Runs claude mcp add for you (user scope).'
-                    : 'The claude command was not found. Copy the command and run it in a terminal.'
-            ),
-            el(
-                'div',
-                { class: 'row' },
-                button('Register', act('agent_connect', 'code'), true, !info.launcher.exists || !info.code.claude),
-                button(
-                    'Remove',
-                    act('agent_disconnect', 'code'),
-                    false,
-                    !info.code.claude || info.code.status.kind === 'not-registered'
-                ),
-                button('Copy command', () =>
-                    navigator.clipboard
-                        .writeText(info.code.command)
-                        .then(() => notice('Copied.'))
-                        .catch(fail)
+            );
+        }
+        const shown = entries.filter(entry => filter === 'all' || entry.kind === filter);
+        const list = el('ul', { class: 'activity' });
+        for (const entry of shown) {
+            list.append(
+                el(
+                    'li',
+                    {},
+                    el('time', { datetime: new Date(entry.at).toISOString() }, time(entry.at)),
+                    badge(t.badges[entry.kind] || t.badges.other, entry.ok ? '' : 'bad'),
+                    el('span', {}, sentence(entry), entry.ok ? '' : ' · ' + t.blocked(entry.error || ''))
                 )
-            ),
-            el('p', { class: 'muted' }, el('code', {}, info.code.command))
-        );
-
+            );
+        }
         panel.replaceChildren(
-            el('h2', {}, 'Connect an AI client'),
-            el(
-                'p',
-                { class: 'muted' },
-                info.launcher.exists
-                    ? 'Launcher: ' + info.launcher.command
-                    : 'The launcher is missing: ' + info.launcher.command
-            ),
-            desktop,
-            code
+            filters,
+            shown.length ? list : el('p', { class: 'muted' }, t.noActivity),
+            el('p', { class: 'muted' }, t.activityNote)
         );
     };
 
     const render = () => {
         const run =
-            current === 'account' ? renderAccount : current === 'permissions' ? renderPermissions : renderConnectors;
+            current === 'connection'
+                ? renderConnection
+                : current === 'permissions'
+                  ? renderPermissions
+                  : renderActivity;
         return run().catch(fail);
     };
 
@@ -396,8 +675,15 @@
             handler: internals.transformCallback(handler),
         });
 
-    show('account');
+    invoke('agent_language')
+        .then(({ choice, lang: resolved }) => applyLanguage(choice, resolved))
+        .catch(() => applyLanguage('auto', systemLang))
+        .then(() => show('connection'));
     listen('agent-state', () => {
-        if (current === 'account') render();
+        if (current === 'connection') render();
     }).catch(fail);
+    setInterval(() => {
+        if (document.hidden) return;
+        if (current === 'activity' || current === 'connection') render();
+    }, 3000);
 })();

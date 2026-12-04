@@ -69,7 +69,10 @@ export interface SettingsMethodOptions {
     place?: () => Place;
 }
 
-export const settingsMethods = ({ profile, place = sessionPlace }: SettingsMethodOptions): Record<string, RpcMethod> => ({
+export const settingsMethods = ({
+    profile,
+    place = sessionPlace,
+}: SettingsMethodOptions): Record<string, RpcMethod> => ({
     'dou/settings/get': async () => ({ settings: readRawSettings(profile) }),
     'dou/settings/set': async input => {
         const options = settingsChange(input);
@@ -188,7 +191,10 @@ export const pairStateOf = (state: PairingRequestState): PairState => {
         case 'done':
             return { phase: 'done' };
         case 'failed':
-            return { phase: 'failed', message: state.status ? `Pairing failed (status ${state.status}).` : 'Pairing failed.' };
+            return {
+                phase: 'failed',
+                message: state.status ? `Pairing failed (status ${state.status}).` : 'Pairing failed.',
+            };
         default:
             return { phase: 'failed', message: ENDED_MESSAGES[state.phase] ?? 'Pairing failed.' };
     }
