@@ -250,6 +250,7 @@ describe('dou status methods', () => {
             signedIn: true,
             userId: 'u1',
             activeServer: { kind: 'cloud', cloudId: 'c1', siteId: 's2', committedSiteId: 's1' },
+            capabilities: { shell: false },
         });
         const list = { cloudId: 'c1', active: 's2', selected: 's2', sites: [{ siteId: 's2', name: 'Dev' }] };
         listSites.mockResolvedValueOnce(list);

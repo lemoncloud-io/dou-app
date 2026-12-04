@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+
 import { CHANNEL_METHOD, UNTRUSTED_NOTICE, channelNotice, createAgentTools, runtimeBackend } from '@chatic/agent-tools';
 import type { AgentTools } from '@chatic/agent-tools';
 import { readSession } from '@chatic/runtime/api';
@@ -5,8 +7,10 @@ import { runtime } from '@chatic/runtime';
 
 import { listSites } from '../sites';
 import type { Stage } from '../stage/presets';
+import { activityMethods, createActivityLog, recordedTools } from './activity';
 import { pairMethods, registerMethods, settingsMethods } from './engineMethods';
 import { harnessTools } from './harnessTools';
+import { endpointFile } from './paths';
 import { createMcpHandler } from './server';
 import type { RpcMethod } from './server';
 import { readSettingsFile } from '../settings/settingsFile';
@@ -17,7 +21,7 @@ import { shellLink } from './shellLink';
 
 export const MCP_NAME = 'dou';
 
-export const statusMethods = (): Record<string, RpcMethod> => ({
+export const statusMethods = (profile?: string): Record<string, RpcMethod> => ({
     'dou/status': async () => {
         const { context, auth, committedSiteId } = readSession();
         const { activeServer, identity } = context;
@@ -28,6 +32,7 @@ export const statusMethods = (): Record<string, RpcMethod> => ({
                 activeServer.kind === 'cloud'
                     ? { kind: 'cloud', cloudId: activeServer.cloudId, siteId: activeServer.siteId, committedSiteId }
                     : { kind: 'relay' },
+            capabilities: { shell: profile !== undefined && existsSync(endpointFile(profile, 'shell')) },
         };
     },
     'dou/clouds': async () => {
@@ -64,12 +69,17 @@ export const startMcp = async (
 ): Promise<() => Promise<void>> => {
     const getSettings = readSettingsFile(profile);
     const agent = createAgentTools({ backend: runtimeBackend(runtime), getSettings });
+    const activity = createActivityLog();
     const handler = createMcpHandler({
-        tools: [...agent.tools, ...settingsTools({ profile }), ...harnessTools(shellLink(profile), getSettings)],
+        tools: [
+            ...recordedTools([...agent.tools, ...settingsTools({ profile })], activity),
+            ...recordedTools(harnessTools(shellLink(profile), getSettings), activity, { kind: 'screen' }),
+        ],
         name: MCP_NAME,
         version,
         methods: {
-            ...statusMethods(),
+            ...statusMethods(profile),
+            ...activityMethods(activity),
             ...settingsMethods({ profile }),
             ...registerMethods({ profile, stage }),
             ...pairMethods(),
