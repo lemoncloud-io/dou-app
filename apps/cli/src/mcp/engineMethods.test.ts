@@ -148,6 +148,18 @@ describe('pair methods', () => {
         expect(await methods['dou/pair/state']({})).toEqual({ phase: 'done' });
     });
 
+    it('fails at once with the reason when the engine has no server address', async () => {
+        const pair = jest.fn() as unknown as Pair;
+        const methods = pairMethods(pair, { unconfiguredReason: 'no server address' });
+        expect(await methods['dou/pair/start']({})).toEqual({
+            phase: 'failed',
+            message: 'no server address',
+            reason: 'no_server',
+        });
+        expect(await methods['dou/pair/state']({})).toMatchObject({ reason: 'no_server' });
+        expect(pair).not.toHaveBeenCalled();
+    });
+
     it('goes back to idle when cancelled', async () => {
         const pair: Pair = (({ signal }: { signal: AbortSignal }) =>
             new Promise((_, reject) =>

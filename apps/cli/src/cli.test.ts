@@ -70,7 +70,13 @@ const harness = () => {
 };
 
 describe('dou commands', () => {
+    const serverBefore = process.env.VITE_DOU_ENDPOINT;
+    afterAll(() => {
+        if (serverBefore === undefined) delete process.env.VITE_DOU_ENDPOINT;
+        else process.env.VITE_DOU_ENDPOINT = serverBefore;
+    });
     beforeEach(() => {
+        process.env.VITE_DOU_ENDPOINT = 'https://relay.test';
         initAppRuntime({ session: { snapshot: () => snapshot } } as unknown as RuntimeEngine);
     });
     afterEach(() => {
@@ -473,6 +479,16 @@ describe('dou commands', () => {
                 place: { cloudId: 'cloud-9', siteId: 's1' },
             });
         });
+    });
+
+    it('login and pair stop with the reason when the build has no server address', async () => {
+        delete process.env.VITE_DOU_ENDPOINT;
+        for (const command of ['pair', 'login']) {
+            const h = harness();
+            await expect(runCli([command], { ...h, presets: {} })).resolves.toBe(2);
+            expect(h.err[0]).toContain('no server address for the prod stage');
+            expect(h.boot).not.toHaveBeenCalled();
+        }
     });
 
     it('pair exits 0 when the pairing is done and 1 otherwise', async () => {

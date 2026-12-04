@@ -65,7 +65,8 @@ export const pushEvents =
 export const startMcp = async (
     profile: string,
     version: string,
-    stage: Stage = 'prod'
+    stage: Stage = 'prod',
+    unconfigured?: string
 ): Promise<() => Promise<void>> => {
     const getSettings = readSettingsFile(profile);
     const agent = createAgentTools({ backend: runtimeBackend(runtime), getSettings });
@@ -82,7 +83,7 @@ export const startMcp = async (
             ...activityMethods(activity),
             ...settingsMethods({ profile }),
             ...registerMethods({ profile, stage }),
-            ...pairMethods(),
+            ...pairMethods(undefined, { unconfiguredReason: unconfigured }),
         },
         channel: true,
         instructions: MCP_INSTRUCTIONS,

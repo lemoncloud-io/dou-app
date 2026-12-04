@@ -17,9 +17,11 @@ The shell starts one `dou --profile <dir> serve` per profile, or uses the one al
 
 Without a `dou` beside the app (or, in a debug build, `DOU_CLI_BIN` / `DOU_CLI_NODE_SCRIPT`) the engine shows as stopped, and every tab that needs it reports that `mcp.sock` does not answer.
 
+The `dou` beside the app needs the stage's server address: the build bakes it as a preset (`DOU_PRESET_DEV_ENV_FILE` or `DOU_PRESET_PROD_ENV_FILE` when the sidecar is built), or the profile folder holds a `dou.env` that the shell passes as `--env-file`. A local `DOU_CLI_NODE_SCRIPT` build has neither unless you add `dou.env`. Without an address, Sign in fails at once and the window says the build has no server address (`reason: 'no_server'` from `dou/pair/start`).
+
 ## Running dou on its own
 
-dou also runs without this app, for example `dou --profile <dir> --env-file <file> serve --site <id>`. Outside the shell nothing hands it the stage's `VITE_*` endpoints, so `--env-file` with them is required: without it `pair` fails with a bare `pairing failed`. `dou sites` lists the places of the active cloud and `serve --site` enters one ([dou](../../../cli/README.md)); this window does not offer a place choice. One process per profile: when `dou` already serves the profile, the app uses it instead of starting its own ([shell](../shell/README.md#node-sidecar)).
+dou also runs without this app, for example `dou --profile <dir> --env-file <file> serve --site <id>`. Outside the shell nothing hands it the stage's `VITE_*` endpoints, so `--env-file` with them is required: without it `login` and `pair` stop and say the build has no server address. `dou sites` lists the places of the active cloud and `serve --site` enters one ([dou](../../../cli/README.md)); this window does not offer a place choice. One process per profile: when `dou` already serves the profile, the app uses it instead of starting its own ([shell](../shell/README.md#node-sidecar)).
 
 ## State push
 

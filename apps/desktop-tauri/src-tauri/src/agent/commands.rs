@@ -50,7 +50,9 @@ pub fn pairing_value(pair: &Result<Value, String>) -> Value {
             })
         }
         Some("applying") => json!({ "kind": "applying" }),
-        Some("failed") => json!({ "kind": "failed", "message": pair["message"] }),
+        Some("failed") => {
+            json!({ "kind": "failed", "message": pair["message"], "reason": pair["reason"] })
+        }
         _ => json!({ "kind": "idle" }),
     }
 }
@@ -451,7 +453,16 @@ mod tests {
                 .is_some_and(|svg| svg.contains("<svg"))
         );
         let failed = pairing_value(&Ok(json!({ "phase": "failed", "message": "denied" })));
-        assert_eq!(failed, json!({ "kind": "failed", "message": "denied" }));
+        assert_eq!(
+            failed,
+            json!({ "kind": "failed", "message": "denied", "reason": null })
+        );
+        let no_server = pairing_value(&Ok(json!({
+            "phase": "failed",
+            "message": "no address",
+            "reason": "no_server"
+        })));
+        assert_eq!(no_server["reason"], "no_server");
         assert_eq!(
             pairing_value(&Ok(json!({ "phase": "done" })))["kind"],
             "idle"
