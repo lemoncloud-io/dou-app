@@ -34,19 +34,21 @@ The runs overlap: on loopback the removed hop is cheap, and a first start after 
 
 `--profile <dir>` makes one folder one instance. Without it the shell uses `~/.dou/prod`, or `~/.dou/dev` when its stage is not `prod`: the folder the `dou` command uses by default. The app and the command then share one engine, one sign-in and one device ([Node sidecar](#node-sidecar)). Before this the default was the app data directory; a profile signed in there is not moved, so the first start after the change asks for sign-in once.
 
-| Path                                    | What it is                                                             |
-| --------------------------------------- | ---------------------------------------------------------------------- |
-| `app.json`                              | the app source and the localhost port of a served folder               |
-| `settings.json`                         | the Agent window settings                                              |
-| `login-item.json`                       | whether Open at Login was decided ([Tray](#open-at-login))             |
-| `webview/`                              | WebView storage on Windows; macOS keys its store by the folder instead |
-| `node/`                                 | dou session files (`storage.file`)                                     |
-| `logs/`                                 | `shell.log`, `webview.log`, rotated                                    |
-| `shell.lock`                            | the single-instance lock                                               |
-| `shell.sock`                            | the control socket (Windows: `shell.pipe` names the pipe)              |
-| `mcp.sock`                              | the dou MCP server (Windows: `mcp.pipe` names the pipe)                |
-| `dou.env`                               | optional `VITE_*` file passed to dou as `--env-file`                   |
-| `device-id`, `vault.key`, `secrets.bin` | identity and the vault, per profile                                    |
+| Path                                    | What it is                                                                                                          |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `app.json`                              | the app source and the localhost port of a served folder                                                            |
+| `settings.json`                         | the access settings dou reads and writes ([agent](../agent/README.md#permissions))                                  |
+| `app-language.json`                     | the Agent window's language choice                                                                                  |
+| `login-item.json`                       | whether Open at Login was decided ([Tray](#open-at-login))                                                          |
+| `webview/`                              | WebView storage on Windows; macOS keys its store by the folder instead                                              |
+| `node/`                                 | dou session files (`storage.file`)                                                                                  |
+| `shell-data/`                           | what the DoU window's bridge keeps: preferences, logs, shell-owned files ([bridge](../bridge/README.md#shell-data)) |
+| `logs/`                                 | `shell.log`, `webview.log`, rotated                                                                                 |
+| `shell.lock`                            | the single-instance lock                                                                                            |
+| `shell.sock`                            | the control socket (Windows: `shell.pipe` names the pipe)                                                           |
+| `mcp.sock`                              | the dou MCP server (Windows: `mcp.pipe` names the pipe)                                                             |
+| `dou.env`                               | optional `VITE_*` file passed to dou as `--env-file`                                                                |
+| `device-id`, `vault.key`, `secrets.bin` | identity and the vault, per profile                                                                                 |
 
 The folder is created with mode 0700; a folder that already holds a profile (or is empty) is tightened to 0700, any other existing folder is left as it is. The lock is an OS file lock on `shell.lock`, so a crash releases it and two profiles run side by side. A second start on a locked profile hands its deep-link arguments (`dou-tauri://` and `dou-tauri-dev://` only) to the running instance over `shell.sock` as `second_instance`, which shows its main window (opening a new one when it was closed), and exits. That is how the sign-in return reaches the running app on Windows.
 
@@ -116,7 +118,7 @@ dou receives FCM and hands it to the shell over `shell.sock` ([cli Push](../../.
 
 ## Tray and shortcut
 
-The main window opens at 400×860, the proportions of a phone, can shrink to 360×560 and has no maximum size. Widened, the web's column grows to 960px and its sheets become centred panels; the web does this itself when it sees `CHATIC_APP_APPLICATION` `chatic-desktop-tauri` (`apps/web` `docs/shell/layout-shell.md`). The Agent window opens at 720×640. `tauri-plugin-window-state` keeps each window's size and position for the next start. The Agent window also opens at start when the profile's `node/` folder is empty, that is before the first sign-in.
+The main window opens at 400×860, the proportions of a phone, can shrink to 360×560 and has no maximum size. Widened, the web's column grows to 960px and its sheets become centred panels; the web does this itself when it sees `CHATIC_APP_APPLICATION` `chatic-desktop-tauri` (`apps/web` `docs/shell/layout-shell.md`). The Agent window opens at 720×640 and can shrink to 560×480. `tauri-plugin-window-state` keeps each window's size and position for the next start. The Agent window also opens at start when the profile's `node/` folder is empty, that is before the first sign-in.
 
 The app lives in the menu bar on macOS and in the tray on Windows and Linux, so the dou sidecar, and with it `mcp.sock` for agents, keeps running while no window is open. The tray menu starts with a status line that cannot be clicked (Signed in, Signed in · shared with the dou command, Starting…, Not signed in — open DoU Agent, DoU stopped — see the Agent window), read from `dou/status` every three seconds, then has Open DoU, Open DoU Agent… (`CmdOrCtrl+Shift+A`), Open at Login (a check item) and Quit DoU; a left click opens the main window. The shortcut `CmdOrCtrl+Alt+D` shows the main window, or hides it when it is visible and focused. If another app already owns the shortcut, the app logs that and runs without it.
 

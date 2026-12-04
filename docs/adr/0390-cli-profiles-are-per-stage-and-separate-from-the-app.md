@@ -1,6 +1,6 @@
 # ADR-0390: cli profiles are per stage and separate from the app's
 
-> Status: Accepted · Decided: 2026-12-01 · Builds on: [ADR-0389](./0389-the-cli-bakes-public-endpoints-and-public-builds-know-only-prod.md) · Scope: `apps/cli/`
+> Status: Accepted, decision 4 superseded by [ADR-0400](./0400-the-tauri-app-is-one-desktop-app-whose-engine-holds-the-one-session.md) (the app and the cli share the stage's profile) · Decided: 2026-12-01 · Builds on: [ADR-0389](./0389-the-cli-bakes-public-endpoints-and-public-builds-know-only-prod.md) · Scope: `apps/cli/`
 
 ## Context
 
