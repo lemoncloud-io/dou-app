@@ -252,8 +252,66 @@
     const badge = (text, kind) => el('span', { class: 'badge ' + (kind || '') }, text);
     const button = (label, onclick, primary = false, disabled = false) =>
         el('button', { class: 'action' + (primary ? ' primary' : ''), type: 'button', onclick, disabled }, label);
-    const help = text => el('i', { class: 'help', tabindex: 0, role: 'img', title: text, 'aria-label': text }, 'i');
+    const help = text => el('button', { type: 'button', class: 'help', 'aria-label': text, 'data-tip': text }, 'i');
     const heading = (text, helpText) => el('h2', {}, text, helpText ? help(helpText) : null);
+
+    const tip = $('tip');
+    let tipAnchor = null;
+    const placeTip = () => {
+        if (!tipAnchor) return;
+        const margin = 8;
+        const box = tipAnchor.getBoundingClientRect();
+        const width = tip.offsetWidth;
+        const height = tip.offsetHeight;
+        const left = Math.max(margin, Math.min(box.left + box.width / 2 - width / 2, innerWidth - width - margin));
+        const below = box.bottom + 6 + height <= innerHeight - margin;
+        const top = below ? box.bottom + 6 : Math.max(margin, box.top - 6 - height);
+        tip.style.left = left + 'px';
+        tip.style.top = top + 'px';
+        tip.dataset.side = below ? 'below' : 'above';
+    };
+    const showTip = anchor => {
+        tipAnchor = anchor;
+        tip.textContent = anchor.dataset.tip;
+        tip.hidden = false;
+        anchor.setAttribute('aria-describedby', 'tip');
+        placeTip();
+    };
+    const hideTip = () => {
+        tipAnchor?.removeAttribute('aria-describedby');
+        tipAnchor = null;
+        tip.hidden = true;
+    };
+    const tipTarget = node => (node instanceof Element ? node.closest('[data-tip]') : null);
+    document.addEventListener('mouseover', event => {
+        const anchor = tipTarget(event.target);
+        if (anchor && anchor !== tipAnchor) showTip(anchor);
+    });
+    document.addEventListener('mouseout', event => {
+        const anchor = tipTarget(event.target);
+        if (anchor && anchor === tipAnchor && tipTarget(event.relatedTarget) !== anchor) {
+            if (document.activeElement !== anchor) hideTip();
+        }
+    });
+    document.addEventListener('focusin', event => {
+        const anchor = tipTarget(event.target);
+        if (anchor) showTip(anchor);
+        else if (tipAnchor) hideTip();
+    });
+    document.addEventListener('focusout', event => {
+        if (tipTarget(event.target) === tipAnchor) hideTip();
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && tipAnchor) hideTip();
+    });
+    addEventListener('scroll', placeTip, true);
+    addEventListener('resize', placeTip);
+
+    const swap = (panel, nodes) => {
+        const next = el('div', {}, nodes);
+        if (next.innerHTML !== panel.innerHTML) panel.replaceChildren(...next.childNodes);
+        if (tipAnchor && !tipAnchor.isConnected) hideTip();
+    };
 
     const tabs = ['connection', 'permissions', 'activity'];
     let current = 'connection';
@@ -315,7 +373,7 @@
 
     const signInCard = (state, signedIn, bare = false) => {
         const pairing = state.pairing;
-        const card = el('div', { class: bare ? '' : 'card' });
+        const card = el('div', { class: bare ? 'again' : 'card signin' });
         if (pairing.kind === 'waiting') {
             const left = Math.max(0, Math.round(((pairing.expiredAt || 0) - Date.now()) / 1000));
             card.append(
@@ -324,14 +382,16 @@
                 el(
                     'div',
                     { class: 'pair' },
-                    pairing.qr ? el('div', {}, qrNode(pairing.qr), el('p', { class: 'muted' }, t.scanQr)) : null,
+                    pairing.qr
+                        ? el('div', { class: 'scan' }, qrNode(pairing.qr), el('p', { class: 'muted' }, t.scanQr))
+                        : null,
                     pairing.qr ? el('span', { class: 'or' }, t.or) : null,
                     el('div', { class: 'code', 'aria-label': pairing.code }, spacedCode(pairing.code))
                 ),
-                pairing.expiredAt ? el('p', { class: 'muted' }, t.remaining(left)) : null,
+                pairing.expiredAt ? el('p', { class: 'muted countdown' }, t.remaining(left)) : null,
                 el(
                     'div',
-                    { class: 'row' },
+                    { class: 'row center' },
                     button(t.openApprove, () => invoke('agent_open_approve_page').catch(fail)),
                     button(t.cancel, () => invoke('agent_pair_cancel').catch(fail).then(render))
                 )
@@ -339,7 +399,15 @@
             return card;
         }
         if (pairing.kind === 'starting' || pairing.kind === 'applying') {
-            card.append(el('p', {}, pairing.kind === 'starting' ? t.requesting : t.applying));
+            card.append(
+                el(
+                    'p',
+                    { class: 'busy' },
+                    el('span', { class: 'spinner', 'aria-hidden': 'true' }),
+                    ' ',
+                    pairing.kind === 'starting' ? t.requesting : t.applying
+                )
+            );
             return card;
         }
         if (!signedIn) card.append(el('h2', {}, t.signInTitle), el('p', { class: 'muted' }, t.signInLead));
@@ -350,7 +418,7 @@
         card.append(
             el(
                 'div',
-                { class: 'row' },
+                { class: bare ? 'row' : 'row center' },
                 button(
                     signedIn ? t.signInAgain : t.signInStart,
                     () => invoke('agent_pair_start').catch(fail).then(render),
@@ -363,12 +431,12 @@
     };
 
     const engineLine = (engine, connected) => {
-        if (connected && engine.kind === 'stopped') return badge(t.signedOut);
+        if (connected && engine.kind === 'stopped') return badge(t.signedOut, 'warn');
         switch (engine.kind) {
             case 'running':
                 return badge(t.running, 'ok');
             case 'starting':
-                return badge(t.starting);
+                return badge(t.starting, 'warn');
             case 'failed':
                 return badge(t.failed(engine.message), 'bad');
             default:
@@ -399,9 +467,8 @@
             el(
                 'div',
                 { class: 'grow' },
-                el('strong', {}, name),
-                help(helpText),
-                el('p', { class: 'muted' }, statusText(kind))
+                el('div', { class: 'name' }, el('strong', {}, name), help(helpText)),
+                badge(statusText(kind), { registered: 'ok', different: 'warn', unknown: 'warn' }[kind] || '')
             ),
             kind === 'not-registered' ? button(t.connect, act('agent_connect'), true) : null,
             kind === 'registered' || kind === 'different' ? button(t.disconnect, act('agent_disconnect')) : null,
@@ -419,18 +486,27 @@
                 heading(t.account, t.accountHelp),
                 el(
                     'div',
-                    { class: 'card' },
-                    el('p', {}, el('strong', {}, String(state.engine.me ?? '')), ' · ', String(state.cloud ?? '')),
-                    el('div', { class: 'row' }, engineLine(state.engine, state.connected)),
+                    { class: 'card account' },
+                    el(
+                        'div',
+                        { class: 'who' },
+                        el(
+                            'p',
+                            {},
+                            el('strong', {}, String(state.engine.me ?? '')),
+                            el('span', { class: 'muted' }, ' · ' + String(state.cloud ?? ''))
+                        ),
+                        engineLine(state.engine, state.connected)
+                    ),
                     state.pairing.kind === 'idle' ? signInCard(state, true, true) : null
                 )
             );
         } else {
-            nodes.push(el('div', { class: 'row' }, engineLine(state.engine, state.connected)));
+            nodes.push(el('div', { class: 'row engine' }, engineLine(state.engine, state.connected)));
         }
         nodes.push(heading(t.claude));
         if (!state.connected) {
-            nodes.push(el('p', { class: 'muted' }, t.engineDown));
+            nodes.push(el('p', { class: 'muted empty' }, t.engineDown));
         } else {
             const info = await invoke('agent_connectors');
             const copy =
@@ -447,7 +523,7 @@
                 clientRow(t.claudeDesktop, t.desktopHelp, 'desktop', info.desktop.status, null)
             );
         }
-        panel.replaceChildren(...nodes);
+        swap(panel, nodes);
     };
 
     const roomChecks = (rooms, chosen, name, disabled) => {
@@ -458,7 +534,7 @@
             box.append(
                 el(
                     'label',
-                    {},
+                    { class: 'option' },
                     el('input', {
                         type: 'checkbox',
                         name,
@@ -481,7 +557,7 @@
         if (editing) return;
         const state = await invoke('agent_state');
         if (!state.connected) {
-            panel.replaceChildren(el('p', { class: 'muted' }, t.engineDown));
+            swap(panel, [el('p', { class: 'muted empty' }, t.engineDown)]);
             return;
         }
         const [settings, rooms] = await Promise.all([invoke('agent_settings_get'), loadRooms(state)]);
@@ -494,7 +570,7 @@
             access.append(
                 el(
                     'label',
-                    {},
+                    { class: 'option' },
                     el('input', { type: 'radio', name: 'access', value: tier, checked: settings.tier === tier }),
                     ' ' + t.access[tier]
                 )
@@ -529,8 +605,12 @@
             'div',
             {},
             heading(t.writeRooms, t.writeRoomsHelp),
-            el('label', { class: 'row' }, everyWrite, ' ' + t.everyRoom),
-            writeBox
+            el(
+                'div',
+                { class: 'card choices' },
+                el('label', { class: 'option' }, everyWrite, ' ' + t.everyRoom),
+                writeBox
+            )
         );
         const syncWrite = () => {
             const tier = panel.querySelector('input[name="access"]:checked')?.value;
@@ -580,16 +660,16 @@
             heading(t.readRooms, t.readRoomsHelp),
             el(
                 'div',
-                { class: 'choices' },
-                el('label', {}, everyRead, ' ' + t.everyRoom),
-                el('label', {}, pickedRead, ' ' + t.pickedRooms)
+                { class: 'card choices' },
+                el('label', { class: 'option' }, everyRead, ' ' + t.everyRoom),
+                el('label', { class: 'option' }, pickedRead, ' ' + t.pickedRooms),
+                readBox
             ),
-            readBox,
             writeSection,
             heading(t.speed, t.speedHelp),
             el(
                 'div',
-                { class: 'row' },
+                { class: 'card row limits' },
                 el('span', {}, t.perMinute),
                 perMinute,
                 el('span', {}, t.times),
@@ -599,12 +679,12 @@
             ),
             el(
                 'div',
-                { class: 'row' },
-                button(t.save, save, true),
+                { class: 'row actions' },
                 button(t.revert, () => {
                     editing = false;
                     render();
-                })
+                }),
+                button(t.save, save, true)
             )
         );
         syncWrite();
@@ -620,11 +700,11 @@
         const panel = $('panel-activity');
         const state = await invoke('agent_state');
         if (!state.connected) {
-            panel.replaceChildren(el('p', { class: 'muted' }, t.engineDown));
+            swap(panel, [el('p', { class: 'muted empty' }, t.engineDown)]);
             return;
         }
         const [entries] = await Promise.all([invoke('agent_activity'), roomsCache.length ? null : loadRooms(state)]);
-        const filters = el('div', { class: 'filters', role: 'group' });
+        const filters = el('div', { class: 'filters segmented', role: 'group' });
         for (const key of ['all', 'read', 'post', 'screen', 'other']) {
             filters.append(
                 el(
@@ -650,16 +730,21 @@
                     'li',
                     {},
                     el('time', { datetime: new Date(entry.at).toISOString() }, time(entry.at)),
-                    badge(t.badges[entry.kind] || t.badges.other, entry.ok ? '' : 'bad'),
-                    el('span', {}, sentence(entry), entry.ok ? '' : ' · ' + t.blocked(entry.error || ''))
+                    badge(t.badges[entry.kind] || t.badges.other, entry.ok ? 'kind-' + (entry.kind || 'other') : 'bad'),
+                    el(
+                        'span',
+                        { class: 'what' },
+                        sentence(entry),
+                        entry.ok ? '' : el('span', { class: 'blocked' }, ' · ' + t.blocked(entry.error || ''))
+                    )
                 )
             );
         }
-        panel.replaceChildren(
+        swap(panel, [
             filters,
-            shown.length ? list : el('p', { class: 'muted' }, t.noActivity),
-            el('p', { class: 'muted' }, t.activityNote)
-        );
+            shown.length ? el('div', { class: 'card list' }, list) : el('p', { class: 'muted empty' }, t.noActivity),
+            el('p', { class: 'muted note' }, t.activityNote),
+        ]);
     };
 
     const render = () => {
