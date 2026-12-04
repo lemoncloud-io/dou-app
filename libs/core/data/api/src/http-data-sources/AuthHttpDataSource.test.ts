@@ -85,7 +85,7 @@ describe('AuthHttpDataSource', () => {
     });
 
     it('loginWithInviteCode — carries the invite accept token to the gateway', async () => {
-        gateway.loginInvite.mockResolvedValue({ id: 'u1' });
+        gateway.loginInvite.mockResolvedValue({ id: 'u1', Token: { identityToken: 'jwt' } });
 
         await dataSource.loginWithInviteCode({ code: 'invt:1:abc', delegatorId: 'u1', acceptToken: 'accept-jwt' });
 
