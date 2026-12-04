@@ -7,7 +7,7 @@ import {
     SheetTitle,
 } from '@chatic/design-system-primitives/components/ui/sheet';
 
-import { cn } from '@chatic/design-system-primitives';
+import { cn, useWideColumn } from '@chatic/design-system-primitives';
 
 import { IconClose } from '@chatic/design-system-assets/icons';
 import { canStartDrag, clampDragOffset, isPastDragSlop, shouldDismissOnRelease } from './sheetDrag';
@@ -49,6 +49,8 @@ export const BottomSheet = ({
     closeLabel = 'Close',
     className,
 }: BottomSheetProps) => {
+    const panel = useWideColumn();
+    const dragDisabled = disableDragToDismiss || panel;
     const panelRef = React.useRef<HTMLDivElement | null>(null);
     const bodyRef = React.useRef<HTMLDivElement | null>(null);
 
@@ -90,7 +92,7 @@ export const BottomSheet = ({
     };
 
     const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-        if (disableDragToDismiss || phase === 'dismissing') return;
+        if (dragDisabled || phase === 'dismissing') return;
         if (event.button !== 0) return;
         if (!canStartDrag(scrolledBy())) return;
         if (gesture.current?.dragging) return;
@@ -198,7 +200,7 @@ export const BottomSheet = ({
                     className
                 )}
             >
-                {showHandle && (
+                {showHandle && !panel && (
                     <span
                         aria-hidden
                         className="absolute left-1/2 top-[5px] z-10 h-[5px] w-9 -translate-x-1/2 rounded-[2.5px] bg-[rgba(60,60,67,0.3)] dark:bg-white/30"

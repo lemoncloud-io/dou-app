@@ -330,6 +330,27 @@ that re-declare it (`libs/design-system/primitives`, `libs/web-ui-kit`) are shar
 the variable rather than a literal number and fall back to `100%` — a host that never sets
 `--app-width` is unaffected.
 
+### The wide column in the desktop window
+
+The Tauri desktop app (`apps/desktop-tauri`) loads this same bundle in a window the user can widen. There the
+phone column wastes the window, so the web widens it, and only there. At boot `main.tsx` calls
+`markWideColumn` (`src/app/runtime/wideColumn.ts`) with the shell's `CHATIC_APP_APPLICATION`; for
+`chatic-desktop-tauri` it sets `data-wide-column` on `<html>`, and the mobile tokens raise `--app-width` to 960px
+under that attribute. A phone, a tablet, iPhone Duo and a plain browser never get the attribute, so their column
+stays 600px. The web decides this itself, so a web deploy changes it without a desktop release.
+
+A column wider than a phone stretches two surfaces past what they were drawn for, so they change once the
+attribute is set and the window is wider than 600px (`min-[601px]:[[data-wide-column]_&]:`):
+
+- A bottom sheet (`sheet` `side="bottom"`, and `BottomSheet` on top of it) becomes a centred panel at most 480px
+  wide and `min(80vh, 720px)` tall, fading and scaling in instead of sliding up. `BottomSheet` drops its grabber and
+  drag to dismiss there (`useWideColumn` from `libs/design-system/primitives`); the overlay, Escape and the close
+  button still close it.
+- `FloatingTabBar` stops at 480px, so the tabs do not spread across the column.
+
+Below 601px the desktop window behaves like a phone again: the column is the window and sheets slide up from the
+bottom. Notice dialogs keep their own width in both.
+
 ### The one surface that does not follow the column
 
 A notice dialog — the small confirm/alert card — opts out. A card stretched to a 600px column stops

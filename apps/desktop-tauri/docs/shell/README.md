@@ -116,7 +116,7 @@ dou receives FCM and hands it to the shell over `shell.sock` ([cli Push](../../.
 
 ## Tray and shortcut
 
-The main window opens at 400×860, the proportions of a phone, and can shrink to 360×560. The Agent window opens at 720×640. `tauri-plugin-window-state` keeps each window's size and position for the next start. The Agent window also opens at start when the profile's `node/` folder is empty, that is before the first sign-in.
+The main window opens at 400×860, the proportions of a phone, can shrink to 360×560 and has no maximum size. Widened, the web's column grows to 960px and its sheets become centred panels; the web does this itself when it sees `CHATIC_APP_APPLICATION` `chatic-desktop-tauri` (`apps/web` `docs/shell/layout-shell.md`). The Agent window opens at 720×640. `tauri-plugin-window-state` keeps each window's size and position for the next start. The Agent window also opens at start when the profile's `node/` folder is empty, that is before the first sign-in.
 
 The app lives in the menu bar on macOS and in the tray on Windows and Linux, so the dou sidecar, and with it `mcp.sock` for agents, keeps running while no window is open. The tray menu starts with a status line that cannot be clicked (Signed in, Signed in · shared with the dou command, Starting…, Not signed in — open DoU Agent, DoU stopped — see the Agent window), read from `dou/status` every three seconds, then has Open DoU, Open DoU Agent… (`CmdOrCtrl+Shift+A`), Open at Login (a check item) and Quit DoU; a left click opens the main window. The shortcut `CmdOrCtrl+Alt+D` shows the main window, or hides it when it is visible and focused. If another app already owns the shortcut, the app logs that and runs without it.
 
