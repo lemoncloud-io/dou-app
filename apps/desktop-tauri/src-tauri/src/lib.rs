@@ -302,6 +302,7 @@ pub fn run() {
                 ..
             } => shell_ui::leave_dock_when_last_closes(app, &label),
             tauri::RunEvent::Exit => {
+                handlers::flush_data(app);
                 if let Some(agent) = app.try_state::<Arc<agent::Agent>>() {
                     agent.shutdown();
                 }
