@@ -562,7 +562,8 @@
                 "notEnterable": "Available once the cloud can be used",
                 "retry": "Try again",
                 "retrySuccess": "Started creating the cloud again.",
-                "retryFailed": "Couldn't try again. Please try again in a moment."
+                "retryFailed": "Couldn't try again. Please try again in a moment.",
+                "keys": "Access keys"
             },
             "detail": {
                 "title": "Cloud information",
@@ -586,7 +587,100 @@
             },
             "entering": "Connecting to the cloud",
             "enterFailed": "Could not connect to the cloud",
-            "retry": "Retry"
+            "retry": "Retry",
+            "keys": {
+                "create": "New access key",
+                "intro": "People with an access key can deploy apps to this cloud from Claude Code on their own computer. Check which keys each member has, and revoke keys that are no longer needed.",
+                "membersTitle": "{{count}} members",
+                "count": "{{active}} of {{max}} keys in use",
+                "memberMe": "{{name}} (you)",
+                "formerMember": "Someone who left the cloud",
+                "role": {
+                    "owner": "Owner",
+                    "member": "Member"
+                },
+                "keyCount_one": "{{count}} key",
+                "keyCount_other": "{{count}} keys",
+                "memberNoKey": "No keys in use.",
+                "issueTo": "Issue key",
+                "endedTitle": "{{count}} ended keys",
+                "endedDescription": "These keys expired or were revoked. They can no longer be used to deploy.",
+                "disabled": "Issuing new access keys is turned off for this cloud. You can still revoke existing keys.",
+                "limitReached": "You have reached the maximum number of keys in use. Revoke one to issue a new key.",
+                "status": {
+                    "active": "In use",
+                    "expired": "Expired",
+                    "revoked": "Revoked"
+                },
+                "field": {
+                    "holder": "Recipient",
+                    "remaining": "Time left",
+                    "lastUsed": "Last used",
+                    "endedAt": "Ended on",
+                    "issuedBy": "Issued by",
+                    "createApps": "Create apps",
+                    "apps": "App access"
+                },
+                "value": {
+                    "days": "{{count}} days",
+                    "hours": "{{count}} hours",
+                    "noExpiry": "No expiry",
+                    "neverUsed": "Not used yet",
+                    "daysAgo": "{{count}} days ago",
+                    "hoursAgo": "{{count}} hours ago"
+                },
+                "byAdmin": "DoU team",
+                "unnamed": "Unnamed key",
+                "revoke": "Revoke",
+                "revokeAll": "Revoke all keys",
+                "revokeConfirm": "Revoke this key? Its recipient can no longer deploy with it.",
+                "revokeAllConfirm": "Revoke every key for this cloud? No recipient will be able to deploy.",
+                "revoked": "Key revoked",
+                "revokeUnconfirmed": "Couldn't confirm the revoke. Tap again.",
+                "rateLimited": "Too many requests. Try again shortly.",
+                "invalid": "Check what you entered.",
+                "failed": "Could not load. Try again.",
+                "issue": {
+                    "user": "Recipient",
+                    "lifetime": "Valid for",
+                    "days7": "7 days",
+                    "days90": "90 days",
+                    "noExpiryNote": "A key with no expiry stays usable until you revoke it.",
+                    "name": "Key name (optional)",
+                    "namePlaceholder": "Work laptop",
+                    "next": "Next",
+                    "confirmTitle": "Issue this access key?",
+                    "confirmBody": "{{user}} will be able to deploy to this cloud for {{count}} days.",
+                    "confirmBodyNoExpiry": "{{user}} will be able to deploy to this cloud until the key is revoked.",
+                    "submit": "Issue",
+                    "done": "Key issued",
+                    "connectHint": "Let {{user}} know. They run these in Claude Code on their own computer:\ndou login → dou start → dou connect claude"
+                },
+                "access": {
+                    "title": "What this key can do",
+                    "createApps": "Create new apps",
+                    "createAppsHint": "Can create new apps. The key gets read, edit and delete on apps it creates. Names already in use are refused.",
+                    "ownerAll": "The cloud owner has every permission on every app.",
+                    "ownerAllShort": "All apps · all permissions (owner)",
+                    "allApps": "All apps, all permissions",
+                    "allAppsHint": "Read, edit and delete on every app of this cloud, existing and new.",
+                    "allAppsShort": "All apps · all permissions",
+                    "yes": "Allowed",
+                    "no": "Not allowed",
+                    "none": "None"
+                },
+                "perm": {
+                    "read": "Read",
+                    "edit": "Edit",
+                    "delete": "Delete"
+                },
+                "edit": {
+                    "title": "Change access",
+                    "note": "Changes apply right away. Keys already in use follow the new permissions from their next call.",
+                    "save": "Save",
+                    "saved": "Access updated"
+                }
+            }
         },
         "policy": {
             "title": "Terms & Policies",
@@ -609,6 +703,14 @@
         "clearCache": {
             "title": "Clear cache",
             "failed": "Couldn't clear the whole cache. Please try again."
+        },
+        "myKeys": {
+            "entry": "My access keys",
+            "empty": "You have no access keys.",
+            "emptyDescription": "Ask your cloud admin for an access key.",
+            "howTo": "Use from Claude Code\ndou login → dou start → dou connect claude",
+            "partial": "Some clouds could not be loaded.",
+            "intro": "Access keys you received. The cloud admin issues and revokes them."
         }
     },
     "notifications": {

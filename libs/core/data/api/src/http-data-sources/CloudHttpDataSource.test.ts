@@ -16,6 +16,11 @@ describe('CloudHttpDataSource', () => {
             workspace: jest.fn(),
             verifyEmail: jest.fn(),
             get: jest.fn(),
+            members: jest.fn(),
+            grants: jest.fn(),
+            grant: jest.fn(),
+            revokeGrant: jest.fn(),
+            updateGrant: jest.fn(),
         };
         dataSource = new CloudHttpDataSource(gateway);
     });
@@ -132,5 +137,40 @@ describe('CloudHttpDataSource', () => {
         gateway.update.mockResolvedValue(undefined as any);
 
         await expect(dataSource.saveMiniAppUrl('c1', '')).rejects.toThrow('no cloud view');
+    });
+
+    it('listMembers — returns the relay rows as they came', async () => {
+        const row = { id: 'U1', name: 'Owner', isOwner: true };
+        gateway.members.mockResolvedValue({ list: [row], total: 1 });
+
+        await expect(dataSource.listMembers('c1')).resolves.toEqual([row]);
+        expect(gateway.members).toHaveBeenCalledWith('c1');
+    });
+
+    it.each([
+        ['every key', undefined, undefined],
+        ['the caller own keys', { mine: true }, { mine: 1 }],
+        ['mine: false as every key', { mine: false }, undefined],
+    ])('listGrants — asks for %s', async (_label, opts, wire) => {
+        gateway.grants.mockResolvedValue({ list: [] } as never);
+
+        await dataSource.listGrants('c1', opts);
+
+        expect(gateway.grants).toHaveBeenCalledWith('c1', wire);
+    });
+
+    it('issueGrant · revokeGrant · updateGrant — pass the body through and reject as the relay did', async () => {
+        const issueBody = { userId: 'U2', days: null, canCreateApps: false, apps: [] };
+        gateway.grant.mockResolvedValue({ id: 'g1' } as never);
+        gateway.revokeGrant.mockResolvedValue({ revoked: ['g1'] } as never);
+        gateway.updateGrant.mockRejectedValue(new Error('403 NOT ALLOWED - grant revoked'));
+
+        await expect(dataSource.issueGrant('c1', issueBody)).resolves.toEqual({ id: 'g1' });
+        await expect(dataSource.revokeGrant('c1', { grantId: 'g1' })).resolves.toEqual({ revoked: ['g1'] });
+        await expect(dataSource.updateGrant('c1', { grantId: 'g1', canCreateApps: true, apps: [] })).rejects.toThrow(
+            'grant revoked'
+        );
+        expect(gateway.grant).toHaveBeenCalledWith('c1', issueBody);
+        expect(gateway.revokeGrant).toHaveBeenCalledWith('c1', { grantId: 'g1' });
     });
 });
