@@ -1,6 +1,6 @@
 import type { RuntimeEngine } from '@chatic/runtime/engine';
 
-import { createNodeRuntimeHost } from './nodeRuntimeHost';
+import { createNodeRuntimeHost, engineIsSignedIn } from './nodeRuntimeHost';
 
 const fakeEngine = (signedIn: boolean) => {
     let authenticated = signedIn;
@@ -26,6 +26,22 @@ const fakeEngine = (signedIn: boolean) => {
 
 const settledWithin = async <T>(promise: Promise<T>): Promise<T | 'pending'> =>
     Promise.race([promise, new Promise<'pending'>(resolve => setTimeout(() => resolve('pending'), 10))]);
+
+const engineWith = (snapshot: Record<string, unknown>) =>
+    ({ session: { snapshot: () => snapshot } }) as unknown as RuntimeEngine;
+
+describe('engineIsSignedIn', () => {
+    it('counts a signed-in person and not the guest a pairing starts with', () => {
+        const person = { userRole: 'user' };
+        const guest = { userRole: 'guest' };
+        const authenticated = { auth: { isAuthenticated: true } };
+        expect(engineIsSignedIn(engineWith({ ...authenticated, relayUser: person, activeUser: person }))).toBe(true);
+        expect(engineIsSignedIn(engineWith({ ...authenticated, relayUser: null, activeUser: null }))).toBe(true);
+        expect(engineIsSignedIn(engineWith({ ...authenticated, relayUser: guest, activeUser: null }))).toBe(false);
+        expect(engineIsSignedIn(engineWith({ ...authenticated, relayUser: null, activeUser: guest }))).toBe(false);
+        expect(engineIsSignedIn(engineWith({ auth: { isAuthenticated: false }, relayUser: person }))).toBe(false);
+    });
+});
 
 describe('createNodeRuntimeHost', () => {
     it('holds nothing and hands out no engine before one is attached', async () => {
