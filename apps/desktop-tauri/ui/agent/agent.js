@@ -24,6 +24,8 @@
             openApprove: 'DoU 창에서 승인하기',
             cancel: '취소',
             pairFailed: '로그인하지 못했어요.',
+            noServer:
+                '이 DoU 빌드에는 서버 주소가 없어요. 서버 주소가 든 빌드를 설치하거나, 개발용이면 프로필 폴더에 dou.env를 넣어 주세요.',
             account: 'DoU 계정',
             accountHelp: '어느 DoU 서버에 붙어 있는지예요. 바꾸려면 다시 로그인해요.',
             running: 'DoU가 켜져 있어요',
@@ -132,6 +134,8 @@
             openApprove: 'Approve in the DoU window',
             cancel: 'Cancel',
             pairFailed: 'Sign-in did not finish.',
+            noServer:
+                'This DoU build has no server address. Install a build that has one, or for development put a dou.env in the profile folder.',
             account: 'DoU account',
             accountHelp: 'The DoU server this computer is on. Sign in again to change it.',
             running: 'DoU is on',
@@ -340,7 +344,8 @@
         }
         if (!signedIn) card.append(el('h2', {}, t.signInTitle), el('p', { class: 'muted' }, t.signInLead));
         if (pairing.kind === 'failed') {
-            card.append(el('p', {}, badge(t.pairFailed, 'bad'), ' ' + (pairing.message || '')));
+            const why = pairing.reason === 'no_server' ? t.noServer : pairing.message || '';
+            card.append(el('p', {}, badge(t.pairFailed, 'bad'), ' ' + why));
         }
         card.append(
             el(

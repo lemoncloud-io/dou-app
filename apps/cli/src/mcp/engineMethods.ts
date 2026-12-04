@@ -172,7 +172,7 @@ export type PairState =
     | { phase: 'waiting'; code: string; expiredAt: number; pairingId: string }
     | { phase: 'applying' }
     | { phase: 'done' }
-    | { phase: 'failed'; message: string };
+    | { phase: 'failed'; message: string; reason?: 'no_server' };
 
 const ENDED_MESSAGES: Record<string, string> = {
     denied: 'The phone denied the sign-in.',
@@ -202,12 +202,20 @@ export const pairStateOf = (state: PairingRequestState): PairState => {
 
 export type Pair = typeof pairNode;
 
-export const pairMethods = (pair: Pair = pairNode): Record<string, RpcMethod> => {
+export interface PairOptions {
+    unconfiguredReason?: string;
+}
+
+export const pairMethods = (pair: Pair = pairNode, options: PairOptions = {}): Record<string, RpcMethod> => {
     let state: PairState = { phase: 'idle' };
     let controller: AbortController | null = null;
     return {
         'dou/pair/start': async () => {
             if (controller) throw new AgentToolError('busy', 'A pairing is already running.');
+            if (options.unconfiguredReason) {
+                state = { phase: 'failed', message: options.unconfiguredReason, reason: 'no_server' };
+                return state;
+            }
             const running = new AbortController();
             controller = running;
             state = { phase: 'starting' };
