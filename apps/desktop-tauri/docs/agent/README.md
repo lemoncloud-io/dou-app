@@ -27,7 +27,7 @@ While the Agent window is visible and not minimised, `src-tauri/src/agent_push.r
 
 ## Tabs and language
 
-The window has three tabs: Connection (sign-in, account, Claude Desktop and Claude Code), Permissions (what Claude may do, which rooms it may read, which rooms it may post in, the posting limit) and Activity (what Claude read, posted or did to the window, newest first, filtered by kind). The copy avoids internal names: access levels read as off, read only, read and post, everything. Each unclear item has an `i` mark whose tooltip explains it.
+The window has three tabs: Connection (sign-in, account, Claude Desktop and Claude Code), Permissions (what Claude may do, which rooms it may read, which rooms it may post in, the posting limit) and Activity (what Claude read, posted or did to the window, newest first, filtered by kind). The copy avoids internal names: access levels read as off, read only, read and post, everything. Each unclear item has an `i` mark whose tooltip explains it. The page draws that tooltip itself (`#tip`, on hover and keyboard focus, kept inside the window) because WKWebView shows no native `title` tooltip. A re-render that produces the same markup leaves the panel untouched, so the tick and the `agent-state` event do not drop a tooltip or focus.
 
 Sign-in shows the pairing code and a QR of the same code (the shell renders it as SVG with the `qrcode` crate); the phone's pairing scanner reads the bare code. Cancel stops the pairing (`dou/pair/cancel`).
 
