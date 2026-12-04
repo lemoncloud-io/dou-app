@@ -14,9 +14,8 @@ const api = relayCloudGrantsApi(repo as never, 'U1');
 beforeEach(() => jest.clearAllMocks());
 
 describe('relayCloudGrantsApi', () => {
-    it('answers with the session user id and has no app list', () => {
+    it('answers with the session user id', () => {
         expect(api.myUserId).toBe('U1');
-        expect(api.listApps).toBeUndefined();
     });
 
     it('lists joined clouds with joined: 1 and every page', async () => {
@@ -28,8 +27,8 @@ describe('relayCloudGrantsApi', () => {
         });
 
         await expect(api.listJoinedClouds()).resolves.toEqual([
-            { id: 'c1', name: 'Mine', isOwner: true },
-            { id: 'c2', name: 'c2', isOwner: false },
+            { id: 'c1', name: 'Mine' },
+            { id: 'c2', name: 'c2' },
         ]);
         expect(repo.fetchCloudCatalog).toHaveBeenCalledWith({ limit: -1, joined: 1 });
     });
@@ -42,9 +41,9 @@ describe('relayCloudGrantsApi', () => {
         ]);
 
         await expect(api.listMembers('c1')).resolves.toEqual([
-            { userId: 'U1', name: 'Owner', role: 'owner', joinedAt: 0 },
-            { userId: 'U2', name: 'nick', role: 'member', joinedAt: 5 },
-            { userId: 'U3', name: 'U3', role: 'member', joinedAt: 0 },
+            { userId: 'U1', name: 'Owner', role: 'owner' },
+            { userId: 'U2', name: 'nick', role: 'member' },
+            { userId: 'U3', name: 'U3', role: 'member' },
         ]);
         expect(repo.fetchCloudMembers).toHaveBeenCalledWith('c1');
     });

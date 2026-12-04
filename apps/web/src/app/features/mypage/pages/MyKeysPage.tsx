@@ -25,7 +25,7 @@ export const MyKeysPage = () => {
         if (mine.isError || !mine.data) {
             return (
                 <div className="flex flex-col items-center gap-3 px-4 pt-16 text-center">
-                    <p className="text-[15px] text-muted-foreground">{t('mypage.myKeys.failed')}</p>
+                    <p className="text-[15px] text-muted-foreground">{t('mypage.cloudManage.keys.failed')}</p>
                     <Button variant="outline" onClick={() => void mine.refetch()}>
                         {t('mypage.cloudManage.retry')}
                     </Button>

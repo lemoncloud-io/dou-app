@@ -70,7 +70,7 @@ export const GrantKeyItem = ({ grant, holderName, access, onEdit, onRevoke }: Gr
                 <div className="flex justify-end gap-4">
                     {onEdit && (
                         <button className="text-sm text-primary" onClick={onEdit}>
-                            {t('mypage.cloudManage.keys.edit.open')}
+                            {t('mypage.cloudManage.keys.edit.title')}
                         </button>
                     )}
                     {onRevoke && (

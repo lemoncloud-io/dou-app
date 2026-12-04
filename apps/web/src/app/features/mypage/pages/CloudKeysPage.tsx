@@ -20,7 +20,6 @@ import { GrantKeyItem } from '../components/GrantKeyItem';
 import { IssueGrantSheet } from '../components/IssueGrantSheet';
 import { SectionLabel } from '../components/SectionLabel';
 import {
-    useCloudApps,
     useCloudGrants,
     useCloudGrantsApi,
     useCloudMembers,
@@ -50,7 +49,6 @@ export const CloudKeysPage = () => {
     const { cloud, isResolved } = useOwnedCloud(cloudId);
     const grants = useCloudGrants(cloudId);
     const members = useCloudMembers(cloudId);
-    const cloudApps = useCloudApps(cloudId);
     const update = useUpdateCloudGrant(cloudId);
     const [editing, setEditing] = useState<CloudGrantView>();
     const issue = useIssueCloudGrant(cloudId);
@@ -68,12 +66,9 @@ export const CloudKeysPage = () => {
     const policy = grants.data?.policy$;
     const list = grants.data?.list ?? [];
     const memberList = members.data ?? [];
-    const appList = cloudApps.data ?? [];
-    const hasAppList = !!cloudApps.data;
     const isOwnerId = (userId: string): boolean =>
         memberList.some(member => member.userId === userId && member.role === 'owner');
-    const accessOf = (item: CloudGrantView) =>
-        accessLines(t, appList, item.userId, isOwnerId(item.userId), item, memberName(item.userId));
+    const accessOf = (item: CloudGrantView) => accessLines(t, isOwnerId(item.userId), item);
     const activeKeys = list.filter(item => item.status === 'active');
     const endedKeys = list.filter(item => item.status !== 'active');
     const canIssue = !!policy && policy.enabled && policy.active < policy.maxActive;
@@ -212,41 +207,6 @@ export const CloudKeysPage = () => {
                     </span>
                 </div>
                 {memberList.map(renderMember)}
-                {hasAppList && (
-                    <>
-                        <SectionLabel title={t('mypage.cloudManage.keys.apps.title', { count: appList.length })} />
-                        <p className="-mt-2 px-4 text-sm text-muted-foreground">
-                            {t('mypage.cloudManage.keys.apps.description')}
-                        </p>
-                        <MenuCard className="px-0">
-                            {appList.length === 0 ? (
-                                <p className="px-4 py-3 text-sm text-muted-foreground">
-                                    {t('mypage.cloudManage.keys.apps.empty')}
-                                </p>
-                            ) : (
-                                <div className="divide-y divide-border">
-                                    {appList.map(item => (
-                                        <div
-                                            key={item.name}
-                                            className="flex items-baseline justify-between gap-3 px-4 py-3"
-                                        >
-                                            <span className="min-w-0 break-all font-mono text-[14px] text-foreground">
-                                                {item.name}
-                                            </span>
-                                            <span className="shrink-0 text-sm text-muted-foreground">
-                                                {item.ownerId
-                                                    ? t('mypage.cloudManage.keys.apps.owner', {
-                                                          name: memberName(item.ownerId),
-                                                      })
-                                                    : t('mypage.cloudManage.keys.apps.noOwner')}
-                                            </span>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </MenuCard>
-                    </>
-                )}
                 {orphanKeys.length > 0 && (
                     <MenuCard className="px-0">
                         <div className="divide-y divide-border">
@@ -298,7 +258,6 @@ export const CloudKeysPage = () => {
                 isOpen={!!issueFor}
                 onClose={() => setIssueFor(undefined)}
                 members={memberList}
-                apps={appList}
                 myUserId={myUserId}
                 initialUserId={issueFor}
                 isPending={issue.isPending}
@@ -308,7 +267,6 @@ export const CloudKeysPage = () => {
                 grant={editing}
                 holderName={editing ? memberName(editing.userId) : ''}
                 holderIsOwner={editing ? isOwnerId(editing.userId) : false}
-                apps={appList}
                 isPending={update.isPending}
                 onClose={() => setEditing(undefined)}
                 onSave={onSave}

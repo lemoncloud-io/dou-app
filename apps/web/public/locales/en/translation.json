@@ -660,8 +660,6 @@
                     "title": "What this key can do",
                     "createApps": "Create new apps",
                     "createAppsHint": "Can create new apps. The key gets read, edit and delete on apps it creates. Names already in use are refused.",
-                    "perApp": "Per-app permissions ({{count}})",
-                    "noApps": "No apps in this cloud yet.",
                     "ownerAll": "The cloud owner has every permission on every app.",
                     "ownerAllShort": "All apps · all permissions (owner)",
                     "allApps": "All apps, all permissions",
@@ -669,9 +667,7 @@
                     "allAppsShort": "All apps · all permissions",
                     "yes": "Allowed",
                     "no": "Not allowed",
-                    "none": "None",
-                    "owned": "Created by {{name}}",
-                    "deleteSoon": "Read: see deploy history and logs. Edit: upload and change the web site and server features. Delete: remove the app (coming soon; only the permission is saved for now)."
+                    "none": "None"
                 },
                 "perm": {
                     "read": "Read",
@@ -679,18 +675,10 @@
                     "delete": "Delete"
                 },
                 "edit": {
-                    "open": "Change access",
                     "title": "Change access",
                     "note": "Changes apply right away. Keys already in use follow the new permissions from their next call.",
                     "save": "Save",
                     "saved": "Access updated"
-                },
-                "apps": {
-                    "title": "{{count}} apps",
-                    "description": "Records who first deployed each app. The record grants nothing; what a key can do comes from the access you give it.",
-                    "empty": "No apps deployed yet.",
-                    "owner": "Created by {{name}}",
-                    "noOwner": "Creator not recorded"
                 }
             }
         },
@@ -722,7 +710,6 @@
             "emptyDescription": "Ask your cloud admin for an access key.",
             "howTo": "Use from Claude Code\ndou login → dou start → dou connect claude",
             "partial": "Some clouds could not be loaded.",
-            "failed": "Could not load. Try again.",
             "intro": "Access keys you received. The cloud admin issues and revokes them."
         }
     },

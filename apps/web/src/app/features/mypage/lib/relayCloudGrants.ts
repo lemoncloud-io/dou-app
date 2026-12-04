@@ -18,7 +18,6 @@ export const relayCloudGrantsApi = (cloud: GrantsRepository, myUserId: string): 
         return catalog.list.map(item => ({
             id: item.id,
             name: item.name ?? item.id,
-            isOwner: !!(item as { isOwner?: boolean }).isOwner,
         }));
     },
     listMembers: async (cloudId: string): Promise<CloudMember[]> => {
@@ -27,7 +26,6 @@ export const relayCloudGrantsApi = (cloud: GrantsRepository, myUserId: string): 
             userId: member.id,
             name: member.name || member.nick || member.id,
             role: member.isOwner ? 'owner' : 'member',
-            joinedAt: member.joinedAt ?? 0,
         }));
     },
     listGrants: (cloudId, opts) => cloud.fetchCloudGrants(cloudId, opts),

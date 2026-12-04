@@ -4,9 +4,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { runtime } from '@chatic/runtime-react';
 import { useCustomMutation } from '@chatic/runtime-react/react-utils';
 
-import { cloudAppsKeys, cloudGrantsKeys, cloudMembersKeys } from '../../../hooks/queryKeys';
+import { cloudGrantsKeys, cloudMembersKeys } from '../../../hooks/queryKeys';
 import type {
-    CloudApp,
     CloudGrantBody,
     CloudGrantListView,
     CloudGrantRevokeBody,
@@ -42,20 +41,10 @@ export const useCloudMembers = (cloudId: string | undefined) => {
     });
 };
 
-export const useCloudApps = (cloudId: string | undefined) => {
-    const { listApps } = useCloudGrantsApi();
-    return useQuery<CloudApp[]>({
-        queryKey: cloudAppsKeys.list({ cloudId }),
-        queryFn: () => (listApps ? listApps(cloudId ?? '') : []),
-        enabled: !!cloudId && !!listApps,
-    });
-};
-
 export const useUpdateCloudGrant = (cloudId: string) => {
     const api = useCloudGrantsApi();
     const queryClient = useQueryClient();
     return useCustomMutation<CloudGrantView, unknown, CloudGrantUpdateBody>(body => api.updateGrant(cloudId, body), {
-        retry: 0,
         onSettled: () => queryClient.invalidateQueries({ queryKey: cloudGrantsKeys.lists() }),
     });
 };
@@ -64,7 +53,6 @@ export const useIssueCloudGrant = (cloudId: string) => {
     const api = useCloudGrantsApi();
     const queryClient = useQueryClient();
     return useCustomMutation<CloudGrantView, unknown, CloudGrantBody>(body => api.issueGrant(cloudId, body), {
-        retry: 0,
         onSettled: () => queryClient.invalidateQueries({ queryKey: cloudGrantsKeys.lists() }),
     });
 };

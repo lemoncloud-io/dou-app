@@ -9,14 +9,14 @@ describe('loadMyCloudGrants', () => {
         const listGrants = jest.fn(async (cloudId: string) => ({ list: cloudId === 'c1' ? [grant('g1')] : [] }));
         const api = {
             listJoinedClouds: async () => [
-                { id: 'c1', name: 'One', isOwner: true },
-                { id: 'c2', name: 'Two', isOwner: false },
+                { id: 'c1', name: 'One' },
+                { id: 'c2', name: 'Two' },
             ],
             listGrants,
         };
 
         await expect(loadMyCloudGrants(api as never)).resolves.toEqual({
-            groups: [{ cloud: { id: 'c1', name: 'One', isOwner: true }, grants: [grant('g1')] }],
+            groups: [{ cloud: { id: 'c1', name: 'One' }, grants: [grant('g1')] }],
             partial: false,
         });
         expect(listGrants).toHaveBeenCalledWith('c1', { mine: true });
@@ -26,8 +26,8 @@ describe('loadMyCloudGrants', () => {
     it('keeps what it read and marks the list partial when one cloud fails', async () => {
         const api = {
             listJoinedClouds: async () => [
-                { id: 'c1', name: 'One', isOwner: true },
-                { id: 'c2', name: 'Two', isOwner: false },
+                { id: 'c1', name: 'One' },
+                { id: 'c2', name: 'Two' },
             ],
             listGrants: async (cloudId: string) => {
                 if (cloudId === 'c2') throw new Error('403 FORBIDDEN');

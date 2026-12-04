@@ -10,14 +10,13 @@ import {
     SheetTitle,
 } from '@chatic/design-system-primitives/components/ui/sheet';
 
-import type { CloudGrantView, CloudApp, GrantAccess } from '../lib/cloudGrants';
+import type { CloudGrantView, GrantAccess } from '../lib/cloudGrants';
 import { AppPermsEditor } from './AppPermsEditor';
 
 interface EditGrantSheetProps {
     grant?: CloudGrantView;
     holderName: string;
     holderIsOwner: boolean;
-    apps: CloudApp[];
     isPending: boolean;
     onClose: () => void;
     onSave: (access: GrantAccess) => Promise<boolean>;
@@ -32,7 +31,6 @@ export const EditGrantSheet = ({
     grant,
     holderName,
     holderIsOwner,
-    apps,
     isPending,
     onClose,
     onSave,
@@ -70,14 +68,7 @@ export const EditGrantSheet = ({
                     <p className="text-[15px] text-foreground">
                         {grant?.name ?? t('mypage.cloudManage.keys.unnamed')} · {holderName}
                     </p>
-                    <AppPermsEditor
-                        apps={apps}
-                        holderId={grant?.userId ?? ''}
-                        holderName={holderName}
-                        holderIsOwner={holderIsOwner}
-                        value={access}
-                        onChange={setAccess}
-                    />
+                    <AppPermsEditor holderIsOwner={holderIsOwner} value={access} onChange={setAccess} />
                     <p className="text-sm text-muted-foreground">{t('mypage.cloudManage.keys.edit.note')}</p>
                     <Button onClick={() => void save()} disabled={isPending || holderIsOwner}>
                         {t('mypage.cloudManage.keys.edit.save')}

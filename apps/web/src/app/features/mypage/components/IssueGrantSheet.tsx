@@ -14,7 +14,7 @@ import {
 
 import { ConfirmDialog } from '../../channels/components/ConfirmDialog';
 import { ALL_ACCESS } from '../lib/cloudGrants';
-import type { CloudGrantBody, CloudApp, CloudMember, GrantAccess, GrantDays } from '../lib/cloudGrants';
+import type { CloudGrantBody, CloudMember, GrantAccess, GrantDays } from '../lib/cloudGrants';
 import { AppPermsEditor } from './AppPermsEditor';
 
 const EMPTY_ACCESS: GrantAccess = { canCreateApps: false, apps: [] };
@@ -32,7 +32,6 @@ interface IssueGrantSheetProps {
     isOpen: boolean;
     onClose: () => void;
     members: CloudMember[];
-    apps: CloudApp[];
     myUserId: string;
     initialUserId?: string;
     isPending: boolean;
@@ -43,7 +42,6 @@ export const IssueGrantSheet = ({
     isOpen,
     onClose,
     members,
-    apps,
     myUserId,
     initialUserId,
     isPending,
@@ -143,14 +141,7 @@ export const IssueGrantSheet = ({
                                 <span className="text-sm text-description">
                                     {t('mypage.cloudManage.keys.access.title')}
                                 </span>
-                                <AppPermsEditor
-                                    apps={apps}
-                                    holderId={userId}
-                                    holderName={members.find(member => member.userId === userId)?.name}
-                                    holderIsOwner={holderIsOwner}
-                                    value={access}
-                                    onChange={setAccess}
-                                />
+                                <AppPermsEditor holderIsOwner={holderIsOwner} value={access} onChange={setAccess} />
                             </section>
                             <section className="flex flex-col gap-2">
                                 <span className="text-sm text-description">
