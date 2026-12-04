@@ -18,9 +18,11 @@ The shell starts one `dou --profile <dir> serve` per profile, or uses the one al
 
 Without a `dou` beside the app (or, in a debug build, `DOU_CLI_BIN` / `DOU_CLI_NODE_SCRIPT`) the engine shows as stopped, and every tab that needs it reports that `mcp.sock` does not answer.
 
+The `dou` beside the app needs the stage's server address: the build bakes it as a preset (`DOU_PRESET_DEV_ENV_FILE` or `DOU_PRESET_PROD_ENV_FILE` when the sidecar is built), or the profile folder holds a `dou.env` that the shell passes as `--env-file`. A local `DOU_CLI_NODE_SCRIPT` build has neither unless you add `dou.env`. Without an address, Sign in fails at once and the window says the build has no server address (`reason: 'no_server'` from `dou/pair/start`).
+
 ## Running dou on its own
 
-dou also runs without this app, for example `dou --profile <dir> --env-file <file> serve --site <id>`. Outside the shell nothing hands it the stage's `VITE_*` endpoints, so `--env-file` with them is required: without it `pair` fails with a bare `pairing failed`. `dou sites` lists the places of the active cloud and `serve --site` enters one ([dou](../../../cli/README.md)); this window does not offer a place choice. One process per profile: when `dou` already serves the profile, the app uses it instead of starting its own ([shell](../shell/README.md#node-sidecar)).
+dou also runs without this app, for example `dou --profile <dir> --env-file <file> serve --site <id>`. Outside the shell nothing hands it the stage's `VITE_*` endpoints, so `--env-file` with them is required: without it `login` and `pair` stop and say the build has no server address. `dou sites` lists the places of the active cloud and `serve --site` enters one ([dou](../../../cli/README.md)); this window does not offer a place choice. One process per profile: when `dou` already serves the profile, the app uses it instead of starting its own ([shell](../shell/README.md#node-sidecar)).
 
 ## State push
 
@@ -28,7 +30,7 @@ While the Agent window is visible and not minimised, `src-tauri/src/agent_push.r
 
 ## Tabs and language
 
-The window has three tabs: Connection (sign-in, account, Claude Desktop and Claude Code), Permissions (what Claude may do, which rooms it may read, which rooms it may post in, the posting limit) and Activity (what Claude read, posted or did to the window, newest first, filtered by kind). The copy avoids internal names: access levels read as off, read only, read and post, everything. Each unclear item has an `i` mark whose tooltip explains it.
+The window has three tabs: Connection (sign-in, account, Claude Desktop and Claude Code), Permissions (what Claude may do, which rooms it may read, which rooms it may post in, the posting limit) and Activity (what Claude read, posted or did to the window, newest first, filtered by kind). The copy avoids internal names: access levels read as off, read only, read and post, everything. Each unclear item has an `i` mark whose tooltip explains it. The page draws that tooltip itself (`#tip`, on hover and keyboard focus, kept inside the window) because WKWebView shows no native `title` tooltip. A re-render that produces the same markup leaves the panel untouched, so the tick and the `agent-state` event do not drop a tooltip or focus.
 
 Sign-in shows the pairing code and a QR of the same code (the shell renders it as SVG with the `qrcode` crate); the phone's pairing scanner reads the bare code. Cancel stops the pairing (`dou/pair/cancel`).
 

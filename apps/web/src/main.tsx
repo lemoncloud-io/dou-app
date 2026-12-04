@@ -5,7 +5,7 @@ import * as ReactDOM from 'react-dom/client';
 import '@lemoncloud/page-transition-core/styles.css';
 import './pageTransitions.css';
 
-import { setupBridgeLogger, webClient } from '@chatic/bridge-client';
+import { liveShellGlobals, setupBridgeLogger, webClient } from '@chatic/bridge-client';
 import { logger } from '@chatic/logger';
 import { migrateLegacyPhoneCountry } from '@chatic/format/phone';
 import { runtime } from '@chatic/runtime-react';
@@ -56,8 +56,10 @@ import { sendSessionOwnerDefault, sendSessionOwnerDefaultUnasked } from './app/r
 import { showSessionOwnerUnsettled } from './app/runtime/sessionOwnerUnsettled';
 import { dropSignedOutKeys } from './app/runtime/signedOutKeys';
 import { initWebVitals } from './app/utils/webVitals';
+import { markWideColumn } from './app/runtime/wideColumn';
 
 setupBridgeLogger();
+markWideColumn(liveShellGlobals().CHATIC_APP_APPLICATION);
 attachConsoleListener({ isDev: import.meta.env.DEV });
 
 attachLogContext();

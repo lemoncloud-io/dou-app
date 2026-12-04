@@ -2,6 +2,7 @@ import { bootNode } from './boot';
 import { runCli } from './cli';
 import type { CliIo } from './cli';
 import { startMcp } from './mcp/serveMcp';
+import { missingServer } from './stage/presets';
 import { shellLink } from './mcp/shellLink';
 import { PARENT_PIPE_FLAG, watchParentPipe } from './parentPipe';
 import { startSidecarPush } from './push/sidecarPush';
@@ -25,7 +26,8 @@ export const runMain = (argv: string[], io: CliIo): Promise<number> => {
         signal: controller.signal,
         hooks: {
             onReady: async (_booted, profile, env) => {
-                const stopMcp = await startMcp(profile, VERSION, argv.includes('--dev') ? 'dev' : 'prod');
+                const stage = argv.includes('--dev') ? 'dev' : 'prod';
+                const stopMcp = await startMcp(profile, VERSION, stage, missingServer(env, stage));
                 let stopPush = (): void => undefined;
                 try {
                     stopPush = startSidecarPush({ profile, env, call: shellLink(profile), log: io.err });

@@ -8,7 +8,19 @@
     </head>
     <body>
         <header>
-            <h1>DoU Agent</h1>
+            <div class="bar">
+                <div class="brand">
+                    <span class="mark" aria-hidden="true">D</span>
+                    <h1>DoU Agent</h1>
+                </div>
+                <div class="tools">
+                    <label class="language"
+                        ><span id="language-label"></span>
+                        <select id="language"></select
+                    ></label>
+                    <button type="button" id="open-main" class="action"></button>
+                </div>
+            </div>
             <nav role="tablist">
                 <button role="tab" id="tab-connection" aria-controls="panel-connection" aria-selected="true"></button>
                 <button
@@ -19,17 +31,13 @@
                 ></button>
                 <button role="tab" id="tab-activity" aria-controls="panel-activity" aria-selected="false"></button>
             </nav>
-            <label class="language"
-                ><span id="language-label"></span>
-                <select id="language"></select
-            ></label>
-            <button type="button" id="open-main" class="action"></button>
         </header>
         <main>
             <section id="panel-connection" role="tabpanel" aria-labelledby="tab-connection"></section>
             <section id="panel-permissions" role="tabpanel" aria-labelledby="tab-permissions" hidden></section>
             <section id="panel-activity" role="tabpanel" aria-labelledby="tab-activity" hidden></section>
         </main>
+        <div id="tip" role="tooltip" hidden></div>
         <p id="notice" role="status" aria-live="polite"></p>
         <script src="agent.js"></script>
     </body>
