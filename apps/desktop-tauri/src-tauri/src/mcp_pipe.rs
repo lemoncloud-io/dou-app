@@ -47,6 +47,10 @@ fn connect(paths: &Paths, _timeout: Option<Duration>) -> io::Result<Link> {
     })
 }
 
+pub fn is_served(paths: &Paths) -> bool {
+    connect(paths, Some(Duration::from_millis(500))).is_ok()
+}
+
 #[cfg(unix)]
 pub fn endpoint_file(paths: &Paths) -> PathBuf {
     paths.mcp_sock()
@@ -298,5 +302,15 @@ mod tests {
         let error = call_tool(&paths, "rooms_list", json!({})).expect_err("tier off");
         assert_eq!(error, "Agent access is off.");
         server.join().expect("server");
+    }
+
+    #[test]
+    fn a_profile_is_served_only_while_something_listens_on_its_socket() {
+        let (_dir, paths) = profile();
+        assert!(!is_served(&paths));
+        let listener = UnixListener::bind(paths.mcp_sock()).expect("bind");
+        assert!(is_served(&paths));
+        drop(listener);
+        assert!(!is_served(&paths));
     }
 }

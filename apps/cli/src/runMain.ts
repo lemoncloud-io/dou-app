@@ -25,7 +25,7 @@ export const runMain = (argv: string[], io: CliIo): Promise<number> => {
         signal: controller.signal,
         hooks: {
             onReady: async (_booted, profile, env) => {
-                const stopMcp = await startMcp(profile, VERSION);
+                const stopMcp = await startMcp(profile, VERSION, argv.includes('--dev') ? 'dev' : 'prod');
                 let stopPush = (): void => undefined;
                 try {
                     stopPush = startSidecarPush({ profile, env, call: shellLink(profile), log: io.err });

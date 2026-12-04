@@ -191,8 +191,17 @@
         }
 
         const known = new Set(rooms.map(room => room.id));
+        const everyRoom = settings.allowRooms.includes('*');
         const roomBox = el('div', { class: 'rooms' });
-        const rows = [...rooms, ...settings.allowRooms.filter(id => !known.has(id)).map(id => ({ id, title: id }))];
+        const every = el('input', { type: 'checkbox', name: 'every-room', checked: everyRoom });
+        every.addEventListener('change', () => {
+            for (const input of roomBox.querySelectorAll('input[name="room"]')) input.disabled = every.checked;
+        });
+        roomBox.append(el('label', {}, every, ' Every room, including new ones'));
+        const rows = [
+            ...rooms,
+            ...settings.allowRooms.filter(id => id !== '*' && !known.has(id)).map(id => ({ id, title: id })),
+        ];
         for (const room of rows) {
             roomBox.append(
                 el(
@@ -202,7 +211,8 @@
                         type: 'checkbox',
                         name: 'room',
                         value: room.id,
-                        checked: settings.allowRooms.includes(room.id),
+                        checked: everyRoom || settings.allowRooms.includes(room.id),
+                        disabled: everyRoom,
                     }),
                     ' ' + (room.title || room.id)
                 )
@@ -235,7 +245,9 @@
 
         const save = () => {
             const tier = panel.querySelector('input[name="tier"]:checked')?.value ?? 'off';
-            const allowRooms = [...panel.querySelectorAll('input[name="room"]:checked')].map(input => input.value);
+            const allowRooms = every.checked
+                ? ['*']
+                : [...panel.querySelectorAll('input[name="room"]:checked')].map(input => input.value);
             invoke('agent_settings_set', {
                 settings: {
                     tier,
@@ -253,7 +265,7 @@
 
         panel.replaceChildren(
             el('h2', {}, 'What Claude may do'),
-            el('p', { class: 'muted' }, 'Changed only here. Claude cannot change these, and the default is Off.'),
+            el('p', { class: 'muted' }, 'The default is Off. Giving Claude more access asks you to confirm first.'),
             tierBox,
             el('h2', {}, 'Rooms Claude may write to'),
             roomBox,

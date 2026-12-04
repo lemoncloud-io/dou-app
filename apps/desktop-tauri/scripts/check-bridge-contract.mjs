@@ -7,7 +7,6 @@ const read = relative => readFileSync(join(root, relative), 'utf8');
 const complete = process.argv.includes('--complete');
 
 const ADDED_OVER_ELECTRON = ['OAuthLogin', 'OpenURL'];
-// Requests the phone shell answers that the DoU window answers too, though Electron does not.
 const ANSWERED_LIKE_THE_PHONE = [
     'FetchPreference',
     'DeletePreference',
