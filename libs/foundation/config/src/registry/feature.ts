@@ -58,6 +58,27 @@ export const featureModule: ConfigRegistryModule = {
         writableBy: ['local'],
         persist: 'session',
     },
+    'feature.auth.inviteAcceptPhoneVerify': {
+        title: 'Phone check on cloud invites',
+        description: 'Asks for the invited phone number and a texted code before a cloud invite is accepted.',
+        type: 'boolean',
+        defaultValue: false,
+        byStage: { LOCAL: true, DEV: true },
+        surface: 'dev',
+        writableBy: ['local', 'server'],
+        persist: 'session',
+    },
+    'feature.auth.guestCloudSave': {
+        title: 'Save device clouds to the account',
+        description:
+            'Offers to save clouds joined without signing in to the account, and marks them in the cloud list.',
+        type: 'boolean',
+        defaultValue: false,
+        byStage: { LOCAL: true, DEV: true },
+        surface: 'dev',
+        writableBy: ['local', 'server'],
+        persist: 'session',
+    },
     'feature.miniApp.tab': {
         title: 'Mini app tab',
         description:

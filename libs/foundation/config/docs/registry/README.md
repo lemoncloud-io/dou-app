@@ -30,7 +30,7 @@ libs/foundation/config/src/registry/
 └── checkout.ts 1  the web checkout's sandbox, a developer lever
 ```
 
-113 keys. `allModules.spec.ts` asserts that number, so it cannot drift silently — but the command is
+115 keys. `allModules.spec.ts` asserts that number, so it cannot drift silently — but the command is
 what proves it:
 
 ```bash
@@ -241,6 +241,7 @@ the value. `isOverridden` is true for rows 1 to 4 only, so the boot-time state l
 - **`cache.ttl.*` are declared but not yet read.** The caches still take their TTLs from the data lib's cache policy, and the two defaults here (30 minutes, for general caches and the sync cursor) mirror it. Changing the key changes nothing until a consumer is wired.
 - **`debug.overlayEnabled` has a per-stage default** that removes the tap-count friction in LOCAL and DEV while PROD stays as strict as before. It and `debug.entryCode` are `meta`, so the unlock check does not apply to them. `entryCode` comes from the build only; unset, it is `''`, which means no code and no dialog (fail closed).
 - **`feature.auth.emailLogin` is off outside developer stages.** It exists to switch between seeded test accounts, not as a product entry point.
+- **`feature.auth.inviteAcceptPhoneVerify` and `feature.auth.guestCloudSave` are off outside developer stages.** They gate the phone check before a cloud invite is accepted and the save of device-only clouds to an account. Both stay off in PROD until the app that sends the accept token is in the stores; the server can turn them on (`server` is in `writableBy`). Off, the invite and cloud list screens are what they were.
 - **`feature.placeInvite` ships opt-in.** A place invite cannot be taken back once issued and the invitee appears in no member list, so it is not on everyone's home menu by default. `feature.chatInputLock` (the per-room composer lock) is opt-in for the same reason: nobody knows yet whether a per-room lock is wanted.
 - **`ui.language` uses `shell`** so the choice reaches the native app and survives a WebView storage wipe. `apps/web` resolves the language before `config.init()` runs, so it reads the boot envelope and the local mirror itself, in the resolver's order. `ui.phoneCountry` is `local` rather than `shell`: it is a convenience of this browser, and the device locale is a fine fallback.
 - **`ui.channelSort`, `pinnedChannels`, `homeSectionsCollapsed`, `recentSearches`, `photoGridColumns` and `photoSendGrouped` are `internal`** even though a person changes them, because they change through a picker, a gesture or a header rather than a settings screen, and a generic settings UI must not render a row for them.
