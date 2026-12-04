@@ -5,6 +5,15 @@ import { createDomainListResult } from '@chatic/data-model';
 import type { ICloudLocalDataSource } from '@chatic/data-local';
 import type { CloudGetInput, ICloudSocketDataSource, IMiniAppSocketDataSource } from '@chatic/data-api';
 import type { CloudMakeOptions, CloudReleaseOptions, ICloudHttpDataSource } from '@chatic/data-api';
+import type {
+    CloudGrantBody,
+    CloudGrantListView,
+    CloudGrantRevokeBody,
+    CloudGrantRevokeView,
+    CloudGrantUpdateBody,
+    CloudGrantView,
+    CloudMemberUserView,
+} from '@chatic/http';
 import type { DataContext, DataContextProvider } from './types';
 import { BaseRepository, type DisposableRepository } from './types';
 
@@ -28,6 +37,11 @@ export interface ICloudRepository extends DisposableRepository {
     retryCloudSetup(cloudId: string): Promise<DomainCloud>;
     fetchMiniAppUrl(cloudId: string): Promise<string>;
     saveMiniAppUrl(cloudId: string, url: string): Promise<string>;
+    fetchCloudMembers(cloudId: string): Promise<CloudMemberUserView[]>;
+    fetchCloudGrants(cloudId: string, opts?: { mine?: boolean }): Promise<CloudGrantListView>;
+    issueCloudGrant(cloudId: string, body: CloudGrantBody): Promise<CloudGrantView>;
+    revokeCloudGrant(cloudId: string, body: CloudGrantRevokeBody): Promise<CloudGrantRevokeView>;
+    updateCloudGrant(cloudId: string, body: CloudGrantUpdateBody): Promise<CloudGrantView>;
 
     listMiniApps(cloudId: string): Promise<DomainMiniApp[]>;
     addMiniApp(cloudId: string, input: MiniAppInput): Promise<DomainMiniApp>;
@@ -100,6 +114,26 @@ export class CloudRepository extends BaseRepository implements ICloudRepository 
 
     public async saveMiniAppUrl(cloudId: string, url: string): Promise<string> {
         return this.requireHttp().saveMiniAppUrl(cloudId, url);
+    }
+
+    public async fetchCloudMembers(cloudId: string): Promise<CloudMemberUserView[]> {
+        return this.requireHttp().listMembers(cloudId);
+    }
+
+    public async fetchCloudGrants(cloudId: string, opts?: { mine?: boolean }): Promise<CloudGrantListView> {
+        return this.requireHttp().listGrants(cloudId, opts);
+    }
+
+    public async issueCloudGrant(cloudId: string, body: CloudGrantBody): Promise<CloudGrantView> {
+        return this.requireHttp().issueGrant(cloudId, body);
+    }
+
+    public async revokeCloudGrant(cloudId: string, body: CloudGrantRevokeBody): Promise<CloudGrantRevokeView> {
+        return this.requireHttp().revokeGrant(cloudId, body);
+    }
+
+    public async updateCloudGrant(cloudId: string, body: CloudGrantUpdateBody): Promise<CloudGrantView> {
+        return this.requireHttp().updateGrant(cloudId, body);
     }
 
     public async listMiniApps(_cloudId: string): Promise<DomainMiniApp[]> {

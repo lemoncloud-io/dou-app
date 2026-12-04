@@ -5,12 +5,14 @@ import {
     CloudDetailPage,
     CloudEditPage,
     CloudHubPage,
+    CloudKeysPage,
     CloudManagePage,
     CloudPlacesPage,
     EmailLoginPage,
     LabPage,
     LicensesPage,
     LoginPage,
+    MyKeysPage,
     MyPage,
     NotificationSettingsPage,
     PolicyListPage,
@@ -31,6 +33,8 @@ export const MyPageRoutes = () => {
             <Route path="cloud-manage/:cloudId/edit" element={<CloudEditPage />} />
             <Route path="cloud-manage/:cloudId/detail" element={<CloudDetailPage />} />
             <Route path="cloud-manage/:cloudId/places" element={<CloudPlacesPage />} />
+            <Route path="cloud-manage/:cloudId/keys" element={<CloudKeysPage />} />
+            <Route path="keys" element={<MyKeysPage />} />
             <Route path="edit" element={<ProfileEditPage />} />
             <Route path="login" element={<LoginPage />} />
             <Route path="login/email" element={<EmailLoginPage />} />

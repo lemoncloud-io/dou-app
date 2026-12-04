@@ -77,6 +77,11 @@ export const CloudHubPage = () => {
                                 disabled={!canEnter}
                                 onClick={go(ROUTES.mypage.cloud.places(cloudId))}
                             />
+                            <ListRow
+                                title={t('mypage.cloudManage.hub.keys')}
+                                trailing={chevron}
+                                onClick={go(ROUTES.mypage.cloud.keys(cloudId))}
+                            />
                         </MenuCard>
                     </div>
                     {canRetryCloudSetup(cloud) && (

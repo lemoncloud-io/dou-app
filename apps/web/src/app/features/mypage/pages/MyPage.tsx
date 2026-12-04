@@ -144,6 +144,11 @@ export const MyPage = () => {
                             trailing={<Chevron />}
                             onClick={() => navigate(ROUTES.mypage.cloud.manage)}
                         />
+                        <ListRow
+                            title={t('mypage.myKeys.entry')}
+                            trailing={<Chevron />}
+                            onClick={() => navigate(ROUTES.mypage.myKeys)}
+                        />
                     </MenuCard>
                 )}
             </div>

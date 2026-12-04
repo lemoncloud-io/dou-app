@@ -2,6 +2,15 @@ import type { CloudBody, CloudVerifyEmailBody, CloudVerifyEmailView } from '@lem
 import type { DomainCloud, DomainListResult } from '@chatic/data-model';
 import { createDomainListResult, toDomainCloud } from '@chatic/data-model';
 import type { DataContext } from '@chatic/data-model';
+import type {
+    CloudGrantBody,
+    CloudGrantListView,
+    CloudGrantRevokeBody,
+    CloudGrantRevokeView,
+    CloudGrantUpdateBody,
+    CloudGrantView,
+    CloudMemberUserView,
+} from '@chatic/http';
 import type { CloudHttpDomainGateway } from '../gateways';
 
 export interface CloudMakeOptions {
@@ -24,6 +33,11 @@ export interface ICloudHttpDataSource {
     verifyEmail(body: CloudVerifyEmailBody, opts?: { dryRun?: boolean }): Promise<CloudVerifyEmailView>;
     fetchMiniAppUrl(cloudId: string): Promise<string>;
     saveMiniAppUrl(cloudId: string, url: string): Promise<string>;
+    listMembers(cloudId: string): Promise<CloudMemberUserView[]>;
+    listGrants(cloudId: string, opts?: { mine?: boolean }): Promise<CloudGrantListView>;
+    issueGrant(cloudId: string, body: CloudGrantBody): Promise<CloudGrantView>;
+    revokeGrant(cloudId: string, body: CloudGrantRevokeBody): Promise<CloudGrantRevokeView>;
+    updateGrant(cloudId: string, body: CloudGrantUpdateBody): Promise<CloudGrantView>;
 }
 
 export class CloudHttpDataSource implements ICloudHttpDataSource {
@@ -76,5 +90,26 @@ export class CloudHttpDataSource implements ICloudHttpDataSource {
             throw new Error(`[CloudHttpDataSource] mini app link not stored for ${cloudId}`);
         }
         return stored;
+    }
+
+    async listMembers(cloudId: string): Promise<CloudMemberUserView[]> {
+        const result = await this.gateway.members(cloudId);
+        return result.list ?? [];
+    }
+
+    listGrants(cloudId: string, opts?: { mine?: boolean }): Promise<CloudGrantListView> {
+        return this.gateway.grants(cloudId, opts?.mine ? { mine: 1 } : undefined);
+    }
+
+    issueGrant(cloudId: string, body: CloudGrantBody): Promise<CloudGrantView> {
+        return this.gateway.grant(cloudId, body);
+    }
+
+    revokeGrant(cloudId: string, body: CloudGrantRevokeBody): Promise<CloudGrantRevokeView> {
+        return this.gateway.revokeGrant(cloudId, body);
+    }
+
+    updateGrant(cloudId: string, body: CloudGrantUpdateBody): Promise<CloudGrantView> {
+        return this.gateway.updateGrant(cloudId, body);
     }
 }
