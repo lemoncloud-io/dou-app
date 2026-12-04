@@ -11,6 +11,7 @@ mod login_item;
 mod logs;
 pub mod mcp_pipe;
 pub mod profile;
+mod runtime_link;
 pub mod shell_client;
 mod shell_host;
 mod shell_sock;
@@ -103,6 +104,7 @@ pub fn run() {
             }
             match payload.event() {
                 tauri::webview::PageLoadEvent::Started => {
+                    runtime_link::keep_signed_out(webview.app_handle(), payload.url());
                     bridge::reset_ready(webview.app_handle());
                     handlers::reset_for_new_host(webview.app_handle());
                 }
@@ -235,6 +237,13 @@ pub fn run() {
             if node.is_none() {
                 logs::shell("dou sidecar not found; MCP and the engine are off");
             }
+            let engine_expected = node.is_some() || mcp_pipe::is_served(&paths);
+            runtime_link::install(
+                app.handle(),
+                &paths,
+                resolved.web_url.clone(),
+                engine_expected,
+            );
             app.manage(Arc::new(fcm::TokenSlot::new(node.is_some())));
             app.manage(Arc::new(agent::Agent::new(paths.clone(), node)));
             handlers::listen_for_sign_in(app.handle());

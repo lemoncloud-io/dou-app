@@ -43,6 +43,7 @@ export interface SidecarPushOptions {
     env: Env;
     call: Call;
     log: (line: string) => void;
+    onToken?: (token: string | null) => void;
     start?: Start;
     built?: Env;
     retries?: number;
@@ -53,6 +54,7 @@ export const startSidecarPush = ({
     env,
     call,
     log,
+    onToken,
     start = startPush,
     built = builtFcmValues(),
     retries = TOKEN_RETRIES,
@@ -72,6 +74,7 @@ export const startSidecarPush = ({
         });
     };
     const deliverToken = (token: string | null): void => {
+        onToken?.(token);
         clearTimeout(timer);
         generation += 1;
         sendToken(token, 0, generation);

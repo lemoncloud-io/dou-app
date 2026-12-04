@@ -12,7 +12,12 @@ const blocksOf = (value: unknown): McpBlock[] | undefined =>
         ? (value as Record<symbol, McpBlock[]>)[CONTENT]
         : undefined;
 
-export type RpcMethod = (params: unknown) => Promise<unknown>;
+export interface RpcConnection {
+    push(line: string): void;
+    onClose(listener: () => void): () => void;
+}
+
+export type RpcMethod = (params: unknown, connection?: RpcConnection) => Promise<unknown>;
 
 export interface McpHandlerOptions {
     tools: ToolDef[];
@@ -23,7 +28,7 @@ export interface McpHandlerOptions {
     instructions?: string;
 }
 
-export type McpHandler = (line: string) => Promise<string | undefined>;
+export type McpHandler = (line: string, connection?: RpcConnection) => Promise<string | undefined>;
 
 const DEFAULT_PROTOCOL = '2025-06-18';
 
@@ -57,7 +62,7 @@ export const createMcpHandler = ({
         }
     };
 
-    return async line => {
+    return async (line, connection) => {
         let request: unknown;
         try {
             request = JSON.parse(line);
@@ -96,7 +101,7 @@ export const createMcpHandler = ({
         const extra = Object.hasOwn(methods, method) ? methods[method] : undefined;
         if (!extra) return failure(id, -32601, `unknown method ${method}`);
         try {
-            return reply(id, await extra(params));
+            return reply(id, await extra(params, connection));
         } catch (error) {
             return failure(id, -32000, toolErrorBody(error).message);
         }

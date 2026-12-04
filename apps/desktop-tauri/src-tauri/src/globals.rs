@@ -15,6 +15,12 @@ pub fn build_number(raw: Option<&str>) -> String {
         .to_string()
 }
 
+pub const RUNTIME_CONTRACTS: &[u32] = &[1];
+
+pub fn runtime_offer() -> Value {
+    json!({ "sessionOwner": "native", "contracts": RUNTIME_CONTRACTS, "held": true })
+}
+
 pub fn info_value(info: &ShellInfo) -> Value {
     json!({
         "CHATIC_APP_PLATFORM": "desktop",
@@ -30,6 +36,7 @@ pub fn info_value(info: &ShellInfo) -> Value {
         "CHATIC_APP_SHOULD_UPDATE": "false",
         "CHATIC_APP_STORAGE_MEDIA": ["nativeSecure"],
         "CHATIC_APP_CAPABILITIES": { "version": 1, "checkout": [] },
+        "CHATIC_APP_RUNTIME": runtime_offer(),
     })
 }
 
@@ -89,6 +96,15 @@ mod tests {
         assert_eq!(value["CHATIC_APP_CAPABILITIES"]["checkout"], json!([]));
         assert_eq!(value["CHATIC_APP_CAPABILITIES"]["version"], 1);
         assert_eq!(value["CHATIC_APP_STORAGE_MEDIA"], json!(["nativeSecure"]));
+    }
+
+    #[test]
+    fn the_shell_offers_the_engine_session_to_the_page() {
+        let value = info_value(&info());
+        assert_eq!(
+            value["CHATIC_APP_RUNTIME"],
+            json!({ "sessionOwner": "native", "contracts": [1], "held": true })
+        );
     }
 
     #[test]

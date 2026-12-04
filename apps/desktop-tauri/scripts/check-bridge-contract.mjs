@@ -6,7 +6,16 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const read = relative => readFileSync(join(root, relative), 'utf8');
 const complete = process.argv.includes('--complete');
 
-const ADDED_OVER_ELECTRON = ['OAuthLogin', 'OpenURL'];
+const ENGINE_SESSION = [
+    'RuntimeHello',
+    'RuntimeCall',
+    'RuntimeSubscribe',
+    'RuntimeUnsubscribe',
+    'FetchSessionOwner',
+    'SetSessionOwner',
+    'SetDefaultSessionOwner',
+];
+const ADDED_OVER_ELECTRON = ['OAuthLogin', 'OpenURL', ...ENGINE_SESSION];
 const BUILT_IN = ['WebAppReady', 'Ping'];
 
 const registered = source => [...source.matchAll(/registerHandler\('(\w+)'/g)].map(match => match[1]);

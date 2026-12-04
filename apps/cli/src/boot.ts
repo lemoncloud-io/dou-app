@@ -5,15 +5,19 @@ import { createWebEnvAdapter } from '@chatic/config';
 import {
     authNode,
     cacheMemory,
+    createNodeRuntimeHost,
     defineRuntime,
     foregroundNode,
     headlessModules,
     hostNode,
     nodeHostFacts,
+    pushModule,
     startRuntime,
     storageFile,
     transportNode,
 } from '@chatic/runtime-node';
+import type { NodeRuntimeHost } from '@chatic/runtime-node';
+import type { RuntimeEngine } from '@chatic/runtime/engine';
 
 import { startConnection } from './connection';
 import { cliDeviceName } from './deviceName';
@@ -24,6 +28,8 @@ export const USER_AGENT = 'dou-cli/0.0.1';
 
 export interface Booted {
     stop(): Promise<void>;
+    engine?: RuntimeEngine | null;
+    runtime?: NodeRuntimeHost;
 }
 
 export interface BootOptions {
@@ -43,15 +49,16 @@ export const bootNode: Boot = async ({ profile, stage, writeLine, env = process.
     const directory = nodeDataDirectory(profile);
     mkdirSync(directory, { recursive: true });
     const values: Record<string, string | undefined> = { VITE_ENV: 'dev', ...env };
+    const runtime = createNodeRuntimeHost();
     const started = await startRuntime(
         defineRuntime({
             name: 'dou-cli',
             facts: nodeHostFacts({ userAgent: USER_AGENT, deviceName: cliDeviceName() }),
-            modules: headlessModules(),
+            modules: [...headlessModules(), pushModule()],
             ports: {
                 storage: { default: storageFile(directory) },
                 transport: { default: transportNode() },
-                auth: { default: authNode() },
+                auth: { default: authNode({ leaveToHome: params => runtime.endSession(params) }) },
                 db: { default: cacheMemory },
                 foreground: { default: foregroundNode },
             },
@@ -59,6 +66,14 @@ export const bootNode: Boot = async ({ profile, stage, writeLine, env = process.
             config: { env: createWebEnvAdapter(name => values[name]) },
         })
     );
+    const detach = started.engine ? runtime.attach(started.engine) : undefined;
     const stopConnection = sockets && started.engine ? startConnection(started.engine) : undefined;
-    return { stop: async () => stopConnection?.() };
+    return {
+        engine: started.engine,
+        runtime,
+        stop: async () => {
+            stopConnection?.();
+            detach?.();
+        },
+    };
 };

@@ -68,6 +68,17 @@ environment.
 | `cacheMemory`             | `db.memory`       | [`@chatic/db-memory`](../../../db/memory/README.md): the db port, gone when the process ends     |
 | `hostNode(options?)`      | `<port>.node`     | the eight host ports from [`@chatic/host-node`](../../../host/node/README.md)                    |
 
+## Holding the session for a page
+
+A Node process can hold the session for a page in another process, the way the phone app holds it for its page: the page asks with the runtime bridge requests and the process answers them from its runtime. The `dou` engine does this for the desktop app's DoU window ([`apps/cli` MCP](../../../../apps/cli/docs/mcp/README.md)).
+
+| Export                                         | Does                                                                                                                                                                                                                                                                                                                        |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createNodeRuntimeHost(options?)`              | the host: `attach(engine)` follows the engine's session, `holdsSession()` is true while it is signed in, and `start()` hands the engine out only then, waiting for a sign-in when there is none yet (a late start). `endSession(params)` is the runtime's `leaveToHome`; `onSessionEnded` and `onHoldChange` tell listeners |
+| `createRuntimeHold()`                          | the hold flag with listeners, the phone app's own                                                                                                                                                                                                                                                                           |
+| `createNodeRuntimeBridge({ host, send })`      | answers `RuntimeHello`, `RuntimeCall`, `RuntimeSubscribe` and `RuntimeUnsubscribe` with `createRuntimeBridgeHost` over `host.start()`, `FetchSessionOwner` as `native`, and refuses `SetSessionOwner` and `SetDefaultSessionOwner` with `NOT_ALLOWED`; replies are the page's envelopes                                     |
+| `createRuntimeBridgeHost`, `RUNTIME_CONTRACTS` | `@chatic/runtime/remote`'s, handed on                                                                                                                                                                                                                                                                                       |
+
 ## Limits
 
 - **Signing in.** A Node process signs in by device pairing: `pairNode` in [`@chatic/host-node`](../../../host/node/README.md) requests a pairing and ends it for both a relay and a cloud approval, and the session lands in the `storageFile` directory. Nothing approves a pairing from Node, and there is no provider or OAuth sign-in. [`apps/cli`](../../../../apps/cli/README.md) is the caller (`dou pair`).

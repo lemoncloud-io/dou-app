@@ -36,3 +36,30 @@ export {
     syncModule,
 } from '@chatic/runtime/modules';
 export type { ModuleName, RuntimeModule, RuntimeModules, RuntimeOf } from '@chatic/runtime/modules';
+export { createNodeRuntimeHost, engineIsSignedIn } from './runtimeHost/nodeRuntimeHost';
+export type { NodeRuntimeHost, NodeRuntimeHostOptions } from './runtimeHost/nodeRuntimeHost';
+export { createRuntimeHold } from './runtimeHost/runtimeHold';
+export type { RuntimeHold } from './runtimeHost/runtimeHold';
+export {
+    ENGINE_SESSION_OWNER,
+    SESSION_OWNER_NOT_ALLOWED_CODE,
+    isSessionOwner,
+    readEngineSessionOwner,
+    sessionOwnerChangeRefusal,
+} from './runtimeHost/sessionOwner';
+export type { SessionOwner, SessionOwnerRead } from './runtimeHost/sessionOwner';
+export { RUNTIME_BRIDGE_REQUESTS, createNodeRuntimeBridge, isRuntimeBridgeRequest } from './runtimeHost/runtimeBridge';
+export type {
+    NodeRuntimeBridge,
+    NodeRuntimeBridgeOptions,
+    RuntimeBridgeReply,
+    RuntimeBridgeRequest,
+} from './runtimeHost/runtimeBridge';
+export { RUNTIME_CONTRACTS, createRuntimeBridgeHost } from '@chatic/runtime/remote';
+export type {
+    RuntimeBridgeHost,
+    RuntimeBridgeHostOptions,
+    RuntimeHostAnswer,
+    RuntimeHostSend,
+    RuntimePayloadSample,
+} from '@chatic/runtime/remote';

@@ -2,11 +2,13 @@ import { CHANNEL_METHOD, UNTRUSTED_NOTICE, channelNotice, createAgentTools, runt
 import type { AgentTools } from '@chatic/agent-tools';
 import { readSession } from '@chatic/runtime/api';
 import { runtime } from '@chatic/runtime';
+import type { NodeRuntimeHost } from '@chatic/runtime-node';
 
 import { listSites } from '../sites';
 import type { Stage } from '../stage/presets';
 import { pairMethods, registerMethods, settingsMethods } from './engineMethods';
 import { harnessTools } from './harnessTools';
+import { runtimeMethods } from './runtimeMethod';
 import { createMcpHandler } from './server';
 import type { RpcMethod } from './server';
 import { readSettingsFile } from '../settings/settingsFile';
@@ -60,7 +62,8 @@ export const pushEvents =
 export const startMcp = async (
     profile: string,
     version: string,
-    stage: Stage = 'prod'
+    stage: Stage = 'prod',
+    runtimeHost?: NodeRuntimeHost
 ): Promise<() => Promise<void>> => {
     const getSettings = readSettingsFile(profile);
     const agent = createAgentTools({ backend: runtimeBackend(runtime), getSettings });
@@ -73,6 +76,7 @@ export const startMcp = async (
             ...settingsMethods({ profile }),
             ...registerMethods({ profile, stage }),
             ...pairMethods(),
+            ...(runtimeHost ? runtimeMethods(runtimeHost) : {}),
         },
         channel: true,
         instructions: MCP_INSTRUCTIONS,
