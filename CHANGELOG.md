@@ -1,5 +1,16 @@
 # Changelog
 
+## [2026-12-04] - root@0.180.0, @chatic/web@0.104.0
+
+### Features
+
+- (web) hold dropped and pasted files above the composer
+- (web) attach files dropped or pasted into a chat room
+
+### Documentation
+
+- (desktop-tauri) say a dropped file waits above the composer
+
 ## [2026-12-02] - No version updates
 
 ### Features

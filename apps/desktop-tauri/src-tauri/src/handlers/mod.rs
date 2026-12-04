@@ -1,6 +1,11 @@
+pub mod data;
+mod diagnostics;
+mod files;
 pub mod limits;
 mod notify;
 mod oauth;
+mod prefs;
+mod push;
 mod runtime;
 mod simple;
 mod storage;
@@ -9,12 +14,15 @@ mod unfurl;
 mod update;
 
 use std::future::ready;
+use std::path::PathBuf;
 use std::sync::Arc;
 
-use bridge_host::{BridgeHost, Handler};
-use serde_json::Value;
-use tauri::AppHandle;
+use bridge_host::{BridgeHost, Handler, HandlerError};
+use serde_json::{Value, json};
+use tauri::{AppHandle, Manager};
 use vault::Vault;
+
+use data::ShellData;
 
 pub const HANDLED: &[&str] = &[
     "WebAppReady",
@@ -33,6 +41,37 @@ pub const HANDLED: &[&str] = &[
     "StorageClear",
     "OAuthLogin",
     "FetchUrlMetadata",
+    "FetchPreference",
+    "DeletePreference",
+    "SaveConfigValue",
+    "ClearConfigValue",
+    "SetDebugMode",
+    "SendLog",
+    "FetchLogUploadQueue",
+    "AckLogUploadQueue",
+    "ClearLogUploadQueue",
+    "FetchPendingReports",
+    "AckPendingReports",
+    "SendBootMetrics",
+    "FetchBootRecords",
+    "ClearBootRecords",
+    "StartPerfTrace",
+    "StopPerfTrace",
+    "FetchNativeStorageSummary",
+    "ClearNativeCache",
+    "FirstScreenReady",
+    "FetchBadgeCount",
+    "FetchBadgeBase",
+    "FetchPushMarks",
+    "WriteTempFile",
+    "StartFileTransfer",
+    "CancelFileTransfer",
+    "ListFileTransfers",
+    "AckFileTransfers",
+    "OpenFile",
+    "SaveFile",
+    "CopyToClipboard",
+    "OpenSettings",
     "RuntimeHello",
     "RuntimeCall",
     "RuntimeSubscribe",
@@ -46,13 +85,56 @@ pub struct Context {
     pub app: AppHandle,
     pub vault: Arc<Vault>,
     pub stage: String,
+    pub data_dir: PathBuf,
+    pub app_version: String,
 }
 
 pub fn sync(f: impl Fn(Value) -> Value + Send + Sync + 'static) -> Handler {
     Arc::new(move |message| Box::pin(ready(Ok(Some(f(message))))))
 }
 
+pub fn ok(response: &str, data: Value) -> Value {
+    json!({ "type": response, "success": true, "data": data })
+}
+
+pub fn fail(response: &str, code: &str, message: &str) -> Value {
+    json!({
+        "type": response,
+        "success": false,
+        "error": { "code": code, "message": message },
+    })
+}
+
+/// A handler over the shell's data that answers at once (no file is written).
+pub fn on_data(data: &Arc<ShellData>, work: fn(&ShellData, &Value) -> Value) -> Handler {
+    let data = Arc::clone(data);
+    sync(move |message| work(&data, &message))
+}
+
+/// A handler over the shell's data that writes files, off the async threads.
+pub fn blocking(data: &Arc<ShellData>, work: fn(&ShellData, &Value) -> Value) -> Handler {
+    let data = Arc::clone(data);
+    Arc::new(move |message| {
+        let data = Arc::clone(&data);
+        Box::pin(async move {
+            tauri::async_runtime::spawn_blocking(move || Some(work(&data, &message)))
+                .await
+                .map_err(|e| HandlerError::new("INTERNAL_ERROR", &e.to_string()))
+        })
+    })
+}
+
 pub fn register_all(host: &mut BridgeHost, context: &Context) {
+    let data = Arc::new(ShellData::open(
+        &context.data_dir,
+        context.app_version.clone(),
+    ));
+    data::keep_flushed(&data);
+    context.app.manage(Arc::clone(&data));
+    prefs::register(host, &data);
+    diagnostics::register(host, &data, &context.app);
+    push::register(host, &data);
+    files::register(host, &data, &context.app);
     simple::register(host, context);
     notify::register(host, context);
     subview::register(host, context);
@@ -72,6 +154,20 @@ pub use subview::{
 };
 pub use update::pubkey as update_pubkey;
 
+/// Keeps the cloud context of a push for `FetchPushMarks`.
+pub fn record_push_mark(app: &AppHandle, data: &serde_json::Map<String, Value>) {
+    if let Some(shell) = app.try_state::<Arc<ShellData>>() {
+        shell.record_push_mark(data);
+    }
+}
+
+/// Writes the shell's queues before the app quits.
+pub fn flush_data(app: &AppHandle) {
+    if let Some(shell) = app.try_state::<Arc<ShellData>>() {
+        shell.flush();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -88,6 +184,10 @@ mod tests {
     #[test]
     fn handled_equals_what_the_handlers_register() {
         let sources = [
+            include_str!("diagnostics.rs"),
+            include_str!("files.rs"),
+            include_str!("prefs.rs"),
+            include_str!("push.rs"),
             include_str!("notify.rs"),
             include_str!("oauth.rs"),
             include_str!("runtime.rs"),
