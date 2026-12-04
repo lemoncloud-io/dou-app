@@ -11,7 +11,7 @@ Two things detect a web that cannot be reached, because the webview gives no loa
 - **Probe.** When the window is created, a task opens a TCP connection to the web's host and port (3 s limit) in parallel with the load. If it fails and the page has not finished loading, the window moves to the offline page. A direct connection can be blocked where the webview's proxy still works; the offline page then reloads the web by itself, so the cost is a short flash.
 - **Watchdog.** A navigation that starts on the web origin arms a 15 s timer; the page-load `Finished` event disarms it. A page that never finishes moves the window to the offline page. A new navigation re-arms it and supersedes the older timer.
 
-When the dou engine is signed out, the window shows `ui/signed-out.html` instead of the web, and returns to the web when the engine signs in ([One sign-in](../bridge/README.md#one-sign-in)).
+When the dou engine is signed out, the window shows its own sign-in page, `ui/sign-in.html`, instead of the web, and returns to the web when the engine signs in ([One sign-in](../bridge/README.md#one-sign-in)).
 
 The offline page (`ui/offline.html`, `offline.js`) takes the web address in its `to` query. It shows "No connection", waits 1.5 s, then requests the address (no-cors, 8 s limit) and replaces itself with it once the request succeeds. While that fails it retries on a growing delay (1, 2, 4, 8, then every 15 seconds), at once on the browser's `online` event, and on the button. Only an `https` address (or `http://localhost`) is followed.
 

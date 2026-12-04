@@ -268,19 +268,19 @@ impl RuntimeLink {
     }
 }
 
-pub const SIGNED_OUT_PAGE: &str = "signed-out.html";
+pub const SIGN_IN_PAGE: &str = "sign-in.html";
 
-pub fn signed_out_url() -> Option<url::Url> {
+pub fn sign_in_url() -> Option<url::Url> {
     let base = if cfg!(windows) {
         "http://tauri.localhost/"
     } else {
         "tauri://localhost/"
     };
-    url::Url::parse(base).ok()?.join(SIGNED_OUT_PAGE).ok()
+    url::Url::parse(base).ok()?.join(SIGN_IN_PAGE).ok()
 }
 
-pub fn is_signed_out_page(url: &url::Url) -> bool {
-    signed_out_url().is_some_and(|page| {
+pub fn is_sign_in_page(url: &url::Url) -> bool {
+    sign_in_url().is_some_and(|page| {
         page.scheme() == url.scheme()
             && page.host_str() == url.host_str()
             && page.port_or_known_default() == url.port_or_known_default()
@@ -288,8 +288,8 @@ pub fn is_signed_out_page(url: &url::Url) -> bool {
     })
 }
 
-pub fn shows_web_after(held: bool, on_signed_out_page: bool) -> Option<bool> {
-    match (held, on_signed_out_page) {
+pub fn shows_web_after(held: bool, on_sign_in_page: bool) -> Option<bool> {
+    match (held, on_sign_in_page) {
         (false, false) => Some(false),
         (true, true) => Some(true),
         _ => None,
@@ -303,22 +303,16 @@ fn steer_main(app: &tauri::AppHandle, held: bool) {
     let Some(window) = app.get_webview_window("main") else {
         return;
     };
-    let on_page = window.url().is_ok_and(|url| is_signed_out_page(&url));
+    let on_page = window.url().is_ok_and(|url| is_sign_in_page(&url));
     let target = match shows_web_after(held, on_page) {
         Some(true) => app
             .try_state::<MainWeb>()
             .and_then(|web| url::Url::parse(&web.0).ok()),
-        Some(false) => signed_out_url(),
+        Some(false) => sign_in_url(),
         None => None,
     };
     if let Some(target) = target {
         let _ = window.navigate(target);
-    }
-    if !held {
-        let handle = app.clone();
-        let _ = app.run_on_main_thread(move || {
-            let _ = crate::window::open_agent(&handle);
-        });
     }
 }
 
@@ -328,8 +322,8 @@ pub fn keep_signed_out(app: &tauri::AppHandle, loading: &url::Url) {
         .try_state::<Arc<RuntimeLink>>()
         .is_some_and(|link| link.held() == Some(false));
     if signed_out
-        && !is_signed_out_page(loading)
-        && let (Some(window), Some(page)) = (app.get_webview_window("main"), signed_out_url())
+        && !is_sign_in_page(loading)
+        && let (Some(window), Some(page)) = (app.get_webview_window("main"), sign_in_url())
     {
         let _ = window.navigate(page);
     }
@@ -345,6 +339,9 @@ pub fn install(app: &tauri::AppHandle, paths: &Paths, web_url: String, engine_ex
         Box::new(move |held| steer_main(&holds, held)),
     ));
     app.manage(MainWeb(web_url));
+    app.manage(crate::sign_in::SignIn {
+        paths: paths.clone(),
+    });
     app.manage(Arc::clone(&link));
     start(link, paths.clone());
 }
@@ -503,7 +500,7 @@ mod tests {
     }
 
     #[test]
-    fn the_window_moves_only_between_the_web_and_the_signed_out_page() {
+    fn the_window_moves_only_between_the_web_and_the_sign_in_page() {
         assert_eq!(shows_web_after(false, false), Some(false));
         assert_eq!(shows_web_after(true, true), Some(true));
         assert_eq!(shows_web_after(true, false), None);
@@ -511,18 +508,16 @@ mod tests {
     }
 
     #[test]
-    fn the_signed_out_page_is_the_local_page_whatever_its_query() {
-        let page = signed_out_url().expect("url");
-        assert!(page.as_str().ends_with("/signed-out.html"));
+    fn the_sign_in_page_is_the_local_page_whatever_its_query() {
+        let page = sign_in_url().expect("url");
+        assert!(page.as_str().ends_with("/sign-in.html"));
         let mut with_query = page.clone();
         with_query.set_query(Some("x=1"));
-        assert!(is_signed_out_page(&with_query));
-        assert!(!is_signed_out_page(
-            &url::Url::parse("https://dou.chatic.io/signed-out.html").expect("url")
+        assert!(is_sign_in_page(&with_query));
+        assert!(!is_sign_in_page(
+            &url::Url::parse("https://dou.chatic.io/sign-in.html").expect("url")
         ));
-        assert!(!is_signed_out_page(
-            &page.join("offline.html").expect("url")
-        ));
+        assert!(!is_sign_in_page(&page.join("offline.html").expect("url")));
     }
 
     #[tokio::test]

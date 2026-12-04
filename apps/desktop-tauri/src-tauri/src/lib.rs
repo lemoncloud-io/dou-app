@@ -17,6 +17,7 @@ mod shell_host;
 mod shell_sock;
 mod shell_ui;
 pub mod sidecar;
+mod sign_in;
 mod snapshot;
 mod window;
 
@@ -136,7 +137,10 @@ pub fn run() {
             agent::commands::agent_rooms,
             agent::connect::agent_connectors,
             agent::connect::agent_connect,
-            agent::connect::agent_disconnect
+            agent::connect::agent_disconnect,
+            sign_in::sign_in_state,
+            sign_in::sign_in_start,
+            sign_in::sign_in_cancel
         ])
         .setup(move |app| {
             let root = match &cli.profile {
