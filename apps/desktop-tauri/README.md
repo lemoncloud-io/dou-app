@@ -16,6 +16,7 @@ Desktop v2 logic runs in TypeScript on `@chatic/runtime` in a Node process the s
 | `crates/vault`          | the encrypted `nativeSecure` store                                                                                                                                                                             |
 | `crates/subview`        | the mini-app window's rules: trust, navigation, manifest, titles, the page protocol                                                                                                                            |
 | `crates/capture`        | PNG of the main webview, taken by the webview itself (the only crate allowed `unsafe`)                                                                                                                         |
+| `crates/shell-data`     | what the DoU window keeps in the shell: preferences, config, the log queue, boot records, shell-owned files and transfers                                                                                      |
 | `scripts/`              | `check-bridge-contract.mjs`; `stage-dou-mcp.mjs`; `smoke/` (a fixture page and a server for the CI smoke run); `bench-desktop.sh`, `bench-proxy.mjs`, `bench-window.swift` (the Tauri vs Electron measurement) |
 | `docs/`                 | [agent](./docs/agent/README.md), [bridge](./docs/bridge/README.md), [storage](./docs/storage/README.md), [shell](./docs/shell/README.md), [perf](./docs/perf/README.md)                                        |
 

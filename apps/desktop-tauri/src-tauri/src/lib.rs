@@ -108,6 +108,7 @@ pub fn run() {
         .plugin(shell_ui::shortcut_plugin())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(updater_plugin())
         .invoke_handler(tauri::generate_handler![
             bridge::bridge_request,
@@ -268,6 +269,7 @@ pub fn run() {
                 ..
             } => shell_ui::show_main(app),
             tauri::RunEvent::Exit => {
+                handlers::flush_data(app);
                 if let Some(agent) = app.try_state::<Arc<agent::Agent>>() {
                     agent.shutdown();
                 }

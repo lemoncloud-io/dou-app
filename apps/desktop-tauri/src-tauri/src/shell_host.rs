@@ -170,6 +170,7 @@ impl Host for ShellHost {
     }
 
     fn push_message(&self, push: Push) {
+        crate::handlers::record_push_mark(&self.app, &crate::fcm::context_of(&push.data));
         let route = match self.app.get_webview_window("main") {
             Some(window) => crate::fcm::route(
                 window.is_visible().unwrap_or(false),

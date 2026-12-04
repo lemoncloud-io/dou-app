@@ -10,14 +10,6 @@ use url::Url;
 
 use super::{Context, sync};
 
-pub fn save_preference(message: &Value) -> Value {
-    json!({
-        "type": "OnSavePreference",
-        "success": true,
-        "data": { "key": message["data"]["key"], "success": true },
-    })
-}
-
 pub fn fcm_token(token: &str) -> Value {
     json!({ "type": "OnFetchFcmToken", "success": true, "data": { "token": token } })
 }
@@ -62,7 +54,6 @@ fn set_badge(app: &AppHandle, count: i64, _overlay: Option<&str>) -> bool {
 }
 
 pub fn register(host: &mut BridgeHost, context: &Context) {
-    host.register("SavePreference", sync(|message| save_preference(&message)));
     let app = context.app.clone();
     host.register(
         "FetchFcmToken",
@@ -85,6 +76,9 @@ pub fn register(host: &mut BridgeHost, context: &Context) {
         "SetBadgeCount",
         sync(move |message| {
             let count = message["data"]["count"].as_i64().unwrap_or(0);
+            if let Some(shell) = app.try_state::<Arc<super::data::ShellData>>() {
+                shell.set_badge_count(count);
+            }
             let overlay = message["data"]["overlayIconDataUrl"].as_str();
             let ok = set_badge(&app, count, overlay);
             json!({ "type": "OnSetBadgeCount", "success": true, "data": { "success": ok } })
@@ -117,13 +111,6 @@ pub fn register(host: &mut BridgeHost, context: &Context) {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn save_preference_echoes_the_key() {
-        let reply = save_preference(&json!({ "data": { "key": "theme", "value": "dark" } }));
-        assert_eq!(reply["data"]["key"], "theme");
-        assert_eq!(reply["data"]["success"], true);
-    }
 
     #[test]
     fn the_fcm_token_reply_carries_the_token() {

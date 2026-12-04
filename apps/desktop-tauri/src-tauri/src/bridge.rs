@@ -118,6 +118,8 @@ pub fn install(
             app: app.handle().clone(),
             vault,
             stage: stage.clone(),
+            data_dir: crate::handlers::data::data_dir(paths.root()),
+            app_version: app.package_info().version.to_string(),
         },
     );
 
@@ -148,7 +150,7 @@ pub async fn bridge_request(
 ) -> Result<(), String> {
     let url = webview.url().map_err(|e| e.to_string())?;
     caller_is_web(&url, &bridge.origin)?;
-    let request = (message.len() <= crate::handlers::limits::MESSAGE_MAX)
+    let request = (message.len() <= crate::handlers::limits::LARGEST_MESSAGE)
         .then(|| serde_json::from_str::<serde_json::Value>(&message).ok())
         .flatten();
     let kind = request
