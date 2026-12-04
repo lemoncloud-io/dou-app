@@ -17,6 +17,8 @@ The default address is baked at build time: `DOU_WEB_URL` if set, else the dev w
 
 A debug build prints `main page loaded N ms after launch` when the main page finishes loading.
 
+The main window turns off the webview's native drag-and-drop handler (`disable_drag_drop_handler`). Left on, the shell takes a file dropped on the window and the page never gets the browser `drop` event, so dropping a file into a chat room would do nothing. With it off, the web reads the dropped file as a browser `File` and holds it above the composer as an attachment; no path reaches the web. The Agent window keeps the default.
+
 ### Measured (2026-11-27)
 
 Debug build on macOS against `scripts/smoke/page.html` on `http://localhost:4173`, 5 cold starts each, time from process start to the request that serves the page:
@@ -114,7 +116,7 @@ dou receives FCM and hands it to the shell over `shell.sock` ([cli Push](../../.
 
 ## Tray and shortcut
 
-The main window opens at 400×860, the proportions of a phone, and can shrink to 360×560. The Agent window opens at 720×640. `tauri-plugin-window-state` keeps each window's size and position for the next start. The Agent window also opens at start when the profile's `node/` folder is empty, that is before the first sign-in.
+The main window opens at 400×860, the proportions of a phone, can shrink to 360×560 and has no maximum size. Widened, the web's column grows to 960px and its sheets become centred panels; the web does this itself when it sees `CHATIC_APP_APPLICATION` `chatic-desktop-tauri` (`apps/web` `docs/shell/layout-shell.md`). The Agent window opens at 720×640. `tauri-plugin-window-state` keeps each window's size and position for the next start. The Agent window also opens at start when the profile's `node/` folder is empty, that is before the first sign-in.
 
 The app lives in the menu bar on macOS and in the tray on Windows and Linux, so the dou sidecar, and with it `mcp.sock` for agents, keeps running while no window is open. The tray menu starts with a status line that cannot be clicked (Signed in, Signed in · shared with the dou command, Starting…, Not signed in — open DoU Agent, DoU stopped — see the Agent window), read from `dou/status` every three seconds, then has Open DoU, Open DoU Agent… (`CmdOrCtrl+Shift+A`), Open at Login (a check item) and Quit DoU; a left click opens the main window. The shortcut `CmdOrCtrl+Alt+D` shows the main window, or hides it when it is visible and focused. If another app already owns the shortcut, the app logs that and runs without it.
 

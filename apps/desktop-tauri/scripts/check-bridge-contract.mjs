@@ -7,6 +7,46 @@ const read = relative => readFileSync(join(root, relative), 'utf8');
 const complete = process.argv.includes('--complete');
 
 const ADDED_OVER_ELECTRON = ['OAuthLogin', 'OpenURL'];
+const ANSWERED_LIKE_THE_PHONE = [
+    'FetchPreference',
+    'DeletePreference',
+    'SaveConfigValue',
+    'ClearConfigValue',
+    'SetDebugMode',
+    'SendLog',
+    'FetchLogUploadQueue',
+    'AckLogUploadQueue',
+    'ClearLogUploadQueue',
+    'FetchPendingReports',
+    'AckPendingReports',
+    'SendBootMetrics',
+    'FetchBootRecords',
+    'ClearBootRecords',
+    'StartPerfTrace',
+    'StopPerfTrace',
+    'FetchNativeStorageSummary',
+    'ClearNativeCache',
+    'FirstScreenReady',
+    'FetchBadgeCount',
+    'FetchBadgeBase',
+    'FetchPushMarks',
+    'WriteTempFile',
+    'StartFileTransfer',
+    'CancelFileTransfer',
+    'ListFileTransfers',
+    'AckFileTransfers',
+    'OpenFile',
+    'SaveFile',
+    'CopyToClipboard',
+    'OpenSettings',
+    'SetCanGoBack',
+    'CheckAppUpdate',
+    'RequestPermission',
+    'StartAudioRecording',
+    'StopAudioRecording',
+    'PrepareVideo',
+    'ReadVideoFrame',
+];
 const BUILT_IN = ['WebAppReady', 'Ping'];
 
 const registered = source => [...source.matchAll(/registerHandler\('(\w+)'/g)].map(match => match[1]);
@@ -17,6 +57,7 @@ const electron = new Set([
     ...registered(read('libs/host/desktop/src/updater.ts')),
 ]);
 const expected = new Set([...electron, ...ADDED_OVER_ELECTRON]);
+const allowed = new Set([...expected, ...ANSWERED_LIKE_THE_PHONE]);
 
 const handledBlock = read('apps/desktop-tauri/src-tauri/src/handlers/mod.rs').match(
     /HANDLED: &\[&str\] = &\[([^\]]*)\]/
@@ -40,8 +81,11 @@ const rustResponses = new Map(
 );
 
 const problems = [];
+for (const name of ANSWERED_LIKE_THE_PHONE) {
+    if (!tauri.has(name)) problems.push(`${name} is listed as answered like the phone but Tauri does not handle it`);
+}
 for (const name of tauri) {
-    if (!expected.has(name)) {
+    if (!allowed.has(name)) {
         problems.push(`Tauri handles ${name}, which Electron does not and which is not a documented addition`);
     }
 }
@@ -60,5 +104,5 @@ if (problems.length > 0) {
     process.exit(1);
 }
 console.log(
-    `bridge contract ok: Electron ${electron.size} + ${ADDED_OVER_ELECTRON.length} added, Tauri handles ${tauri.size}${complete ? ' (complete)' : ''}`
+    `bridge contract ok: Electron ${electron.size} + ${ADDED_OVER_ELECTRON.length} added + ${ANSWERED_LIKE_THE_PHONE.length} like the phone, Tauri handles ${tauri.size}${complete ? ' (complete)' : ''}`
 );

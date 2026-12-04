@@ -104,6 +104,7 @@ interface ChatImageAttach {
     panelOpen: boolean;
     sendReady: boolean;
     sendPicked: (text: string, mention?: ChatMentionBody) => boolean;
+    dropFiles: (files: readonly File[]) => void;
     closePanel: () => void;
 }
 
@@ -354,6 +355,13 @@ export const useChatImageAttach = ({
             send(files, { photosOnly });
         },
         [send]
+    );
+    const dropFiles = useCallback(
+        (files: readonly File[]) => {
+            if (disabled || files.length === 0) return;
+            hold([...files]);
+        },
+        [disabled, hold]
     );
     const handlePhotosPicked = pickedFrom(true);
     const handleAttachmentsPicked = pickedFrom(false);
@@ -922,6 +930,7 @@ export const useChatImageAttach = ({
         panelOpen,
         sendReady,
         sendPicked,
+        dropFiles,
         closePanel: slot.handOver,
     };
 };

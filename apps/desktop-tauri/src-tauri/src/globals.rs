@@ -1,5 +1,13 @@
 use serde_json::{Value, json};
 
+/// What the shell declares to the page. Version 2 adds `media`: the page
+/// picks attachments with its own file input (`browser`) instead of asking
+/// the shell (`PickAttachments`, `ReadAttachment`). Declarations a later
+/// version adds (`files`, the shell domains) stay unset, so the page keeps
+/// treating the shell as it did.
+pub static CAPABILITIES: std::sync::LazyLock<Value> =
+    std::sync::LazyLock::new(|| json!({ "version": 2, "checkout": [], "media": "browser" }));
+
 pub struct ShellInfo {
     pub device_id: String,
     pub stage: String,
@@ -29,7 +37,7 @@ pub fn info_value(info: &ShellInfo) -> Value {
         "CHATIC_APP_LATEST_VERSION": info.version,
         "CHATIC_APP_SHOULD_UPDATE": "false",
         "CHATIC_APP_STORAGE_MEDIA": ["nativeSecure"],
-        "CHATIC_APP_CAPABILITIES": { "version": 1, "checkout": [] },
+        "CHATIC_APP_CAPABILITIES": CAPABILITIES.clone(),
     })
 }
 
@@ -87,7 +95,9 @@ mod tests {
         assert_eq!(value["CHATIC_APP_DEVICE_ID"], "dev-1");
         assert_eq!(value["CHATIC_APP_INSTALLATION_ID"], "dev-1");
         assert_eq!(value["CHATIC_APP_CAPABILITIES"]["checkout"], json!([]));
-        assert_eq!(value["CHATIC_APP_CAPABILITIES"]["version"], 1);
+        assert_eq!(value["CHATIC_APP_CAPABILITIES"]["version"], 2);
+        assert_eq!(value["CHATIC_APP_CAPABILITIES"]["media"], "browser");
+        assert!(value["CHATIC_APP_CAPABILITIES"].get("files").is_none());
         assert_eq!(value["CHATIC_APP_STORAGE_MEDIA"], json!(["nativeSecure"]));
     }
 

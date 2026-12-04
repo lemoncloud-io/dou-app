@@ -124,7 +124,7 @@ fn text_of(value: Option<&Value>) -> Option<&str> {
         .filter(|text| !text.is_empty())
 }
 
-fn context_of(data: &Map<String, Value>) -> Map<String, Value> {
+pub fn context_of(data: &Map<String, Value>) -> Map<String, Value> {
     let mut source = data.clone();
     let payload = match data.get("payload") {
         Some(Value::String(text)) => serde_json::from_str::<Value>(text).ok(),

@@ -5,17 +5,37 @@ use std::time::Instant;
 use serde_json::{Value, json};
 
 pub const MESSAGE_MAX: usize = 256 * 1024;
+/// `WriteTempFile` carries a whole image as base64 (20 MiB at most) and is
+/// the one request allowed past `MESSAGE_MAX`.
+pub const TEMP_FILE_MESSAGE_MAX: usize = 28 * 1024 * 1024;
+pub const LARGEST_MESSAGE: usize = TEMP_FILE_MESSAGE_MAX;
 const WINDOW_MS: u64 = 60_000;
 const GLOBAL_PER_MINUTE: usize = 300;
 const GLOBAL: &str = "*";
 
 fn per_minute(kind: &str) -> Option<usize> {
     match kind {
-        "ShowNotification" | "OpenURL" => Some(10),
+        "ShowNotification" | "OpenURL" | "OpenFile" | "SaveFile" | "SendBootMetrics" => Some(10),
         "OpenSubWebView" => Some(6),
-        "OAuthLogin" => Some(5),
-        "StorageSave" | "FetchUrlMetadata" => Some(30),
+        "OAuthLogin" | "OpenSettings" | "ClearNativeCache" => Some(5),
+        "StorageSave" | "FetchUrlMetadata" | "WriteTempFile" | "CopyToClipboard"
+        | "SavePreference" | "SaveConfigValue" | "SetDebugMode" => Some(30),
+        "StartFileTransfer" | "StartPerfTrace" | "StopPerfTrace" => Some(60),
+        "SendLog" | "BackPressed" | "SetCanGoBack" => Some(120),
+        "StartAudioRecording"
+        | "StopAudioRecording"
+        | "RequestPermission"
+        | "CheckAppUpdate"
+        | "PrepareVideo" => Some(30),
+        "ReadVideoFrame" => Some(60),
         _ => None,
+    }
+}
+
+pub fn size_max(kind: &str) -> usize {
+    match kind {
+        "WriteTempFile" => TEMP_FILE_MESSAGE_MAX,
+        _ => MESSAGE_MAX,
     }
 }
 
@@ -85,7 +105,7 @@ impl Limits {
     }
 
     pub fn admit_at(&self, kind: &str, size: usize, now_ms: u64) -> Result<(), Refusal> {
-        if size > MESSAGE_MAX {
+        if size > size_max(kind) {
             return Err(Refusal::TooLarge);
         }
         let mut seen = self.seen.lock().unwrap_or_else(|e| e.into_inner());
@@ -142,6 +162,34 @@ mod tests {
         for i in 0..30 {
             assert_eq!(limits.admit_at("StorageSave", MESSAGE_MAX, i), Ok(()));
         }
+    }
+
+    #[test]
+    fn only_a_temp_file_may_pass_the_message_cap_and_only_up_to_its_own() {
+        let limits = Limits::default();
+        assert_eq!(limits.admit_at("WriteTempFile", MESSAGE_MAX * 4, 0), Ok(()));
+        assert_eq!(
+            limits.admit_at("WriteTempFile", TEMP_FILE_MESSAGE_MAX + 1, 0),
+            Err(Refusal::TooLarge)
+        );
+        assert_eq!(
+            limits.admit_at("SendLog", MESSAGE_MAX + 1, 0),
+            Err(Refusal::TooLarge)
+        );
+        assert_eq!(
+            limits.admit_at("", MESSAGE_MAX + 1, 0),
+            Err(Refusal::TooLarge)
+        );
+    }
+
+    #[test]
+    fn logs_cannot_spend_the_whole_global_budget() {
+        let limits = Limits::default();
+        for i in 0..120 {
+            assert_eq!(limits.admit_at("SendLog", 1, i), Ok(()));
+        }
+        assert_eq!(limits.admit_at("SendLog", 1, 200), Err(Refusal::TooMany));
+        assert_eq!(limits.admit_at("StorageGet", 1, 200), Ok(()));
     }
 
     #[test]
