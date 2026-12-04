@@ -17,6 +17,8 @@ The default address is baked at build time: `DOU_WEB_URL` if set, else the dev w
 
 A debug build prints `main page loaded N ms after launch` when the main page finishes loading.
 
+The main window turns off the webview's native drag-and-drop handler (`disable_drag_drop_handler`). Left on, the shell takes a file dropped on the window and the page never gets the browser `drop` event, so dropping a file into a chat room would do nothing. With it off, the web reads the dropped file as a browser `File` and sends it as an attachment; no path reaches the web. The Agent window keeps the default.
+
 ### Measured (2026-11-27)
 
 Debug build on macOS against `scripts/smoke/page.html` on `http://localhost:4173`, 5 cold starts each, time from process start to the request that serves the page:
