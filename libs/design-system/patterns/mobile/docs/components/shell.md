@@ -43,6 +43,7 @@
 - `FloatingTabBar`: a glass pill fixed to the bottom; the outer area lets touches through and only the pill takes
   them. `fixed` escapes the host's centred column, so it re-declares the cap with `--app-width` (430px fallback,
   this kit's design width). It keeps a 62px height with the 18px clearance the app's snackbar floor is built on.
+    - Under `data-wide-column` past 600px the bar stops at 480px instead of spreading across the wider column.
     - Width: three tabs hug 72px slots; four do not fit that way on a 375px screen, so the bar takes the full width
       and unselected tabs share what the selected one leaves, down to 56px each. Fewer tabs stay centred rather than
       stretching.

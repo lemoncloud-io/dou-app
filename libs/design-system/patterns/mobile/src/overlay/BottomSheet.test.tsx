@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
+import { WIDE_COLUMN_ATTRIBUTE } from '@chatic/design-system-primitives';
+
 import { BottomSheet } from './BottomSheet';
 import { SheetOption } from './SheetOption';
 
@@ -301,6 +303,92 @@ describe('BottomSheet drag to dismiss', () => {
         act(() => void jest.advanceTimersByTime(400));
 
         expect(onOpenChange).not.toHaveBeenCalled();
+    });
+});
+
+describe('BottomSheet in a wide column', () => {
+    const setViewport = (wide: boolean) => {
+        const listeners = new Set<() => void>();
+        Object.defineProperty(window, 'matchMedia', {
+            configurable: true,
+            writable: true,
+            value: jest.fn((query: string) => ({
+                matches: wide,
+                media: query,
+                addEventListener: (_: string, fn: () => void) => listeners.add(fn),
+                removeEventListener: (_: string, fn: () => void) => listeners.delete(fn),
+            })),
+        });
+    };
+
+    beforeEach(() => {
+        jest.useFakeTimers();
+        jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(400);
+        HTMLElement.prototype.setPointerCapture = jest.fn();
+        HTMLElement.prototype.hasPointerCapture = jest.fn(() => false);
+    });
+
+    afterEach(() => {
+        document.documentElement.removeAttribute(WIDE_COLUMN_ATTRIBUTE);
+        Reflect.deleteProperty(window, 'matchMedia');
+        jest.useRealTimers();
+        jest.restoreAllMocks();
+    });
+
+    const dragDown = (panel: HTMLElement) => {
+        for (const [type, y, at] of [
+            ['pointerdown', 0, 0],
+            ['pointermove', 200, 200],
+            ['pointermove', 400, 400],
+            ['pointerup', 400, 400],
+        ] as const) {
+            const event = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientY: y });
+            Object.defineProperty(event, 'pointerId', { value: 1 });
+            Object.defineProperty(event, 'timeStamp', { value: at });
+            fireEvent(panel, event);
+        }
+    };
+
+    it('turns into a centred panel with no grabber and no drag when the desktop shell widens the column', () => {
+        document.documentElement.setAttribute(WIDE_COLUMN_ATTRIBUTE, '');
+        setViewport(true);
+        const onOpenChange = jest.fn();
+        render(<BottomSheet open onOpenChange={onOpenChange} title="신고하기" showHandle />);
+        const panel = screen.getByRole('dialog');
+
+        dragDown(panel);
+        act(() => void jest.advanceTimersByTime(400));
+
+        expect(panel.querySelector('span[aria-hidden].w-9')).toBeNull();
+        expect(panel.style.getPropertyValue('--sheet-drag-y')).toBe('0px');
+        expect(onOpenChange).not.toHaveBeenCalled();
+        expect(panel).toHaveClass('min-[601px]:[[data-wide-column]_&]:!top-1/2');
+    });
+
+    it('stays a draggable bottom sheet when the wide host is shrunk to phone width', () => {
+        document.documentElement.setAttribute(WIDE_COLUMN_ATTRIBUTE, '');
+        setViewport(false);
+        const onOpenChange = jest.fn();
+        render(<BottomSheet open onOpenChange={onOpenChange} title="신고하기" showHandle />);
+        const panel = screen.getByRole('dialog');
+
+        expect(panel.querySelector('span[aria-hidden].w-9')).not.toBeNull();
+        dragDown(panel);
+        act(() => void jest.advanceTimersByTime(220));
+
+        expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it('stays a draggable bottom sheet on a wide screen that is not the desktop shell', () => {
+        setViewport(true);
+        const onOpenChange = jest.fn();
+        render(<BottomSheet open onOpenChange={onOpenChange} title="신고하기" showHandle />);
+
+        expect(screen.getByRole('dialog').querySelector('span[aria-hidden].w-9')).not.toBeNull();
+        dragDown(screen.getByRole('dialog'));
+        act(() => void jest.advanceTimersByTime(220));
+
+        expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 });
 
