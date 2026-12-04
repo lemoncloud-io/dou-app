@@ -115,6 +115,7 @@ pub fn run() {
         .plugin(shell_ui::shortcut_plugin())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(updater_plugin())
         .plugin(login_item::plugin(login_label, cli.profile.as_deref()))
         .plugin(tauri_plugin_window_state::Builder::default().build())
@@ -235,11 +236,7 @@ pub fn run() {
                 logs::shell("dou sidecar not found; MCP and the engine are off");
             }
             app.manage(Arc::new(fcm::TokenSlot::new(node.is_some())));
-            app.manage(Arc::new(agent::Agent::new(
-                paths.clone(),
-                node,
-                locate("pair"),
-            )));
+            app.manage(Arc::new(agent::Agent::new(paths.clone(), node)));
             handlers::listen_for_sign_in(app.handle());
             handlers::listen_for_taps(app.handle());
             window::open_main(

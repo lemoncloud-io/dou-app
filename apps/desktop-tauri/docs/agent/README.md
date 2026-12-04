@@ -6,16 +6,16 @@ The native "DoU Agent" window. No DoU engine runs inside this app: DoU logic run
 
 The shell starts one `dou --profile <dir> serve` per profile, or uses the one already serving it, (see [shell](../shell/README.md#node-sidecar)). dou runs the DoU runtime and serves MCP on `<dir>/mcp.sock`; this window only displays and edits. The app stays in the menu bar (the tray elsewhere) with no window open and opens at login once an account is signed in, so an agent finds `mcp.sock` served until someone chooses Quit DoU ([Tray and shortcut](../shell/README.md#tray-and-shortcut)).
 
-| Tab or command                          | Source                                                                                                                                            |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Engine sign-in: signed in, engine state | `dou/status` on `mcp.sock` (`agent_state`)                                                                                                        |
-| Pairing code                            | the shell pauses the sidecar, runs `dou pair`, shows `pairing code: …` from its output and starts `serve` again when it ends (`agent_pair_start`) |
-| Cloud list                              | `dou/clouds` (`agent_clouds`). `agent_choose_cloud` answers that choosing is not supported: dou enters the cloud its pairing was approved for     |
-| Rooms in Permissions                    | the `rooms_list` tool through `mcp.sock` (`agent_rooms`); it needs tier read or higher                                                            |
-| Permissions                             | `settings.json` through `crates/agent-settings`; dou re-reads it on every call                                                                    |
-| Connectors                              | registers `dou-mcp --profile <dir>`, the byte pipe from a client's stdio to `mcp.sock`                                                            |
+| Tab or command                          | Source                                                                                                                                        |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Engine sign-in: signed in, engine state | `dou/status` on `mcp.sock` (`agent_state`)                                                                                                    |
+| Pairing code                            | `dou/pair/start` and `dou/pair/state`: the running dou pairs in its own process, no second process (`agent_pair_start`, `agent_state`)        |
+| Cloud list                              | `dou/clouds` (`agent_clouds`). `agent_choose_cloud` answers that choosing is not supported: dou enters the cloud its pairing was approved for |
+| Rooms in Permissions                    | the `rooms_list` tool through `mcp.sock` (`agent_rooms`); it needs tier read or higher                                                        |
+| Permissions                             | `dou/settings/get` and `dou/settings/set` (`agent_settings_get`, `agent_settings_set`)                                                        |
+| Connectors                              | `dou/register/list`, `dou/register/add` and `dou/register/remove` (`agent_connectors`, `agent_connect`, `agent_disconnect`)                   |
 
-Without a `dou` beside the app (or, in a debug build, `DOU_CLI_BIN` / `DOU_CLI_NODE_SCRIPT`) the engine shows as stopped and pairing says the sidecar was not found.
+Without a `dou` beside the app (or, in a debug build, `DOU_CLI_BIN` / `DOU_CLI_NODE_SCRIPT`) the engine shows as stopped, and every tab that needs it reports that `mcp.sock` does not answer.
 
 ## Running dou on its own
 
@@ -27,11 +27,13 @@ While the Agent window is visible and not minimised, `src-tauri/src/agent_push.r
 
 ## Permissions
 
-The Permissions tab edits `settings.json` in the profile folder through `crates/agent-settings`: the tier (off, read, write, full; off by default), the rooms writes are allowed in, and the write rate limit (1–600 a minute, 1–10000 an hour, hour not below minute, at most 500 rooms). The crate owns these types.
+The Permissions tab reads and writes `settings.json` through dou, so the rules are the ones `dou rooms` and the `settings_update` tool use: the tier (off, read, write, full; off by default), the rooms (`*` is every room, including new ones), and the write rate limit. The shell keeps no copy of these rules.
+
+Saving first sends `dou/settings/set` with `dryRun: true`. When dou answers `widened: true`, the shell shows an OS dialog with the old and the new access; it sends the change only after Allow. A narrowing is saved without a dialog.
 
 ## Connectors
 
-`crates/connectors` registers a launcher with Claude Desktop (merging `mcpServers.<name>` into `claude_desktop_config.json`, keeping every other key, with a one-time `.dou-backup` copy and an atomic write) and Claude Code (`claude mcp add --scope user <name> -- <launcher> --profile <dir>` as a fixed argument vector, no shell). The server name follows the shell's stage (`build_stage()`): `dou` for `prod`, `dou-dev` for any other stage, the same rule as the cli, so a dev and a prod build register side by side. The shell passes the name to the crate (`server_name(stage)` and `Launcher.name`, and to both unregister calls); the crate reads no stage itself. Status is read from the config files, not from a live connection. The launcher is the `dou-mcp` binary beside the app; while it is missing, Connect reports that and registers nothing.
+The Connectors tab asks dou to register itself with Claude Desktop or Claude Code, the same code `dou connect claude` runs: it registers `dou mcp --profile <dir>` under `dou` (`prod`) or `dou-dev`, and for Claude Code it writes the same allow and ask rules. The status comes from `dou/register/list`: not installed, not registered, registered, or registered to another profile. Register refuses while another profile holds the name; remove that one first. The Copy command button copies the `claude mcp add` line for running it by hand.
 
 ## The window
 

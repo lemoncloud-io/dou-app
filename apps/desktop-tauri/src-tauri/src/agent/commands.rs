@@ -5,7 +5,7 @@ use tauri::{AppHandle, Manager, State, Webview};
 
 use super::Agent;
 use crate::mcp_pipe::{call_tool, request};
-use crate::sidecar::{Pairing, Status};
+use crate::sidecar::Status;
 
 type Shared<'a> = State<'a, Arc<Agent>>;
 
@@ -22,19 +22,22 @@ pub(super) fn from_agent_window(webview: &Webview) -> Result<(), String> {
     }
 }
 
-fn pairing_value(pairing: &Pairing) -> Value {
-    match pairing {
-        Pairing::Idle => json!({ "kind": "idle" }),
-        Pairing::Starting => json!({ "kind": "starting" }),
-        Pairing::Waiting { code } => json!({ "kind": "waiting", "code": code }),
-        Pairing::Applying => json!({ "kind": "applying" }),
-        Pairing::Failed { message } => json!({ "kind": "failed", "message": message }),
+pub fn pairing_value(pair: &Result<Value, String>) -> Value {
+    let Ok(pair) = pair else {
+        return json!({ "kind": "idle" });
+    };
+    match pair["phase"].as_str() {
+        Some("starting") => json!({ "kind": "starting" }),
+        Some("waiting") => json!({ "kind": "waiting", "code": pair["code"] }),
+        Some("applying") => json!({ "kind": "applying" }),
+        Some("failed") => json!({ "kind": "failed", "message": pair["message"] }),
+        _ => json!({ "kind": "idle" }),
     }
 }
 
 pub fn state_value(
     web_url: &str,
-    pairing: &Pairing,
+    pairing: &Value,
     sidecar: Option<&Status>,
     status: &Result<Value, String>,
 ) -> Value {
@@ -63,7 +66,7 @@ pub fn state_value(
         "signedIn": signed_in,
         "cloud": cloud,
         "engine": engine,
-        "pairing": pairing_value(pairing),
+        "pairing": pairing,
         "webUrl": web_url,
         "connected": status.is_ok(),
     })
@@ -115,8 +118,12 @@ pub fn bridge_origin(app: &AppHandle) -> String {
 
 pub fn current_state(agent: &Agent, web_url: &str) -> Value {
     let status = request(agent.paths(), "dou/status", json!({}));
+    let pairing = match &status {
+        Ok(_) => pairing_value(&request(agent.paths(), "dou/pair/state", json!({}))),
+        Err(_) => json!({ "kind": "idle" }),
+    };
     let sidecar = agent.sidecar().map(|sidecar| sidecar.status());
-    state_value(web_url, &agent.pairing(), sidecar.as_ref(), &status)
+    state_value(web_url, &pairing, sidecar.as_ref(), &status)
 }
 
 async fn blocking<T: Send + 'static>(
@@ -140,9 +147,10 @@ pub async fn agent_state(
 }
 
 #[tauri::command]
-pub fn agent_pair_start(webview: Webview, agent: Shared<'_>) -> Result<(), String> {
+pub async fn agent_pair_start(webview: Webview, agent: Shared<'_>) -> Result<(), String> {
     from_agent_window(&webview)?;
-    agent.start_pairing()
+    let agent = Arc::clone(&agent);
+    blocking(move || request(agent.paths(), "dou/pair/start", json!({})).map(|_| ())).await
 }
 
 #[tauri::command]
@@ -176,27 +184,91 @@ pub fn agent_open_approve_page(webview: Webview, app: AppHandle) -> Result<(), S
     main.set_focus().map_err(|e| e.to_string())
 }
 
-fn settings_file(agent: &Agent) -> std::path::PathBuf {
-    agent.profile_dir().join("settings.json")
+pub fn settings_params(settings: &Value) -> Value {
+    let mut params = serde_json::Map::new();
+    if let Some(tier) = settings.get("tier") {
+        params.insert("tier".to_string(), tier.clone());
+    }
+    if let Some(rooms) = settings.get("allowRooms") {
+        params.insert("allowRooms".to_string(), rooms.clone());
+    }
+    if let Some(rooms) = settings.get("writeRooms") {
+        params.insert("writeRooms".to_string(), rooms.clone());
+    }
+    for key in ["perMinute", "perHour"] {
+        if let Some(limit) = settings.get("rateLimit").and_then(|limit| limit.get(key)) {
+            params.insert(key.to_string(), limit.clone());
+        }
+    }
+    Value::Object(params)
+}
+
+pub fn widening_text(before: &Value, after: &Value) -> String {
+    let rooms = |settings: &Value| -> String {
+        let list: Vec<&str> = settings["allowRooms"]
+            .as_array()
+            .map(|rooms| rooms.iter().filter_map(Value::as_str).collect())
+            .unwrap_or_default();
+        if list.contains(&"*") {
+            "every room".to_string()
+        } else {
+            format!("{} room(s)", list.len())
+        }
+    };
+    format!(
+        "Claude will get more access to DoU.\n\nFrom: {} in {}\nTo: {} in {}",
+        before["tier"].as_str().unwrap_or("off"),
+        rooms(before),
+        after["tier"].as_str().unwrap_or("off"),
+        rooms(after),
+    )
+}
+
+fn confirm_widening(app: &AppHandle, text: String) -> bool {
+    use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+    app.dialog()
+        .message(text)
+        .title("Allow more access?")
+        .kind(MessageDialogKind::Warning)
+        .buttons(MessageDialogButtons::OkCancelCustom(
+            "Allow".to_string(),
+            "Cancel".to_string(),
+        ))
+        .blocking_show()
 }
 
 #[tauri::command]
-pub fn agent_settings_get(webview: Webview, agent: Shared<'_>) -> Result<Value, String> {
+pub async fn agent_settings_get(webview: Webview, agent: Shared<'_>) -> Result<Value, String> {
     from_agent_window(&webview)?;
-    Ok(agent_settings::to_value(&agent_settings::load(
-        &settings_file(&agent),
-    )))
+    let agent = Arc::clone(&agent);
+    blocking(move || {
+        request(agent.paths(), "dou/settings/get", json!({})).map(|r| r["settings"].clone())
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn agent_settings_set(
+pub async fn agent_settings_set(
     webview: Webview,
+    app: AppHandle,
     agent: Shared<'_>,
     settings: Value,
 ) -> Result<Value, String> {
     from_agent_window(&webview)?;
-    let saved = agent_settings::save(&settings_file(&agent), &settings)?;
-    Ok(agent_settings::to_value(&saved))
+    let agent = Arc::clone(&agent);
+    blocking(move || {
+        let params = settings_params(&settings);
+        let mut dry = params.clone();
+        dry["dryRun"] = json!(true);
+        let check = request(agent.paths(), "dou/settings/set", dry)?;
+        if check["widened"] == true
+            && !confirm_widening(&app, widening_text(&check["before"], &check["after"]))
+        {
+            return Err("Not saved: the wider access was not allowed.".to_string());
+        }
+        request(agent.paths(), "dou/settings/set", params).map(|r| r["after"].clone())
+    })
+    .await
 }
 
 #[tauri::command]
@@ -223,7 +295,7 @@ mod tests {
     fn a_signed_in_node_is_running_in_its_cloud() {
         let value = state_value(
             "https://x.test",
-            &Pairing::Idle,
+            &json!({ "kind": "idle" }),
             Some(&Status::Running),
             &status(true),
         );
@@ -238,15 +310,25 @@ mod tests {
 
     #[test]
     fn a_signed_out_node_is_stopped_and_a_missing_socket_follows_the_sidecar() {
-        let out = state_value("", &Pairing::Idle, Some(&Status::Running), &status(false));
+        let out = state_value(
+            "",
+            &json!({ "kind": "idle" }),
+            Some(&Status::Running),
+            &status(false),
+        );
         assert_eq!(out["engine"]["kind"], "stopped");
         let none: Result<Value, String> = Err("no socket".to_string());
-        let starting = state_value("", &Pairing::Idle, Some(&Status::Starting), &none);
+        let starting = state_value(
+            "",
+            &json!({ "kind": "idle" }),
+            Some(&Status::Starting),
+            &none,
+        );
         assert_eq!(starting["engine"]["kind"], "starting");
         assert_eq!(starting["connected"], false);
         let failed = state_value(
             "",
-            &Pairing::Idle,
+            &json!({ "kind": "idle" }),
             Some(&Status::Failed("boom".into())),
             &none,
         );
@@ -255,42 +337,33 @@ mod tests {
             json!({ "kind": "failed", "message": "boom" })
         );
         assert_eq!(
-            state_value("", &Pairing::Idle, None, &none)["engine"]["kind"],
+            state_value("", &json!({ "kind": "idle" }), None, &none)["engine"]["kind"],
             "stopped"
         );
         assert_eq!(
-            state_value("", &Pairing::Idle, Some(&Status::Paused), &none)["engine"]["kind"],
+            state_value(
+                "",
+                &json!({ "kind": "idle" }),
+                Some(&Status::Stopped),
+                &none
+            )["engine"]["kind"],
             "stopped"
         );
     }
 
     #[test]
-    fn pairing_states_carry_the_code_and_the_failure() {
-        let waiting = state_value(
-            "",
-            &Pairing::Waiting {
-                code: "AB-12".into(),
-            },
-            None,
-            &status(false),
-        );
+    fn engine_pairing_phases_become_what_the_window_reads() {
+        let waiting = pairing_value(&Ok(
+            json!({ "phase": "waiting", "code": "AB-12", "expiredAt": 1, "pairingId": "p" }),
+        ));
+        assert_eq!(waiting, json!({ "kind": "waiting", "code": "AB-12" }));
+        let failed = pairing_value(&Ok(json!({ "phase": "failed", "message": "denied" })));
+        assert_eq!(failed, json!({ "kind": "failed", "message": "denied" }));
         assert_eq!(
-            waiting["pairing"],
-            json!({ "kind": "waiting", "code": "AB-12" })
+            pairing_value(&Ok(json!({ "phase": "done" })))["kind"],
+            "idle"
         );
-        let failed = state_value(
-            "",
-            &Pairing::Failed {
-                message: "denied".into(),
-            },
-            None,
-            &status(false),
-        );
-        assert_eq!(
-            failed["pairing"],
-            json!({ "kind": "failed", "message": "denied" })
-        );
-        assert_eq!(pairing_value(&Pairing::Applying)["kind"], "applying");
+        assert_eq!(pairing_value(&Err("no socket".into()))["kind"], "idle");
     }
 
     #[test]
@@ -306,22 +379,25 @@ mod tests {
     }
 
     #[test]
-    fn the_settings_file_is_the_profile_settings_json() {
-        let agent = Agent::new(crate::profile::Paths::new("/p"), None, None);
+    fn the_window_settings_become_engine_params() {
+        let params = settings_params(&json!({
+            "tier": "write",
+            "allowRooms": ["*"],
+            "rateLimit": { "perMinute": 5, "perHour": 50 },
+        }));
         assert_eq!(
-            settings_file(&agent),
-            std::path::Path::new("/p/settings.json")
+            params,
+            json!({ "tier": "write", "allowRooms": ["*"], "perMinute": 5, "perHour": 50 })
         );
     }
 
     #[test]
-    fn pairing_without_a_sidecar_says_why() {
-        let agent = Agent::new(crate::profile::Paths::new("/p"), None, None);
-        assert!(
-            agent
-                .start_pairing()
-                .expect_err("no sidecar")
-                .contains("sidecar")
+    fn the_widening_text_names_every_room_for_star() {
+        let text = widening_text(
+            &json!({ "tier": "off", "allowRooms": [] }),
+            &json!({ "tier": "read", "allowRooms": ["*"] }),
         );
+        assert!(text.contains("off in 0 room(s)"));
+        assert!(text.contains("read in every room"));
     }
 }

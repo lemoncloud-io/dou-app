@@ -1,0 +1,228 @@
+import { dirname } from 'node:path';
+
+import { AgentToolError } from '@chatic/agent-tools';
+import type { Place, Settings } from '@chatic/agent-tools';
+import { pairNode } from '@chatic/host-node';
+import type { PairingRequestState } from '@chatic/runtime/api';
+
+import { nextSettings } from '../commands/rooms';
+import type { RoomsOptions } from '../commands/rooms';
+import {
+    connectClaude,
+    defaultConnectEnv,
+    desktopConfigPath,
+    disconnectProfile,
+    findRegistrations,
+    grantClaudeCodePermissions,
+    mcpCommandLine,
+    serverName,
+} from '../connect/claude';
+import type { ConnectEnv, Registration } from '../connect/claude';
+import { defaultServiceHost } from '../service/host';
+import type { ServiceHost } from '../service/host';
+import { stableProgram } from '../service/launchd';
+import { readRawSettings, sessionPlace, widens, writeSettingsFile } from '../settings/settingsFile';
+import type { Stage } from '../stage/presets';
+import type { RpcMethod } from './server';
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const badParams = (message: string): AgentToolError => new AgentToolError('bad_params', message);
+
+const roomsText = (params: Record<string, unknown>, key: string): string | undefined => {
+    const value = params[key];
+    if (value === undefined) return undefined;
+    if (!Array.isArray(value) || value.some(room => typeof room !== 'string')) {
+        throw badParams(`${key} must be a list of room ids ("*" for every room)`);
+    }
+    return value.join(',');
+};
+
+const limitText = (params: Record<string, unknown>, key: string): string | undefined => {
+    const value = params[key];
+    if (value === undefined) return undefined;
+    if (typeof value !== 'number') throw badParams(`${key} must be a number`);
+    return String(value);
+};
+
+export const settingsChange = (input: unknown): RoomsOptions => {
+    const params = isRecord(input) ? input : {};
+    const options: RoomsOptions = {};
+    if (params.tier !== undefined) {
+        if (typeof params.tier !== 'string') throw badParams('tier must be a string');
+        options.tier = params.tier;
+    }
+    const allow = roomsText(params, 'allowRooms');
+    const write = roomsText(params, 'writeRooms');
+    const perMinute = limitText(params, 'perMinute');
+    const perHour = limitText(params, 'perHour');
+    if (allow !== undefined) options.allow = allow;
+    if (write !== undefined) options.write = write;
+    if (perMinute !== undefined) options.perMinute = perMinute;
+    if (perHour !== undefined) options.perHour = perHour;
+    return options;
+};
+
+export interface SettingsMethodOptions {
+    profile: string;
+    place?: () => Place;
+}
+
+export const settingsMethods = ({ profile, place = sessionPlace }: SettingsMethodOptions): Record<string, RpcMethod> => ({
+    'dou/settings/get': async () => ({ settings: readRawSettings(profile) }),
+    'dou/settings/set': async input => {
+        const options = settingsChange(input);
+        const dryRun = isRecord(input) && input.dryRun === true;
+        const before: Settings = readRawSettings(profile);
+        let after: Settings;
+        try {
+            after = nextSettings(before, options, place());
+        } catch (error) {
+            throw badParams(error instanceof Error ? error.message : String(error));
+        }
+        if (!dryRun) writeSettingsFile(profile, after);
+        return { before, after, widened: widens(before, after), saved: !dryRun };
+    },
+});
+
+export type RegisterTarget = 'claude-code' | 'claude-desktop';
+
+export interface RegisterMethodOptions {
+    profile: string;
+    stage: Stage;
+    env?: ConnectEnv;
+    host?: ServiceHost;
+}
+
+const targetOf = (input: unknown): RegisterTarget => {
+    const target = isRecord(input) ? input.target : undefined;
+    if (target !== 'claude-code' && target !== 'claude-desktop') {
+        throw badParams('target must be claude-code or claude-desktop');
+    }
+    return target;
+};
+
+const programOf = (host: ServiceHost): string[] => {
+    try {
+        return stableProgram(host.execPath, host.argv1);
+    } catch (error) {
+        throw new AgentToolError('register_failed', error instanceof Error ? error.message : String(error));
+    }
+};
+
+const registrationState = (registrations: Registration[], where: RegisterTarget, name: string, profile: string) => {
+    const named = registrations.filter(registration => registration.where === where && registration.name === name);
+    if (named.some(registration => registration.profile === profile && !registration.legacy)) return 'registered';
+    return named.length > 0 ? 'different' : 'not-registered';
+};
+
+export const registerMethods = ({
+    profile,
+    stage,
+    env = defaultConnectEnv(),
+    host = defaultServiceHost(),
+}: RegisterMethodOptions): Record<string, RpcMethod> => {
+    const name = serverName(stage);
+    return {
+        'dou/register/list': async () => {
+            const registrations = findRegistrations(env);
+            const claude = (await env.exec('claude', ['--version'])).code === 0;
+            const desktopInstalled = env.exists(dirname(desktopConfigPath(env)));
+            const line = mcpCommandLine(programOf(host), profile, stage);
+            return {
+                name,
+                profile,
+                claudeCode: claude ? registrationState(registrations, 'claude-code', name, profile) : 'not-installed',
+                claudeDesktop: desktopInstalled
+                    ? registrationState(registrations, 'claude-desktop', name, profile)
+                    : 'not-installed',
+                desktopConfig: desktopConfigPath(env),
+                command: [line.command, ...line.args].join(' '),
+            };
+        },
+        'dou/register/add': async input => {
+            const target = targetOf(input);
+            const replace = isRecord(input) && input.replace === true;
+            const program = programOf(host);
+            const result = await connectClaude(env, { stage, profile, program, replace, target });
+            if ('failed' in result) throw new AgentToolError('register_failed', result.failed);
+            if ('conflict' in result) return { conflict: result.conflict.map(row => row.profile) };
+            const permissions =
+                result.connected === 'claude-code' ? grantClaudeCodePermissions(env, result.name) : null;
+            return {
+                connected: result.connected,
+                name: result.name,
+                ...(permissions && 'failed' in permissions ? { permissionsFailed: permissions.failed } : {}),
+            };
+        },
+        'dou/register/remove': async input => {
+            const target = targetOf(input);
+            return { removed: await disconnectProfile(env, profile, target) };
+        },
+    };
+};
+
+export type PairState =
+    | { phase: 'idle' }
+    | { phase: 'starting' }
+    | { phase: 'waiting'; code: string; expiredAt: number; pairingId: string }
+    | { phase: 'applying' }
+    | { phase: 'done' }
+    | { phase: 'failed'; message: string };
+
+const ENDED_MESSAGES: Record<string, string> = {
+    denied: 'The phone denied the sign-in.',
+    expired: 'The code expired. Start again for a new one.',
+    lost: 'The pairing was lost. Start again.',
+};
+
+export const pairStateOf = (state: PairingRequestState): PairState => {
+    switch (state.phase) {
+        case 'requesting':
+            return { phase: 'starting' };
+        case 'waiting':
+            return { phase: 'waiting', code: state.code, expiredAt: state.expiredAt, pairingId: state.pairingId };
+        case 'applying':
+            return { phase: 'applying' };
+        case 'done':
+            return { phase: 'done' };
+        case 'failed':
+            return { phase: 'failed', message: state.status ? `Pairing failed (status ${state.status}).` : 'Pairing failed.' };
+        default:
+            return { phase: 'failed', message: ENDED_MESSAGES[state.phase] ?? 'Pairing failed.' };
+    }
+};
+
+export type Pair = typeof pairNode;
+
+export const pairMethods = (pair: Pair = pairNode): Record<string, RpcMethod> => {
+    let state: PairState = { phase: 'idle' };
+    let controller: AbortController | null = null;
+    return {
+        'dou/pair/start': async () => {
+            if (controller) throw new AgentToolError('busy', 'A pairing is already running.');
+            const running = new AbortController();
+            controller = running;
+            state = { phase: 'starting' };
+            pair({ signal: running.signal, onChange: next => (state = pairStateOf(next)) })
+                .then(ended => (state = pairStateOf(ended)))
+                .catch(error => {
+                    state = running.signal.aborted
+                        ? { phase: 'idle' }
+                        : { phase: 'failed', message: error instanceof Error ? error.message : String(error) };
+                })
+                .finally(() => {
+                    if (controller === running) controller = null;
+                });
+            return state;
+        },
+        'dou/pair/state': async () => state,
+        'dou/pair/cancel': async () => {
+            controller?.abort();
+            controller = null;
+            state = { phase: 'idle' };
+            return state;
+        },
+    };
+};

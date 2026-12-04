@@ -13,7 +13,6 @@ const POLL: Duration = Duration::from_millis(100);
 const STABLE_AFTER: Duration = Duration::from_secs(60);
 const MAX_FAILURES: u32 = 8;
 const MAX_DELAY: Duration = Duration::from_secs(30);
-const PAUSE_WAIT: Duration = Duration::from_secs(10);
 const ATTACHED_CHECK: Duration = Duration::from_secs(2);
 
 pub type Served = Box<dyn Fn() -> bool + Send + Sync>;
@@ -93,7 +92,6 @@ pub enum Status {
     Starting,
     Running,
     Attached,
-    Paused,
     Failed(String),
     Stopped,
 }
@@ -103,7 +101,6 @@ struct Shared {
     sink: Arc<Sink>,
     served: Served,
     stop: AtomicBool,
-    paused: AtomicBool,
     reset: AtomicBool,
     status: Mutex<Status>,
 }
@@ -114,7 +111,7 @@ impl Shared {
     }
 
     fn halted(&self) -> bool {
-        self.stop.load(Ordering::SeqCst) || self.paused.load(Ordering::SeqCst)
+        self.stop.load(Ordering::SeqCst)
     }
 }
 
@@ -174,11 +171,6 @@ fn supervise(shared: Arc<Shared>) {
     while !shared.stop.load(Ordering::SeqCst) {
         if shared.reset.swap(false, Ordering::SeqCst) {
             backoff.reset();
-        }
-        if shared.paused.load(Ordering::SeqCst) {
-            shared.set(Status::Paused);
-            std::thread::sleep(POLL);
-            continue;
         }
         if (shared.served)() {
             logs::shell("another dou already serves this profile; attaching to it");
@@ -246,7 +238,6 @@ impl Sidecar {
             sink,
             served,
             stop: AtomicBool::new(false),
-            paused: AtomicBool::new(false),
             reset: AtomicBool::new(false),
             status: Mutex::new(Status::Starting),
         });
@@ -268,101 +259,12 @@ impl Sidecar {
             .clone()
     }
 
-    pub fn pause(&self) -> bool {
-        self.shared.paused.store(true, Ordering::SeqCst);
-        let end = Instant::now() + PAUSE_WAIT;
-        while Instant::now() < end {
-            if self.status() == Status::Paused {
-                return true;
-            }
-            std::thread::sleep(POLL);
-        }
-        false
-    }
-
-    pub fn resume(&self) {
-        self.shared.reset.store(true, Ordering::SeqCst);
-        self.shared.paused.store(false, Ordering::SeqCst);
-    }
-
     pub fn stop(&self) {
         self.shared.stop.store(true, Ordering::SeqCst);
         let worker = self.worker.lock().unwrap_or_else(|p| p.into_inner()).take();
         if let Some(worker) = worker {
             let _ = worker.join();
         }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Pairing {
-    Idle,
-    Starting,
-    Waiting { code: String },
-    Applying,
-    Failed { message: String },
-}
-
-const CODE_PREFIX: &str = "pairing code: ";
-
-pub fn parse_pair_line(line: &str) -> Option<Pairing> {
-    if let Some(code) = line.trim().strip_prefix(CODE_PREFIX) {
-        return Some(Pairing::Waiting {
-            code: code.trim().to_string(),
-        });
-    }
-    let value: serde_json::Value = serde_json::from_str(line.trim()).ok()?;
-    (value["paired"] == true).then_some(Pairing::Applying)
-}
-
-pub fn run_pair(spec: &Spec, mut on_state: impl FnMut(Pairing)) -> Pairing {
-    on_state(Pairing::Starting);
-    let mut child = match Command::new(&spec.program)
-        .args(&spec.args)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-    {
-        Ok(child) => child,
-        Err(error) => {
-            return Pairing::Failed {
-                message: format!("dou did not start: {error}"),
-            };
-        }
-    };
-    let errors = child.stderr.take().map(|stream| {
-        std::thread::spawn(move || {
-            let mut last = String::new();
-            for_each_line(stream, |line| last = line);
-            last
-        })
-    });
-    let mut paired = false;
-    if let Some(out) = child.stdout.take() {
-        for_each_line(out, |line| {
-            if let Some(state) = parse_pair_line(&line) {
-                paired = state == Pairing::Applying;
-                on_state(state);
-            }
-        });
-    }
-    let status = child.wait();
-    let last_error = errors
-        .and_then(|handle| handle.join().ok())
-        .unwrap_or_default();
-    match status {
-        Ok(status) if status.success() && paired => Pairing::Idle,
-        Ok(status) => Pairing::Failed {
-            message: if last_error.is_empty() {
-                format!("pairing ended: {status}")
-            } else {
-                last_error
-            },
-        },
-        Err(error) => Pairing::Failed {
-            message: error.to_string(),
-        },
     }
 }
 
@@ -410,7 +312,7 @@ mod tests {
         assert_eq!(spec.args.last().map(String::as_str), Some("serve"));
 
         std::fs::write(dir.path().join(executable_name()), "").expect("write");
-        let beside = locate(&paths, dir.path(), &none, "pair").expect("beside");
+        let beside = locate(&paths, dir.path(), &none, "serve").expect("beside");
         assert_eq!(beside.program, dir.path().join(executable_name()));
         assert!(!beside.args.contains(&"--env-file".to_string()));
 
@@ -429,22 +331,6 @@ mod tests {
         assert_eq!(seen, ["bad \u{fffd} byte", "next"]);
     }
 
-    #[test]
-    fn pairing_lines_are_read_for_the_code_and_the_result() {
-        assert_eq!(
-            parse_pair_line("pairing code: AB-12"),
-            Some(Pairing::Waiting {
-                code: "AB-12".to_string()
-            })
-        );
-        assert_eq!(
-            parse_pair_line("{\"paired\":true,\"target\":{}}"),
-            Some(Pairing::Applying)
-        );
-        assert_eq!(parse_pair_line("{\"paired\":false}"), None);
-        assert_eq!(parse_pair_line("hello"), None);
-    }
-
     #[cfg(unix)]
     fn script(body: &str) -> Spec {
         Spec {
@@ -455,39 +341,7 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
-    fn a_pair_run_reports_the_code_then_succeeds() {
-        let spec = script("echo 'pairing code: AB-12'; echo '{\"paired\":true}'");
-        let mut seen = Vec::new();
-        let ended = run_pair(&spec, |state| seen.push(state));
-        assert_eq!(ended, Pairing::Idle);
-        assert_eq!(
-            seen,
-            [
-                Pairing::Starting,
-                Pairing::Waiting {
-                    code: "AB-12".to_string()
-                },
-                Pairing::Applying
-            ]
-        );
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn a_denied_pair_run_fails_with_the_last_error_line() {
-        let spec = script("echo 'pairing code: AB-12'; echo 'pairing denied' >&2; exit 1");
-        let ended = run_pair(&spec, |_| {});
-        assert_eq!(
-            ended,
-            Pairing::Failed {
-                message: "pairing denied".to_string()
-            }
-        );
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn the_sidecar_starts_pauses_resumes_and_stops_its_child() {
+    fn the_sidecar_starts_and_stops_its_child() {
         let (_dir, paths) = paths();
         let marker = paths.root().join("starts");
         let spec = script(&format!("echo x >> {}; sleep 30", marker.display()));
@@ -498,22 +352,6 @@ mod tests {
         }
         assert!(marker.exists());
         assert_eq!(sidecar.status(), Status::Running);
-        assert!(sidecar.pause());
-        assert_eq!(sidecar.status(), Status::Paused);
-        sidecar.resume();
-        let end = Instant::now() + Duration::from_secs(5);
-        while std::fs::read_to_string(&marker).map_or(0, |t| t.lines().count()) < 2
-            && Instant::now() < end
-        {
-            std::thread::sleep(POLL);
-        }
-        assert!(
-            std::fs::read_to_string(&marker)
-                .expect("marker")
-                .lines()
-                .count()
-                >= 2
-        );
         sidecar.stop();
         assert_eq!(sidecar.status(), Status::Stopped);
     }
