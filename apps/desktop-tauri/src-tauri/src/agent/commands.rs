@@ -54,7 +54,7 @@ pub fn state_value(
         }),
         (Ok(_), _) => json!({ "kind": "stopped" }),
         (Err(_), Some(Status::Failed(message))) => json!({ "kind": "failed", "message": message }),
-        (Err(_), Some(Status::Starting | Status::Running)) => {
+        (Err(_), Some(Status::Starting | Status::Running | Status::Attached)) => {
             json!({ "kind": "starting", "cloud": null })
         }
         (Err(_), _) => json!({ "kind": "stopped" }),
