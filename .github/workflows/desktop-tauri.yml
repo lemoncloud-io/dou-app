@@ -4,6 +4,7 @@ on:
     pull_request:
         paths: &paths
             - apps/desktop-tauri/**
+            - apps/cli/**
             - apps/desktop/src/main/**
             - libs/host/desktop/**
             - libs/foundation/bridge-messages/**
