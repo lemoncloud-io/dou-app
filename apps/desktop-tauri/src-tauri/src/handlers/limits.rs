@@ -13,8 +13,15 @@ const WINDOW_MS: u64 = 60_000;
 const GLOBAL_PER_MINUTE: usize = 300;
 const GLOBAL: &str = "*";
 
+fn counts_globally(kind: &str) -> bool {
+    !crate::runtime_link::FORWARDED.contains(&kind)
+}
+
 fn per_minute(kind: &str) -> Option<usize> {
     match kind {
+        "RuntimeCall" | "RuntimeSubscribe" | "RuntimeUnsubscribe" => Some(3000),
+        "RuntimeHello" => Some(60),
+        "FetchSessionOwner" | "SetSessionOwner" | "SetDefaultSessionOwner" => Some(10),
         "ShowNotification" | "OpenURL" | "OpenFile" | "SaveFile" | "SendBootMetrics" => Some(10),
         "OpenSubWebView" => Some(6),
         "OAuthLogin" | "OpenSettings" | "ClearNativeCache" => Some(5),
@@ -103,7 +110,10 @@ impl Limits {
             return Err(Refusal::TooLarge);
         }
         let mut seen = self.seen.lock().unwrap_or_else(|e| e.into_inner());
-        let mut keys = vec![(GLOBAL, GLOBAL_PER_MINUTE)];
+        let mut keys = Vec::new();
+        if counts_globally(kind) {
+            keys.push((GLOBAL, GLOBAL_PER_MINUTE));
+        }
         if let Some(cap) = per_minute(kind) {
             keys.push((kind, cap));
         }
@@ -198,6 +208,22 @@ mod tests {
         assert_eq!(limits.admit_at("Ping", 1, 1000), Err(Refusal::TooMany));
         assert_eq!(
             limits.admit_at("SetBadgeCount", 1, 1000),
+            Err(Refusal::TooMany)
+        );
+    }
+
+    #[test]
+    fn engine_session_traffic_has_its_own_budget_outside_the_global_one() {
+        let limits = Limits::default();
+        for i in 0..1000 {
+            assert_eq!(limits.admit_at("RuntimeCall", 1, i), Ok(()));
+        }
+        assert_eq!(limits.admit_at("Ping", 1, 1000), Ok(()));
+        for i in 0..10 {
+            assert!(limits.admit_at("SetSessionOwner", 1, i).is_ok());
+        }
+        assert_eq!(
+            limits.admit_at("SetSessionOwner", 1, 20),
             Err(Refusal::TooMany)
         );
     }

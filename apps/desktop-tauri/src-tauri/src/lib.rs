@@ -12,11 +12,13 @@ mod login_item;
 mod logs;
 pub mod mcp_pipe;
 pub mod profile;
+mod runtime_link;
 pub mod shell_client;
 mod shell_host;
 mod shell_sock;
 mod shell_ui;
 pub mod sidecar;
+mod sign_in;
 mod snapshot;
 mod window;
 
@@ -104,6 +106,7 @@ pub fn run() {
             }
             match payload.event() {
                 tauri::webview::PageLoadEvent::Started => {
+                    runtime_link::keep_signed_out(webview.app_handle(), payload.url());
                     bridge::reset_ready(webview.app_handle());
                     handlers::reset_for_new_host(webview.app_handle());
                 }
@@ -140,7 +143,10 @@ pub fn run() {
             agent::commands::agent_rooms,
             agent::connect::agent_connectors,
             agent::connect::agent_connect,
-            agent::connect::agent_disconnect
+            agent::connect::agent_disconnect,
+            sign_in::sign_in_state,
+            sign_in::sign_in_start,
+            sign_in::sign_in_cancel
         ])
         .setup(move |app| {
             let root = match &cli.profile {
@@ -241,6 +247,13 @@ pub fn run() {
             if node.is_none() {
                 logs::shell("dou sidecar not found; MCP and the engine are off");
             }
+            let engine_expected = node.is_some() || mcp_pipe::is_served(&paths);
+            runtime_link::install(
+                app.handle(),
+                &paths,
+                resolved.web_url.clone(),
+                engine_expected,
+            );
             app.manage(Arc::new(fcm::TokenSlot::new(node.is_some())));
             app.manage(Arc::new(agent::Agent::new(paths.clone(), node)));
             app.manage(locale::Locale::load(paths.root().join("app-language.json")));

@@ -1,4 +1,5 @@
 import { bootNode } from './boot';
+import { deviceTokenBox, startPushRegistration } from './connection';
 import { runCli } from './cli';
 import type { CliIo } from './cli';
 import { startMcp } from './mcp/serveMcp';
@@ -24,16 +25,33 @@ export const runMain = (argv: string[], io: CliIo): Promise<number> => {
         prompter: () => (isInteractive() ? ttyPrompter() : undefined),
         signal: controller.signal,
         hooks: {
-            onReady: async (_booted, profile, env) => {
-                const stopMcp = await startMcp(profile, VERSION, argv.includes('--dev') ? 'dev' : 'prod');
+            onReady: async (booted, profile, env) => {
+                const stage = argv.includes('--dev') ? 'dev' : 'prod';
+                const stopMcp = await startMcp(profile, VERSION, stage, booted.runtime);
+                const tokens = deviceTokenBox();
+                let stopRegistration = (): void => undefined;
+                try {
+                    if (booted.engine) stopRegistration = startPushRegistration(booted.engine, tokens);
+                } catch (error) {
+                    io.err(
+                        `push: the registration did not start (${error instanceof Error ? error.message : 'error'})`
+                    );
+                }
                 let stopPush = (): void => undefined;
                 try {
-                    stopPush = startSidecarPush({ profile, env, call: shellLink(profile), log: io.err });
+                    stopPush = startSidecarPush({
+                        profile,
+                        env,
+                        call: shellLink(profile),
+                        log: io.err,
+                        onToken: token => tokens.set(token),
+                    });
                 } catch (error) {
                     io.err(`push: the start failed, push is off (${error instanceof Error ? error.name : 'error'})`);
                 }
                 return async () => {
                     stopPush();
+                    stopRegistration();
                     await stopMcp();
                 };
             },

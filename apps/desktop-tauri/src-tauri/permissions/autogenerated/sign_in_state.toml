@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-sign-in-state"
+description = "Enables the sign_in_state command without any pre-configured scope."
+commands.allow = ["sign_in_state"]
+
+[[permission]]
+identifier = "deny-sign-in-state"
+description = "Denies the sign_in_state command without any pre-configured scope."
+commands.deny = ["sign_in_state"]

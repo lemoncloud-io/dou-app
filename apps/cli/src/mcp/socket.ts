@@ -3,7 +3,7 @@ import { createConnection, createServer } from 'node:net';
 import type { Server, Socket } from 'node:net';
 
 import { endpointFile } from './paths';
-import type { McpHandler } from './server';
+import type { McpHandler, RpcConnection } from './server';
 
 const MAX_LINE = 1024 * 1024;
 
@@ -39,13 +39,56 @@ const isInitialized = (line: string): boolean => {
     }
 };
 
+export const CONCURRENT_METHODS: readonly string[] = ['dou/runtime'];
+
+const runsConcurrently = (line: string): boolean => {
+    if (!CONCURRENT_METHODS.some(method => line.includes(`"${method}"`))) return false;
+    try {
+        const message: unknown = JSON.parse(line);
+        const method = typeof message === 'object' && message !== null && (message as { method?: unknown }).method;
+        return typeof method === 'string' && CONCURRENT_METHODS.includes(method);
+    } catch {
+        return false;
+    }
+};
+
+const connectionOf = (socket: Socket): RpcConnection & { close(): void } => {
+    const closers = new Set<() => void>();
+    return {
+        push: line => {
+            if (!socket.destroyed) socket.write(`${line}\n`);
+        },
+        onClose: listener => {
+            closers.add(listener);
+            return () => {
+                closers.delete(listener);
+            };
+        },
+        close: () => {
+            const listeners = [...closers];
+            closers.clear();
+            listeners.forEach(listener => {
+                try {
+                    listener();
+                } catch {
+                    return;
+                }
+            });
+        },
+    };
+};
+
 const serveConnection = (socket: Socket, handler: McpHandler, onSession?: OnMcpSession): void => {
     let buffer = '';
     let chain = Promise.resolve();
     let release: (() => void) | undefined;
+    const connection = connectionOf(socket);
     socket.setEncoding('utf8');
     socket.on('error', () => socket.destroy());
-    socket.once('close', () => release?.());
+    socket.once('close', () => {
+        release?.();
+        connection.close();
+    });
     socket.once('end', () => {
         void chain.then(() => socket.end());
     });
@@ -64,10 +107,12 @@ const serveConnection = (socket: Socket, handler: McpHandler, onSession?: OnMcpS
                     if (!socket.destroyed) socket.write(`${push}\n`);
                 });
             }
-            chain = chain.then(async () => {
-                const answer = await handler(line).catch(() => undefined);
+            const answerLine = async () => {
+                const answer = await handler(line, connection).catch(() => undefined);
                 if (answer !== undefined && !socket.destroyed) socket.write(`${answer}\n`);
-            });
+            };
+            if (runsConcurrently(line)) void answerLine();
+            else chain = chain.then(answerLine);
         }
     });
 };
