@@ -359,9 +359,9 @@ export const useChatImageAttach = ({
     const dropFiles = useCallback(
         (files: readonly File[]) => {
             if (disabled || files.length === 0) return;
-            send([...files], { photosOnly: false });
+            hold([...files]);
         },
-        [disabled, send]
+        [disabled, hold]
     );
     const handlePhotosPicked = pickedFrom(true);
     const handleAttachmentsPicked = pickedFrom(false);
