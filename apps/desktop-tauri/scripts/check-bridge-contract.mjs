@@ -40,6 +40,13 @@ const ANSWERED_LIKE_THE_PHONE = [
     'SaveFile',
     'CopyToClipboard',
     'OpenSettings',
+    'SetCanGoBack',
+    'CheckAppUpdate',
+    'RequestPermission',
+    'StartAudioRecording',
+    'StopAudioRecording',
+    'PrepareVideo',
+    'ReadVideoFrame',
 ];
 const BUILT_IN = ['WebAppReady', 'Ping'];
 

@@ -27,6 +27,7 @@ tauri-plugin-global-shortcut = "2"
 tauri-plugin-dialog = "2"
 arboard = { version = "3", default-features = false }
 shell-data = { path = "../crates/shell-data" }
+media = { path = "../crates/media" }
 oauth = { path = "../crates/oauth" }
 unfurl = { path = "../crates/unfurl" }
 base64 = "0.22"

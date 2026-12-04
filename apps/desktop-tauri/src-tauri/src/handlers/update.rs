@@ -154,8 +154,35 @@ async fn download(app: AppHandle, state: Arc<Mutex<State>>, update: Update) {
     }
 }
 
+/// The answer to `CheckAppUpdate`: what the updater last found. The desktop
+/// has no store page; the update itself goes through `StartUpdateDownload`.
+pub fn check_reply(current: &str, latest: Option<&str>) -> Value {
+    json!({
+        "type": "OnCheckAppUpdate",
+        "success": true,
+        "data": {
+            "platform": "desktop",
+            "currentVersion": current,
+            "latestVersion": latest.unwrap_or(current),
+            "updateAvailable": latest.is_some_and(|latest| latest != current),
+            "storeUrl": "",
+            "forceUpdate": false,
+        },
+    })
+}
+
 pub fn register(host: &mut BridgeHost, context: &Context) {
     let state = Arc::new(Mutex::new(State::default()));
+
+    let current = context.app_version.clone();
+    let found = Arc::clone(&state);
+    host.register(
+        "CheckAppUpdate",
+        sync(move |_| {
+            let latest = lock(&found).found.as_ref().map(|u| u.version.clone());
+            check_reply(&current, latest.as_deref())
+        }),
+    );
 
     if let (true, Some(feed)) = (enabled(), option_env!("DOU_UPDATE_FEED")) {
         let app = context.app.clone();
@@ -221,6 +248,17 @@ pub fn register(host: &mut BridgeHost, context: &Context) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_check_reports_what_the_updater_found() {
+        let none = check_reply("1.0.0", None);
+        assert_eq!(none["data"]["updateAvailable"], false);
+        assert_eq!(none["data"]["latestVersion"], "1.0.0");
+        let found = check_reply("1.0.0", Some("1.1.0"));
+        assert_eq!(found["data"]["updateAvailable"], true);
+        assert_eq!(found["data"]["latestVersion"], "1.1.0");
+        assert_eq!(found["data"]["forceUpdate"], false);
+    }
 
     #[test]
     fn the_updater_runs_only_with_both_a_feed_and_a_key() {
