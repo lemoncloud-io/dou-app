@@ -68,7 +68,7 @@ export {
 } from './session/sessionCommands';
 export { fetchInviteInfoWithCode, findAlias, registerUser, registerUserV2, verifyAlias } from './session/authLookups';
 export { registerSessionLogoutCallback } from './session/logoutCallbacks';
-export { lazySessionDeviceId, readSessionDeviceId } from './session/deviceId';
+export { adoptSessionDeviceId, lazySessionDeviceId, readSessionDeviceId } from './session/deviceId';
 export { createPairedCloudCheck, createPairingRequestFlow } from './session/pairing';
 export type { PairingRequestScreen } from './session/pairing';
 

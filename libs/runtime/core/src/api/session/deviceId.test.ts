@@ -1,4 +1,4 @@
-import { lazySessionDeviceId, readSessionDeviceId } from './deviceId';
+import { adoptSessionDeviceId, lazySessionDeviceId, readSessionDeviceId } from './deviceId';
 
 const mockStoredDeviceId = { value: null as string | null };
 
@@ -38,5 +38,14 @@ describe('lazySessionDeviceId', () => {
 
         mockStoredDeviceId.value = 'session-3';
         expect(read()).toBe('session-2');
+    });
+});
+
+describe('adoptSessionDeviceId', () => {
+    it('takes the given id only when none is stored yet', () => {
+        expect(adoptSessionDeviceId('profile-1')).toBe('profile-1');
+        expect(readSessionDeviceId()).toBe('profile-1');
+
+        expect(adoptSessionDeviceId('profile-2')).toBe('profile-1');
     });
 });

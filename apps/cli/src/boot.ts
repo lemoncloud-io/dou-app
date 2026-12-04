@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 
 import { createWebEnvAdapter } from '@chatic/config';
+import { adoptSessionDeviceId } from '@chatic/runtime/api';
 import {
     authNode,
     cacheMemory,
@@ -21,7 +22,7 @@ import type { RuntimeEngine } from '@chatic/runtime/engine';
 
 import { startConnection } from './connection';
 import { cliDeviceName } from './deviceName';
-import { claimStage, nodeDataDirectory } from './profile';
+import { claimStage, nodeDataDirectory, readProfileDeviceId } from './profile';
 import type { Stage } from './stage/presets';
 
 export const USER_AGENT = 'dou-cli/0.0.1';
@@ -66,6 +67,8 @@ export const bootNode: Boot = async ({ profile, stage, writeLine, env = process.
             config: { env: createWebEnvAdapter(name => values[name]) },
         })
     );
+    const profileDeviceId = readProfileDeviceId(profile);
+    if (started.engine && profileDeviceId) adoptSessionDeviceId(profileDeviceId);
     const detach = started.engine ? runtime.attach(started.engine) : undefined;
     const stopConnection = sockets && started.engine ? startConnection(started.engine) : undefined;
     return {
