@@ -1,0 +1,158 @@
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+import type { PairingRequestState } from '@chatic/runtime/api';
+
+import { desktopConfigPath } from '../connect/claude';
+import type { ConnectEnv } from '../connect/claude';
+import { pairMethods, pairStateOf, registerMethods, settingsChange, settingsMethods } from './engineMethods';
+import type { Pair } from './engineMethods';
+
+const OFF = { tier: 'off', allowRooms: [], rateLimit: { perMinute: 10, perHour: 100 } };
+
+describe('settings methods', () => {
+    let profile: string;
+    beforeEach(() => {
+        profile = mkdtempSync(join(tmpdir(), 'dou-engine-settings-'));
+        writeFileSync(join(profile, 'settings.json'), JSON.stringify(OFF));
+    });
+    afterEach(() => rmSync(profile, { recursive: true, force: true }));
+
+    const methods = () => settingsMethods({ profile, place: () => ({ cloudId: 'c1', siteId: 's1' }) });
+    const saved = () => JSON.parse(readFileSync(join(profile, 'settings.json'), 'utf8'));
+
+    it('turns params into rooms options', () => {
+        expect(settingsChange({ tier: 'read', allowRooms: ['*'], perMinute: 5 })).toEqual({
+            tier: 'read',
+            allow: '*',
+            perMinute: '5',
+        });
+        expect(() => settingsChange({ allowRooms: 'r1' })).toThrow(/allowRooms/);
+        expect(() => settingsChange({ perHour: '9' })).toThrow(/perHour/);
+    });
+
+    it('reads the saved settings, keeping * as every room', async () => {
+        writeFileSync(join(profile, 'settings.json'), JSON.stringify({ ...OFF, tier: 'read', allowRooms: ['*'] }));
+        const result = (await methods()['dou/settings/get']({})) as { settings: { allowRooms: string[] } };
+        expect(result.settings.allowRooms).toEqual(['*']);
+    });
+
+    it('reports a widening on a dry run without saving it', async () => {
+        const result = (await methods()['dou/settings/set']({ tier: 'write', allowRooms: ['*'], dryRun: true })) as {
+            widened: boolean;
+            saved: boolean;
+            after: { tier: string };
+        };
+        expect(result).toMatchObject({ widened: true, saved: false, after: { tier: 'write' } });
+        expect(saved()).toEqual(OFF);
+    });
+
+    it('saves a change and refuses a bad tier', async () => {
+        await methods()['dou/settings/set']({ tier: 'read', allowRooms: ['r1'] });
+        expect(saved()).toMatchObject({ tier: 'read', allowRooms: ['r1'], scope: { cloudId: 'c1', siteId: 's1' } });
+        await expect(methods()['dou/settings/set']({ tier: 'root' })).rejects.toThrow();
+        expect(saved().tier).toBe('read');
+    });
+});
+
+const fakeEnv = (home: string, claudeInstalled: boolean) => {
+    const calls: string[][] = [];
+    const env: ConnectEnv = {
+        home,
+        platform: 'darwin',
+        exists: existsSync,
+        read: path => (existsSync(path) ? readFileSync(path, 'utf8') : null),
+        exec: async (file, args) => {
+            calls.push([file, ...args]);
+            return claudeInstalled ? { code: 0, stdout: '', stderr: '' } : { code: 127, stdout: '', stderr: '' };
+        },
+    };
+    return { env, calls };
+};
+
+describe('register methods', () => {
+    let home: string;
+    beforeEach(() => {
+        home = mkdtempSync(join(tmpdir(), 'dou-engine-register-'));
+    });
+    afterEach(() => rmSync(home, { recursive: true, force: true }));
+
+    const host = { execPath: '/usr/local/bin/node', argv1: '/usr/local/lib/dou/main.mjs' } as never;
+
+    it('lists each Claude app as not installed, not registered, registered or different', async () => {
+        const { env } = fakeEnv(home, false);
+        const list = registerMethods({ profile: '/p/prod', stage: 'prod', env, host })['dou/register/list'];
+        expect(await list({})).toMatchObject({
+            name: 'dou',
+            claudeCode: 'not-installed',
+            claudeDesktop: 'not-installed',
+            command: '/usr/local/bin/node /usr/local/lib/dou/main.mjs mcp --profile /p/prod',
+        });
+
+        const config = desktopConfigPath(env);
+        mkdirSync(dirname(config), { recursive: true });
+        expect(await list({})).toMatchObject({ claudeDesktop: 'not-registered' });
+
+        const entry = (profile: string) => ({ mcpServers: { dou: { command: '/bin/dou', args: ['mcp', '--profile', profile] } } });
+        writeFileSync(config, JSON.stringify(entry('/p/prod')));
+        expect(await list({})).toMatchObject({ claudeDesktop: 'registered' });
+        writeFileSync(config, JSON.stringify(entry('/p/other')));
+        expect(await list({})).toMatchObject({ claudeDesktop: 'different' });
+    });
+
+    it('refuses an unknown target', async () => {
+        const { env } = fakeEnv(home, true);
+        const methods = registerMethods({ profile: '/p/prod', stage: 'prod', env, host });
+        await expect(methods['dou/register/add']({ target: 'cursor' })).rejects.toThrow(/target/);
+        await expect(methods['dou/register/remove']({})).rejects.toThrow(/target/);
+    });
+
+    it('refuses Claude Code when the claude command is missing', async () => {
+        const { env } = fakeEnv(home, false);
+        const add = registerMethods({ profile: '/p/prod', stage: 'prod', env, host })['dou/register/add'];
+        await expect(add({ target: 'claude-code' })).rejects.toThrow(/claude command/);
+    });
+});
+
+describe('pair methods', () => {
+    it('maps pairing states to what the app shows', () => {
+        const at = (state: PairingRequestState) => pairStateOf(state);
+        expect(at({ phase: 'requesting' } as PairingRequestState)).toEqual({ phase: 'starting' });
+        expect(at({ phase: 'waiting', code: 'K7Q4MD', expiredAt: 9, pairingId: 'p1' } as PairingRequestState)).toEqual({
+            phase: 'waiting',
+            code: 'K7Q4MD',
+            expiredAt: 9,
+            pairingId: 'p1',
+        });
+        expect(at({ phase: 'denied' } as PairingRequestState)).toEqual({
+            phase: 'failed',
+            message: 'The phone denied the sign-in.',
+        });
+    });
+
+    it('reports the code while waiting, refuses a second start and ends done', async () => {
+        let finish: (state: PairingRequestState) => void = () => undefined;
+        const pair: Pair = (async ({ onChange }: { onChange?: (state: PairingRequestState) => void }) => {
+            onChange?.({ phase: 'waiting', code: 'K7Q4MD', expiredAt: 9, pairingId: 'p1' } as PairingRequestState);
+            return new Promise<PairingRequestState>(resolve => (finish = resolve));
+        }) as unknown as Pair;
+        const methods = pairMethods(pair);
+        await methods['dou/pair/start']({});
+        expect(await methods['dou/pair/state']({})).toMatchObject({ phase: 'waiting', code: 'K7Q4MD' });
+        await expect(methods['dou/pair/start']({})).rejects.toThrow(/already/);
+        finish({ phase: 'done' } as PairingRequestState);
+        await new Promise(resolve => setImmediate(resolve));
+        expect(await methods['dou/pair/state']({})).toEqual({ phase: 'done' });
+    });
+
+    it('goes back to idle when cancelled', async () => {
+        const pair: Pair = (({ signal }: { signal: AbortSignal }) =>
+            new Promise((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted'))))) as unknown as Pair;
+        const methods = pairMethods(pair);
+        await methods['dou/pair/start']({});
+        expect(await methods['dou/pair/cancel']({})).toEqual({ phase: 'idle' });
+        await new Promise(resolve => setImmediate(resolve));
+        expect(await methods['dou/pair/state']({})).toEqual({ phase: 'idle' });
+    });
+});

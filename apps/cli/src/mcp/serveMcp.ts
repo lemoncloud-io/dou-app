@@ -4,6 +4,8 @@ import { readSession } from '@chatic/runtime/api';
 import { runtime } from '@chatic/runtime';
 
 import { listSites } from '../sites';
+import type { Stage } from '../stage/presets';
+import { pairMethods, registerMethods, settingsMethods } from './engineMethods';
 import { harnessTools } from './harnessTools';
 import { createMcpHandler } from './server';
 import type { RpcMethod } from './server';
@@ -55,14 +57,23 @@ export const pushEvents =
             if (notice) send(JSON.stringify({ jsonrpc: '2.0', method: CHANNEL_METHOD, params: notice }));
         });
 
-export const startMcp = async (profile: string, version: string): Promise<() => Promise<void>> => {
+export const startMcp = async (
+    profile: string,
+    version: string,
+    stage: Stage = 'prod'
+): Promise<() => Promise<void>> => {
     const getSettings = readSettingsFile(profile);
     const agent = createAgentTools({ backend: runtimeBackend(runtime), getSettings });
     const handler = createMcpHandler({
         tools: [...agent.tools, ...settingsTools({ profile }), ...harnessTools(shellLink(profile), getSettings)],
         name: MCP_NAME,
         version,
-        methods: statusMethods(),
+        methods: {
+            ...statusMethods(),
+            ...settingsMethods({ profile }),
+            ...registerMethods({ profile, stage }),
+            ...pairMethods(),
+        },
         channel: true,
         instructions: MCP_INSTRUCTIONS,
     });

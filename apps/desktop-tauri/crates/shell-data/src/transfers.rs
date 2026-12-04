@@ -13,7 +13,9 @@ pub const RECORDS_MAX: usize = 200;
 /// 300 MB video).
 pub const DOWNLOAD_MAX: u64 = 512 * 1024 * 1024;
 
-const REFUSED_HEADERS: &[&str] = &[
+/// Headers the HTTP client owns. The page passes the signed target's headers
+/// through as given; these are dropped, not sent and not refused.
+const PLATFORM_HEADERS: &[&str] = &[
     "host",
     "content-length",
     "connection",
@@ -96,10 +98,10 @@ pub fn parse_start(data: &Value) -> Result<StartRequest, &'static str> {
         Value::Object(map) if map.len() <= HEADERS_MAX => {
             for (name, value) in map {
                 let value = value.as_str().ok_or("header values must be strings")?;
-                if !valid_header_name(name)
-                    || !valid_header_value(value)
-                    || REFUSED_HEADERS.contains(&name.to_ascii_lowercase().as_str())
-                {
+                if PLATFORM_HEADERS.contains(&name.to_ascii_lowercase().as_str()) {
+                    continue;
+                }
+                if !valid_header_name(name) || !valid_header_value(value) {
                     return Err("a header is not one the shell sends");
                 }
                 headers.push((name.clone(), value.to_string()));
@@ -494,6 +496,22 @@ mod tests {
     }
 
     #[test]
+    fn headers_the_client_owns_are_dropped_and_the_rest_are_sent() {
+        let mut data = upload("t1");
+        data["headers"] = json!({
+            "Content-Length": "3",
+            "host": "evil.test",
+            "Transfer-Encoding": "chunked",
+            "Content-Type": "image/png",
+        });
+        let request = parse_start(&data).unwrap();
+        assert_eq!(
+            request.headers,
+            vec![("Content-Type".to_string(), "image/png".to_string())]
+        );
+    }
+
+    #[test]
     fn bad_starts_are_refused() {
         let with = |key: &str, value: Value| {
             let mut data = upload("t1");
@@ -508,7 +526,6 @@ mod tests {
         assert!(with("url", json!("http://bucket.example.test/a")).is_err());
         assert!(with("url", json!("file:///etc/passwd")).is_err());
         assert!(with("url", json!("https://user:pw@bucket.example.test/")).is_err());
-        assert!(with("headers", json!({ "Host": "evil.test" })).is_err());
         assert!(with("headers", json!({ "X-A": "a\r\nInjected: 1" })).is_err());
         assert!(with("headers", json!({ "X A": "1" })).is_err());
         assert!(with("headers", json!({ "X-A": 1 })).is_err());

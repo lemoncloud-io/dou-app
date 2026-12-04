@@ -125,6 +125,7 @@ export interface ConnectRequest {
     profile: string;
     program: string[];
     replace: boolean;
+    target?: 'claude-code' | 'claude-desktop';
 }
 
 const writeDesktopConfig = (env: ConnectEnv, change: (servers: Record<string, unknown>) => void): string | null => {
@@ -188,7 +189,9 @@ export const grantClaudeCodePermissions = (env: ConnectEnv, name: string): { add
 
 export const connectClaude = async (env: ConnectEnv, request: ConnectRequest): Promise<ConnectResult> => {
     const name = serverName(request.stage);
-    const code = await hasClaude(env);
+    const found = request.target === 'claude-desktop' ? false : await hasClaude(env);
+    if (request.target === 'claude-code' && !found) return { failed: 'The claude command was not found.' };
+    const code = found;
     const target: Registration['where'] = code ? 'claude-code' : 'claude-desktop';
     const sameName = findRegistrations(env).filter(
         registration => registration.where === target && registration.name === name
@@ -209,8 +212,14 @@ export const connectClaude = async (env: ConnectEnv, request: ConnectRequest): P
         : { failed: added.stderr.trim() || 'claude mcp add failed' };
 };
 
-export const disconnectProfile = async (env: ConnectEnv, profile: string): Promise<string[]> => {
-    const mine = findRegistrations(env).filter(registration => registration.profile === profile);
+export const disconnectProfile = async (
+    env: ConnectEnv,
+    profile: string,
+    where?: Registration['where']
+): Promise<string[]> => {
+    const mine = findRegistrations(env).filter(
+        registration => registration.profile === profile && (where === undefined || registration.where === where)
+    );
     const removed: string[] = [];
     for (const registration of mine) {
         if (registration.where === 'claude-desktop') {
