@@ -40,6 +40,7 @@ jest.mock('./InvitePhoneVerifyScreen', () => ({
 }));
 
 import { VerifiedInviteAcceptScreen } from './VerifiedInviteAcceptScreen';
+import type { InviteInfo } from '../types';
 
 const flowOf = (state: Record<string, unknown>) => ({
     state: { otpMisses: 0, ...state },
@@ -52,7 +53,7 @@ const flowOf = (state: Record<string, unknown>) => ({
 const renderScreen = () =>
     render(
         <VerifiedInviteAcceptScreen
-            info={{ cloudId: 'c1', last4: '5678' }}
+            info={{ cloudId: 'c1', last4: '5678' } as InviteInfo}
             invite={{} as never}
             screen={{ countdown: null, isAccepting: false, onClose: jest.fn() }}
             onLeave={jest.fn()}
