@@ -118,6 +118,25 @@ describe('useInviteLogin with an encoded link', () => {
         );
     });
 
+    it('carries the phone check token when the verified path enters', async () => {
+        registerUserWithInviteCode.mockResolvedValue({ handle: 'invite-login-1', cloudId: null });
+        const { result } = renderHook(() => useInviteLogin(), { wrapper });
+
+        await act(async () => {
+            await result.current.enterVerified(
+                { code: 'invt:1:abc', backend: 'https://b.example', info: null, createdGuest: false },
+                'accept-token'
+            );
+        });
+
+        expect(registerUserWithInviteCode).toHaveBeenCalledWith(
+            'invt:1:abc',
+            'delegator-1',
+            'https://b.example',
+            'accept-token'
+        );
+    });
+
     it('records the account that joined on the cached cloud and the joined-clouds entry', async () => {
         fetchInviteCodeInfo.mockResolvedValue(null);
         registerUserWithInviteCode.mockResolvedValue({ handle: 'invite-login-1', cloudId: '1000009' });

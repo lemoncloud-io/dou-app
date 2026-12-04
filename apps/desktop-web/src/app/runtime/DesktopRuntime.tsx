@@ -31,6 +31,7 @@ import {
 } from '../shared';
 import { AppToaster } from './AppToaster';
 import { BackgroundCloudsRunner } from './BackgroundCloudsRunner';
+import { JoinedCloudListRunner } from './JoinedCloudListRunner';
 import { BackgroundSyncRunner } from './BackgroundSyncRunner';
 import { useRealtimeProfileSync } from './useRealtimeProfileSync';
 import { usePairedCloudSignOut } from './usePairedCloudSignOut';
@@ -104,6 +105,7 @@ export const DesktopRuntime = () => {
             <TooltipProvider delayDuration={300}>
                 <BackgroundSyncRunner />
                 <BackgroundCloudsRunner />
+                <JoinedCloudListRunner />
                 <AuthedNotifications />
                 <AuthedCloudRecords />
                 <ShellUnreadSync />

@@ -27,6 +27,7 @@ vi.mock('@chatic/runtime-react', async () =>
         },
         session: {
             useGlobalSession: () => ({ cloud: { cloudId: activeCloudId } }),
+            mergeJoinedClouds: (await vi.importActual<Record<string, unknown>>('@chatic/auth')).mergeJoinedClouds,
         },
     })
 );
@@ -46,6 +47,7 @@ vi.mock('../stores', () => ({
 }));
 
 import i18n from '../../../i18n';
+import { useServerJoinedCloudsStore } from '../stores/useServerJoinedCloudsStore';
 import { canCreatePlace, useClouds, type RailCloud } from './useClouds';
 
 describe('canCreatePlace', () => {
@@ -88,6 +90,7 @@ describe('useClouds', () => {
         activeCloudId = '';
         catalogFailed = false;
         signedInUid = 'me';
+        useServerJoinedCloudsStore.getState().clear();
     });
 
     it('reports a failed catalog read and hands over the retry', () => {
@@ -250,5 +253,58 @@ describe('useClouds', () => {
         const { result } = renderHook(() => useClouds());
         expect(result.current.clouds[0]).toMatchObject({ id: 'default', name: '홈', kind: 'home' });
         await i18n.changeLanguage('en');
+    });
+});
+
+describe('useClouds with the account joined list', () => {
+    beforeEach(() => {
+        catalogClouds = [{ id: 'mine', name: 'Studio', status: 'active' }];
+        cachedClouds = [];
+        joinedClouds = {};
+        activeCloudId = '';
+        catalogFailed = false;
+        signedInUid = 'me';
+        useServerJoinedCloudsStore.getState().clear();
+    });
+
+    it('leaves the rail unchanged while no joined list was read', () => {
+        cachedClouds = [{ id: 'local', name: 'Local', cloudType: 'invited', acceptedBy: ['me'] }];
+
+        const { result } = renderHook(() => useClouds());
+
+        expect(result.current.clouds.find(c => c.id === 'local')?.deviceOnly).toBeUndefined();
+    });
+
+    it('adds joined clouds from the account and marks ones held only on this device', () => {
+        cachedClouds = [{ id: 'local', name: 'Local', cloudType: 'invited', acceptedBy: ['me'] }];
+        useServerJoinedCloudsStore.getState().setList('acct', [
+            { id: 'remote', name: 'Remote' },
+            { id: 'mine', name: 'Studio', isOwner: true },
+        ]);
+
+        const { result } = renderHook(() => useClouds());
+
+        expect(result.current.clouds.map(c => c.id)).toEqual(['default', 'mine', 'local', 'remote']);
+        expect(result.current.clouds.find(c => c.id === 'remote')).toMatchObject({ kind: 'invited' });
+        expect(result.current.clouds.find(c => c.id === 'remote')?.deviceOnly).toBeUndefined();
+        expect(result.current.clouds.find(c => c.id === 'local')).toMatchObject({ deviceOnly: true });
+        expect(result.current.clouds.find(c => c.id === 'mine')).toMatchObject({ kind: 'owned' });
+    });
+
+    it('hides a device cloud already saved to another account', () => {
+        cachedClouds = [
+            {
+                id: 'theirs',
+                name: 'Theirs',
+                cloudType: 'invited',
+                acceptedBy: ['me'],
+                linkedAccount: { state: 'account', uid: 'someone' },
+            },
+        ];
+        useServerJoinedCloudsStore.getState().setList('acct', []);
+
+        const { result } = renderHook(() => useClouds());
+
+        expect(result.current.clouds.map(c => c.id)).toEqual(['default', 'mine']);
     });
 });

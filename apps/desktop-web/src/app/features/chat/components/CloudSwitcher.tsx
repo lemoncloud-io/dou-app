@@ -139,7 +139,8 @@ export const CloudSwitcher = ({
     const labelOf = (cloud: RailCloud) => {
         const { label } = tileByCloud.get(cloud.id) ?? { label: cloud.id };
         const statusKey = cloud.status ? STATUS_KEY[cloud.status] : undefined;
-        return statusKey ? t('cloud.statusLabel', { name: label, status: t(statusKey) }) : label;
+        if (statusKey) return t('cloud.statusLabel', { name: label, status: t(statusKey) });
+        return cloud.deviceOnly ? t('cloud.statusLabel', { name: label, status: t('cloud.deviceOnly') }) : label;
     };
 
     const { storedIds } = useCloudOrder();

@@ -7,12 +7,14 @@ import type { DomainCloud } from '@chatic/runtime-react';
 import { useCloudSessionCatalog } from './useCloudCatalog';
 
 import { useJoinedCloudsStore } from '../stores';
+import { useServerJoinedCloudsStore } from '../stores/useServerJoinedCloudsStore';
 
 export interface RailCloud {
     id: string;
     name?: string;
     status?: string;
     kind: 'home' | 'owned' | 'invited';
+    deviceOnly?: boolean;
 }
 
 export const isLapsedCloud = (cloud: Pick<RailCloud, 'status'>): boolean =>
@@ -37,6 +39,8 @@ export const useClouds = () => {
     const allJoinedClouds = useJoinedCloudsStore(s => s.joinedClouds);
     const session = runtime.session.useGlobalSession();
     const acceptorId = runtime.data.getAcceptorId();
+    const serverJoined = useServerJoinedCloudsStore(s => s.list);
+    const serverAccountId = useServerJoinedCloudsStore(s => s.accountId);
     const [allCachedClouds, setCachedClouds] = useState<DomainCloud[]>([]);
     const activeCloudId = session.cloud.cloudId || (!isFetchingClouds && rawClouds.length === 0 ? 'default' : null);
 
@@ -80,12 +84,35 @@ export const useClouds = () => {
         for (const j of Object.values(joinedClouds)) {
             if (j.id !== 'default' && !byId.has(j.id)) byId.set(j.id, invitedTile(j.id, j.name));
         }
+        if (serverJoined) {
+            const merged = runtime.session.mergeJoinedClouds({
+                server: serverJoined.filter(c => !byId.has(c.id) || byId.get(c.id)?.kind === 'invited'),
+                device: [...byId.values()]
+                    .filter(c => c.kind === 'invited')
+                    .map(c => ({
+                        id: c.id,
+                        name: c.name,
+                        linkedAccount: cachedClouds.find(cached => cached.id === c.id)?.linkedAccount,
+                    })),
+                accountUid: serverAccountId,
+            });
+            const kept = new Map(merged.rows.map(row => [row.id, row]));
+            for (const [id, tile] of byId) {
+                if (tile.kind !== 'invited' || id === activeCloudId) continue;
+                const row = kept.get(id);
+                if (!row) byId.delete(id);
+                else if (row.kind === 'deviceOnly') byId.set(id, { ...tile, deviceOnly: true });
+            }
+            for (const row of merged.rows) {
+                if (!byId.has(row.id)) byId.set(row.id, invitedTile(row.id, row.name));
+            }
+        }
         if (activeCloudId && activeCloudId !== 'default' && !byId.has(activeCloudId)) {
             byId.set(activeCloudId, invitedTile(activeCloudId));
         }
         const home: RailCloud = { id: 'default', name: t('cloud.home'), status: 'active', kind: 'home' };
         return [home, ...byId.values()];
-    }, [rawClouds, cachedClouds, joinedClouds, activeCloudId, t]);
+    }, [rawClouds, cachedClouds, joinedClouds, activeCloudId, serverJoined, serverAccountId, t]);
 
     const ownedAlsoInvitedIds = useMemo(() => {
         const ownedIds = new Set(rawClouds.map(c => c.id).filter((id): id is string => !!id && id !== 'default'));
