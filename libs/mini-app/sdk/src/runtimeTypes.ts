@@ -729,6 +729,8 @@ export interface CloudInfo {
     cloudType?: 'invited' | 'owner';
     /** Account detail: the device user ids that accepted an invite into this cloud. */
     acceptedBy?: string[];
+    /** Account detail: the account a cloud joined without signing in was saved to, or `other` for another account. */
+    linkedAccount?: { state: 'account'; uid: string } | { state: 'other' };
     /** Service detail: the cloud's server endpoints. */
     $envs?: CloudServiceEndpoints;
     createdAt?: number;
