@@ -13,7 +13,7 @@ import type {
     ChannelUpdateInput,
 } from '@lemoncloud/chatic-sockets-api/dist/lib/channel/types';
 import type { ChannelSyncView, ChannelView } from '@lemoncloud/chatic-socials-api';
-import type { ListResult } from '@lemoncloud/chatic-backend-api/dist/cores/types';
+import type { ListResult } from '@lemoncloud/chatic-backend-api/dist/types/core-types';
 import type { DomainChannel, DomainListResult } from '@chatic/data-model';
 import { createDomainListResult, toDomainChannel } from '@chatic/data-model';
 import type { DataContext } from '@chatic/data-model';

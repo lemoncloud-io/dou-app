@@ -3,7 +3,7 @@ import { Badge } from '@chatic/design-system-primitives/components/ui/badge';
 
 import { readAggrBuckets } from '../lib/cloudAggregation';
 
-import type { AggrResult } from '@lemoncloud/chatic-backend-api/dist/cores/types';
+import type { AggrResult } from '@lemoncloud/chatic-backend-api/dist/types/core-types';
 import type { CloudView } from '@lemoncloud/chatic-backend-api';
 import type { JSX } from 'react';
 

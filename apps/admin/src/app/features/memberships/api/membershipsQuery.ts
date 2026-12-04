@@ -5,7 +5,7 @@ import { createQueryKeys } from '@chatic/format';
 
 import { endpointOverrideFor, relayStageOf, type RelayStage } from '../lib/targetServer';
 
-import type { ListResult } from '@lemoncloud/chatic-backend-api/dist/cores/types';
+import type { ListResult } from '@lemoncloud/chatic-backend-api/dist/types/core-types';
 import type { MembershipBody, MembershipView } from '@lemoncloud/chatic-backend-api';
 
 export const membershipsKeys = createQueryKeys('memberships');

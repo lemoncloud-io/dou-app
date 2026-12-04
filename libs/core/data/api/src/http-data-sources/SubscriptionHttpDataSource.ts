@@ -1,4 +1,4 @@
-import type { AggrResult, ListResult } from '@lemoncloud/chatic-backend-api/dist/cores/types';
+import type { AggrResult, ListResult } from '@lemoncloud/chatic-backend-api/dist/types/core-types';
 import type {
     CloudView,
     CreateMembershipBody,

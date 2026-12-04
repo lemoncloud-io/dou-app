@@ -25,7 +25,7 @@ export type CacheModelMap = {
 
 export type CacheModelOf<TType extends CacheType> = CacheModelMap[TType];
 
-export type CacheCloudView = CloudView &
+export type CacheCloudView = Omit<CloudView, 'isOwner' | 'miniAppUrl'> &
     CacheViewBase & {
         id: string;
         name?: string;
@@ -70,8 +70,11 @@ export type CacheChatView = Omit<ChatView, 'upload$$'> &
         mediaEntriesVersion?: number;
     };
 
-export type CacheSiteView = MySiteView &
+export type CacheSiteView = Omit<MySiteView, 'owner$'> &
     CacheViewBase & {
+        owner$?: Omit<NonNullable<MySiteView['owner$']>, 'adminMemo' | 'agree$'> & {
+            agree$?: { [term: string]: number };
+        };
         id: string;
         cid: string;
         order: number;
