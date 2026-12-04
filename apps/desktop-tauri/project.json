@@ -38,7 +38,7 @@
         "check-bridge-contract": {
             "executor": "nx:run-commands",
             "options": {
-                "command": "node apps/desktop-tauri/scripts/check-bridge-contract.mjs",
+                "command": "node --test apps/desktop-tauri/scripts/check-bridge-contract.test.mjs && node apps/desktop-tauri/scripts/check-bridge-contract.mjs",
                 "cwd": "{workspaceRoot}"
             },
             "cache": false

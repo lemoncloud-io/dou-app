@@ -28,7 +28,25 @@ The capability `web-bridge` (added at start-up for the baked origin) is the only
 
 ## What is handled
 
-The list is `HANDLED` in `src-tauri/src/handlers/mod.rs`. `scripts/check-bridge-contract.mjs` compares it with the Electron handler list (`apps/desktop/src/main/bridgeHandlers.ts` and `libs/host/desktop/src/updater.ts`): Tauri may handle what Electron handles, two additions, `OAuthLogin` and `OpenURL`, and the requests listed in `ANSWERED_LIKE_THE_PHONE` ([Shell data](#shell-data)), each of which it must handle; today it handles all of them. `--complete` also requires every Electron request. The script also checks that the Rust response-type table equals `WEB_MESSAGE_RESPONSE_TYPE`.
+The handshake list is `HANDLED` in `src-tauri/src/handlers/mod.rs`; a Rust test keeps it equal to the registered handlers. The phone shell is the reference: every request it answers has one desktop decision in `scripts/check-bridge-contract.mjs`, and the handshake lists only the answered ones, because a listed request the shell does not answer turns on a web feature that then fails.
+
+| Decision                 | Requests (main window)                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Answered like the phone  | the preference, storage and config requests; the logs, reports, boot records and perf traces; `FetchBadgeCount`, `FetchBadgeBase`, `FetchPushMarks`, `SetBadgeCount`; `WriteTempFile` and the four file-transfer requests; `CopyToClipboard`, `OpenURL`, `FetchUrlMetadata`, `OpenSubWebView`, `CloseSubWebView`; voice recording, `PrepareVideo`, `ReadVideoFrame` ([Shell data](#shell-data), [Voice, back and video](#voice-back-and-video))                                          |
+| Answered the desktop way | `OAuthLogin` (system browser and deep link), `FetchFcmToken` (the sidecar's token), `FetchNativeStorageSummary` and `ClearNativeCache` (no SQLite), `FirstScreenReady` (shows the window), `OpenFile` (the default app), `SaveFile` (the OS save dialog), `OpenSettings` (the OS privacy settings), `SetCanGoBack` (Esc, Cmd or Ctrl + [, the mouse back button), `CheckAppUpdate` (the Tauri updater), `RequestPermission` (the microphone only)                                        |
+| Not answered             | the 14 local cache requests (the web keeps its cache in IndexedDB under this shell); `PickAttachments`, `ReadAttachment`, `OpenDocument` (the web's file input); phone-only features: in-app purchase, the photo library and camera, contacts, SMS, haptics, app icons, share intake, custom zips, test records, `CreateDummyFile`, `DismissResumeOverlay`, `OpenStore`; not yet: `DeleteFcmToken`, `OpenShareSheet`, `ShareFile`, `OAuthLogout`, the runtime and session-owner requests |
+
+The mini-app window follows the same rule against the phone's mini-app shell (`subBridgeHandlers.ts`): it answers everything but the runtime requests, `CopyToClipboard`, `OpenURL`, `OpenShareSheet`, `OpenSettings`, `SetCanGoBack` (not yet) and `TriggerHaptic` (phone only).
+
+The script reads the phone shell's handler lists (`useWebMessageRouter.ts`, `runtimeBridge.ts`, `useSessionOwnerHandler.ts`, `useWebViewNavigation.ts`, and for mini-apps `subBridgeHandlers.ts` and `subWebViewRuntimeBridge.ts`) and fails when:
+
+- the phone answers a request that has no decision, or a decided request the phone no longer answers;
+- a request decided as answered is missing from `HANDLED`, or one decided as not answered is in it;
+- Tauri lists a request that neither the phone nor Electron answers (`ShowNotification`, `StartUpdateDownload` and `RestartToUpdate` come from Electron);
+- with `--complete`, Tauri misses a request Electron answers;
+- the Rust response-type table differs from `WEB_MESSAGE_RESPONSE_TYPE`.
+
+`check-bridge-contract.test.mjs` adds a fake request to the phone's lists and checks that the script fails. The nx target runs both.
 
 ```sh
 npx nx run desktop-tauri:check-bridge-contract
@@ -74,7 +92,7 @@ These answer the way the phone shell does too. The rules are in `crates/shell-da
 
 `Info.plist` carries `NSMicrophoneUsageDescription` and `Entitlements.plist` the `com.apple.security.device.audio-input` entitlement; without them macOS refuses the microphone.
 
-Not handled yet: `PickAttachments`, `ReadAttachment` and `OpenDocument` (the web's file input is used), `DeleteFcmToken` (the token belongs to the sidecar, which has no method to drop it), `OpenShareSheet` and `ShareFile` (no share menu yet). The web gets `NOT_FOUND` for them at once.
+Not handled yet: `PickAttachments`, `ReadAttachment` and `OpenDocument` (the web's file input is used), `DeleteFcmToken` (the token belongs to the sidecar, which has no method to drop it), `OpenShareSheet` and `ShareFile` (no share menu yet). The web gets `NOT_FOUND` for them at once ([What is handled](#what-is-handled)).
 
 ## Guards: Tauri and Electron
 
