@@ -7,6 +7,7 @@ mod command_drift_tests;
 mod fcm;
 mod globals;
 pub mod handlers;
+mod login_item;
 mod logs;
 pub mod mcp_pipe;
 pub mod profile;
@@ -85,12 +86,18 @@ fn keeps_running(code: Option<i32>) -> bool {
 
 pub fn run() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let cli = profile::parse_args(&args).unwrap_or_else(|e| stop(&e));
+    let mut cli = profile::parse_args(&args).unwrap_or_else(|e| stop(&e));
+    cli.profile = cli.profile.as_deref().map(login_item::stable_profile);
     let custom_profile = cli.profile.is_some();
     let restarting = std::env::var_os(RESTART_ENV).is_some();
+    let context = tauri::generate_context!();
+    let login_label = login_item::label(&context.config().identifier, cli.profile.as_deref());
 
     tauri::Builder::default()
         .on_page_load(|webview, payload| {
+            if matches!(payload.event(), tauri::webview::PageLoadEvent::Started) {
+                shell_ui::show_in_dock(webview.app_handle());
+            }
             if webview.label() != "main" {
                 return;
             }
@@ -108,7 +115,10 @@ pub fn run() {
         .plugin(shell_ui::shortcut_plugin())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(updater_plugin())
+        .plugin(login_item::plugin(login_label, cli.profile.as_deref()))
+        .plugin(tauri_plugin_window_state::Builder::default().build())
         .invoke_handler(tauri::generate_handler![
             bridge::bridge_request,
             bridge::log_event,
@@ -129,7 +139,10 @@ pub fn run() {
         .setup(move |app| {
             let root = match &cli.profile {
                 Some(dir) => dir.clone(),
-                None => app.path().app_data_dir().map_err(|e| e.to_string())?,
+                None => profile::default_root(
+                    &app.path().home_dir().map_err(|e| e.to_string())?,
+                    bridge::build_stage(),
+                ),
             };
             let paths = Paths::prepare(&root).map_err(|e| format!("profile folder: {e}"))?;
             let lock = if restarting {
@@ -211,17 +224,19 @@ pub fn run() {
                 logs::MAX_BYTES,
                 logs::KEEP,
             ));
-            let node =
-                locate("serve").map(|spec| Arc::new(sidecar::Sidecar::start(spec, node_sink)));
+            let served_paths = paths.clone();
+            let node = locate("serve").map(|spec| {
+                Arc::new(sidecar::Sidecar::start(
+                    spec,
+                    node_sink,
+                    Box::new(move || mcp_pipe::is_served(&served_paths)),
+                ))
+            });
             if node.is_none() {
                 logs::shell("dou sidecar not found; MCP and the engine are off");
             }
             app.manage(Arc::new(fcm::TokenSlot::new(node.is_some())));
-            app.manage(Arc::new(agent::Agent::new(
-                paths.clone(),
-                node,
-                locate("pair"),
-            )));
+            app.manage(Arc::new(agent::Agent::new(paths.clone(), node)));
             handlers::listen_for_sign_in(app.handle());
             handlers::listen_for_taps(app.handle());
             window::open_main(
@@ -232,8 +247,14 @@ pub fn run() {
             )?;
             window::install_menu(app.handle())?;
             agent_push::start(app.handle());
+            app.manage(login_item::LoginItem::new(
+                &paths,
+                custom_profile.then(|| paths.root().to_path_buf()),
+            ));
+            login_item::refresh_registration(app.handle());
             shell_ui::install(app.handle())?;
-            if std::env::var_os("DOU_OPEN_AGENT").is_some() {
+            login_item::watch_first_sign_in(app.handle());
+            if std::env::var_os("DOU_OPEN_AGENT").is_some() || profile::first_run(&paths) {
                 window::open_agent(app.handle())?;
             }
 
@@ -256,7 +277,7 @@ pub fn run() {
             }
             Ok(())
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("the Tauri application failed to build")
         .run(|app, event| match event {
             tauri::RunEvent::ExitRequested { code, api, .. } if keeps_running(code) => {
@@ -267,6 +288,12 @@ pub fn run() {
                 has_visible_windows: false,
                 ..
             } => shell_ui::show_main(app),
+            #[cfg(target_os = "macos")]
+            tauri::RunEvent::WindowEvent {
+                label,
+                event: tauri::WindowEvent::Destroyed,
+                ..
+            } => shell_ui::leave_dock_when_last_closes(app, &label),
             tauri::RunEvent::Exit => {
                 if let Some(agent) = app.try_state::<Arc<agent::Agent>>() {
                     agent.shutdown();

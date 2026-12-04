@@ -144,8 +144,8 @@ pub fn open_main(
     let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(address))
         .title("DoU")
         .initialization_script(init_script)
-        .inner_size(1100.0, 760.0)
-        .min_inner_size(420.0, 560.0)
+        .inner_size(400.0, 860.0)
+        .min_inner_size(360.0, 560.0)
         .disable_drag_drop_handler()
         .on_page_load(move |webview, payload| {
             if payload.url().origin() != origin {
