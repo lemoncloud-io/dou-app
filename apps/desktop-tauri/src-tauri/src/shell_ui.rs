@@ -8,6 +8,55 @@ const OPEN_ID: &str = "tray-open";
 const AGENT_ID: &str = "tray-agent";
 const LOGIN_ID: &str = "tray-login";
 const QUIT_ID: &str = "tray-quit";
+const STATUS_ID: &str = "tray-status";
+const STATUS_EVERY: std::time::Duration = std::time::Duration::from_secs(3);
+
+pub fn status_line(state: &serde_json::Value, attached: bool) -> String {
+    let line = match state["engine"]["kind"].as_str() {
+        Some("running") => "Signed in",
+        Some("starting") => "Starting…",
+        Some("failed") => "DoU stopped — see the Agent window",
+        _ => "Not signed in — open DoU Agent",
+    };
+    if attached && line == "Signed in" {
+        "Signed in · shared with the dou command".to_string()
+    } else {
+        line.to_string()
+    }
+}
+
+fn watch_status(app: &AppHandle, item: MenuItem<tauri::Wry>) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let mut last = String::new();
+        loop {
+            let Some(agent) = app
+                .try_state::<std::sync::Arc<crate::agent::Agent>>()
+                .map(|a| std::sync::Arc::clone(&a))
+            else {
+                tokio::time::sleep(STATUS_EVERY).await;
+                continue;
+            };
+            let web_url = crate::agent::commands::bridge_origin(&app);
+            let line = tauri::async_runtime::spawn_blocking(move || {
+                let attached = agent
+                    .sidecar()
+                    .is_some_and(|s| s.status() == crate::sidecar::Status::Attached);
+                status_line(
+                    &crate::agent::commands::current_state(&agent, &web_url),
+                    attached,
+                )
+            })
+            .await
+            .unwrap_or_default();
+            if !line.is_empty() && line != last {
+                let _ = item.set_text(&line);
+                last = line;
+            }
+            tokio::time::sleep(STATUS_EVERY).await;
+        }
+    });
+}
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Toggle {
@@ -143,8 +192,15 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         eprintln!("the {SHORTCUT} shortcut is unavailable: {error}");
     }
 
+    let status = MenuItem::with_id(app, STATUS_ID, "Starting…", false, None::<&str>)?;
     let open = MenuItem::with_id(app, OPEN_ID, "Open DoU", true, None::<&str>)?;
-    let agent = MenuItem::with_id(app, AGENT_ID, "Open DoU Agent…", true, None::<&str>)?;
+    let agent = MenuItem::with_id(
+        app,
+        AGENT_ID,
+        "Open DoU Agent…",
+        true,
+        Some("CmdOrCtrl+Shift+A"),
+    )?;
     let login = CheckMenuItem::with_id(
         app,
         LOGIN_ID,
@@ -157,6 +213,8 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     let menu = Menu::with_items(
         app,
         &[
+            &status,
+            &PredefinedMenuItem::separator(app)?,
             &open,
             &agent,
             &PredefinedMenuItem::separator(app)?,
@@ -166,6 +224,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         ],
     )?;
     app.manage(LoginCheck(login));
+    watch_status(app, status);
     let mut tray = TrayIconBuilder::with_id("main")
         .tooltip("DoU")
         .menu(&menu)
@@ -212,6 +271,26 @@ mod tests {
         assert!(only_window_left(&labels(&["main"]), "main"));
         assert!(only_window_left(&labels(&[]), "main"));
         assert!(!only_window_left(&labels(&["main", "agent"]), "main"));
+    }
+
+    #[test]
+    fn the_status_line_says_whether_the_engine_is_signed_in() {
+        use serde_json::json;
+        let state = |kind: &str| json!({ "engine": { "kind": kind } });
+        assert_eq!(status_line(&state("running"), false), "Signed in");
+        assert_eq!(
+            status_line(&state("running"), true),
+            "Signed in · shared with the dou command"
+        );
+        assert_eq!(status_line(&state("starting"), true), "Starting…");
+        assert_eq!(
+            status_line(&state("stopped"), false),
+            "Not signed in — open DoU Agent"
+        );
+        assert_eq!(
+            status_line(&state("failed"), false),
+            "DoU stopped — see the Agent window"
+        );
     }
 
     #[test]

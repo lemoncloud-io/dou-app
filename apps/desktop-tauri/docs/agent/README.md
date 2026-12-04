@@ -4,7 +4,7 @@ The native "DoU Agent" window. No DoU engine runs inside this app: DoU logic run
 
 ## The engine is dou
 
-The shell starts one `dou --profile <dir> serve` per profile (see [shell](../shell/README.md#node-sidecar)). dou runs the DoU runtime and serves MCP on `<dir>/mcp.sock`; this window only displays and edits. The app stays in the menu bar (the tray elsewhere) with no window open and opens at login once an account is signed in, so an agent finds `mcp.sock` served until someone chooses Quit DoU ([Tray and shortcut](../shell/README.md#tray-and-shortcut)).
+The shell starts one `dou --profile <dir> serve` per profile, or uses the one already serving it, (see [shell](../shell/README.md#node-sidecar)). dou runs the DoU runtime and serves MCP on `<dir>/mcp.sock`; this window only displays and edits. The app stays in the menu bar (the tray elsewhere) with no window open and opens at login once an account is signed in, so an agent finds `mcp.sock` served until someone chooses Quit DoU ([Tray and shortcut](../shell/README.md#tray-and-shortcut)).
 
 | Tab or command                          | Source                                                                                                                                            |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -19,7 +19,7 @@ Without a `dou` beside the app (or, in a debug build, `DOU_CLI_BIN` / `DOU_CLI_N
 
 ## Running dou on its own
 
-dou also runs without this app, for example `dou --profile <dir> --env-file <file> serve --site <id>`. Outside the shell nothing hands it the stage's `VITE_*` endpoints, so `--env-file` with them is required: without it `pair` fails with a bare `pairing failed`. `dou sites` lists the places of the active cloud and `serve --site` enters one ([dou](../../../cli/README.md)); this window does not offer a place choice. One process per profile: stop the shell's sidecar, or use another profile, before running dou by hand.
+dou also runs without this app, for example `dou --profile <dir> --env-file <file> serve --site <id>`. Outside the shell nothing hands it the stage's `VITE_*` endpoints, so `--env-file` with them is required: without it `pair` fails with a bare `pairing failed`. `dou sites` lists the places of the active cloud and `serve --site` enters one ([dou](../../../cli/README.md)); this window does not offer a place choice. One process per profile: when `dou` already serves the profile, the app uses it instead of starting its own ([shell](../shell/README.md#node-sidecar)).
 
 ## State push
 

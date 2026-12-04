@@ -117,6 +117,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(updater_plugin())
         .plugin(login_item::plugin(login_label, cli.profile.as_deref()))
+        .plugin(tauri_plugin_window_state::Builder::default().build())
         .invoke_handler(tauri::generate_handler![
             bridge::bridge_request,
             bridge::log_event,
@@ -137,7 +138,10 @@ pub fn run() {
         .setup(move |app| {
             let root = match &cli.profile {
                 Some(dir) => dir.clone(),
-                None => app.path().app_data_dir().map_err(|e| e.to_string())?,
+                None => profile::default_root(
+                    &app.path().home_dir().map_err(|e| e.to_string())?,
+                    bridge::build_stage(),
+                ),
             };
             let paths = Paths::prepare(&root).map_err(|e| format!("profile folder: {e}"))?;
             let lock = if restarting {
@@ -219,8 +223,14 @@ pub fn run() {
                 logs::MAX_BYTES,
                 logs::KEEP,
             ));
-            let node =
-                locate("serve").map(|spec| Arc::new(sidecar::Sidecar::start(spec, node_sink)));
+            let served_paths = paths.clone();
+            let node = locate("serve").map(|spec| {
+                Arc::new(sidecar::Sidecar::start(
+                    spec,
+                    node_sink,
+                    Box::new(move || mcp_pipe::is_served(&served_paths)),
+                ))
+            });
             if node.is_none() {
                 logs::shell("dou sidecar not found; MCP and the engine are off");
             }
@@ -247,7 +257,7 @@ pub fn run() {
             login_item::refresh_registration(app.handle());
             shell_ui::install(app.handle())?;
             login_item::watch_first_sign_in(app.handle());
-            if std::env::var_os("DOU_OPEN_AGENT").is_some() {
+            if std::env::var_os("DOU_OPEN_AGENT").is_some() || profile::first_run(&paths) {
                 window::open_agent(app.handle())?;
             }
 

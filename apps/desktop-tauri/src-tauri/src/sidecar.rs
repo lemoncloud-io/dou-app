@@ -14,6 +14,9 @@ const STABLE_AFTER: Duration = Duration::from_secs(60);
 const MAX_FAILURES: u32 = 8;
 const MAX_DELAY: Duration = Duration::from_secs(30);
 const PAUSE_WAIT: Duration = Duration::from_secs(10);
+const ATTACHED_CHECK: Duration = Duration::from_secs(2);
+
+pub type Served = Box<dyn Fn() -> bool + Send + Sync>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Spec {
@@ -89,6 +92,7 @@ impl Backoff {
 pub enum Status {
     Starting,
     Running,
+    Attached,
     Paused,
     Failed(String),
     Stopped,
@@ -97,6 +101,7 @@ pub enum Status {
 struct Shared {
     spec: Spec,
     sink: Arc<Sink>,
+    served: Served,
     stop: AtomicBool,
     paused: AtomicBool,
     reset: AtomicBool,
@@ -175,6 +180,18 @@ fn supervise(shared: Arc<Shared>) {
             std::thread::sleep(POLL);
             continue;
         }
+        if (shared.served)() {
+            logs::shell("another dou already serves this profile; attaching to it");
+            shared.set(Status::Attached);
+            backoff.reset();
+            while !shared.halted() && (shared.served)() {
+                sleep_unless_halted(&shared, ATTACHED_CHECK);
+            }
+            if !shared.halted() {
+                logs::shell("the attached dou stopped; starting our own");
+            }
+            continue;
+        }
         let started = Instant::now();
         shared.set(Status::Starting);
         match spawn(&shared.spec, &shared.sink) {
@@ -223,10 +240,11 @@ fn supervise(shared: Arc<Shared>) {
 }
 
 impl Sidecar {
-    pub fn start(spec: Spec, sink: Arc<Sink>) -> Self {
+    pub fn start(spec: Spec, sink: Arc<Sink>, served: Served) -> Self {
         let shared = Arc::new(Shared {
             spec,
             sink,
+            served,
             stop: AtomicBool::new(false),
             paused: AtomicBool::new(false),
             reset: AtomicBool::new(false),
@@ -473,7 +491,7 @@ mod tests {
         let (_dir, paths) = paths();
         let marker = paths.root().join("starts");
         let spec = script(&format!("echo x >> {}; sleep 30", marker.display()));
-        let sidecar = Sidecar::start(spec, sink(&paths));
+        let sidecar = Sidecar::start(spec, sink(&paths), Box::new(|| false));
         let end = Instant::now() + Duration::from_secs(5);
         while !marker.exists() && Instant::now() < end {
             std::thread::sleep(POLL);
@@ -496,6 +514,35 @@ mod tests {
                 .count()
                 >= 2
         );
+        sidecar.stop();
+        assert_eq!(sidecar.status(), Status::Stopped);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_served_profile_is_attached_to_and_taken_over_when_it_stops() {
+        let (_dir, paths) = paths();
+        let marker = paths.root().join("starts");
+        let other = Arc::new(AtomicBool::new(true));
+        let seen = Arc::clone(&other);
+        let spec = script(&format!("echo x >> {}; sleep 30", marker.display()));
+        let sidecar = Sidecar::start(
+            spec,
+            sink(&paths),
+            Box::new(move || seen.load(Ordering::SeqCst)),
+        );
+        let end = Instant::now() + Duration::from_secs(5);
+        while sidecar.status() != Status::Attached && Instant::now() < end {
+            std::thread::sleep(POLL);
+        }
+        assert_eq!(sidecar.status(), Status::Attached);
+        assert!(!marker.exists());
+        other.store(false, Ordering::SeqCst);
+        let end = Instant::now() + Duration::from_secs(5);
+        while !marker.exists() && Instant::now() < end {
+            std::thread::sleep(POLL);
+        }
+        assert!(marker.exists());
         sidecar.stop();
         assert_eq!(sidecar.status(), Status::Stopped);
     }

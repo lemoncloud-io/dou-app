@@ -41,6 +41,7 @@ sys-locale = "0.3"
 bridge-host = { path = "../crates/bridge-host" }
 capture = { path = "../crates/capture" }
 tauri-plugin-autostart = "2"
+tauri-plugin-window-state = "2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
