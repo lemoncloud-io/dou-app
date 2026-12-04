@@ -1,6 +1,7 @@
 use serde_json::{Value, json};
 use tauri::{State, Webview};
 
+use crate::agent::commands::qr_svg;
 use crate::mcp_pipe::request;
 use crate::profile::Paths;
 use crate::runtime_link::is_sign_in_page;
@@ -23,11 +24,15 @@ pub fn pairing_view(pair: &Result<Value, String>) -> Value {
     };
     match pair["phase"].as_str() {
         Some("starting") => json!({ "kind": "starting" }),
-        Some("waiting") => json!({
-            "kind": "waiting",
-            "code": pair["code"].as_str().unwrap_or_default(),
-            "expiredAt": pair["expiredAt"],
-        }),
+        Some("waiting") => {
+            let code = pair["code"].as_str().unwrap_or_default();
+            json!({
+                "kind": "waiting",
+                "code": code,
+                "expiredAt": pair["expiredAt"],
+                "qr": qr_svg(code),
+            })
+        }
         Some("applying") => json!({ "kind": "applying" }),
         Some("done") => json!({ "kind": "done" }),
         Some("failed") => json!({ "kind": "failed", "message": pair["message"] }),
@@ -79,10 +84,16 @@ mod tests {
         let waiting = pairing_view(&Ok(
             json!({ "phase": "waiting", "code": "AB12CD34", "expiredAt": 9, "pairingId": "p" }),
         ));
-        assert_eq!(
-            waiting,
-            json!({ "kind": "waiting", "code": "AB12CD34", "expiredAt": 9 })
+        assert_eq!(waiting["kind"], "waiting");
+        assert_eq!(waiting["code"], "AB12CD34");
+        assert_eq!(waiting["expiredAt"], 9);
+        assert_eq!(waiting["qr"], json!(qr_svg("AB12CD34")));
+        assert!(
+            waiting["qr"]
+                .as_str()
+                .is_some_and(|svg| svg.contains("<svg"))
         );
+        assert!(waiting.get("pairingId").is_none());
         assert_eq!(
             pairing_view(&Ok(json!({ "phase": "failed", "message": "denied" }))),
             json!({ "kind": "failed", "message": "denied" })
