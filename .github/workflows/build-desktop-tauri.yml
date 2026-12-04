@@ -467,7 +467,8 @@ jobs:
               run: |
                   set -e
                   shopt -s nullglob
-                  files=(dist/*.dmg dist/*.exe dist/*.app.tar.gz dist/*.sig dist/latest.json)
+                  # A bracket keeps latest.json a glob, so nullglob drops it when no feed was written.
+                  files=(dist/*.dmg dist/*.exe dist/*.app.tar.gz dist/*.sig dist/latest.jso[n])
                   pre=()
                   if [ "$BUILD_STAGE" = dev ]; then pre=(--prerelease); fi
                   mac_note='macOS: open the .dmg and drag the app to Applications. arm64 is for Apple silicon, x64 for Intel Macs.'
