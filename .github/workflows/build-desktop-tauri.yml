@@ -352,6 +352,14 @@ jobs:
                   configs=(--config tauri.sidecar.conf.json)
                   if [ "$BUILD_STAGE" = prod ]; then configs+=(--config tauri.prod.conf.json); fi
                   if [ -n "$RELEASE_CONFIG" ]; then configs+=(--config "$RELEASE_CONFIG"); fi
+                  if [ "$RUNNER_OS" = macOS ]; then
+                      # The x86_64 linker leaves binaries unsigned (arm64 signs them ad hoc), and the
+                      # bundler can sign the app only when every binary inside carries a signature.
+                      release_dir="$GITHUB_WORKSPACE/apps/desktop-tauri/target/release"
+                      presign="codesign --force --sign - $release_dir/dou-tauri $release_dir/dou-mcp $release_dir/dou-shellctl"
+                      printf '{"build":{"beforeBundleCommand":"%s"}}' "$presign" > "$RUNNER_TEMP/tauri.presign.conf.json"
+                      configs+=(--config "$RUNNER_TEMP/tauri.presign.conf.json")
+                  fi
                   cargo tauri build --bundles "$bundles" "${configs[@]}" -- --locked
 
             - name: sign, notarize and staple the disk image
