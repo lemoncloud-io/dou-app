@@ -171,6 +171,7 @@ let mockPanelOpen = false;
 let mockAttachStrip = false;
 const mockSendPicked = jest.fn();
 const mockClosePanel = jest.fn();
+const mockDropFiles = jest.fn();
 interface MockAttachInput {
     onUnsentText?: (text: string) => void;
     composerRef?: { current: HTMLElement | null };
@@ -203,6 +204,7 @@ jest.mock('../components/ChatImageAttach', () => ({
             sendReady: mockAttachReady,
             sendPicked: mockSendPicked,
             closePanel: mockClosePanel,
+            dropFiles: mockDropFiles,
         };
     },
 }));
@@ -331,6 +333,7 @@ beforeEach(() => {
     mockAttachStrip = false;
     mockSetInputLocked.mockReset();
     mockAttachReady = false;
+    mockDropFiles.mockReset();
     (toast as jest.Mock).mockClear();
     mockJumpPill = null;
     mockLoadFailed = false;
@@ -446,6 +449,76 @@ describe('ChannelRoomPage — unread on entry', () => {
 
         expect(screen.getByRole('separator', { name: 'chat.room.unreadDivider' })).toBeInTheDocument();
         expect(useMessageJumpStore.getState().target).toMatchObject({ chatNo: 11 });
+    });
+});
+
+describe('ChannelRoomPage — dropped and pasted files', () => {
+    const file = (name: string, type: string) => new File(['x'], name, { type });
+    const carrying = (files: File[], types = ['Files']) => ({ dataTransfer: { types, files, dropEffect: 'none' } });
+
+    it('shows the drop hint while files are dragged over the room and hands the drop to the attach panel', () => {
+        const pdf = file('report.pdf', 'application/pdf');
+        render(<ChannelRoomPage />);
+        const room = screen.getByTestId('channel-room');
+
+        fireEvent.dragEnter(room, carrying([]));
+        expect(screen.getByTestId('chat-drop-hint')).toHaveTextContent('chat.attach.dropHint');
+
+        fireEvent.drop(room, carrying([pdf]));
+
+        expect(mockDropFiles).toHaveBeenCalledWith([pdf]);
+        expect(screen.queryByTestId('chat-drop-hint')).not.toBeInTheDocument();
+    });
+
+    it('hides the hint when the drag leaves the room', () => {
+        render(<ChannelRoomPage />);
+        const room = screen.getByTestId('channel-room');
+
+        fireEvent.dragOver(room, carrying([]));
+        fireEvent.dragLeave(room, { relatedTarget: null });
+
+        expect(screen.queryByTestId('chat-drop-hint')).not.toBeInTheDocument();
+    });
+
+    it('ignores a drag that carries no files', () => {
+        render(<ChannelRoomPage />);
+        const room = screen.getByTestId('channel-room');
+
+        fireEvent.dragOver(room, carrying([], ['text/plain']));
+        fireEvent.drop(room, carrying([], ['text/plain']));
+
+        expect(screen.queryByTestId('chat-drop-hint')).not.toBeInTheDocument();
+        expect(mockDropFiles).not.toHaveBeenCalled();
+    });
+
+    it('attaches a pasted screenshot and leaves a text paste to the composer', () => {
+        const shot = file('image.png', 'image/png');
+        render(<ChannelRoomPage />);
+        const input = screen.getByTestId('composer-input');
+
+        const textPasteGoesOn = fireEvent.paste(input, { clipboardData: { files: [], getData: () => 'hello' } });
+        expect(textPasteGoesOn).toBe(true);
+        expect(mockDropFiles).not.toHaveBeenCalled();
+
+        const filePasteGoesOn = fireEvent.paste(input, { clipboardData: { files: [shot] } });
+        expect(filePasteGoesOn).toBe(false);
+        expect(mockDropFiles).toHaveBeenCalledWith([shot]);
+    });
+
+    it('takes no drop or paste into a locked room', () => {
+        mockInputLocked = true;
+        render(<ChannelRoomPage />);
+        const room = screen.getByTestId('channel-room');
+
+        fireEvent.dragOver(room, carrying([]));
+        const dropGoesOn = fireEvent.drop(room, carrying([file('a.png', 'image/png')]));
+        expect(dropGoesOn).toBe(false);
+        fireEvent.paste(screen.getByTestId('composer-input'), {
+            clipboardData: { files: [file('b.png', 'image/png')] },
+        });
+
+        expect(screen.queryByTestId('chat-drop-hint')).not.toBeInTheDocument();
+        expect(mockDropFiles).not.toHaveBeenCalled();
     });
 });
 

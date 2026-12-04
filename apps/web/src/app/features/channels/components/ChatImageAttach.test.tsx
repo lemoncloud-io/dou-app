@@ -109,6 +109,7 @@ let mockOwnPicker: PhotoPicker = unsupportedPicker();
 const photo = (name: string, type = 'image/jpeg', lastModified = 1) => new File(['x'], name, { type, lastModified });
 
 let sentPicked: boolean | undefined;
+let dropFiles: (files: readonly File[]) => void = () => undefined;
 let composerSlides: boolean[] = [];
 
 const Harness = ({
@@ -147,6 +148,7 @@ const Harness = ({
         scope,
         cameraAccess,
     });
+    dropFiles = attach.dropFiles;
     return (
         <div style={{ position: 'relative' }}>
             {attach.button}
@@ -271,6 +273,65 @@ describe('useChatImageAttach', () => {
         render(<Harness sendImages={jest.fn()} disabled />);
 
         expect(screen.getByRole('button', { name: 'chat.attach.open' })).toBeDisabled();
+    });
+});
+
+describe('useChatImageAttach — dropped and pasted files', () => {
+    const files = () => screen.queryByRole('group', { name: 'chat.attach.pickedFiles' });
+    const chips = () => within(files() as HTMLElement).getAllByRole('listitem');
+    const ready = () => screen.getByTestId('composer-send').getAttribute('data-ready');
+
+    it('keeps dropped documents and photos above the field instead of sending them, and readies the send', () => {
+        const sendImages = jest.fn().mockResolvedValue(undefined);
+        render(<Harness sendImages={sendImages} />);
+
+        act(() => dropFiles([photo('report.pdf', 'application/pdf'), photo('shot.png', 'image/png')]));
+
+        expect(sendImages).not.toHaveBeenCalled();
+        expect(chips().map(chip => chip.textContent)).toEqual([
+            expect.stringContaining('report.pdf'),
+            expect.stringContaining('shot.png'),
+        ]);
+        expect(ready()).toBe('true');
+        expect(toast).not.toHaveBeenCalled();
+    });
+
+    it('sends the dropped files with the typed text as one message', async () => {
+        const sendImages = jest.fn().mockResolvedValue(undefined);
+        render(<Harness sendImages={sendImages} caption=" see this " />);
+        act(() => dropFiles([photo('report.pdf', 'application/pdf')]));
+
+        fireEvent.click(screen.getByTestId('composer-send'));
+        await act(async () => undefined);
+
+        expect(sendImages).toHaveBeenCalledTimes(1);
+        expect(sendImages.mock.calls[0][0].map((f: File) => f.name)).toEqual(['report.pdf']);
+        expect(sendImages.mock.calls[0][1]).toEqual({ content: 'see this' });
+        expect(files()).not.toBeInTheDocument();
+    });
+
+    it('keeps the rest of a drop and names what it refused', () => {
+        const sendImages = jest.fn().mockResolvedValue(undefined);
+        render(<Harness sendImages={sendImages} />);
+
+        act(() => dropFiles([photo('clip.mov', 'video/quicktime'), photo('clip.mp4', 'video/mp4')]));
+
+        expect(sendImages).not.toHaveBeenCalled();
+        expect(chips().map(chip => chip.textContent)).toEqual([expect.stringContaining('clip.mp4')]);
+        expect(toast.mock.calls[0][0].title).toContain('chat.attach.rejected.unsupportedVideo');
+    });
+
+    it('holds nothing from a locked composer or an empty drop', () => {
+        const sendImages = jest.fn().mockResolvedValue(undefined);
+        const { rerender } = render(<Harness sendImages={sendImages} disabled />);
+
+        act(() => dropFiles([photo('shot.png', 'image/png')]));
+        rerender(<Harness sendImages={sendImages} />);
+        act(() => dropFiles([]));
+
+        expect(files()).not.toBeInTheDocument();
+        expect(sendImages).not.toHaveBeenCalled();
+        expect(toast).not.toHaveBeenCalled();
     });
 });
 
