@@ -22,6 +22,7 @@ subview = { path = "../crates/subview" }
 tauri-plugin-notification = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2"
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 tauri-plugin-updater = "2"
 tauri-plugin-deep-link = "2"
 tauri-plugin-global-shortcut = "2"

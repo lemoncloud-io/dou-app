@@ -1,10 +1,11 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use tauri::{State, Webview};
+use tauri::{AppHandle, State, Webview};
 
 use super::Agent;
 use super::commands::from_agent_window;
+use crate::locale::{Lang, Text, current, text};
 use crate::mcp_pipe::request;
 
 pub fn engine_target(target: &str) -> Result<&'static str, String> {
@@ -39,22 +40,19 @@ pub fn connectors_value(list: &Result<Value, String>) -> Value {
     })
 }
 
-pub fn connected_text(result: &Value) -> Result<String, String> {
-    if let Some(conflict) = result["conflict"].as_array() {
-        let profiles: Vec<&str> = conflict.iter().filter_map(Value::as_str).collect();
-        return Err(format!(
-            "Another DoU is already registered there ({}). Remove it first.",
-            profiles.join(", ")
-        ));
+pub fn connected_text(result: &Value, lang: Lang) -> Result<String, String> {
+    if result["conflict"].is_array() {
+        return Err(text(lang, Text::Conflict).to_string());
     }
     let base = match result["connected"].as_str() {
-        Some("claude-desktop") => {
-            "Registered with Claude Desktop. Restart Claude Desktop to load it."
-        }
-        _ => "Registered with Claude Code.",
+        Some("claude-desktop") => text(lang, Text::RegisteredDesktop),
+        _ => text(lang, Text::RegisteredCode),
     };
     Ok(match result["permissionsFailed"].as_str() {
-        Some(reason) => format!("{base} The permission rules were not written: {reason}"),
+        Some(reason) => format!(
+            "{base} {} {reason}",
+            text(lang, Text::PermissionsNotWritten)
+        ),
         None => base.to_string(),
     })
 }
@@ -80,29 +78,31 @@ pub async fn agent_connectors(
 #[tauri::command]
 pub async fn agent_connect(
     webview: Webview,
+    app: AppHandle,
     agent: State<'_, Arc<Agent>>,
     target: String,
 ) -> Result<String, String> {
     from_agent_window(&webview)?;
     let target = engine_target(&target)?;
     let result = engine(&agent, "dou/register/add", json!({ "target": target })).await?;
-    connected_text(&result)
+    connected_text(&result, current(&app))
 }
 
 #[tauri::command]
 pub async fn agent_disconnect(
     webview: Webview,
+    app: AppHandle,
     agent: State<'_, Arc<Agent>>,
     target: String,
 ) -> Result<String, String> {
     from_agent_window(&webview)?;
     let target = engine_target(&target)?;
     engine(&agent, "dou/register/remove", json!({ "target": target })).await?;
-    Ok(match target {
-        "claude-desktop" => "Removed from Claude Desktop.",
-        _ => "Removed from Claude Code.",
-    }
-    .to_string())
+    let key = match target {
+        "claude-desktop" => Text::RemovedDesktop,
+        _ => Text::RemovedCode,
+    };
+    Ok(text(current(&app), key).to_string())
 }
 
 #[cfg(test)]
@@ -141,11 +141,13 @@ mod tests {
 
     #[test]
     fn a_conflict_is_an_error_and_failed_permissions_are_named() {
-        assert!(connected_text(&json!({ "conflict": ["/other"] })).is_err());
-        let text = connected_text(
+        assert!(connected_text(&json!({ "conflict": ["/other"] }), Lang::En).is_err());
+        let message = connected_text(
             &json!({ "connected": "claude-code", "name": "dou", "permissionsFailed": "locked" }),
+            Lang::Ko,
         )
         .expect("connected");
-        assert!(text.contains("locked"));
+        assert!(message.contains("locked"));
+        assert!(message.starts_with("Claude Code에 연결했어요."));
     }
 }

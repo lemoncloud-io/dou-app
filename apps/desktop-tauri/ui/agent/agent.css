@@ -156,3 +156,81 @@ code {
 #notice.error {
     background: #b00020;
 }
+.language {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+}
+.help {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    margin-left: 6px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    font-size: 11px;
+    font-style: normal;
+    cursor: help;
+    vertical-align: middle;
+}
+.pair {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+.qr svg {
+    display: block;
+    width: 160px;
+    height: 160px;
+    border-radius: 8px;
+    background: #fff;
+}
+.or {
+    opacity: 0.7;
+}
+.choices label {
+    display: block;
+    padding: 4px 0;
+}
+.client {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.client .grow {
+    flex: 1;
+}
+.filters {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+.filters button[aria-pressed='true'] {
+    border-color: var(--accent);
+    font-weight: 600;
+}
+.activity {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.activity li {
+    display: grid;
+    grid-template-columns: 48px 56px 1fr;
+    gap: 8px;
+    align-items: baseline;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+}
+.activity time {
+    font-variant-numeric: tabular-nums;
+    opacity: 0.7;
+}
+.gap {
+    margin-left: 12px;
+}
