@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Inbox } from 'lucide-react';
-
 import { logger } from '@chatic/logger';
 import { useInterval } from '@chatic/runtime-react/react-utils';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
@@ -28,12 +26,14 @@ import {
     AddAccountButton,
     CloudItem,
     DouHomeItem,
-    InviteCloudItem,
     isProvisioning,
     PairedCloudItem,
     sortCloudsForSwitcher,
 } from './cloud-session';
 import { useDevicePairingEnabled } from '../../../hooks/useDevicePairingEnabled';
+import { useGuestCloudSaveEnabled } from '../../../hooks/useCloudAccess';
+import { InfoHint } from '../../invite/components/InfoHint';
+import { InvitedCloudSection, MergedInvitedCloudSection } from './cloud-session/InvitedCloudSection';
 
 interface CloudSessionSheetProps {
     open: boolean;
@@ -79,6 +79,11 @@ export const CloudSessionSheet = ({ open, onOpenChange, onAddCloud, cloudUnread 
 
     const invitedCloudIds = new Set(invitedClouds.map(c => c.id ?? ''));
     const clouds = catalogClouds.filter(c => !invitedCloudIds.has(c.id ?? ''));
+    const guestSave = useGuestCloudSaveEnabled();
+    const kindInfo = (key: 'mine' | 'joined') =>
+        guestSave ? (
+            <InfoHint label={t('guestCloud.kind.infoLabel')} text={t(`guestCloud.kind.${key}Info`)} />
+        ) : undefined;
 
     useEffect(() => {
         if (open) refetchClouds();
@@ -143,6 +148,13 @@ export const CloudSessionSheet = ({ open, onOpenChange, onAddCloud, cloudUnread 
 
     const sortedClouds = sortCloudsForSwitcher(cloudsWithCachedNames, selectedId);
     const sortedInvited = sortCloudsForSwitcher(invitedClouds, selectedId);
+    const invitedSectionProps = {
+        selectedId,
+        isSwitching,
+        hasUnread: (cloudId: string) => (cloudUnread[cloudId] ?? 0) > 0 || isBadged(cloudId),
+        onSelectCloud: handleSelectCloud,
+        infoHint: kindInfo('joined'),
+    };
 
     const ownedBody = isLoading ? (
         <div className="flex flex-col gap-[15px] px-3 py-2">
@@ -212,6 +224,7 @@ export const CloudSessionSheet = ({ open, onOpenChange, onAddCloud, cloudUnread 
                         title={t('cloudSessionSheet.sectionMy')}
                         toggleLabel={t('cloudSessionSheet.toggleSection')}
                         count={clouds.length}
+                        actions={kindInfo('mine')}
                         description={clouds.length > 0 ? t('cloudSessionSheet.myCloudsDescription') : undefined}
                         footer={<AddAccountButton onClick={onAddCloud} />}
                     >
@@ -251,6 +264,7 @@ export const CloudSessionSheet = ({ open, onOpenChange, onAddCloud, cloudUnread 
                                             isSelected={selectedId === cloudId}
                                             isDisabled={isSwitching}
                                             onSelectCloud={handleSelectCloud}
+                                            label={guestSave ? t('guestCloud.kind.pairedOnly') : undefined}
                                         />
                                     ))}
                                 </div>
@@ -260,43 +274,18 @@ export const CloudSessionSheet = ({ open, onOpenChange, onAddCloud, cloudUnread 
 
                     <Divider variant="block" className="my-[14px]" />
 
-                    <CollapsibleSection
-                        title={t('cloudSessionSheet.sectionInvited')}
-                        toggleLabel={t('cloudSessionSheet.toggleSection')}
-                        count={invitedClouds.length}
-                    >
-                        {invitedClouds.length === 0 ? (
-                            <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
-                                <span className="flex size-14 items-center justify-center rounded-full bg-secondary">
-                                    <Inbox size={28} className="text-muted-foreground" />
-                                </span>
-                                <div className="flex flex-col gap-1">
-                                    <span className="text-[15px] font-medium leading-[1.4] text-foreground">
-                                        {t('cloudSessionSheet.emptyInvited')}
-                                    </span>
-                                    <span className="text-[13px] leading-[1.4] text-muted-foreground">
-                                        {t('cloudSessionSheet.emptyInvitedDescription')}
-                                    </span>
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="flex flex-col px-2">
-                                {sortedInvited.map(inviteCloud => (
-                                    <InviteCloudItem
-                                        key={inviteCloud.id}
-                                        inviteCloud={inviteCloud}
-                                        isSelected={selectedId === inviteCloud.id}
-                                        isDisabled={isSwitching}
-                                        hasUnread={
-                                            (cloudUnread[inviteCloud.id ?? ''] ?? 0) > 0 ||
-                                            isBadged(inviteCloud.id ?? '')
-                                        }
-                                        onSelectCloud={handleSelectCloud}
-                                    />
-                                ))}
-                            </div>
-                        )}
-                    </CollapsibleSection>
+                    {guestSave ? (
+                        <MergedInvitedCloudSection
+                            {...invitedSectionProps}
+                            deviceClouds={invitedClouds}
+                            catalogClouds={catalogClouds}
+                        />
+                    ) : (
+                        <InvitedCloudSection
+                            {...invitedSectionProps}
+                            rows={sortedInvited.map(cloud => ({ cloud, deviceOnly: false }))}
+                        />
+                    )}
                 </div>
             </BottomSheet>
         </>
