@@ -31,6 +31,7 @@ export interface PhoneVerifyOptions {
     mode: AccountLinkMode;
     inviteCode?: string;
     inviteLast4?: string;
+    initialPhone?: { national: string; country: PhoneCountry };
     onVerified: () => void;
 }
 
@@ -81,15 +82,16 @@ export const usePhoneVerify = ({
     mode,
     inviteCode,
     inviteLast4,
+    initialPhone,
     onVerified,
 }: PhoneVerifyOptions): PhoneVerifyController => {
     const { t } = useTranslation();
     const { toast } = useToast();
     const { send, verify, confirm } = useLinkAccount();
 
-    const [phoneInput, setPhoneInput] = useState('');
+    const [phoneInput, setPhoneInput] = useState(initialPhone?.national ?? '');
     const [phoneError, setPhoneError] = useState('');
-    const [country, setCountry] = useState<PhoneCountry | null>(resolveDefaultCountry);
+    const [country, setCountry] = useState<PhoneCountry | null>(initialPhone?.country ?? resolveDefaultCountry);
     const [sentWith, setSentWith] = useState<{ phone: string; country: PhoneCountry } | null>(null);
     const [otp, setOtp] = useState('');
     const [otpError, setOtpError] = useState('');
@@ -318,6 +320,11 @@ export const usePhoneVerify = ({
     };
 
     useEffect(() => () => runtime.session.cancelPhoneLogin(), []);
+
+    // ratchet-allow useEffect -- a prefilled number sends its code once when the sheet opens
+    useEffect(() => {
+        if (initialPhone && isValidMobileNumber(initialPhone.national, initialPhone.country)) void handleSend();
+    }, []);
 
     const handleOtpChange = (value: string) => {
         setOtp(value.replace(/\D/g, '').slice(0, VERIFICATION_CODE_LENGTH));

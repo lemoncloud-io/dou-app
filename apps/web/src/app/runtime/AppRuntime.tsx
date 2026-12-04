@@ -19,6 +19,7 @@ import { BackgroundSyncRunner } from './BackgroundSyncRunner';
 import { ChatSyncRunner } from './ChatSyncRunner';
 import { InvitedCloudDurabilityRunner } from './InvitedCloudDurabilityRunner';
 import { PairedCloudNameRunner } from './PairedCloudNameRunner';
+import { GuestCloudSaveRunner } from '../features/invite/components/GuestCloudSaveRunner';
 import { MyUserSeedRunner } from './MyUserSeedRunner';
 import { QueueLossRunner } from './QueueLossRunner';
 import { PreferenceLoader } from './PreferenceLoader';
@@ -56,6 +57,7 @@ export const AppRuntime = () => {
                     <MyUserSeedRunner />
                     <InvitedCloudDurabilityRunner />
                     <PairedCloudNameRunner />
+                    <GuestCloudSaveRunner />
                     <QueueLossRunner />
                     <DebugObservationReporter />
                     <VersionUpdateBanner

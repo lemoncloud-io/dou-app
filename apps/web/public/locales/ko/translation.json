@@ -2696,5 +2696,56 @@
                 "description": "잠시 뒤 다시 시도해 주세요."
             }
         }
+    },
+    "guestCloud": {
+        "signIn": {
+            "google": "Google로 로그인",
+            "apple": "Apple로 로그인",
+            "phone": "휴대폰 번호로 로그인",
+            "phoneInfoLabel": "인증번호 안내",
+            "phoneInfo": "휴대폰 번호로 로그인하면 인증번호를 한 번 더 받아요."
+        },
+        "card": {
+            "title": "로그인해 두면 다른 기기에서도 이 대화방이 보여요"
+        },
+        "autoSave": {
+            "saved": "계정에 저장했어요",
+            "failed": "계정에 저장하지 못했어요. 이 휴대폰에서는 지금처럼 쓰면 돼요.",
+            "retryInfo": "연결이 끊겼어요. 클라우드 목록에서 다시 저장할 수 있어요."
+        },
+        "kind": {
+            "infoLabel": "설명 보기",
+            "mineInfo": "내가 만든 클라우드예요. 여기로 다른 사람을 초대할 수 있어요.",
+            "joinedInfo": "초대받은 클라우드예요. 어떤 기기든 로그인만 하면 바로 보여요.",
+            "deviceOnly": "로그인 없이 참여",
+            "deviceOnlyInfo": "로그인하지 않고 초대받아서 이 휴대폰에서만 보여요. 계정에 저장해 두면 다른 기기에서도 볼 수 있어요.",
+            "blockedInfo": "내 계정으로 이미 들어가 있는 곳이라 옮길 수 없어요. 이 휴대폰에서는 지금처럼 쓰면 돼요.",
+            "pairedOnly": "이것만 열림"
+        },
+        "loginSheet": {
+            "title": "{{name}} 클라우드를 계정에 저장할까요?",
+            "description": "로그인하면 이 클라우드를 그 계정에 저장해요. 다른 기기에서도 보여요."
+        },
+        "save": {
+            "title": "이 기기에서 참여한 클라우드를 계정으로 옮길까요?",
+            "description": "옮기면 다른 기기에서 로그인해도 보여요. 대화와 프로필은 그대로예요.",
+            "partial": "{{total}}곳 중 {{done}}곳만 저장했어요",
+            "later": "나중에",
+            "confirm": "저장",
+            "row": {
+                "saved": "저장됨",
+                "blocked": "저장할 수 없음",
+                "retry": "연결 끊김"
+            },
+            "retry_one": "{{count}}곳 다시 시도",
+            "retry_other": "{{count}}곳 다시 시도"
+        },
+        "list": {
+            "save": "저장",
+            "hiddenSaved_one": "계정에 저장한 클라우드 {{count}}곳은 로그인하면 다시 보여요",
+            "hiddenSaved_other": "계정에 저장한 클라우드 {{count}}곳은 로그인하면 다시 보여요"
+        },
+        "myPageRow_one": "이 휴대폰에만 있는 클라우드 {{count}}곳 · 계정에 저장하기",
+        "myPageRow_other": "이 휴대폰에만 있는 클라우드 {{count}}곳 · 계정에 저장하기"
     }
 }
