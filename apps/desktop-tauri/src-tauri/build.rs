@@ -2,6 +2,7 @@ fn main() {
     let manifest = tauri_build::AppManifest::new().commands(&[
         "bridge_request",
         "log_event",
+        "back_pressed",
         "sub_bridge_request",
         "sub_close_request",
         "agent_state",
