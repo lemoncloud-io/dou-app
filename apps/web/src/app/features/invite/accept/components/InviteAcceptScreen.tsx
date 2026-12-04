@@ -8,6 +8,7 @@ import { InviteGlassSurface } from './InviteGlassSurface';
 import { InvitePlaceCard } from './InvitePlaceCard';
 import { InviteTargetCard, type InviteTargetKind } from './InviteTargetCard';
 import { InviteExpiryCard } from './InviteExpiryCard';
+import { InfoHint } from '../../components/InfoHint';
 import type { InviteCountdown } from '@chatic/design-system-components';
 
 export interface InviteAcceptScreenProps {
@@ -25,6 +26,7 @@ export interface InviteAcceptScreenProps {
     onClose: () => void;
     onDecline?: () => void;
     overlay?: ReactNode;
+    phoneCheckNote?: boolean;
 }
 
 export const InviteAcceptScreen = ({
@@ -42,6 +44,7 @@ export const InviteAcceptScreen = ({
     onClose,
     onDecline,
     overlay,
+    phoneCheckNote = false,
 }: InviteAcceptScreenProps) => {
     const { t } = useTranslation();
 
@@ -83,6 +86,17 @@ export const InviteAcceptScreen = ({
                         <Text className="break-keep text-[14px] font-medium leading-[1.45] text-label">
                             {t('inviteAccept.description')}
                         </Text>
+                        {phoneCheckNote && (
+                            <span className="flex items-center justify-center gap-0.5">
+                                <Text className="break-keep text-[13px] font-medium leading-[1.45] text-description">
+                                    {t('inviteAcceptVerify.note')}
+                                </Text>
+                                <InfoHint
+                                    label={t('inviteAcceptVerify.noteInfoLabel')}
+                                    text={t('inviteAcceptVerify.noteInfo')}
+                                />
+                            </span>
+                        )}
                     </div>
                 </div>
 

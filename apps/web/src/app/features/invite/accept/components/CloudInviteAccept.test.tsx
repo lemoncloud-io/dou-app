@@ -46,6 +46,17 @@ jest.mock('./InviteAcceptScreen', () => ({
         return <div>accept-screen</div>;
     },
 }));
+let phoneVerifyEnabled = false;
+let verifiedProps: Record<string, unknown> | null = null;
+jest.mock('../../../../hooks/useCloudAccess', () => ({
+    useInviteAcceptPhoneVerifyEnabled: () => phoneVerifyEnabled,
+}));
+jest.mock('./VerifiedInviteAcceptScreen', () => ({
+    VerifiedInviteAcceptScreen: (props: Record<string, unknown>) => {
+        verifiedProps = props;
+        return <div>verified-accept-screen</div>;
+    },
+}));
 jest.mock('./InviteAcceptLoading', () => ({ InviteAcceptLoading: () => <div>accept-loading</div> }));
 jest.mock('../../../../ui/components/PlaceProfileCreateDialog', () => ({
     PlaceProfileCreateDialog: (props: NonNullable<typeof dialogProps>) => {
@@ -60,6 +71,8 @@ const params = { code: 'invt:1:abc', backend: 'https://cloud.example' } as Invit
 
 beforeEach(() => {
     jest.clearAllMocks();
+    phoneVerifyEnabled = false;
+    verifiedProps = null;
     dialogProps = null;
     screenProps = {};
     activePlaceName = 'Book club';
@@ -253,5 +266,25 @@ describe('CloudInviteAccept — a link past its grace period', () => {
         render(<CloudInviteAccept params={params} />);
 
         expect(screen.getByRole('alertdialog')).toHaveTextContent('inviteAccept.dialog.expired.title');
+    });
+});
+
+describe('CloudInviteAccept — phone check flag', () => {
+    it('keeps the current screen and accept when the flag is off', () => {
+        render(<CloudInviteAccept params={params} />);
+
+        expect(screen.getByText('accept-screen')).toBeInTheDocument();
+        expect(screenProps.onAccept).toBe(acceptState.accept);
+        expect(screenProps.phoneCheckNote).toBeUndefined();
+        expect(screen.queryByText('verified-accept-screen')).not.toBeInTheDocument();
+    });
+
+    it('hands the invite to the phone check screen when the flag is on', () => {
+        phoneVerifyEnabled = true;
+        render(<CloudInviteAccept params={params} />);
+
+        expect(screen.getByText('verified-accept-screen')).toBeInTheDocument();
+        expect(verifiedProps?.invite).toBe(acceptState);
+        expect(verifiedProps?.info).toEqual({ site$: { name: 'Invite copy' } });
     });
 });

@@ -2640,5 +2640,61 @@
         },
         "openFailed": "Couldn't open the mini app",
         "openedOutside": "Opened in your browser. Update the app to open it here."
+    },
+    "inviteAcceptVerify": {
+        "title": "Let's check this is the invited number",
+        "subtitle": "This invite went to a number ending in {{last4}}.",
+        "progress": "Accept invite · {{step}} / {{total}}",
+        "confirm": "Confirm",
+        "note": "Accepting checks your phone number once",
+        "noteInfoLabel": "Why check the number?",
+        "noteInfo": "To make sure you are the person who was invited.",
+        "retry": "Try again",
+        "checkAgain": "Check again",
+        "openCloud": "Open cloud",
+        "error": {
+            "otpWrong": "That code doesn't match. Please enter it again.",
+            "otpResend": "Please get a new code.",
+            "otpLocked": "The code was wrong {{count}} times. Please get a new code in a moment.",
+            "tokenExpired": "The check timed out. Please get a new code."
+        },
+        "dialog": {
+            "expired": {
+                "title": "This invite has ended",
+                "description": "Ask the person who invited you to send it again."
+            },
+            "ownCloud": {
+                "title": "This is your own cloud",
+                "description": "You can open it without accepting an invite."
+            },
+            "phoneMismatch": {
+                "title": "This isn't the invited number",
+                "description": "Please check again with the number the invite was sent to."
+            },
+            "retryAccept": {
+                "title": "We couldn't finish accepting",
+                "description": "Try again and it picks up where it stopped."
+            },
+            "cloudGone": {
+                "title": "This cloud no longer exists",
+                "description": "Please ask the person who invited you."
+            },
+            "updateApp": {
+                "title": "Please update the app",
+                "description": "The latest app can accept this invite."
+            },
+            "accountMismatch": {
+                "title": "This invite can't be used",
+                "description": "Please get a new invite from the person who invited you."
+            },
+            "memberConflict": {
+                "title": "You can't join with this invite",
+                "description": "Your account is already in this cloud as another user, or another account accepted this invite first."
+            },
+            "generic": {
+                "title": "We couldn't accept the invite",
+                "description": "Please try again in a moment."
+            }
+        }
     }
 }
