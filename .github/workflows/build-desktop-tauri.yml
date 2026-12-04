@@ -195,6 +195,50 @@ jobs:
                   path: ${{ steps.yarn-cache-dir-path.outputs.dir }}
                   key: ${{ steps.yarn-cache.outputs.cache-primary-key }}
 
+            # The bundled dou reads its endpoints from the preset baked for its stage; without
+            # one, pairing fails before any request and the Agent window cannot sign in.
+            - name: write the stage preset
+              shell: bash
+              env:
+                  FORK: ${{ github.event.pull_request.head.repo.fork == true }}
+                  VITE_ENV: ${{ env.BUILD_STAGE == 'prod' && secrets.WEB_PROD_ENV || secrets.WEB_DEV_ENV }}
+                  VITE_PROJECT: ${{ env.BUILD_STAGE == 'prod' && secrets.WEB_PROD_PROJECT || secrets.WEB_DEV_PROJECT }}
+                  VITE_HOST: ${{ env.BUILD_STAGE == 'prod' && secrets.WEB_PROD_HOST || secrets.WEB_DEV_HOST }}
+                  VITE_OAUTH_ENDPOINT: ${{ env.BUILD_STAGE == 'prod' && secrets.WEB_PROD_OAUTH_ENDPOINT || secrets.WEB_DEV_OAUTH_ENDPOINT }}
+                  VITE_SOCIAL_OAUTH_ENDPOINT: ${{ env.BUILD_STAGE == 'prod' && secrets.WEB_PROD_SOCIAL_OAUTH_ENDPOINT || secrets.WEB_DEV_SOCIAL_OAUTH_ENDPOINT }}
+                  VITE_BACKEND_ENDPOINT: ${{ env.BUILD_STAGE == 'prod' && secrets.WEB_PROD_BACKEND_ENDPOINT || secrets.WEB_DEV_BACKEND_ENDPOINT }}
+                  VITE_WS_ENDPOINT: ${{ env.BUILD_STAGE == 'prod' && secrets.WEB_PROD_WS_ENDPOINT || secrets.WEB_DEV_WS_ENDPOINT }}
+                  VITE_DOU_ENDPOINT: ${{ env.BUILD_STAGE == 'prod' && secrets.WEB_PROD_DOU_ENDPOINT || secrets.WEB_DEV_DOU_ENDPOINT }}
+                  VITE_ARCHIVE_ENDPOINT: ${{ env.BUILD_STAGE == 'prod' && secrets.WEB_PROD_ARCHIVE_ENDPOINT || secrets.WEB_DEV_ARCHIVE_ENDPOINT }}
+                  VITE_IAP_ENDPOINT: ${{ env.BUILD_STAGE == 'prod' && secrets.WEB_PROD_IAP_ENDPOINT || secrets.WEB_DEV_IAP_ENDPOINT }}
+              run: |
+                  FILE="$RUNNER_TEMP/$BUILD_STAGE.env"
+                  : > "$FILE"
+                  for key in VITE_ENV VITE_PROJECT VITE_HOST VITE_OAUTH_ENDPOINT VITE_SOCIAL_OAUTH_ENDPOINT \
+                             VITE_BACKEND_ENDPOINT VITE_WS_ENDPOINT VITE_DOU_ENDPOINT VITE_ARCHIVE_ENDPOINT VITE_IAP_ENDPOINT; do
+                      value="$(printenv "$key" || true)"
+                      [ -n "$value" ] && printf '%s=%s\n' "$key" "$value" >> "$FILE"
+                  done
+                  missing=()
+                  for key in VITE_ENV VITE_HOST VITE_OAUTH_ENDPOINT VITE_DOU_ENDPOINT; do
+                      grep -q "^$key=" "$FILE" || missing+=("$key")
+                  done
+                  if [ ${#missing[@]} -gt 0 ]; then
+                      if [ "$FORK" = true ]; then
+                          echo "::warning::a fork has no secrets: the bundled dou has no $BUILD_STAGE preset and cannot sign in"
+                          rm -f "$FILE"
+                          exit 0
+                      fi
+                      echo "::error::the $BUILD_STAGE preset has no ${missing[*]}"
+                      exit 1
+                  fi
+                  if [ "$BUILD_STAGE" = prod ]; then
+                      grep -qx 'VITE_ENV=PROD' "$FILE" || { echo "::error::VITE_ENV is not PROD"; exit 1; }
+                      echo "DOU_PRESET_PROD_ENV_FILE=$FILE" >> "$GITHUB_ENV"
+                  else
+                      echo "DOU_PRESET_DEV_ENV_FILE=$FILE" >> "$GITHUB_ENV"
+                  fi
+
             - name: build the dou sidecar
               shell: bash
               env:
@@ -206,6 +250,7 @@ jobs:
               run: |
                   yarn nx build cli
                   node apps/cli/scripts/build-sidecar.mjs "$GITHUB_WORKSPACE/apps/desktop-tauri/src-tauri/binaries"
+                  rm -f "$RUNNER_TEMP/$BUILD_STAGE.env"
 
             - name: run the sidecar once
               shell: bash
