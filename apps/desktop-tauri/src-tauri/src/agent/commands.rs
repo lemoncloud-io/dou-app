@@ -216,6 +216,11 @@ fn reload_main_when_paired(app: AppHandle, paths: crate::profile::Paths) {
     });
 }
 
+/// The phone shows this computer as "<computer name> · DoU Agent" for a pairing the Agent window starts.
+pub fn pair_start_params() -> Value {
+    json!({ "client": "agent" })
+}
+
 #[tauri::command]
 pub async fn agent_pair_start(
     webview: Webview,
@@ -225,7 +230,8 @@ pub async fn agent_pair_start(
     from_agent_window(&webview)?;
     let agent = Arc::clone(&agent);
     let paths = agent.paths().clone();
-    blocking(move || request(agent.paths(), "dou/pair/start", json!({})).map(|_| ())).await?;
+    blocking(move || request(agent.paths(), "dou/pair/start", pair_start_params()).map(|_| ()))
+        .await?;
     reload_main_when_paired(app, paths);
     Ok(())
 }
@@ -878,5 +884,10 @@ mod tests {
         assert!(korean.contains("끔 · 방 0개"));
         assert!(korean.contains("읽기만 · 모든 방"));
         assert!(!korean.contains("tier"));
+    }
+
+    #[test]
+    fn the_agent_window_pairs_as_dou_agent() {
+        assert_eq!(pair_start_params(), json!({ "client": "agent" }));
     }
 }
