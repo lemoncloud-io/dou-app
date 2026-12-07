@@ -318,7 +318,18 @@ describe('tools the agent gets', () => {
         expect(allowed).toContain('mcp__dou__messages_read');
         expect(allowed).toContain('mcp__dou__thread_read');
         expect(allowed.every(tool => tool.startsWith('mcp__dou__'))).toBe(true);
-        for (const tool of [...POST_TOOL_NAMES, 'settings_update', 'events_wait', 'screenshot', 'logs_tail']) {
+        for (const tool of [
+            ...POST_TOOL_NAMES,
+            'settings_update',
+            'events_wait',
+            'socket_events',
+            'screenshot',
+            'logs_tail',
+            'studio_get',
+            'studio_set',
+            'studio_events',
+            'studio_push',
+        ]) {
             expect(allowed).not.toContain(`mcp__dou__${tool}`);
             expect(listAfter('--disallowedTools')).toContain(`mcp__dou__${tool}`);
         }

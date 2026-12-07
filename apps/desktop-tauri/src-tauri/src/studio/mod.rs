@@ -437,11 +437,27 @@ pub fn push_of(params: &Value) -> Result<crate::fcm::Push, StudioError> {
     })
 }
 
+pub fn test_prefix(lang: crate::locale::Lang) -> &'static str {
+    match lang {
+        crate::locale::Lang::Ko => "[테스트] ",
+        crate::locale::Lang::En => "[Test] ",
+    }
+}
+
+pub fn marked_as_test(mut push: crate::fcm::Push, lang: crate::locale::Lang) -> crate::fcm::Push {
+    push.title = crate::fcm::clip(
+        &format!("{}{}", test_prefix(lang), push.title),
+        crate::fcm::TITLE_MAX,
+    );
+    push.data.insert("test".to_string(), Value::Bool(true));
+    push
+}
+
 pub fn push(app: &AppHandle, params: &Value, origin: Origin) -> Result<Value, StudioError> {
     if origin == Origin::Agent {
         agent_may(Area::Notify)?;
     }
-    let push = push_of(params)?;
+    let push = marked_as_test(push_of(params)?, crate::locale::current(app));
     let title = push.title.clone();
     let route = crate::shell_host::deliver_push(app, push, true);
     record(
@@ -657,6 +673,29 @@ mod tests {
             Some("/channel?channelId=c1&cid=k1&sid=s1")
         );
         assert!(push_of(&json!({ "title": "A", "cid": "a b" })).is_err());
+    }
+
+    #[test]
+    fn a_test_push_says_so_in_the_title_and_the_event_data() {
+        let push = push_of(&json!({ "title": "DoU", "body": "Your code is 1234", "roomId": "c1" }))
+            .expect("push");
+        let en = marked_as_test(push.clone(), crate::locale::Lang::En);
+        assert_eq!(en.title, "[Test] DoU");
+        assert_eq!(en.body, "Your code is 1234");
+        assert_eq!(en.data["test"], true);
+        let ko = marked_as_test(push, crate::locale::Lang::Ko);
+        assert_eq!(ko.title, "[테스트] DoU");
+        let event = crate::fcm::in_app_event(&ko);
+        assert_eq!(event["notification"]["title"], "[테스트] DoU");
+        assert_eq!(event["notification"]["data"]["test"], true);
+        assert_eq!(
+            crate::fcm::tap_path(&ko.data, ko.deeplink.as_deref()).as_deref(),
+            Some("/channel?channelId=c1")
+        );
+        let long = push_of(&json!({ "title": "x".repeat(crate::fcm::TITLE_MAX) })).expect("long");
+        let clipped = marked_as_test(long, crate::locale::Lang::En);
+        assert!(clipped.title.starts_with("[Test] "));
+        assert_eq!(clipped.title.chars().count(), crate::fcm::TITLE_MAX);
     }
 
     #[test]

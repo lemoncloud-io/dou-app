@@ -46,26 +46,50 @@ The shelved Tauri app still carries the Rust `dou-mcp`, which waits 3 s on a mis
 - `dou/runtime` lets the desktop app's DoU window use this process's session instead of signing in by itself (`src/mcp/runtimeMethod.ts`). The shell keeps one connection open and passes the page's requests through without reading them.
     - `{ watch: true }` answers `{ held }` (whether the engine is signed in) and from then on writes a `dou/runtime/held` notification with `{ held }` on that connection each time it changes.
     - `{ type, data }` with `type` one of `RuntimeHello`, `RuntimeCall`, `RuntimeSubscribe`, `RuntimeUnsubscribe`, `FetchSessionOwner`, `SetSessionOwner` or `SetDefaultSessionOwner` answers the page's reply envelope (`{ type: 'On…', success, data | error }`), built by `createNodeRuntimeBridge` in [`@chatic/runtime-node`](../../../../libs/runtime/adapters/node/README.md). The engine owns the session: `FetchSessionOwner` answers `native` and both `Set…` requests answer `NOT_ALLOWED`. Runtime events and session changes come back as `dou/runtime/push` notifications with `{ type: 'OnRuntimeEvent' | 'OnRuntimeSessionChanged', data }`.
-    - Each connection has its own bridge, disposed when it closes. `dou/runtime` lines are answered as soon as they finish rather than in order, so one slow call does not hold back the others; every other method keeps the in-order answers.
+    - Each connection has its own bridge, disposed when it closes. `dou/runtime` and `dou/socket/events` lines are answered as soon as they finish rather than in order, so one slow call does not hold back the others; every other method keeps the in-order answers.
 - **Session upkeep.** `serve` runs the relay and cloud credential guards and, once the push sidecar reports an FCM token, registers this device for push with the platform `desktop` (`src/connection.ts`). A logout that the runtime reports ends the hold, so the DoU window learns of it from `dou/runtime/held`.
+
+## Network faults
+
+The engine holds the session and the chat socket for the desktop app's DoU window, so a fault injected here is what that window lives through (`src/net/`). The switch starts off on every start and is never saved.
+
+- **Where it acts.** Every socket the runtime opens goes through the transport port's `createSocket`; `boot.ts` wraps `transportNode()` once, so each socket (relay and cloud slots) is a wrapper around Node's `WebSocket`. HTTP goes through `@chatic/http`'s `createRequestTransport`, which builds its client with `axios.create()` when the first request is made; on an allowed engine `boot.ts` wraps `axios.defaults.adapter` before the runtime starts, so that client and any later one inherit it, and wraps `globalThis.fetch` the same way. A prod engine without the opt-in installs no HTTP wrapper.
+- **Offline.** Every live socket gets an `error` and an abnormal `close` (code 1006) at once, and the real socket is closed with a clean close 1000, so the server sees a normal close rather than a lost network; each new socket while offline fails the same way without opening a connection, so reconnects fail until it is back on. The transport's `online` signal reads `false`, as a browser's would. HTTP rejects with axios's `Network Error` (`ERR_NETWORK`) or fetch's `TypeError: fetch failed`, which `classifyError` reads as a network error that may be retried. Back on, the runtime's own reconnect opens a new socket.
+- **Latency.** Each outgoing socket frame and each HTTP request waits `latencyMs` first; frames keep their order across a change of latency, and a `close()` from the runtime waits until the frames queued before it have gone. Incoming frames are not delayed.
+- **Drop now.** Every live socket gets the abnormal close at once, as when the network goes away (the server again sees a clean close 1000); the next socket connects normally.
+- **Allowed** only when the engine runs on the dev stage (`--dev`) or with `DOU_NET_FAULTS=1` in its environment or in the `--env-file` it was started with; otherwise `dou/net/set` answers `not_allowed` and nothing changes.
+
+| Method              | Params                                                                            | Answer                                                                                                                                                              |
+| ------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dou/net/get`       | none                                                                              | `{ allowed, offline, latencyMs }`                                                                                                                                   |
+| `dou/net/set`       | `{ offline?, latencyMs? (0 to 30000), dropSocket? }`                              | the new state and `dropped`, the sockets it closed; any other field is `bad_params`                                                                                 |
+| `dou/socket/events` | `{ cursor?, limit? (1 to 500, default 100), timeoutMs? (0 to 60000, default 0) }` | `{ entries, cursor, latest }`: entries after `cursor`, waiting up to `timeoutMs` when there are none; a `cursor` above `latest` (the engine restarted) reads from 0 |
+
+`dou/socket/events` reads the last 500 entries of the engine's socket: connection changes (`connecting`, `reconnecting`, `open`, `closed` with `reason` `offline`, `dropped`, `client`, `server` or `failed` and the close `code`), and each frame's direction, `type`, `roomId`, the server's `errorCode` on an `:error` frame (read from the raw frame, which the sockets SDK drops) and `ms` from request to reply. Frames over 16 KiB are not parsed: their `type` and request id are read from the first 512 characters. It never stores a message body, text, name, token or the socket URL ([entry shape](../../../../libs/agent-tools/docs/tools/README.md#socket_events)). The log is in memory and lost on restart. Like `dou/runtime`, its lines are answered as soon as they finish, so a wait holds back no other method. The Studio gets every entry; the `socket_events` MCP tool reads the same log through the gate, showing a room's entries only when the room is allowed (see [`socket_events`](../../../../libs/agent-tools/docs/tools/README.md#socket_events)).
 
 ## Tools
 
-`tools/list` returns everything [`createAgentTools`](../../../../libs/agent-tools/README.md) builds (DoU tools and their gate), then the harness tools below. DoU tools run in this process on the runtime; harness tools are forwarded to `<profile>/shell.sock` as one JSON-RPC call each and carry no logic here.
+`tools/list` returns everything [`createAgentTools`](../../../../libs/agent-tools/README.md) builds (DoU tools and their gate), then the harness tools below. DoU tools run in this process on the runtime; harness tools are forwarded to `<profile>/shell.sock` as one JSON-RPC call each. The engine checks the tier, validates and bounds their params (log lines, the event wait, push fields, the `perms.*` guard below) and maps the shell's errors to tool errors; what the tool does lives in the shell.
 
-| Tool             | Shell method                                               | Tier needed               |
-| ---------------- | ---------------------------------------------------------- | ------------------------- |
-| `app_reload`     | `reload`                                                   | write                     |
-| `app_source`     | `app_source` (`set` switches the app)                      | read to get, write to set |
-| `screenshot`     | `screenshot` — returned as an MCP `image` block            | read                      |
-| `logs_tail`      | `logs_tail` (`file`: webview, node, shell; `lines` ≤ 1000) | read                      |
-| `mini_app_open`  | `mini_app_open` (params passed through)                    | write                     |
-| `mini_app_list`  | `mini_app_list`                                            | read                      |
-| `mini_app_close` | `mini_app_close` (params passed through)                   | write                     |
+| Tool             | Shell method                                                                                             | Tier needed               |
+| ---------------- | -------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `app_reload`     | `reload`                                                                                                 | write                     |
+| `app_source`     | `app_source` (`set` switches the app)                                                                    | read to get, write to set |
+| `screenshot`     | `screenshot` — returned as an MCP `image` block                                                          | read                      |
+| `logs_tail`      | `logs_tail` (`file`: webview, node, shell; `lines` ≤ 1000)                                               | read                      |
+| `mini_app_open`  | `mini_app_open` (params passed through)                                                                  | write                     |
+| `mini_app_list`  | `mini_app_list`                                                                                          | read                      |
+| `mini_app_close` | `mini_app_close` (params passed through)                                                                 | write                     |
+| `studio_get`     | `studio.get` — `{ state, app, source, devices, sandboxAllowed, cursor, keys }`                           | read                      |
+| `studio_set`     | `studio.set` (`{ key, value }`, `value` required, `null` clears) — `{ key, rev, applied }`               | write                     |
+| `studio_events`  | `studio.events` (`cursor` ≥ 0, `timeoutMs` 0 to 25000, default 0) — `{ cursor, events, dropped, reset }` | read                      |
+| `studio_push`    | `studio.push` (`title` required; `body`, `roomId`, `cid`, `sid` strings) — `{ delivered }`               | write                     |
 
 The shell also checks its own [Studio permission table](../../../desktop-tauri/docs/shell/studio.md#permissions) for every call that arrives over `shell.sock`: `screenshot` needs the `shot` area, `logs_tail` the `logs` area (both allowed by default), and `app_source` with `set` the `env` area, which is off until a person turns it on in the Studio. A refusal comes back as a tool error that starts with `not_allowed` and names the area.
 
 When the shell is not running a harness tool returns the tool error `shell_unavailable`; DoU tools are unaffected.
+
+The `studio_*` tools mirror the virtual shell's `status`, `options.set`, `logs` with `waitFor`, and `push.tap`; their keys and areas are the desktop shell's Studio state (`docs/shell/studio.md` in the Tauri app). The tier is checked in the engine; the person's Studio permission table is checked in the shell, and it gates `screenshot` (`shot`), `logs_tail` (`logs`) and `app_source` with `set` (`env`) as well as the `studio_*` tools. A refused call comes back as the tool error `not_allowed`, with the area in its message when the shell sends one (`the agent may not change theme (area: theme).`). The code is read from the `-32010` error data, or from a leading `<code>: ` in the message of the shell's other errors. `unknown_key` and `bad_value` keep their code and text; the shell's `unavailable` (the Studio is not ready) becomes `studio_not_ready`, distinct from `shell_unavailable`, and `failed` becomes `studio_failed` with a fixed text pointing to `logs_tail`, since the shell's own message may hold local paths. Any other shell error is `shell_error`. `studio_set` refuses a `perms.<area>` key with any value but `false` before calling the shell, so no tool widens the table. `studio_events` holds the connection like `events_wait`: the shell call's 15 s timeout grows by the wait, and the wait stays under the shell's 30 s cap.
 
 ## Changing access
 
@@ -73,6 +97,6 @@ When the shell is not running a harness tool returns the tool error `shell_unava
 
 ## Permissions
 
-`<profile>/settings.json` is read on every call ([permissions](../../../../libs/agent-tools/docs/permissions/README.md)). A missing file means the open start of ADR-0397 (tier `write`, every room, posts approved in the Claude chat); one that cannot be read or parsed means tier `off`, no rooms. Harness tools follow the tier only: `off` refuses all, `read` refuses the ones marked write. The owner edits the file from the desktop app's Studio Agent tab, with `dou rooms`, or by approving a `settings_update` call.
+`<profile>/settings.json` is read on every call ([permissions](../../../../libs/agent-tools/docs/permissions/README.md)). A missing file means the open start of ADR-0397 (tier `write`, every room, posts approved in the Claude chat); one that cannot be read or parsed means tier `off`, no rooms. Harness tools follow the tier in the engine (`off` refuses all, `read` refuses the ones marked write) and the Studio permission table in the shell (see [Tools](#tools)). The owner edits the file from the desktop app's Studio Agent tab, with `dou rooms`, or by approving a `settings_update` call.
 
 A screenshot shows whatever is on screen, including rooms outside `allowRooms`; it is allowed at tier `read` because the owner who runs the harness sees the same screen.

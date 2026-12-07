@@ -13,14 +13,71 @@ const object = (properties: Record<string, unknown> = {}, extra: Record<string, 
 
 const LOCAL_UI: ToolAnnotations = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
 
-export const HARNESS_READ_TOOLS = ['screenshot', 'logs_tail', 'mini_app_list'] as const;
+export const HARNESS_READ_TOOLS = ['screenshot', 'logs_tail', 'mini_app_list', 'studio_get', 'studio_events'] as const;
+
+export const HARNESS_WRITE_TOOLS = [
+    'app_reload',
+    'app_source',
+    'mini_app_open',
+    'mini_app_close',
+    'studio_set',
+    'studio_push',
+] as const;
 
 const LOG_FILES = ['webview', 'node', 'shell'];
 const DEFAULT_LOG_LINES = 100;
 const MAX_LOG_LINES = 1000;
 
+const MAX_STUDIO_WAIT_MS = 25_000;
+const PUSH_FIELDS = ['body', 'roomId', 'cid', 'sid'] as const;
+
+const STUDIO_PERMS =
+    "The person's Studio permission table decides what is allowed: screen, net, notify (and studio_push), logs, events and shot start allowed; theme, app, checkout, env and chat start off. The table also covers screenshot (shot), logs_tail (logs) and app_source with set (env). A refused call is the tool error not_allowed naming the area; only the person can allow it.";
+
+const STUDIO_KEYS = [
+    'Keys: screen.view (device|web), screen.device (a preset id: iphone-15, iphone-15-pro-max, iphone-se, iphone-duo, galaxy-s23, pixel-7, tablet, ipad-mini; or {width, height} 240-3840), screen.webWidth (240-3840), screen.zoom (50-200), screen.safeArea (boolean);',
+    'net.offline (boolean), net.latencyMs (0-30000) for the web page only;',
+    'notify.mode (auto|inapp|os|off);',
+    'checkout.mode (none|web), checkout.sandbox (boolean);',
+    'theme.preset (none|light|dark|a saved name), theme.token.<--name> (a CSS value, null removes), theme.tokens ({"--name": value} or null), theme.reset (any value, clears the preset and tokens), theme.save (a name), theme.remove (a saved name); every key needs a value, so an action key like theme.reset takes any value;',
+    'app.<config key> (ui.theme, ui.language, debug.*, log.* and the other shell-writable settings; null clears; the page reloads);',
+    'env.source (a folder, a URL or default; the shell restarts);',
+    'perms.<area> false narrows the table (never true).',
+].join(' ');
+
 const asParams = (input: unknown): Record<string, unknown> =>
     typeof input === 'object' && input !== null && !Array.isArray(input) ? (input as Record<string, unknown>) : {};
+
+const wholeNumber = (value: unknown, name: string, fallback: number): number => {
+    if (value === undefined) return fallback;
+    if (typeof value !== 'number' || !Number.isInteger(value)) {
+        throw new AgentToolError('bad_params', `${name} must be an integer`);
+    }
+    return value;
+};
+
+const studioSetParams = (params: Record<string, unknown>): { key: string; value: unknown } => {
+    const { key } = params;
+    if (typeof key !== 'string' || !key) throw new AgentToolError('bad_params', 'key must be a non-empty string');
+    if (!Object.hasOwn(params, 'value')) throw new AgentToolError('bad_params', 'value is required (null clears)');
+    if (key.startsWith('perms.') && params.value !== false) {
+        throw new AgentToolError('not_allowed', `An agent may only turn ${key} off. ${STUDIO_PERMS}`);
+    }
+    return { key, value: params.value };
+};
+
+const studioPushParams = (params: Record<string, unknown>): Record<string, string> => {
+    const { title } = params;
+    if (typeof title !== 'string' || !title.trim()) throw new AgentToolError('bad_params', 'title is required');
+    const push: Record<string, string> = { title };
+    for (const field of PUSH_FIELDS) {
+        const value = params[field];
+        if (value === undefined) continue;
+        if (typeof value !== 'string') throw new AgentToolError('bad_params', `${field} must be a string`);
+        push[field] = value;
+    }
+    return push;
+};
 
 export const harnessTools = (call: ShellCall, getSettings: () => Settings): ToolDef[] => {
     const allow = (needsWrite: boolean): void => {
@@ -114,6 +171,61 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
             description: 'Close a mini-app view.',
             inputSchema: object({ id: { type: 'string' } }, { additionalProperties: true }),
             handler: forward('mini_app_close', true),
+        },
+        {
+            name: 'studio_get',
+            annotations: READ_ONLY,
+            description: `Read the desktop Studio state: { state (screen, net, notify, checkout, theme, perms), app (the app settings), source, devices, sandboxAllowed, cursor, keys }. The Studio changes the environment the DoU web runs in. ${STUDIO_PERMS}`,
+            inputSchema: object(),
+            handler: forward('studio.get', false),
+        },
+        {
+            name: 'studio_set',
+            annotations: LOCAL_UI,
+            description: `Change one Studio setting in the desktop shell, like the virtual shell's options.set; answers { key, rev, applied }. ${STUDIO_KEYS} An unknown key is unknown_key, a wrong value bad_value. ${STUDIO_PERMS}`,
+            inputSchema: object({ key: { type: 'string' }, value: {} }, { required: ['key', 'value'] }),
+            async handler(params) {
+                allow(true);
+                return call('studio.set', studioSetParams(asParams(params)));
+            },
+        },
+        {
+            name: 'studio_events',
+            annotations: READ_ONLY,
+            description: `Studio events after a cursor (changed, error, push, page), like the virtual shell's logs and waitFor: { cursor, events [{ cursor, at, kind, data }], dropped, reset }. Waits up to timeoutMs (max ${MAX_STUDIO_WAIT_MS}, default 0) when nothing is new. Start from the cursor studio_get returns. ${STUDIO_PERMS}`,
+            inputSchema: object({
+                cursor: { type: 'integer', minimum: 0 },
+                timeoutMs: { type: 'integer', minimum: 0, maximum: MAX_STUDIO_WAIT_MS },
+            }),
+            async handler(params) {
+                allow(false);
+                const { cursor, timeoutMs } = asParams(params);
+                const wait = Math.min(Math.max(wholeNumber(timeoutMs, 'timeoutMs', 0), 0), MAX_STUDIO_WAIT_MS);
+                return call(
+                    'studio.events',
+                    { cursor: Math.max(wholeNumber(cursor, 'cursor', 0), 0), timeoutMs: wait },
+                    wait
+                );
+            },
+        },
+        {
+            name: 'studio_push',
+            annotations: LOCAL_UI,
+            description: `Show a test push in the desktop shell, like the virtual shell's push.tap: the same delivery as a real push, routed by notify.mode; a tap opens roomId in cloud cid and site sid. Answers { delivered }. Ids hold letters, digits and - _ . : only. ${STUDIO_PERMS}`,
+            inputSchema: object(
+                {
+                    title: { type: 'string' },
+                    body: { type: 'string' },
+                    roomId: { type: 'string' },
+                    cid: { type: 'string' },
+                    sid: { type: 'string' },
+                },
+                { required: ['title'] }
+            ),
+            async handler(params) {
+                allow(true);
+                return call('studio.push', studioPushParams(asParams(params)));
+            },
         },
     ];
 };

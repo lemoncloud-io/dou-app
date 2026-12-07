@@ -1,6 +1,6 @@
 import { POST_TOOL_NAMES, READ_TOOL_NAMES, UNTRUSTED_NOTICE } from '@chatic/agent-tools';
 
-import { HARNESS_READ_TOOLS } from '../mcp/harnessTools';
+import { HARNESS_READ_TOOLS, HARNESS_WRITE_TOOLS } from '../mcp/harnessTools';
 import { SETTINGS_UPDATE } from '../mcp/settingsTools';
 import { FENCES } from './blocks';
 
@@ -41,16 +41,15 @@ export interface AskScope {
 
 export const ASK_SERVER = 'dou';
 
-export const ASK_READ_TOOLS: readonly string[] = READ_TOOL_NAMES.filter(tool => tool !== 'events_wait');
+export const ASK_WAITING_TOOLS: readonly string[] = ['events_wait', 'socket_events'];
+
+export const ASK_READ_TOOLS: readonly string[] = READ_TOOL_NAMES.filter(tool => !ASK_WAITING_TOOLS.includes(tool));
 
 export const ASK_DENIED_TOOLS: readonly string[] = [
     ...POST_TOOL_NAMES,
     SETTINGS_UPDATE,
-    'events_wait',
-    'app_reload',
-    'app_source',
-    'mini_app_open',
-    'mini_app_close',
+    ...ASK_WAITING_TOOLS,
+    ...HARNESS_WRITE_TOOLS,
     ...HARNESS_READ_TOOLS,
 ];
 

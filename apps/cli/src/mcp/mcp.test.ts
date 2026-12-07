@@ -31,6 +31,27 @@ posix('dou MCP server', () => {
             socket.on('data', chunk => {
                 const request = JSON.parse(chunk.toString().trim());
                 shellCalls.push({ method: request.method, params: request.params });
+                if (request.method === 'studio.set' && request.params.key === 'theme.preset') {
+                    const error = {
+                        code: -32010,
+                        message: 'not_allowed: the agent may not change theme',
+                        data: { code: 'not_allowed', message: 'the agent may not change theme', area: 'theme' },
+                    };
+                    socket.write(`${JSON.stringify({ jsonrpc: '2.0', id: request.id, error })}\n`);
+                    return;
+                }
+                if (request.method === 'logs_tail' && request.params.file === 'webview') {
+                    const error = { code: -32000, message: 'not_allowed: the agent may not read logs' };
+                    socket.write(`${JSON.stringify({ jsonrpc: '2.0', id: request.id, error })}\n`);
+                    return;
+                }
+                if (request.method === 'studio.events') {
+                    setTimeout(() => {
+                        const result = { cursor: 3, events: [], dropped: 0, reset: false };
+                        socket.write(`${JSON.stringify({ jsonrpc: '2.0', id: request.id, result })}\n`);
+                    }, request.params.timeoutMs);
+                    return;
+                }
                 const result =
                     request.method === 'screenshot' ? { format: 'png', base64: 'iVBORw==' } : { ok: request.method };
                 socket.write(`${JSON.stringify({ jsonrpc: '2.0', id: request.id, result })}\n`);
@@ -81,9 +102,13 @@ posix('dou MCP server', () => {
                 'mini_app_open',
                 'mini_app_list',
                 'mini_app_close',
+                'studio_get',
+                'studio_set',
+                'studio_events',
+                'studio_push',
             ])
         );
-        expect(names).toHaveLength(agent.tools.length + 7);
+        expect(names).toHaveLength(agent.tools.length + 11);
         expect((await rpc(handler, 'dou/ping')).result).toEqual({ pong: true });
         expect((await rpc(handler, 'nope')).error.code).toBe(-32601);
     });
@@ -138,6 +163,54 @@ posix('dou MCP server', () => {
         expect(
             (await rpc(handler, 'tools/call', { name: 'rooms_list', arguments: {} })).result.isError
         ).toBeUndefined();
+    });
+
+    it('forwards studio tools to shell.sock and reads a not_allowed refusal with its area', async () => {
+        await startShell();
+        writeFileSync(join(profile, 'settings.json'), JSON.stringify({ tier: 'write' }));
+        const { handler } = build();
+        const callTool = (name: string, args: unknown) => rpc(handler, 'tools/call', { name, arguments: args });
+        await callTool('studio_get', {});
+        await callTool('studio_set', { key: 'net.offline', value: true });
+        await callTool('studio_push', { title: 'Alex', body: 'hi', roomId: 'r1', extra: 'x' });
+        expect(shellCalls.map(call => [call.method, call.params])).toEqual([
+            ['studio.get', {}],
+            ['studio.set', { key: 'net.offline', value: true }],
+            ['studio.push', { title: 'Alex', body: 'hi', roomId: 'r1' }],
+        ]);
+        const refused = await callTool('studio_set', { key: 'theme.preset', value: 'dark' });
+        expect(refused.result.isError).toBe(true);
+        const body = JSON.parse(refused.result.content[0].text);
+        expect(body.code).toBe('not_allowed');
+        expect(body.message).toContain('the agent may not change theme (area: theme).');
+        expect(body.message).toContain('Studio permission table');
+        const logs = await callTool('logs_tail', { file: 'webview' });
+        expect(JSON.parse(logs.result.content[0].text)).toMatchObject({
+            code: 'not_allowed',
+            message: expect.stringContaining('the agent may not read logs.'),
+        });
+    });
+
+    it('waits for studio_events past the shell call timeout, bounded by its own maximum', async () => {
+        await startShell();
+        writeFileSync(join(profile, 'settings.json'), JSON.stringify({ tier: 'read' }));
+        const { handler } = build();
+        const waited = await rpc(handler, 'tools/call', {
+            name: 'studio_events',
+            arguments: { cursor: 2, timeoutMs: 2500 },
+        });
+        expect(waited.result.isError).toBeUndefined();
+        expect(JSON.parse(waited.result.content[0].text)).toMatchObject({ cursor: 3, events: [] });
+        expect(shellCalls[0].params).toEqual({ cursor: 2, timeoutMs: 2500 });
+    }, 10_000);
+
+    it('answers shell_unavailable from studio tools when no shell is attached', async () => {
+        writeFileSync(join(profile, 'settings.json'), JSON.stringify({ tier: 'write' }));
+        const { handler } = build();
+        for (const name of ['studio_get', 'studio_events']) {
+            const answer = await rpc(handler, 'tools/call', { name, arguments: {} });
+            expect(JSON.parse(answer.result.content[0].text).code).toBe('shell_unavailable');
+        }
     });
 
     it('gates harness tools by tier: read blocks mutating ones, off blocks all', async () => {
@@ -226,6 +299,10 @@ posix('dou MCP server', () => {
         expect(byName.get('events_wait')).toMatchObject({ readOnlyHint: true });
         expect(byName.get('message_send')).toMatchObject({ readOnlyHint: false, openWorldHint: true });
         expect(byName.get('screenshot')).toMatchObject({ readOnlyHint: true });
+        expect(byName.get('studio_get')).toMatchObject({ readOnlyHint: true });
+        expect(byName.get('studio_events')).toMatchObject({ readOnlyHint: true });
+        expect(byName.get('studio_set')).toMatchObject({ readOnlyHint: false, openWorldHint: false });
+        expect(byName.get('studio_push')).toMatchObject({ readOnlyHint: false, openWorldHint: false });
     });
 });
 

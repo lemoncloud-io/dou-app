@@ -56,7 +56,7 @@ The `app.*` keys are the ones `libs/foundation/config` lets the shell write (`wr
 
 ## Apply
 
-The web view is reached through one helper, `studio::target`, the webview labelled `main`. It uses `Manager::get_webview`, which is behind Tauri's `unstable` feature; the app enables it because the single window holds the DoU and Studio views as child webviews, which needs the same feature.
+The web view is reached through one helper, `studio::target`, the webview labelled `main`. It uses `Manager::get_webview`, which is behind Tauri's `unstable` feature; the app enables it because the single window holds the DoU and Studio views as child webviews, which needs the same feature. With it, the Windows unit-test executable links comctl32 entry points that exist only in Common Controls 6, so on Windows with MSVC `build.rs` embeds `src-tauri/windows-app-manifest.xml` (the Tauri default manifest) into every executable with `/MANIFEST:EMBED` and `/MANIFESTINPUT`, and tells `tauri-build` to skip its own copy, which it links into the app binaries only.
 
 The page gets a mirror of the state: `{ launch, rev, offline, latencyMs, css, safe, checkout, bag }`. `launch` is a random id per shell start and `rev` counts the mirrors sent in this launch (the one in the init script is 0). The init script carries the Studio runtime and that first mirror; at document start it takes the copy in the page's `localStorage` (`dou.studio.shell`) instead only when the copy has the same `launch` and a higher `rev`, so the settings hold before the web's first script on every load, and a copy left by an earlier launch, or forged by the page, never outlives a restart. The shell sends a fresh mirror, which also refreshes the stored copy, when a page load finishes, on every Studio change and after every `SaveConfigValue` or `ClearConfigValue`, so a setting the web saves comes back on its next reload. A live change is applied with one `eval`; a change the web reads only at start is applied and then the page reloads.
 
@@ -73,7 +73,7 @@ Every change emits the event `studio-changed` to the `studio` webview only, with
 
 `notify.mode` decides how a push shows, for dou's pushes and test pushes alike: `auto` keeps the focus rule ([Push](./README.md#push)), `inapp` always sends `OnReceiveNotification` to the page, `os` always shows an OS notification, `off` only logs.
 
-`studio.push { title, body?, roomId?, cid?, sid? }` builds the push dou's `push_message` delivers, with `deeplink` `chatic://channel?channelId=<roomId>` (also as `data.link`) and `cid` and `sid` in `data`, so the tap path opens the room in its own cloud and site, and runs the same delivery. The title is required; each id may hold letters, digits and `- _ . :`. It answers the route it took.
+`studio.push { title, body?, roomId?, cid?, sid? }` builds the push dou's `push_message` delivers, with `deeplink` `chatic://channel?channelId=<roomId>` (also as `data.link`) and `cid` and `sid` in `data`, so the tap path opens the room in its own cloud and site, and runs the same delivery. The title is required; each id may hold letters, digits and `- _ . :`. It answers the route it took. Every test push, from the Studio view or an agent, says so where the person sees it: the title starts with `[Test] ` (`[테스트] ` when the app language is Korean), cut back to 200 characters with the prefix kept, and `data.test` is `true` in the `OnReceiveNotification` event, so an agent cannot pass a test push off as a real DoU push.
 
 ## Permissions
 

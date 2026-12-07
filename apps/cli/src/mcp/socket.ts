@@ -39,7 +39,7 @@ const isInitialized = (line: string): boolean => {
     }
 };
 
-export const CONCURRENT_METHODS: readonly string[] = ['dou/runtime'];
+export const CONCURRENT_METHODS: readonly string[] = ['dou/runtime', 'dou/socket/events'];
 
 const runsConcurrently = (line: string): boolean => {
     if (!CONCURRENT_METHODS.some(method => line.includes(`"${method}"`))) return false;
