@@ -48,6 +48,10 @@ foreach ($want in @('<LogonTrigger>', '<RestartOnFailure>', 'conhost.exe', '--he
     if (-not $xml.Contains($want.Trim('<>')) ) { Fail "the registered task has no $want" }
 }
 if ($xml.Contains('HighestAvailable')) { Fail 'the task asks for administrator rights' }
+$principal = (Get-ScheduledTask -TaskName $task).Principal
+Write-Host "RunLevel: $($principal.RunLevel); LogonType: $($principal.LogonType)"
+if ("$($principal.RunLevel)" -ne 'Limited') { Fail "the task runs at $($principal.RunLevel), not Limited (LeastPrivilege)" }
+if ("$($principal.LogonType)" -ne 'Interactive') { Fail "the task logs on as $($principal.LogonType), not Interactive" }
 EndStep
 
 Step 'the engine serves the profile'
