@@ -74,6 +74,6 @@ To replace the updater key, generate a new pair, put the new public key in `plug
 
 Install:
 
-- **macOS:** open the `.dmg` and drag the app to Applications. A notarized build opens without a warning. For an ad-hoc signed build (a run without a version, or a `dev` release without the Apple secrets), right-click the app, choose **Open**, then **Open** again in the dialog. If macOS still refuses, run `xattr -dr com.apple.quarantine /Applications/"DoU Tauri.app"` once.
+- **macOS:** open the `.dmg` and drag the app to Applications. A notarized build opens without a warning. For an ad-hoc signed build (a run without a version, or a `dev` release without the Apple secrets), right-click the app, choose **Open**, then **Open** again in the dialog. If macOS still refuses, run `xattr -dr com.apple.quarantine /Applications/"DoU Tauri.app"` once (`"DoU Tauri Dev.app"` for a `dev` build). The app is separate from the Electron DoU desktop app: its own name, identifier and settings.
 - **Windows:** run the `.exe`. At the SmartScreen "Windows protected your PC" screen click **More info**, then **Run anyway**. The installer is per user and needs no administrator rights.
 - **Use:** start the app, open the Agent window, sign in and pair, then register the connector with Claude Code. Check it with `claude -p "list my dou rooms"`.
