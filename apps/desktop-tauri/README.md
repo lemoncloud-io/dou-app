@@ -27,7 +27,7 @@ The Rust targets are named `rust-build`, `rust-test` and `rust-lint` so the repo
 npx nx run desktop-tauri:rust-build
 npx nx run desktop-tauri:rust-test
 npx nx run desktop-tauri:rust-lint
-npx nx run desktop-tauri:dev      # cargo tauri dev; needs: cargo install tauri-cli --locked --version '^2'
+npx nx run desktop-tauri:dev      # cargo tauri dev; needs: cargo install tauri-cli --locked --version '^2' (or cargo binstall tauri-cli)
 ```
 
 `DOU_WEB_URL` and `DOU_STAGE` at build time pick the web address and the stage; `DOU_UPDATE_FEED` with `DOU_UPDATE_PUBKEY` turns the updater on (a release run sets both from the config) and `DOU_BUILD_NUMBER` sets the build number (see [shell](./docs/shell/README.md)).
@@ -48,11 +48,11 @@ For a production bundle that sits beside the dev one, add `--config src-tauri/ta
 
 ## Releases and install
 
-`.github/workflows/build-desktop-tauri.yml` builds the app with the `dou` and `dou-mcp` sidecars inside.
+`.github/workflows/build-desktop-tauri.yml` builds the app with the `dou` and `dou-mcp` sidecars inside. It runs only for a release or by hand, like the CLI release, never on a pull request: `desktop-tauri.yml` checks every pull request.
 
-- **Pull request:** it builds a macOS arm64 `.dmg` and a Windows NSIS `.exe` as run artifacts, unsigned, when the change touches `apps/desktop-tauri`, `apps/cli`, the libraries, the root manifests or the workflow and `nx show projects --affected` counts `cli` or the shell.
-- **Manual run without a version:** the same, plus a macOS x64 `.dmg`, for the `stage` you pick (`dev` or `prod`).
-- **Manual run with a version** (`X.Y.Z`): a GitHub Release tagged `desktop-tauri-<stage>-v<version>`, a pre-release for `dev`. It holds `dou-desktop-<stage>-<version>-macos-arm64.dmg`, `-macos-x64.dmg`, `-windows-x64-setup.exe`, the updater archives with their `.sig` files and `latest.json`. The run then uploads that `latest.json` to the stage's feed release, `desktop-tauri-dev-updates` or `desktop-tauri-prod-updates`, where installed apps look for updates. Do not delete the feed releases. A tag that already exists stops the run, so each release needs a higher version.
+- **Tag push** `desktop-tauri-dev-v<version>` or `desktop-tauri-prod-v<version>`: the release below for that stage, built from the tagged commit. `git tag desktop-tauri-dev-v0.1.0 && git push origin desktop-tauri-dev-v0.1.0`.
+- **Manual run without a version:** a macOS arm64 `.dmg`, a macOS x64 `.dmg` and a Windows NSIS `.exe` as run artifacts for the `stage` you pick (`dev` or `prod`), to try a branch before a release.
+- **Manual run with a version** (`X.Y.Z`): a GitHub Release tagged `desktop-tauri-<stage>-v<version>`, a pre-release for `dev`. It holds `dou-desktop-<stage>-<version>-macos-arm64.dmg`, `-macos-x64.dmg`, `-windows-x64-setup.exe`, the updater archives with their `.sig` files and `latest.json`. The run then uploads that `latest.json` to the stage's feed release, `desktop-tauri-dev-updates` or `desktop-tauri-prod-updates`, where installed apps look for updates. Do not delete the feed releases. A release that already exists stops the run, and so does a manual run whose tag exists, so each release needs a higher version.
 
 macOS ships as two disk images, one per architecture, not one universal app: the `dou` sidecar is a Node single executable made from the runner's own Node, so each runner builds its own architecture natively and runs the bundled `dou` once before upload.
 
@@ -74,6 +74,6 @@ To replace the updater key, generate a new pair, put the new public key in `plug
 
 Install:
 
-- **macOS:** open the `.dmg` and drag the app to Applications. A notarized build opens without a warning. For an ad-hoc signed build (a pull request or a `dev` run without the Apple secrets), right-click the app, choose **Open**, then **Open** again in the dialog. If macOS still refuses, run `xattr -dr com.apple.quarantine /Applications/"DoU Tauri.app"` once.
+- **macOS:** open the `.dmg` and drag the app to Applications. A notarized build opens without a warning. For an ad-hoc signed build (a run without a version, or a `dev` release without the Apple secrets), right-click the app, choose **Open**, then **Open** again in the dialog. If macOS still refuses, run `xattr -dr com.apple.quarantine /Applications/"DoU Tauri.app"` once.
 - **Windows:** run the `.exe`. At the SmartScreen "Windows protected your PC" screen click **More info**, then **Run anyway**. The installer is per user and needs no administrator rights.
 - **Use:** start the app, open the Agent window, sign in and pair, then register the connector with Claude Code. Check it with `claude -p "list my dou rooms"`.

@@ -2,7 +2,10 @@ name: build-desktop-tauri
 
 # Builds the DoU desktop app (apps/desktop-tauri) with the bundled dou and dou-mcp sidecars.
 #
-# - Pull request: macOS arm64 and Windows installers as run artifacts, unsigned.
+# Runs only to release, like release-cli: never on a pull request or a branch push.
+#
+# - Tag push desktop-tauri-dev-vX.Y.Z or desktop-tauri-prod-vX.Y.Z: a GitHub Release of that
+#   stage and version, built from the tagged commit.
 # - Manual run without a version: macOS arm64, macOS x64 and Windows as run artifacts.
 # - Manual run with a version: a GitHub Release. macOS is signed with the Developer ID and
 #   notarized when the Apple secrets exist (prod fails without them); Windows is unsigned.
@@ -22,72 +25,35 @@ on:
                 description: Release version (X.Y.Z). Empty builds run artifacts only, without a release
                 type: string
                 default: ''
-    pull_request:
-        paths:
-            - apps/desktop-tauri/**
-            - apps/cli/**
-            - libs/**
-            - package.json
-            - yarn.lock
-            - .github/workflows/build-desktop-tauri.yml
+    push:
+        tags:
+            - 'desktop-tauri-dev-v*'
+            - 'desktop-tauri-prod-v*'
 
 permissions:
     contents: read
 
-# A pull request supersedes its older run. Manual runs queue per stage and never cancel.
+# Runs queue per stage and never cancel.
 concurrency:
-    group: build-desktop-tauri-${{ github.event_name == 'workflow_dispatch' && format('stage-{0}', inputs.stage) || github.ref }}
-    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    group: build-desktop-tauri-stage-${{ inputs.stage || (startsWith(github.ref_name, 'desktop-tauri-prod-') && 'prod' || 'dev') }}
+    cancel-in-progress: false
 
 env:
     SKIP_MOBILE_POD: '1'
-    BUILD_STAGE: ${{ github.event_name == 'workflow_dispatch' && inputs.stage || 'dev' }}
-    RELEASE_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || '' }}
+    BUILD_STAGE: ${{ inputs.stage || (startsWith(github.ref_name, 'desktop-tauri-prod-') && 'prod' || 'dev') }}
 
 jobs:
     plan:
         name: plan the build
         runs-on: ubuntu-latest
         outputs:
-            build: ${{ steps.affected.outputs.build }}
             matrix: ${{ steps.plan.outputs.matrix }}
             release: ${{ steps.plan.outputs.release }}
             tag: ${{ steps.plan.outputs.tag }}
             feed_tag: ${{ steps.plan.outputs.feed_tag }}
+            version: ${{ steps.plan.outputs.version }}
         steps:
             - uses: actions/checkout@v4
-              with:
-                  fetch-depth: 0
-
-            - uses: actions/setup-node@v4
-              if: github.event_name == 'pull_request'
-              with:
-                  node-version-file: .nvmrc
-                  cache: yarn
-
-            - if: github.event_name == 'pull_request'
-              run: yarn install --frozen-lockfile --ignore-scripts
-
-            - name: ask nx whether cli or the shell is affected
-              id: affected
-              shell: bash
-              env:
-                  EVENT: ${{ github.event_name }}
-                  BASE_REF: ${{ github.base_ref }}
-              run: |
-                  if [ "$EVENT" != pull_request ]; then
-                      echo 'build=true' >>"$GITHUB_OUTPUT"
-                      exit 0
-                  fi
-                  direct='^(apps/desktop-tauri/|apps/cli/|package\.json$|yarn\.lock$|\.github/workflows/build-desktop-tauri\.yml$)'
-                  if git diff --name-only "origin/$BASE_REF...HEAD" | grep -qE "$direct"; then
-                      echo 'build=true' >>"$GITHUB_OUTPUT"
-                      exit 0
-                  fi
-                  projects="$(npx nx show projects --affected --base="origin/$BASE_REF" --head=HEAD)"
-                  if grep -qxE 'cli|desktop-tauri' <<<"$projects"; then build=true; else build=false; fi
-                  echo "affected: $(tr '\n' ' ' <<<"$projects")"
-                  echo "build=$build" >>"$GITHUB_OUTPUT"
 
             - name: check the version, the tag and the secrets
               id: plan
@@ -95,6 +61,7 @@ jobs:
               env:
                   GH_TOKEN: ${{ github.token }}
                   EVENT: ${{ github.event_name }}
+                  INPUT_VERSION: ${{ inputs.version }}
                   HAS_MAC_CERT: ${{ secrets.MAC_CSC_LINK != '' && secrets.MAC_CSC_KEY_PASSWORD != '' }}
                   HAS_NOTARY: ${{ secrets.APPLE_API_KEY != '' && secrets.APPLE_API_KEY_ID != '' && secrets.APPLE_API_ISSUER != '' }}
                   HAS_UPDATER_KEY: ${{ secrets.DESKTOP_TAURI_UPDATER_KEY != '' && secrets.DESKTOP_TAURI_UPDATER_KEY_PASSWORD != '' }}
@@ -102,11 +69,13 @@ jobs:
                   arm='{"os":"macos-latest","platform":"macos-arm64"}'
                   x64='{"os":"macos-15-intel","platform":"macos-x64"}'
                   win='{"os":"windows-latest","platform":"windows-x64"}'
-                  if [ "$EVENT" = pull_request ]; then
-                      echo "matrix={\"include\":[$arm,$win]}" >>"$GITHUB_OUTPUT"
+                  echo "matrix={\"include\":[$arm,$x64,$win]}" >>"$GITHUB_OUTPUT"
+                  if [ "$EVENT" = push ]; then
+                      RELEASE_VERSION="${GITHUB_REF_NAME#desktop-tauri-"$BUILD_STAGE"-v}"
                   else
-                      echo "matrix={\"include\":[$arm,$x64,$win]}" >>"$GITHUB_OUTPUT"
+                      RELEASE_VERSION="$INPUT_VERSION"
                   fi
+                  echo "version=$RELEASE_VERSION" >>"$GITHUB_OUTPUT"
                   if [ -z "$RELEASE_VERSION" ]; then
                       echo 'release=false' >>"$GITHUB_OUTPUT"
                       exit 0
@@ -116,8 +85,12 @@ jobs:
                       exit 1
                   fi
                   tag="desktop-tauri-$BUILD_STAGE-v$RELEASE_VERSION"
-                  if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
-                      || git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+                  # A tag push brings its own tag; a manual run must not reuse one.
+                  if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+                      echo "::error::the release $tag already exists; pick a higher version"
+                      exit 1
+                  fi
+                  if [ "$EVENT" != push ] && git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
                       echo "::error::$tag already exists; pick a higher version"
                       exit 1
                   fi
@@ -142,7 +115,6 @@ jobs:
     installer:
         name: installer (${{ matrix.platform }})
         needs: plan
-        if: needs.plan.outputs.build == 'true'
         runs-on: ${{ matrix.os }}
         timeout-minutes: 90
         strategy:
@@ -150,6 +122,7 @@ jobs:
             matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
         env:
             RELEASE: ${{ needs.plan.outputs.release }}
+            RELEASE_VERSION: ${{ needs.plan.outputs.version }}
             PLATFORM: ${{ matrix.platform }}
         steps:
             - uses: actions/checkout@v4
@@ -163,11 +136,6 @@ jobs:
 
             - uses: dtolnay/rust-toolchain@stable
 
-            - uses: Swatinem/rust-cache@v2
-              with:
-                  workspaces: apps/desktop-tauri
-                  save-if: ${{ github.event_name != 'pull_request' }}
-
             - uses: actions/setup-node@v4
               with:
                   node-version-file: .nvmrc
@@ -177,6 +145,7 @@ jobs:
               shell: bash
               run: echo "dir=$(yarn cache dir)" >> "$GITHUB_OUTPUT"
 
+            # The desktop-tauri workflow saves this cache on develop, where a tag run can read it.
             - name: Restore the yarn cache
               id: yarn-cache
               uses: actions/cache/restore@v4
@@ -188,19 +157,11 @@ jobs:
 
             - run: yarn install --frozen-lockfile --ignore-scripts
 
-            - name: Save the yarn cache
-              if: ${{ github.event_name != 'pull_request' && steps.yarn-cache.outputs.cache-hit != 'true' }}
-              uses: actions/cache/save@v4
-              with:
-                  path: ${{ steps.yarn-cache-dir-path.outputs.dir }}
-                  key: ${{ steps.yarn-cache.outputs.cache-primary-key }}
-
             # The bundled dou reads its endpoints from the preset baked for its stage; without
             # one, pairing fails before any request and the Agent window cannot sign in.
             - name: write the stage preset
               shell: bash
               env:
-                  FORK: ${{ github.event.pull_request.head.repo.fork == true }}
                   VITE_ENV: ${{ env.BUILD_STAGE == 'prod' && secrets.WEB_PROD_ENV || secrets.WEB_DEV_ENV }}
                   VITE_PROJECT: ${{ env.BUILD_STAGE == 'prod' && secrets.WEB_PROD_PROJECT || secrets.WEB_DEV_PROJECT }}
                   VITE_HOST: ${{ env.BUILD_STAGE == 'prod' && secrets.WEB_PROD_HOST || secrets.WEB_DEV_HOST }}
@@ -224,11 +185,6 @@ jobs:
                       grep -q "^$key=" "$FILE" || missing+=("$key")
                   done
                   if [ ${#missing[@]} -gt 0 ]; then
-                      if [ "$FORK" = true ]; then
-                          echo "::warning::a fork has no secrets: the bundled dou has no $BUILD_STAGE preset and cannot sign in"
-                          rm -f "$FILE"
-                          exit 0
-                      fi
                       echo "::error::the $BUILD_STAGE preset has no ${missing[*]}"
                       exit 1
                   fi
@@ -263,7 +219,10 @@ jobs:
               working-directory: apps/desktop-tauri
               run: node scripts/stage-dou-mcp.mjs
 
-            - run: cargo install tauri-cli --locked --version '^2'
+            # A prebuilt cargo-tauri from the Tauri release instead of a source build.
+            - uses: taiki-e/install-action@v2
+              with:
+                  tool: tauri-cli@2
 
             - name: import the Developer ID certificate
               if: runner.os == 'macOS' && env.RELEASE == 'true'
@@ -423,6 +382,7 @@ jobs:
         env:
             GH_TOKEN: ${{ github.token }}
             TAG: ${{ needs.plan.outputs.tag }}
+            RELEASE_VERSION: ${{ needs.plan.outputs.version }}
             FEED_TAG: ${{ needs.plan.outputs.feed_tag }}
         steps:
             - uses: actions/download-artifact@v4
