@@ -1,5 +1,5 @@
 {
-    "productName": "DoU Tauri Prod",
+    "productName": "DoU Tauri",
     "identifier": "io.chatic.desktop.tauri.prod",
     "plugins": {
         "deep-link": {
