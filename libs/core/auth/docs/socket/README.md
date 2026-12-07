@@ -463,6 +463,11 @@ timing. These two are the public names because they are the ones that notify a s
 (`logoutCloudSession` only for a cloud it leaves that has no session left to keep); the store-only halves live as
 methods (`clearAndRedirect`, `clearStores`) and have no global name at all.
 
+**A cloud socket signed out takes its cached tokens with it.** `auth.logout()` ends the token on the
+server, so `notifySocketLogout` drops that cloud's cached tokens as it sends the notice — for
+`logoutCloudSession` and for the slots `SocketBinder` signs off past the cap. Kept, they would be
+replayed on the next entry to the same cloud: the new socket's auth fails and the entry times out.
+
 **A revoked session is the one auth failure nothing can renew.** The backend stamps it on logout and
 then refuses every refresh and every issue with `403 NOT ALLOWED - session revoked`. Refresh 403s,
 and `delegate-cloud` — the first step of a cloud switch — is relay-signed, so it 403s too. Without a
