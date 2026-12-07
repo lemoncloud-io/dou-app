@@ -87,7 +87,10 @@ therefore gets a new, empty user: no place, no room, every request refused. Taki
 everything the invitee had and overwrites the recorded uid, which is the last trace of the right
 user. The one change that is meant to happen, the owned-cloud reclaim, gets an owner token, and only
 the server can issue one, so a token whose role is `owner` is let through. With no uid recorded (a
-first entry, or after the account signed out and the map was cleared) any answer is taken. An invite
+first entry, or after the account signed out and the map was cleared) any answer is taken. A relay
+pairing approval that signs the device in as another user clears the map the same way
+(`forgetCloudSessions`, [docs/pairing/](../pairing/README.md)): the approver's account comes from
+another guest, so every uid the device guest recorded would refuse it. An invite
 login's own answer is committed by `cloudSession.switchTo` without an exchange, so accepting an invite
 again can still set the user. A pairing's entry (`prepareEntry`) forgets the cloud's uid before its re-issue, because
 replacing the tab's identity with the approver's is what it is for, and a guest that signs in to an

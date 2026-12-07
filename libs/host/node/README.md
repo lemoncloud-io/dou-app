@@ -23,11 +23,11 @@ const host = nodeHostPorts({ writeLine: line => console.error(line) });
 
 ## Signing in: `pairNode`
 
-`pairNode({ writeLine, onChange, signal })` signs a Node process in by device pairing, the way the web does. It opens a guest relay session for the device, requests a pairing, writes `pairing code: <code>` and polls the claim, with `createPairingRequestFlow` from `@chatic/runtime/api` as the state machine. It resolves with the final state: `done`, `denied`, `expired`, `lost` or `failed`; an aborted `signal` rejects.
+`pairNode({ writeLine, onChange, signal })` signs a Node process in by device pairing, the way the web does. It opens a guest relay session for the device (a process signed in to an account signs out first: the web shows the code screen only to a guest, and becoming the guest in place would keep the account's cloud session under the guest), requests a pairing, writes `pairing code: <code>` and polls the claim, with `createPairingRequestFlow` from `@chatic/runtime/api` as the state machine. It resolves with the final state: `done`, `denied`, `expired`, `lost` or `failed`; an aborted `signal` rejects.
 
 | Approval              | What the run does                                                                                                       |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| relay (whole account) | applies the session the claim carries; the process becomes that account                                                 |
+| relay (whole account) | applies the session the claim carries; the process becomes that account and forgets the guest's clouds                  |
 | cloud                 | the claim carries no session, so the run enters the cloud through the guest session (`delegate-cloud`), as the web does |
 
 The runtime must be started first (`startRuntime` publishes the engine `pairNode` reads). The tests in `src/pairing/pairNode.test.ts` run both approvals against a fake relay.
