@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { PassThrough } from 'node:stream';
 
 import { listenMcp } from '../mcp/socket';
@@ -34,8 +34,8 @@ const capture = () => {
 
 describe('mcpArgs', () => {
     it('takes only the registered shape and leaves everything else to the full cli', () => {
-        expect(mcpArgs(['mcp', '--profile', '/p/x'])).toEqual({ profile: '/p/x', stage: 'prod' });
-        expect(mcpArgs(['--profile=/p/x', '--dev', 'mcp'])).toEqual({ profile: '/p/x', stage: 'dev' });
+        expect(mcpArgs(['mcp', '--profile', '/p/x'])).toEqual({ profile: resolve('/p/x'), stage: 'prod' });
+        expect(mcpArgs(['--profile=/p/x', '--dev', 'mcp'])).toEqual({ profile: resolve('/p/x'), stage: 'dev' });
         expect(mcpArgs(['--dev', 'mcp'])?.profile).toMatch(/\.dou[\\/]dev$/);
         expect(mcpArgs(['mcp', '--help'])).toBeNull();
         expect(mcpArgs(['rooms', '--allow', 'mcp'])).toBeNull();
