@@ -7,15 +7,17 @@ description: Build a Chatic mini-app, a page that opens inside the DoU app, with
 
 # Building a Chatic mini-app, step by step
 
-Written for `@lemoncloud/chatic-apps-sdk` 0.3.0 and `@lemoncloud/chatic-apps-devtools` 0.1.0.
+Written for `@lemoncloud/chatic-apps-sdk` 0.3.0 and `@lemoncloud/chatic-apps-devtools` 0.1.0; its `init`
+comes with the release after 0.1.0.
 
 This is a procedure for an AI assistant helping someone build a Chatic mini-app: a web page that opens
 inside the DoU app. The person may never have built a web page. Lead them through three stages by
 asking questions — the idea, the first build, the release prep — and end with a zip that passes the
 verifier. Do not jump to code.
 
-Three documents in the same package hold what this procedure does not repeat. Read the part you need
-before you write code that depends on it:
+Three documents in the SDK package hold what this procedure does not repeat
+(`node_modules/@lemoncloud/chatic-apps-sdk/` once it is installed; a project made with `init` also has
+`AGENTS.md` at its top). Read the part you need before you write code that depends on it:
 
 - `AGENTS.md` — the rules every page keeps. It is the authority; this procedure only points at it.
 - `README.md` — every call, its arguments, limits and error codes, and what each permission opens.
@@ -24,24 +26,32 @@ before you write code that depends on it:
 ## What you may do
 
 - **Edit files inside the project folder**, and nothing outside it.
-- **Install once**, in stage 2: exactly the packages and versions in the starting `package.json` below.
-  Before installing, say what will be installed and ask. Install nothing else, ever.
+- **Download and install only after asking**, saying first what it is. That covers three things:
+  `npx @lemoncloud/chatic-apps-devtools init` once, when there is no project yet; `npm install` of exactly
+  the packages and versions in the project's `package.json`; and, with a server, the packages the
+  server's own code needs, in its own folder. Install nothing else.
 - **Run the project's own scripts**: `npm run dev` to show the page, `npm run build`, `npm run verify` and
   `npm run bundle`.
-- Make no network requests of your own, read or write no path outside the project, and never upload,
-  submit or deploy anything.
+- **A server's deploy command runs only when the author asks**, after they have signed in to the service
+  themselves; signing in, payment details and secrets are always theirs to type.
+- Otherwise make no network requests of your own, read or write no path outside the project, and never
+  upload, submit or deploy anything.
 
 ## Where are we?
 
 Do this first, every time this procedure starts:
 
 1. **Read `MINIAPP.md`** at the project's top if it exists. It is the plan and the state: say which stage
-   it records and what is left, and carry on from there. Do not ask again what it already answers.
+   it records and what is left, and carry on from there. Do not ask again what it already answers. If it
+   says `Stage: 1 idea — next` and keeps `init`'s placeholders, `init` has just made the project: start
+   with stage 1's first question; its display and orientation lines are defaults, not answers.
 2. **Check the SDK version.** If `node_modules/@lemoncloud/chatic-apps-sdk/package.json` exists and its
    `version` is not the one at the top of this file, say so: this copy of the procedure may be out of
    date, and a fresh copy comes with the installed package (see `GUIDE.md`, "For an AI assistant in your
    project").
-3. **Otherwise start at stage 1** with whatever the person already said.
+3. **Check Node.js.** Run `node -v`. If it fails or prints a version below 20.19, send the person to
+   `GUIDE.md`, "Before you start", and stop until it works.
+4. **Otherwise start at stage 1** with whatever the person already said.
 
 ## How to ask
 
@@ -71,8 +81,10 @@ Ask what is still unknown, in roughly this order. Each line is the question, the
    and the phone's safe area handled for you.
 8. Is there anything the user must not lose, like progress or a draft? — Save it on the device as it
    changes.
-9. Does it call a server of your own? — No server is simplest. If yes, read `GUIDE.md`, "Your own
-   server", with them.
+9. Does it need a server? — Decide it with them from the table in `GUIDE.md`, "Do you need a server?";
+   no server is simplest. If it needs one, ask which service they already use; if none, offer two or
+   three and recommend one with a reason. If it stays open, write `Server: undecided` and ask again
+   before the server step of stage 2.
 
 Then write `MINIAPP.md` at the project's top, in the person's language, and show it:
 
@@ -96,11 +108,12 @@ Stage: 1 idea — done · 2 first build — next · 3 release prep — not start
 - Display: clean · Orientation: portrait
 - Result when it closes: <none, or what>
 - Saved on the device: <none, or what>
-- Own server: <none, or its address and what it receives>
+- Server: <none | service>, what it stores, its address once deployed
 
 ## Progress
 
-- [ ] Starting files and first install
+- [ ] Starting files
+- [ ] First install
 - [ ] <one line per screen>
 - [ ] Verify passes
 - [ ] Zip built
@@ -108,156 +121,52 @@ Stage: 1 idea — done · 2 first build — next · 3 release prep — not start
 
 ## Stage 2 — the first build
 
-1. **Ask about the toolchain.** Does the person already use a framework? Recommend none: plain
-   TypeScript with Vite. If they name React, Vue or Svelte, follow
-   `GUIDE.md`, "Choose a toolchain", and keep everything else below the same.
-2. **Lay down the starting files.** If the person already has a working mini-app to start from,
-   copy it. Otherwise create the starting files below. Fill the
-   manifest from `MINIAPP.md`: its name, and only the permissions it lists.
-3. **Install, after asking.** Say: "I will install @lemoncloud/chatic-apps-sdk 0.3.0,
-   @lemoncloud/chatic-apps-devtools 0.1.0, Vite 7.3.0 and TypeScript 5.9.3 into this folder with
-   `npm install`. Shall I?" Run `npm install` only on a yes.
+1. **Make the project, unless `init` already did.** In a project `init` made (its `package.json` and
+   `AGENTS.md` are there), go to step 2. Otherwise, after asking, run
+   `npx @lemoncloud/chatic-apps-devtools init . --no-install --name "<name>"` in the project folder: it
+   keeps the `MINIAPP.md` you wrote and adds the rest. If the folder holds other files, ask the person to
+   move them out first. Do not ask about a framework: the project is plain TypeScript with Vite.
+   Only if the person names React, Vue or Svelte themselves, follow `GUIDE.md`, "Choose a toolchain"
+   (`init --template react` gives React).
+2. **Fill the manifest** (`public/.well-known/chatic-app.json`) from `MINIAPP.md`: the name, only the
+   permissions it lists, and the display and orientation.
+3. **Install, after asking**, if `node_modules` is not there yet. Name what `package.json` lists — the SDK,
+   `@lemoncloud/chatic-apps-devtools`, Vite and TypeScript, at their versions — and ask: "I will install
+   these into this folder with `npm install`. Shall I?" Run `npm install` only on a yes.
 4. **Build one screen at a time.** Write it, start `npm run dev`, and ask the person to open the address
    it prints in their browser: the page runs there with the mock standing in for the app. Ask what to
    change, change it, and tick the screen in `MINIAPP.md`. Keep the rules in `AGENTS.md` as you go —
    screens in an in-memory stack with `apps.onBack`, the app's theme, `apps.storage`, codes not messages.
+   The starting `src/main.ts` (with React, `src/main.tsx` and `src/App.tsx`) shows each of them; replace
+   its screens with the mini-app's own.
 5. **Give the mock made-up data** for what the page reads (`src/mockData.ts`): invented ids and names,
    never a real cloud's.
 6. **Describe the screens to the verifier** in `chatic-apps.scenarios.ts` once there is more than one
-   screen, so it can try each screen's back and clean-up.
-7. Update `MINIAPP.md`'s stage line, summarise, and ask to go on.
+   screen, so it can try each screen's back and clean-up. Each `open` lists the clicks from the first
+   screen that reach one:
 
-### Starting files
+    ```ts
+    import { mockData } from './src/mockData';
 
-`package.json` — the exact versions; nothing else is installed:
+    export default {
+        data: mockData,
+        ready: '[data-action="about"]',
+        screens: [{ name: 'about', open: ['[data-action="about"]'] }],
+        actions: [],
+    };
+    ```
 
-```json
-{
-    "name": "my-mini-app",
-    "private": true,
-    "type": "module",
-    "scripts": {
-        "dev": "vite",
-        "build": "tsc --noEmit && vite build",
-        "verify": "chatic-apps verify",
-        "bundle": "chatic-apps bundle"
-    },
-    "dependencies": {
-        "@lemoncloud/chatic-apps-sdk": "0.3.0"
-    },
-    "devDependencies": {
-        "@lemoncloud/chatic-apps-devtools": "0.1.0",
-        "typescript": "5.9.3",
-        "vite": "7.3.0"
-    }
-}
-```
-
-`tsconfig.json`:
-
-```json
-{
-    "compilerOptions": {
-        "target": "ES2022",
-        "module": "ESNext",
-        "moduleResolution": "bundler",
-        "lib": ["ES2022", "DOM"],
-        "types": ["vite/client"],
-        "strict": true,
-        "resolveJsonModule": true,
-        "isolatedModules": true,
-        "skipLibCheck": true,
-        "noEmit": true
-    },
-    "include": ["src", "public/.well-known/chatic-app.json", "chatic-apps.scenarios.ts"]
-}
-```
-
-`index.html`:
-
-```html
-<!doctype html>
-<html lang="en">
-    <head>
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>My mini-app</title>
-    </head>
-    <body>
-        <main id="app"></main>
-        <script type="module" src="/src/main.ts"></script>
-    </body>
-</html>
-```
-
-`public/.well-known/chatic-app.json` — the manifest; list only the permissions `MINIAPP.md` names:
-
-```json
-{
-    "manifestVersion": 1,
-    "name": "My mini-app",
-    "permissions": [],
-    "display": "clean",
-    "orientation": "portrait"
-}
-```
-
-`src/main.ts` — connects, with the mock in development only:
-
-```ts
-import { ChaticAppsError, connect, type ChaticApps } from '@lemoncloud/chatic-apps-sdk';
-import { installChaticAppsMock, type MockPermission } from '@lemoncloud/chatic-apps-sdk/mock';
-
-import manifest from '../public/.well-known/chatic-app.json';
-import { mockData } from './mockData';
-
-const root = document.getElementById('app') as HTMLElement;
-
-function start(apps: ChaticApps) {
-    document.documentElement.dataset.theme = apps.context?.theme ?? 'light';
-    apps.onContextChange(context => (document.documentElement.dataset.theme = context.theme));
-    root.textContent = 'Hello from my mini-app';
-}
-
-async function main() {
-    // The stand-in for the app, in the browser during development only: a production build drops it.
-    if (import.meta.env.DEV) {
-        installChaticAppsMock({ permissions: manifest.permissions as MockPermission[], data: mockData });
-    }
-    try {
-        start(await connect());
-    } catch (error) {
-        const needsUpdate = error instanceof ChaticAppsError && error.code === 'UNSUPPORTED_PROTOCOL';
-        root.textContent = needsUpdate ? 'This page needs an update.' : 'This page could not start.';
-    }
-}
-
-void main();
-```
-
-`src/mockData.ts` — what the mock answers when the page reads the cloud, in the browser and in `verify`;
-empty until the page reads something:
-
-```ts
-import type { MockData } from '@lemoncloud/chatic-apps-sdk/mock';
-
-// Made-up data only: invented ids and names, never a real cloud's.
-export const mockData: MockData = {};
-```
-
-`chatic-apps.scenarios.ts` — written once there are screens; each `open` lists the clicks from the first
-screen that reach one:
-
-```ts
-import { mockData } from './src/mockData';
-
-export default {
-    data: mockData,
-    ready: '[data-action="start"]',
-    screens: [{ name: 'question', open: ['[data-action="start"]'] }],
-    actions: [],
-};
-```
+7. **The server, if `MINIAPP.md` names one** — only once the first screen runs against the mock. If it
+   says `undecided`, ask question 9 again first. Then, in order:
+    1. `src/api.ts`, as in `GUIDE.md`, "Calling it from the page".
+    2. The server's code for the chosen service, keeping `GUIDE.md`, "What the server must do".
+    3. Calling it from the page on this computer, through Vite's proxy (`GUIDE.md`, "Trying it on a
+       phone").
+    4. The account is the author's to make, themselves: never type a sign-in, payment details or a
+       secret for them. Say what to do in the service and wait; run the deploy command only when they
+       ask.
+    5. The deployed address, into `.env.production`.
+8. Update `MINIAPP.md`'s stage line, summarise, and ask to go on.
 
 ## Stage 3 — the release prep
 
@@ -270,6 +179,7 @@ export default {
    "Trying it in the app", and say its limits before they start.
 4. **Pack it.** Run `npm run bundle`: it writes the zip of the build, with `index.html` and the manifest
    at its top. Tell the person where the zip is.
-5. **Go through `GUIDE.md`, "Before you hand it over"**, with them, item by item.
+5. **Go through `GUIDE.md`, "Before you hand it over"**, with them, item by item — with a server, its
+   server lines too.
 6. **Stop there.** Do not upload or submit the zip anywhere. Say: "The mini-app is ready, and so is the
-   zip. The way to submit it to DoU is still being prepared." Mark stage 3 done in `MINIAPP.md`.
+   zip. How to submit it to DoU is not decided yet." Mark stage 3 done in `MINIAPP.md`.
