@@ -12,6 +12,7 @@ export interface ActivityEntry {
     room?: string;
     ok: boolean;
     error?: string;
+    origin?: string;
 }
 
 export interface ActivityLog {
