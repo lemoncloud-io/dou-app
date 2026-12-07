@@ -1,0 +1,584 @@
+pub mod commands;
+pub mod config;
+pub mod events;
+pub mod page;
+mod panel;
+pub mod state;
+pub mod theme;
+
+pub use panel::*;
+
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::Duration;
+
+use serde_json::{Map, Value, json};
+use tauri::webview::{PageLoadEvent, PageLoadPayload};
+use tauri::{AppHandle, Emitter, Manager, Webview};
+
+use crate::handlers::data::ShellData;
+use crate::profile::Paths;
+use events::{Events, Page};
+use state::{Area, Ctx, Effect, NotifyMode, Origin, State, StudioError};
+
+pub const FILE: &str = "studio.json";
+pub const CHANGED_EVENT: &str = "studio-changed";
+
+pub struct Studio {
+    path: PathBuf,
+    config_path: PathBuf,
+    state: Mutex<State>,
+    launch: String,
+    generation: AtomicU64,
+    pub events: Events,
+}
+
+static STUDIO: OnceLock<Studio> = OnceLock::new();
+static APP: OnceLock<AppHandle> = OnceLock::new();
+
+pub fn sandbox_allowed() -> bool {
+    cfg!(debug_assertions) || crate::bridge::build_stage() == "dev"
+}
+
+fn ctx() -> Ctx {
+    Ctx {
+        sandbox_allowed: sandbox_allowed(),
+    }
+}
+
+fn write_atomic(path: &Path, text: &str) -> std::io::Result<()> {
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, text)?;
+    std::fs::rename(&tmp, path)
+}
+
+impl Studio {
+    pub fn open(path: PathBuf, config_path: PathBuf) -> Self {
+        let state = std::fs::read_to_string(&path)
+            .ok()
+            .and_then(|text| serde_json::from_str::<State>(&text).ok())
+            .map(State::for_new_launch)
+            .unwrap_or_default();
+        Self {
+            path,
+            config_path,
+            state: Mutex::new(state),
+            launch: uuid::Uuid::new_v4().simple().to_string(),
+            generation: AtomicU64::new(0),
+            events: Events::default(),
+        }
+    }
+
+    pub fn mirror(&self, bag: Map<String, Value>) -> page::Mirror {
+        let rev = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
+        page::mirror(&self.snapshot(), &self.launch, rev, bag)
+    }
+
+    pub fn startup_mirror(&self) -> page::Mirror {
+        page::mirror(&self.snapshot(), &self.launch, 0, self.startup_bag())
+    }
+
+    pub fn snapshot(&self) -> State {
+        self.state.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    fn write(&self, next: &State) -> Result<(), StudioError> {
+        let text =
+            serde_json::to_string_pretty(next).map_err(|e| StudioError::failed(e.to_string()))?;
+        write_atomic(&self.path, &text)
+            .map_err(|e| StudioError::failed(format!("studio.json: {e}")))
+    }
+
+    pub fn set(
+        &self,
+        key: &str,
+        value: &Value,
+        origin: Origin,
+        ctx: Ctx,
+    ) -> Result<(State, Effect), StudioError> {
+        let mut guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let outcome = match state::set(&guard, key, value, origin, ctx) {
+            Ok(pair) => pair,
+            Err(error) => {
+                drop(guard);
+                self.events.push(
+                    "error",
+                    json!({ "key": key, "origin": origin.name(), "error": error.to_json() }),
+                );
+                return Err(error);
+            }
+        };
+        self.write(&outcome.0)?;
+        *guard = outcome.0.clone();
+        drop(guard);
+        self.events.push(
+            "changed",
+            json!({ "key": state::canonical(key), "value": value, "origin": origin.name() }),
+        );
+        Ok(outcome)
+    }
+
+    pub fn set_perm(
+        &self,
+        area: Area,
+        allowed: bool,
+        origin: Origin,
+    ) -> Result<State, StudioError> {
+        let mut guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let next = state::set_perm(&guard, area, allowed, origin)?;
+        self.write(&next)?;
+        *guard = next.clone();
+        drop(guard);
+        self.events.push(
+            "changed",
+            json!({ "key": format!("perms.{}", area.name()), "value": allowed, "origin": origin.name() }),
+        );
+        Ok(next)
+    }
+
+    fn startup_bag(&self) -> Map<String, Value> {
+        let stored = std::fs::read_to_string(&self.config_path)
+            .ok()
+            .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+            .unwrap_or(Value::Null);
+        config::bag(|key| stored.get(key).cloned())
+    }
+}
+
+fn studio() -> Option<&'static Studio> {
+    STUDIO.get()
+}
+
+pub fn install(app: &AppHandle, paths: &Paths) {
+    let _ = APP.set(app.clone());
+    let studio = Studio::open(
+        paths.root().join(FILE),
+        crate::handlers::data::data_dir(paths.root()).join("config.json"),
+    );
+    let _ = STUDIO.set(studio);
+}
+
+pub fn target(app: &AppHandle) -> Option<Webview> {
+    crate::window::main_webview(app)
+}
+
+fn shell_data(app: &AppHandle) -> Option<Arc<ShellData>> {
+    app.try_state::<Arc<ShellData>>().map(|s| Arc::clone(&s))
+}
+
+fn read_config(app: &AppHandle) -> impl Fn(&str) -> Option<Value> + use<> {
+    let data = shell_data(app);
+    move |key: &str| data.as_ref().and_then(|d| d.config.get(key).ok().flatten())
+}
+
+fn current_mirror(app: &AppHandle, studio: &Studio) -> page::Mirror {
+    studio.mirror(config::bag(read_config(app)))
+}
+
+pub fn config_written() {
+    if let (Some(studio), Some(app)) = (studio(), APP.get()) {
+        let mirror = current_mirror(app, studio);
+        if let Some(webview) = target(app) {
+            let _ = webview.eval(page::store_only(&mirror));
+        }
+    }
+}
+
+pub fn notify_mode() -> NotifyMode {
+    studio().map_or(NotifyMode::Auto, |s| s.snapshot().notify.mode)
+}
+
+pub fn record(kind: &str, data: Value) {
+    if let Some(studio) = studio() {
+        studio.events.push(kind, data);
+    }
+}
+
+pub fn globals_patch() -> Value {
+    let mode = studio()
+        .map(|s| s.snapshot().checkout.mode)
+        .unwrap_or_default();
+    json!({ "checkout": page::checkout_list(mode) })
+}
+
+pub fn bootstrap_script() -> String {
+    let mirror = match studio() {
+        Some(studio) => studio.startup_mirror(),
+        None => page::mirror(&State::default(), "", 0, Map::new()),
+    };
+    page::bootstrap(&mirror, sandbox_allowed())
+}
+
+pub fn on_page_load(webview: &Webview, payload: &PageLoadPayload<'_>) {
+    let Some(studio) = studio() else {
+        return;
+    };
+    if payload.event() != PageLoadEvent::Finished {
+        return;
+    }
+    let mirror = current_mirror(webview.app_handle(), studio);
+    let _ = webview.eval(page::live(&mirror));
+    studio.events.push(
+        "page",
+        json!({ "event": "finished", "path": payload.url().path() }),
+    );
+}
+
+pub fn view(app: &AppHandle) -> Value {
+    let Some(studio) = studio() else {
+        return Value::Null;
+    };
+    let state = studio.snapshot();
+    let source =
+        crate::shell_sock::Host::app_source(&crate::shell_host::ShellHost { app: app.clone() });
+    json!({
+        "state": state,
+        "app": config::app_view(read_config(app)),
+        "source": source,
+        "devices": state::DEVICES,
+        "sandboxAllowed": sandbox_allowed(),
+        "cursor": studio.events.latest(),
+        "keys": state::KEYS
+            .iter()
+            .map(|(key, takes)| json!({ "key": key, "takes": takes }))
+            .collect::<Vec<_>>(),
+    })
+}
+
+fn emit_changed(app: &AppHandle) {
+    let _ = app.emit_to(crate::window::STUDIO, CHANGED_EVENT, view(app));
+}
+
+fn eval_on_target(app: &AppHandle, script: String) -> Result<(), StudioError> {
+    let webview = target(app).ok_or_else(|| StudioError::unavailable("the DoU view is gone"))?;
+    webview
+        .eval(script)
+        .map_err(|e| StudioError::failed(e.to_string()))
+}
+
+fn apply_effect(app: &AppHandle, studio: &Studio, effect: Effect) -> Result<Value, StudioError> {
+    let mut outcome = json!({});
+    match effect {
+        Effect::Screen | Effect::Perms => {}
+        Effect::Live => {
+            let _ = eval_on_target(app, page::live(&current_mirror(app, studio)));
+        }
+        Effect::Reload => {
+            eval_on_target(app, page::live_then_reload(&current_mirror(app, studio)))?;
+            outcome = json!({ "reloaded": true });
+        }
+        Effect::Config { key, raw } => {
+            let data = shell_data(app)
+                .ok_or_else(|| StudioError::unavailable("the shell data is not open"))?;
+            let written = match raw {
+                Some(raw) => data.config.set(&key, Value::String(raw)),
+                None => data.config.remove(&key),
+            };
+            written.map_err(|e| StudioError::failed(e.message()))?;
+            eval_on_target(app, page::live_then_reload(&current_mirror(app, studio)))?;
+            outcome = json!({ "reloaded": true });
+        }
+        Effect::Source(text) => {
+            outcome = crate::shell_sock::Host::set_app_source(
+                &crate::shell_host::ShellHost { app: app.clone() },
+                &text,
+            )
+            .map_err(StudioError::failed)?;
+        }
+    }
+    Ok(outcome)
+}
+
+pub fn set(
+    app: &AppHandle,
+    key: &str,
+    value: &Value,
+    origin: Origin,
+) -> Result<Value, StudioError> {
+    let studio = studio().ok_or_else(|| StudioError::unavailable("the Studio is not ready"))?;
+    let (state, effect) = studio.set(key, value, origin, ctx())?;
+    let applied = apply_effect(app, studio, effect);
+    if let Err(error) = &applied {
+        studio
+            .events
+            .push("error", json!({ "key": key, "error": error.to_json() }));
+    }
+    emit_changed(app);
+    let applied = applied?;
+    Ok(json!({ "key": state::canonical(key), "rev": state.rev, "applied": applied }))
+}
+
+pub fn set_perm(
+    app: &AppHandle,
+    area: Area,
+    allowed: bool,
+    origin: Origin,
+) -> Result<Value, StudioError> {
+    let studio = studio().ok_or_else(|| StudioError::unavailable("the Studio is not ready"))?;
+    let state = studio.set_perm(area, allowed, origin)?;
+    emit_changed(app);
+    Ok(json!({ "perms": state.perms, "rev": state.rev }))
+}
+
+pub fn events_after(cursor: u64, timeout_ms: u64) -> Result<Page, StudioError> {
+    let studio = studio().ok_or_else(|| StudioError::unavailable("the Studio is not ready"))?;
+    Ok(studio
+        .events
+        .after(cursor, Duration::from_millis(timeout_ms)))
+}
+
+pub fn agent_may(area: Area) -> Result<(), StudioError> {
+    match studio() {
+        Some(studio) => state::check_agent(&studio.snapshot(), area),
+        None => Ok(()),
+    }
+}
+
+pub const ROOM_MAX: usize = 128;
+
+fn plain_id(params: &Value, name: &str) -> Result<Option<String>, StudioError> {
+    match &params[name] {
+        Value::Null => Ok(None),
+        Value::String(id)
+            if !id.is_empty()
+                && id.len() <= ROOM_MAX
+                && id
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | ':')) =>
+        {
+            Ok(Some(id.clone()))
+        }
+        _ => Err(StudioError::bad_value(
+            &format!("studio.push {name}"),
+            "an id of letters, digits and - _ . :",
+        )),
+    }
+}
+
+pub fn push_of(params: &Value) -> Result<crate::fcm::Push, StudioError> {
+    let title = params["title"].as_str().unwrap_or_default().trim();
+    if title.is_empty() {
+        return Err(StudioError::bad_value("studio.push", "a title"));
+    }
+    let room = plain_id(params, "roomId")?;
+    let deeplink = room.map(|id| format!("chatic://channel?channelId={id}"));
+    let mut data = Map::new();
+    if let Some(link) = &deeplink {
+        data.insert("link".to_string(), Value::String(link.clone()));
+    }
+    for (param, key) in [("cid", "cid"), ("sid", "sid")] {
+        if let Some(id) = plain_id(params, param)? {
+            data.insert(key.to_string(), Value::String(id));
+        }
+    }
+    Ok(crate::fcm::Push {
+        title: crate::fcm::clip(title, crate::fcm::TITLE_MAX),
+        body: crate::fcm::clip(
+            params["body"].as_str().unwrap_or_default().trim(),
+            crate::fcm::BODY_MAX,
+        ),
+        deeplink,
+        data,
+    })
+}
+
+pub fn push(app: &AppHandle, params: &Value, origin: Origin) -> Result<Value, StudioError> {
+    if origin == Origin::Agent {
+        agent_may(Area::Notify)?;
+    }
+    let push = push_of(params)?;
+    let title = push.title.clone();
+    let route = crate::shell_host::deliver_push(app, push, true);
+    record(
+        "push",
+        json!({ "test": true, "title": title, "route": route, "origin": origin.name() }),
+    );
+    Ok(json!({ "delivered": route }))
+}
+
+pub fn handle_sock(app: &AppHandle, method: &str, params: &Value) -> Result<Value, StudioError> {
+    match method {
+        "studio.get" => Ok(view(app)),
+        "studio.set" => {
+            let key = params["key"]
+                .as_str()
+                .ok_or_else(|| StudioError::bad_value("studio.set", "{ key, value }"))?;
+            let value = params.get("value").cloned().unwrap_or(Value::Null);
+            set(app, key, &value, Origin::Agent)
+        }
+        "studio.events" => {
+            agent_may(Area::Events)?;
+            let page = events_after(
+                params["cursor"].as_u64().unwrap_or(0),
+                params["timeoutMs"].as_u64().unwrap_or(0),
+            )?;
+            serde_json::to_value(page).map_err(|e| StudioError::failed(e.to_string()))
+        }
+        "studio.push" => push(app, params, Origin::Agent),
+        other => Err(StudioError::unknown_key(other)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn opened() -> (tempfile::TempDir, Studio) {
+        let dir = tempfile::tempdir().expect("dir");
+        let studio = Studio::open(dir.path().join(FILE), dir.path().join("config.json"));
+        (dir, studio)
+    }
+
+    const DEV: Ctx = Ctx {
+        sandbox_allowed: true,
+    };
+
+    #[test]
+    fn the_state_survives_a_restart_in_studio_json() {
+        let (dir, studio) = opened();
+        studio
+            .set("net.offline", &json!(true), Origin::Person, DEV)
+            .expect("set");
+        studio
+            .set("notify.mode", &json!("off"), Origin::Agent, DEV)
+            .expect("set");
+        studio
+            .set(
+                "theme.token.--primary",
+                &json!("330 80% 60%"),
+                Origin::Person,
+                DEV,
+            )
+            .expect("set");
+        studio
+            .set_perm(Area::Theme, true, Origin::Person)
+            .expect("perm");
+        let again = Studio::open(dir.path().join(FILE), dir.path().join("config.json"));
+        let back = again.snapshot();
+        assert_eq!(back.rev, 4);
+        assert!(back.perms.allows(Area::Theme));
+        assert_eq!(back.theme, studio.snapshot().theme);
+        assert!(
+            !back.net.offline,
+            "the network starts online on every launch"
+        );
+        assert_eq!(back.notify.mode, NotifyMode::Auto);
+    }
+
+    #[test]
+    fn a_broken_file_starts_from_the_defaults() {
+        let dir = tempfile::tempdir().expect("dir");
+        std::fs::write(dir.path().join(FILE), "{ nope").expect("write");
+        let studio = Studio::open(dir.path().join(FILE), dir.path().join("config.json"));
+        assert_eq!(studio.snapshot(), State::default());
+    }
+
+    #[test]
+    fn every_change_and_refusal_is_an_event() {
+        let (_dir, studio) = opened();
+        studio
+            .set("net.offline", &json!(true), Origin::Agent, DEV)
+            .expect("set");
+        let refused = studio
+            .set("theme.token.--x", &json!("1px"), Origin::Agent, DEV)
+            .expect_err("refused");
+        assert_eq!(refused.code, "not_allowed");
+        assert!(studio.set_perm(Area::App, true, Origin::Agent).is_err());
+        let page = studio.events.after(0, Duration::ZERO);
+        assert_eq!(page.events.len(), 2);
+        assert_eq!(page.events[0].kind, "changed");
+        assert_eq!(page.events[0].data["key"], "net.offline");
+        assert_eq!(page.events[0].data["origin"], "agent");
+        assert_eq!(page.events[1].kind, "error");
+        assert_eq!(page.events[1].data["error"]["area"], "theme");
+        assert!(!studio.snapshot().perms.allows(Area::App));
+    }
+
+    #[test]
+    fn a_refused_change_leaves_the_file_alone() {
+        let (dir, studio) = opened();
+        assert!(
+            studio
+                .set("net.latencyMs", &json!("slow"), Origin::Person, DEV)
+                .is_err()
+        );
+        assert!(!dir.path().join(FILE).exists());
+    }
+
+    #[test]
+    fn the_startup_bag_reads_only_shell_keys_from_config_json() {
+        let (dir, studio) = opened();
+        std::fs::write(
+            dir.path().join("config.json"),
+            r#"{ "ui.theme": "\"dark\"", "api": "\"x\"" }"#,
+        )
+        .expect("write");
+        let bag = studio.startup_bag();
+        assert_eq!(Value::Object(bag), json!({ "ui.theme": "\"dark\"" }));
+    }
+
+    #[test]
+    fn a_test_push_needs_a_title_and_a_plain_room_id() {
+        let push =
+            push_of(&json!({ "title": " Alex ", "body": "hi", "roomId": "c1" })).expect("push");
+        assert_eq!(push.title, "Alex");
+        assert_eq!(push.body, "hi");
+        assert_eq!(
+            push.deeplink.as_deref(),
+            Some("chatic://channel?channelId=c1")
+        );
+        assert_eq!(
+            crate::fcm::tap_path(&push.data, push.deeplink.as_deref()).as_deref(),
+            Some("/channel?channelId=c1")
+        );
+        let plain = push_of(&json!({ "title": "A" })).expect("no room");
+        assert!(plain.deeplink.is_none());
+        assert!(plain.data.is_empty());
+        for bad in [
+            json!({}),
+            json!({ "title": "  " }),
+            json!({ "title": "A", "roomId": "a/b" }),
+            json!({ "title": "A", "roomId": 3 }),
+            json!({ "title": "A", "roomId": "" }),
+        ] {
+            assert_eq!(push_of(&bad).expect_err("bad").code, "bad_value");
+        }
+    }
+
+    #[test]
+    fn each_mirror_of_a_launch_is_newer_and_the_startup_one_is_oldest() {
+        let (_dir, studio) = opened();
+        let first = studio.startup_mirror();
+        let a = studio.mirror(Map::new());
+        let b = studio.mirror(Map::new());
+        assert_eq!(first.rev, 0);
+        assert!(a.rev > first.rev && b.rev > a.rev);
+        assert_eq!(a.launch, first.launch);
+        let (_other, next_launch) = opened();
+        assert_ne!(next_launch.startup_mirror().launch, first.launch);
+    }
+
+    #[test]
+    fn a_test_push_carries_the_cloud_and_site() {
+        let push = push_of(&json!({ "title": "A", "roomId": "c1", "cid": "k1", "sid": "s1" }))
+            .expect("push");
+        assert_eq!(push.data["cid"], "k1");
+        assert_eq!(push.data["sid"], "s1");
+        assert_eq!(
+            crate::fcm::tap_path(&push.data, push.deeplink.as_deref()).as_deref(),
+            Some("/channel?channelId=c1&cid=k1&sid=s1")
+        );
+        assert!(push_of(&json!({ "title": "A", "cid": "a b" })).is_err());
+    }
+
+    #[test]
+    fn the_globals_patch_follows_the_checkout_mode() {
+        assert_eq!(
+            page::checkout_list(state::CheckoutMode::None),
+            Vec::<&str>::new()
+        );
+        assert_eq!(page::checkout_list(state::CheckoutMode::Web), ["web"]);
+        assert_eq!(globals_patch()["checkout"], json!([]));
+    }
+}

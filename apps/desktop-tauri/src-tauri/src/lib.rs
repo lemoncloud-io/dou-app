@@ -155,7 +155,12 @@ pub fn run() {
             studio::studio_set_expanded,
             studio::studio_app_menu,
             start_page::start_state,
-            start_page::start_retry
+            start_page::start_retry,
+            studio::commands::studio_get,
+            studio::commands::studio_set,
+            studio::commands::studio_events,
+            studio::commands::studio_push,
+            studio::commands::studio_perms_set
         ])
         .setup(move |app| {
             let root = match &cli.profile {
@@ -221,6 +226,7 @@ pub fn run() {
                 config_path.clone(),
             ));
 
+            studio::install(app.handle(), &paths);
             let installed = bridge::install(
                 app,
                 &resolved.web_url,
@@ -266,7 +272,7 @@ pub fn run() {
             app.manage(Arc::new(fcm::TokenSlot::new(node.is_some())));
             app.manage(Arc::new(agent::Agent::new(paths.clone(), node)));
             app.manage(locale::Locale::load(paths.root().join("app-language.json")));
-            app.manage(studio::Studio::default());
+            app.manage(studio::Panel::default());
             handlers::listen_for_sign_in(app.handle());
             handlers::listen_for_taps(app.handle());
             window::open_main(

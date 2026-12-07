@@ -1,6 +1,6 @@
 # studio
 
-The Tauri app opens one window. It holds two child webviews: `studio` (`ui/studio/`, served from the app) fills the window and draws the title bar, the stage background and the Studio panel; `main` (the deployed DoU web) sits on top of it at the stage rect. The window uses Tauri's `unstable` feature (`WindowBuilder` and `Window::add_child`); `src-tauri/src/window.rs` builds it and `src-tauri/src/studio.rs` owns the layout.
+The Tauri app opens one window. It holds two child webviews: `studio` (`ui/studio/`, served from the app) fills the window and draws the title bar, the stage background and the Studio panel; `main` (the deployed DoU web) sits on top of it at the stage rect. The window uses Tauri's `unstable` feature (`WindowBuilder` and `Window::add_child`); `src-tauri/src/window.rs` builds it and `src-tauri/src/studio/panel.rs` owns the layout.
 
 ## Layout
 

@@ -70,10 +70,23 @@ fn every_agent_and_studio_command_is_granted_to_the_studio_webview() {
         .into_iter()
         .filter(|name| name.starts_with("agent_") || name.starts_with("studio_"))
         .collect();
-    assert!(studio.iter().any(|name| name.starts_with("studio_")));
+    for state in [
+        "studio_get",
+        "studio_set",
+        "studio_events",
+        "studio_push",
+        "studio_perms_set",
+    ] {
+        assert!(
+            studio.iter().any(|name| name == state),
+            "{state} is not built"
+        );
+    }
     assert_eq!(sorted(granted_to_studio()), sorted(studio));
     assert!(STUDIO_CAPABILITY.contains("\"webviews\": [\"studio\"]"));
     assert!(!STUDIO_CAPABILITY.contains("\"windows\""));
+    assert!(!STUDIO_CAPABILITY.contains("remote"));
+    assert!(!START_CAPABILITY.contains("studio"));
 }
 
 #[test]
