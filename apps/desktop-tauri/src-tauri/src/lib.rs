@@ -135,6 +135,7 @@ pub fn run() {
             agent::commands::agent_language,
             agent::commands::agent_set_language,
             agent::commands::agent_pair_cancel,
+            agent::commands::agent_logout_available,
             agent::commands::agent_activity,
             agent::commands::agent_open_main,
             agent::commands::agent_clouds,

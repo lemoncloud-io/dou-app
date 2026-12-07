@@ -11,6 +11,7 @@
         "allow-agent-language",
         "allow-agent-set-language",
         "allow-agent-pair-cancel",
+        "allow-agent-logout-available",
         "allow-agent-activity",
         "allow-agent-open-main",
         "allow-agent-clouds",

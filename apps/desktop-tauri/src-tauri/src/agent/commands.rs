@@ -238,6 +238,28 @@ pub async fn agent_pair_start(
     Ok(())
 }
 
+pub const LOGOUT: &str = "dou/session/logout";
+
+/// Log out is offered only by an engine that answers a dry run of `dou/session/logout`; an engine
+/// without the method, or one that cannot be reached, keeps the button off.
+pub fn logout_available(dry_run: &Result<Value, String>) -> bool {
+    dry_run.is_ok()
+}
+
+#[tauri::command]
+pub async fn agent_logout_available(webview: Webview, agent: Shared<'_>) -> Result<bool, String> {
+    from_agent_window(&webview)?;
+    let agent = Arc::clone(&agent);
+    blocking(move || {
+        Ok(logout_available(&request(
+            agent.paths(),
+            LOGOUT,
+            json!({ "dryRun": true }),
+        )))
+    })
+    .await
+}
+
 #[tauri::command]
 pub async fn agent_pair_cancel(webview: Webview, agent: Shared<'_>) -> Result<(), String> {
     from_agent_window(&webview)?;
@@ -901,5 +923,16 @@ mod tests {
     #[test]
     fn the_agent_window_pairs_as_dou_agent() {
         assert_eq!(pair_start_params(), json!({ "client": "agent" }));
+    }
+
+    #[test]
+    fn log_out_is_offered_only_when_the_engine_knows_it() {
+        assert!(logout_available(&Ok(
+            json!({ "history": 0, "done": false })
+        )));
+        assert!(!logout_available(&Err(
+            "unknown method dou/session/logout".into()
+        )));
+        assert!(!logout_available(&Err("engine not reachable".into())));
     }
 }

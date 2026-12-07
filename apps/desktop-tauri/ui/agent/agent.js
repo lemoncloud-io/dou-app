@@ -40,6 +40,7 @@
             switchAccountTip: '다른 계정으로 바꿔요 — 폰으로 다시 승인해요',
             logout: '로그아웃',
             logoutTip: '로그아웃 — 요청 기록을 지우고 게스트로 돌아가요',
+            logoutSoon: '곧 쓸 수 있어요',
             ready: 'Claude가 DoU를 쓸 수 있어요',
             readyWhat: {
                 read: '방을 읽을 수 있어요. 글은 올리지 않아요.',
@@ -195,6 +196,7 @@
             switchAccountTip: 'Change to another account — approve again on your phone',
             logout: 'Log out',
             logoutTip: 'Log out — clears the request history and goes back to the guest',
+            logoutSoon: 'Coming soon',
             ready: 'Claude can use DoU',
             readyWhat: {
                 read: 'It reads your rooms and never posts.',
@@ -569,8 +571,25 @@
     };
 
     const accountActions = {
-        switchAccount: () => invoke('agent_pair_start').catch(fail).then(render),
-        logout: null,
+        confirm: null,
+        engineLogout: false,
+        startPairing: () => invoke('agent_pair_start').catch(fail).then(render),
+        canLogout: () => accountActions.engineLogout && typeof accountActions.confirm === 'function',
+        switchAccount: () =>
+            accountActions.canLogout() ? accountActions.confirm('switch') : accountActions.startPairing(),
+        logout: () => (accountActions.canLogout() ? accountActions.confirm('logout') : undefined),
+    };
+    let logoutProbe = null;
+    const probeLogout = connected => {
+        if (!connected) {
+            logoutProbe = null;
+            accountActions.engineLogout = false;
+            return Promise.resolve(false);
+        }
+        logoutProbe ??= invoke('agent_logout_available')
+            .catch(() => false)
+            .then(known => (accountActions.engineLogout = known === true));
+        return logoutProbe;
     };
 
     const withTip = (node, tip) => {
@@ -597,7 +616,10 @@
                       button(t.switchAccount, accountActions.switchAccount, false, !state.connected),
                       t.switchAccountTip
                   ),
-                  withTip(button(t.logout, accountActions.logout, false, !accountActions.logout), t.logoutTip),
+                  withTip(
+                      button(t.logout, accountActions.logout, false, !accountActions.canLogout()),
+                      accountActions.canLogout() ? t.logoutTip : t.logoutSoon
+                  ),
               ];
         return el(
             'div',
@@ -715,6 +737,7 @@
         const nodes = [...pageHead(t.tabConnection, t.connectionLead)];
         const account = state.signedIn && !state.guest;
         if (state.signedIn && state.pairing.kind === 'idle') {
+            if (account) await probeLogout(state.connected);
             nodes.push(heading(t.accountLabel), accountCard(state));
         }
         if (!state.signedIn || state.pairing.kind !== 'idle') {

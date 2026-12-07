@@ -10,6 +10,7 @@ fn main() {
         "agent_language",
         "agent_set_language",
         "agent_pair_cancel",
+        "agent_logout_available",
         "agent_activity",
         "agent_open_main",
         "agent_clouds",
