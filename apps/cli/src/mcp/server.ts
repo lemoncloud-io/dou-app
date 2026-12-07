@@ -34,8 +34,8 @@ const DEFAULT_PROTOCOL = '2025-06-18';
 
 const reply = (id: unknown, result: unknown): string => JSON.stringify({ jsonrpc: '2.0', id, result });
 
-const failure = (id: unknown, code: number, message: string): string =>
-    JSON.stringify({ jsonrpc: '2.0', id, error: { code, message } });
+const failure = (id: unknown, code: number, message: string, data?: { code: string }): string =>
+    JSON.stringify({ jsonrpc: '2.0', id, error: { code, message, ...(data ? { data } : {}) } });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -103,7 +103,8 @@ export const createMcpHandler = ({
         try {
             return reply(id, await extra(params, connection));
         } catch (error) {
-            return failure(id, -32000, toolErrorBody(error).message);
+            const body = toolErrorBody(error);
+            return failure(id, -32000, body.message, { code: body.code });
         }
     };
 };
