@@ -22,10 +22,23 @@ pub trait Host: Send + Sync + 'static {
     fn second_instance(&self, argv: Vec<String>);
     fn push_token(&self, token: Option<String>);
     fn push_message(&self, push: crate::fcm::Push);
+    fn permit(&self, area: &str) -> Result<(), String>;
+    fn studio(&self, method: &str, params: &Value) -> Result<Value, Value>;
 }
+
+pub const STUDIO_ERROR: i64 = -32010;
 
 fn failure(id: &Value, code: i64, message: &str) -> Value {
     json!({ "jsonrpc": "2.0", "id": id, "error": { "code": code, "message": message } })
+}
+
+fn studio_failure(id: &Value, error: Value) -> Value {
+    let message = format!(
+        "{}: {}",
+        error["code"].as_str().unwrap_or("failed"),
+        error["message"].as_str().unwrap_or_default()
+    );
+    json!({ "jsonrpc": "2.0", "id": id, "error": { "code": STUDIO_ERROR, "message": message, "data": error } })
 }
 
 fn success(id: &Value, result: Value) -> Value {
@@ -41,6 +54,12 @@ pub fn dispatch(host: &dyn Host, line: &str) -> Value {
         return failure(&id, -32600, "invalid request");
     };
     let params = &request["params"];
+    if method.starts_with("studio.") {
+        return match host.studio(method, params) {
+            Ok(result) => success(&id, result),
+            Err(error) => studio_failure(&id, error),
+        };
+    }
     let outcome: Result<Value, (i64, String)> = match method {
         "reload" => host
             .reload()
@@ -48,11 +67,15 @@ pub fn dispatch(host: &dyn Host, line: &str) -> Value {
             .map_err(|e| (-32000, e)),
         "app_source" => match params.get("set") {
             None | Some(Value::Null) => Ok(host.app_source()),
-            Some(Value::String(text)) => host.set_app_source(text).map_err(|e| (-32000, e)),
+            Some(Value::String(text)) => host
+                .permit("env")
+                .and_then(|()| host.set_app_source(text))
+                .map_err(|e| (-32000, e)),
             Some(_) => Err((-32602, "set must be a string".to_string())),
         },
         "screenshot" => host
-            .screenshot()
+            .permit("shot")
+            .and_then(|()| host.screenshot())
             .map(|png| {
                 json!({
                     "format": "png",
@@ -63,7 +86,8 @@ pub fn dispatch(host: &dyn Host, line: &str) -> Value {
         "logs_tail" => {
             let file = params["file"].as_str().unwrap_or("shell");
             let lines = params["lines"].as_u64().unwrap_or(100) as usize;
-            host.logs_tail(file, lines)
+            host.permit("logs")
+                .and_then(|()| host.logs_tail(file, lines))
                 .map(|lines| json!({ "file": file, "lines": lines }))
                 .map_err(|e| (-32000, e))
         }
@@ -265,6 +289,22 @@ mod tests {
                 push.data.len()
             ));
         }
+        fn permit(&self, area: &str) -> Result<(), String> {
+            let denied = format!("deny-{area}");
+            if self.calls.lock().expect("lock").contains(&denied) {
+                Err(format!("not_allowed: {area}"))
+            } else {
+                Ok(())
+            }
+        }
+        fn studio(&self, method: &str, params: &Value) -> Result<Value, Value> {
+            if params["key"] == "theme.token.--x" {
+                return Err(
+                    json!({ "code": "not_allowed", "message": "the agent may not change theme", "area": "theme" }),
+                );
+            }
+            Ok(json!({ "method": method, "params": params }))
+        }
     }
 
     fn ask(host: &Fake, request: Value) -> Value {
@@ -392,6 +432,60 @@ mod tests {
             json!({ "id": 7, "method": "mini_app_close", "params": { "viewId": 1 } }),
         );
         assert_eq!(bad["error"]["code"], -32602);
+    }
+
+    #[test]
+    fn studio_methods_reach_the_studio_and_refusals_carry_the_area() {
+        let host = Fake::default();
+        let get = ask(&host, json!({ "id": 1, "method": "studio.get" }));
+        assert_eq!(get["result"]["method"], "studio.get");
+        let set = ask(
+            &host,
+            json!({ "id": 2, "method": "studio.set", "params": { "key": "net.offline", "value": true } }),
+        );
+        assert_eq!(set["result"]["params"]["value"], true);
+        let refused = ask(
+            &host,
+            json!({ "id": 3, "method": "studio.set", "params": { "key": "theme.token.--x", "value": "1px" } }),
+        );
+        assert_eq!(refused["error"]["code"], STUDIO_ERROR);
+        assert_eq!(refused["error"]["data"]["code"], "not_allowed");
+        assert_eq!(refused["error"]["data"]["area"], "theme");
+        assert!(
+            refused["error"]["message"]
+                .as_str()
+                .expect("message")
+                .starts_with("not_allowed: ")
+        );
+    }
+
+    #[test]
+    fn logs_follow_the_agent_table() {
+        let host = Fake::default();
+        host.calls.lock().expect("lock").push("deny-logs".into());
+        let tail = ask(&host, json!({ "id": 1, "method": "logs_tail" }));
+        assert_eq!(tail["error"]["code"], -32000);
+        assert!(
+            tail["error"]["message"]
+                .as_str()
+                .expect("m")
+                .starts_with("not_allowed")
+        );
+        host.calls.lock().expect("lock").push("deny-env".into());
+        let source = ask(
+            &host,
+            json!({ "id": 3, "method": "app_source", "params": { "set": "./dist" } }),
+        );
+        assert!(
+            source["error"]["message"]
+                .as_str()
+                .expect("m")
+                .starts_with("not_allowed")
+        );
+        let read = ask(&host, json!({ "id": 4, "method": "app_source" }));
+        assert_eq!(read["result"]["url"], "https://x.test");
+        let shot = ask(&host, json!({ "id": 2, "method": "screenshot" }));
+        assert_eq!(shot["result"]["format"], "png");
     }
 
     #[test]

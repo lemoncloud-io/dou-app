@@ -133,17 +133,17 @@ pub fn shifted_x(x: f64, width: f64, left: f64, right: f64) -> f64 {
 }
 
 #[derive(Default)]
-pub struct Studio {
+pub struct Panel {
     expanded: AtomicBool,
 }
 
 pub fn is_expanded(app: &AppHandle) -> bool {
-    app.try_state::<Studio>()
+    app.try_state::<Panel>()
         .is_some_and(|studio| studio.expanded.load(Ordering::SeqCst))
 }
 
 fn remember(app: &AppHandle, expanded: bool) {
-    if let Some(studio) = app.try_state::<Studio>() {
+    if let Some(studio) = app.try_state::<Panel>() {
         studio.expanded.store(expanded, Ordering::SeqCst);
     }
 }

@@ -1,6 +1,6 @@
 import { POST_TOOL_NAMES, READ_TOOL_NAMES, UNTRUSTED_NOTICE } from '@chatic/agent-tools';
 
-import { HARNESS_READ_TOOLS } from '../mcp/harnessTools';
+import { HARNESS_READ_TOOLS, HARNESS_WRITE_TOOLS } from '../mcp/harnessTools';
 import { SETTINGS_UPDATE } from '../mcp/settingsTools';
 import { FENCES } from './blocks';
 
@@ -49,10 +49,7 @@ export const ASK_DENIED_TOOLS: readonly string[] = [
     ...POST_TOOL_NAMES,
     SETTINGS_UPDATE,
     ...ASK_WAITING_TOOLS,
-    'app_reload',
-    'app_source',
-    'mini_app_open',
-    'mini_app_close',
+    ...HARNESS_WRITE_TOOLS,
     ...HARNESS_READ_TOOLS,
 ];
 

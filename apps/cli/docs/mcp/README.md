@@ -69,19 +69,27 @@ The engine holds the session and the chat socket for the desktop app's DoU windo
 
 ## Tools
 
-`tools/list` returns everything [`createAgentTools`](../../../../libs/agent-tools/README.md) builds (DoU tools and their gate), then the harness tools below. DoU tools run in this process on the runtime; harness tools are forwarded to `<profile>/shell.sock` as one JSON-RPC call each and carry no logic here.
+`tools/list` returns everything [`createAgentTools`](../../../../libs/agent-tools/README.md) builds (DoU tools and their gate), then the harness tools below. DoU tools run in this process on the runtime; harness tools are forwarded to `<profile>/shell.sock` as one JSON-RPC call each. The engine checks the tier, validates and bounds their params (log lines, the event wait, push fields, the `perms.*` guard below) and maps the shell's errors to tool errors; what the tool does lives in the shell.
 
-| Tool             | Shell method                                               | Tier needed               |
-| ---------------- | ---------------------------------------------------------- | ------------------------- |
-| `app_reload`     | `reload`                                                   | write                     |
-| `app_source`     | `app_source` (`set` switches the app)                      | read to get, write to set |
-| `screenshot`     | `screenshot` — returned as an MCP `image` block            | read                      |
-| `logs_tail`      | `logs_tail` (`file`: webview, node, shell; `lines` ≤ 1000) | read                      |
-| `mini_app_open`  | `mini_app_open` (params passed through)                    | write                     |
-| `mini_app_list`  | `mini_app_list`                                            | read                      |
-| `mini_app_close` | `mini_app_close` (params passed through)                   | write                     |
+| Tool             | Shell method                                                                                             | Tier needed               |
+| ---------------- | -------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `app_reload`     | `reload`                                                                                                 | write                     |
+| `app_source`     | `app_source` (`set` switches the app)                                                                    | read to get, write to set |
+| `screenshot`     | `screenshot` — returned as an MCP `image` block                                                          | read                      |
+| `logs_tail`      | `logs_tail` (`file`: webview, node, shell; `lines` ≤ 1000)                                               | read                      |
+| `mini_app_open`  | `mini_app_open` (params passed through)                                                                  | write                     |
+| `mini_app_list`  | `mini_app_list`                                                                                          | read                      |
+| `mini_app_close` | `mini_app_close` (params passed through)                                                                 | write                     |
+| `studio_get`     | `studio.get` — `{ state, app, source, devices, sandboxAllowed, cursor, keys }`                           | read                      |
+| `studio_set`     | `studio.set` (`{ key, value }`, `value` required, `null` clears) — `{ key, rev, applied }`               | write                     |
+| `studio_events`  | `studio.events` (`cursor` ≥ 0, `timeoutMs` 0 to 25000, default 0) — `{ cursor, events, dropped, reset }` | read                      |
+| `studio_push`    | `studio.push` (`title` required; `body`, `roomId`, `cid`, `sid` strings) — `{ delivered }`               | write                     |
+
+The shell also checks its own [Studio permission table](../../../desktop-tauri/docs/shell/studio.md#permissions) for every call that arrives over `shell.sock`: `screenshot` needs the `shot` area, `logs_tail` the `logs` area (both allowed by default), and `app_source` with `set` the `env` area, which is off until a person turns it on in the Studio. A refusal comes back as a tool error that starts with `not_allowed` and names the area.
 
 When the shell is not running a harness tool returns the tool error `shell_unavailable`; DoU tools are unaffected.
+
+The `studio_*` tools mirror the virtual shell's `status`, `options.set`, `logs` with `waitFor`, and `push.tap`; their keys and areas are the desktop shell's Studio state (`docs/shell/studio.md` in the Tauri app). The tier is checked in the engine; the person's Studio permission table is checked in the shell, and it gates `screenshot` (`shot`), `logs_tail` (`logs`) and `app_source` with `set` (`env`) as well as the `studio_*` tools. A refused call comes back as the tool error `not_allowed`, with the area in its message when the shell sends one (`the agent may not change theme (area: theme).`). The code is read from the `-32010` error data, or from a leading `<code>: ` in the message of the shell's other errors. `unknown_key` and `bad_value` keep their code and text; the shell's `unavailable` (the Studio is not ready) becomes `studio_not_ready`, distinct from `shell_unavailable`, and `failed` becomes `studio_failed` with a fixed text pointing to `logs_tail`, since the shell's own message may hold local paths. Any other shell error is `shell_error`. `studio_set` refuses a `perms.<area>` key with any value but `false` before calling the shell, so no tool widens the table. `studio_events` holds the connection like `events_wait`: the shell call's 15 s timeout grows by the wait, and the wait stays under the shell's 30 s cap.
 
 ## Changing access
 
@@ -89,6 +97,6 @@ When the shell is not running a harness tool returns the tool error `shell_unava
 
 ## Permissions
 
-`<profile>/settings.json` is read on every call ([permissions](../../../../libs/agent-tools/docs/permissions/README.md)). A missing file means the open start of ADR-0397 (tier `write`, every room, posts approved in the Claude chat); one that cannot be read or parsed means tier `off`, no rooms. Harness tools follow the tier only: `off` refuses all, `read` refuses the ones marked write. The owner edits the file from the desktop app's Studio Agent tab, with `dou rooms`, or by approving a `settings_update` call.
+`<profile>/settings.json` is read on every call ([permissions](../../../../libs/agent-tools/docs/permissions/README.md)). A missing file means the open start of ADR-0397 (tier `write`, every room, posts approved in the Claude chat); one that cannot be read or parsed means tier `off`, no rooms. Harness tools follow the tier in the engine (`off` refuses all, `read` refuses the ones marked write) and the Studio permission table in the shell (see [Tools](#tools)). The owner edits the file from the desktop app's Studio Agent tab, with `dou rooms`, or by approving a `settings_update` call.
 
 A screenshot shows whatever is on screen, including rooms outside `allowRooms`; it is allowed at tier `read` because the owner who runs the harness sees the same screen.

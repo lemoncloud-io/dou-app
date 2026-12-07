@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-studio-perms-set"
+description = "Enables the studio_perms_set command without any pre-configured scope."
+commands.allow = ["studio_perms_set"]
+
+[[permission]]
+identifier = "deny-studio-perms-set"
+description = "Denies the studio_perms_set command without any pre-configured scope."
+commands.deny = ["studio_perms_set"]

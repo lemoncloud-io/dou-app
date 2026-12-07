@@ -41,6 +41,7 @@ The runs overlap: on loopback the removed hop is cheap, and a first start after 
 | `app.json`                              | the app source and the localhost port of a served folder                                                            |
 | `settings.json`                         | the access settings dou reads and writes ([agent](../agent/README.md#permissions))                                  |
 | `app-language.json`                     | the Studio language choice                                                                                          |
+| `studio.json`                           | the Studio state: screen, network, notifications, checkout, theme, agent table ([studio](./studio.md))              |
 | `login-item.json`                       | whether Open at Login was decided ([Tray](#open-at-login))                                                          |
 | `webview/`                              | WebView storage on Windows; macOS keys its store by the folder instead                                              |
 | `node/`                                 | dou session files (`storage.file`)                                                                                  |
@@ -92,10 +93,16 @@ A Unix socket (mode 0600, in the 0700 profile folder) or, on Windows, a named pi
 | `second_instance` | `{ argv }`                           | `{ accepted }`                                                                           |
 | `push_token`      | `{ token }`                          | `{ accepted }`; `null` means push is off in the sidecar ([Push](#push))                  |
 | `push_message`    | `{ title?, body?, deeplink?, data }` | `{ accepted }` ([Push](#push))                                                           |
+| `studio.get`      | none                                 | the Studio state, app settings, source and devices ([studio](./studio.md#surfaces))      |
+| `studio.set`      | `{ key, value }`                     | `{ key, rev, applied }`; refused outside the agent's areas ([studio](./studio.md))       |
+| `studio.events`   | `{ cursor?, timeoutMs? }`            | `{ cursor, events, dropped, reset }`, waiting up to 30 s ([studio](./studio.md#events))  |
+| `studio.push`     | `{ title, body?, roomId? }`          | `{ delivered }`: `inapp`, `os` or `off` ([studio](./studio.md#notify-and-test-push))     |
+
+Callers of `shell.sock` count as an agent for the [Studio permission table](./studio.md#permissions): `screenshot` needs the `shot` area and `logs_tail` the `logs` area, both allowed by default, and `app_source` with `set` needs the `env` area, off by default; a refusal names the area.
 
 The screenshot is taken by the webview (`takeSnapshot` on WKWebView, `CapturePreview` on WebView2) in `crates/capture`, so it needs no screen recording permission and has no window chrome.
 
-`dou-shellctl --profile <dir> <reload|focus|app-source [value]|mini-app <open <folder|url>|list|close [viewId]>|screenshot <out.png>|logs [name] [lines]>` is a small client for it.
+`dou-shellctl --profile <dir> <reload|focus|app-source [value]|mini-app <open <folder|url>|list|close [viewId]>|screenshot <out.png>|logs [name] [lines]|studio <get|set <key> <value>|events [cursor] [timeoutMs]|push <title> [body] [roomId]>>` is a small client for it.
 
 ## Node sidecar
 
@@ -115,7 +122,7 @@ The shell starts `dou --profile <dir> --parent-pipe serve`, adding `--dev` when 
 dou receives FCM and hands it to the shell over `shell.sock` ([cli Push](../../../cli/README.md#push)); the shell has no FCM client of its own.
 
 - **Token:** `src-tauri/src/fcm.rs` holds the token in one slot that starts waiting when a sidecar was found and off when not. `push_token` fills it (`null` turns it off); a token that differs from the one held is pushed to the web as `OnFetchFcmToken`, the same token again is not. `FetchFcmToken` reads the slot ([bridge](../bridge/README.md#simple-handlers)). The log has the token length, never the token.
-- **A push:** `push_message` cuts the title to 200 and the body to 1000 characters and keeps only string `data` values. When the main window is visible, focused and not minimised, the push goes to the web as `OnReceiveNotification` with `{ notification: { title, body, data } }`, the shape the Electron shell sends, and the web shows its in-app banner. Otherwise the shell shows an OS notification with the same presenter `ShowNotification` uses; a push with no title shows nothing.
+- **A push:** `push_message` cuts the title to 200 and the body to 1000 characters and keeps only string `data` values. With the Studio's `notify.mode` at `auto` (the default) and the main window visible, focused and not minimised, the push goes to the web as `OnReceiveNotification` with `{ notification: { title, body, data } }`, the shape the Electron shell sends, and the web shows its in-app banner. Otherwise the shell shows an OS notification with the same presenter `ShowNotification` uses; a push with no title shows nothing. `inapp` and `os` force one route and `off` only logs ([studio](./studio.md#notify-and-test-push)).
 - **A click:** the OS notification carries the room path, worked out the way the mobile app reads a push: `link`, then `clickAction`, then `deeplink`, the scheme stripped and `cid`, `sid` and `chatId` added from `data` when the path lacks them; a push with no link and type `cloud` opens `/?cid=…`. Only a path that starts with `/` and is at most 2048 characters is kept. `tauri-plugin-notification` reports the click through `on_action` (`tap`); the shell then shows the main window, or opens a new one when it was closed, brings the app to the front, and pushes `OnNavigate` with `{ path }`. A new main page load clears the bridge's ready flag, so `OnNavigate` waits for the page to listen again. Windows reports a click only while the toast is on screen, not from the Action Center. A debug run on macOS shows its notifications under the Terminal app, since the plugin uses that bundle id outside a built app.
 
 ## Tray and shortcut

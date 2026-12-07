@@ -1,0 +1,126 @@
+# Studio state
+
+The Studio changes the environment the DoU web runs in: the screen it is drawn on, the network, how pushes show, the app's own settings, checkout, and a theme drawn over the design tokens. Every change goes through one state in the shell (`src-tauri/src/studio/`), whoever asks: the Studio view through Tauri commands, an agent through `shell.sock` (and the MCP tools on top of it), or `dou-shellctl`. Names follow the virtual shell (`@lemoncloud/hybrid-shell`) where it has one, so a scenario reads the same against either shell.
+
+## State
+
+The state is kept in `studio.json` in the profile folder, read at start and written on every change (a write to a temporary file, then a rename). A missing or broken file starts from the defaults; a missing field takes its default. `net` and `notify` start at their defaults on every launch whatever the file holds, so an agent that took the app offline or silenced it cannot leave it that way past a restart.
+
+| Part       | Fields                                                              | Default                                      |
+| ---------- | ------------------------------------------------------------------- | -------------------------------------------- |
+| `screen`   | `view`, `device`, `width`, `height`, `webWidth`, `zoom`, `safeArea` | `device`, `iphone-15` 393×852, 1280, 100, on |
+| `net`      | `offline`, `latencyMs`                                              | online, 0                                    |
+| `notify`   | `mode`                                                              | `auto`                                       |
+| `checkout` | `mode`, `sandbox`                                                   | `none`, off                                  |
+| `theme`    | `preset`, `tokens`, `saved`                                         | no preset, no tokens                         |
+| `perms`    | one boolean per area                                                | see [Permissions](#permissions)              |
+
+`rev` counts changes. The app settings are not copied into `studio.json`: they live in the bridge's `config.json` ([bridge](../bridge/README.md#shell-data)), and `studio.get` reads them from there. The app source is the one `app.json` holds ([App source](./README.md#app-source)).
+
+Device presets are the virtual shell's (`iphone-15`, `iphone-15-pro-max`, `iphone-se`, `iphone-duo`, `galaxy-s23`, `pixel-7`, `tablet`) plus `ipad-mini` (744×1133); `{ width, height }` sets a custom size.
+
+## Keys
+
+`studio.set` and `studio_set` take one `key` and one `value`. An unknown key answers `unknown_key`, a value of the wrong type or range `bad_value`; neither changes anything.
+
+| Key                    | Value                                              | Area       | Applies                     |
+| ---------------------- | -------------------------------------------------- | ---------- | --------------------------- |
+| `screen.view`          | `device` or `web`                                  | `screen`   | stored, event               |
+| `screen.device`        | a preset id, or `{ width, height }` (240–3840)     | `screen`   | stored, event               |
+| `screen.webWidth`      | 240–3840                                           | `screen`   | stored, event               |
+| `screen.zoom`          | 50–200 (percent)                                   | `screen`   | stored, event               |
+| `screen.safeArea`      | boolean                                            | `screen`   | stored, event               |
+| `net.offline`          | boolean                                            | `net`      | live                        |
+| `net.latencyMs`        | 0–30000                                            | `net`      | live                        |
+| `notify.mode`          | `auto`, `inapp`, `os` or `off`                     | `notify`   | next push                   |
+| `checkout.mode`        | `none` or `web`                                    | `checkout` | reload                      |
+| `checkout.sandbox`     | boolean; `true` only in a debug or dev-stage build | `checkout` | reload                      |
+| `theme.preset`         | `none`, `light`, `dark` or a saved name            | `theme`    | live                        |
+| `theme.token.<--name>` | a CSS value; `null` removes the token              | `theme`    | live                        |
+| `theme.tokens`         | `{ "--name": value }`, or `null` to clear          | `theme`    | live                        |
+| `theme.reset`          | anything; clears the preset and the tokens         | `theme`    | live                        |
+| `theme.save`           | a name (`a-z`, `0-9`, `-`, not `light` or `dark`)  | `theme`    | live                        |
+| `theme.remove`         | a saved name                                       | `theme`    | live                        |
+| `app.<config key>`     | the key's type; `null` clears it                   | `app`      | reload                      |
+| `env.source`           | a folder, a URL or `default`                       | `env`      | restart                     |
+| `perms.<area>`         | boolean                                            | —          | [Permissions](#permissions) |
+
+`device` and `zoom` are accepted for `screen.device` and `screen.zoom`, the virtual shell's names.
+
+The `app.*` keys are the ones `libs/foundation/config` lets the shell write (`writableBy` holds `shell`): `ui.theme`, `ui.language`, `ui.blurLastMessage`, `ui.onboardingCompleted`, `debug.overlayEnabled`, `debug.mockService.mode`, `debug.mockService.baseUrl`, `debug.overlay.backdropOpacity`, `debug.overlay.contentOpacity`, `log.upload.enabled`, `log.upload.hold`, `log.keepDebug`, `log.console.mirror`, `log.perf.runId`, `system.overridesUnlocked`, `system.remote.enabled`. `checkout.sandbox` is written through `checkout.sandbox`, not `app.*`. The `port.*` adapter choices are shell-writable too but cannot be set here: they swap the session engine and are not a toggle. They still travel in the bag below. A test finds every registry file and fails when these lists drift.
+
+## Apply
+
+The web view is reached through one helper, `studio::target`, the webview labelled `main`. It uses `Manager::get_webview`, which is behind Tauri's `unstable` feature; the app enables it because the single window holds the DoU and Studio views as child webviews, which needs the same feature. With it, the Windows unit-test executable links comctl32 entry points that exist only in Common Controls 6, so on Windows with MSVC `build.rs` embeds `src-tauri/windows-app-manifest.xml` (the Tauri default manifest) into every executable with `/MANIFEST:EMBED` and `/MANIFESTINPUT`, and tells `tauri-build` to skip its own copy, which it links into the app binaries only.
+
+The page gets a mirror of the state: `{ launch, rev, offline, latencyMs, css, checkout, bag }`. `launch` is a random id per shell start and `rev` counts the mirrors sent in this launch (the one in the init script is 0). The init script carries the Studio runtime and that first mirror; at document start it takes the copy in the page's `localStorage` (`dou.studio.shell`) instead only when the copy has the same `launch` and a higher `rev`, so the settings hold before the web's first script on every load, and a copy left by an earlier launch, or forged by the page, never outlives a restart. The shell sends a fresh mirror, which also refreshes the stored copy, when a page load finishes, on every Studio change and after every `SaveConfigValue` or `ClearConfigValue`, so a setting the web saves comes back on its next reload. A live change is applied with one `eval`; a change the web reads only at start is applied and then the page reloads.
+
+- **Network.** The runtime wraps `fetch`, `XMLHttpRequest` and `WebSocket` on the web origin, the semantics of the virtual shell's `net.offline`: offline, `fetch` rejects with `TypeError('Failed to fetch')`, an XHR fires `error` and `loadend`, a new socket fails with `error` and `close` (1006), open sockets are closed the same way, `navigator.onLine` is false and `offline` fires; coming back fires `online`. `latencyMs` delays each request and each socket send. Requests that are not `http(s)` or `ws(s)`, and the shell's own `ipc.localhost`, pass untouched, so the bridge keeps working. Images, media and `EventSource` are not covered. The engine's own connection is not affected by this; that is a separate switch in the engine.
+- **Theme.** The effective tokens (the preset's, then the edited tokens over them) become one `<style id="dou-studio-theme">` rule, `:root:root { … }`, which wins over both the light `:root` and the `.dark` values. `light` and `dark` are read from `libs/design-system/tokens` at build time. A name must be `--` and `a-z0-9-`; a value may hold only letters, digits, spaces and `# % . , ( ) - + * _ /`, no comment, and only the functions `hsl`, `hsla`, `rgb`, `rgba`, `var`, `calc`, `min`, `max`, `clamp`, `oklch` and `oklab`, so it cannot close the rule or load anything. Without tokens the style element is removed.
+- **App settings.** The value is written to `config.json` as JSON text, the store `SaveConfigValue` uses, and the page reloads. Every shell-writable key present in `config.json`, `port.*` included, reaches the page as `CHATIC_APP_CONFIG_BAG`, the global the phone shell injects, which the web reads at start into its shell lane (above its local lane).
+- **Checkout.** `CHATIC_APP_CAPABILITIES.checkout` is `[]` for `none` and `['web']` for `web`: `globals.rs` reads it through `studio::globals_patch()` when the init script is built, and the runtime replaces it on each load. The page reloads to pick it up. A release build that is not on the dev stage refuses the sandbox and drops `checkout.sandbox` from the bag.
+- **Screen.** Stored, then the shell emits `studio-changed`; the window sizes the view from it.
+- **Source.** `env.source` goes through the same path as `shell.sock` `app_source` and restarts the shell.
+
+Every change emits the event `studio-changed` to the `studio` webview only, with what `studio.get` returns.
+
+## Notify and test push
+
+`notify.mode` decides how a push shows, for dou's pushes and test pushes alike: `auto` keeps the focus rule ([Push](./README.md#push)), `inapp` always sends `OnReceiveNotification` to the page, `os` always shows an OS notification, `off` only logs.
+
+`studio.push { title, body?, roomId?, cid?, sid? }` builds the push dou's `push_message` delivers, with `deeplink` `chatic://channel?channelId=<roomId>` (also as `data.link`) and `cid` and `sid` in `data`, so the tap path opens the room in its own cloud and site, and runs the same delivery. The title is required; each id may hold letters, digits and `- _ . :`. It answers the route it took. Every test push, from the Studio view or an agent, says so where the person sees it: the title starts with `[Test] ` (`[테스트] ` when the app language is Korean), cut back to 200 characters with the prefix kept, and `data.test` is `true` in the `OnReceiveNotification` event, so an agent cannot pass a test push off as a real DoU push.
+
+## Permissions
+
+Calls from the Studio view may change anything, the table included. Calls from `shell.sock` (an agent, the MCP tools, `dou-shellctl`) act only inside allowed areas and may turn an area off but never on; a refusal answers `not_allowed` with the area (`the agent may not change net`, or `may not read` for `logs`, `events` and `shot`).
+
+| Area       | Default | Covers                                     |
+| ---------- | ------- | ------------------------------------------ |
+| `screen`   | allowed | `screen.*`                                 |
+| `net`      | allowed | `net.*`                                    |
+| `notify`   | allowed | `notify.*`, `studio.push`                  |
+| `logs`     | allowed | `logs_tail`                                |
+| `events`   | allowed | `studio.events`                            |
+| `shot`     | allowed | `screenshot`                               |
+| `theme`    | off     | `theme.*`                                  |
+| `app`      | off     | `app.*`                                    |
+| `checkout` | off     | `checkout.*`                               |
+| `env`      | off     | `env.source`, `app_source` with `set`      |
+| `chat`     | off     | sending chat from the page (no method yet) |
+
+`studio.get` is always allowed.
+
+## Events
+
+A ring of the last 500 entries, each `{ cursor, at, kind, data }`, with a cursor that only grows:
+
+| Kind      | Data                                                                                      |
+| --------- | ----------------------------------------------------------------------------------------- |
+| `changed` | `{ key, value, origin }`, `origin` `person` or `agent`                                    |
+| `error`   | `{ key, origin, error: { code, message, area } }`: a refused change or a failed apply     |
+| `push`    | `{ test, route }`, plus `title` and `origin` for a test push; a real push carries no text |
+| `page`    | `{ event: "finished", path }`                                                             |
+
+`studio.events { cursor, timeoutMs }` answers the entries after `cursor`, or waits up to `timeoutMs` (at most 30 s) for one. `dropped` counts entries that fell out of the ring since `cursor`; `reset` is true when `cursor` came from an earlier run, and the whole ring comes back.
+
+## Surfaces
+
+| Tauri command      | Params                                  | shell.sock                                        |
+| ------------------ | --------------------------------------- | ------------------------------------------------- |
+| `studio_get`       | none                                    | `studio.get`                                      |
+| `studio_set`       | `{ key, value }`                        | `studio.set`                                      |
+| `studio_events`    | `{ cursor, timeoutMs? }`                | `studio.events`                                   |
+| `studio_push`      | `{ title, body?, roomId?, cid?, sid? }` | `studio.push`                                     |
+| `studio_perms_set` | `{ area, allowed }`                     | `studio.set` with `perms.<area>` (narrowing only) |
+
+The commands are granted to the webview labelled `studio` only (`capabilities/studio.json`, with the panel and Agent tab commands). Over `shell.sock` a Studio error is JSON-RPC code `-32010`, with the message `<code>: <text>` and `error.data` `{ code, message, area }`.
+
+```sh
+dou-shellctl --profile <dir> studio get
+dou-shellctl --profile <dir> studio set net.offline true
+dou-shellctl --profile <dir> studio set screen.device '{"width":500,"height":900}'
+dou-shellctl --profile <dir> studio events 0 10000
+dou-shellctl --profile <dir> studio push "Alex" "hi" <roomId>
+```
+
+The value is read as JSON and taken as text when it does not parse; `events` waits at most 25 s, under the client's read timeout.

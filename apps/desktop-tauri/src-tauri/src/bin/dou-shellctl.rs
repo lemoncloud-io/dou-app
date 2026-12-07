@@ -13,7 +13,49 @@ const USAGE: &str = "usage: dou-shellctl --profile <dir> <command>
   mini-app list
   mini-app close [<viewId>]
   screenshot <out.png>
-  logs [shell|webview|node] [lines]";
+  logs [shell|webview|node] [lines]
+  studio get
+  studio set <key> <value>        (value is JSON, or text when it does not parse)
+  studio events [cursor] [timeoutMs]
+  studio push <title> [body] [roomId]";
+
+pub const EVENTS_WAIT_MAX: u64 = 25_000;
+
+fn value_of(text: &str) -> Value {
+    serde_json::from_str(text).unwrap_or_else(|_| Value::String(text.to_string()))
+}
+
+fn studio_call(rest: &[String]) -> Result<(&'static str, Value), String> {
+    match rest.get(1).map(String::as_str) {
+        Some("get") => Ok(("studio.get", json!({}))),
+        Some("set") => {
+            let key = rest.get(2).ok_or("studio set needs a key and a value")?;
+            let value = rest.get(3).ok_or("studio set needs a key and a value")?;
+            Ok((
+                "studio.set",
+                json!({ "key": key, "value": value_of(value) }),
+            ))
+        }
+        Some("events") => {
+            let number = |at: usize| rest.get(at).and_then(|n| n.parse::<u64>().ok());
+            Ok((
+                "studio.events",
+                json!({
+                    "cursor": number(2).unwrap_or(0),
+                    "timeoutMs": number(3).unwrap_or(0).min(EVENTS_WAIT_MAX),
+                }),
+            ))
+        }
+        Some("push") => {
+            let title = rest.get(2).ok_or("studio push needs a title")?;
+            Ok((
+                "studio.push",
+                json!({ "title": title, "body": rest.get(3), "roomId": rest.get(4) }),
+            ))
+        }
+        _ => Err("studio takes get, set, events or push".to_string()),
+    }
+}
 
 fn parse(args: &[String]) -> Result<(PathBuf, Vec<String>), String> {
     let mut profile = None;
@@ -105,6 +147,10 @@ fn run(args: &[String]) -> Result<String, String> {
                 })
                 .unwrap_or_default())
         }
+        "studio" => {
+            let (method, params) = studio_call(&rest)?;
+            show(call(&paths, method, params)?)
+        }
         other => Err(format!("unknown command {other}")),
     }
 }
@@ -135,6 +181,39 @@ mod tests {
         assert_eq!(rest, ["reload"]);
         assert!(parse(&list(&["reload"])).is_err());
         assert!(parse(&list(&["--profile"])).is_err());
+    }
+
+    #[test]
+    fn studio_commands_become_studio_methods() {
+        let call = |items: &[&str]| studio_call(&list(items));
+        assert_eq!(call(&["studio", "get"]), Ok(("studio.get", json!({}))));
+        assert_eq!(
+            call(&["studio", "set", "net.offline", "true"]),
+            Ok(("studio.set", json!({ "key": "net.offline", "value": true })))
+        );
+        assert_eq!(
+            call(&["studio", "set", "theme.token.--primary", "330 80% 60%"]),
+            Ok((
+                "studio.set",
+                json!({ "key": "theme.token.--primary", "value": "330 80% 60%" })
+            ))
+        );
+        assert_eq!(
+            call(&["studio", "events", "4", "90000"]),
+            Ok((
+                "studio.events",
+                json!({ "cursor": 4, "timeoutMs": EVENTS_WAIT_MAX })
+            ))
+        );
+        assert_eq!(
+            call(&["studio", "push", "Alex", "hi"]),
+            Ok((
+                "studio.push",
+                json!({ "title": "Alex", "body": "hi", "roomId": null })
+            ))
+        );
+        assert!(call(&["studio", "set", "net.offline"]).is_err());
+        assert!(call(&["studio"]).is_err());
     }
 
     #[test]
