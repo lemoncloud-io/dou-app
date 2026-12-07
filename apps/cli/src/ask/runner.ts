@@ -5,30 +5,40 @@ import { mkdirSync } from 'node:fs';
 
 import { AgentToolError } from '@chatic/agent-tools';
 
+import { draftAsText, splitAnswer } from './blocks';
+import type { AnswerPart, Draft, Source } from './blocks';
 import { checkClaude, findClaude, withPath } from './claudeBinary';
 import type { Availability } from './claudeBinary';
-import { splitAnswer } from './drafts';
-import type { AnswerPart } from './drafts';
 import { ASK_DENIED_TOOLS, ASK_READ_TOOLS, ASK_SERVER, ASK_SYSTEM_PROMPT, askPrompt, mcpToolName } from './prompts';
-import type { AskKind, AskTarget } from './prompts';
+import type { AskKind, AskScope, AskTarget } from './prompts';
 import { lineReader, readStreamLine } from './streamJson';
 
 export type AskStatus = 'running' | 'done' | 'failed' | 'cancelled';
 
-export type AskErrorCode = 'agent_unavailable' | 'timeout' | 'claude_failed';
+export type AskErrorCode = 'agent_unavailable' | 'timeout' | 'claude_failed' | 'session_changed';
 
 export type AskEvent =
     | { seq: number; type: 'text'; text: string }
-    | { seq: number; type: 'draft'; roomId: string; threadId?: string; text: string }
+    | ({ seq: number; type: 'draft' } & Draft)
+    | { seq: number; type: 'sources'; items: Source[] }
     | { seq: number; type: 'error'; code: AskErrorCode; text: string };
 
 type NewEvent = AskEvent extends infer E ? (E extends AskEvent ? Omit<E, 'seq'> : never) : never;
+
+export interface AskSession {
+    id: string;
+    resume: boolean;
+}
 
 export interface AskRequest {
     prompt: string;
     kind: AskKind;
     target?: AskTarget;
-    conversationId?: string;
+    scope?: AskScope;
+    conversationId: string;
+    cwd: string;
+    session: AskSession;
+    seqFrom?: number;
 }
 
 export interface AskRunEnd {
@@ -37,6 +47,7 @@ export interface AskRunEnd {
     kind: AskKind;
     target?: AskTarget;
     status: Exclude<AskStatus, 'running'>;
+    events: AskEvent[];
 }
 
 export interface McpLine {
@@ -52,7 +63,6 @@ export type Spawn = (
 
 export interface AskRunnerOptions {
     mcp: () => McpLine;
-    cwd: string;
     available?: () => Promise<Availability>;
     spawn?: Spawn;
     env?: NodeJS.ProcessEnv;
@@ -60,20 +70,25 @@ export interface AskRunnerOptions {
     graceMs?: number;
     keepRuns?: number;
     newId?: () => string;
+    onStarted?: (run: { runId: string; conversationId: string }) => void;
     onEnd?: (end: AskRunEnd) => void;
 }
 
 export interface AskRunner {
     start: (request: AskRequest) => Promise<{ runId: string; conversationId: string }>;
     state: (runId: string, after?: number) => { status: AskStatus; events: AskEvent[] };
+    knows: (runId: string) => boolean;
     cancel: (runId: string) => void;
+    running: () => { runId: string; conversationId: string } | null;
+    stopAll: () => Promise<void>;
+    idle: () => Promise<void>;
+    forget: () => void;
 }
 
 export const ASK_TIMEOUT_MS = 5 * 60_000;
 export const ASK_GRACE_MS = 3_000;
 const KEEP_RUNS = 20;
 const AVAILABLE_FOR_MS = 60_000;
-const KEEP_CONVERSATIONS = 200;
 const STDERR_LIMIT = 4_000;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -83,7 +98,7 @@ export const isConversationId = (value: string): boolean => UUID.test(value);
 const SIGNED_OUT =
     /(invalid api key|please run \/login|not logged in|failed to authenticate|authentication_error|oauth token (has )?(expired|revoked)|oauth session expired)/i;
 
-export const claudeArgs = (mcp: McpLine, session: { resume: boolean; id: string }): string[] => [
+export const claudeArgs = (mcp: McpLine, session: AskSession): string[] => [
     '-p',
     '--output-format',
     'stream-json',
@@ -112,21 +127,26 @@ export const childEnv = (env: NodeJS.ProcessEnv, claudePath: string): NodeJS.Pro
     return next;
 };
 
-export const outsideTarget = (part: AnswerPart, target: AskTarget | undefined): boolean =>
-    part.type === 'draft' &&
-    target !== undefined &&
-    (part.roomId !== target.roomId || (target.threadId !== undefined && part.threadId !== target.threadId));
+export const allowedRooms = (target: AskTarget | undefined, scope: AskScope | undefined): string[] | null => {
+    if (target) return [target.roomId];
+    if (scope?.rooms?.length) return scope.rooms;
+    return null;
+};
 
-const draftAsText = (part: Extract<AnswerPart, { type: 'draft' }>): string =>
-    ['```dou-draft', JSON.stringify({ roomId: part.roomId, threadId: part.threadId, text: part.text }), '```'].join(
-        '\n'
-    );
+export const outsideTarget = (part: AnswerPart, target: AskTarget | undefined, scope?: AskScope): boolean => {
+    if (part.type !== 'draft') return false;
+    const rooms = allowedRooms(target, scope);
+    if (rooms && !rooms.includes(part.roomId)) return true;
+    return target?.threadId !== undefined && part.threadId !== target.threadId;
+};
 
 interface Run {
     id: string;
     conversationId: string;
     kind: AskKind;
     target?: AskTarget;
+    scope?: AskScope;
+    seqFrom: number;
     status: AskStatus;
     events: AskEvent[];
     child?: ChildProcessWithoutNullStreams;
@@ -141,16 +161,8 @@ const delay = (ms: number): Promise<void> =>
         setTimeout(resolve, ms).unref?.();
     });
 
-const capped = (set: Set<string>, limit: number): void => {
-    for (const value of set) {
-        if (set.size <= limit) break;
-        set.delete(value);
-    }
-};
-
 export const createAskRunner = ({
     mcp,
-    cwd,
     available = async () => checkClaude(findClaude()),
     spawn = defaultSpawn,
     env = process.env,
@@ -158,11 +170,10 @@ export const createAskRunner = ({
     graceMs = ASK_GRACE_MS,
     keepRuns = KEEP_RUNS,
     newId = randomUUID,
+    onStarted,
     onEnd,
 }: AskRunnerOptions): AskRunner => {
     const runs = new Map<string, Run>();
-    const started = new Set<string>();
-    const unstarted = new Set<string>();
     let slot: Run | null = null;
     let checking = false;
     let checked: { at: number; found: Extract<Availability, { ok: true }> } | null = null;
@@ -175,7 +186,7 @@ export const createAskRunner = ({
     };
 
     const add = (run: Run, event: NewEvent): void => {
-        run.events.push({ ...event, seq: run.events.length + 1 } as AskEvent);
+        run.events.push({ ...event, seq: run.seqFrom + run.events.length + 1 } as AskEvent);
     };
 
     const release = (run: Run): void => {
@@ -187,7 +198,14 @@ export const createAskRunner = ({
         run.status = status;
         if (run.timer) clearTimeout(run.timer);
         if (!run.child) release(run);
-        onEnd?.({ runId: run.id, conversationId: run.conversationId, kind: run.kind, target: run.target, status });
+        onEnd?.({
+            runId: run.id,
+            conversationId: run.conversationId,
+            kind: run.kind,
+            target: run.target,
+            status,
+            events: [...run.events],
+        });
     };
 
     const stop = (run: Run): void => {
@@ -201,7 +219,7 @@ export const createAskRunner = ({
 
     const answered = (run: Run, text: string): void => {
         for (const part of splitAnswer(text)) {
-            if (part.type === 'draft' && outsideTarget(part, run.target)) {
+            if (part.type === 'draft' && outsideTarget(part, run.target, run.scope)) {
                 add(run, { type: 'text', text: draftAsText(part) });
             } else add(run, part);
         }
@@ -223,11 +241,12 @@ export const createAskRunner = ({
         }
     };
 
-    const launch = (run: Run, claudePath: string, line: McpLine, request: AskRequest, resume: boolean): void => {
+    const launch = (run: Run, claudePath: string, line: McpLine, request: AskRequest): void => {
         let lastText = '';
         let stderr = '';
-        const child = spawn(claudePath, claudeArgs(line, { resume, id: run.conversationId }), {
-            cwd,
+        let told = false;
+        const child = spawn(claudePath, claudeArgs(line, request.session), {
+            cwd: request.cwd,
             env: childEnv(env, claudePath),
         });
         run.child = child;
@@ -241,9 +260,8 @@ export const createAskRunner = ({
         const reader = lineReader(text => {
             for (const note of readStreamLine(text)) {
                 if (note.kind === 'session') {
-                    started.add(run.conversationId);
-                    unstarted.delete(run.conversationId);
-                    capped(started, KEEP_CONVERSATIONS);
+                    if (!told) onStarted?.({ runId: run.id, conversationId: run.conversationId });
+                    told = true;
                 } else if (note.kind === 'text') {
                     lastText = note.text;
                 } else if (run.status === 'running') {
@@ -275,7 +293,14 @@ export const createAskRunner = ({
             release(run);
         });
         child.stdin.on('error', () => undefined);
-        child.stdin.end(askPrompt(request.kind, request.prompt, request.target));
+        child.stdin.end(
+            askPrompt({
+                kind: request.kind,
+                prompt: request.prompt,
+                target: request.target,
+                scope: request.scope,
+            })
+        );
         run.timer = setTimeout(() => {
             if (run.status !== 'running') return;
             add(run, { type: 'error', code: 'timeout', text: `The request took longer than ${timeoutMs / 1000} s.` });
@@ -284,13 +309,17 @@ export const createAskRunner = ({
         }, timeoutMs);
     };
 
+    const waitExit = async (run: Run | null): Promise<void> => {
+        if (run?.exited) await Promise.race([run.exited, delay(2 * graceMs)]);
+    };
+
     return {
         start: async request => {
             if (checking || (slot && slot.status === 'running')) throw new AgentToolError('busy', 'busy');
             checking = true;
             let found: Availability;
             try {
-                if (slot?.exited) await Promise.race([slot.exited, delay(2 * graceMs)]);
+                await waitExit(slot);
                 found = await check();
             } finally {
                 checking = false;
@@ -298,44 +327,53 @@ export const createAskRunner = ({
             if (!found.ok) throw new AgentToolError('agent_unavailable', 'agent_unavailable');
             if (slot) throw new AgentToolError('busy', 'busy');
             const line = mcp();
-            mkdirSync(cwd, { recursive: true });
-            const given = request.conversationId;
-            const conversationId = given ?? newId();
-            const resume = given !== undefined && (started.has(given) || !unstarted.has(given));
-            if (!started.has(conversationId)) {
-                unstarted.add(conversationId);
-                capped(unstarted, KEEP_CONVERSATIONS);
-            }
+            mkdirSync(request.cwd, { recursive: true, mode: 0o700 });
             const run: Run = {
                 id: newId(),
-                conversationId,
+                conversationId: request.conversationId,
                 kind: request.kind,
                 ...(request.target ? { target: request.target } : {}),
+                ...(request.scope ? { scope: request.scope } : {}),
+                seqFrom: request.seqFrom ?? 0,
                 status: 'running',
                 events: [],
             };
             slot = run;
             remember(run);
             try {
-                launch(run, found.path, line, request, resume);
+                launch(run, found.path, line, request);
             } catch (error) {
                 stop(run);
                 run.child = undefined;
                 failed(run, error instanceof Error ? error.message : String(error));
                 release(run);
             }
-            return { runId: run.id, conversationId };
+            return { runId: run.id, conversationId: run.conversationId };
         },
         state: (runId, after = 0) => {
             const run = runs.get(runId);
             if (!run) throw new AgentToolError('not_found', `No request ${runId}.`);
             return { status: run.status, events: run.events.filter(event => event.seq > after) };
         },
+        knows: runId => runs.has(runId),
         cancel: runId => {
             const run = runs.get(runId);
             if (!run) throw new AgentToolError('not_found', `No request ${runId}.`);
             finish(run, 'cancelled');
             stop(run);
+        },
+        running: () =>
+            slot && slot.status === 'running' ? { runId: slot.id, conversationId: slot.conversationId } : null,
+        stopAll: async () => {
+            const run = slot;
+            if (!run) return;
+            finish(run, 'cancelled');
+            stop(run);
+            await waitExit(run);
+        },
+        idle: () => waitExit(slot),
+        forget: () => {
+            for (const [id, run] of runs) if (run !== slot) runs.delete(id);
         },
     };
 };
