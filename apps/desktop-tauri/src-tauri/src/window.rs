@@ -151,6 +151,7 @@ pub fn open_main(
             if payload.url().origin() != origin {
                 return;
             }
+            crate::studio::on_page_load(&webview, &payload);
             match payload.event() {
                 PageLoadEvent::Started => {
                     let armed = hook_watchdog.arm();

@@ -8,6 +8,16 @@ use serde_json::{Value, json};
 pub static CAPABILITIES: std::sync::LazyLock<Value> =
     std::sync::LazyLock::new(|| json!({ "version": 2, "checkout": [], "media": "browser" }));
 
+pub fn capabilities(patch: &Value) -> Value {
+    let mut capabilities = CAPABILITIES.clone();
+    if let (Some(target), Some(patch)) = (capabilities.as_object_mut(), patch.as_object()) {
+        for (key, value) in patch {
+            target.insert(key.clone(), value.clone());
+        }
+    }
+    capabilities
+}
+
 pub struct ShellInfo {
     pub device_id: String,
     pub stage: String,
@@ -43,7 +53,7 @@ pub fn info_value(info: &ShellInfo) -> Value {
         "CHATIC_APP_LATEST_VERSION": info.version,
         "CHATIC_APP_SHOULD_UPDATE": "false",
         "CHATIC_APP_STORAGE_MEDIA": ["nativeSecure"],
-        "CHATIC_APP_CAPABILITIES": CAPABILITIES.clone(),
+        "CHATIC_APP_CAPABILITIES": capabilities(&crate::studio::globals_patch()),
         "CHATIC_APP_RUNTIME": runtime_offer(),
     })
 }
@@ -56,10 +66,12 @@ window.addEventListener('unhandledrejection', e => send('uncaught', ['unhandled 
 pub fn init_script(info: &ShellInfo, origin: &str) -> String {
     let info = info_value(info);
     let origin = Value::String(origin.to_string());
+    let studio = crate::studio::bootstrap_script();
     format!(
         "(() => {{\n\
          if (location.origin !== {origin}) return;\n\
          Object.assign(window, {info});\n\
+         {studio}\n\
          const invoke = window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke;\n\
          if (!invoke) return;\n\
          const handler = Object.freeze({{\n\
@@ -106,6 +118,25 @@ mod tests {
         assert_eq!(value["CHATIC_APP_CAPABILITIES"]["media"], "browser");
         assert!(value["CHATIC_APP_CAPABILITIES"].get("files").is_none());
         assert_eq!(value["CHATIC_APP_STORAGE_MEDIA"], json!(["nativeSecure"]));
+    }
+
+    #[test]
+    fn the_studio_patch_sets_the_checkout_list_and_keeps_the_rest() {
+        let caps = capabilities(&json!({ "checkout": ["web"] }));
+        assert_eq!(caps["checkout"], json!(["web"]));
+        assert_eq!(caps["media"], "browser");
+        assert_eq!(caps["version"], 2);
+        assert_eq!(capabilities(&Value::Null)["checkout"], json!([]));
+    }
+
+    #[test]
+    fn the_studio_bootstrap_runs_inside_the_origin_guard_after_the_globals() {
+        let script = init_script(&info(), "https://dou-dev.chatic.io");
+        let guard = script.find("location.origin !==").expect("guard");
+        let globals = script.find("Object.assign(window").expect("globals");
+        let studio = script.find("window.__douStudio.apply(m)").expect("studio");
+        assert!(guard < globals && globals < studio);
+        assert!(studio < script.find("ChaticMessageHandler").expect("handler"));
     }
 
     #[test]

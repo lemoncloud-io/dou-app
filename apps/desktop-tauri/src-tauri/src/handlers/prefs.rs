@@ -53,7 +53,10 @@ pub fn save_config_value(data: &ShellData, message: &Value) -> Value {
         );
     };
     match data.config.set(key, Value::String(value.to_string())) {
-        Ok(()) => ok("OnSaveConfigValue", json!({ "key": key, "success": true })),
+        Ok(()) => {
+            crate::studio::config_written();
+            ok("OnSaveConfigValue", json!({ "key": key, "success": true }))
+        }
         Err(error) => kv_fail("OnSaveConfigValue", error),
     }
 }
@@ -61,7 +64,10 @@ pub fn save_config_value(data: &ShellData, message: &Value) -> Value {
 pub fn clear_config_value(data: &ShellData, message: &Value) -> Value {
     let key = key_of(message);
     match data.config.remove(key) {
-        Ok(()) => ok("OnClearConfigValue", json!({ "key": key, "success": true })),
+        Ok(()) => {
+            crate::studio::config_written();
+            ok("OnClearConfigValue", json!({ "key": key, "success": true }))
+        }
         Err(error) => kv_fail("OnClearConfigValue", error),
     }
 }

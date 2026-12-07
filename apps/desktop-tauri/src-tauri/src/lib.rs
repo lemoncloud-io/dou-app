@@ -21,6 +21,7 @@ mod shell_ui;
 pub mod sidecar;
 mod snapshot;
 mod start_page;
+mod studio;
 mod window;
 
 use std::sync::Arc;
@@ -162,7 +163,12 @@ pub fn run() {
             agent::connect::agent_connect,
             agent::connect::agent_disconnect,
             start_page::start_state,
-            start_page::start_retry
+            start_page::start_retry,
+            studio::commands::studio_get,
+            studio::commands::studio_set,
+            studio::commands::studio_events,
+            studio::commands::studio_push,
+            studio::commands::studio_perms_set
         ])
         .setup(move |app| {
             let root = match &cli.profile {
@@ -228,6 +234,7 @@ pub fn run() {
                 config_path.clone(),
             ));
 
+            studio::install(app.handle(), &paths);
             let installed = bridge::install(
                 app,
                 &resolved.web_url,

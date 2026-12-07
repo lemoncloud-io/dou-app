@@ -38,6 +38,11 @@ fn main() {
         "agent_disconnect",
         "start_state",
         "start_retry",
+        "studio_get",
+        "studio_set",
+        "studio_events",
+        "studio_push",
+        "studio_perms_set",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
         .expect("the Tauri build failed");
