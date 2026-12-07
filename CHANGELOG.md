@@ -4,6 +4,20 @@
 
 ### Features
 
+- (desktop-tauri) open one window with a studio panel (ADR-0403)
+
+### Documentation
+
+- (cli,agent-tools) say the ask and unread methods have no app client
+
+### Other
+
+- ci: (desktop-tauri) name the studio agent tab in the sidecar build note
+
+## [2026-12-07] - No version updates
+
+### Features
+
 - (cli) add an engine network switch and socket event methods
 - (agent-tools) add a socket_events read tool over a body-free socket log
 
