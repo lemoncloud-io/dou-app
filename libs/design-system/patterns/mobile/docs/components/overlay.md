@@ -6,6 +6,8 @@ Sheets, dialogs, full-screen viewers and the helpers they share.
 
 - `BottomSheet`: built on the shared Radix sheet (`side="bottom"`) and honours the bottom safe-area inset. The title
   is always rendered, visually hidden when empty, for accessibility.
+    - In a wide column (the host sets `data-wide-column` on `<html>` and the window is wider than 600px) the sheet is a
+      centred panel at most 480px wide; `useWideColumn` turns off the grabber and drag to dismiss there.
     - `hideHeader` drops the title bar for sheets whose content names itself (a row of emoji); `title` and
       `description` are still required and become the accessible name.
     - `description` omitted opts out of Radix's missing-description warning deliberately (the key is passed with no

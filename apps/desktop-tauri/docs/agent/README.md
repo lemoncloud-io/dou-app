@@ -6,28 +6,31 @@ The native "DoU Agent" window. No DoU engine runs inside this app: DoU logic run
 
 The shell starts one `dou --profile <dir> serve` per profile, or uses the one already serving it, (see [shell](../shell/README.md#node-sidecar)). dou runs the DoU runtime and serves MCP on `<dir>/mcp.sock`; this window only displays and edits. The app stays in the menu bar (the tray elsewhere) with no window open and opens at login once an account is signed in, so an agent finds `mcp.sock` served until someone chooses Quit DoU ([Tray and shortcut](../shell/README.md#tray-and-shortcut)).
 
-| Tab or command                          | Source                                                                                                                                        |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Engine sign-in: signed in, engine state | `dou/status` on `mcp.sock` (`agent_state`)                                                                                                    |
-| Pairing code                            | `dou/pair/start` and `dou/pair/state`: the running dou pairs in its own process, no second process (`agent_pair_start`, `agent_state`)        |
-| Cloud list                              | `dou/clouds` (`agent_clouds`). `agent_choose_cloud` answers that choosing is not supported: dou enters the cloud its pairing was approved for |
-| Rooms in Permissions                    | the `rooms_list` tool through `mcp.sock` (`agent_rooms`); it needs tier read or higher                                                        |
-| Permissions                             | `dou/settings/get` and `dou/settings/set` (`agent_settings_get`, `agent_settings_set`)                                                        |
-| Connectors                              | `dou/register/list`, `dou/register/add` and `dou/register/remove` (`agent_connectors`, `agent_connect`, `agent_disconnect`)                   |
+| Tab or command                          | Source                                                                                                                                                                         |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Connection: signed in, engine state     | `dou/status` on `mcp.sock` (`agent_state`)                                                                                                                                     |
+| Connection: pairing code                | `dou/pair/start`, `dou/pair/state` and `dou/pair/cancel`: the running dou pairs in its own process, no second process (`agent_pair_start`, `agent_pair_cancel`, `agent_state`) |
+| Connection: cloud list                  | `dou/clouds` (`agent_clouds`). `agent_choose_cloud` answers that choosing is not supported: dou enters the cloud its pairing was approved for                                  |
+| Connection: Claude Desktop, Claude Code | `dou/register/list`, `dou/register/add` and `dou/register/remove` (`agent_connectors`, `agent_connect`, `agent_disconnect`)                                                    |
+| Permissions                             | `dou/settings/get` and `dou/settings/set` (`agent_settings_get`, `agent_settings_set`)                                                                                         |
+| Permissions: rooms                      | the `rooms_list` tool through `mcp.sock` (`agent_rooms`); it needs tier read or higher                                                                                         |
+| Activity                                | `dou/activity`, the latest 200 entries (`agent_activity`)                                                                                                                      |
 
 Without a `dou` beside the app (or, in a debug build, `DOU_CLI_BIN` / `DOU_CLI_NODE_SCRIPT`) the engine shows as stopped, and every tab that needs it reports that `mcp.sock` does not answer.
 
+The `dou` beside the app needs the stage's server address: the build bakes it as a preset (`DOU_PRESET_DEV_ENV_FILE` or `DOU_PRESET_PROD_ENV_FILE` when the sidecar is built), or the profile folder holds a `dou.env` that the shell passes as `--env-file`. A local `DOU_CLI_NODE_SCRIPT` build has neither unless you add `dou.env`. Without an address, Sign in fails at once and the window says the build has no server address (`reason: 'no_server'` from `dou/pair/start`).
+
 ## Running dou on its own
 
-dou also runs without this app, for example `dou --profile <dir> --env-file <file> serve --site <id>`. Outside the shell nothing hands it the stage's `VITE_*` endpoints, so `--env-file` with them is required: without it `pair` fails with a bare `pairing failed`. `dou sites` lists the places of the active cloud and `serve --site` enters one ([dou](../../../cli/README.md)); this window does not offer a place choice. One process per profile: when `dou` already serves the profile, the app uses it instead of starting its own ([shell](../shell/README.md#node-sidecar)).
+dou also runs without this app, for example `dou --profile <dir> --env-file <file> serve --site <id>`. Outside the shell nothing hands it the stage's `VITE_*` endpoints, so `--env-file` with them is required: without it `login` and `pair` stop and say the build has no server address. `dou sites` lists the places of the active cloud and `serve --site` enters one ([dou](../../../cli/README.md)); this window does not offer a place choice. One process per profile: when `dou` already serves the profile, the app uses it instead of starting its own ([shell](../shell/README.md#node-sidecar)).
 
 ## State push
 
-While the Agent window is visible and not minimised, `src-tauri/src/agent_push.rs` builds the window state once a second and emits `agent-state` to that window only when it differs from the last one sent; `agent.js` re-renders the Account tab on the event instead of polling. A hidden, closed or minimised window costs one visibility check a second. Each tick asks the dou sidecar for `dou/status` over `mcp.sock` and reads its process status, the same as the `agent_state` command. The tick lives in Rust because the sidecar sends no change notification; one would replace the tick.
+While the Agent window is visible and not minimised, `src-tauri/src/agent_push.rs` builds the window state once a second and emits `agent-state` to that window only when it differs from the last one sent; `agent.js` re-renders the Connection tab on the event instead of polling. A hidden, closed or minimised window costs one visibility check a second. Each tick asks the dou sidecar for `dou/status` over `mcp.sock` and reads its process status, the same as the `agent_state` command. The tick lives in Rust because the sidecar sends no change notification; one would replace the tick.
 
 ## Tabs and language
 
-The window has three tabs: Connection (sign-in, account, Claude Desktop and Claude Code), Permissions (what Claude may do, which rooms it may read, which rooms it may post in, the posting limit) and Activity (what Claude read, posted or did to the window, newest first, filtered by kind). The copy avoids internal names: access levels read as off, read only, read and post, everything. Each unclear item has an `i` mark whose tooltip explains it.
+The window has three tabs: Connection (sign-in, account, Claude Desktop and Claude Code), Permissions (what Claude may do, which rooms it may read, which rooms it may post in, the posting limit) and Activity (what Claude read, posted or did to the window, newest first, filtered by kind). The copy avoids internal names: access levels read as off, read only, read and post, everything. Each unclear item has an `i` mark whose tooltip explains it. The page draws that tooltip itself (`#tip`, on hover and keyboard focus, kept inside the window) because WKWebView shows no native `title` tooltip. A re-render that produces the same markup leaves the panel untouched, so the tick and the `agent-state` event do not drop a tooltip or focus.
 
 Sign-in shows the pairing code and a QR of the same code (the shell renders it as SVG with the `qrcode` crate); the phone's pairing scanner reads the bare code. Cancel stops the pairing (`dou/pair/cancel`).
 
@@ -39,9 +42,9 @@ The Permissions tab reads and writes `settings.json` through dou, so the rules a
 
 Saving first sends `dou/settings/set` with `dryRun: true`. When dou answers `widened: true`, the shell shows an OS dialog with the old and the new access; it sends the change only after Allow. A narrowing is saved without a dialog.
 
-## Connectors
+## Claude registration
 
-The Connectors tab asks dou to register itself with Claude Desktop or Claude Code, the same code `dou connect claude` runs: it registers `dou mcp --profile <dir>` under `dou` (`prod`) or `dou-dev`, and for Claude Code it writes the same allow and ask rules. The status comes from `dou/register/list`: not installed, not registered, registered, or registered to another profile. Register refuses while another profile holds the name; remove that one first. The Copy command button copies the `claude mcp add` line for running it by hand.
+The Connection tab asks dou to register itself with Claude Desktop or Claude Code, the same code `dou connect claude` runs: it registers `dou mcp --profile <dir>` under `dou` (`prod`) or `dou-dev`, and for Claude Code it writes the same allow and ask rules. The status comes from `dou/register/list`: not installed, not registered, registered, or registered to another profile. Register refuses while another profile holds the name; remove that one first. The Copy command button copies the `claude mcp add` line for running it by hand.
 
 ## The window
 

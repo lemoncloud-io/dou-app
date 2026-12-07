@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026-12-04] - No version updates
+
+### Features
+
+- (web,design-system) widen the column in the desktop window and centre sheets there
+
 ## [2026-12-04] - root@0.180.0, @chatic/web@0.104.0
 
 ### Features

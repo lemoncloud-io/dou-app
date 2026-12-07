@@ -110,7 +110,7 @@ fn reachable(url: &url::Url) -> bool {
     url.scheme() == "https" && unfurl::is_fetchable(url)
 }
 
-fn client() -> Option<Client> {
+pub(super) fn client() -> Option<Client> {
     Client::builder()
         .dns_resolver(Arc::new(PublicOnly))
         .redirect(redirect::Policy::custom(|attempt| {

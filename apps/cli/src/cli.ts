@@ -24,7 +24,7 @@ import type { ServeHooks } from './commands/serve';
 import { sitesCommand } from './commands/sites';
 import { whoamiCommand } from './commands/whoami';
 import { resolveProfile } from './profile';
-import { builtPresets, stageEnv } from './stage/presets';
+import { builtPresets, missingServer, stageEnv } from './stage/presets';
 import type { Prompter } from './tty/prompt';
 import type { Presets, Stage } from './stage/presets';
 
@@ -200,6 +200,11 @@ export const runCli = async (
         });
     } catch (error) {
         io.err(error instanceof Error ? error.message : String(error));
+        return 2;
+    }
+    const unconfigured = ['login', 'pair'].includes(name) ? missingServer(env, stage) : undefined;
+    if (unconfigured) {
+        io.err(unconfigured);
         return 2;
     }
     const json = parsed.values.json === true;

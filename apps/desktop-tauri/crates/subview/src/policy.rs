@@ -129,6 +129,9 @@ impl HandOffs {
 pub struct Manifest {
     pub name: Option<String>,
     pub display: Option<Display>,
+    /// The page declared `userKey` in `permissions`, so it may ask for the
+    /// key that names this device to it.
+    pub user_key: bool,
 }
 
 fn display_named(value: &Value) -> Option<Display> {
@@ -147,9 +150,13 @@ pub fn read_manifest(json: &Value) -> Manifest {
         .as_str()
         .filter(|name| !name.trim().is_empty() && name.chars().count() <= TITLE_LIMIT)
         .map(|name| name.trim().to_string());
+    let user_key = json["permissions"]
+        .as_array()
+        .is_some_and(|declared| declared.iter().any(|p| p == "userKey"));
     Manifest {
         name,
         display: display_named(&json["display"]),
+        user_key,
     }
 }
 
@@ -162,6 +169,43 @@ pub fn display_of(trust: Trust, manifest: &Manifest) -> Display {
         Display::Titled
     } else {
         manifest.display.unwrap_or(Display::Titled)
+    }
+}
+
+/// How long after a guarded close was turned into a question a second close
+/// goes through, so a page that never answers cannot keep its window open.
+pub const CLOSE_FORCE_WINDOW_MS: u64 = 3000;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CloseDecision {
+    Close,
+    Ask,
+}
+
+/// The page's close guard (`SetSubWebViewCloseGuard`), as the phone keeps it.
+#[derive(Debug, Default)]
+pub struct CloseGuard {
+    enabled: bool,
+    asked_at: Option<u64>,
+}
+
+impl CloseGuard {
+    pub fn set_enabled(&mut self, enabled: bool) {
+        self.enabled = enabled;
+    }
+
+    pub fn decide(&mut self, now_ms: u64) -> CloseDecision {
+        if !self.enabled {
+            return CloseDecision::Close;
+        }
+        if self
+            .asked_at
+            .is_some_and(|at| now_ms.saturating_sub(at) <= CLOSE_FORCE_WINDOW_MS)
+        {
+            return CloseDecision::Close;
+        }
+        self.asked_at = Some(now_ms);
+        CloseDecision::Ask
     }
 }
 
@@ -206,6 +250,31 @@ pub fn bar_title_of(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_guarded_close_asks_once_then_a_second_close_within_three_seconds_goes_through() {
+        let mut guard = CloseGuard::default();
+        assert_eq!(guard.decide(0), CloseDecision::Close);
+        guard.set_enabled(true);
+        assert_eq!(guard.decide(10_000), CloseDecision::Ask);
+        assert_eq!(guard.decide(12_000), CloseDecision::Close);
+        assert_eq!(guard.decide(20_000), CloseDecision::Ask);
+        assert_eq!(guard.decide(23_001), CloseDecision::Ask);
+        guard.set_enabled(false);
+        assert_eq!(guard.decide(23_002), CloseDecision::Close);
+    }
+
+    #[test]
+    fn only_a_declared_user_key_permission_counts() {
+        let declared = read_manifest(
+            &json!({ "manifestVersion": 1, "permissions": ["clipboard", "userKey"] }),
+        );
+        assert!(declared.user_key);
+        assert!(
+            !read_manifest(&json!({ "manifestVersion": 1, "permissions": "userKey" })).user_key
+        );
+        assert!(!read_manifest(&json!({ "manifestVersion": 1 })).user_key);
+    }
+
     use super::*;
     use serde_json::json;
 
@@ -358,6 +427,7 @@ mod tests {
         let clean = Manifest {
             name: None,
             display: Some(Display::Clean),
+            user_key: false,
         };
         assert_eq!(display_of(Trust::External, &clean), Display::Titled);
         assert_eq!(display_of(Trust::Reviewed, &clean), Display::Clean);

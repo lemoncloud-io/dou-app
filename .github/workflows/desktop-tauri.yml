@@ -4,6 +4,7 @@ on:
     pull_request:
         paths: &paths
             - apps/desktop-tauri/**
+            - apps/cli/**
             - apps/desktop/src/main/**
             - libs/host/desktop/**
             - libs/foundation/bridge-messages/**
@@ -75,6 +76,8 @@ jobs:
               with:
                   path: ${{ steps.yarn-cache-dir-path.outputs.dir }}
                   key: ${{ steps.yarn-cache.outputs.cache-primary-key }}
+
+            - run: node --test scripts/check-bridge-contract.test.mjs
 
             - run: node scripts/check-bridge-contract.mjs
 

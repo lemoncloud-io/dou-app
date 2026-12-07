@@ -28,7 +28,13 @@ fn per_minute(kind: &str) -> Option<usize> {
         "StorageSave" | "FetchUrlMetadata" | "WriteTempFile" | "CopyToClipboard"
         | "SavePreference" | "SaveConfigValue" | "SetDebugMode" => Some(30),
         "StartFileTransfer" | "StartPerfTrace" | "StopPerfTrace" => Some(60),
-        "SendLog" => Some(120),
+        "SendLog" | "BackPressed" | "SetCanGoBack" => Some(120),
+        "StartAudioRecording"
+        | "StopAudioRecording"
+        | "RequestPermission"
+        | "CheckAppUpdate"
+        | "PrepareVideo" => Some(30),
+        "ReadVideoFrame" => Some(60),
         _ => None,
     }
 }

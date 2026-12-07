@@ -68,7 +68,8 @@ export const startMcp = async (
     profile: string,
     version: string,
     stage: Stage = 'prod',
-    runtimeHost?: NodeRuntimeHost
+    runtimeHost?: NodeRuntimeHost,
+    unconfigured?: string
 ): Promise<() => Promise<void>> => {
     const getSettings = readSettingsFile(profile);
     const agent = createAgentTools({ backend: runtimeBackend(runtime), getSettings });
@@ -85,7 +86,7 @@ export const startMcp = async (
             ...activityMethods(activity),
             ...settingsMethods({ profile }),
             ...registerMethods({ profile, stage }),
-            ...pairMethods(),
+            ...pairMethods(undefined, { unconfiguredReason: unconfigured }),
             ...(runtimeHost ? runtimeMethods(runtimeHost) : {}),
         },
         channel: true,

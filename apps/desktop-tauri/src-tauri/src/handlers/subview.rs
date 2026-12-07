@@ -5,9 +5,11 @@ use std::time::Duration;
 
 use bridge_host::{BRIDGE_VERSION, BridgeHost, Config, ContextFn};
 use serde_json::{Value, json};
+use shell_data::mini::{self, DeviceAnswers, DeviceKind, MiniStorage, OsPermission};
 use subview::page::{self, ErrorReports};
 use subview::policy::{
-    self, Display, HandOffs, Manifest, Navigation, Titles, bar_title_of, decide_navigation,
+    self, CloseDecision, CloseGuard, Display, HandOffs, Manifest, Navigation, Titles, bar_title_of,
+    decide_navigation,
 };
 use subview::{Entry, MESSAGE_LIMIT, OpenRequest, Refusal, Trust, parse_dev, parse_open};
 use tauri::ipc::CapabilityBuilder;
@@ -16,6 +18,7 @@ use tauri::{
     AppHandle, Manager, State, Webview, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
     WindowEvent,
 };
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 use tauri_plugin_opener::OpenerExt;
 use url::Url;
 
@@ -33,6 +36,36 @@ pub struct SubHost {
     views: subview::Views,
     live: Mutex<Option<Live>>,
     served: Mutex<HashMap<PathBuf, u16>>,
+    records: Arc<Records>,
+}
+
+/// What the shell keeps for mini-app origins, under `mini-apps/` in the shell
+/// data folder: each origin's storage and the person's device answers.
+pub struct Records {
+    dir: PathBuf,
+    storages: Mutex<HashMap<String, Arc<MiniStorage>>>,
+    answers: DeviceAnswers,
+    asking: Mutex<()>,
+}
+
+impl Records {
+    fn open(dir: PathBuf) -> Self {
+        Self {
+            answers: DeviceAnswers::open(dir.join("device-answers.json")),
+            storages: Mutex::new(HashMap::new()),
+            asking: Mutex::new(()),
+            dir,
+        }
+    }
+
+    fn storage(&self, origin: &str) -> Arc<MiniStorage> {
+        let mut storages = lock(&self.storages);
+        Arc::clone(
+            storages
+                .entry(origin.to_string())
+                .or_insert_with(|| Arc::new(MiniStorage::open(&self.dir.join("storage"), origin))),
+        )
+    }
 }
 
 struct Live {
@@ -41,6 +74,8 @@ struct Live {
     display: Display,
     hand_offs: HandOffs,
     host: Arc<BridgeHost>,
+    guard: CloseGuard,
+    user_key: bool,
 }
 
 impl Live {
@@ -167,7 +202,7 @@ fn context_of(app: &AppHandle, entry: &Entry) -> Value {
     )
 }
 
-fn new_host(app: &AppHandle, entry: &Entry) -> Arc<BridgeHost> {
+fn new_host(app: &AppHandle, entry: &Entry, user_key: bool) -> Arc<BridgeHost> {
     let origin = entry.origin.clone();
     let sender = app.clone();
     let send_label = label_of(&entry.view_id);
@@ -218,6 +253,47 @@ fn new_host(app: &AppHandle, entry: &Entry) -> Arc<BridgeHost> {
         }),
     );
 
+    let id = entry.view_id.clone();
+    let guarder = app.clone();
+    host.register(
+        "SetSubWebViewCloseGuard",
+        sync(move |message| {
+            let Some(enabled) = message["data"]["enabled"].as_bool() else {
+                return refusal_of(
+                    "OnSetSubWebViewCloseGuard",
+                    "INVALID",
+                    "enabled must be a boolean.",
+                );
+            };
+            let sub = host_state(&guarder);
+            if let Some(live) = lock(&sub.live).as_mut().filter(|l| l.entry.view_id == id) {
+                live.guard.set_enabled(enabled);
+            }
+            json!({ "type": "OnSetSubWebViewCloseGuard", "success": true, "data": {} })
+        }),
+    );
+
+    if user_key {
+        let origin = entry.origin.clone();
+        let keyer = app.clone();
+        host.register(
+            "GetSubWebViewUserKey",
+            sync(move |_| match device_key(&keyer, &origin) {
+                Some(key) => {
+                    json!({ "type": "OnGetSubWebViewUserKey", "success": true, "data": { "key": key } })
+                }
+                None => refusal_of(
+                    "OnGetSubWebViewUserKey",
+                    "UNAVAILABLE",
+                    "This device has no id to derive a key from.",
+                ),
+            }),
+        );
+    }
+
+    register_storage(&mut host, app, &entry.origin);
+    register_devices(&mut host, app, &entry.origin);
+
     let reports = ErrorReports::default();
     let origin = entry.origin.clone();
     host.register(
@@ -237,6 +313,191 @@ fn new_host(app: &AppHandle, entry: &Entry) -> Arc<BridgeHost> {
         }),
     );
     Arc::new(host)
+}
+
+fn refusal_of(response_type: &str, code: &str, message: &str) -> Value {
+    json!({
+        "type": response_type,
+        "success": false,
+        "error": { "code": code, "message": message },
+    })
+}
+
+fn device_key(app: &AppHandle, origin: &str) -> Option<String> {
+    let running = app.try_state::<Arc<Running>>()?;
+    let device_id = crate::bridge::device_id(&running.paths.device_id());
+    mini::user_key(&device_id, origin)
+}
+
+fn storage_reply(response_type: &str, result: Result<Value, mini::StorageError>) -> Value {
+    match result {
+        Ok(data) => json!({ "type": response_type, "success": true, "data": data }),
+        Err(error) => refusal_of(response_type, error.code(), error.message()),
+    }
+}
+
+type StorageCall = fn(&MiniStorage, &Value) -> Result<Value, mini::StorageError>;
+
+/// Each origin's storage, kept in a file of its own (`GetSubWebViewStorage` and the rest).
+fn register_storage(host: &mut BridgeHost, app: &AppHandle, origin: &str) {
+    let storage = host_state(app).records.storage(origin);
+    let calls: [(&str, &str, StorageCall); 5] = [
+        ("GetSubWebViewStorage", "OnGetSubWebViewStorage", |s, m| {
+            s.get(&m["data"]["keys"])
+        }),
+        ("SetSubWebViewStorage", "OnSetSubWebViewStorage", |s, m| {
+            s.set(&m["data"]["entries"])
+        }),
+        (
+            "RemoveSubWebViewStorage",
+            "OnRemoveSubWebViewStorage",
+            |s, m| s.remove(&m["data"]["keys"]),
+        ),
+        (
+            "ClearSubWebViewStorage",
+            "OnClearSubWebViewStorage",
+            |s, _| s.clear(),
+        ),
+        (
+            "GetSubWebViewStorageInfo",
+            "OnGetSubWebViewStorageInfo",
+            |s, _| Ok(s.info()),
+        ),
+    ];
+    for (request, response, work) in calls {
+        let storage = Arc::clone(&storage);
+        host.register(
+            request,
+            sync(move |message| storage_reply(response, work(&storage, &message))),
+        );
+    }
+}
+
+fn os_permission(kind: DeviceKind) -> OsPermission {
+    match kind {
+        DeviceKind::Camera => OsPermission::Unavailable,
+        DeviceKind::Microphone => match media::microphone() {
+            media::Permission::Granted => OsPermission::Granted,
+            media::Permission::NotAsked => OsPermission::NotAsked,
+            media::Permission::Denied => OsPermission::Denied,
+            media::Permission::Unavailable => OsPermission::Unavailable,
+        },
+    }
+}
+
+const DEVICE_KIND_TEXT: &str = "kind must be camera or microphone.";
+const NO_HARDWARE_TEXT: &str = "This device has no such hardware.";
+
+/// Asks the person whether this origin may use the device, then the OS.
+fn ask_for_device(
+    app: &AppHandle,
+    records: &Records,
+    origin: &str,
+    kind: DeviceKind,
+) -> &'static str {
+    let _one_at_a_time = lock(&records.asking);
+    let answer = match records.answers.get(origin, kind) {
+        Some(answer) => answer,
+        None => {
+            let host = origin
+                .strip_prefix("https://")
+                .or_else(|| origin.strip_prefix("http://"))
+                .unwrap_or(origin);
+            let allowed = app
+                .dialog()
+                .message(format!("{host} wants to use your microphone."))
+                .title("Microphone")
+                .buttons(MessageDialogButtons::OkCancelCustom(
+                    "Allow".to_string(),
+                    "Don't Allow".to_string(),
+                ))
+                .blocking_show();
+            let answer = if allowed {
+                mini::Answer::Allowed
+            } else {
+                mini::Answer::Refused
+            };
+            if let Err(error) = records.answers.set(origin, kind, answer) {
+                logs::shell(&format!("mini-app device answer not kept: {error}"));
+            }
+            answer
+        }
+    };
+    if answer == mini::Answer::Allowed && kind == DeviceKind::Microphone {
+        media::ask_microphone();
+    }
+    mini::page_state(Some(answer), os_permission(kind))
+}
+
+/// `GetSubWebViewPermission` and `RequestSubWebViewPermission`: the desktop
+/// offers the microphone only; the camera is answered as missing hardware.
+fn register_devices(host: &mut BridgeHost, app: &AppHandle, origin: &str) {
+    let records = Arc::clone(&host_state(app).records);
+    let page_origin = origin.to_string();
+    host.register(
+        "GetSubWebViewPermission",
+        sync(move |message| {
+            let response = "OnGetSubWebViewPermission";
+            let Some(kind) = DeviceKind::parse(&message["data"]["kind"]) else {
+                return refusal_of(response, "INVALID", DEVICE_KIND_TEXT);
+            };
+            let os = os_permission(kind);
+            if os == OsPermission::Unavailable {
+                return refusal_of(response, "UNAVAILABLE", NO_HARDWARE_TEXT);
+            }
+            let state = mini::page_state(records.answers.get(&page_origin, kind), os);
+            json!({ "type": response, "success": true, "data": { "state": state } })
+        }),
+    );
+
+    let records = Arc::clone(&host_state(app).records);
+    let asker = app.clone();
+    let page_origin = origin.to_string();
+    host.register(
+        "RequestSubWebViewPermission",
+        Arc::new(move |message| {
+            let (records, app, origin) = (Arc::clone(&records), asker.clone(), page_origin.clone());
+            Box::pin(async move {
+                let response = "OnRequestSubWebViewPermission";
+                let Some(kind) = DeviceKind::parse(&message["data"]["kind"]) else {
+                    return Ok(Some(refusal_of(response, "INVALID", DEVICE_KIND_TEXT)));
+                };
+                if os_permission(kind) == OsPermission::Unavailable {
+                    return Ok(Some(refusal_of(response, "UNAVAILABLE", NO_HARDWARE_TEXT)));
+                }
+                let state = tauri::async_runtime::spawn_blocking(move || {
+                    ask_for_device(&app, &records, &origin, kind)
+                })
+                .await
+                .map_err(|e| bridge_host::HandlerError::new("INTERNAL_ERROR", &e.to_string()))?;
+                Ok(Some(
+                    json!({ "type": response, "success": true, "data": { "state": state } }),
+                ))
+            })
+        }),
+    );
+}
+
+/// A close the person asked for (the window's close button or Esc). With the
+/// page's guard on, the first one is handed to the page as
+/// `OnSubWebViewCloseRequested`; a second within three seconds closes.
+fn person_closes(app: &AppHandle, view_id: &str, trigger: &str) -> bool {
+    let sub = host_state(app);
+    let asked = {
+        let mut live = lock(&sub.live);
+        live.as_mut()
+            .filter(|l| l.entry.view_id == view_id)
+            .and_then(|l| {
+                (l.guard.decide(now_ms()) == CloseDecision::Ask).then(|| Arc::clone(&l.host))
+            })
+    };
+    match asked {
+        Some(host) => {
+            host.push_event("OnSubWebViewCloseRequested", json!({ "trigger": trigger }));
+            false
+        }
+        None => true,
+    }
 }
 
 pub async fn fetch_manifest(origin: &str) -> Option<Value> {
@@ -275,7 +536,7 @@ fn on_navigate(app: &AppHandle, view_id: &str, origin: &str, target: &Url) -> bo
                 .as_mut()
                 .filter(|l| l.entry.view_id == view_id)
                 .map(|l| {
-                    l.host = new_host(app, &l.entry);
+                    l.host = new_host(app, &l.entry, l.user_key);
                     l.titles.document = None;
                     l.bar_title()
                 });
@@ -405,6 +666,11 @@ fn build_window(
     let handle = app.clone();
     let watched = view_id;
     window.on_window_event(move |event| {
+        if let WindowEvent::CloseRequested { api, .. } = event
+            && !person_closes(&handle, &watched, "control")
+        {
+            api.prevent_close();
+        }
         if matches!(event, WindowEvent::Destroyed) {
             let sub = host_state(&handle);
             if sub.views.closed(&watched) {
@@ -432,6 +698,10 @@ async fn show(app: AppHandle, entry: Entry) {
             Some(l) => {
                 l.display = policy::display_of(entry.trust, &manifest);
                 l.titles.manifest_name = manifest.name.clone();
+                if manifest.user_key {
+                    l.user_key = true;
+                    l.host = new_host(&app, &l.entry, true);
+                }
                 (l.display, l.bar_title())
             }
             None => return,
@@ -458,11 +728,13 @@ pub fn open_view(app: &AppHandle, request: &OpenRequest, dev: bool) -> Result<En
     let sub = host_state(app);
     let entry = sub.views.open(request, dev)?;
     *lock(&sub.live) = Some(Live {
-        host: new_host(app, &entry),
+        host: new_host(app, &entry, false),
         entry: entry.clone(),
         titles: Titles::default(),
         display: Display::Titled,
         hand_offs: HandOffs::default(),
+        guard: CloseGuard::default(),
+        user_key: false,
     });
     tauri::async_runtime::spawn(show(app.clone(), entry.clone()));
     Ok(entry)
@@ -587,6 +859,7 @@ pub fn register(host: &mut bridge_host::BridgeHost, context: &Context) {
         views: subview::Views::default(),
         live: Mutex::new(None),
         served: Mutex::new(HashMap::new()),
+        records: Arc::new(Records::open(context.data_dir.join("mini-apps"))),
     }));
 
     let app = context.app.clone();
@@ -625,6 +898,9 @@ pub async fn sub_bridge_request(
 #[tauri::command]
 pub fn sub_close_request(webview: Webview, sub: State<'_, Arc<SubHost>>) -> Result<(), String> {
     let (entry, _) = caller(&webview, &sub)?;
+    if !person_closes(webview.app_handle(), &entry.view_id, "back") {
+        return Ok(());
+    }
     close_view(webview.app_handle(), Some(&entry.view_id), "user", None)
         .map_err(|r| r.message().to_string())
 }

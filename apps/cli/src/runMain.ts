@@ -3,6 +3,7 @@ import { deviceTokenBox, startPushRegistration } from './connection';
 import { runCli } from './cli';
 import type { CliIo } from './cli';
 import { startMcp } from './mcp/serveMcp';
+import { missingServer } from './stage/presets';
 import { shellLink } from './mcp/shellLink';
 import { PARENT_PIPE_FLAG, watchParentPipe } from './parentPipe';
 import { startSidecarPush } from './push/sidecarPush';
@@ -27,7 +28,7 @@ export const runMain = (argv: string[], io: CliIo): Promise<number> => {
         hooks: {
             onReady: async (booted, profile, env) => {
                 const stage = argv.includes('--dev') ? 'dev' : 'prod';
-                const stopMcp = await startMcp(profile, VERSION, stage, booted.runtime);
+                const stopMcp = await startMcp(profile, VERSION, stage, booted.runtime, missingServer(env, stage));
                 const tokens = deviceTokenBox();
                 let stopRegistration = (): void => undefined;
                 try {

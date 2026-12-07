@@ -15,6 +15,18 @@ pub struct Bridge {
     limits: crate::handlers::limits::Limits,
 }
 
+impl Bridge {
+    /// Lets a command other than `bridge_request` through the same guards:
+    /// the caller is the DoU window's page, and the kind is within its rate.
+    pub(crate) fn admit(&self, webview: &Webview, kind: &str) -> Result<(), String> {
+        let url = webview.url().map_err(|e| e.to_string())?;
+        caller_is_web(&url, &self.origin)?;
+        self.limits
+            .admit(kind, 0)
+            .map_err(|refusal| refusal.message().to_string())
+    }
+}
+
 pub fn origin_of(address: &str) -> Option<String> {
     let parsed = Url::parse(address).ok()?;
     if parsed.scheme() != "https" && parsed.host_str() != Some("localhost") {
@@ -48,7 +60,7 @@ pub fn profile_device_id(paths: &Paths) -> String {
     }
 }
 
-fn device_id(path: &Path) -> String {
+pub(crate) fn device_id(path: &Path) -> String {
     if let Ok(text) = std::fs::read_to_string(path) {
         let text = text.trim();
         if !text.is_empty() {
@@ -115,7 +127,11 @@ pub fn install(
         language: language_subtag(sys_locale::get_locale().as_deref()),
         model: std::env::consts::OS.to_string(),
     };
-    let script = init_script(&info, &origin);
+    let script = format!(
+        "{}\n{}",
+        init_script(&info, &origin),
+        crate::handlers::back::input_script(&origin)
+    );
 
     let handle = app.handle().clone();
     let reply_origin = origin.clone();
@@ -153,7 +169,8 @@ pub fn install(
             .remote(format!("{origin}/*"))
             .window("main")
             .permission("allow-bridge-request")
-            .permission("allow-log-event"),
+            .permission("allow-log-event")
+            .permission("allow-back-pressed"),
     )
     .map_err(|e| e.to_string())?;
 
