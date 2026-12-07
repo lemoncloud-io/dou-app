@@ -13,6 +13,8 @@ import type { Stage } from '../stage/presets';
 import { activityMethods, createActivityLog, recordedTools } from './activity';
 import { pairMethods, registerMethods, settingsMethods } from './engineMethods';
 import { guestMethods, isGuestSession } from './guestMethod';
+import type { EngineNet } from '../net/engineNet';
+import { netMethods } from './netMethods';
 import { placeMethods } from './placeMethods';
 import { requestMethods } from './requestMethods';
 import { harnessTools } from './harnessTools';
@@ -82,11 +84,12 @@ export const startMcp = async (
     version: string,
     stage: Stage = 'prod',
     runtimeHost?: NodeRuntimeHost,
-    unconfigured?: string
+    unconfigured?: string,
+    net?: EngineNet
 ): Promise<() => Promise<void>> => {
     const getSettings = readSettingsFile(profile);
     const backend = runtimeBackend(runtime);
-    const agent = createAgentTools({ backend, getSettings });
+    const agent = createAgentTools({ backend, getSettings, ...(net ? { socketEvents: net.socketEvents } : {}) });
     const activity = createActivityLog();
     const ask = askService({ profile, stage, activity });
     const handler = createMcpHandler({
@@ -105,6 +108,7 @@ export const startMcp = async (
             ...guestMethods({ unconfiguredReason: unconfigured }),
             ...requestMethods({ tools: agent.tools, backend, activity, onPosted: ask.posted }),
             ...(runtimeHost ? runtimeMethods(runtimeHost) : {}),
+            ...(net ? netMethods(net) : {}),
             ...ask.methods,
             ...placeMethods({ busy: ask.running }),
         },

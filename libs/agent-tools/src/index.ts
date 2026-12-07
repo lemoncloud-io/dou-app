@@ -21,6 +21,25 @@ export type { RuntimeSurface } from './runtimeBackend';
 export { createLimiter } from './limiter';
 export type { Limiter } from './limiter';
 export { createAgentTools } from './registry';
+export {
+    ROOM_FREE_TYPES,
+    SOCKET_EVENT_CAPACITY,
+    SOCKET_EVENT_FIELDS,
+    createSocketEventLog,
+    isRoomFree,
+} from './socketEvents';
+export { socketEventFilter } from './tools/socketTools';
+export type {
+    SocketCloseReason,
+    SocketEvent,
+    SocketEventFilter,
+    SocketEventInput,
+    SocketEventKind,
+    SocketEventLog,
+    SocketEventPage,
+    SocketEventQuery,
+    SocketState,
+} from './socketEvents';
 export type { AgentTools, AgentToolsOptions } from './registry';
 export {
     ALL_ROOMS,

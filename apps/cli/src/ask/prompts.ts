@@ -41,12 +41,14 @@ export interface AskScope {
 
 export const ASK_SERVER = 'dou';
 
-export const ASK_READ_TOOLS: readonly string[] = READ_TOOL_NAMES.filter(tool => tool !== 'events_wait');
+export const ASK_WAITING_TOOLS: readonly string[] = ['events_wait', 'socket_events'];
+
+export const ASK_READ_TOOLS: readonly string[] = READ_TOOL_NAMES.filter(tool => !ASK_WAITING_TOOLS.includes(tool));
 
 export const ASK_DENIED_TOOLS: readonly string[] = [
     ...POST_TOOL_NAMES,
     SETTINGS_UPDATE,
-    'events_wait',
+    ...ASK_WAITING_TOOLS,
     'app_reload',
     'app_source',
     'mini_app_open',

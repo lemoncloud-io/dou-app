@@ -5,8 +5,11 @@ import { assertAuthorized } from './gate';
 import { createLimiter } from './limiter';
 import { READ_RATE_LIMIT, allowsRoom } from './settings';
 import type { Settings } from './settings';
+import { createSocketEventLog } from './socketEvents';
+import type { SocketEventLog } from './socketEvents';
 import { eventTools } from './tools/eventTools';
 import { readTools } from './tools/readTools';
+import { socketTools } from './tools/socketTools';
 import { writeTools } from './tools/writeTools';
 import { POSTS, READ_ONLY } from './toolTypes';
 import type { ToolAnnotations, ToolContext, ToolDef } from './toolTypes';
@@ -17,6 +20,7 @@ export interface AgentToolsOptions {
     backend: AgentBackend;
     getSettings: () => Settings;
     now?: () => number;
+    socketEvents?: SocketEventLog;
 }
 
 export interface AgentTools {
@@ -40,6 +44,7 @@ export const createAgentTools = (options: AgentToolsOptions): AgentTools => {
     const context: ToolContext = {
         backend,
         events,
+        socketEvents: options.socketEvents ?? createSocketEventLog(),
         settings: getSettings,
         authorize(action) {
             const settings = getSettings();
@@ -60,6 +65,7 @@ export const createAgentTools = (options: AgentToolsOptions): AgentTools => {
         ...readTools(context).map(annotate(READ_ONLY)),
         ...writeTools(context).map(annotate(POSTS)),
         ...eventTools(context).map(annotate(READ_ONLY)),
+        ...socketTools(context).map(annotate(READ_ONLY)),
     ].map(
         (tool): ToolDef => ({
             ...tool,
