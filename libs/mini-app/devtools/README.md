@@ -2,10 +2,56 @@
 
 # chatic-apps-devtools
 
-The verifier for a Chatic app page (a mini-app built with `chatic-apps-sdk`). An author runs one command,
-`verify`, before handing the page over: it checks the page and tries its build against a stand-in for the
-app, then says what is wrong and how to fix it, in plain words. Nothing here is part of the page; the
-page's only runtime dependency stays the SDK.
+The starter and the verifier for a Chatic app page (a mini-app built with `chatic-apps-sdk`). An author
+starts with `init`, which makes a project that already runs, and runs one command, `verify`, before
+handing the page over: it checks the page and tries its build against a stand-in for the app, then says
+what is wrong and how to fix it, in plain words. Nothing here is part of the page; the page's only
+runtime dependency stays the SDK.
+
+## `init`
+
+In a terminal, in the folder where the project should go:
+
+```bash
+npx @lemoncloud/chatic-apps-devtools init my-quiz
+```
+
+It asks one thing, the mini-app's name as people will see it (Enter takes the folder's name), and
+nothing technical: what the page does, its screens and its permissions are settled afterwards with an AI
+tool, which edits the manifest. Running `init` is the consent to install, so it then runs `npm install`,
+builds the page and verifies it once, and ends with two lines: `cd my-quiz`, and "open your AI tool in this
+folder and say start".
+
+What it writes:
+
+| File                                            | What it is                                                                                                                                      |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `package.json`                                  | The SDK and this package at the versions `init` came with, Vite and TypeScript, pinned; the scripts `dev`, `build`, `verify` and `bundle`       |
+| `index.html`, `tsconfig.json`, `vite.config.ts` | A Vite project; `vite.config.ts` allows `.trycloudflare.com`, for trying the page in the app                                                    |
+| `public/.well-known/chatic-app.json`            | The manifest: the name, no permissions, `clean`, `portrait`                                                                                     |
+| `src/main.ts`, `src/mockData.ts`                | A page that connects, follows the app's theme, saves to `apps.storage` and keeps a stack of screens with `onBack`; the mock in development only |
+| `AGENTS.md`                                     | The SDK's `AGENTS.md`, under a first line that points at the skill, with a "This project" section at the end                                    |
+| `.claude/skills/chatic-app/SKILL.md`            | A copy of the SDK's skill, where Claude Code finds it; other tools reach it through `AGENTS.md`                                                 |
+| `MINIAPP.md`                                    | The skill's plan file, with the name filled in and stage 1 next                                                                                 |
+| `.gitignore`                                    | `node_modules`, `dist`, `.env`, `*.local`, `*.zip`                                                                                              |
+
+With the system in Korean (or `--lang ko`) it speaks Korean and copies `AGENTS.ko.md` and `SKILL.ko.md`.
+
+- **A new or empty folder only.** In a folder that has files it writes nothing and says so. A `MINIAPP.md`
+  the skill already wrote does not count and is kept, as are `.git` and the system's `.DS_Store`.
+- **Node.js 20.19 or later**, which Vite needs; with an older one it says so before writing anything.
+- **`--no-install`** writes the files and stops: the skill uses it, and installs after asking.
+- **`--name`** gives the name without the question. With no folder, it is the current one.
+- **For those who know what they want**, never asked: `--template react` (React instead of plain
+  TypeScript), `--permissions share,userKey`, `--display clean|titled|immersive`,
+  `--orientation any|portrait|landscape`.
+- **It makes no server, account or deployment** and no git repository, and reaches the network only
+  through `npm install`.
+
+The starting files live in `templates/`; `init` fills in the name, the versions and the manifest. The
+SDK's files come from the SDK installed beside this package, so `init` needs both, which `npx` fetches
+together. It needs the release after 0.1.0 of this package, and copies whichever SDK `npx` resolves, so
+the SDK release that carries the `init`-aware skill goes out first.
 
 ## `verify`
 
@@ -208,7 +254,10 @@ The tests here hold the parts that need no page: the comment stripping the code 
 permission table against the SDK's methods, every message in both languages, the language choice, the
 scenarios run without a scenario file, the printed format, `verify` on an empty folder, and this README
 against its Korean pair (`README.ko.md`: the same headings and code blocks, each pointing at the other —
-the SDK's own pairing check). The checks themselves are tried on the reference mini-app, outside this
+the SDK's own pairing check). `init` is tried in a temporary folder: the files it writes, the manifest's
+defaults, the versions against both packages' `package.publish.json`, the skill's copy and `AGENTS.md`'s
+first line, a single question, nothing written into a folder that has files, and each template, built,
+passing `verify`. The checks themselves are tried on the reference mini-app, outside this
 repository.
 
 A test runner (jest, `node --test`) takes an unhandled rejection from the page for itself and fails the
