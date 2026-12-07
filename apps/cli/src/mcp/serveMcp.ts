@@ -6,6 +6,7 @@ import { readSession } from '@chatic/runtime/api';
 import { runtime } from '@chatic/runtime';
 import type { NodeRuntimeHost } from '@chatic/runtime-node';
 
+import { askMethods } from '../ask';
 import { listSites } from '../sites';
 import type { Stage } from '../stage/presets';
 import { activityMethods, createActivityLog, recordedTools } from './activity';
@@ -93,6 +94,7 @@ export const startMcp = async (
             ...registerMethods({ profile, stage }),
             ...pairMethods(undefined, { unconfiguredReason: unconfigured }),
             ...(runtimeHost ? runtimeMethods(runtimeHost) : {}),
+            ...askMethods({ profile, stage, activity }),
         },
         channel: true,
         instructions: MCP_INSTRUCTIONS,
