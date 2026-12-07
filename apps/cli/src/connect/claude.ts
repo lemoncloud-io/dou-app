@@ -5,6 +5,7 @@ import { basename, dirname, join } from 'node:path';
 
 import { POST_TOOL_NAMES, READ_TOOL_NAMES } from '@chatic/agent-tools';
 
+import { findClaude, withPath } from '../ask/claudeBinary';
 import { HARNESS_READ_TOOLS } from '../mcp/harnessTools';
 import { SETTINGS_UPDATE } from '../mcp/settingsTools';
 import type { Stage } from '../stage/presets';
@@ -25,6 +26,9 @@ export interface ConnectEnv {
     exec: (file: string, args: string[]) => Promise<{ code: number; stdout: string; stderr: string }>;
 }
 
+export const programFor = (file: string, find: () => string | null = () => findClaude()): string =>
+    file === 'claude' ? (find() ?? file) : file;
+
 export const defaultConnectEnv = (): ConnectEnv => ({
     home: homedir(),
     platform: process.platform,
@@ -38,7 +42,9 @@ export const defaultConnectEnv = (): ConnectEnv => ({
     },
     exec: (file, args) =>
         new Promise(resolve => {
-            execFile(file, args, (error, stdout, stderr) => {
+            const program = programFor(file);
+            const options = program === file ? {} : { env: withPath(program) };
+            execFile(program, args, options, (error, stdout, stderr) => {
                 const code = error ? (typeof error.code === 'number' ? error.code : 127) : 0;
                 resolve({ code, stdout: String(stdout), stderr: String(stderr) });
             });

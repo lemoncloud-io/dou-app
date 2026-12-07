@@ -10,6 +10,7 @@ import {
     findRegistrations,
     grantClaudeCodePermissions,
     mcpCommandLine,
+    programFor,
     serverName,
 } from './claude';
 import type { ConnectEnv } from './claude';
@@ -191,5 +192,19 @@ describe('connecting Claude', () => {
         expect(saved.permissions.ask).toEqual(['mcp__dou-dev__settings_update']);
         writeFileSync(claudeSettingsPath(env), '{ nope');
         expect(grantClaudeCodePermissions(env, 'dou')).toMatchObject({ failed: expect.stringContaining('not a JSON') });
+    });
+});
+
+describe('finding claude for the engine', () => {
+    it('runs the claude found in an install folder when the PATH misses it', () => {
+        expect(programFor('claude', () => '/Users/me/.local/bin/claude')).toBe('/Users/me/.local/bin/claude');
+    });
+
+    it('falls back to the bare name when no install folder has claude', () => {
+        expect(programFor('claude', () => null)).toBe('claude');
+    });
+
+    it('leaves other programs as they are', () => {
+        expect(programFor('git', () => '/Users/me/.local/bin/claude')).toBe('git');
     });
 });
