@@ -69,11 +69,8 @@ fn running(app: &AppHandle) -> Result<Arc<Running>, String> {
 
 impl Host for ShellHost {
     fn reload(&self) -> Result<(), String> {
-        let window = self
-            .app
-            .get_webview_window("main")
-            .ok_or("the main window is gone")?;
-        window.eval("location.reload()").map_err(|e| e.to_string())
+        let view = crate::window::main_webview(&self.app).ok_or("the main window is gone")?;
+        view.eval("location.reload()").map_err(|e| e.to_string())
     }
 
     fn app_source(&self) -> Value {
@@ -173,7 +170,7 @@ impl Host for ShellHost {
 
     fn push_message(&self, push: Push) {
         crate::handlers::record_push_mark(&self.app, &crate::fcm::context_of(&push.data));
-        let route = match self.app.get_webview_window("main") {
+        let route = match crate::window::main_window(&self.app) {
             Some(window) => crate::fcm::route(
                 window.is_visible().unwrap_or(false),
                 window.is_focused().unwrap_or(false),

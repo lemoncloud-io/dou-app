@@ -1,7 +1,8 @@
 const BUILD: &str = include_str!("../build.rs");
 const LIB: &str = include_str!("lib.rs");
-const AGENT_CAPABILITY: &str = include_str!("../capabilities/agent.json");
+const STUDIO_CAPABILITY: &str = include_str!("../capabilities/studio.json");
 const START_CAPABILITY: &str = include_str!("../capabilities/start.json");
+const BRIDGE: &str = include_str!("bridge.rs");
 
 fn quoted(text: &str) -> Vec<String> {
     text.split('"')
@@ -38,8 +39,8 @@ fn handler_commands() -> Vec<String> {
         .collect()
 }
 
-fn granted_to_agent() -> Vec<String> {
-    granted_in(AGENT_CAPABILITY)
+fn granted_to_studio() -> Vec<String> {
+    granted_in(STUDIO_CAPABILITY)
 }
 
 fn granted_in(capability: &str) -> Vec<String> {
@@ -64,32 +65,70 @@ fn every_command_the_app_serves_is_declared_in_the_build_manifest() {
 }
 
 #[test]
-fn every_agent_command_is_granted_to_the_agent_window() {
-    let agent: Vec<String> = built_commands()
+fn every_agent_and_studio_command_is_granted_to_the_studio_webview() {
+    let studio: Vec<String> = built_commands()
         .into_iter()
-        .filter(|name| name.starts_with("agent_"))
+        .filter(|name| name.starts_with("agent_") || name.starts_with("studio_"))
         .collect();
-    assert!(!agent.is_empty());
-    assert_eq!(sorted(granted_to_agent()), sorted(agent));
+    assert!(studio.iter().any(|name| name.starts_with("studio_")));
+    assert_eq!(sorted(granted_to_studio()), sorted(studio));
+    assert!(STUDIO_CAPABILITY.contains("\"webviews\": [\"studio\"]"));
+    assert!(!STUDIO_CAPABILITY.contains("\"windows\""));
 }
 
 #[test]
-fn the_agent_window_cannot_reach_the_bridge() {
+fn the_studio_webview_cannot_reach_the_bridge() {
     assert!(
-        !granted_to_agent()
+        !granted_to_studio()
             .iter()
-            .any(|name| name == "bridge_request")
+            .any(|name| name == "bridge_request" || name.starts_with("start_"))
     );
 }
 
 #[test]
-fn the_start_page_commands_are_granted_to_the_main_window_and_nothing_else() {
+fn the_ask_commands_are_gone() {
+    for name in handler_commands() {
+        assert!(
+            !name.starts_with("agent_ask_")
+                && !matches!(
+                    name.as_str(),
+                    "agent_send" | "agent_unread" | "agent_open_message" | "agent_open_main"
+                ),
+            "{name} is still served"
+        );
+    }
+}
+
+#[test]
+fn the_start_page_commands_are_granted_to_the_dou_webview_and_nothing_else() {
     let start: Vec<String> = built_commands()
         .into_iter()
         .filter(|name| name.starts_with("start_"))
         .collect();
     assert_eq!(start.len(), 2);
     assert_eq!(sorted(granted_in(START_CAPABILITY)), sorted(start));
-    assert!(START_CAPABILITY.contains("\"windows\": [\"main\"]"));
+    assert!(START_CAPABILITY.contains("\"webviews\": [\"main\"]"));
+    assert!(!START_CAPABILITY.contains("\"windows\""));
     assert!(!START_CAPABILITY.contains("remote"));
+}
+
+#[test]
+fn the_web_bridge_is_granted_to_the_dou_webview_only() {
+    let start = BRIDGE
+        .find("CapabilityBuilder::new(\"web-bridge\")")
+        .expect("bridge.rs builds the web-bridge capability");
+    let end = start + BRIDGE[start..].find(';').expect("the capability ends");
+    let capability = &BRIDGE[start..end];
+    assert!(capability.contains(".webview(crate::window::MAIN)"));
+    assert!(!capability.contains(".window("));
+    for permission in [
+        "allow-bridge-request",
+        "allow-log-event",
+        "allow-back-pressed",
+    ] {
+        assert!(
+            capability.contains(permission),
+            "{permission} is not granted"
+        );
+    }
 }

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-studio-app-menu"
+description = "Enables the studio_app_menu command without any pre-configured scope."
+commands.allow = ["studio_app_menu"]
+
+[[permission]]
+identifier = "deny-studio-app-menu"
+description = "Denies the studio_app_menu command without any pre-configured scope."
+commands.deny = ["studio_app_menu"]

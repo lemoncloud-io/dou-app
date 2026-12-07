@@ -32,7 +32,7 @@ pub fn png_from_data_url(data_url: &str) -> Option<Vec<u8>> {
 
 #[cfg(windows)]
 fn set_badge(app: &AppHandle, count: i64, overlay: Option<&str>) -> bool {
-    let Some(window) = app.get_webview_window("main") else {
+    let Some(window) = crate::window::main_window(app) else {
         return false;
     };
     let image = overlay
@@ -45,7 +45,7 @@ fn set_badge(app: &AppHandle, count: i64, overlay: Option<&str>) -> bool {
 
 #[cfg(not(windows))]
 fn set_badge(app: &AppHandle, count: i64, _overlay: Option<&str>) -> bool {
-    let Some(window) = app.get_webview_window("main") else {
+    let Some(window) = crate::window::main_window(app) else {
         return false;
     };
     window

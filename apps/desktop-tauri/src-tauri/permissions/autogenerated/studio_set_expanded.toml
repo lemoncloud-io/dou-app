@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-studio-set-expanded"
+description = "Enables the studio_set_expanded command without any pre-configured scope."
+commands.allow = ["studio_set_expanded"]
+
+[[permission]]
+identifier = "deny-studio-set-expanded"
+description = "Denies the studio_set_expanded command without any pre-configured scope."
+commands.deny = ["studio_set_expanded"]

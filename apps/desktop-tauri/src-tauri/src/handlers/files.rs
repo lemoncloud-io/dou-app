@@ -13,7 +13,7 @@ use shell_data::transfers::{
     DOWNLOAD_MAX, Direction, Downloaded, Failure, Outcome, Refused, StartRequest, download_name,
     parse_start,
 };
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tokio::io::AsyncWriteExt;
@@ -386,7 +386,7 @@ async fn save_file(data: Arc<ShellData>, app: AppHandle, message: Value) -> Valu
         .unwrap_or_else(|| file.name.clone());
     let (tx, rx) = tokio::sync::oneshot::channel();
     let mut dialog = app.dialog().file().set_file_name(&name);
-    if let Some(window) = app.get_webview_window("main") {
+    if let Some(window) = crate::window::main_window(&app) {
         dialog = dialog.set_parent(&window);
     }
     dialog.save_file(move |chosen| {

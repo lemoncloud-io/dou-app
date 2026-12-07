@@ -35,9 +35,6 @@ fn per_minute(kind: &str) -> Option<usize> {
         | "CheckAppUpdate"
         | "PrepareVideo" => Some(30),
         "ReadVideoFrame" => Some(60),
-        // The Agent window's request tab (`agent_send`, `agent_ask_start`).
-        "AgentSend" => Some(10),
-        "AgentAskStart" => Some(20),
         _ => None,
     }
 }

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-studio-layout"
+description = "Enables the studio_layout command without any pre-configured scope."
+commands.allow = ["studio_layout"]
+
+[[permission]]
+identifier = "deny-studio-layout"
+description = "Denies the studio_layout command without any pre-configured scope."
+commands.deny = ["studio_layout"]

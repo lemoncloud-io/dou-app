@@ -305,7 +305,7 @@ pub struct MainWeb(pub String);
 
 fn steer_main(app: &tauri::AppHandle, held: bool) {
     use tauri::Manager;
-    let Some(window) = app.get_webview_window("main") else {
+    let Some(window) = crate::window::main_webview(app) else {
         return;
     };
     let on_page = window.url().is_ok_and(|url| is_start_page(&url));
@@ -336,7 +336,7 @@ pub fn leave_start_page_if_held(app: &tauri::AppHandle) {
 pub fn reload_main_web(app: &tauri::AppHandle) {
     use tauri::Manager;
     if let (Some(window), Some(web)) = (
-        app.get_webview_window("main"),
+        crate::window::main_webview(app),
         app.try_state::<MainWeb>()
             .and_then(|web| url::Url::parse(&web.0).ok()),
     ) {
@@ -351,7 +351,7 @@ pub fn keep_on_start_page(app: &tauri::AppHandle, loading: &url::Url) {
         .is_some_and(|link| link.held() == Some(false));
     if signed_out
         && !is_start_page(loading)
-        && let (Some(window), Some(page)) = (app.get_webview_window("main"), start_url())
+        && let (Some(window), Some(page)) = (crate::window::main_webview(app), start_url())
     {
         let _ = window.navigate(page);
     }

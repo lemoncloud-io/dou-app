@@ -4,27 +4,6 @@
 
     const TEXT = {
         ko: {
-            language: '언어',
-            languages: { auto: '시스템 설정', ko: '한국어', en: 'English' },
-            theme: '테마',
-            tabSettings: '설정',
-            settingsLead: 'Agent 창의 테마, 화면 모드, 언어를 바꿔요.',
-            themeHelp: '이 창에만 적용돼요. DoU 창은 웹 설정을 따라요.',
-            languageHelp: '메뉴 막대 메뉴와 확인 창도 같은 언어를 써요.',
-            themes: {
-                default: '기본 (DoU)',
-                dracula: 'Dracula',
-                'tokyo-night': 'Tokyo Night',
-                forest: 'Forest',
-                'one-dark': 'One Dark',
-                nord: 'Nord',
-                catppuccin: 'Catppuccin',
-                solarized: 'Solarized',
-                contrast: '고대비',
-            },
-            mode: '화면 모드',
-            modeHelp: '모든 테마에 라이트와 다크가 있어요. 시스템 설정은 Mac의 화면 모드를 따라가요.',
-            modes: { light: '라이트', dark: '다크', auto: '시스템 설정' },
             connectionLead: 'DoU 계정과 이 컴퓨터의 Claude 앱을 이어요.',
             permissionsLead: 'Claude가 어느 방을 읽고, 어느 방에 글을 올릴지 정해요.',
             activityLead: 'Claude가 DoU에서 한 일을 시간순으로 보여 줘요.',
@@ -58,7 +37,6 @@
             tabConnection: '연결',
             tabPermissions: '권한',
             tabActivity: '활동',
-            openMain: 'DoU 창 열기',
             signInTitle: 'DoU 계정으로 로그인',
             signInLead: '로그인하면 Claude가 내 방의 대화를 읽고, 내가 허락할 때 글을 올려요.',
             signInStart: '로그인 시작',
@@ -70,7 +48,7 @@
             scanQr: '폰 카메라로 찍기',
             or: '또는',
             remaining: s => `승인을 기다리는 중 · ${Math.floor(s / 60)}분 ${s % 60}초 남음`,
-            openApprove: 'DoU 창에서 승인하기',
+            openApprove: 'DoU 앱에서 승인하기',
             cancel: '취소',
             pairFailed: '로그인하지 못했어요.',
             noServer:
@@ -81,10 +59,7 @@
             signedOut: 'DoU가 켜져 있어요 · 로그인 전',
             failed: m => `DoU가 멈췄어요: ${m}`,
             claude: 'Claude에서 DoU 쓰기',
-            codeLead: '요청 탭과 Claude Code에서 DoU를 써요.',
-            askReady: '요청 탭은 [연결하기]와 상관없이 이 컴퓨터에 Claude Code만 있으면 돼요.',
-            askNeedsCode: '요청 탭을 쓰려면 이 컴퓨터에 Claude Code를 설치하세요. [연결하기]는 없어도 돼요.',
-            askTip: '요청 탭은 이 컴퓨터의 Claude Code로 동작해요. Claude Code에 DoU를 연결하지 않아도 돼요.',
+            codeLead: '이 컴퓨터의 Claude Code에서 DoU를 써요.',
             otherApps: '다른 앱에 연결',
             otherAppsOptional: '선택 사항',
             otherAppsTip: 'Claude 앱 채팅 같은 다른 앱에서 DoU를 쓰고 싶을 때',
@@ -151,8 +126,8 @@
                     tier_read_only: '읽기만 허락돼 있어요',
                     rate_limited: '올리기 횟수 제한에 걸렸어요',
                     bad_params: '요청이 잘못됐어요',
-                    shell_unavailable: 'DoU 창이 꺼져 있었어요',
-                    shell_timeout: 'DoU 창이 답하지 않았어요',
+                    shell_unavailable: 'DoU 앱이 꺼져 있었어요',
+                    shell_timeout: 'DoU 앱이 답하지 않았어요',
                 }[code] || code),
             aRoom: '어느 방',
             say: {
@@ -181,27 +156,6 @@
             },
         },
         en: {
-            language: 'Language',
-            languages: { auto: 'System', ko: '한국어', en: 'English' },
-            theme: 'Theme',
-            tabSettings: 'Settings',
-            settingsLead: 'Change the theme, appearance and language of this window.',
-            themeHelp: 'Applies to this window only. The DoU window follows the web settings.',
-            languageHelp: 'The menu bar menu and dialogs use the same language.',
-            themes: {
-                default: 'Default (DoU)',
-                dracula: 'Dracula',
-                'tokyo-night': 'Tokyo Night',
-                forest: 'Forest',
-                'one-dark': 'One Dark',
-                nord: 'Nord',
-                catppuccin: 'Catppuccin',
-                solarized: 'Solarized',
-                contrast: 'High contrast',
-            },
-            mode: 'Appearance',
-            modeHelp: 'Every theme has a light and a dark side. System follows the Mac appearance.',
-            modes: { light: 'Light', dark: 'Dark', auto: 'System' },
             connectionLead: 'Links your DoU account with the Claude apps on this computer.',
             permissionsLead: 'Choose which rooms Claude may read and which it may post in.',
             activityLead: 'What Claude did in DoU, newest first.',
@@ -235,7 +189,6 @@
             tabConnection: 'Connection',
             tabPermissions: 'Permissions',
             tabActivity: 'Activity',
-            openMain: 'Open DoU',
             signInTitle: 'Sign in with your DoU account',
             signInLead: 'Once signed in, Claude can read your rooms and post when you allow it.',
             signInStart: 'Sign in',
@@ -248,7 +201,7 @@
             scanQr: 'Scan with the phone camera',
             or: 'or',
             remaining: s => `Waiting for approval · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} left`,
-            openApprove: 'Approve in the DoU window',
+            openApprove: 'Approve in the DoU app',
             cancel: 'Cancel',
             pairFailed: 'Sign-in did not finish.',
             noServer:
@@ -259,10 +212,7 @@
             signedOut: 'DoU is on · not signed in',
             failed: m => `DoU stopped: ${m}`,
             claude: 'Use DoU in Claude',
-            codeLead: 'Use DoU in the request tab and in Claude Code.',
-            askReady: 'The request tab needs only Claude Code on this computer, connected or not.',
-            askNeedsCode: 'Install Claude Code on this computer to use the request tab. Connecting is not needed.',
-            askTip: 'The request tab runs on Claude Code on this computer. It works without connecting DoU to Claude Code.',
+            codeLead: 'Use DoU in Claude Code on this computer.',
             otherApps: 'Connect other apps',
             otherAppsOptional: 'Optional',
             otherAppsTip: 'When you want DoU in another app, such as the Claude app chat',
@@ -329,8 +279,8 @@
                     tier_read_only: 'only reading is allowed',
                     rate_limited: 'over the posting limit',
                     bad_params: 'the request was wrong',
-                    shell_unavailable: 'the DoU window was closed',
-                    shell_timeout: 'the DoU window did not answer',
+                    shell_unavailable: 'the DoU app was closed',
+                    shell_timeout: 'the DoU app did not answer',
                 }[code] || code),
             aRoom: 'a room',
             say: {
@@ -483,67 +433,34 @@
         if (tipAnchor && !tipAnchor.isConnected) hideTip();
     };
 
-    const tabs = ['ask', 'connection', 'permissions', 'activity', 'settings'];
-    let languageChoice = 'auto';
+    const tabs = ['connection', 'permissions', 'activity'];
     let current = 'connection';
     let editing = false;
+    let root = null;
 
-    const applyLanguage = (choice, resolved) => {
+    const mounted = () => Boolean(root?.isConnected) && document.documentElement.dataset.expanded === 'true';
+
+    const applyLanguage = resolved => {
         lang = TEXT[resolved] ? resolved : systemLang;
         t = TEXT[lang];
-        document.documentElement.lang = lang;
-        $('tab-ask-label').textContent = lang === 'ko' ? '요청' : 'Ask';
+        editing = false;
+        if (!root) return;
         $('tab-connection-label').textContent = t.tabConnection;
         $('tab-permissions-label').textContent = t.tabPermissions;
         $('tab-activity-label').textContent = t.tabActivity;
-        $('open-main').textContent = t.openMain;
-        $('tab-settings-label').textContent = t.tabSettings;
-        languageChoice = choice;
-        editing = false;
     };
 
     let focusNext = null;
     const show = (name, options = {}) => {
         current = name;
         focusNext = options.focus || null;
+        if (!mounted()) return;
         for (const tab of tabs) {
             $('tab-' + tab).setAttribute('aria-selected', String(tab === name));
             $('panel-' + tab).hidden = tab !== name;
         }
         render();
     };
-    for (const tab of tabs) $('tab-' + tab).addEventListener('click', () => show(tab));
-    $('open-main').addEventListener('click', () => invoke('agent_open_main').catch(fail));
-    const storeIfPossible = (key, value) => {
-        try {
-            localStorage.setItem(key, value);
-            return true;
-        } catch {
-            return false;
-        }
-    };
-    const setTheme = choice => {
-        document.documentElement.dataset.theme = choice;
-        storeIfPossible('dou-agent-theme', choice);
-        render();
-    };
-    const resolveScheme = () => window.douResolveScheme?.();
-    const setMode = choice => {
-        document.documentElement.dataset.mode = choice;
-        storeIfPossible('dou-agent-mode', choice);
-        resolveScheme();
-        render();
-    };
-    window
-        .matchMedia('(prefers-color-scheme: dark)')
-        .addEventListener('change', () => current === 'settings' && render());
-    const setLanguage = choice =>
-        invoke('agent_set_language', { choice })
-            .then(({ choice: saved, lang: resolved }) => {
-                applyLanguage(saved, resolved);
-                render();
-            })
-            .catch(fail);
 
     let roomsCache = [];
     const loadRooms = async state => {
@@ -799,12 +716,6 @@
         const codeRow = clientRow(t.claudeCode, t.codeHelp, 'code', info.code.status, copy);
         codeRow.classList.add('client-main');
         codeRow.querySelector('.grow')?.append(el('span', { class: 'desc' }, t.codeLead));
-        const note = el(
-            'p',
-            { class: 'ask-note' + (code === 'not-installed' ? ' warn' : ''), tabindex: '0' },
-            code === 'not-installed' ? t.askNeedsCode : t.askReady
-        );
-        note.dataset.tip = t.askTip;
         const desktopOn = info.desktop.status.kind === 'registered' || info.desktop.status.kind === 'different';
         const open = otherAppsOpen ?? desktopOn;
         const toggle = el(
@@ -829,7 +740,7 @@
         const desktopRow = clientRow(t.claudeDesktop, t.desktopTip, 'desktop', info.desktop.status, null);
         desktopRow.querySelector('.grow')?.append(el('span', { class: 'desc' }, t.desktopLead));
         const list = el('div', { class: 'card other-apps-list', id: 'other-apps', hidden: !open }, desktopRow);
-        return [el('div', { class: 'card' }, codeRow, note), toggle, list];
+        return [el('div', { class: 'card' }, codeRow), toggle, list];
     };
 
     const renderConnection = async () => {
@@ -1165,96 +1076,72 @@
         ]);
     };
 
-    const themePreview = (value, scheme) =>
-        el(
-            'span',
-            { class: 'preview', 'data-theme': value, 'data-scheme': scheme, 'aria-hidden': 'true' },
-            el('span', { class: 'p-side' }, el('span', { class: 'p-nav' }), el('span', { class: 'p-line' })),
-            el(
-                'span',
-                { class: 'p-main' },
-                el('span', { class: 'p-title' }),
-                el('span', { class: 'p-card' }, el('span', { class: 'p-line' }), el('span', { class: 'p-button' }))
-            )
-        );
-    const renderSettings = async () => {
-        const panel = $('panel-settings');
-        const state = await invoke('agent_state').catch(() => null);
-        if (state) renderMe(state);
-        const root = document.documentElement;
-        const chosen = root.dataset.theme;
-        const scheme = root.dataset.scheme;
-        const modes = el('div', { class: 'segmented', role: 'radiogroup', 'aria-label': t.mode });
-        for (const value of ['light', 'dark', 'auto']) {
-            modes.append(
-                el(
-                    'button',
-                    {
-                        type: 'button',
-                        role: 'radio',
-                        'aria-checked': String(value === (root.dataset.mode || 'auto')),
-                        onclick: () => setMode(value),
-                    },
-                    t.modes[value]
-                )
-            );
-        }
-        const themes = el('div', { class: 'themes', role: 'radiogroup', 'aria-label': t.theme });
-        for (const value of Object.keys(t.themes)) {
-            themes.append(
-                el(
-                    'button',
-                    {
-                        type: 'button',
-                        class: 'theme',
-                        role: 'radio',
-                        'aria-checked': String(value === chosen),
-                        onclick: () => setTheme(value),
-                    },
-                    themePreview(value, scheme),
-                    el('span', { class: 'name' }, t.themes[value])
-                )
-            );
-        }
-        const languages = el('div', { class: 'card' });
-        for (const value of ['auto', 'ko', 'en']) {
-            languages.append(
-                el(
-                    'label',
-                    { class: 'option' },
-                    el('input', {
-                        type: 'radio',
-                        name: 'language',
-                        value,
-                        checked: value === languageChoice,
-                        onchange: () => setLanguage(value),
-                    }),
-                    optionText(t.languages[value])
-                )
-            );
-        }
-        swap(panel, [
-            ...pageHead(t.tabSettings, t.settingsLead),
-            heading(t.theme, t.themeHelp),
-            themes,
-            heading(t.mode, t.modeHelp),
-            modes,
-            heading(t.language, t.languageHelp),
-            languages,
-        ]);
-    };
-
     const render = () => {
-        if (current === 'ask') return (window.douAsk?.render() ?? Promise.resolve()).catch(fail);
+        if (!mounted()) return Promise.resolve();
         const run =
             current === 'connection'
                 ? renderConnection
                 : current === 'permissions'
                   ? renderPermissions
-                  : current === 'settings'
-                    ? renderSettings
-                    : renderActivity;
+                  : renderActivity;
         return run().catch(fail);
+    };
+
+    const tabIcon = paths => {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('aria-hidden', 'true');
+        for (const d of paths) {
+            const path = document.createElementNS(svg.namespaceURI, 'path');
+            path.setAttribute('d', d);
+            svg.append(path);
+        }
+        return svg;
+    };
+    const ICONS = {
+        connection: ['M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1', 'M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1'],
+        permissions: [
+            'M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z',
+            'M8 11V7a4 4 0 0 1 8 0v4',
+        ],
+        activity: ['M3 12h4l3 8 4-16 3 8h4'],
+    };
+    const build = () => {
+        const tabButton = name =>
+            el(
+                'button',
+                {
+                    type: 'button',
+                    role: 'tab',
+                    id: 'tab-' + name,
+                    'aria-controls': 'panel-' + name,
+                    'aria-selected': String(name === current),
+                    onclick: () => show(name),
+                },
+                tabIcon(ICONS[name]),
+                el('span', { class: 'label', id: 'tab-' + name + '-label' }),
+                name === 'connection' ? el('span', { class: 'dot', id: 'tab-connection-dot', hidden: true }) : null,
+                name === 'activity' ? el('span', { class: 'count', id: 'tab-activity-count', hidden: true }) : null
+            );
+        return el(
+            'div',
+            { class: 'agent' },
+            el(
+                'div',
+                { class: 'agent-head' },
+                el('div', { class: 'me', id: 'me' }),
+                el('div', { class: 'place', id: 'place' })
+            ),
+            el('div', { class: 'agent-tabs', role: 'tablist', 'aria-orientation': 'horizontal' }, tabs.map(tabButton)),
+            tabs.map(name =>
+                el('section', {
+                    id: 'panel-' + name,
+                    role: 'tabpanel',
+                    'aria-labelledby': 'tab-' + name,
+                    hidden: name !== current,
+                })
+            )
+        );
     };
 
     const internals = window.__TAURI_INTERNALS__;
@@ -1264,6 +1151,21 @@
             target: { kind: 'Any' },
             handler: internals.transformCallback(handler),
         });
+
+    let ready = null;
+    const loadLanguage = () =>
+        (ready ??= invoke('agent_language')
+            .then(({ lang: resolved }) => applyLanguage(resolved))
+            .catch(() => applyLanguage(systemLang)));
+
+    const mount = async container => {
+        root ??= build();
+        container.replaceChildren(root);
+        await loadLanguage();
+        applyLanguage(lang);
+        window.douPlace?.repaint();
+        show(current);
+    };
 
     window.douAgent = {
         invoke,
@@ -1276,20 +1178,21 @@
         show,
         renderMe,
         engineLine,
+        mount,
+        setLanguage: resolved => {
+            applyLanguage(resolved);
+            render();
+            window.douPlace?.repaint();
+        },
         lang: () => lang,
         current: () => current,
     };
 
-    invoke('agent_language')
-        .then(({ choice, lang: resolved }) => applyLanguage(choice, resolved))
-        .catch(() => applyLanguage('auto', systemLang))
-        .then(() => invoke('agent_state').catch(() => null))
-        .then(state => show(state?.signedIn ? 'ask' : 'connection'));
     listen('agent-state', () => {
         if (current === 'connection') render();
     }).catch(fail);
     setInterval(() => {
-        if (document.hidden) return;
+        if (document.hidden || !mounted()) return;
         if (document.querySelector('.more-menu, .logout-layer')) return;
         if (current === 'activity' || current === 'connection') render();
     }, 3000);

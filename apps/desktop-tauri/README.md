@@ -9,7 +9,7 @@ Desktop v2 logic runs in TypeScript on `@chatic/runtime` in a Node process the s
 | Path                 | What it is                                                                                                                                                                                                     |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src-tauri/`         | the Tauri app crate (`dou-tauri`)                                                                                                                                                                              |
-| `ui/`                | local pages the app serves itself: the offline page shown when the web cannot be reached                                                                                                                       |
+| `ui/`                | local pages the app serves itself: the Studio panel (`ui/studio/`), the start page and the offline page shown when the web cannot be reached                                                                   |
 | `crates/bridge-host` | the bridge envelope in Rust, free of any UI toolkit                                                                                                                                                            |
 | `crates/vault`       | the encrypted `nativeSecure` store                                                                                                                                                                             |
 | `crates/subview`     | the mini-app window's rules: trust, navigation, manifest, titles, the page protocol                                                                                                                            |
@@ -17,7 +17,7 @@ Desktop v2 logic runs in TypeScript on `@chatic/runtime` in a Node process the s
 | `crates/shell-data`  | what the DoU window keeps in the shell: preferences, config, the log queue, boot records, shell-owned files, transfers, the voice recorder's rules and each mini-app origin's storage and device answers       |
 | `crates/media`       | the microphone permission, the voice recorder and video frames through AVFoundation (macOS only; the other crate allowed `unsafe`)                                                                             |
 | `scripts/`           | `check-bridge-contract.mjs`; `stage-dou-mcp.mjs`; `smoke/` (a fixture page and a server for the CI smoke run); `bench-desktop.sh`, `bench-proxy.mjs`, `bench-window.swift` (the Tauri vs Electron measurement) |
-| `docs/`              | [agent](./docs/agent/README.md), [bridge](./docs/bridge/README.md), [storage](./docs/storage/README.md), [shell](./docs/shell/README.md), [perf](./docs/perf/README.md)                                        |
+| `docs/`              | [studio](./docs/studio/README.md), [agent](./docs/agent/README.md), [bridge](./docs/bridge/README.md), [storage](./docs/storage/README.md), [shell](./docs/shell/README.md), [perf](./docs/perf/README.md)     |
 
 ## Commands
 
@@ -76,4 +76,4 @@ Install:
 
 - **macOS:** open the `.dmg` and drag the app to Applications. A notarized build opens without a warning. For an ad-hoc signed build (a run without a version, or a `dev` release without the Apple secrets), right-click the app, choose **Open**, then **Open** again in the dialog. If macOS still refuses, run `xattr -dr com.apple.quarantine /Applications/"DoU Tauri.app"` once (`"DoU Tauri Dev.app"` for a `dev` build). The app is separate from the Electron DoU desktop app: its own name, identifier and settings.
 - **Windows:** run the `.exe`. At the SmartScreen "Windows protected your PC" screen click **More info**, then **Run anyway**. The installer is per user and needs no administrator rights.
-- **Use:** start the app, open the Agent window, sign in and pair, then register the connector with Claude Code. Check it with `claude -p "list my dou rooms"`.
+- **Use:** start the app, open Studio (`CmdOrCtrl+Shift+A`) and its Agent tab, sign in and pair, then register the connector with Claude Code. Check it with `claude -p "list my dou rooms"`.

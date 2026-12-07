@@ -12,7 +12,7 @@ How the Tauri shell is measured against the Electron shell, and where the result
 | Cold start    | Time from `exec` to the first on-screen window larger than 300 x 300 that belongs to the process tree (`scripts/bench-window.swift`), median of the runs                                             |
 | Idle memory   | `footprint -p` summed over the process tree plus the WebKit XPC services that appeared after launch, taken after a settle period. Footprint is used because RSS is distorted by compression and swap |
 | Idle CPU      | CPU time of the same processes over the idle window, as a share of one core                                                                                                                          |
-| Engine memory | The `dou-mcp` process and anything named `engine`, reported apart; it only exists once the Agent window has started the engine                                                                       |
+| Engine memory | The `dou-mcp` process and anything named `engine`, reported apart; it only exists once the app has started the engine                                                                                |
 
 `--dry-run` prints every command without running any. `scripts/bench-proxy.mjs` serves a remote web address on `localhost:5006`, which is the address the Electron dev build is baked with, so both shells load the same page.
 

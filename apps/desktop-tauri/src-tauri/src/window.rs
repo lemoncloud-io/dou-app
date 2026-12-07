@@ -2,25 +2,50 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use tauri::menu::{Menu, MenuItem, Submenu};
-use tauri::webview::PageLoadEvent;
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::webview::{PageLoadEvent, WebviewBuilder};
+use tauri::window::WindowBuilder;
+use tauri::{
+    AppHandle, LogicalPosition, LogicalSize, Manager, Webview, WebviewUrl, Window, WindowEvent,
+};
 use url::Url;
 
 use crate::profile::Paths;
+use crate::studio;
+
+pub const WINDOW: &str = "main";
+pub const MAIN: &str = "main";
+pub const STUDIO: &str = "studio";
+
+pub fn main_window(app: &AppHandle) -> Option<Window> {
+    app.get_window(WINDOW)
+}
+
+pub fn main_webview(app: &AppHandle) -> Option<Webview> {
+    app.get_webview(MAIN)
+}
+
+pub fn reveal(app: &AppHandle) -> tauri::Result<()> {
+    let Some(window) = main_window(app) else {
+        return Ok(());
+    };
+    window.unminimize()?;
+    window.show()?;
+    window.set_focus()
+}
 
 #[cfg(target_os = "macos")]
-fn isolate_storage<'a, R: tauri::Runtime, M: Manager<R>>(
-    builder: WebviewWindowBuilder<'a, R, M>,
+fn isolate_storage(
+    builder: WebviewBuilder<tauri::Wry>,
     paths: &Paths,
-) -> WebviewWindowBuilder<'a, R, M> {
+) -> WebviewBuilder<tauri::Wry> {
     builder.data_store_identifier(paths.store_identifier())
 }
 
 #[cfg(not(target_os = "macos"))]
-fn isolate_storage<'a, R: tauri::Runtime, M: Manager<R>>(
-    builder: WebviewWindowBuilder<'a, R, M>,
+fn isolate_storage(
+    builder: WebviewBuilder<tauri::Wry>,
     paths: &Paths,
-) -> WebviewWindowBuilder<'a, R, M> {
+) -> WebviewBuilder<tauri::Wry> {
     builder.data_directory(paths.webview_dir())
 }
 
@@ -46,7 +71,7 @@ struct MainWindow {
     profile: Option<Paths>,
 }
 
-static MAIN: OnceLock<MainWindow> = OnceLock::new();
+static OPENED: OnceLock<MainWindow> = OnceLock::new();
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(3);
 const LOAD_DEADLINE: Duration = Duration::from_secs(15);
@@ -102,8 +127,8 @@ impl Watchdog {
 fn show_offline(app: &AppHandle, web: &str) {
     #[cfg(debug_assertions)]
     eprintln!("the web is unreachable; showing the offline page");
-    if let (Some(window), Some(url)) = (app.get_webview_window("main"), offline_url(web)) {
-        let _ = window.navigate(url);
+    if let (Some(view), Some(url)) = (main_webview(app), offline_url(web)) {
+        let _ = view.navigate(url);
     }
 }
 
@@ -116,10 +141,42 @@ async fn reachable(host: String, port: u16) -> bool {
 
 pub fn recreate_main(app: &AppHandle) -> tauri::Result<()> {
     crate::bridge::reset_ready(app);
-    match MAIN.get() {
+    match OPENED.get() {
         Some(main) => open_main(app, &main.web, &main.init_script, main.profile.as_ref()),
         None => Ok(()),
     }
+}
+
+fn build_window(app: &AppHandle) -> tauri::Result<Window> {
+    let expanded = studio::is_expanded(app);
+    let (min_width, min_height) = studio::min_size(expanded);
+    let builder = WindowBuilder::new(app, WINDOW)
+        .title("DoU")
+        .inner_size(studio::window_width(expanded), studio::START_HEIGHT)
+        .min_inner_size(min_width, min_height);
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true);
+    let window = builder.build()?;
+    studio::resize_for(&window, expanded)?;
+    let watched = window.clone();
+    window.on_window_event(move |event| {
+        if matches!(
+            event,
+            WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. }
+        ) {
+            studio::apply(&watched);
+        }
+    });
+    let layout = studio::current_layout(&window, expanded);
+    window.add_child(
+        WebviewBuilder::new(STUDIO, WebviewUrl::App("studio/index.html".into()))
+            .disable_drag_drop_handler(),
+        LogicalPosition::new(layout.studio.x, layout.studio.y),
+        LogicalSize::new(layout.studio.width, layout.studio.height),
+    )?;
+    Ok(window)
 }
 
 pub fn open_main(
@@ -129,7 +186,7 @@ pub fn open_main(
     profile: Option<&Paths>,
 ) -> tauri::Result<()> {
     let _ = STARTED.set(Instant::now());
-    let _ = MAIN.set(MainWindow {
+    let _ = OPENED.set(MainWindow {
         web: web.to_string(),
         init_script: init_script.to_string(),
         profile: profile.cloned(),
@@ -137,15 +194,19 @@ pub fn open_main(
     let address: Url = web
         .parse()
         .map_err(|_| tauri::Error::InvalidUrl(url::ParseError::RelativeUrlWithoutBase))?;
+    if main_webview(app).is_some() {
+        return Ok(());
+    }
+    let window = match main_window(app) {
+        Some(window) => window,
+        None => build_window(app)?,
+    };
     let origin = address.origin();
     let watchdog = Arc::new(Watchdog::default());
     let hook_watchdog = Arc::clone(&watchdog);
     let hook_web = web.to_string();
-    let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(address))
-        .title("DoU")
+    let mut builder = WebviewBuilder::new(MAIN, WebviewUrl::External(address))
         .initialization_script(init_script)
-        .inner_size(400.0, 860.0)
-        .min_inner_size(360.0, 560.0)
         .disable_drag_drop_handler()
         .on_page_load(move |webview, payload| {
             if payload.url().origin() != origin {
@@ -179,7 +240,13 @@ pub fn open_main(
     if let Some(paths) = profile {
         builder = isolate_storage(builder, paths);
     }
-    builder.build()?;
+    let rect = studio::current_layout(&window, studio::is_expanded(app)).main;
+    window.add_child(
+        builder,
+        LogicalPosition::new(rect.x, rect.y),
+        LogicalSize::new(rect.width, rect.height),
+    )?;
+    studio::apply(&window);
 
     if let Some((host, port)) = probe_target(web) {
         let app = app.clone();
@@ -193,38 +260,24 @@ pub fn open_main(
     Ok(())
 }
 
-pub const AGENT_MENU_ID: &str = "open-agent";
-
-pub fn open_agent(app: &AppHandle) -> tauri::Result<()> {
-    if let Some(window) = app.get_webview_window("agent") {
-        window.unminimize()?;
-        window.show()?;
-        return window.set_focus();
-    }
-    WebviewWindowBuilder::new(app, "agent", WebviewUrl::App("agent/index.html".into()))
-        .title("DoU Agent")
-        .inner_size(960.0, 640.0)
-        .min_inner_size(560.0, 480.0)
-        .build()?;
-    Ok(())
-}
+pub const STUDIO_MENU_ID: &str = "toggle-studio";
 
 pub fn set_menu(app: &AppHandle) -> tauri::Result<()> {
     use crate::locale::{Text, current, text};
     let lang = current(app);
     let menu = Menu::default(app)?;
-    let open = MenuItem::with_id(
+    let toggle = MenuItem::with_id(
         app,
-        AGENT_MENU_ID,
-        text(lang, Text::OpenAgent),
+        STUDIO_MENU_ID,
+        text(lang, Text::ShowStudio),
         true,
         Some("CmdOrCtrl+Shift+A"),
     )?;
     menu.append(&Submenu::with_items(
         app,
-        text(lang, Text::AgentMenu),
+        text(lang, Text::StudioMenu),
         true,
-        &[&open],
+        &[&toggle],
     )?)?;
     app.set_menu(menu)?;
     Ok(())
@@ -233,8 +286,8 @@ pub fn set_menu(app: &AppHandle) -> tauri::Result<()> {
 pub fn install_menu(app: &AppHandle) -> tauri::Result<()> {
     set_menu(app)?;
     app.on_menu_event(|app, event| {
-        if event.id().as_ref() == AGENT_MENU_ID {
-            let _ = open_agent(app);
+        if event.id().as_ref() == STUDIO_MENU_ID {
+            studio::toggle(app);
         }
     });
     Ok(())

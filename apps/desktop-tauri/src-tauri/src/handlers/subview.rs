@@ -190,9 +190,7 @@ fn refresh_title(app: &AppHandle, view_id: &str, title: &str) {
 }
 
 fn context_of(app: &AppHandle, entry: &Entry) -> Value {
-    let dark = app
-        .get_webview_window("main")
-        .and_then(|window| window.theme().ok())
+    let dark = crate::window::main_window(app).and_then(|window| window.theme().ok())
         == Some(tauri::Theme::Dark);
     page::context(
         entry,
@@ -594,6 +592,30 @@ fn isolate_storage<'a, R: tauri::Runtime, M: Manager<R>>(
     }
 }
 
+#[cfg(target_os = "macos")]
+fn with_parent<'a>(
+    builder: WebviewWindowBuilder<'a, tauri::Wry, AppHandle>,
+    main: &tauri::Window,
+) -> Result<WebviewWindowBuilder<'a, tauri::Wry, AppHandle>, String> {
+    Ok(builder.parent_raw(main.ns_window().map_err(|e| e.to_string())?))
+}
+
+#[cfg(windows)]
+fn with_parent<'a>(
+    builder: WebviewWindowBuilder<'a, tauri::Wry, AppHandle>,
+    main: &tauri::Window,
+) -> Result<WebviewWindowBuilder<'a, tauri::Wry, AppHandle>, String> {
+    Ok(builder.owner_raw(main.hwnd().map_err(|e| e.to_string())?))
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
+fn with_parent<'a>(
+    builder: WebviewWindowBuilder<'a, tauri::Wry, AppHandle>,
+    main: &tauri::Window,
+) -> Result<WebviewWindowBuilder<'a, tauri::Wry, AppHandle>, String> {
+    Ok(builder.transient_for_raw(&main.gtk_window().map_err(|e| e.to_string())?))
+}
+
 fn build_window(
     app: &AppHandle,
     entry: &Entry,
@@ -658,8 +680,8 @@ fn build_window(
             }
         });
     builder = isolate_storage(app, builder, &origin);
-    if let Some(main) = app.get_webview_window("main") {
-        builder = builder.parent(&main).map_err(|e| e.to_string())?;
+    if let Some(main) = crate::window::main_window(app) {
+        builder = with_parent(builder, &main)?;
     }
     let window = builder.build().map_err(|e| e.to_string())?;
 

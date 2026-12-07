@@ -6,7 +6,7 @@
 
     const TEXT = {
         ko: {
-            buttonTip: '클라우드와 플레이스 바꾸기 — DoU 창도 같이 바뀌어요',
+            buttonTip: '클라우드와 플레이스 바꾸기 — DoU 앱도 같이 바뀌어요',
             menu: '클라우드와 플레이스',
             mySpace: '내 공간',
             mySpaceSub: '개인',
@@ -16,8 +16,8 @@
             cloudNow: '지금 쓰는 클라우드예요',
             siteNow: '지금 쓰는 플레이스예요',
             siteTip: name => `‘${name}’ 플레이스로 바꿔요`,
-            note: '바꾸면 DoU 창도 같이 바뀌어요.',
-            busy: '요청이 끝난 뒤에 바꿔요.',
+            note: '바꾸면 DoU 앱도 같이 바뀌어요.',
+            busy: '바꾸는 중이에요. 끝난 뒤에 다시 해 보세요.',
             loading: '불러오는 중…',
             update: 'dou를 업데이트하면 여기서 클라우드와 플레이스를 바꿀 수 있어요.',
             switched: name => `‘${name}’로 바꿨어요.`,
@@ -25,7 +25,7 @@
             failed: m => `바꾸지 못했어요. 잠시 뒤 다시 해 보세요. (${m})`,
         },
         en: {
-            buttonTip: 'Switch cloud and place — the DoU window switches too',
+            buttonTip: 'Switch cloud and place — the DoU app switches too',
             menu: 'Clouds and places',
             mySpace: 'My space',
             mySpaceSub: 'Personal',
@@ -35,8 +35,8 @@
             cloudNow: 'The cloud in use now',
             siteNow: 'The place in use now',
             siteTip: name => `Switch to the ‘${name}’ place`,
-            note: 'The DoU window switches too.',
-            busy: 'You can switch once the request is done.',
+            note: 'The DoU app switches too.',
+            busy: 'A switch is running. Try again once it is done.',
             loading: 'Loading…',
             update: 'Update dou to switch clouds and places here.',
             switched: name => `Switched to ‘${name}’.`,
@@ -96,7 +96,7 @@
         return site?.name ? `${name} · ${site.name}` : name;
     };
 
-    const busy = () => Boolean(window.douAsk?.busy?.()) || P.switching;
+    const busy = () => P.switching;
 
     const load = async () => {
         P.loading = true;
@@ -118,7 +118,6 @@
         }
         P.loading = false;
         paint();
-        window.douAsk?.repaintLead?.();
     };
 
     const sync = state => {
@@ -160,7 +159,6 @@
             A.renderMe(state);
             sync(state);
         }
-        if (A.current() === 'ask') window.douAsk?.render();
     };
 
     const items = () => [...$('place-menu').querySelectorAll('[role^=menuitem]:not([disabled])')];

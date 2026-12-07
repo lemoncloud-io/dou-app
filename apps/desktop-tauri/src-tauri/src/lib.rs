@@ -21,6 +21,7 @@ mod shell_ui;
 pub mod sidecar;
 mod snapshot;
 mod start_page;
+mod studio;
 mod window;
 
 use std::sync::Arc;
@@ -137,30 +138,22 @@ pub fn run() {
             agent::commands::agent_pair_cancel,
             agent::commands::agent_logout_available,
             agent::commands::agent_activity,
-            agent::commands::agent_open_main,
             agent::commands::agent_clouds,
             agent::commands::agent_sites,
             agent::commands::agent_switch_cloud,
             agent::commands::agent_switch_site,
-            agent::commands::agent_open_message,
             agent::commands::agent_open_approve_page,
             agent::commands::agent_settings_get,
             agent::commands::agent_settings_set,
             agent::commands::agent_rooms,
-            agent::commands::agent_unread,
-            agent::commands::agent_send,
-            agent::commands::agent_ask_start,
-            agent::commands::agent_ask_state,
-            agent::commands::agent_ask_cancel,
-            agent::commands::agent_ask_list,
-            agent::commands::agent_ask_get,
-            agent::commands::agent_ask_update,
-            agent::commands::agent_ask_delete,
             agent::commands::agent_activity_delete,
             agent::commands::agent_logout,
             agent::connect::agent_connectors,
             agent::connect::agent_connect,
             agent::connect::agent_disconnect,
+            studio::studio_layout,
+            studio::studio_set_expanded,
+            studio::studio_app_menu,
             start_page::start_state,
             start_page::start_retry
         ])
@@ -273,6 +266,7 @@ pub fn run() {
             app.manage(Arc::new(fcm::TokenSlot::new(node.is_some())));
             app.manage(Arc::new(agent::Agent::new(paths.clone(), node)));
             app.manage(locale::Locale::load(paths.root().join("app-language.json")));
+            app.manage(studio::Studio::default());
             handlers::listen_for_sign_in(app.handle());
             handlers::listen_for_taps(app.handle());
             window::open_main(
@@ -290,8 +284,8 @@ pub fn run() {
             login_item::refresh_registration(app.handle());
             shell_ui::install(app.handle())?;
             login_item::watch_first_sign_in(app.handle());
-            if std::env::var_os("DOU_OPEN_AGENT").is_some() {
-                window::open_agent(app.handle())?;
+            if cfg!(debug_assertions) && std::env::var_os("DOU_OPEN_STUDIO").is_some() {
+                studio::set_expanded(app.handle(), true)?;
             }
 
             let host = Arc::new(shell_host::ShellHost {
