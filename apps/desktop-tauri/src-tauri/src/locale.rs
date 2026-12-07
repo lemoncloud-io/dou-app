@@ -104,6 +104,8 @@ pub fn current(app: &tauri::AppHandle) -> Lang {
 pub enum Text {
     SignedIn,
     SignedInShared,
+    Guest,
+    GuestShared,
     Starting,
     Stopped,
     SignedOut,
@@ -129,6 +131,8 @@ pub fn text(lang: Lang, key: Text) -> &'static str {
     match (lang, key) {
         (Lang::Ko, SignedIn) => "로그인됨",
         (Lang::Ko, SignedInShared) => "로그인됨 · dou 명령과 함께 씀",
+        (Lang::Ko, Guest) => "게스트로 쓰는 중",
+        (Lang::Ko, GuestShared) => "게스트로 쓰는 중 · dou 명령과 함께 씀",
         (Lang::Ko, Starting) => "켜는 중…",
         (Lang::Ko, Stopped) => "DoU가 멈췄어요 — Agent 창을 보세요",
         (Lang::Ko, SignedOut) => "로그인 전 — DoU Agent를 여세요",
@@ -151,6 +155,8 @@ pub fn text(lang: Lang, key: Text) -> &'static str {
         (Lang::Ko, RemovedCode) => "Claude Code에서 뺐어요.",
         (Lang::En, SignedIn) => "Signed in",
         (Lang::En, SignedInShared) => "Signed in · shared with the dou command",
+        (Lang::En, Guest) => "Using DoU as a guest",
+        (Lang::En, GuestShared) => "Using DoU as a guest · shared with the dou command",
         (Lang::En, Starting) => "Starting…",
         (Lang::En, Stopped) => "DoU stopped — see the Agent window",
         (Lang::En, SignedOut) => "Not signed in — open DoU Agent",
@@ -216,6 +222,7 @@ mod tests {
     fn every_text_has_both_languages() {
         for key in [
             Text::SignedIn,
+            Text::Guest,
             Text::Quit,
             Text::WideningTitle,
             Text::Conflict,

@@ -29,6 +29,11 @@
             permissionsLead: 'Claude가 어느 방을 읽고, 어느 방에 글을 올릴지 정해요.',
             activityLead: 'Claude가 DoU에서 한 일을 시간순으로 보여 줘요.',
             notSignedIn: '로그인 전',
+            guestName: '게스트',
+            guestTitle: '게스트로 쓰는 중',
+            guestLead: '이 컴퓨터를 게스트로 DoU에 연결했어요. 계정을 연결하면 폰에서 쓰던 방과 대화가 보여요.',
+            connectAccount: '계정 연결',
+            connectAccountTip: '폰의 DoU 앱으로 승인해서 내 계정으로 로그인해요. 코드와 QR이 나와요.',
             ready: 'Claude가 DoU를 쓸 수 있어요',
             readyWhat: {
                 read: '방을 읽을 수 있어요. 글은 올리지 않아요.',
@@ -175,6 +180,13 @@
             permissionsLead: 'Choose which rooms Claude may read and which it may post in.',
             activityLead: 'What Claude did in DoU, newest first.',
             notSignedIn: 'Not signed in',
+            guestName: 'Guest',
+            guestTitle: 'Using DoU as a guest',
+            guestLead:
+                'This computer is on DoU as a guest. Connect your account to see the rooms and chats you have on your phone.',
+            connectAccount: 'Connect account',
+            connectAccountTip:
+                'Sign in to your account by approving on the DoU app on your phone. A code and a QR appear.',
             ready: 'Claude can use DoU',
             readyWhat: {
                 read: 'It reads your rooms and never posts.',
@@ -550,6 +562,31 @@
         return card;
     };
 
+    const guestCard = state => {
+        const connect = button(
+            t.connectAccount,
+            () => invoke('agent_pair_start').catch(fail).then(render),
+            true,
+            !state.connected
+        );
+        connect.setAttribute('data-tip', t.connectAccountTip);
+        return el(
+            'div',
+            { class: 'card account guest' },
+            el(
+                'div',
+                { class: 'item' },
+                el(
+                    'div',
+                    { class: 'grow' },
+                    el('div', { class: 'name' }, t.guestTitle),
+                    el('span', { class: 'desc' }, t.guestLead)
+                ),
+                connect
+            )
+        );
+    };
+
     const engineLine = (engine, connected) => {
         if (connected && engine.kind === 'stopped') return badge(t.signedOut, 'warn');
         switch (engine.kind) {
@@ -571,7 +608,7 @@
     };
 
     const renderMe = state => {
-        const name = state.signedIn ? String(state.engine.me ?? '') : t.notSignedIn;
+        const name = !state.signedIn ? t.notSignedIn : state.guest ? t.guestName : String(state.engine.me ?? '');
         const line = engineLine(state.engine, state.connected);
         line.className = line.className.replace('badge', 'state');
         swap($('me'), [
@@ -648,9 +685,11 @@
         const state = await invoke('agent_state');
         renderMe(state);
         const nodes = [...pageHead(t.tabConnection, t.connectionLead)];
+        const account = state.signedIn && !state.guest;
+        if (state.guest && state.pairing.kind === 'idle') nodes.push(guestCard(state));
         if (!state.signedIn || state.pairing.kind !== 'idle') {
             $('tab-connection-dot').hidden = false;
-            nodes.push(signInCard(state, state.signedIn));
+            nodes.push(signInCard(state, account));
             if (!state.signedIn) {
                 nodes.push(el('p', { class: 'row engine' }, engineLine(state.engine, state.connected)));
             }
@@ -664,9 +703,9 @@
             ]);
             info = connectors;
             if (entries) setCount(entries);
-            if (state.signedIn && state.pairing.kind === 'idle') nodes.splice(2, 0, statusCard(state, info, settings));
+            if (state.signedIn && state.pairing.kind === 'idle') nodes.push(statusCard(state, info, settings));
         } else if (state.signedIn) {
-            nodes.splice(2, 0, statusCard(state, null, null));
+            nodes.push(statusCard(state, null, null));
         }
         nodes.push(heading(t.claude));
         if (!info) {
@@ -690,7 +729,7 @@
                 )
             );
         }
-        if (state.signedIn) {
+        if (account) {
             nodes.push(
                 heading(t.account, t.accountHelp),
                 el(

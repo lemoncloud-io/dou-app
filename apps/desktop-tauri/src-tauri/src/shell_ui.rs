@@ -14,7 +14,10 @@ const STATUS_ID: &str = "tray-status";
 const STATUS_EVERY: std::time::Duration = std::time::Duration::from_secs(3);
 
 pub fn status_line(state: &serde_json::Value, attached: bool, lang: Lang) -> String {
+    let guest = state["engine"]["guest"] == true;
     let key = match state["engine"]["kind"].as_str() {
+        Some("running") if guest && attached => Text::GuestShared,
+        Some("running") if guest => Text::Guest,
         Some("running") if attached => Text::SignedInShared,
         Some("running") => Text::SignedIn,
         Some("starting") => Text::Starting,
@@ -324,6 +327,17 @@ mod tests {
             "DoU stopped — see the Agent window"
         );
         assert_eq!(status_line(&state("running"), false, Lang::Ko), "로그인됨");
+    }
+
+    #[test]
+    fn the_status_line_says_when_the_engine_is_a_guest() {
+        use serde_json::json;
+        let guest = json!({ "engine": { "kind": "running", "guest": true } });
+        assert_eq!(status_line(&guest, false, Lang::Ko), "게스트로 쓰는 중");
+        assert_eq!(
+            status_line(&guest, true, Lang::En),
+            "Using DoU as a guest · shared with the dou command"
+        );
     }
 
     #[test]
