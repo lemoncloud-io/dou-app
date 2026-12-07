@@ -50,8 +50,7 @@ With the system in Korean (or `--lang ko`) it speaks Korean and copies `AGENTS.k
 
 The starting files live in `templates/`; `init` fills in the name, the versions and the manifest. The
 SDK's files come from the SDK installed beside this package, so `init` needs both, which `npx` fetches
-together. It needs the release after 0.1.0 of this package, and copies whichever SDK `npx` resolves, so
-the SDK release that carries the `init`-aware skill goes out first.
+together. It came with 0.2.0 and needs SDK 0.3.1 or later, the first release whose skill calls `init`.
 
 ## `verify`
 
@@ -100,8 +99,8 @@ Bundle: 4 files, 23.0 KB.
 - Exits `0` when there is nothing to fix, `1` when there is.
 
 It is published as `@lemoncloud/chatic-apps-devtools` (command `chatic-apps`), from the manifest
-`package.publish.json`, and needs `@lemoncloud/chatic-apps-sdk` 0.3.0 or later beside it. The first release
-(0.1.0) was published by hand, not from CI with provenance; the command runs on authors' machines, which
+`package.publish.json`, and needs `@lemoncloud/chatic-apps-sdk` 0.3.1 or later beside it. Its releases (0.1.0,
+0.2.0) were published by hand, not from CI with provenance; the command runs on authors' machines, which
 makes it a worthwhile target, so moving its release to CI is still open.
 
 ## `bundle`

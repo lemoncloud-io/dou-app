@@ -213,7 +213,7 @@ export const en: Messages = {
         askName: fallback => `Name of the mini-app, as people will see it (Enter for "${fallback}"): `,
         notEmpty: dir => `${dir} already has files in it. Run init in an empty folder, or name a new one.`,
         unknownPermission: names => `Unknown permission(s): ${names}.`,
-        sdkFileMissing: file => `${file} is missing: install @lemoncloud/chatic-apps-sdk 0.3.0 or later.`,
+        sdkFileMissing: file => `${file} is missing: install @lemoncloud/chatic-apps-sdk 0.3.1 or later.`,
         created: (dir, files) => `✓ Created ${files} files in ${dir}.`,
         installFailed:
             'Something above did not finish. Paste the whole message into your AI tool and ask it what to do.',

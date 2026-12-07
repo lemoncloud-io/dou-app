@@ -7,8 +7,7 @@ description: DoU 앱 안에서 열리는 페이지인 Chatic 미니앱을 웹 �
 
 # Chatic 미니앱을 차근차근 만들기
 
-`@lemoncloud/chatic-apps-sdk` 0.3.0과 `@lemoncloud/chatic-apps-devtools` 0.1.0 기준으로 쓴 것이다. `init`은
-0.1.0 다음 릴리스부터 들어 있다.
+`@lemoncloud/chatic-apps-sdk` 0.3.1과 `@lemoncloud/chatic-apps-devtools` 0.2.0 기준으로 쓴 것이다.
 
 이 문서는 누군가 Chatic 미니앱 — DoU 앱 안에서 열리는 웹 페이지 — 을 만들도록 돕는 AI 어시스턴트가 따르는
 절차다. 그 사람은 웹 페이지를 한 번도 만들어 본 적이 없을 수 있다. 질문을 주고받으며 세 단계 — 아이디어, 초기 구축,

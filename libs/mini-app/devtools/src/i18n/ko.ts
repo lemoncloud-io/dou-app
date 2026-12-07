@@ -214,7 +214,7 @@ export const ko: Messages = {
         askName: fallback => `화면에 보일 미니앱 이름 (Enter면 "${fallback}"): `,
         notEmpty: dir => `${dir}에 이미 파일이 있습니다. 빈 폴더에서 init을 실행하거나 새 폴더 이름을 주세요.`,
         unknownPermission: names => `모르는 권한: ${names}.`,
-        sdkFileMissing: file => `${file}이 없습니다: @lemoncloud/chatic-apps-sdk 0.3.0 이상을 설치하세요.`,
+        sdkFileMissing: file => `${file}이 없습니다: @lemoncloud/chatic-apps-sdk 0.3.1 이상을 설치하세요.`,
         created: (dir, files) => `✓ ${dir}에 파일 ${files}개를 만들었습니다.`,
         installFailed: '위에서 끝나지 않은 것이 있습니다. 메시지를 통째로 AI 도구에 붙여 넣고 어떻게 할지 물어보세요.',
         nodeTooOld: version =>

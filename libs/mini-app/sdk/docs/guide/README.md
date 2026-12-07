@@ -527,12 +527,12 @@ folder, fetch the file of the published version you will install:
 
 ```bash
 cp -R node_modules/@lemoncloud/chatic-apps-sdk/skill ./chatic-app-skill
-curl -fsSLO https://unpkg.com/@lemoncloud/chatic-apps-sdk@0.3.0/skill/SKILL.md
+curl -fsSLO https://unpkg.com/@lemoncloud/chatic-apps-sdk@0.3.1/skill/SKILL.md
 ```
 
 A project made with `init` already has both: `AGENTS.md` at its top, pointing at the skill on its first
 line, and the skill in `.claude/skills/chatic-app/`, where Claude Code finds it. The skill's first install
-needs `@lemoncloud/chatic-apps-devtools` 0.1.0 or later beside SDK 0.3.0. Then tell the assistant what you want —
+needs `@lemoncloud/chatic-apps-devtools` 0.2.0 or later beside SDK 0.3.1. Then tell the assistant what you want —
 "make a quiz mini-app" is enough to start. A copy does not update
 with the package; the skill names the SDK version it was written for and says so when the installed one
 differs.

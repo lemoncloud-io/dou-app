@@ -45,8 +45,7 @@ npx @lemoncloud/chatic-apps-devtools init my-quiz
 - **서버 · 계정 · 배포를 만들지 않고** git 저장소도 만들지 않으며, 네트워크는 `npm install`에만 씁니다.
 
 시작 파일은 `templates/`에 있고, `init`이 이름 · 버전 · 매니페스트를 채웁니다. SDK의 파일은 이 패키지 옆에 설치된 SDK에서
-가져오므로 `init`에는 둘 다 필요하고, `npx`가 둘을 같이 받아 옵니다. 이 패키지의 0.1.0 다음 릴리스부터 되고, `npx`가 고른 SDK를 복사하므로 `init`을 아는 스킬이 든 SDK 릴리스를
-먼저 내보냅니다.
+가져오므로 `init`에는 둘 다 필요하고, `npx`가 둘을 같이 받아 옵니다. 0.2.0에서 생겼고, 스킬이 `init`을 부르는 첫 릴리스인 SDK 0.3.1 이상이 필요합니다.
 
 ## `verify`
 
@@ -95,7 +94,7 @@ Chatic 앱 검사
 - 고칠 것이 없으면 `0`, 있으면 `1`로 끝납니다.
 
 이 패키지는 `@lemoncloud/chatic-apps-devtools`(명령 `chatic-apps`)로 배포되며, 배포 매니페스트는
-`package.publish.json`입니다. `@lemoncloud/chatic-apps-sdk` 0.3.0 이상이 함께 있어야 합니다. 첫 배포(0.1.0)는
+`package.publish.json`입니다. `@lemoncloud/chatic-apps-sdk` 0.3.1 이상이 함께 있어야 합니다. 배포(0.1.0, 0.2.0)는
 출처 증명이 붙는 CI 배포가 아니라 손으로 했습니다. 이 명령은 작성자의 컴퓨터에서 돌기 때문에 공격자에게 값진
 표적이라, 배포를 CI로 옮기는 일은 아직 남아 있습니다.
 
