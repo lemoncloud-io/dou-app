@@ -143,24 +143,47 @@ pub fn bridge(
     Ok(())
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Failure {
+    Unreachable(String),
+    Failed(String),
+}
+
+impl Failure {
+    pub fn into_message(self) -> String {
+        match self {
+            Failure::Unreachable(message) | Failure::Failed(message) => message,
+        }
+    }
+}
+
 pub fn request(paths: &Paths, method: &str, params: Value) -> Result<Value, String> {
+    request_within(paths, method, params, REQUEST_TIMEOUT).map_err(Failure::into_message)
+}
+
+pub fn request_within(
+    paths: &Paths,
+    method: &str,
+    params: Value,
+    timeout: Duration,
+) -> Result<Value, Failure> {
     let Link {
         reader, mut writer, ..
-    } = connect_waiting(paths, Duration::ZERO, Some(REQUEST_TIMEOUT))?;
+    } = connect_waiting(paths, Duration::ZERO, Some(timeout)).map_err(Failure::Unreachable)?;
+    let failed = |e: io::Error| Failure::Failed(e.to_string());
     let mut line =
         json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params }).to_string();
     line.push('\n');
-    writer
-        .write_all(line.as_bytes())
-        .map_err(|e| e.to_string())?;
-    writer.flush().map_err(|e| e.to_string())?;
+    writer.write_all(line.as_bytes()).map_err(failed)?;
+    writer.flush().map_err(failed)?;
     let mut reply = String::new();
     BufReader::new(reader)
         .read_line(&mut reply)
-        .map_err(|e| e.to_string())?;
-    let value: Value = serde_json::from_str(reply.trim()).map_err(|e| format!("bad reply: {e}"))?;
+        .map_err(failed)?;
+    let value: Value = serde_json::from_str(reply.trim())
+        .map_err(|e| Failure::Failed(format!("bad reply: {e}")))?;
     if let Some(error) = value.get("error") {
-        return Err(error_text(error));
+        return Err(Failure::Failed(error_text(error)));
     }
     Ok(value["result"].clone())
 }

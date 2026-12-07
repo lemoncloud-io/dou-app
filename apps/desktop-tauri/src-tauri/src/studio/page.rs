@@ -14,6 +14,7 @@ pub struct Mirror {
     pub offline: bool,
     pub latency_ms: u32,
     pub css: String,
+    pub safe: [u32; 2],
     pub checkout: Vec<&'static str>,
     pub bag: Map<String, Value>,
 }
@@ -27,6 +28,7 @@ pub fn checkout_list(mode: CheckoutMode) -> Vec<&'static str> {
 
 pub fn mirror(state: &State, launch: &str, rev: u64, bag: Map<String, Value>) -> Mirror {
     Mirror {
+        safe: [0, 0],
         launch: launch.to_string(),
         rev,
         offline: state.net.offline,
@@ -83,6 +85,7 @@ const paint = css => { const old = document.getElementById('dou-studio-theme'); 
 const el = old || document.createElement('style'); el.id = 'dou-studio-theme'; if (el.textContent !== css) el.textContent = css; if (el.parentNode !== root || el !== root.lastElementChild) root.appendChild(el); return true; };
 const apply = m => { if (!m || typeof m !== 'object') return; const was = S.offline; S.offline = !!m.offline; S.latencyMs = Math.max(0, Number(m.latencyMs) || 0);
 if (S.offline && !was) { if (S.drop) S.drop(); window.dispatchEvent(new Event('offline')); } else if (!S.offline && was) window.dispatchEvent(new Event('online'));
+const R = document.documentElement; if (R && Array.isArray(m.safe)) { ['--safe-top', '--safe-bottom'].forEach((k, i) => { const v = Number(m.safe[i]) || 0; if (v > 0) R.style.setProperty(k, v + 'px'); else R.style.removeProperty(k); }); }
 S.css = typeof m.css === 'string' ? m.css : ''; paint(S.css); if (document.readyState === 'loading' && !S.waiting) { S.waiting = true; document.addEventListener('DOMContentLoaded', () => paint(S.css), { once: true }); }
 if (Array.isArray(m.checkout) && window.CHATIC_APP_CAPABILITIES) window.CHATIC_APP_CAPABILITIES = Object.assign({}, window.CHATIC_APP_CAPABILITIES, { checkout: m.checkout.slice() });
 if (m.bag && typeof m.bag === 'object') { const bag = Object.assign({}, m.bag); if (!SANDBOX) delete bag['checkout.sandbox']; window.CHATIC_APP_CONFIG_BAG = bag; }
@@ -199,6 +202,7 @@ mod tests {
             "dou-studio-theme",
             "CHATIC_APP_CAPABILITIES",
             "CHATIC_APP_CONFIG_BAG",
+            "--safe-top",
             "\"dou.studio.shell\"",
             "const SANDBOX = false;",
         ] {

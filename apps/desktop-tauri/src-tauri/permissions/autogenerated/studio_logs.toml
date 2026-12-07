@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-studio-logs"
+description = "Enables the studio_logs command without any pre-configured scope."
+commands.allow = ["studio_logs"]
+
+[[permission]]
+identifier = "deny-studio-logs"
+description = "Denies the studio_logs command without any pre-configured scope."
+commands.deny = ["studio_logs"]

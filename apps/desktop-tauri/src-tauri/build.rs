@@ -35,6 +35,8 @@ fn main() {
         "studio_events",
         "studio_push",
         "studio_perms_set",
+        "studio_engine_net",
+        "studio_logs",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
         .expect("the Tauri build failed");
