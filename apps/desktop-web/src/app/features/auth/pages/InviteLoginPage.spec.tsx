@@ -213,7 +213,7 @@ describe('InviteLoginPage', () => {
     describe('phone check before joining', () => {
         const phoneInvite = { ...previewed, info: { cloudId: 'c1', last4: '5678' } };
 
-        it('keeps the join button when the phone check is off', async () => {
+        it('G1 H1: keeps the join button when the phone check is off', async () => {
             state.preview.mockResolvedValue({ preview: phoneInvite });
             render(<InviteLoginPage />);
 
@@ -223,7 +223,7 @@ describe('InviteLoginPage', () => {
             expect(screen.queryByTestId('invite-phone-check')).toBeNull();
         });
 
-        it('asks for the invited phone in place of the join button when it is on', async () => {
+        it('G1: asks for the invited phone in place of the join button when it is on', async () => {
             state.phoneCheck = true;
             state.preview.mockResolvedValue({ preview: phoneInvite });
             render(<InviteLoginPage />);
@@ -234,7 +234,7 @@ describe('InviteLoginPage', () => {
             expect(screen.queryByRole('button', { name: i18n.t('auth.invite.preview.join') })).toBeNull();
         });
 
-        it('joins directly when the invite names no phone', async () => {
+        it('G1 A2: joins directly when the invite names no phone', async () => {
             state.phoneCheck = true;
             state.preview.mockResolvedValue({ preview: previewed });
             render(<InviteLoginPage />);

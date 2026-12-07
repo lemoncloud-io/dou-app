@@ -15,6 +15,7 @@ export interface RailCloud {
     status?: string;
     kind: 'home' | 'owned' | 'invited';
     deviceOnly?: boolean;
+    qrOpened?: boolean;
 }
 
 export const isLapsedCloud = (cloud: Pick<RailCloud, 'status'>): boolean =>
@@ -41,6 +42,7 @@ export const useClouds = () => {
     const acceptorId = runtime.data.getAcceptorId();
     const serverJoined = useServerJoinedCloudsStore(s => s.list);
     const serverAccountId = useServerJoinedCloudsStore(s => s.accountId);
+    const pairedCloudIds = runtime.session.usePairedCloudIds();
     const [allCachedClouds, setCachedClouds] = useState<DomainCloud[]>([]);
     const activeCloudId = session.cloud.cloudId || (!isFetchingClouds && rawClouds.length === 0 ? 'default' : null);
 
@@ -85,7 +87,9 @@ export const useClouds = () => {
             if (j.id !== 'default' && !byId.has(j.id)) byId.set(j.id, invitedTile(j.id, j.name));
         }
         if (serverJoined) {
+            const qrOpenedIds = new Set(pairedCloudIds);
             const merged = runtime.session.mergeJoinedClouds({
+                qrOpenedIds,
                 server: serverJoined.filter(c => !byId.has(c.id) || byId.get(c.id)?.kind === 'invited'),
                 device: [...byId.values()]
                     .filter(c => c.kind === 'invited')
@@ -106,13 +110,16 @@ export const useClouds = () => {
             for (const row of merged.rows) {
                 if (!byId.has(row.id)) byId.set(row.id, invitedTile(row.id, row.name));
             }
+            for (const [id, tile] of byId) {
+                if (qrOpenedIds.has(id)) byId.set(id, { ...tile, qrOpened: true, deviceOnly: false });
+            }
         }
         if (activeCloudId && activeCloudId !== 'default' && !byId.has(activeCloudId)) {
             byId.set(activeCloudId, invitedTile(activeCloudId));
         }
         const home: RailCloud = { id: 'default', name: t('cloud.home'), status: 'active', kind: 'home' };
         return [home, ...byId.values()];
-    }, [rawClouds, cachedClouds, joinedClouds, activeCloudId, serverJoined, serverAccountId, t]);
+    }, [rawClouds, cachedClouds, joinedClouds, activeCloudId, serverJoined, serverAccountId, pairedCloudIds, t]);
 
     const ownedAlsoInvitedIds = useMemo(() => {
         const ownedIds = new Set(rawClouds.map(c => c.id).filter((id): id is string => !!id && id !== 'default'));

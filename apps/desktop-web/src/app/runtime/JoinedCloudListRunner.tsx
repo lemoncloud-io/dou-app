@@ -20,7 +20,7 @@ const JoinedCloudListBody = ({ accountId }: { accountId: string }) => {
     const query = useQuery({
         queryKey: ['clouds', 'joined', accountId],
         queryFn: () => auth.listJoinedClouds(),
-        refetchOnWindowFocus: false,
+        refetchOnWindowFocus: true,
         staleTime: 30_000,
     });
 
@@ -49,10 +49,24 @@ const JoinedCloudListBody = ({ accountId }: { accountId: string }) => {
     return null;
 };
 
+const SignedOutBody = () => {
+    const setList = useServerJoinedCloudsStore(s => s.setList);
+    const clear = useServerJoinedCloudsStore(s => s.clear);
+
+    // ratchet-allow useEffect -- signed out, the rail still merges so clouds saved to an account stay hidden
+    useEffect(() => {
+        setList(null, []);
+        return clear;
+    }, [setList, clear]);
+
+    return null;
+};
+
 export const JoinedCloudListRunner = () => {
     const enabled = runtime.settings.useConfigValue<boolean>('feature.auth.guestCloudSave') === true;
     const session = runtime.session.useGlobalSession();
     const accountId = session ? signedInAccountId() : null;
-    if (!enabled || !accountId) return null;
+    if (!enabled) return null;
+    if (!accountId) return <SignedOutBody />;
     return <JoinedCloudListBody accountId={accountId} />;
 };

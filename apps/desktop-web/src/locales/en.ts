@@ -524,6 +524,7 @@ export const en = {
     'cloud.status.suspended': 'suspended',
     'cloud.status.expired': 'expired',
     'cloud.deviceOnly': 'joined without signing in',
+    'cloud.qrOpened': 'the only one open here',
     'cloud.lapsed.title': "This cloud can't be opened right now",
     'cloud.switcher.open': 'Switch cloud: {{name}}',
     'cloud.switcher.unread': 'Switch cloud: {{name}}, unread messages in a cloud',

@@ -216,21 +216,18 @@ LOCAL and DEV), desktop follows the same rules as apps/web, and takes the decisi
 - **A cloud invite sent to a phone number is accepted after the number is proved**, with one Accept
   button whether or not the person is signed in. The join flow's preview leads to the phone step, and
   the invite exchange sends the accept token the code earned. An email invite skips the step.
-- **A person who is not signed in joins first and is offered sign-in afterwards**, Google, Apple, then
-  phone, on a card that can be dismissed. Signing in from it saves that cloud to the account with
-  `link-guest`; the save screen follows only when other candidates remain.
-- **Right after any sign-in, one screen offers to save the clouds this device joined without signing
-  in**, with the same outcome per answer as apps/web.
-- **The rail's joined clouds are the server's joined list merged with the joined-clouds store.** A
-  cloud only the device holds is tagged "로그인 없이 참여" (en `Joined without sign-in`) with a "저장"
-  (`Save`) button.
+- **Desktop has no sign-in card, no save screen and no hidden-cloud prompt yet.** A cloud joined here
+  without signing in stays this computer's until those screens arrive; the web and mobile apps cannot
+  save it, because the membership belongs to this computer's device user.
+- **The rail's joined clouds are the server's joined list merged with the joined-clouds store**
+  (`JoinedCloudListRunner` reads the list into `useServerJoinedCloudsStore`; signed out it holds an
+  empty list so the merge still runs). A cloud only the device holds is labelled "로그인 없이 참여"
+  (en `joined without signing in`), and a cloud this computer opened by QR is labelled "이것만 열림".
 - **A saved cloud belongs to its account.** The record's owner, which the invited cache row and the
   joined-clouds entry already carry ([above](#invites-and-logout-for-a-signed-in-account)), now means
   "saved to this account": the cloud is hidden after logout and from any other account. A cloud never
   saved belongs to no account and is listed in every sign-in state as a save candidate. With
-  `feature.auth.guestCloudSave` off, the attribution above is unchanged. A link or a notification into
-  a hidden cloud opens sign-in when signed out, and, under another account, says that this account
-  cannot open it without naming the cloud.
+  `feature.auth.guestCloudSave` off, the attribution above is unchanged.
 - A desktop tab signed in by pairing never offers the save screen: `link-guest` refuses a paired
   session.
 

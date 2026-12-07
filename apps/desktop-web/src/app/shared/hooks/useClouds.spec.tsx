@@ -8,6 +8,7 @@ let joinedClouds: Record<string, { id: string; name?: string; ownerUid?: string 
 let signedInUid: string | null = 'me';
 let activeCloudId = '';
 let catalogFailed = false;
+let pairedCloudIds: string[] = [];
 const refetchClouds = vi.fn();
 
 vi.mock('@chatic/runtime-react', async () =>
@@ -27,6 +28,7 @@ vi.mock('@chatic/runtime-react', async () =>
         },
         session: {
             useGlobalSession: () => ({ cloud: { cloudId: activeCloudId } }),
+            usePairedCloudIds: () => pairedCloudIds,
             mergeJoinedClouds: (await vi.importActual<Record<string, unknown>>('@chatic/auth')).mergeJoinedClouds,
         },
     })
@@ -90,7 +92,39 @@ describe('useClouds', () => {
         activeCloudId = '';
         catalogFailed = false;
         signedInUid = 'me';
+        pairedCloudIds = [];
         useServerJoinedCloudsStore.getState().clear();
+    });
+
+    it('G4 E7: signed out, hides a cloud saved to an account and keeps one joined without sign-in', () => {
+        cachedClouds = [
+            { id: 'local', name: 'Local', cloudType: 'invited', acceptedBy: ['me'] },
+            {
+                id: 'saved',
+                name: 'Saved',
+                cloudType: 'invited',
+                acceptedBy: ['me'],
+                linkedAccount: { state: 'account', uid: 'acct' },
+            },
+        ];
+        useServerJoinedCloudsStore.getState().setList(null, []);
+
+        const { result } = renderHook(() => useClouds());
+
+        const ids = result.current.clouds.map(c => c.id);
+        expect(ids).toContain('local');
+        expect(ids).not.toContain('saved');
+        expect(result.current.clouds.find(c => c.id === 'local')).toMatchObject({ deviceOnly: true });
+    });
+
+    it('G3 K7: tags a cloud opened by QR as the only one open, never as joined without sign-in', () => {
+        cachedClouds = [{ id: 'qr', name: 'QR', cloudType: 'invited', acceptedBy: ['me'] }];
+        pairedCloudIds = ['qr'];
+        useServerJoinedCloudsStore.getState().setList(null, []);
+
+        const { result } = renderHook(() => useClouds());
+
+        expect(result.current.clouds.find(c => c.id === 'qr')).toMatchObject({ qrOpened: true, deviceOnly: false });
     });
 
     it('reports a failed catalog read and hands over the retry', () => {
@@ -267,7 +301,7 @@ describe('useClouds with the account joined list', () => {
         useServerJoinedCloudsStore.getState().clear();
     });
 
-    it('leaves the rail unchanged while no joined list was read', () => {
+    it('H1 H4: leaves the rail unchanged while no joined list was read', () => {
         cachedClouds = [{ id: 'local', name: 'Local', cloudType: 'invited', acceptedBy: ['me'] }];
 
         const { result } = renderHook(() => useClouds());
@@ -275,7 +309,7 @@ describe('useClouds with the account joined list', () => {
         expect(result.current.clouds.find(c => c.id === 'local')?.deviceOnly).toBeUndefined();
     });
 
-    it('adds joined clouds from the account and marks ones held only on this device', () => {
+    it('G4 E1 E2: adds joined clouds from the account and marks ones held only on this device', () => {
         cachedClouds = [{ id: 'local', name: 'Local', cloudType: 'invited', acceptedBy: ['me'] }];
         useServerJoinedCloudsStore.getState().setList('acct', [
             { id: 'remote', name: 'Remote' },
@@ -291,7 +325,7 @@ describe('useClouds with the account joined list', () => {
         expect(result.current.clouds.find(c => c.id === 'mine')).toMatchObject({ kind: 'owned' });
     });
 
-    it('hides a device cloud already saved to another account', () => {
+    it('G4 E8: hides a device cloud already saved to another account', () => {
         cachedClouds = [
             {
                 id: 'theirs',

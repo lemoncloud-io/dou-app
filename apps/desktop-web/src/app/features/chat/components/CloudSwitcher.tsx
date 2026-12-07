@@ -140,6 +140,7 @@ export const CloudSwitcher = ({
         const { label } = tileByCloud.get(cloud.id) ?? { label: cloud.id };
         const statusKey = cloud.status ? STATUS_KEY[cloud.status] : undefined;
         if (statusKey) return t('cloud.statusLabel', { name: label, status: t(statusKey) });
+        if (cloud.qrOpened) return t('cloud.statusLabel', { name: label, status: t('cloud.qrOpened') });
         return cloud.deviceOnly ? t('cloud.statusLabel', { name: label, status: t('cloud.deviceOnly') }) : label;
     };
 

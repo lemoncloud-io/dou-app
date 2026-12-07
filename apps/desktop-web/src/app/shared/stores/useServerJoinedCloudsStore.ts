@@ -9,7 +9,7 @@ export interface ServerJoinedCloud {
 interface ServerJoinedCloudsState {
     accountId: string | null;
     list: ServerJoinedCloud[] | null;
-    setList: (accountId: string, list: ServerJoinedCloud[]) => void;
+    setList: (accountId: string | null, list: ServerJoinedCloud[]) => void;
     clear: () => void;
 }
 

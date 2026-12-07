@@ -522,6 +522,7 @@ export const ko: EnTranslation = {
     'cloud.status.suspended': '비활성',
     'cloud.status.expired': '만료',
     'cloud.deviceOnly': '로그인 없이 참여',
+    'cloud.qrOpened': '이것만 열림',
     'cloud.lapsed.title': '이 클라우드는 지금 열 수 없어요',
     'cloud.switcher.open': '클라우드 전환: {{name}}',
     'cloud.switcher.unread': '클라우드 전환: {{name}}, 읽지 않은 메시지가 있는 클라우드 있음',
