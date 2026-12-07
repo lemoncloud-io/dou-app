@@ -31,14 +31,14 @@ const engineWith = (snapshot: Record<string, unknown>) =>
     ({ session: { snapshot: () => snapshot } }) as unknown as RuntimeEngine;
 
 describe('engineIsSignedIn', () => {
-    it('counts a signed-in person and not the guest a pairing starts with', () => {
+    it('counts a signed-in person and the device guest the desktop app starts as', () => {
         const person = { userRole: 'user' };
         const guest = { userRole: 'guest' };
         const authenticated = { auth: { isAuthenticated: true } };
         expect(engineIsSignedIn(engineWith({ ...authenticated, relayUser: person, activeUser: person }))).toBe(true);
         expect(engineIsSignedIn(engineWith({ ...authenticated, relayUser: null, activeUser: null }))).toBe(true);
-        expect(engineIsSignedIn(engineWith({ ...authenticated, relayUser: guest, activeUser: null }))).toBe(false);
-        expect(engineIsSignedIn(engineWith({ ...authenticated, relayUser: null, activeUser: guest }))).toBe(false);
+        expect(engineIsSignedIn(engineWith({ ...authenticated, relayUser: guest, activeUser: null }))).toBe(true);
+        expect(engineIsSignedIn(engineWith({ ...authenticated, relayUser: null, activeUser: guest }))).toBe(true);
         expect(engineIsSignedIn(engineWith({ auth: { isAuthenticated: false }, relayUser: person }))).toBe(false);
     });
 
@@ -52,7 +52,7 @@ describe('engineIsSignedIn', () => {
         ).toBe(true);
         expect(
             engineIsSignedIn(engineWith({ ...authenticated, relayUser: guest, activeUser: null, pairing: waiting }))
-        ).toBe(false);
+        ).toBe(true);
         expect(
             engineIsSignedIn(engineWith({ auth: { isAuthenticated: false }, relayUser: guest, pairing: paired }))
         ).toBe(false);
