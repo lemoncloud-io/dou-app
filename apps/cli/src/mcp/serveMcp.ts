@@ -11,6 +11,7 @@ import { listSites } from '../sites';
 import type { Stage } from '../stage/presets';
 import { activityMethods, createActivityLog, recordedTools } from './activity';
 import { pairMethods, registerMethods, settingsMethods } from './engineMethods';
+import { requestMethods } from './requestMethods';
 import { harnessTools } from './harnessTools';
 import { runtimeMethods } from './runtimeMethod';
 import { endpointFile } from './paths';
@@ -78,7 +79,8 @@ export const startMcp = async (
     unconfigured?: string
 ): Promise<() => Promise<void>> => {
     const getSettings = readSettingsFile(profile);
-    const agent = createAgentTools({ backend: runtimeBackend(runtime), getSettings });
+    const backend = runtimeBackend(runtime);
+    const agent = createAgentTools({ backend, getSettings });
     const activity = createActivityLog();
     const handler = createMcpHandler({
         tools: [
@@ -93,6 +95,7 @@ export const startMcp = async (
             ...settingsMethods({ profile }),
             ...registerMethods({ profile, stage }),
             ...pairMethods(undefined, { unconfiguredReason: unconfigured }),
+            ...requestMethods({ tools: agent.tools, backend, activity }),
             ...(runtimeHost ? runtimeMethods(runtimeHost) : {}),
             ...askMethods({ profile, stage, activity }),
         },

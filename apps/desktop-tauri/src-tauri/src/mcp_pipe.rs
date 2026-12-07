@@ -160,9 +160,20 @@ pub fn request(paths: &Paths, method: &str, params: Value) -> Result<Value, Stri
         .map_err(|e| e.to_string())?;
     let value: Value = serde_json::from_str(reply.trim()).map_err(|e| format!("bad reply: {e}"))?;
     if let Some(error) = value.get("error") {
-        return Err(error["message"].as_str().unwrap_or("MCP error").to_string());
+        return Err(error_text(error));
     }
     Ok(value["result"].clone())
+}
+
+/// The error text of a JSON-RPC reply. An engine method that names its
+/// refusal in `error.data.code` (`not_allowed`, `busy`, …) keeps the code in
+/// front, so the Agent window can tell the person what to do.
+pub fn error_text(error: &Value) -> String {
+    let message = error["message"].as_str().unwrap_or("MCP error");
+    match error["data"]["code"].as_str() {
+        Some(code) if !message.starts_with(code) => format!("{code}: {message}"),
+        _ => message.to_string(),
+    }
 }
 
 pub fn call_tool(paths: &Paths, name: &str, arguments: Value) -> Result<Value, String> {
@@ -230,6 +241,26 @@ mod tests {
         .expect("bridge");
         assert_eq!(server.join().expect("server"), "{\"method\":\"ping\"}\n");
         assert_eq!(out.lock().expect("lock").as_slice(), b"{\"id\":1}\n");
+    }
+
+    #[test]
+    fn an_engine_refusal_keeps_its_code_in_front() {
+        assert_eq!(
+            error_text(
+                &json!({ "code": -32000, "message": "room r1 is read only", "data": { "code": "not_allowed" } })
+            ),
+            "not_allowed: room r1 is read only"
+        );
+        assert_eq!(
+            error_text(
+                &json!({ "code": -32000, "message": "busy: one request at a time", "data": { "code": "busy" } })
+            ),
+            "busy: one request at a time"
+        );
+        assert_eq!(
+            error_text(&json!({ "code": -32601, "message": "unknown method dou/unread" })),
+            "unknown method dou/unread"
+        );
     }
 
     #[test]

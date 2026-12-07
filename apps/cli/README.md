@@ -135,7 +135,7 @@ The endpoints come from `VITE_*` variables, in this order: `--env-file <file>`, 
 - `src/main.ts` runs `mcp` straight away when the arguments have its registered shape, and loads `src/runMain.ts` (runtime, MCP server and push wiring) for everything else, so the pipe never evaluates the runtime.
 - `src/cli.ts` parses arguments and runs a command against a booted runtime (`runCli`, with `boot` injected so tests use a fake); `mcp` runs before the boot.
 - `src/boot.ts` declares the runtime (`headlessModules`, file storage, memory cache).
-- `src/mcp/` is MCP only: `server.ts` (protocol), `socket.ts` (`mcp.sock`), `pipe.ts` (the client side `dou mcp` uses), `shellLink.ts` + `harnessTools.ts` (`shell.sock`), `serveMcp.ts` (wiring).
+- `src/mcp/` is MCP only: `server.ts` (protocol), `socket.ts` (`mcp.sock`), `pipe.ts` (the client side `dou mcp` uses), `shellLink.ts` + `harnessTools.ts` (`shell.sock`), `engineMethods.ts` + `activity.ts` + `requestMethods.ts` (the Agent window's socket methods, including the request tab's `dou/unread` and `dou/send`), `serveMcp.ts` (wiring).
 - `src/ask/` runs Claude Code for the `dou/ask/*` methods (Agent requests); `serveMcp.ts` registers them.
 - `src/service/` renders and loads the launchd agent (`launchctl` is run as an argument vector through an injectable runner).
 - `src/connect/` finds and writes the Claude Code and Claude Desktop registrations.
