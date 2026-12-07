@@ -56,6 +56,13 @@ export const ANSWERED_THE_DESKTOP_WAY = [
     'SetCanGoBack',
     'CheckAppUpdate',
     'RequestPermission',
+    'RuntimeHello',
+    'RuntimeCall',
+    'RuntimeSubscribe',
+    'RuntimeUnsubscribe',
+    'FetchSessionOwner',
+    'SetSessionOwner',
+    'SetDefaultSessionOwner',
 ];
 
 const CACHE = 'the web keeps its cache in IndexedDB under this shell';
@@ -85,13 +92,6 @@ export const NOT_ANSWERED = {
     OpenShareSheet: LATER,
     ShareFile: LATER,
     OAuthLogout: LATER,
-    RuntimeHello: LATER,
-    RuntimeCall: LATER,
-    RuntimeSubscribe: LATER,
-    RuntimeUnsubscribe: LATER,
-    FetchSessionOwner: LATER,
-    SetSessionOwner: LATER,
-    SetDefaultSessionOwner: LATER,
     CreateDummyFile: PHONE_ONLY,
     DismissResumeOverlay: PHONE_ONLY,
     OpenStore: PHONE_ONLY,

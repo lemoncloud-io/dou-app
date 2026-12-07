@@ -8,6 +8,7 @@ mod oauth;
 mod prefs;
 mod push;
 mod record;
+mod runtime;
 mod simple;
 mod storage;
 pub mod subview;
@@ -74,6 +75,13 @@ pub const HANDLED: &[&str] = &[
     "SaveFile",
     "CopyToClipboard",
     "OpenSettings",
+    "RuntimeHello",
+    "RuntimeCall",
+    "RuntimeSubscribe",
+    "RuntimeUnsubscribe",
+    "FetchSessionOwner",
+    "SetSessionOwner",
+    "SetDefaultSessionOwner",
     "SetCanGoBack",
     "CheckAppUpdate",
     "RequestPermission",
@@ -164,6 +172,7 @@ pub fn register_all(host: &mut BridgeHost, context: &Context) {
     storage::register(host, context);
     oauth::register(host, context);
     unfurl::register(host, context);
+    runtime::register(host, context);
 }
 
 pub use notify::{listen_for_taps, present as present_notification};
@@ -214,6 +223,7 @@ mod tests {
             include_str!("push.rs"),
             include_str!("notify.rs"),
             include_str!("oauth.rs"),
+            include_str!("runtime.rs"),
             include_str!("simple.rs"),
             include_str!("storage.rs"),
             include_str!("subview.rs"),

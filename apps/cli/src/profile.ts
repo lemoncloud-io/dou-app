@@ -11,6 +11,14 @@ export const resolveProfile = (profile: string | undefined, stage: Stage = 'prod
 
 export const nodeDataDirectory = (profile: string): string => join(profile, 'node');
 
+export const DEVICE_ID_FILE = 'device-id';
+
+export const readProfileDeviceId = (profile: string): string | null => {
+    const file = join(profile, DEVICE_ID_FILE);
+    if (!existsSync(file)) return null;
+    return readFileSync(file, 'utf8').trim() || null;
+};
+
 export const STAGE_FILE = 'stage';
 
 export const claimStage = (profile: string, stage: Stage): void => {

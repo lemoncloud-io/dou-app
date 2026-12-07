@@ -35,6 +35,31 @@ pub fn origin_of(address: &str) -> Option<String> {
     Some(parsed.origin().ascii_serialization())
 }
 
+const ENGINE_DEVICE_ID_KEY: &str = "chatic-device-id";
+
+fn engine_device_id(node_dir: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(node_dir.join("plain.json")).ok()?;
+    let stored: serde_json::Value = serde_json::from_str(&text).ok()?;
+    let id = stored.get(ENGINE_DEVICE_ID_KEY)?.as_str()?.trim();
+    (!id.is_empty()).then(|| id.to_string())
+}
+
+pub fn profile_device_id(paths: &Paths) -> String {
+    let path = paths.device_id();
+    match engine_device_id(&paths.node_dir()) {
+        Some(id) => {
+            if std::fs::read_to_string(&path)
+                .map(|t| t.trim() != id)
+                .unwrap_or(true)
+            {
+                let _ = std::fs::write(&path, &id);
+            }
+            id
+        }
+        None => device_id(&path),
+    }
+}
+
 pub(crate) fn device_id(path: &Path) -> String {
     if let Ok(text) = std::fs::read_to_string(path) {
         let text = text.trim();
@@ -96,7 +121,7 @@ pub fn install(
         origin_of(web_url).ok_or_else(|| format!("not a usable web address: {web_url}"))?;
     let stage = build_stage().to_string();
     let info = ShellInfo {
-        device_id: device_id(&paths.device_id()),
+        device_id: profile_device_id(paths),
         stage: stage.clone(),
         version: app.package_info().version.to_string(),
         language: language_subtag(sys_locale::get_locale().as_deref()),
@@ -218,6 +243,37 @@ fn request_type_of(message: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_web_gets_the_device_id_the_engine_signed_in_with() {
+        let dir = tempfile::tempdir().expect("dir");
+        let paths = Paths::new(dir.path());
+        std::fs::write(paths.device_id(), "shell-id").expect("write");
+        std::fs::create_dir_all(paths.node_dir()).expect("node dir");
+        std::fs::write(
+            paths.node_dir().join("plain.json"),
+            r#"{ "chatic-device-id": "engine-id", "chatic-delegator-id": "x" }"#,
+        )
+        .expect("write");
+        assert_eq!(profile_device_id(&paths), "engine-id");
+        assert_eq!(
+            std::fs::read_to_string(paths.device_id()).expect("read"),
+            "engine-id"
+        );
+    }
+
+    #[test]
+    fn a_new_profile_keeps_one_id_for_the_engine_to_adopt() {
+        let dir = tempfile::tempdir().expect("dir");
+        let paths = Paths::new(dir.path());
+        let id = profile_device_id(&paths);
+        assert_eq!(id.len(), 36);
+        assert_eq!(
+            std::fs::read_to_string(paths.device_id()).expect("read"),
+            id
+        );
+        assert_eq!(profile_device_id(&paths), id);
+    }
 
     #[test]
     fn the_origin_is_scheme_host_and_port_without_a_path() {
