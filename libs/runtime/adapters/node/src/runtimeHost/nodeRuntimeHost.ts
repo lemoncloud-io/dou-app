@@ -22,8 +22,9 @@ export interface NodeRuntimeHost {
 const isGuest = (user: Record<string, unknown> | null): boolean => user?.['userRole'] === 'guest';
 
 export const engineIsSignedIn = (engine: RuntimeEngine): boolean => {
-    const { auth, relayUser, activeUser } = engine.session.snapshot();
-    return auth.isAuthenticated && !isGuest(relayUser) && !isGuest(activeUser);
+    const { auth, relayUser, activeUser, pairing } = engine.session.snapshot();
+    if (!auth.isAuthenticated) return false;
+    return pairing?.isPairedSession === true || (!isGuest(relayUser) && !isGuest(activeUser));
 };
 
 export const createNodeRuntimeHost = ({

@@ -41,6 +41,22 @@ describe('engineIsSignedIn', () => {
         expect(engineIsSignedIn(engineWith({ ...authenticated, relayUser: null, activeUser: guest }))).toBe(false);
         expect(engineIsSignedIn(engineWith({ auth: { isAuthenticated: false }, relayUser: person }))).toBe(false);
     });
+
+    it('counts the device a phone approved, whose relay user stays the guest', () => {
+        const guest = { userRole: 'guest' };
+        const paired = { isPairedSession: true };
+        const waiting = { isPairedSession: false };
+        const authenticated = { auth: { isAuthenticated: true } };
+        expect(
+            engineIsSignedIn(engineWith({ ...authenticated, relayUser: guest, activeUser: guest, pairing: paired }))
+        ).toBe(true);
+        expect(
+            engineIsSignedIn(engineWith({ ...authenticated, relayUser: guest, activeUser: null, pairing: waiting }))
+        ).toBe(false);
+        expect(
+            engineIsSignedIn(engineWith({ auth: { isAuthenticated: false }, relayUser: guest, pairing: paired }))
+        ).toBe(false);
+    });
 });
 
 describe('createNodeRuntimeHost', () => {
