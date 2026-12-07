@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-agent-ask-list"
+description = "Enables the agent_ask_list command without any pre-configured scope."
+commands.allow = ["agent_ask_list"]
+
+[[permission]]
+identifier = "deny-agent-ask-list"
+description = "Denies the agent_ask_list command without any pre-configured scope."
+commands.deny = ["agent_ask_list"]
