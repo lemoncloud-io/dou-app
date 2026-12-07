@@ -75,9 +75,19 @@ code. Read the part you need before you write code that depends on it.
     CSS properties when an older app leaves it out.
 18. The page has no title bar unless the manifest sets `"display": "titled"`: draw your own header and
     title, and keep the top-right corner clear, where the app's close button floats.
+19. Decide with the author whether a server is needed, using `GUIDE.md`, "Do you need a server?"; the
+    service is the author's choice — ask what they already use, otherwise offer two or three and
+    recommend one with a reason.
+20. Keep every secret on the server; nothing in the page or in `VITE_*` variables is secret.
+21. Allow only the mini app's origin and the development tunnel in CORS, never `*`; validate every value
+    on the server.
+22. Keep data under the user key from the request header and never treat the key as a sign-in.
 
 ## Before you say it is done
 
 Run the build, and check that `dist/index.html` and `dist/.well-known/chatic-app.json` exist. Say what
 you could not check: a browser with the mock proves a page's logic and nothing about a phone — layout,
 the keyboard and real haptics need the app.
+
+If the page calls a server of its own, also go through the server lines of `GUIDE.md`, "Before you hand it
+over".

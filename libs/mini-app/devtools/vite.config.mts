@@ -1,4 +1,4 @@
-import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { builtinModules } from 'node:module';
 import { join } from 'node:path';
 
@@ -53,6 +53,7 @@ export default defineConfig({
                 copyFileSync(join(__dirname, 'package.publish.json'), join(__dirname, outDir, 'package.json'));
                 copyFileSync(join(__dirname, 'README.md'), join(__dirname, outDir, 'README.md'));
                 copyFileSync(join(__dirname, 'README.ko.md'), join(__dirname, outDir, 'README.ko.md'));
+                cpSync(join(__dirname, 'templates'), join(__dirname, outDir, 'templates'), { recursive: true });
             },
         },
     ],

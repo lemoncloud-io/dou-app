@@ -8,6 +8,36 @@ Chatic 앱은 DoU 앱 안에서 다른 모든 화면 위에 열리는 웹 페이
 이 가이드는 프로젝트를 구성하는 방법과 그 결과물을 다룬다. 라이브러리의 호출, 제한, 오류 코드는
 패키지 `README.md`에 있으며, 이 가이드는 그것을 반복하지 않는다.
 
+## 시작하기 전에
+
+컴퓨터, Node.js, AI 코딩 도구가 필요하고, 휴대폰은 앱에서 페이지를 볼 때만 필요하다. 줄마다 준비됐는지 확인하는 법을
+적었다.
+
+| 무엇             | 무엇인가                                                                                                                       | 준비된 것                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| 컴퓨터           | macOS · Windows · Linux와 터미널. macOS는 터미널 앱, Windows는 PowerShell이나 Windows Terminal                                 | 터미널 창에 글자를 칠 수 있다                                                     |
+| Node.js          | nodejs.org의 LTS 버전, 20.19 이상. npm이 같이 온다                                                                             | `node -v`가 v20.19 이상을, `npm -v`가 버전 숫자를 출력한다                        |
+| AI 코딩 도구     | 프로젝트 폴더의 파일을 읽고 고치고 그 안에서 명령을 실행할 수 있는 도구. Claude Code, Codex, Cursor 같은 것 — 어느 것이든 된다 | 빈 폴더에서 열고 `node -v`를 실행해 달라고 하면 결과를 말해 준다                  |
+| 휴대폰 (선택)    | DoU 앱과 직접 소유한 클라우드. 앱에서 페이지를 볼 때만                                                                         | 앱에 **MY → 설정 → Lab**이 보인다([앱 안에서 시험하기](#앱-안에서-시험하기) 참고) |
+| 서버 계정 (선택) | 페이지에 서버가 필요할 때만. [서버가 필요한가?](#서버가-필요한가)가 판단을 돕는다                                              | —                                                                                 |
+
+### 막혔을 때
+
+오류 메시지를 요약하지 말고 통째로 AI 도구에 붙여 넣는다. "됐다"는 말은 `npm run verify`가 "넘길 준비가 됐습니다"로
+끝날 때만 믿는다.
+
+### 가는 길
+
+준비 → `init` → 스킬과 함께 아이디어 → mock 위에서 첫 화면 → 필요하면 서버 → `npm run verify` → zip → 앱에서 확인
+→ 제출(아직 정해지지 않았다). 첫걸음은 터미널에서, 프로젝트를 둘 폴더에서:
+
+```bash
+npx @lemoncloud/chatic-apps-devtools init my-quiz
+```
+
+미니앱 이름만 묻고, 바로 돌고 `verify`를 통과하는 프로젝트를 만든 뒤, 새 폴더에서 AI 도구를 열고 "시작해 줘"라고
+말하라는 안내로 끝난다. 그다음은 스킬이 이끈다([프로젝트의 AI 어시스턴트를 위해](#프로젝트의-ai-어시스턴트를-위해)).
+
 ## 무엇을 만드는가
 
 - **정적 파일.** 앱은 여느 브라우저처럼 웹 주소에서 페이지를 불러온다. 페이지 자체를 위해 직접
@@ -44,6 +74,8 @@ Chatic 앱은 DoU 앱 안에서 다른 모든 화면 위에 열리는 웹 페이
 Vite가 가장 짧은 길이며, 이 가이드의 나머지는 Vite를 쓴다.
 
 ## 프로젝트 구성하기
+
+`init`([시작하기 전에](#시작하기-전에) 참고)이 이 절의 일을 명령 하나로 한다. 손으로 하려면:
 
 ```bash
 npm create vite@latest quiz -- --template vanilla-ts
@@ -301,6 +333,31 @@ mock에는 실제 클라우드의 것이 아니라 지어낸 id와 이름을 쓴
 페이지는 정적 파일이고 계속 그래야 한다. 서버 렌더링도, 서버 라우팅도 없다. 점수, 저장한 작업, 사용자끼리
 나누는 것처럼 자기 서버가 필요하면, 그 서버는 자기 origin에 있는 API이고 페이지는 `fetch`로 그것을 부른다.
 
+이 가이드는 서버를 만들거나 올리는 법을 다루지 않는다. 어느 서비스든 되고, 아래 규칙만 지키면 AI 도구가 고른
+서비스에 맞는 서버를 써 준다. 여기에는 서버가 DoU와 맞닿는 부분만 있다 — 서버가 필요한지, 서버가 지킬 것, 페이지에서
+부르는 법, 휴대폰에서 시험하는 법.
+
+### 서버가 필요한가?
+
+| 데이터가 어디서 보여야 하나                                        | 길                            |
+| ------------------------------------------------------------------ | ----------------------------- |
+| 이 휴대폰에서만: 진행 상황, 설정, 사용자 자신의 기록               | **서버 없음**: `apps.storage` |
+| 한 대화방 사람들이 같이: 투표, 신청 받기, 점수판, 같이 고치는 목록 | **서버 필요**                 |
+| 사용자가 휴대폰을 바꿔도 남아야 한다                               | **서버 필요**                 |
+
+1. `apps.storage`는 이 기기에만 저장한다. 다른 사람도, 같은 사람의 다른 휴대폰도 보지 못한다.
+2. `apps.data`는 클라우드를 **읽고**, 메시지를 보내고, 메시지에 반응한다. 미니앱이 자기 데이터를 모아 둘 곳은 없다.
+3. 서버가 필요하면 **서비스는 작성자가 고른다.** AI 도구는 작성자가 이미 쓰는 서비스가 있는지 먼저 묻고, 없으면 두세
+   곳을 저마다의 이유와 함께 보여 준다.
+
+### 서버가 지킬 것
+
+1. **비밀값은 서버에만 둔다.** 페이지 번들과 모든 `VITE_*` 변수는 페이지를 연 누구나 읽을 수 있다.
+2. **CORS에는 미니앱의 origin**(`https://<name>.apps.chatic.io`)**과 시험에 쓰는 터널만 허용하고** `*`는 쓰지 않는다.
+   Lab에서 외부 페이지로 연 페이지의 origin은 터널 주소다.
+3. **사용자 키는 요청 헤더에서 받고, 데이터는 그 키 아래에 둔다.** 키는 로그인이 아니다.
+4. **더 쓰지 않는 서버는 끈다.** 켜 둔 서버에는 비용이 들 수 있다.
+
 **페이지의 origin을 허용한다.** 페이지에서 보내는 호출은 `https://<name>.apps.chatic.io`에서 오는 평범한
 cross-origin 요청이다. 그래서 서버는 그 origin을 지정한 CORS 헤더로 응답하고, JSON `POST`가 먼저 보내는
 preflight에도 응답한다:
@@ -308,11 +365,12 @@ preflight에도 응답한다:
 ```http
 Access-Control-Allow-Origin: https://<name>.apps.chatic.io
 Access-Control-Allow-Methods: GET, POST, OPTIONS
-Access-Control-Allow-Headers: Content-Type
+Access-Control-Allow-Headers: Content-Type, X-User-Key
 Vary: Origin
 ```
 
-시험하는 동안에는 개발용 주소도 허용하고(다음 절 참고), 페이지가 공개된 뒤에는 `*`를 쓰지 않는다.
+시험하는 동안에는 개발용 주소도 허용하고([휴대폰에서 시험하기](#휴대폰에서-시험하기) 참고), 페이지가 공개된 뒤에는
+`*`를 쓰지 않는다.
 
 **사용자는 사용자 키로 구분하되, 그 키에 다른 것을 기대하지 않는다.** `apps.getUserKey()`(`userKey` 권한)는
 한 기기와 이 사이트에 대해 늘 같은 64자리 16진수를 돌려준다. 요청마다 이것을 보내고, 서버에서는 사용자의
@@ -329,6 +387,68 @@ Vary: Origin
 읽도록 허락했을 뿐, 다른 곳으로 보내도록 허락하지 않았다. 페이지가 멤버의 이름이나 메시지를 자기 서버로
 보낸다면, 보내기 전에 페이지에서 그렇다고 알리고, 기능에 필요한 것만 보내며, 필요한 기간보다 오래 보관하지
 않는다.
+
+### 페이지에서 부르기
+
+서버 호출은 모두 `src/api.ts` 한 파일에 모은다. 페이지의 나머지는 SDK를 그대로 부른다.
+
+- **서버 주소는 `import.meta.env.VITE_API_URL`에서 읽는다.** `.env.development`와 `.env.production`에 둔다.
+- **사용자 키는 한 번만** `apps.getUserKey()`로 받아 `X-User-Key` 헤더로 보낸다.
+- **키가 없는 곳에서는** — 브라우저의 `NOT_IN_APP`, Lab에서 연 페이지의 `NOT_SUPPORTED` — 고정된 개발용 키로 바꾼다.
+  개발할 때만이다.
+
+경로와 본문은 서버가 정한다. 아래는 모양만 보여 준다:
+
+```ts
+// src/api.ts
+import { ChaticAppsError, type ChaticApps } from '@lemoncloud/chatic-apps-sdk';
+
+const API_URL = import.meta.env.VITE_API_URL;
+let userKey: Promise<string> | undefined;
+
+function keyOf(apps: ChaticApps): Promise<string> {
+    userKey ??= apps.getUserKey().catch(error => {
+        const noKey =
+            error instanceof ChaticAppsError && (error.code === 'NOT_IN_APP' || error.code === 'NOT_SUPPORTED');
+        if (noKey && import.meta.env.DEV) return 'development-user-key';
+        userKey = undefined;
+        throw error;
+    });
+    return userKey;
+}
+
+export async function api<T>(apps: ChaticApps, path: string, init: RequestInit = {}): Promise<T> {
+    const response = await fetch(`${API_URL}${path}`, {
+        ...init,
+        headers: { 'Content-Type': 'application/json', 'X-User-Key': await keyOf(apps), ...init.headers },
+    });
+    if (!response.ok) throw new Error(`The server answered ${response.status}`);
+    return (await response.json()) as T;
+}
+```
+
+페이지가 `apps.getUserKey()`를 부를 수 있도록 매니페스트에 `userKey`를 요청한다.
+
+### 휴대폰에서 시험하기
+
+- **휴대폰은 컴퓨터의 `localhost`에 닿지 못한다.** 앱에서 시험하려면 [앱 안에서 시험하기](#앱-안에서-시험하기)처럼
+  터널이 필요하다.
+- **자기 컴퓨터에서 띄운 서버는 같은 터널 뒤에** Vite의 프록시로 둔다: `.env.development`에
+  `VITE_API_URL=/api`를 두고 `/api`를 서버로 넘긴다. 그러면 페이지와 서버가 한 origin이 되어 CORS를 설정할 것이
+  없고 터널도 하나면 된다:
+
+    ```ts
+    // vite.config.ts — the server here listens on port 3000
+    export default defineConfig({
+        server: { allowedHosts: ['.trycloudflare.com'], proxy: { '/api': 'http://localhost:3000' } },
+    });
+    ```
+
+- **프록시는 `npm run dev`에서만 돌고, 빌드한 zip에는 없다.** 실제 사용자에게 내놓기 전에 서버를 배포하고 그
+  주소를 `.env.production`에 넣는다.
+- **Lab에서 연 페이지는 `getUserKey`가 `NOT_SUPPORTED`로 실패한다.** 그래서 이렇게 시험하는 동안 페이지는 개발용
+  키를 보낸다. 진짜 키는 페이지가 심사를 거친 뒤에 온다. 이것은 터널 너머의 `npm run dev`에서만 된다: 정적 호스팅에
+  올린 빌드는 개발 모드가 아니라서 키를 받지 못하고 서버를 부를 수 없다.
 
 ## 앱 안에서 시험하기
 
@@ -381,8 +501,8 @@ Netlify 같은 곳의 미리보기 배포)에 올리고 그 주소를 대신 추
 0.3.0부터는 스킬도 함께 제공한다. `skill/SKILL.md`(한국어판 `skill/SKILL.ko.md`)는 웹 페이지를 한 번도 만들어 보지 않은 사람을
 한 번에 하나씩 묻는 질문으로 아이디어에서 검증기를 통과한 zip까지 이끄는 절차다. 세 단계 — 아이디어, 초기 구축,
 배포 준비 — 로 나아가고, 계획과 진행 상황을 프로젝트 최상위의 `MINIAPP.md`에 남겨 다른 날의 대화가 멈춘 곳에서
-이어 간다. 프로젝트의 파일만 고치고, 시작 패키지를 묻고 나서 한 번 설치하고, 프로젝트의 스크립트만 돌린다.
-무엇도 업로드하거나 제출하지 않는다.
+이어 간다. 프로젝트의 파일만 고치고, 무엇인지 말하고 물은 뒤에만 내려받고 설치하며, 프로젝트의 스크립트를 돌리고,
+서버 배포 명령은 작성자가 요청할 때만 돌린다. 페이지를 업로드하거나 제출하지 않는다.
 
 쓰려면 `skill` 폴더를 AI 어시스턴트가 스킬을 읽는 곳에 두거나, `SKILL.md`를 주고 따르라고 한다. 이미 패키지를
 설치한 프로젝트라면 `node_modules`에서 복사하고, 빈 폴더라면 설치할 배포 버전의 파일을 받는다.
@@ -392,16 +512,16 @@ cp -R node_modules/@lemoncloud/chatic-apps-sdk/skill ./chatic-app-skill
 curl -fsSLO https://unpkg.com/@lemoncloud/chatic-apps-sdk@0.3.0/skill/SKILL.md
 ```
 
-스킬의 첫 설치에는 npm에 SDK 0.3.0과 `@lemoncloud/chatic-apps-devtools`가 있어야 한다. 둘 다 배포되기 전에는 위
-명령도, 그 설치도 되지 않는다. 그다음 AI 어시스턴트에게 원하는 것을 말한다 — "퀴즈 미니앱 만들어줘"면 시작하기에
+`init`으로 만든 프로젝트에는 둘 다 이미 있다: 맨 위의 `AGENTS.md`는 첫 줄에서 스킬을 가리키고, 스킬은 Claude Code가
+찾는 `.claude/skills/chatic-app/`에 있다. 스킬의 첫 설치에는 SDK 0.3.0 옆에 `@lemoncloud/chatic-apps-devtools`
+0.1.0 이상이 필요하다. 그다음 AI 어시스턴트에게 원하는 것을 말한다 — "퀴즈 미니앱 만들어줘"면 시작하기에
 충분하다. 사본은 패키지와 함께
 갱신되지 않는다. 스킬은 자기가 맞춰 쓴 SDK 버전을 적어 두고, 설치된 것과 다르면 알린다.
 
 ## 넘겨주기 전에
 
 - [ ] `npm run build`가 최상위에 `index.html`과 `.well-known/chatic-app.json`이 있는 `dist/`를 만든다.
-- [ ] `@lemoncloud/chatic-apps-devtools`가 배포된 뒤: `npx @lemoncloud/chatic-apps-devtools verify`(또는 프로젝트의 `npm run verify`)가 "넘길 준비가 됐습니다"로
-      끝난다.
+- [ ] `npm run verify`(또는 `npx @lemoncloud/chatic-apps-devtools verify`)가 "넘길 준비가 됐습니다"로 끝난다.
 - [ ] 일반 파일 서버에서 열었을 때, 빌드된 페이지가 주소에 경로 없이 루트에서 동작한다.
 - [ ] 페이지가 앱 없는 브라우저(`apps.inApp`이 `false`)와 대역 양쪽에서 동작한다.
 - [ ] 매니페스트의 모든 권한이 쓰이고, 권한이 필요한 모든 호출이 `apps.supports(…)`로 보호되거나
@@ -409,11 +529,15 @@ curl -fsSLO https://unpkg.com/@lemoncloud/chatic-apps-sdk@0.3.0/skill/SKILL.md
 - [ ] 상태가 버튼을 누를 때만이 아니라 사용자가 진행하는 동안 저장된다.
 - [ ] `window.opener`, 팝업 로그인, 파일 다운로드, 서버 사이드 렌더링이 없다.
 - [ ] 오류, `reportError`, 페이지 자체의 로그에 사용자 데이터가 없다.
-- [ ] 자기 서버를 부르는 페이지: 서버가 페이지의 origin을 허용하고, 받는 모든 값을 검사하며, 사용자 키
-      하나에만 기대어 가치 있는 것을 두지 않는다.
+- [ ] 자기 서버를 부르는 페이지: 서버 주소가 `.env.production`에 있다.
+- [ ] 자기 서버를 부르는 페이지: 브라우저 개발자 도구의 Network 탭에서 어느 요청에도, 페이지가 불러오는 어느
+      파일에도 비밀값이 보이지 않는다.
+- [ ] 자기 서버를 부르는 페이지: 다른 origin에서 부르면 막히고, 사용자 키 하나에만 기대어 가치 있는 것을 두지 않는다.
+- [ ] 자기 서버를 부르는 페이지: 서버가 받는 모든 값을 검사하고, 너무 긴 값은 거절한다.
 - [ ] 클라우드를 읽는 페이지: 쓰는 클라우드 데이터 권한만 요청하고, `CONSENT_REFUSED`와 `CLOUD_CHANGED`를
       처리하며, 더 이상 보여 주지 않는 모든 스트림을 멈춘다.
 
 ## 배포하기
 
-페이지를 제출하고 심사받고 주소에 배포하는 방법은 아직 이 가이드에 포함되어 있지 않다.
+페이지를 제출하고 심사받고 주소에 배포하는 방법은 아직 정해지지 않았다. 작성자의 몫은 `npm run verify`가 통과한
+zip까지다.
