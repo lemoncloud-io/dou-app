@@ -91,32 +91,33 @@ export interface AskMethodOptions {
     runner?: Partial<AskRunnerOptions>;
 }
 
-export const askMethods = ({
+export const engineAskRunner = ({
     profile,
     stage,
     activity,
     host = defaultServiceHost(),
     runner = {},
-}: AskMethodOptions): Record<string, RpcMethod> =>
-    askRpcMethods(
-        createAskRunner({
-            mcp: () => {
-                try {
-                    return mcpCommandLine(stableProgram(host.execPath, host.argv1), profile, stage);
-                } catch {
-                    throw new AgentToolError('agent_unavailable', 'agent_unavailable');
-                }
-            },
-            cwd: join(profile, 'ask'),
-            onEnd: end =>
-                activity?.record({
-                    at: Date.now(),
-                    tool: `ask:${end.kind}`,
-                    kind: 'other',
-                    ...(end.target ? { room: end.target.roomId } : {}),
-                    ok: end.status === 'done',
-                    ...(end.status === 'done' ? {} : { error: end.status }),
-                }),
-            ...runner,
-        })
-    );
+}: AskMethodOptions): AskRunner =>
+    createAskRunner({
+        mcp: () => {
+            try {
+                return mcpCommandLine(stableProgram(host.execPath, host.argv1), profile, stage);
+            } catch {
+                throw new AgentToolError('agent_unavailable', 'agent_unavailable');
+            }
+        },
+        cwd: join(profile, 'ask'),
+        onEnd: end =>
+            activity?.record({
+                at: Date.now(),
+                tool: `ask:${end.kind}`,
+                kind: 'other',
+                ...(end.target ? { room: end.target.roomId } : {}),
+                ok: end.status === 'done',
+                ...(end.status === 'done' ? {} : { error: end.status }),
+            }),
+        ...runner,
+    });
+
+export const askMethods = (options: AskMethodOptions): Record<string, RpcMethod> =>
+    askRpcMethods(engineAskRunner(options));

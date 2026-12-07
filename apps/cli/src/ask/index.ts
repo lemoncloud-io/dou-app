@@ -1,4 +1,4 @@
-export { askMethods, askRequestOf, askRpcMethods } from './methods';
+export { askMethods, askRequestOf, askRpcMethods, engineAskRunner } from './methods';
 export type { AskMethodOptions } from './methods';
 export { createAskRunner } from './runner';
 export type { AskEvent, AskRequest, AskRunner, AskRunnerOptions, AskStatus } from './runner';

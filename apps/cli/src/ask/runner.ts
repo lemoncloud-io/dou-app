@@ -67,6 +67,7 @@ export interface AskRunner {
     start: (request: AskRequest) => Promise<{ runId: string; conversationId: string }>;
     state: (runId: string, after?: number) => { status: AskStatus; events: AskEvent[] };
     cancel: (runId: string) => void;
+    busy: () => boolean;
 }
 
 export const ASK_TIMEOUT_MS = 5 * 60_000;
@@ -337,5 +338,6 @@ export const createAskRunner = ({
             finish(run, 'cancelled');
             stop(run);
         },
+        busy: () => checking || slot !== null,
     };
 };

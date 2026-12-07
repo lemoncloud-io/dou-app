@@ -6,13 +6,14 @@ import { readSession } from '@chatic/runtime/api';
 import { runtime } from '@chatic/runtime';
 import type { NodeRuntimeHost } from '@chatic/runtime-node';
 
-import { askMethods } from '../ask';
+import { askRpcMethods, engineAskRunner } from '../ask';
 import { deviceNameFor } from '../deviceName';
 import { listSites } from '../sites';
 import type { Stage } from '../stage/presets';
 import { activityMethods, createActivityLog, recordedTools } from './activity';
 import { pairMethods, registerMethods, settingsMethods } from './engineMethods';
 import { guestMethods, isGuestSession } from './guestMethod';
+import { placeMethods } from './placeMethods';
 import { requestMethods } from './requestMethods';
 import { harnessTools } from './harnessTools';
 import { runtimeMethods } from './runtimeMethod';
@@ -56,13 +57,6 @@ export const statusMethods = (
             capabilities: { shell: profile !== undefined && existsSync(endpointFile(profile, 'shell')) },
         };
     },
-    'dou/clouds': async () => {
-        const { pairing, context } = readSession();
-        return {
-            active: context.activeServer.kind === 'cloud' ? context.activeServer.cloudId : null,
-            clouds: pairing.cloudIds.map(cloudId => ({ cloudId, name: pairing.cloudNames[cloudId] ?? null })),
-        };
-    },
     'dou/sites': async () => listSites(),
 });
 
@@ -94,6 +88,7 @@ export const startMcp = async (
     const backend = runtimeBackend(runtime);
     const agent = createAgentTools({ backend, getSettings });
     const activity = createActivityLog();
+    const ask = engineAskRunner({ profile, stage, activity });
     const handler = createMcpHandler({
         tools: [
             ...recordedTools([...agent.tools, ...settingsTools({ profile })], activity),
@@ -110,7 +105,8 @@ export const startMcp = async (
             ...guestMethods({ unconfiguredReason: unconfigured }),
             ...requestMethods({ tools: agent.tools, backend, activity }),
             ...(runtimeHost ? runtimeMethods(runtimeHost) : {}),
-            ...askMethods({ profile, stage, activity }),
+            ...askRpcMethods(ask),
+            ...placeMethods({ busy: ask.busy }),
         },
         channel: true,
         instructions: MCP_INSTRUCTIONS,

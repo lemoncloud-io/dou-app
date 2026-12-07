@@ -7,7 +7,7 @@ import { POST_TOOL_NAMES } from '@chatic/agent-tools';
 import { createActivityLog } from '../mcp/activity';
 import { checkClaude, execFileResult, findClaude } from './claudeBinary';
 import { splitAnswer } from './drafts';
-import { askMethods, askRequestOf } from './methods';
+import { askMethods, askRequestOf, askRpcMethods, engineAskRunner } from './methods';
 import { ASK_SYSTEM_PROMPT, askPrompt } from './prompts';
 import { claudeArgs, outsideTarget } from './runner';
 import { readStreamLine } from './streamJson';
@@ -452,5 +452,26 @@ describe('requests', () => {
         expect(prompt).toContain('Use roomId "r1" in the draft.');
         expect(prompt.endsWith('The person asks:\nagree politely')).toBe(true);
         expect(askPrompt('summary', '')).not.toContain('The person asks');
+    });
+});
+
+describe('busy', () => {
+    it('is true from a start until the process has exited, so a cloud or place switch can wait', async () => {
+        const runner = engineAskRunner({
+            profile: join(dir, 'profile'),
+            stage: 'prod',
+            runner: {
+                mcp: () => MCP,
+                available: async () => ({ ok: true, path: fake }),
+                env: { ...process.env, FAKE_CLAUDE_MODE: 'hang', FAKE_CLAUDE_LOG: log },
+            },
+        });
+        const methods = askRpcMethods(runner);
+        expect(runner.busy()).toBe(false);
+        const { runId } = (await methods['dou/ask/start']({ kind: 'free', prompt: 'x' })) as { runId: string };
+        expect(runner.busy()).toBe(true);
+        await methods['dou/ask/cancel']({ runId });
+        for (let i = 0; i < 200 && runner.busy(); i += 1) await new Promise(resolve => setTimeout(resolve, 25));
+        expect(runner.busy()).toBe(false);
     });
 });
