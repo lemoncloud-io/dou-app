@@ -249,11 +249,52 @@ describe('dou status methods', () => {
         await expect(methods['dou/status'](undefined)).resolves.toEqual({
             signedIn: true,
             userId: 'u1',
+            userName: null,
+            cloudName: null,
             activeServer: { kind: 'cloud', cloudId: 'c1', siteId: 's2', committedSiteId: 's1' },
             capabilities: { shell: false },
         });
         const list = { cloudId: 'c1', active: 's2', selected: 's2', sites: [{ siteId: 's2', name: 'Dev' }] };
         listSites.mockResolvedValueOnce(list);
         await expect(methods['dou/sites'](undefined)).resolves.toEqual(list);
+    });
+
+    it('dou/status names the signed-in person and the cloud when the session knows them', async () => {
+        initAppRuntime({
+            session: {
+                snapshot: () => ({
+                    auth: { isAuthenticated: true },
+                    committedSiteId: 's1',
+                    context: {
+                        activeServer: { kind: 'cloud', cloudId: 'c1', siteId: 's1' },
+                        identity: { userId: 'u1' },
+                    },
+                    activeUser: { id: 'u1', name: ' Raine ' },
+                    pairing: { cloudIds: ['c1'], cloudNames: { c1: 'Lemon' } },
+                }),
+            },
+        } as unknown as RuntimeEngine);
+        await expect(statusMethods()['dou/status'](undefined)).resolves.toMatchObject({
+            userName: 'Raine',
+            cloudName: 'Lemon',
+        });
+    });
+
+    it('dou/status gives no name for the device guest, whose name is its device id', async () => {
+        initAppRuntime({
+            session: {
+                snapshot: () => ({
+                    auth: { isAuthenticated: true },
+                    committedSiteId: null,
+                    context: { activeServer: { kind: 'relay' }, identity: { userId: 'g1' } },
+                    activeUser: { id: 'g1', name: 'device-id', userRole: 'guest' },
+                    pairing: { cloudIds: ['c1'], cloudNames: { c1: 'Lemon' } },
+                }),
+            },
+        } as unknown as RuntimeEngine);
+        await expect(statusMethods()['dou/status'](undefined)).resolves.toMatchObject({
+            userName: null,
+            cloudName: null,
+        });
     });
 });

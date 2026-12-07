@@ -23,13 +23,18 @@ import { shellLink } from './shellLink';
 
 export const MCP_NAME = 'dou';
 
+const textOf = (value: unknown): string | null => (typeof value === 'string' && value.trim() ? value.trim() : null);
+
 export const statusMethods = (profile?: string): Record<string, RpcMethod> => ({
     'dou/status': async () => {
-        const { context, auth, committedSiteId } = readSession();
+        const { context, auth, committedSiteId, activeUser, pairing } = readSession();
         const { activeServer, identity } = context;
+        const cloudId = activeServer.kind === 'cloud' ? activeServer.cloudId : null;
         return {
             signedIn: auth.isAuthenticated,
             userId: identity.userId,
+            userName: activeUser?.['userRole'] === 'guest' ? null : textOf(activeUser?.['name']),
+            cloudName: cloudId ? textOf(pairing?.cloudNames?.[cloudId]) : null,
             activeServer:
                 activeServer.kind === 'cloud'
                     ? { kind: 'cloud', cloudId: activeServer.cloudId, siteId: activeServer.siteId, committedSiteId }

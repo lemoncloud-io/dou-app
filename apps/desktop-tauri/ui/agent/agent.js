@@ -616,6 +616,8 @@
             different: t.different,
         })[kind] || t.unknown;
 
+    const place = state => String(state.engine.cloudName ?? state.cloud ?? '');
+
     const clientRow = (name, helpText, target, status, extra) => {
         const act = command => () =>
             invoke(command, { target })
@@ -700,7 +702,7 @@
                             'div',
                             { class: 'grow' },
                             el('div', { class: 'name' }, String(state.engine.me ?? '')),
-                            el('span', { class: 'desc' }, String(state.cloud ?? ''))
+                            place(state) ? el('span', { class: 'desc' }, place(state)) : null
                         ),
                         state.pairing.kind === 'idle' ? signInCard(state, true, true) : null
                     )

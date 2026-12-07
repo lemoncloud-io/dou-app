@@ -8,7 +8,7 @@ The shell starts one `dou --profile <dir> serve` per profile, or uses the one al
 
 | Page or command                         | Source                                                                                                                                                                         |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Connection: signed in, engine state     | `dou/status` on `mcp.sock` (`agent_state`)                                                                                                                                     |
+| Connection: signed in, engine state     | `dou/status` on `mcp.sock` (`agent_state`). The account line shows `userName` and `cloudName`, or the ids when the session has no name                                         |
 | Connection: pairing code                | `dou/pair/start`, `dou/pair/state` and `dou/pair/cancel`: the running dou pairs in its own process, no second process (`agent_pair_start`, `agent_pair_cancel`, `agent_state`) |
 | Connection: cloud list                  | `dou/clouds` (`agent_clouds`). `agent_choose_cloud` answers that choosing is not supported: dou enters the cloud its pairing was approved for                                  |
 | Connection: Claude Desktop, Claude Code | `dou/register/list`, `dou/register/add` and `dou/register/remove` (`agent_connectors`, `agent_connect`, `agent_disconnect`)                                                    |
