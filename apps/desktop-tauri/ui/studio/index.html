@@ -16,6 +16,7 @@
                 <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" /></svg>
             </button>
             <div class="titlebar-grow" data-tauri-drag-region></div>
+            <span class="net-badge" id="net-badge" hidden></span>
             <span class="device-size" id="device-size" data-tauri-drag-region hidden></span>
             <button type="button" id="panel-toggle" class="titlebar-button" aria-pressed="false">
                 <svg viewBox="0 0 18 18" aria-hidden="true">
@@ -32,7 +33,13 @@
                 <span class="panel-title" id="panel-title">Studio</span>
                 <span class="build-badge" id="build-badge"></span>
                 <span class="panel-grow"></span>
-                <button type="button" id="settings-button" class="icon-button" aria-haspopup="dialog" aria-expanded="false">
+                <button
+                    type="button"
+                    id="settings-button"
+                    class="icon-button"
+                    aria-haspopup="dialog"
+                    aria-expanded="false"
+                >
                     <svg viewBox="0 0 16 16" aria-hidden="true">
                         <circle cx="8" cy="8" r="2.2" />
                         <path

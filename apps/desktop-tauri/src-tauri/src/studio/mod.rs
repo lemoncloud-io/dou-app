@@ -1,5 +1,6 @@
 pub mod commands;
 pub mod config;
+pub mod engine;
 pub mod events;
 pub mod page;
 mod panel;
@@ -9,7 +10,7 @@ pub mod theme;
 pub use panel::*;
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
@@ -20,7 +21,7 @@ use tauri::{AppHandle, Emitter, Manager, Webview};
 use crate::handlers::data::ShellData;
 use crate::profile::Paths;
 use events::{Events, Page};
-use state::{Area, Ctx, Effect, NotifyMode, Origin, State, StudioError};
+use state::{Area, Ctx, NotifyMode, Origin, Plan, State, StudioError};
 
 pub const FILE: &str = "studio.json";
 pub const CHANGED_EVENT: &str = "studio-changed";
@@ -36,6 +37,16 @@ pub struct Studio {
 
 static STUDIO: OnceLock<Studio> = OnceLock::new();
 static APP: OnceLock<AppHandle> = OnceLock::new();
+static INSETS_SHOWN: AtomicBool = AtomicBool::new(false);
+static INSETS_SENT: Mutex<[u32; 2]> = Mutex::new([0, 0]);
+
+fn shown_insets(state: &State) -> [u32; 2] {
+    if INSETS_SHOWN.load(Ordering::SeqCst) {
+        state::insets(&state.screen)
+    } else {
+        [0, 0]
+    }
+}
 
 pub fn sandbox_allowed() -> bool {
     cfg!(debug_assertions) || crate::bridge::build_stage() == "dev"
@@ -72,11 +83,17 @@ impl Studio {
 
     pub fn mirror(&self, bag: Map<String, Value>) -> page::Mirror {
         let rev = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
-        page::mirror(&self.snapshot(), &self.launch, rev, bag)
+        let state = self.snapshot();
+        let mut mirror = page::mirror(&state, &self.launch, rev, bag);
+        mirror.safe = shown_insets(&state);
+        mirror
     }
 
     pub fn startup_mirror(&self) -> page::Mirror {
-        page::mirror(&self.snapshot(), &self.launch, 0, self.startup_bag())
+        let state = self.snapshot();
+        let mut mirror = page::mirror(&state, &self.launch, 0, self.startup_bag());
+        mirror.safe = shown_insets(&state);
+        mirror
     }
 
     pub fn snapshot(&self) -> State {
@@ -96,10 +113,10 @@ impl Studio {
         value: &Value,
         origin: Origin,
         ctx: Ctx,
-    ) -> Result<(State, Effect), StudioError> {
+    ) -> Result<(State, Plan), StudioError> {
         let mut guard = self.state.lock().unwrap_or_else(|e| e.into_inner());
-        let outcome = match state::set(&guard, key, value, origin, ctx) {
-            Ok(pair) => pair,
+        let (next, entries, effects) = match state::set_many(&guard, key, value, origin, ctx) {
+            Ok(outcome) => outcome,
             Err(error) => {
                 drop(guard);
                 self.events.push(
@@ -109,14 +126,16 @@ impl Studio {
                 return Err(error);
             }
         };
-        self.write(&outcome.0)?;
-        *guard = outcome.0.clone();
+        self.write(&next)?;
+        *guard = next.clone();
         drop(guard);
-        self.events.push(
-            "changed",
-            json!({ "key": state::canonical(key), "value": value, "origin": origin.name() }),
-        );
-        Ok(outcome)
+        for (key, value) in &entries {
+            self.events.push(
+                "changed",
+                json!({ "key": state::canonical(key), "value": value, "origin": origin.name() }),
+            );
+        }
+        Ok((next, state::plan(effects)))
     }
 
     pub fn set_perm(
@@ -157,6 +176,29 @@ pub fn install(app: &AppHandle, paths: &Paths) {
         crate::handlers::data::data_dir(paths.root()).join("config.json"),
     );
     let _ = STUDIO.set(studio);
+}
+
+pub fn screen() -> state::Screen {
+    studio().map_or_else(state::Screen::default, |s| s.snapshot().screen)
+}
+
+pub fn show_insets(app: &AppHandle, expanded: bool) {
+    INSETS_SHOWN.store(expanded, Ordering::SeqCst);
+    let Some(studio) = studio() else {
+        return;
+    };
+    if insets_changed(&INSETS_SENT, shown_insets(&studio.snapshot())) {
+        let _ = eval_on_target(app, page::live(&current_mirror(app, studio)));
+    }
+}
+
+fn insets_changed(sent: &Mutex<[u32; 2]>, wanted: [u32; 2]) -> bool {
+    let mut sent = sent.lock().unwrap_or_else(|e| e.into_inner());
+    if *sent == wanted {
+        return false;
+    }
+    *sent = wanted;
+    true
 }
 
 pub fn target(app: &AppHandle) -> Option<Webview> {
@@ -238,6 +280,11 @@ pub fn view(app: &AppHandle) -> Value {
         "source": source,
         "devices": state::DEVICES,
         "sandboxAllowed": sandbox_allowed(),
+        "tokens": {
+            "light": theme::preset(&state.theme, "light"),
+            "dark": theme::preset(&state.theme, "dark"),
+            "effective": theme::effective(&state.theme),
+        },
         "cursor": studio.events.latest(),
         "keys": state::KEYS
             .iter()
@@ -257,35 +304,41 @@ fn eval_on_target(app: &AppHandle, script: String) -> Result<(), StudioError> {
         .map_err(|e| StudioError::failed(e.to_string()))
 }
 
-fn apply_effect(app: &AppHandle, studio: &Studio, effect: Effect) -> Result<Value, StudioError> {
+fn apply_plan(app: &AppHandle, studio: &Studio, plan: Plan) -> Result<Value, StudioError> {
     let mut outcome = json!({});
-    match effect {
-        Effect::Screen | Effect::Perms => {}
-        Effect::Live => {
-            let _ = eval_on_target(app, page::live(&current_mirror(app, studio)));
-        }
-        Effect::Reload => {
-            eval_on_target(app, page::live_then_reload(&current_mirror(app, studio)))?;
-            outcome = json!({ "reloaded": true });
-        }
-        Effect::Config { key, raw } => {
-            let data = shell_data(app)
-                .ok_or_else(|| StudioError::unavailable("the shell data is not open"))?;
+    if plan.screen
+        && let Some(window) = crate::window::main_window(app)
+    {
+        panel::apply(&window);
+    }
+    if !plan.configs.is_empty() {
+        let data = shell_data(app)
+            .ok_or_else(|| StudioError::unavailable("the shell data is not open"))?;
+        for (key, raw) in plan.configs {
             let written = match raw {
                 Some(raw) => data.config.set(&key, Value::String(raw)),
                 None => data.config.remove(&key),
             };
             written.map_err(|e| StudioError::failed(e.message()))?;
-            eval_on_target(app, page::live_then_reload(&current_mirror(app, studio)))?;
-            outcome = json!({ "reloaded": true });
         }
-        Effect::Source(text) => {
-            outcome = crate::shell_sock::Host::set_app_source(
-                &crate::shell_host::ShellHost { app: app.clone() },
-                &text,
-            )
-            .map_err(StudioError::failed)?;
+    }
+    for text in plan.sources {
+        outcome = crate::shell_sock::Host::set_app_source(
+            &crate::shell_host::ShellHost { app: app.clone() },
+            &text,
+        )
+        .map_err(StudioError::failed)?;
+    }
+    if plan.reload {
+        eval_on_target(app, page::live_then_reload(&current_mirror(app, studio)))?;
+        match outcome.as_object_mut() {
+            Some(fields) => {
+                fields.insert("reloaded".to_string(), Value::Bool(true));
+            }
+            None => outcome = json!({ "reloaded": true }),
         }
+    } else if plan.live {
+        let _ = eval_on_target(app, page::live(&current_mirror(app, studio)));
     }
     Ok(outcome)
 }
@@ -297,12 +350,13 @@ pub fn set(
     origin: Origin,
 ) -> Result<Value, StudioError> {
     let studio = studio().ok_or_else(|| StudioError::unavailable("the Studio is not ready"))?;
-    let (state, effect) = studio.set(key, value, origin, ctx())?;
-    let applied = apply_effect(app, studio, effect);
+    let (state, plan) = studio.set(key, value, origin, ctx())?;
+    let applied = apply_plan(app, studio, plan);
     if let Err(error) = &applied {
-        studio
-            .events
-            .push("error", json!({ "key": key, "error": error.to_json() }));
+        studio.events.push(
+            "error",
+            json!({ "key": key, "origin": origin.name(), "error": error.to_json() }),
+        );
     }
     emit_changed(app);
     let applied = applied?;
@@ -509,6 +563,39 @@ mod tests {
         assert_eq!(page.events[1].kind, "error");
         assert_eq!(page.events[1].data["error"]["area"], "theme");
         assert!(!studio.snapshot().perms.allows(Area::App));
+    }
+
+    #[test]
+    fn insets_are_sent_only_when_they_change() {
+        let sent = Mutex::new([0, 0]);
+        assert!(!insets_changed(&sent, [0, 0]));
+        assert!(insets_changed(&sent, [59, 34]));
+        assert!(!insets_changed(&sent, [59, 34]));
+        assert!(insets_changed(&sent, [0, 0]));
+        assert!(!insets_changed(&sent, [0, 0]));
+    }
+
+    #[test]
+    fn a_batch_is_one_write_with_an_event_per_key() {
+        let (dir, studio) = opened();
+        let (state, plan) = studio
+            .set(
+                state::BATCH_KEY,
+                &json!([
+                    { "key": "net.latencyMs", "value": 400 },
+                    { "key": "screen.zoom", "value": 75 },
+                ]),
+                Origin::Person,
+                DEV,
+            )
+            .expect("batch");
+        assert_eq!(state.rev, 1);
+        assert!(plan.screen && plan.live && !plan.reload);
+        let page = studio.events.after(0, Duration::ZERO);
+        let keys: Vec<_> = page.events.iter().map(|e| e.data["key"].clone()).collect();
+        assert_eq!(keys, vec![json!("net.latencyMs"), json!("screen.zoom")]);
+        let again = Studio::open(dir.path().join(FILE), dir.path().join("config.json"));
+        assert_eq!(again.snapshot().screen.zoom, 75);
     }
 
     #[test]

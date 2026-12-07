@@ -29,6 +29,9 @@ const TEXT = {
         panel: `Studio 패널 (${shortcut})`,
         close: 'Studio 닫기',
         switchApp: '앱 바꾸기',
+        web: '웹',
+        offline: '오프라인',
+        custom: '직접 입력',
         settings: 'Studio 설정',
         settingsLead: 'Studio 패널과 창 테두리에만 적용돼요. DoU 앱의 테마와 언어는 앱 설정에서 바꿔요.',
         palette: '팔레트',
@@ -63,8 +66,12 @@ const TEXT = {
         panel: `Studio panel (${shortcut})`,
         close: 'Close Studio',
         switchApp: 'Switch app',
+        web: 'Web',
+        offline: 'Offline',
+        custom: 'Custom',
         settings: 'Studio settings',
-        settingsLead: "Applies to the Studio panel and the window frame only. The DoU app's theme and language are in App settings.",
+        settingsLead:
+            "Applies to the Studio panel and the window frame only. The DoU app's theme and language are in App settings.",
         palette: 'Palette',
         mode: 'Appearance',
         modes: { light: 'Light', dark: 'Dark', auto: 'System' },
@@ -144,18 +151,73 @@ const labelChrome = () => {
 };
 
 let renderTurn = 0;
+let staleTab = false;
+let pointerHeld = false;
+let renderedTab = null;
 const renderTab = async () => {
     if (!S.expanded) return;
+    staleTab = false;
     const turn = ++renderTurn;
     const body = $('tab-body');
+    const keep = renderedTab === S.tab ? body.scrollTop : 0;
     try {
         const module = await LOADERS[S.tab]();
         if (turn !== renderTurn) return;
         await module.render(body, context);
+        if (turn !== renderTurn) return;
+        renderedTab = S.tab;
+        body.scrollTop = keep;
     } catch (error) {
-        agent.fail(error);
+        agent.fail(error?.message || error);
     }
 };
+
+const SELF_PAINTED = ['agent', 'logs'];
+const typing = () => {
+    const active = document.activeElement;
+    return active instanceof HTMLInputElement && $('tab-body').contains(active);
+};
+let lastView = null;
+const paintNet = view => {
+    if (view) lastView = view;
+    const net = lastView?.state?.net;
+    const badge = $('net-badge');
+    if (!net || (!net.offline && !net.latencyMs)) {
+        badge.hidden = true;
+        return;
+    }
+    badge.hidden = false;
+    badge.dataset.offline = String(Boolean(net.offline));
+    badge.textContent = net.offline ? t().offline : `+${net.latencyMs} ms`;
+};
+const studioChanged = event => {
+    paintNet(event?.payload);
+    if (!S.expanded || SELF_PAINTED.includes(S.tab)) return;
+    if (typing()) {
+        staleTab = true;
+        return;
+    }
+    renderTab();
+};
+const redrawStale = () => {
+    if (!staleTab || pointerHeld || typing()) return;
+    renderTab();
+};
+document.addEventListener(
+    'pointerdown',
+    () => {
+        pointerHeld = true;
+    },
+    true
+);
+document.addEventListener(
+    'pointerup',
+    () => {
+        pointerHeld = false;
+        setTimeout(redrawStale, 0);
+    },
+    true
+);
 
 const select = id => {
     S.tab = id;
@@ -189,12 +251,13 @@ const applyLayout = layout => {
     const size = $('device-size');
     if (S.expanded && layout.main && layout.stage) {
         device.hidden = false;
+        device.dataset.view = layout.frame?.view || 'device';
         device.style.left = layout.main.x - layout.stage.x + 'px';
         device.style.top = layout.main.y - layout.stage.y + 'px';
         device.style.width = layout.main.width + 'px';
         device.style.height = layout.main.height + 'px';
         size.hidden = false;
-        size.textContent = `${Math.round(layout.main.width)} × ${Math.round(layout.main.height)}`;
+        size.textContent = sizeText(layout);
     } else {
         device.hidden = true;
         size.hidden = true;
@@ -203,8 +266,16 @@ const applyLayout = layout => {
     if (S.expanded && !was) renderTab();
 };
 
-const setExpanded = expanded =>
-    invoke('studio_set_expanded', { expanded }).then(applyLayout).catch(agent.fail);
+const sizeText = layout => {
+    const frame = layout.frame;
+    if (!frame) return `${Math.round(layout.main.width)} × ${Math.round(layout.main.height)}`;
+    const percent = Math.round((layout.scale ?? 1) * 100) + '%';
+    const size = `${Math.round(frame.width)}×${Math.round(frame.height)}`;
+    const name = frame.view === 'web' ? t().web : frame.label === 'custom' ? t().custom : frame.label;
+    return `${name} ${size} · ${percent}`;
+};
+
+const setExpanded = expanded => invoke('studio_set_expanded', { expanded }).then(applyLayout).catch(agent.fail);
 
 const paintSettings = () => {
     const T = t();
@@ -294,6 +365,7 @@ const applyLanguage = ({ choice, lang }) => {
     S.choice = choice || 'auto';
     S.lang = TEXT[lang] ? lang : S.lang;
     labelChrome();
+    paintNet();
     agent.setLanguage(S.lang);
     if (S.settingsOpen) paintSettings();
 };
@@ -306,6 +378,7 @@ const setLanguage = choice =>
         })
         .catch(agent.fail);
 
+$('tab-body').addEventListener('focusout', () => setTimeout(redrawStale, 0));
 $('panel-toggle').addEventListener('click', () => setExpanded(!S.expanded));
 $('panel-close').addEventListener('click', () => setExpanded(false));
 $('settings-button').addEventListener('click', () => (S.settingsOpen ? closeSettings() : openSettings()));
@@ -328,6 +401,10 @@ theme.onChange(() => S.settingsOpen && paintSettings());
 
 labelChrome();
 listen('studio-layout', event => applyLayout(event.payload)).catch(agent.fail);
+listen('studio-changed', studioChanged).catch(agent.fail);
+invoke('studio_get')
+    .then(paintNet)
+    .catch(() => null);
 invoke('agent_language')
     .then(applyLanguage)
     .catch(() => labelChrome())

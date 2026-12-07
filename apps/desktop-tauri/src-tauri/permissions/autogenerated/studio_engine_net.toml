@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-studio-engine-net"
+description = "Enables the studio_engine_net command without any pre-configured scope."
+commands.allow = ["studio_engine_net"]
+
+[[permission]]
+identifier = "deny-studio-engine-net"
+description = "Denies the studio_engine_net command without any pre-configured scope."
+commands.deny = ["studio_engine_net"]

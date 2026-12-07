@@ -37,6 +37,41 @@
             tabConnection: '연결',
             tabPermissions: '권한',
             tabActivity: '활동',
+            tabStudio: '조작',
+            studioLead:
+                'Claude가 MCP와 shell.sock으로 Studio를 어디까지 바꿀 수 있는지 정해요. 꺼진 조작은 거부되고 이유가 돌아가요.',
+            studioAreas: '조작 허용 표',
+            studioAreasHelp: '여기서는 켜고 끌 수 있어요. 에이전트는 끄기만 할 수 있고 켜지는 못해요.',
+            studioPeopleOnly: '사람만',
+            studioPeopleOnlyWhat: 'Stage 바꾸기, 로그인, 결제 버튼 누르기',
+            studioPeopleOnlyHow: '어떤 경로로도 에이전트에게 열지 않아요',
+            studioRecent: '최근 조작',
+            studioNone: '아직 조작이 없어요',
+            studioWho: { person: '사람', agent: '에이전트', unknown: '알 수 없음' },
+            studioNotYet: '아직 없음',
+            studioAsk: name => `에이전트에게 ‘${name}’를 허락할까요?`,
+            studioAskBody: {
+                env: '에이전트가 DoU 화면에 다른 앱 소스(폴더나 URL)를 불러올 수 있어요.',
+                checkout: '에이전트가 결제 방식과 샌드박스를 바꿀 수 있어요.',
+                app: '에이전트가 앱 설정을 바꾸고 앱을 다시 불러올 수 있어요.',
+                theme: '에이전트가 디자인 토큰을 덮어쓰고 테마를 저장하거나 지울 수 있어요.',
+            },
+            studioAllow: '허락',
+            studioCancel: '취소',
+            studioRefused: '거부됨',
+            areas: {
+                screen: ['화면', 'device · zoom · screen.*'],
+                theme: ['테마 덮어쓰기', 'theme.*'],
+                app: ['앱 설정 · 토글', 'app.<설정 키>'],
+                checkout: ['결제 설정', 'checkout.mode · checkout.sandbox'],
+                env: ['앱 소스', 'env.source · app_source'],
+                notify: ['알림 · 테스트 푸시', 'notify.mode · studio_push'],
+                net: ['네트워크', 'net.offline · net.latencyMs'],
+                logs: ['로그 읽기', 'logs_tail'],
+                events: ['이벤트 구독', 'studio_events'],
+                shot: ['스크린샷', 'screenshot'],
+                chat: ['앱 입력창으로 채팅', '아직 없음'],
+            },
             signInTitle: 'DoU 계정으로 로그인',
             signInLead: '로그인하면 Claude가 내 방의 대화를 읽고, 내가 허락할 때 글을 올려요.',
             signInStart: '로그인 시작',
@@ -153,6 +188,11 @@
                 mini_app_open: () => '미니앱을 열었어요',
                 mini_app_list: () => '열린 미니앱을 봤어요',
                 mini_app_close: () => '미니앱을 닫았어요',
+                socket_events: () => '소켓 이벤트를 읽었어요',
+                studio_get: () => 'Studio 상태를 봤어요',
+                studio_events: () => 'Studio 이벤트를 읽었어요',
+                studio_set: () => 'Studio 설정을 바꿨어요',
+                studio_push: () => '테스트 푸시를 보냈어요',
             },
         },
         en: {
@@ -189,6 +229,41 @@
             tabConnection: 'Connection',
             tabPermissions: 'Permissions',
             tabActivity: 'Activity',
+            tabStudio: 'Controls',
+            studioLead:
+                'Choose how far Claude may change the Studio through MCP and shell.sock. A control that is off is refused with the reason.',
+            studioAreas: 'Allowed controls',
+            studioAreasHelp: 'You can turn these on and off here. An agent may only turn one off, never on.',
+            studioPeopleOnly: 'People only',
+            studioPeopleOnlyWhat: 'Changing the stage, signing in, pressing a checkout button',
+            studioPeopleOnlyHow: 'Never opened to an agent by any path',
+            studioRecent: 'Recent changes',
+            studioNone: 'No changes yet',
+            studioWho: { person: 'person', agent: 'agent', unknown: 'unknown' },
+            studioNotYet: 'not yet',
+            studioAsk: name => `Allow the agent ‘${name}’?`,
+            studioAskBody: {
+                env: 'The agent can load another app source (a folder or a URL) into the DoU view.',
+                checkout: 'The agent can change the checkout mode and the sandbox.',
+                app: 'The agent can change app settings and reload the app.',
+                theme: 'The agent can override design tokens and save or remove themes.',
+            },
+            studioAllow: 'Allow',
+            studioCancel: 'Cancel',
+            studioRefused: 'refused',
+            areas: {
+                screen: ['Screen', 'device · zoom · screen.*'],
+                theme: ['Theme overrides', 'theme.*'],
+                app: ['App settings and toggles', 'app.<config key>'],
+                checkout: ['Checkout settings', 'checkout.mode · checkout.sandbox'],
+                env: ['App source', 'env.source · app_source'],
+                notify: ['Notifications and test push', 'notify.mode · studio_push'],
+                net: ['Network', 'net.offline · net.latencyMs'],
+                logs: ['Read logs', 'logs_tail'],
+                events: ['Follow events', 'studio_events'],
+                shot: ['Screenshots', 'screenshot'],
+                chat: ['Chat through the app composer', 'not yet'],
+            },
             signInTitle: 'Sign in with your DoU account',
             signInLead: 'Once signed in, Claude can read your rooms and post when you allow it.',
             signInStart: 'Sign in',
@@ -306,6 +381,11 @@
                 mini_app_open: () => 'Opened a mini app',
                 mini_app_list: () => 'Listed open mini apps',
                 mini_app_close: () => 'Closed a mini app',
+                socket_events: () => 'Read the socket events',
+                studio_get: () => 'Looked at the Studio state',
+                studio_events: () => 'Read the Studio events',
+                studio_set: () => 'Changed a Studio setting',
+                studio_push: () => 'Sent a test push',
             },
         },
     };
@@ -433,7 +513,7 @@
         if (tipAnchor && !tipAnchor.isConnected) hideTip();
     };
 
-    const tabs = ['connection', 'permissions', 'activity'];
+    const tabs = ['connection', 'permissions', 'studio', 'activity'];
     let current = 'connection';
     let editing = false;
     let root = null;
@@ -448,6 +528,7 @@
         $('tab-connection-label').textContent = t.tabConnection;
         $('tab-permissions-label').textContent = t.tabPermissions;
         $('tab-activity-label').textContent = t.tabActivity;
+        $('tab-studio-label').textContent = t.tabStudio;
     };
 
     let focusNext = null;
@@ -1007,6 +1088,115 @@
         render();
     };
 
+    const STUDIO_AREAS = [
+        'screen',
+        'net',
+        'notify',
+        'logs',
+        'events',
+        'shot',
+        'theme',
+        'app',
+        'checkout',
+        'env',
+        'chat',
+    ];
+    const studioSwitch = (label, on, flip, disabled = false) =>
+        el('button', {
+            type: 'button',
+            role: 'switch',
+            class: 'switch',
+            'aria-label': label,
+            'aria-checked': String(on),
+            disabled,
+            onclick: flip,
+        });
+    const flipArea = async (area, name, on) => {
+        if (!on && t.studioAskBody[area]) {
+            const yes = await window.douConfirm?.ask({
+                title: t.studioAsk(name),
+                body: t.studioAskBody[area],
+                confirm: t.studioAllow,
+                cancel: t.studioCancel,
+            });
+            if (!yes) return;
+        }
+        invoke('studio_perms_set', { area, allowed: !on })
+            .then(render)
+            .catch(error => fail(error?.message || error));
+    };
+    const renderStudio = async () => {
+        const panel = $('panel-studio');
+        const [view, page] = await Promise.all([
+            invoke('studio_get'),
+            invoke('studio_events', { cursor: 0 }).catch(() => ({ events: [] })),
+        ]);
+        const perms = view?.state?.perms || {};
+        const rows = STUDIO_AREAS.map(area => {
+            const [name, api] = t.areas[area];
+            const ready = area !== 'chat';
+            const on = ready && perms[area] === true;
+            return el(
+                'div',
+                { class: 'item' },
+                el(
+                    'div',
+                    { class: 'grow' },
+                    el('span', { class: 'name' }, name, ready ? null : badge(t.studioNotYet)),
+                    el('code', { class: 'desc' }, api)
+                ),
+                studioSwitch(name, on, () => flipArea(area, name, on), !ready)
+            );
+        });
+        const recent = page.events
+            .filter(entry => entry.kind === 'changed' || entry.kind === 'error')
+            .slice(-10)
+            .reverse();
+        swap(panel, [
+            ...pageHead(t.tabStudio, t.studioLead),
+            heading(t.studioAreas, t.studioAreasHelp),
+            el('div', { class: 'card' }, rows),
+            el(
+                'div',
+                { class: 'card' },
+                el(
+                    'div',
+                    { class: 'item' },
+                    el(
+                        'div',
+                        { class: 'grow' },
+                        el('span', { class: 'name' }, t.studioPeopleOnlyWhat),
+                        el('span', { class: 'desc' }, t.studioPeopleOnlyHow)
+                    ),
+                    badge(t.studioPeopleOnly, 'warn')
+                )
+            ),
+            heading(t.studioRecent),
+            recent.length === 0
+                ? el('p', { class: 'empty' }, t.studioNone)
+                : el(
+                      'ul',
+                      { class: 'card log-list' },
+                      recent.map(entry => {
+                          const data = entry.data || {};
+                          const who = data.origin || 'unknown';
+                          return el(
+                              'li',
+                              {},
+                              el('span', { class: 'at' }, time(entry.at)),
+                              badge(t.studioWho[who] || who, who === 'agent' ? 'kind-screen' : 'kind-read'),
+                              el(
+                                  'code',
+                                  { class: 'what' },
+                                  `${data.key ?? ''} ${data.value === undefined ? '' : JSON.stringify(data.value)}`
+                              ),
+                              entry.kind === 'error' ? badge(t.studioRefused, 'bad') : null
+                          );
+                      })
+                  ),
+        ]);
+    };
+
     const renderActivity = async () => {
         const panel = $('panel-activity');
         const state = await invoke('agent_state');
@@ -1083,7 +1273,9 @@
                 ? renderConnection
                 : current === 'permissions'
                   ? renderPermissions
-                  : renderActivity;
+                  : current === 'studio'
+                    ? renderStudio
+                    : renderActivity;
         return run().catch(fail);
     };
 
@@ -1105,6 +1297,17 @@
             'M8 11V7a4 4 0 0 1 8 0v4',
         ],
         activity: ['M3 12h4l3 8 4-16 3 8h4'],
+        studio: [
+            'M4 6h10',
+            'M18 6h2',
+            'M4 12h4',
+            'M12 12h8',
+            'M4 18h12',
+            'M20 18h0',
+            'M16 4v4',
+            'M10 10v4',
+            'M18 16v4',
+        ],
     };
     const build = () => {
         const tabButton = name =>
@@ -1190,6 +1393,9 @@
 
     listen('agent-state', () => {
         if (current === 'connection') render();
+    }).catch(fail);
+    listen('studio-changed', () => {
+        if (current === 'studio') render();
     }).catch(fail);
     setInterval(() => {
         if (document.hidden || !mounted()) return;

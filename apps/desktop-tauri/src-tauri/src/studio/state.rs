@@ -56,6 +56,10 @@ impl Area {
         Area::ALL.into_iter().find(|area| area.name() == text)
     }
 
+    pub fn ready(self) -> bool {
+        self != Area::Chat
+    }
+
     pub fn agent_default(self) -> bool {
         matches!(
             self,
@@ -120,6 +124,14 @@ impl StudioError {
         Self {
             code: "not_allowed",
             message: format!("only a person may allow {}", area.name()),
+            area: Some(area),
+        }
+    }
+
+    pub fn not_ready(area: Area) -> Self {
+        Self {
+            code: "unavailable",
+            message: format!("{} has no method yet, so it stays off", area.name()),
             area: Some(area),
         }
     }
@@ -229,6 +241,16 @@ pub const DEVICES: &[Device] = &[
 ];
 
 pub const CUSTOM_DEVICE: &str = "custom";
+
+pub fn insets(screen: &Screen) -> [u32; 2] {
+    if screen.view != View::Device || !screen.safe_area {
+        return [0, 0];
+    }
+    DEVICES
+        .iter()
+        .find(|d| d.id == screen.device)
+        .map_or([0, 0], |d| [d.safe_top, d.safe_bottom])
+}
 pub const SIZE_RANGE: (u32, u32) = (240, 3840);
 pub const ZOOM_RANGE: (u32, u32) = (50, 200);
 pub const LATENCY_MAX: u32 = 30_000;
@@ -243,6 +265,7 @@ pub struct Screen {
     pub width: u32,
     pub height: u32,
     pub web_width: u32,
+    pub web_height: u32,
     pub zoom: u32,
     pub safe_area: bool,
 }
@@ -255,6 +278,7 @@ impl Default for Screen {
             width: 393,
             height: 852,
             web_width: 1280,
+            web_height: 800,
             zoom: 100,
             safe_area: true,
         }
@@ -308,10 +332,12 @@ impl Default for Perms {
 
 impl Perms {
     pub fn allows(&self, area: Area) -> bool {
-        self.0
-            .get(&area)
-            .copied()
-            .unwrap_or_else(|| area.agent_default())
+        area.ready()
+            && self
+                .0
+                .get(&area)
+                .copied()
+                .unwrap_or_else(|| area.agent_default())
     }
 }
 
@@ -348,6 +374,81 @@ pub enum Effect {
     Config { key: String, raw: Option<String> },
     Source(String),
     Perms,
+}
+
+pub const BATCH_KEY: &str = "batch";
+pub const BATCH_MAX: usize = 64;
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Plan {
+    pub screen: bool,
+    pub live: bool,
+    pub reload: bool,
+    pub configs: Vec<(String, Option<String>)>,
+    pub sources: Vec<String>,
+}
+
+pub fn plan(effects: Vec<Effect>) -> Plan {
+    let mut plan = Plan::default();
+    for effect in effects {
+        match effect {
+            Effect::Perms => {}
+            Effect::Screen => plan.screen = true,
+            Effect::Live => plan.live = true,
+            Effect::Reload => plan.reload = true,
+            Effect::Config { key, raw } => {
+                plan.reload = true;
+                plan.configs.push((key, raw));
+            }
+            Effect::Source(text) => plan.sources.push(text),
+        }
+    }
+    if plan.reload {
+        plan.live = false;
+    }
+    plan
+}
+
+pub fn batch_entries(value: &Value) -> Result<Entries, StudioError> {
+    let wanted = "a list of { key, value }, at most 64";
+    let list = value
+        .as_array()
+        .filter(|list| !list.is_empty() && list.len() <= BATCH_MAX)
+        .ok_or_else(|| StudioError::bad_value(BATCH_KEY, wanted))?;
+    list.iter()
+        .map(|entry| match entry["key"].as_str() {
+            Some(key) if canonical(key) != BATCH_KEY => Ok((
+                key.to_string(),
+                entry.get("value").cloned().unwrap_or(Value::Null),
+            )),
+            _ => Err(StudioError::bad_value(BATCH_KEY, wanted)),
+        })
+        .collect()
+}
+
+pub type Entries = Vec<(String, Value)>;
+
+pub fn set_many(
+    state: &State,
+    key: &str,
+    value: &Value,
+    origin: Origin,
+    ctx: Ctx,
+) -> Result<(State, Entries, Vec<Effect>), StudioError> {
+    let entries = if canonical(key) == BATCH_KEY {
+        batch_entries(value)?
+    } else {
+        vec![(key.to_string(), value.clone())]
+    };
+    let mut next = state.clone();
+    let mut effects = Vec::with_capacity(entries.len());
+    for (key, value) in &entries {
+        let (stepped, effect) = set(&next, key, value, origin, ctx)?;
+        next = stepped;
+        effects.push(effect);
+    }
+    next.rev = state.rev + 1;
+    Ok((next, entries, effects))
 }
 
 pub fn canonical(key: &str) -> &str {
@@ -552,6 +653,23 @@ pub fn set(
             next.screen.web_width = want_u32(key, value, SIZE_RANGE)?;
             Effect::Screen
         }
+        "screen.webHeight" => {
+            next.screen.web_height = want_u32(key, value, SIZE_RANGE)?;
+            Effect::Screen
+        }
+        "screen.webSize" => {
+            let wanted = "{ width, height }, each 240-3840";
+            let size = |name: &str| {
+                want_u32(key, &value[name], SIZE_RANGE)
+                    .map_err(|_| StudioError::bad_value(key, wanted))
+            };
+            if !value.is_object() {
+                return Err(StudioError::bad_value(key, wanted));
+            }
+            next.screen.web_width = size("width")?;
+            next.screen.web_height = size("height")?;
+            Effect::Screen
+        }
         "screen.zoom" => {
             next.screen.zoom = want_u32(key, value, ZOOM_RANGE)?;
             Effect::Screen
@@ -616,6 +734,9 @@ pub fn set_perm(
     allowed: bool,
     origin: Origin,
 ) -> Result<State, StudioError> {
+    if allowed && !area.ready() {
+        return Err(StudioError::not_ready(area));
+    }
     if origin == Origin::Agent && allowed && !state.perms.allows(area) {
         return Err(StudioError::widen(area));
     }
@@ -640,6 +761,8 @@ pub const KEYS: &[(&str, &str)] = &[
         "device id, or { width, height } for custom",
     ),
     ("screen.webWidth", "240-3840"),
+    ("screen.webHeight", "240-3840"),
+    ("screen.webSize", "{ width, height }, each 240-3840"),
     ("screen.zoom", "50-200 (percent)"),
     ("screen.safeArea", "boolean"),
     ("net.offline", "boolean"),
@@ -655,7 +778,14 @@ pub const KEYS: &[(&str, &str)] = &[
     ("theme.remove", "saved preset name"),
     ("app.<config key>", "the key's type, null clears"),
     ("env.source", "folder | URL | default"),
-    ("perms.<area>", "boolean"),
+    (
+        "perms.<area>",
+        "boolean; chat stays off until it has a method",
+    ),
+    (
+        "batch",
+        "[{ key, value }], applied together with one reload",
+    ),
 ];
 
 #[cfg(test)]
@@ -850,7 +980,6 @@ mod tests {
         assert!(widened.perms.allows(Area::Theme));
         assert!(agent(&widened, "theme.token.--primary", json!("330 80% 60%")).is_ok());
         assert!(set_perm(&state, Area::Chat, true, Origin::Agent).is_err());
-        assert!(set_perm(&state, Area::Chat, true, Origin::Person).is_ok());
     }
 
     #[test]
@@ -969,8 +1098,122 @@ mod tests {
                 .expect("partial");
         assert!(partial.net.offline);
         assert_eq!(partial.screen, Screen::default());
-        assert!(partial.perms.allows(Area::Chat));
+        assert!(!partial.perms.allows(Area::Chat));
         assert!(partial.perms.allows(Area::Screen));
         assert!(!partial.perms.allows(Area::Theme));
+    }
+
+    #[test]
+    fn insets_come_only_from_a_known_device_with_the_safe_area_on() {
+        let phone = Screen::default();
+        assert_eq!(insets(&phone), [59, 34]);
+        let web = Screen {
+            view: View::Web,
+            ..phone.clone()
+        };
+        assert_eq!(insets(&web), [0, 0]);
+        let off = Screen {
+            safe_area: false,
+            ..phone.clone()
+        };
+        assert_eq!(insets(&off), [0, 0]);
+        let (custom, _) = person(
+            &State::default(),
+            "screen.device",
+            json!({ "width": 500, "height": 900 }),
+        )
+        .expect("custom");
+        assert_eq!(custom.screen.device, CUSTOM_DEVICE);
+        assert_eq!(insets(&custom.screen), [0, 0]);
+    }
+
+    #[test]
+    fn the_web_size_takes_one_key_or_two() {
+        let state = State::default();
+        let (tall, effect) = person(&state, "screen.webHeight", json!(1024)).expect("height");
+        assert_eq!(effect, Effect::Screen);
+        assert_eq!(tall.screen.web_height, 1024);
+        assert!(person(&state, "screen.webHeight", json!(100)).is_err());
+        assert!(KEYS.iter().any(|(key, _)| *key == "screen.webHeight"));
+        let (both, _) = person(
+            &state,
+            "screen.webSize",
+            json!({ "width": 768, "height": 1024 }),
+        )
+        .expect("size");
+        assert_eq!((both.screen.web_width, both.screen.web_height), (768, 1024));
+        assert_eq!(both.rev, 1);
+        for bad in [
+            json!({ "width": 768 }),
+            json!({ "width": 10, "height": 1024 }),
+            json!([768, 1024]),
+        ] {
+            assert_eq!(
+                person(&state, "screen.webSize", bad).expect_err("bad").code,
+                "bad_value"
+            );
+        }
+    }
+
+    #[test]
+    fn chat_stays_off_for_everyone_until_it_has_a_method() {
+        let state = State::default();
+        for origin in [Origin::Person, Origin::Agent] {
+            let error = set_perm(&state, Area::Chat, true, origin).expect_err("chat");
+            assert_eq!(error.code, "unavailable");
+            assert_eq!(error.area, Some(Area::Chat));
+        }
+        assert!(set_perm(&state, Area::Chat, false, Origin::Person).is_ok());
+        let mut stored = Perms::default();
+        stored.0.insert(Area::Chat, true);
+        assert!(!stored.allows(Area::Chat));
+    }
+
+    #[test]
+    fn a_batch_applies_every_key_or_none_with_one_reload() {
+        let state = State::default();
+        let batch = json!([
+            { "key": "app.ui.theme", "value": null },
+            { "key": "app.ui.language", "value": null },
+            { "key": "net.offline", "value": true },
+        ]);
+        let (next, entries, effects) =
+            set_many(&state, BATCH_KEY, &batch, Origin::Person, DEV).expect("batch");
+        assert_eq!(next.rev, 1);
+        assert!(next.net.offline);
+        assert_eq!(entries.len(), 3);
+        let planned = plan(effects);
+        assert!(planned.reload);
+        assert!(!planned.live);
+        assert_eq!(planned.configs.len(), 2);
+
+        let refused = json!([
+            { "key": "net.offline", "value": true },
+            { "key": "theme.preset", "value": "dark" },
+        ]);
+        assert_eq!(
+            set_many(&state, BATCH_KEY, &refused, Origin::Agent, DEV)
+                .expect_err("theme is off")
+                .area,
+            Some(Area::Theme)
+        );
+        for bad in [
+            json!([]),
+            json!({ "key": "net.offline" }),
+            json!([{ "key": "batch", "value": [] }]),
+            json!([{ "value": 1 }]),
+        ] {
+            assert!(set_many(&state, BATCH_KEY, &bad, Origin::Person, DEV).is_err());
+        }
+        let (_, single, effects) =
+            set_many(&state, "net.latencyMs", &json!(150), Origin::Person, DEV).expect("one");
+        assert_eq!(single, vec![("net.latencyMs".to_string(), json!(150))]);
+        assert_eq!(
+            plan(effects),
+            Plan {
+                live: true,
+                ..Plan::default()
+            }
+        );
     }
 }

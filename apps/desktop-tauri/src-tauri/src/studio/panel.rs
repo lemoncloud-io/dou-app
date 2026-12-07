@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Webview, Window};
 
+use super::state::{DEVICES, Screen, View};
 use crate::window::{MAIN, STUDIO, main_window};
 
 pub const TITLE_BAR: f64 = 40.0;
@@ -14,7 +15,6 @@ pub const EXPANDED_WIDTH: f64 = 1400.0;
 pub const START_HEIGHT: f64 = 860.0;
 pub const COMPACT_MIN: (f64, f64) = (360.0, 560.0);
 pub const EXPANDED_MIN: (f64, f64) = (PANEL + COMPACT_WIDTH, 640.0);
-pub const PHONE: (f64, f64) = (393.0, 852.0);
 pub const LAYOUT_EVENT: &str = "studio-layout";
 pub const APP_DOU_ID: &str = "studio-app-dou";
 
@@ -44,15 +44,71 @@ impl Rect {
     }
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct Frame {
+    pub view: View,
+    pub label: String,
+    pub width: f64,
+    pub height: f64,
+    pub zoom: f64,
+}
+
+impl Frame {
+    pub fn of(screen: &Screen) -> Frame {
+        let zoom = f64::from(screen.zoom) / 100.0;
+        match screen.view {
+            View::Web => Frame {
+                view: View::Web,
+                label: "web".to_string(),
+                width: f64::from(screen.web_width),
+                height: f64::from(screen.web_height),
+                zoom,
+            },
+            View::Device => Frame {
+                view: View::Device,
+                label: DEVICES
+                    .iter()
+                    .find(|d| d.id == screen.device)
+                    .map_or_else(|| "custom".to_string(), |d| d.label.to_string()),
+                width: f64::from(screen.width),
+                height: f64::from(screen.height),
+                zoom,
+            },
+        }
+    }
+
+    fn value(&self) -> Value {
+        json!({
+            "view": self.view,
+            "label": self.label,
+            "width": self.width,
+            "height": self.height,
+            "zoom": self.zoom,
+        })
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Layout {
     pub studio: Rect,
     pub stage: Rect,
     pub main: Rect,
     pub panel: Option<Rect>,
+    pub scale: f64,
 }
 
-pub fn layout(width: f64, height: f64, expanded: bool) -> Layout {
+pub fn fit_scale(frame: &Frame, room_width: f64, room_height: f64) -> f64 {
+    if frame.width <= 0.0 || frame.height <= 0.0 {
+        return 0.0;
+    }
+    frame
+        .zoom
+        .min(room_width.max(0.0) / frame.width)
+        .min(room_height.max(0.0) / frame.height)
+        .max(0.0)
+}
+
+pub fn layout(width: f64, height: f64, expanded: bool, frame: &Frame) -> Layout {
     let width = width.max(0.0);
     let height = height.max(0.0);
     let bar = TITLE_BAR.min(height);
@@ -75,6 +131,7 @@ pub fn layout(width: f64, height: f64, expanded: bool) -> Layout {
             stage,
             main: stage,
             panel: None,
+            scale: 1.0,
         };
     }
     let panel_width = PANEL.min(width);
@@ -84,18 +141,29 @@ pub fn layout(width: f64, height: f64, expanded: bool) -> Layout {
         width: width - panel_width,
         height: below,
     };
-    let phone_width = PHONE.0.min((stage.width - 2.0 * STAGE_MARGIN).max(0.0));
-    let phone_height = PHONE.1.min((stage.height - 2.0 * STAGE_MARGIN).max(0.0));
+    let scale = fit_scale(
+        frame,
+        stage.width - 2.0 * STAGE_MARGIN,
+        stage.height - 2.0 * STAGE_MARGIN,
+    );
+    let shown_width = (frame.width * scale).floor();
+    let shown_height = (frame.height * scale).floor();
+    let scale = if frame.width > 0.0 {
+        shown_width / frame.width
+    } else {
+        scale
+    };
     let main = Rect {
-        x: ((stage.width - phone_width) / 2.0).floor(),
-        y: bar + ((stage.height - phone_height) / 2.0).floor(),
-        width: phone_width,
-        height: phone_height,
+        x: ((stage.width - shown_width) / 2.0).floor(),
+        y: bar + ((stage.height - shown_height) / 2.0).floor(),
+        width: shown_width,
+        height: shown_height,
     };
     Layout {
         studio,
         stage,
         main,
+        scale,
         panel: Some(Rect {
             x: width - panel_width,
             y: bar,
@@ -148,8 +216,10 @@ fn remember(app: &AppHandle, expanded: bool) {
     }
 }
 
-fn layout_value(layout: &Layout, expanded: bool) -> Value {
+fn layout_value(layout: &Layout, expanded: bool, frame: &Frame) -> Value {
     json!({
+        "scale": layout.scale,
+        "frame": frame.value(),
         "expanded": expanded,
         "titleBar": TITLE_BAR,
         "insetLeft": TITLE_INSET,
@@ -168,20 +238,32 @@ fn logical_size(window: &Window) -> Option<LogicalSize<f64>> {
 pub fn current_layout(window: &Window, expanded: bool) -> Layout {
     let size = logical_size(window)
         .unwrap_or_else(|| LogicalSize::new(window_width(expanded), START_HEIGHT));
-    layout(size.width, size.height, expanded)
+    layout(
+        size.width,
+        size.height,
+        expanded,
+        &Frame::of(&super::screen()),
+    )
 }
 
 pub fn apply(window: &Window) {
     let app = window.app_handle();
     let expanded = is_expanded(app);
+    let frame = Frame::of(&super::screen());
     let layout = current_layout(window, expanded);
     if let Some(view) = app.get_webview(STUDIO) {
         let _ = view.set_bounds(layout.studio.bounds());
     }
     if let Some(view) = app.get_webview(MAIN) {
         let _ = view.set_bounds(layout.main.bounds());
+        let _ = view.set_zoom(layout.scale.max(0.1));
     }
-    let _ = app.emit_to(STUDIO, LAYOUT_EVENT, layout_value(&layout, expanded));
+    super::show_insets(app, expanded);
+    let _ = app.emit_to(
+        STUDIO,
+        LAYOUT_EVENT,
+        layout_value(&layout, expanded, &frame),
+    );
 }
 
 fn work_area(window: &Window) -> Option<(f64, f64, f64)> {
@@ -268,7 +350,7 @@ fn layout_now(app: &AppHandle) -> Value {
                     "build": crate::bridge::build_stage(),
                 })
             },
-            |layout| layout_value(&layout, expanded),
+            |layout| layout_value(&layout, expanded, &Frame::of(&super::screen())),
         )
 }
 
@@ -341,50 +423,107 @@ mod tests {
         }
     }
 
+    fn phone() -> Frame {
+        Frame::of(&Screen::default())
+    }
+
+    fn screen(edit: impl FnOnce(&mut Screen)) -> Screen {
+        let mut screen = Screen::default();
+        edit(&mut screen);
+        screen
+    }
+
     #[test]
     fn compact_puts_dou_under_the_title_bar_and_studio_behind_it() {
-        let compact = layout(420.0, 860.0, false);
+        let compact = layout(420.0, 860.0, false, &phone());
         assert_eq!(compact.studio, rect(0.0, 0.0, 420.0, 860.0));
         assert_eq!(compact.main, rect(0.0, TITLE_BAR, 420.0, 820.0));
         assert_eq!(compact.stage, compact.main);
         assert_eq!(compact.panel, None);
+        assert_eq!(compact.scale, 1.0);
     }
 
     #[test]
-    fn expanded_centres_a_phone_in_the_stage_beside_the_panel() {
-        let expanded = layout(1400.0, 860.0, true);
-        assert_eq!(expanded.studio, rect(0.0, 0.0, 1400.0, 860.0));
-        assert_eq!(expanded.stage, rect(0.0, TITLE_BAR, 900.0, 820.0));
-        assert_eq!(expanded.panel, Some(rect(900.0, TITLE_BAR, PANEL, 820.0)));
-        assert_eq!(expanded.main.width, PHONE.0);
-        assert_eq!(expanded.main.height, 820.0 - 2.0 * STAGE_MARGIN);
-        assert_eq!(expanded.main.x, ((900.0 - PHONE.0) / 2.0_f64).floor());
-        assert_eq!(expanded.main.y, TITLE_BAR + STAGE_MARGIN);
-    }
-
-    #[test]
-    fn a_tall_window_keeps_the_phone_at_its_height() {
-        let tall = layout(1400.0, 1200.0, true);
-        assert_eq!(tall.main.height, PHONE.1);
+    fn expanded_centres_the_device_in_the_stage_beside_the_panel() {
+        let expanded = layout(1400.0, 1200.0, true, &phone());
+        assert_eq!(expanded.studio, rect(0.0, 0.0, 1400.0, 1200.0));
+        assert_eq!(expanded.stage, rect(0.0, TITLE_BAR, 900.0, 1160.0));
+        assert_eq!(expanded.panel, Some(rect(900.0, TITLE_BAR, PANEL, 1160.0)));
+        assert_eq!(expanded.scale, 1.0);
+        assert_eq!(expanded.main.width, 393.0);
+        assert_eq!(expanded.main.height, 852.0);
+        assert_eq!(expanded.main.x, ((900.0 - 393.0) / 2.0_f64).floor());
         assert_eq!(
-            tall.main.y,
-            TITLE_BAR + ((1160.0 - PHONE.1) / 2.0_f64).floor()
+            expanded.main.y,
+            TITLE_BAR + ((1160.0 - 852.0) / 2.0_f64).floor()
         );
     }
 
     #[test]
-    fn resizing_shrinks_the_phone_and_never_goes_negative() {
-        let narrow = layout(EXPANDED_MIN.0, EXPANDED_MIN.1, true);
+    fn a_device_too_tall_for_the_stage_is_scaled_down_whole() {
+        let expanded = layout(1400.0, 860.0, true, &phone());
+        let room = 820.0 - 2.0 * STAGE_MARGIN;
+        assert_eq!(expanded.main.height, room);
+        assert_eq!(expanded.main.width, (393.0 * room / 852.0_f64).floor());
+        assert_eq!(expanded.scale, expanded.main.width / 393.0);
+        assert_eq!(393.0 * expanded.scale, expanded.main.width);
+        assert_eq!(expanded.main.y, TITLE_BAR + STAGE_MARGIN);
+    }
+
+    #[test]
+    fn the_stage_follows_the_screen_state() {
+        let ipad = Frame::of(&screen(|s| {
+            s.device = "ipad-mini".to_string();
+            s.width = 744;
+            s.height = 1133;
+        }));
+        assert_eq!(ipad.label, "iPad mini");
+        let tall = layout(1400.0, 1000.0, true, &ipad);
+        let fit = (960.0 - 2.0 * STAGE_MARGIN) / 1133.0;
+        assert_eq!(tall.main.width, (744.0 * fit).floor());
+        assert_eq!(tall.scale, tall.main.width / 744.0);
+        assert!(tall.main.width <= 744.0 && tall.main.height <= 1133.0);
+
+        let zoomed = Frame::of(&screen(|s| s.zoom = 75));
+        let small = layout(1400.0, 1200.0, true, &zoomed);
+        assert_eq!(small.main.width, (393.0 * 0.75_f64).floor());
+        assert_eq!(small.scale, small.main.width / 393.0);
+        assert_eq!(small.main.height, (852.0 * 0.75_f64).floor());
+
+        let web = Frame::of(&screen(|s| s.view = View::Web));
+        assert_eq!((web.width, web.height), (1280.0, 800.0));
+        let browser = layout(1400.0, 1200.0, true, &web);
+        let fit = (900.0 - 2.0 * STAGE_MARGIN) / 1280.0;
+        assert_eq!(browser.main.width, (1280.0 * fit).floor());
+        assert_eq!(1280.0 * browser.scale, browser.main.width);
+        assert_eq!(browser.main.x, ((900.0 - browser.main.width) / 2.0).floor());
+
+        let custom = Frame::of(&screen(|s| s.device = "custom".to_string()));
+        assert_eq!(custom.label, "custom");
+    }
+
+    #[test]
+    fn resizing_shrinks_the_device_and_never_goes_negative() {
+        let narrow = layout(EXPANDED_MIN.0, EXPANDED_MIN.1, true, &phone());
         let stage = EXPANDED_MIN.0 - PANEL;
-        assert_eq!(narrow.main.width, PHONE.0.min(stage - 2.0 * STAGE_MARGIN));
+        assert!(narrow.main.width <= stage - 2.0 * STAGE_MARGIN);
         assert!(narrow.main.x >= 0.0);
         assert!(narrow.main.x + narrow.main.width <= stage);
-        let tiny = layout(100.0, 20.0, true);
+        let tiny = layout(100.0, 20.0, true, &phone());
         assert_eq!(tiny.stage.width, 0.0);
         assert_eq!(tiny.main.width, 0.0);
         assert_eq!(tiny.main.height, 0.0);
+        assert_eq!(tiny.scale, 0.0);
         assert_eq!(tiny.studio.height, 20.0);
-        assert_eq!(layout(-5.0, -5.0, false).main, rect(0.0, 0.0, 0.0, 0.0));
+        assert_eq!(
+            layout(-5.0, -5.0, false, &phone()).main,
+            rect(0.0, 0.0, 0.0, 0.0)
+        );
+        let empty = Frame {
+            width: 0.0,
+            ..phone()
+        };
+        assert_eq!(fit_scale(&empty, 500.0, 500.0), 0.0);
     }
 
     #[test]

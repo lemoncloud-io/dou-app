@@ -35,6 +35,8 @@ fn main() {
         "studio_events",
         "studio_push",
         "studio_perms_set",
+        "studio_engine_net",
+        "studio_logs",
     ]);
     let mut attributes = tauri_build::Attributes::new().app_manifest(manifest);
     if embeds_manifest_in_every_exe() {

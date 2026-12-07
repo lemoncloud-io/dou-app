@@ -16,6 +16,8 @@
         "allow-studio-events",
         "allow-studio-push",
         "allow-studio-perms-set",
+        "allow-studio-engine-net",
+        "allow-studio-logs",
         "allow-agent-state",
         "allow-agent-pair-start",
         "allow-agent-language",
