@@ -4,6 +4,7 @@ import { fakeBackend, fakeMessage, fakeRoom } from '@chatic/agent-tools/testing'
 
 import { createActivityLog } from './activity';
 import { plainText, refusalOf, requestMethods, sendRequest, unreadItems } from './requestMethods';
+import type { Posted } from './requestMethods';
 import { createMcpHandler } from './server';
 
 const settings = (overrides: Partial<Settings> = {}): Settings => ({
@@ -52,9 +53,16 @@ const messages = [
 const build = (current: Settings = settings()) => {
     const backend = fakeBackend({ rooms, messages });
     const agent = createAgentTools({ backend, getSettings: () => current });
-    const activity = createActivityLog();
-    const methods = requestMethods({ tools: agent.tools, backend, activity, now: () => 42 });
-    return { backend, agent, activity, methods };
+    const activity = createActivityLog(undefined, 'b');
+    const posted: Posted[] = [];
+    const methods = requestMethods({
+        tools: agent.tools,
+        backend,
+        activity,
+        now: () => 42,
+        onPosted: post => posted.push(post),
+    });
+    return { backend, agent, activity, methods, posted };
 };
 
 describe('dou/unread', () => {
@@ -160,7 +168,7 @@ describe('dou/send', () => {
         });
         expect(backend.sent).toEqual([{ channelId: 'r1', text: 'ok', options: {} }]);
         expect(activity.list()).toEqual([
-            { at: 42, tool: 'message_send', kind: 'post', room: 'r1', ok: true, origin: 'ask' },
+            { id: 'b-1', at: 42, tool: 'message_send', kind: 'post', room: 'r1', ok: true, origin: 'ask' },
         ]);
     });
 
@@ -184,6 +192,7 @@ describe('dou/send', () => {
         expect(backend.sent).toEqual([]);
         expect(activity.list()).toEqual([
             {
+                id: 'b-1',
                 at: 42,
                 tool: 'message_send',
                 kind: 'post',
@@ -227,6 +236,25 @@ describe('dou/send', () => {
         const limited = new AgentToolError('rate_limited', 'slow down');
         expect(refusalOf(limited)).toBe(limited);
         expect(refusalOf(new AgentToolError('room_read_only', 'no'))).toMatchObject({ code: 'not_allowed' });
+    });
+});
+
+describe('dou/send and the request history', () => {
+    it('tells the history which room and thread a post went to, only when it went out', async () => {
+        const { methods, posted } = build();
+        await methods['dou/send']({ roomId: 'r1', text: 'ok', origin: 'ask' });
+        await methods['dou/send']({ roomId: 'r1', threadId: 'r1:0', text: 'sure', origin: 'ask' });
+        await expect(methods['dou/send']({ roomId: 'secret', text: 'x', origin: 'ask' })).rejects.toMatchObject({
+            code: 'not_allowed',
+        });
+        expect(posted).toEqual([{ roomId: 'r1' }, { roomId: 'r1', threadId: 'r1:0' }]);
+    });
+
+    it('has no dou/react and takes no mentions', async () => {
+        const { methods, backend } = build();
+        expect(methods['dou/react']).toBeUndefined();
+        await methods['dou/send']({ roomId: 'r1', text: 'hi', mentions: ['u9'], origin: 'ask' });
+        expect(backend.sent).toEqual([{ channelId: 'r1', text: 'hi', options: {} }]);
     });
 });
 

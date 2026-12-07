@@ -7,6 +7,7 @@ import { roomCount, scopedSettings } from '@chatic/agent-tools';
 import { readRawSettings, sessionPlace } from '../settings/settingsFile';
 import { enterCloud, listClouds } from '../clouds';
 import { enterSite, listSites } from '../sites';
+import { clearAskFiles } from '../ask';
 
 export const statusCommand = async ({ io, profile, stage, status, connectEnv }: CommandContext): Promise<number> => {
     const { auth, context } = readSession();
@@ -68,7 +69,7 @@ export const placeCommand = async ({ io, signal, switchTo }: CommandContext): Pr
     return 0;
 };
 
-export const logoutCommand = async ({ io, prompter }: CommandContext): Promise<number> => {
+export const logoutCommand = async ({ io, prompter, profile }: CommandContext): Promise<number> => {
     if (!prompter) {
         io.err('dou logout needs a terminal.');
         return 1;
@@ -79,6 +80,7 @@ export const logoutCommand = async ({ io, prompter }: CommandContext): Promise<n
         return 1;
     }
     await sessionCommands().logout();
+    clearAskFiles(profile);
     io.err('Signed out. If another device approved this one, you can also remove it there.');
     return 0;
 };

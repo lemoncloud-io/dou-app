@@ -6,7 +6,7 @@ import { readSession } from '@chatic/runtime/api';
 import { runtime } from '@chatic/runtime';
 import type { NodeRuntimeHost } from '@chatic/runtime-node';
 
-import { askRpcMethods, engineAskRunner } from '../ask';
+import { askService } from '../ask';
 import { deviceNameFor } from '../deviceName';
 import { listSites } from '../sites';
 import type { Stage } from '../stage/presets';
@@ -88,7 +88,7 @@ export const startMcp = async (
     const backend = runtimeBackend(runtime);
     const agent = createAgentTools({ backend, getSettings });
     const activity = createActivityLog();
-    const ask = engineAskRunner({ profile, stage, activity });
+    const ask = askService({ profile, stage, activity });
     const handler = createMcpHandler({
         tools: [
             ...recordedTools([...agent.tools, ...settingsTools({ profile })], activity),
@@ -103,10 +103,10 @@ export const startMcp = async (
             ...registerMethods({ profile, stage }),
             ...pairMethods(undefined, { unconfiguredReason: unconfigured }),
             ...guestMethods({ unconfiguredReason: unconfigured }),
-            ...requestMethods({ tools: agent.tools, backend, activity }),
+            ...requestMethods({ tools: agent.tools, backend, activity, onPosted: ask.posted }),
             ...(runtimeHost ? runtimeMethods(runtimeHost) : {}),
-            ...askRpcMethods(ask),
-            ...placeMethods({ busy: ask.busy }),
+            ...ask.methods,
+            ...placeMethods({ busy: ask.running }),
         },
         channel: true,
         instructions: MCP_INSTRUCTIONS,
