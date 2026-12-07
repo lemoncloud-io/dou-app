@@ -80,7 +80,16 @@
             stopped: 'DoU가 꺼져 있어요',
             signedOut: 'DoU가 켜져 있어요 · 로그인 전',
             failed: m => `DoU가 멈췄어요: ${m}`,
-            claude: 'Claude 연결',
+            claude: 'Claude에서 DoU 쓰기',
+            codeLead: '요청 탭과 Claude Code에서 DoU를 써요.',
+            askReady: '요청 탭은 [연결하기]와 상관없이 이 컴퓨터에 Claude Code만 있으면 돼요.',
+            askNeedsCode: '요청 탭을 쓰려면 이 컴퓨터에 Claude Code를 설치하세요. [연결하기]는 없어도 돼요.',
+            askTip: '요청 탭은 이 컴퓨터의 Claude Code로 동작해요. Claude Code에 DoU를 연결하지 않아도 돼요.',
+            otherApps: '다른 앱에 연결',
+            otherAppsOptional: '선택 사항',
+            otherAppsTip: 'Claude 앱 채팅 같은 다른 앱에서 DoU를 쓰고 싶을 때',
+            desktopLead: 'Claude 앱 채팅에서 DoU를 써요. 연결 뒤 Claude 앱을 다시 켜요.',
+            desktopTip: 'Claude 앱 채팅에서 DoU를 쓰고 싶을 때 · 연결 뒤 Claude 앱을 다시 켜요',
             claudeCode: 'Claude Code',
             claudeDesktop: 'Claude 데스크톱',
             codeHelp: '이 컴퓨터의 Claude Code에 DoU를 더해요. Claude가 방을 읽고, 허락받고 글을 올려요.',
@@ -122,6 +131,18 @@
             filters: { all: '전체', read: '읽음', post: '올림', screen: '화면', other: '기타' },
             badges: { read: '읽음', post: '올림', screen: '화면', other: '요청' },
             noActivity: '아직 기록이 없어요. Claude가 DoU를 쓰면 여기에 시간순으로 쌓여요.',
+            activityMore: '더 보기',
+            activityDelete: '지우기',
+            activityDeleteTip: '이 활동 기록을 지워요',
+            activityDeleteAll: '모두 지우기',
+            activityDeleteAllTip: '활동 기록을 모두 지워요',
+            activityDeleteAsk: '이 활동 기록을 지울까요?',
+            activityDeleteAllAsk: '활동 기록을 모두 지울까요?',
+            activityDeleteBody: 'DoU의 글과 방은 그대로 있어요. 지운 기록은 되돌릴 수 없어요.',
+            activityDeleteYes: '지우기',
+            activityDeleteNo: '취소',
+            activityDeleted: '활동 기록을 지웠어요.',
+            activityDeleteUpdate: 'dou를 업데이트하면 활동 기록을 지울 수 있어요.',
             activityNote: 'DoU를 다시 켜면 기록이 지워져요. 메시지 내용은 남기지 않아요.',
             blocked: code =>
                 '막힘 · ' +
@@ -237,7 +258,16 @@
             stopped: 'DoU is off',
             signedOut: 'DoU is on · not signed in',
             failed: m => `DoU stopped: ${m}`,
-            claude: 'Connect Claude',
+            claude: 'Use DoU in Claude',
+            codeLead: 'Use DoU in the request tab and in Claude Code.',
+            askReady: 'The request tab needs only Claude Code on this computer, connected or not.',
+            askNeedsCode: 'Install Claude Code on this computer to use the request tab. Connecting is not needed.',
+            askTip: 'The request tab runs on Claude Code on this computer. It works without connecting DoU to Claude Code.',
+            otherApps: 'Connect other apps',
+            otherAppsOptional: 'Optional',
+            otherAppsTip: 'When you want DoU in another app, such as the Claude app chat',
+            desktopLead: 'Use DoU in the Claude app chat. Restart the Claude app after connecting.',
+            desktopTip: 'When you want DoU in the Claude app chat · restart the Claude app after connecting',
             claudeCode: 'Claude Code',
             claudeDesktop: 'Claude Desktop',
             codeHelp: 'Adds DoU to Claude Code on this computer. Claude reads rooms and posts after asking.',
@@ -279,6 +309,18 @@
             filters: { all: 'All', read: 'Read', post: 'Posted', screen: 'Window', other: 'Other' },
             badges: { read: 'Read', post: 'Posted', screen: 'Window', other: 'Asked' },
             noActivity: 'Nothing yet. What Claude does in DoU shows up here, newest first.',
+            activityMore: 'More',
+            activityDelete: 'Delete',
+            activityDeleteTip: 'Delete this activity entry',
+            activityDeleteAll: 'Delete all',
+            activityDeleteAllTip: 'Delete all activity',
+            activityDeleteAsk: 'Delete this activity entry?',
+            activityDeleteAllAsk: 'Delete all activity?',
+            activityDeleteBody: 'Messages and rooms in DoU stay. Deleted entries cannot be brought back.',
+            activityDeleteYes: 'Delete',
+            activityDeleteNo: 'Cancel',
+            activityDeleted: 'Activity deleted.',
+            activityDeleteUpdate: 'Update dou to delete activity.',
             activityNote: 'Cleared when DoU restarts. Message text is not kept.',
             blocked: code =>
                 'blocked · ' +
@@ -384,6 +426,13 @@
         const box = tipAnchor.getBoundingClientRect();
         const width = tip.offsetWidth;
         const height = tip.offsetHeight;
+        if (tipAnchor.dataset.tipSide === 'right' && box.right + 8 + width <= innerWidth - margin) {
+            tip.style.left = box.right + 8 + 'px';
+            tip.style.top =
+                Math.max(margin, Math.min(box.top + box.height / 2 - height / 2, innerHeight - height - margin)) + 'px';
+            tip.dataset.side = 'right';
+            return;
+        }
         const left = Math.max(margin, Math.min(box.left + box.width / 2 - width / 2, innerWidth - width - margin));
         const below = box.bottom + 6 + height <= innerHeight - margin;
         const top = below ? box.bottom + 6 : Math.max(margin, box.top - 6 - height);
@@ -453,8 +502,10 @@
         editing = false;
     };
 
-    const show = name => {
+    let focusNext = null;
+    const show = (name, options = {}) => {
         current = name;
+        focusNext = options.focus || null;
         for (const tab of tabs) {
             $('tab-' + tab).setAttribute('aria-selected', String(tab === name));
             $('panel-' + tab).hidden = tab !== name;
@@ -571,7 +622,7 @@
     };
 
     const accountActions = {
-        confirm: null,
+        confirm: kind => window.douLogout?.open(kind),
         engineLogout: false,
         startPairing: () => invoke('agent_pair_start').catch(fail).then(render),
         canLogout: () => accountActions.engineLogout && typeof accountActions.confirm === 'function',
@@ -667,6 +718,7 @@
             el('span', { class: 'avatar', 'aria-hidden': 'true' }, state.signedIn ? name.trim().charAt(0) || 'D' : 'D'),
             el('div', { class: 'who' }, el('strong', {}, name), line),
         ]);
+        window.douPlace?.sync(state);
     };
 
     const statusCard = (state, info, settings) => {
@@ -730,6 +782,56 @@
         );
     };
 
+    let otherAppsOpen = null;
+
+    const claudeUse = info => {
+        if (!info) return [el('p', { class: 'empty' }, t.engineDown)];
+        const code = info.code.status.kind;
+        const copy =
+            code === 'not-installed'
+                ? button(t.copyCommand, () =>
+                      navigator.clipboard
+                          .writeText(info.code.command)
+                          .then(() => notice(t.copied))
+                          .catch(fail)
+                  )
+                : null;
+        const codeRow = clientRow(t.claudeCode, t.codeHelp, 'code', info.code.status, copy);
+        codeRow.classList.add('client-main');
+        codeRow.querySelector('.grow')?.append(el('span', { class: 'desc' }, t.codeLead));
+        const note = el(
+            'p',
+            { class: 'ask-note' + (code === 'not-installed' ? ' warn' : ''), tabindex: '0' },
+            code === 'not-installed' ? t.askNeedsCode : t.askReady
+        );
+        note.dataset.tip = t.askTip;
+        const desktopOn = info.desktop.status.kind === 'registered' || info.desktop.status.kind === 'different';
+        const open = otherAppsOpen ?? desktopOn;
+        const toggle = el(
+            'button',
+            {
+                type: 'button',
+                class: 'other-apps',
+                'aria-expanded': String(open),
+                'aria-controls': 'other-apps',
+                onclick: () => {
+                    otherAppsOpen = toggle.getAttribute('aria-expanded') !== 'true';
+                    toggle.setAttribute('aria-expanded', String(otherAppsOpen));
+                    toggle.querySelector('.other-apps-mark').textContent = otherAppsOpen ? '▾' : '›';
+                    list.hidden = !otherAppsOpen;
+                },
+            },
+            el('span', { class: 'other-apps-mark', 'aria-hidden': 'true' }, open ? '▾' : '›'),
+            t.otherApps,
+            el('span', { class: 'desc' }, t.otherAppsOptional)
+        );
+        toggle.dataset.tip = t.otherAppsTip;
+        const desktopRow = clientRow(t.claudeDesktop, t.desktopTip, 'desktop', info.desktop.status, null);
+        desktopRow.querySelector('.grow')?.append(el('span', { class: 'desc' }, t.desktopLead));
+        const list = el('div', { class: 'card other-apps-list', id: 'other-apps', hidden: !open }, desktopRow);
+        return [el('div', { class: 'card' }, codeRow, note), toggle, list];
+    };
+
     const renderConnection = async () => {
         const panel = $('panel-connection');
         const state = await invoke('agent_state');
@@ -760,28 +862,7 @@
         } else if (state.signedIn) {
             nodes.push(statusCard(state, null, null));
         }
-        nodes.push(heading(t.claude));
-        if (!info) {
-            nodes.push(el('p', { class: 'empty' }, t.engineDown));
-        } else {
-            const copy =
-                info.code.status.kind === 'not-installed'
-                    ? button(t.copyCommand, () =>
-                          navigator.clipboard
-                              .writeText(info.code.command)
-                              .then(() => notice(t.copied))
-                              .catch(fail)
-                      )
-                    : null;
-            nodes.push(
-                el(
-                    'div',
-                    { class: 'card' },
-                    clientRow(t.claudeCode, t.codeHelp, 'code', info.code.status, copy),
-                    clientRow(t.claudeDesktop, t.desktopHelp, 'desktop', info.desktop.status, null)
-                )
-            );
-        }
+        nodes.push(heading(t.claude), ...claudeUse(info));
         swap(panel, nodes);
     };
 
@@ -813,7 +894,10 @@
 
     const renderPermissions = async () => {
         const panel = $('panel-permissions');
-        if (editing) return;
+        if (editing) {
+            applyFocus(panel);
+            return;
+        }
         const state = await invoke('agent_state');
         renderMe(state);
         if (!state.connected) {
@@ -954,6 +1038,37 @@
             )
         );
         syncWrite();
+        applyFocus(panel);
+    };
+
+    const applyFocus = panel => {
+        const focus = focusNext;
+        focusNext = null;
+        if (!focus) return;
+        let target = null;
+        if (focus.scope === 'write') {
+            const tier = panel.querySelector('input[name="access"]:checked')?.value;
+            if (tier !== 'write' && tier !== 'full') {
+                target = panel.querySelector('input[name="access"][value="write"]');
+            } else {
+                target =
+                    (focus.roomId &&
+                        panel.querySelector(`input[name="write-room"][value="${CSS.escape(focus.roomId)}"]`)) ||
+                    panel.querySelector('input[name="write-every"]');
+            }
+        } else {
+            const picked = panel.querySelector('input[name="read-scope"][value="picked"]');
+            const room =
+                focus.roomId && panel.querySelector(`input[name="read-room"][value="${CSS.escape(focus.roomId)}"]`);
+            if (room && room.disabled) target = picked;
+            else target = room || picked;
+        }
+        if (!target) return;
+        const label = target.closest('label') || target;
+        label.classList.add('spotlight');
+        label.scrollIntoView({ block: 'center' });
+        target.focus();
+        setTimeout(() => label.classList.remove('spotlight'), 2400);
     };
 
     let filter = 'all';
@@ -962,6 +1077,25 @@
         const say = t.say[entry.tool];
         return say ? say(entry.room ? `‘${roomTitle(entry.room)}’` : t.aRoom) : entry.tool;
     };
+    const deleteActivity = async ids => {
+        const all = !ids;
+        const yes = await window.douConfirm?.ask({
+            title: all ? t.activityDeleteAllAsk : t.activityDeleteAsk,
+            body: t.activityDeleteBody,
+            confirm: all ? t.activityDeleteAll : t.activityDeleteYes,
+            cancel: t.activityDeleteNo,
+        });
+        if (!yes) return;
+        try {
+            await invoke('agent_activity_delete', all ? { all: true } : { ids });
+            notice(t.activityDeleted);
+        } catch (error) {
+            if (/update_needed/.test(String(error))) notice(t.activityDeleteUpdate, true);
+            else fail(error);
+        }
+        render();
+    };
+
     const renderActivity = async () => {
         const panel = $('panel-activity');
         const state = await invoke('agent_state');
@@ -1003,13 +1137,29 @@
                         { class: 'what' },
                         sentence(entry),
                         entry.ok ? '' : el('span', { class: 'blocked' }, ' · ' + t.blocked(entry.error || ''))
-                    )
+                    ),
+                    entry.id
+                        ? window.douConfirm?.moreButton(t.activityMore, [
+                              {
+                                  label: t.activityDelete,
+                                  tip: t.activityDeleteTip,
+                                  danger: true,
+                                  run: () => deleteActivity([String(entry.id)]),
+                              },
+                          ]) || null
+                        : null
                 )
             );
         }
+        const canDelete = entries.some(entry => entry.id);
+        const deleteAll = canDelete ? button(t.activityDeleteAll, () => deleteActivity(null)) : null;
+        if (deleteAll) {
+            deleteAll.classList.add('quiet');
+            deleteAll.dataset.tip = t.activityDeleteAllTip;
+        }
         swap(panel, [
             ...pageHead(t.tabActivity, t.activityLead),
-            filters,
+            el('div', { class: 'activity-bar' }, filters, deleteAll),
             shown.length ? el('div', { class: 'card list' }, list) : el('p', { class: 'empty' }, t.noActivity),
             el('p', { class: 'muted note' }, t.activityNote),
         ]);
@@ -1140,6 +1290,7 @@
     }).catch(fail);
     setInterval(() => {
         if (document.hidden) return;
+        if (document.querySelector('.more-menu, .logout-layer')) return;
         if (current === 'activity' || current === 'connection') render();
     }, 3000);
 })();
