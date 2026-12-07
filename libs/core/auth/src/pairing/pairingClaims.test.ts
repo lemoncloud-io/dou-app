@@ -5,11 +5,22 @@ jest.mock('../socket/applySessionToken', () => ({
     applySessionToken: (token: unknown) => mockApplySessionToken(token),
 }));
 
-const session = { id: 'u-1', Token: { identityToken: 'secret-identity' } };
+const mockForgetCloudSessions = jest.fn();
+jest.mock('../session/forgetCloudSessions', () => ({
+    forgetCloudSessions: () => mockForgetCloudSessions(),
+}));
+
+let mockRelayUid: string | null = 'guest-1';
+jest.mock('@chatic/session', () => ({
+    getUidInCloud: () => mockRelayUid,
+}));
+
+const session = { id: 'u-1', Token: { identityToken: 'secret-identity' }, $auth: { id: 'auth-1' } };
 const approvedRelay = { status: 'approved', target: { type: 'relay' }, approver: { name: 'Phone' }, session } as never;
 
 beforeEach(() => {
     jest.clearAllMocks();
+    mockRelayUid = 'guest-1';
     resetPairingClaims();
 });
 
@@ -49,6 +60,41 @@ describe('holdPairingClaim', () => {
 });
 
 describe('applyPairingSession', () => {
+    it("forgets the guest's clouds before it signs in as the approver — their tokens name another user", async () => {
+        const answer = holdPairingClaim(approvedRelay) as { sessionHandle: string };
+
+        await applyPairingSession(answer.sessionHandle);
+
+        expect(mockForgetCloudSessions).toHaveBeenCalledTimes(1);
+        expect(mockForgetCloudSessions.mock.invocationCallOrder[0]).toBeLessThan(
+            mockApplySessionToken.mock.invocationCallOrder[0]
+        );
+    });
+
+    it('keeps the clouds when the session cannot sign in — the device stays who it was', async () => {
+        const noAuth = {
+            status: 'approved',
+            target: { type: 'relay' },
+            approver: { name: 'Phone' },
+            session: { id: 'u-1', Token: { identityToken: 'secret-identity' } },
+        } as never;
+        const answer = holdPairingClaim(noAuth) as { sessionHandle: string };
+
+        await applyPairingSession(answer.sessionHandle);
+
+        expect(mockForgetCloudSessions).not.toHaveBeenCalled();
+    });
+
+    it('keeps the clouds when the approval signs in the user the device already is', async () => {
+        mockRelayUid = 'u-1';
+        const answer = holdPairingClaim(approvedRelay) as { sessionHandle: string };
+
+        await applyPairingSession(answer.sessionHandle);
+
+        expect(mockForgetCloudSessions).not.toHaveBeenCalled();
+        expect(mockApplySessionToken).toHaveBeenCalledWith(session);
+    });
+
     it('signs in with the session the handle stands for, once', async () => {
         const answer = holdPairingClaim(approvedRelay) as { sessionHandle: string };
 

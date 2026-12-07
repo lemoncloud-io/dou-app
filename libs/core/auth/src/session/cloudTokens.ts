@@ -74,6 +74,20 @@ const assertSameCloudIdentity = (cloudId: string, cloudToken: UserTokenView): vo
     throw new CloudIdentityChangedError(cloudId, recordedUid, issuedUid);
 };
 
+export class CloudSessionsForgottenError extends Error {
+    constructor(readonly cloudId: string) {
+        super(`cloud[${cloudId}] exchange was out when the device forgot its clouds; its tokens are not kept`);
+        this.name = 'CloudSessionsForgottenError';
+    }
+}
+
+let forgetGeneration = 0;
+
+export const forgetExchangesInFlight = (): void => {
+    forgetGeneration += 1;
+    exchangesInFlight.clear();
+};
+
 const refusals = new Map<string, { recordedUid: string; issuedUid: string }>();
 
 export const resetCloudIdentityRefusals = (): void => {
@@ -92,12 +106,14 @@ const throwIfRefusedBefore = (cloudId: string): void => {
 
 const exchange = async (cloudId: string): Promise<IssuedCloudTokens> => {
     throwIfRefusedBefore(cloudId);
+    const generation = forgetGeneration;
     const issuedFor = getUidInCloud(RELAY_CLOUD_ID);
     const delegationToken = await withDelegateRefusal(cloudId, () => authRepository().delegateCloud(cloudId));
     const cloudToken = await authRepository().exchangeToken({
         baseURL: delegationToken.backend as string,
         body: { delegationToken: delegationToken.delegationToken },
     });
+    if (generation !== forgetGeneration) throw new CloudSessionsForgottenError(cloudId);
     assertSameCloudIdentity(cloudId, cloudToken);
 
     cloudStore.setCachedCloudTokens(cloudId, { delegationToken, cloudToken });
@@ -129,7 +145,7 @@ export const issueCloudTokens = async (
     try {
         return await started;
     } finally {
-        exchangesInFlight.delete(cloudId);
+        if (exchangesInFlight.get(cloudId) === started) exchangesInFlight.delete(cloudId);
     }
 };
 

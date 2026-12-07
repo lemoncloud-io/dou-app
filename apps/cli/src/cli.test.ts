@@ -123,8 +123,8 @@ describe('dou commands', () => {
         expect(JSON.parse(h.out[0])).toEqual({
             active: 'cloud-9',
             clouds: [
-                { cloudId: 'cloud-9', name: 'Nine' },
-                { cloudId: 'cloud-2', name: null },
+                { cloudId: 'cloud-9', name: 'Nine', kind: 'cloud' },
+                { cloudId: 'cloud-2', name: null, kind: 'cloud' },
             ],
         });
     });

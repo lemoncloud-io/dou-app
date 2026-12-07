@@ -1,6 +1,10 @@
 import type { PairingClaimView } from '@chatic/http';
 import type { UserTokenView } from '@lemoncloud/chatic-backend-api';
 
+import { RELAY_CLOUD_ID } from '@chatic/data-model';
+import { getUidInCloud } from '@chatic/session';
+
+import { forgetCloudSessions } from '../session/forgetCloudSessions';
 import { applySessionToken } from '../socket/applySessionToken';
 
 type ApprovedClaim = Extract<PairingClaimView, { status: 'approved' }>;
@@ -27,6 +31,17 @@ export const holdPairingClaim = (view: PairingClaimView): PairingClaimAnswer => 
     return { ...rest, sessionHandle: handle };
 };
 
+const uidOfSession = (session: UserTokenView): string | null => {
+    const view = session as { uid?: unknown; id?: unknown };
+    const uid = view.uid ?? view.id;
+    return typeof uid === 'string' && uid ? uid : null;
+};
+
+const signsIn = (session: UserTokenView): boolean => {
+    const view = session as { Token?: { identityToken?: unknown }; $auth?: { id?: unknown } };
+    return !!view.Token?.identityToken && !!view.$auth?.id;
+};
+
 export const applyPairingSession = async (handle: string): Promise<void> => {
     const session = held.get(handle);
     if (!session) {
@@ -35,6 +50,8 @@ export const applyPairingSession = async (handle: string): Promise<void> => {
         });
     }
     held.delete(handle);
+    const signingInAs = uidOfSession(session);
+    if (signsIn(session) && signingInAs !== getUidInCloud(RELAY_CLOUD_ID)) forgetCloudSessions();
     await applySessionToken(session);
 };
 

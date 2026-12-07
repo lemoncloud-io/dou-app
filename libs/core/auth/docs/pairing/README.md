@@ -26,7 +26,13 @@ failures.
 - **`pairingClaims.ts`** is where a relay approval's session waits between the claim and the sign-in.
   `holdPairingClaim(view)` takes the relay's answer, keeps the session and answers with a handle in its
   place; `applyPairingSession(handle)` signs in with it through `applySessionToken` — the same path a
-  phone login takes. At most two sessions wait — a device shows one code screen, and a code replaced
+  phone login takes. When the session can sign in and names another user than the relay session it
+  replaces (the device guest a pairing asks as), it first forgets every cloud of that user
+  (`forgetCloudSessions`: the committed cloud, the cached exchanges and those still in flight, the recorded
+  uids, the recent, reclaimed and paired lists), as a logout does. Otherwise the next cloud entry replays
+  the guest's tokens, and a uid the guest left recorded refuses the account's own exchange: the account
+  lands in the cloud as the guest's empty user, with no place. At most two sessions wait — a device shows
+  one code screen, and a code replaced
   while its claim was in flight can land two approvals together — and each is dropped once applied or
   once applying it failed: the flow does not retry an approval it could not apply, it starts over with a
   new code. A cloud approval is entered by delegation, so a session it carries is not kept. A handle not

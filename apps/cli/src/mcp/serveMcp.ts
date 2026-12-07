@@ -13,6 +13,7 @@ import type { Stage } from '../stage/presets';
 import { activityMethods, createActivityLog, recordedTools } from './activity';
 import { pairMethods, registerMethods, settingsMethods } from './engineMethods';
 import { guestMethods, isGuestSession } from './guestMethod';
+import { placeMethods } from './placeMethods';
 import { requestMethods } from './requestMethods';
 import { harnessTools } from './harnessTools';
 import { runtimeMethods } from './runtimeMethod';
@@ -54,13 +55,6 @@ export const statusMethods = (
                     ? { kind: 'cloud', cloudId: activeServer.cloudId, siteId: activeServer.siteId, committedSiteId }
                     : { kind: 'relay' },
             capabilities: { shell: profile !== undefined && existsSync(endpointFile(profile, 'shell')) },
-        };
-    },
-    'dou/clouds': async () => {
-        const { pairing, context } = readSession();
-        return {
-            active: context.activeServer.kind === 'cloud' ? context.activeServer.cloudId : null,
-            clouds: pairing.cloudIds.map(cloudId => ({ cloudId, name: pairing.cloudNames[cloudId] ?? null })),
         };
     },
     'dou/sites': async () => listSites(),
@@ -112,6 +106,7 @@ export const startMcp = async (
             ...requestMethods({ tools: agent.tools, backend, activity, onPosted: ask.posted }),
             ...(runtimeHost ? runtimeMethods(runtimeHost) : {}),
             ...ask.methods,
+            ...placeMethods({ busy: ask.running }),
         },
         channel: true,
         instructions: MCP_INSTRUCTIONS,

@@ -8,7 +8,6 @@ import { config } from '@chatic/config';
 
 import { authRepositorySource } from './authRepository';
 import {
-    cloudStore,
     identityStore,
     relayStore,
     clearRelaySession,
@@ -20,7 +19,7 @@ import {
     setSessionAuthenticated,
     setSessionIdentityState,
 } from '@chatic/session';
-import { pairedClouds } from '../pairing/pairedClouds';
+import { forgetCloudSessions } from './forgetCloudSessions';
 import { relayCredentialProbe } from './relayCredentialProbe';
 import { dropSignedOutAppKeys } from './storage/signedOutAppKeys.util';
 import { authPlatform } from '../platform';
@@ -156,13 +155,7 @@ class RelaySession implements IRelaySession {
         this.logoutCallbacks.clear();
 
         sessionSignal.batch(() => {
-            cloudStore.clearSession();
-            cloudStore.clearCachedCloudTokens();
-            cloudStore.clearCloudIdentities();
-            cloudStore.clearRecentClouds();
-            cloudStore.clearReclaimedClouds();
-            cloudStore.clearDelegateRefusals();
-            pairedClouds.clear();
+            forgetCloudSessions();
             relayStore.clearSelectedSite();
             config.clear('net.relay.backend', { lane: 'local' });
             config.clear('net.relay.wss', { lane: 'local' });
