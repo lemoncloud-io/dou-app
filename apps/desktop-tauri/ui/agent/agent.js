@@ -6,6 +6,43 @@
         ko: {
             language: '언어',
             languages: { auto: '시스템 설정', ko: '한국어', en: 'English' },
+            theme: '테마',
+            tabSettings: '설정',
+            settingsLead: 'Agent 창의 테마, 화면 모드, 언어를 바꿔요.',
+            themeHelp: '이 창에만 적용돼요. DoU 창은 웹 설정을 따라요.',
+            languageHelp: '메뉴 막대 메뉴와 확인 창도 같은 언어를 써요.',
+            themes: {
+                default: '기본 (DoU)',
+                dracula: 'Dracula',
+                'tokyo-night': 'Tokyo Night',
+                forest: 'Forest',
+                'one-dark': 'One Dark',
+                nord: 'Nord',
+                catppuccin: 'Catppuccin',
+                solarized: 'Solarized',
+                contrast: '고대비',
+            },
+            mode: '화면 모드',
+            modeHelp: '모든 테마에 라이트와 다크가 있어요. 시스템 설정은 Mac의 화면 모드를 따라가요.',
+            modes: { light: '라이트', dark: '다크', auto: '시스템 설정' },
+            connectionLead: 'DoU 계정과 이 컴퓨터의 Claude 앱을 이어요.',
+            permissionsLead: 'Claude가 어느 방을 읽고, 어느 방에 글을 올릴지 정해요.',
+            activityLead: 'Claude가 DoU에서 한 일을 시간순으로 보여 줘요.',
+            notSignedIn: '로그인 전',
+            ready: 'Claude가 DoU를 쓸 수 있어요',
+            readyWhat: {
+                read: '방을 읽을 수 있어요. 글은 올리지 않아요.',
+                write: '방을 읽고, 고른 방에는 물어본 뒤 글을 올려요.',
+                full: '방을 읽고 글을 올리며, 미니앱과 화면 도구도 써요.',
+            },
+            needClaude: 'Claude 앱을 연결해 주세요',
+            needClaudeWhat: '아래에서 쓰는 Claude 앱의 ‘연결하기’를 눌러요.',
+            needAccess: 'Claude가 아직 아무것도 볼 수 없어요',
+            needAccessWhat: '권한에서 Claude가 읽을 방을 정해요.',
+            setAccess: '권한 정하기',
+            engineOff: 'DoU가 꺼져 있어요',
+            engineOffWhat: '잠시 뒤 다시 켜져요. 계속 꺼져 있으면 앱을 다시 실행해요.',
+            more: '고급 설정',
             tabConnection: '연결',
             tabPermissions: '권한',
             tabActivity: '활동',
@@ -51,10 +88,10 @@
             accessTitle: 'Claude가 할 수 있는 일',
             accessHelp: '끔이면 Claude는 DoU를 전혀 볼 수 없어요. 넓히면 확인 창이 한 번 더 떠요.',
             access: {
-                off: '끔 — 아무것도 보지 않아요',
+                off: '끔 — Claude가 DoU를 전혀 보지 않아요',
                 read: '읽기만 — 방과 메시지를 읽어요',
-                write: '올리기까지 — 고른 방에 글을 올려요',
-                full: '모두 — 미니앱 · 화면 도구까지 써요',
+                write: '올리기까지 — 고른 방에 글을 올려요. 올릴 때마다 물어봐요',
+                full: '모두 — 미니앱과 DoU 창 도구까지 써요',
             },
             readRooms: 'Claude가 읽을 수 있는 방',
             readRoomsHelp: 'Claude가 대화를 읽을 수 있는 방이에요. 읽기만 하고 글은 올리지 않아요.',
@@ -115,6 +152,43 @@
         en: {
             language: 'Language',
             languages: { auto: 'System', ko: '한국어', en: 'English' },
+            theme: 'Theme',
+            tabSettings: 'Settings',
+            settingsLead: 'Change the theme, appearance and language of this window.',
+            themeHelp: 'Applies to this window only. The DoU window follows the web settings.',
+            languageHelp: 'The menu bar menu and dialogs use the same language.',
+            themes: {
+                default: 'Default (DoU)',
+                dracula: 'Dracula',
+                'tokyo-night': 'Tokyo Night',
+                forest: 'Forest',
+                'one-dark': 'One Dark',
+                nord: 'Nord',
+                catppuccin: 'Catppuccin',
+                solarized: 'Solarized',
+                contrast: 'High contrast',
+            },
+            mode: 'Appearance',
+            modeHelp: 'Every theme has a light and a dark side. System follows the Mac appearance.',
+            modes: { light: 'Light', dark: 'Dark', auto: 'System' },
+            connectionLead: 'Links your DoU account with the Claude apps on this computer.',
+            permissionsLead: 'Choose which rooms Claude may read and which it may post in.',
+            activityLead: 'What Claude did in DoU, newest first.',
+            notSignedIn: 'Not signed in',
+            ready: 'Claude can use DoU',
+            readyWhat: {
+                read: 'It reads your rooms and never posts.',
+                write: 'It reads your rooms and posts in the ones you picked, after asking.',
+                full: 'It reads, posts, and also uses mini apps and window tools.',
+            },
+            needClaude: 'Connect a Claude app',
+            needClaudeWhat: 'Press Connect next to the Claude app you use.',
+            needAccess: 'Claude cannot see anything yet',
+            needAccessWhat: 'Choose the rooms Claude may read in Permissions.',
+            setAccess: 'Set permissions',
+            engineOff: 'DoU is off',
+            engineOffWhat: 'It restarts shortly. If it stays off, open the app again.',
+            more: 'Advanced',
             tabConnection: 'Connection',
             tabPermissions: 'Permissions',
             tabActivity: 'Activity',
@@ -161,10 +235,10 @@
             accessTitle: 'What Claude may do',
             accessHelp: 'Off hides DoU from Claude. Giving more access asks you to confirm.',
             access: {
-                off: 'Off — sees nothing',
+                off: 'Off — Claude does not see DoU at all',
                 read: 'Read only — rooms and messages',
-                write: 'Read and post — posts in the rooms you pick',
-                full: 'Everything — also mini apps and window tools',
+                write: 'Read and post — posts in the rooms you pick, asking each time',
+                full: 'Everything — also mini apps and DoU window tools',
             },
             readRooms: 'Rooms Claude may read',
             readRoomsHelp: 'Claude can read these rooms. Reading never posts.',
@@ -254,6 +328,33 @@
         el('button', { class: 'action' + (primary ? ' primary' : ''), type: 'button', onclick, disabled }, label);
     const help = text => el('button', { type: 'button', class: 'help', 'aria-label': text, 'data-tip': text }, 'i');
     const heading = (text, helpText) => el('h2', {}, text, helpText ? help(helpText) : null);
+    const pageHead = (title, lead) => [el('h1', { class: 'page-title' }, title), el('p', { class: 'lead' }, lead)];
+    const optionText = text => {
+        const [head, ...rest] = text.split(' — ');
+        return el(
+            'span',
+            { class: 'text' },
+            el('strong', {}, head),
+            rest.length ? el('span', {}, rest.join(' — ')) : null
+        );
+    };
+    const ICON = {
+        ok: 'M7 12.5l3.2 3L17 9',
+        warn: 'M12 8v5M12 16.5v.5',
+    };
+    const statusIcon = kind => {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('aria-hidden', 'true');
+        const circle = document.createElementNS(svg.namespaceURI, 'circle');
+        circle.setAttribute('cx', '12');
+        circle.setAttribute('cy', '12');
+        circle.setAttribute('r', '10');
+        const path = document.createElementNS(svg.namespaceURI, 'path');
+        path.setAttribute('d', ICON[kind === 'ok' ? 'ok' : 'warn']);
+        svg.append(circle, path);
+        return svg;
+    };
 
     const tip = $('tip');
     let tipAnchor = null;
@@ -313,7 +414,8 @@
         if (tipAnchor && !tipAnchor.isConnected) hideTip();
     };
 
-    const tabs = ['connection', 'permissions', 'activity'];
+    const tabs = ['connection', 'permissions', 'activity', 'settings'];
+    let languageChoice = 'auto';
     let current = 'connection';
     let editing = false;
 
@@ -321,17 +423,12 @@
         lang = TEXT[resolved] ? resolved : systemLang;
         t = TEXT[lang];
         document.documentElement.lang = lang;
-        $('tab-connection').textContent = t.tabConnection;
-        $('tab-permissions').textContent = t.tabPermissions;
-        $('tab-activity').textContent = t.tabActivity;
+        $('tab-connection-label').textContent = t.tabConnection;
+        $('tab-permissions-label').textContent = t.tabPermissions;
+        $('tab-activity-label').textContent = t.tabActivity;
         $('open-main').textContent = t.openMain;
-        $('language-label').textContent = t.language;
-        const select = $('language');
-        select.replaceChildren(
-            ...['auto', 'ko', 'en'].map(value =>
-                el('option', { value, selected: value === choice }, t.languages[value])
-            )
-        );
+        $('tab-settings-label').textContent = t.tabSettings;
+        languageChoice = choice;
         editing = false;
     };
 
@@ -345,14 +442,36 @@
     };
     for (const tab of tabs) $('tab-' + tab).addEventListener('click', () => show(tab));
     $('open-main').addEventListener('click', () => invoke('agent_open_main').catch(fail));
-    $('language').addEventListener('change', event =>
-        invoke('agent_set_language', { choice: event.target.value })
-            .then(({ choice, lang: resolved }) => {
-                applyLanguage(choice, resolved);
+    const storeIfPossible = (key, value) => {
+        try {
+            localStorage.setItem(key, value);
+            return true;
+        } catch {
+            return false;
+        }
+    };
+    const setTheme = choice => {
+        document.documentElement.dataset.theme = choice;
+        storeIfPossible('dou-agent-theme', choice);
+        render();
+    };
+    const resolveScheme = () => window.douResolveScheme?.();
+    const setMode = choice => {
+        document.documentElement.dataset.mode = choice;
+        storeIfPossible('dou-agent-mode', choice);
+        resolveScheme();
+        render();
+    };
+    window
+        .matchMedia('(prefers-color-scheme: dark)')
+        .addEventListener('change', () => current === 'settings' && render());
+    const setLanguage = choice =>
+        invoke('agent_set_language', { choice })
+            .then(({ choice: saved, lang: resolved }) => {
+                applyLanguage(saved, resolved);
                 render();
             })
-            .catch(fail)
-    );
+            .catch(fail);
 
     let roomsCache = [];
     const loadRooms = async state => {
@@ -444,6 +563,51 @@
         }
     };
 
+    const setCount = entries => {
+        const box = $('tab-activity-count');
+        box.textContent = String(entries.length);
+        box.hidden = entries.length === 0;
+    };
+
+    const renderMe = state => {
+        const name = state.signedIn ? String(state.engine.me ?? '') : t.notSignedIn;
+        const line = engineLine(state.engine, state.connected);
+        line.className = line.className.replace('badge', 'state');
+        swap($('me'), [
+            el('span', { class: 'avatar', 'aria-hidden': 'true' }, state.signedIn ? name.trim().charAt(0) || 'D' : 'D'),
+            el('div', { class: 'who' }, el('strong', {}, name), line),
+        ]);
+    };
+
+    const statusCard = (state, info, settings) => {
+        let kind = 'ok';
+        let title = t.ready;
+        let what = t.readyWhat[settings?.tier] || '';
+        let action = null;
+        if (!state.connected || state.engine.kind === 'failed') {
+            kind = 'bad';
+            title = t.engineOff;
+            what = t.engineOffWhat;
+        } else if (!info || (info.code.status.kind !== 'registered' && info.desktop.status.kind !== 'registered')) {
+            kind = 'warn';
+            title = t.needClaude;
+            what = t.needClaudeWhat;
+        } else if (!settings || settings.tier === 'off') {
+            kind = 'warn';
+            title = t.needAccess;
+            what = t.needAccessWhat;
+            action = button(t.setAccess, () => show('permissions'), true);
+        }
+        $('tab-connection-dot').hidden = kind === 'ok';
+        return el(
+            'div',
+            { class: 'status ' + kind, role: 'status' },
+            statusIcon(kind),
+            el('div', { class: 'grow' }, el('strong', {}, title), el('span', {}, what)),
+            action
+        );
+    };
+
     const statusText = kind =>
         ({
             registered: t.registered,
@@ -465,11 +629,11 @@
         const kind = status.kind;
         return el(
             'div',
-            { class: 'card client' },
+            { class: 'item' },
             el(
                 'div',
                 { class: 'grow' },
-                el('div', { class: 'name' }, el('strong', {}, name), help(helpText)),
+                el('div', { class: 'name' }, name, help(helpText)),
                 badge(statusText(kind), { registered: 'ok', different: 'warn', unknown: 'warn' }[kind] || '')
             ),
             kind === 'not-registered' ? button(t.connect, act('agent_connect'), true) : null,
@@ -481,36 +645,32 @@
     const renderConnection = async () => {
         const panel = $('panel-connection');
         const state = await invoke('agent_state');
-        const nodes = [];
-        if (!state.signedIn || state.pairing.kind !== 'idle') nodes.push(signInCard(state, state.signedIn));
-        if (state.signedIn) {
-            nodes.push(
-                heading(t.account, t.accountHelp),
-                el(
-                    'div',
-                    { class: 'card account' },
-                    el(
-                        'div',
-                        { class: 'who' },
-                        el(
-                            'p',
-                            {},
-                            el('strong', {}, String(state.engine.me ?? '')),
-                            place(state) ? el('span', { class: 'muted' }, ' · ' + place(state)) : null
-                        ),
-                        engineLine(state.engine, state.connected)
-                    ),
-                    state.pairing.kind === 'idle' ? signInCard(state, true, true) : null
-                )
-            );
-        } else {
-            nodes.push(el('div', { class: 'row engine' }, engineLine(state.engine, state.connected)));
+        renderMe(state);
+        const nodes = [...pageHead(t.tabConnection, t.connectionLead)];
+        if (!state.signedIn || state.pairing.kind !== 'idle') {
+            $('tab-connection-dot').hidden = false;
+            nodes.push(signInCard(state, state.signedIn));
+            if (!state.signedIn) {
+                nodes.push(el('p', { class: 'row engine' }, engineLine(state.engine, state.connected)));
+            }
+        }
+        let info = null;
+        if (state.connected) {
+            const [connectors, settings, entries] = await Promise.all([
+                invoke('agent_connectors'),
+                state.signedIn ? invoke('agent_settings_get').catch(() => null) : null,
+                invoke('agent_activity').catch(() => null),
+            ]);
+            info = connectors;
+            if (entries) setCount(entries);
+            if (state.signedIn && state.pairing.kind === 'idle') nodes.splice(2, 0, statusCard(state, info, settings));
+        } else if (state.signedIn) {
+            nodes.splice(2, 0, statusCard(state, null, null));
         }
         nodes.push(heading(t.claude));
-        if (!state.connected) {
-            nodes.push(el('p', { class: 'muted empty' }, t.engineDown));
+        if (!info) {
+            nodes.push(el('p', { class: 'empty' }, t.engineDown));
         } else {
-            const info = await invoke('agent_connectors');
             const copy =
                 info.code.status.kind === 'not-installed'
                     ? button(t.copyCommand, () =>
@@ -521,8 +681,32 @@
                       )
                     : null;
             nodes.push(
-                clientRow(t.claudeCode, t.codeHelp, 'code', info.code.status, copy),
-                clientRow(t.claudeDesktop, t.desktopHelp, 'desktop', info.desktop.status, null)
+                el(
+                    'div',
+                    { class: 'card' },
+                    clientRow(t.claudeCode, t.codeHelp, 'code', info.code.status, copy),
+                    clientRow(t.claudeDesktop, t.desktopHelp, 'desktop', info.desktop.status, null)
+                )
+            );
+        }
+        if (state.signedIn) {
+            nodes.push(
+                heading(t.account, t.accountHelp),
+                el(
+                    'div',
+                    { class: 'card' },
+                    el(
+                        'div',
+                        { class: 'item' },
+                        el(
+                            'div',
+                            { class: 'grow' },
+                            el('div', { class: 'name' }, String(state.engine.me ?? '')),
+                            place(state) ? el('span', { class: 'desc' }, place(state)) : null
+                        ),
+                        state.pairing.kind === 'idle' ? signInCard(state, true, true) : null
+                    )
+                )
             );
         }
         swap(panel, nodes);
@@ -558,8 +742,9 @@
         const panel = $('panel-permissions');
         if (editing) return;
         const state = await invoke('agent_state');
+        renderMe(state);
         if (!state.connected) {
-            swap(panel, [el('p', { class: 'muted empty' }, t.engineDown)]);
+            swap(panel, [...pageHead(t.tabPermissions, t.permissionsLead), el('p', { class: 'empty' }, t.engineDown)]);
             return;
         }
         const [settings, rooms] = await Promise.all([invoke('agent_settings_get'), loadRooms(state)]);
@@ -567,14 +752,14 @@
         const allow = settings.allowRooms || [];
         const write = settings.writeRooms || [];
 
-        const access = el('div', { class: 'card choices' });
+        const access = el('div', { class: 'card' });
         for (const tier of ['off', 'read', 'write', 'full']) {
             access.append(
                 el(
                     'label',
                     { class: 'option' },
                     el('input', { type: 'radio', name: 'access', value: tier, checked: settings.tier === tier }),
-                    ' ' + t.access[tier]
+                    optionText(t.access[tier])
                 )
             );
         }
@@ -609,8 +794,8 @@
             heading(t.writeRooms, t.writeRoomsHelp),
             el(
                 'div',
-                { class: 'card choices' },
-                el('label', { class: 'option' }, everyWrite, ' ' + t.everyRoom),
+                { class: 'card' },
+                el('label', { class: 'option' }, everyWrite, optionText(t.everyRoom)),
                 writeBox
             )
         );
@@ -657,27 +842,33 @@
         };
 
         panel.replaceChildren(
+            ...pageHead(t.tabPermissions, t.permissionsLead),
             heading(t.accessTitle, t.accessHelp),
             access,
             heading(t.readRooms, t.readRoomsHelp),
             el(
                 'div',
-                { class: 'card choices' },
-                el('label', { class: 'option' }, everyRead, ' ' + t.everyRoom),
-                el('label', { class: 'option' }, pickedRead, ' ' + t.pickedRooms),
+                { class: 'card' },
+                el('label', { class: 'option' }, everyRead, optionText(t.everyRoom)),
+                el('label', { class: 'option' }, pickedRead, optionText(t.pickedRooms)),
                 readBox
             ),
             writeSection,
-            heading(t.speed, t.speedHelp),
             el(
-                'div',
-                { class: 'card row limits' },
-                el('span', {}, t.perMinute),
-                perMinute,
-                el('span', {}, t.times),
-                el('span', { class: 'gap' }, t.perHour),
-                perHour,
-                el('span', {}, t.times)
+                'details',
+                { class: 'more' },
+                el('summary', {}, t.more),
+                heading(t.speed, t.speedHelp),
+                el(
+                    'div',
+                    { class: 'card limits' },
+                    el('span', {}, t.perMinute),
+                    perMinute,
+                    el('span', {}, t.times),
+                    el('span', { class: 'gap' }, t.perHour),
+                    perHour,
+                    el('span', {}, t.times)
+                )
             ),
             el(
                 'div',
@@ -701,8 +892,9 @@
     const renderActivity = async () => {
         const panel = $('panel-activity');
         const state = await invoke('agent_state');
+        renderMe(state);
         if (!state.connected) {
-            swap(panel, [el('p', { class: 'muted empty' }, t.engineDown)]);
+            swap(panel, [...pageHead(t.tabActivity, t.activityLead), el('p', { class: 'empty' }, t.engineDown)]);
             return;
         }
         const [entries] = await Promise.all([invoke('agent_activity'), roomsCache.length ? null : loadRooms(state)]);
@@ -712,7 +904,6 @@
                 el(
                     'button',
                     {
-                        class: 'action',
                         type: 'button',
                         'aria-pressed': String(filter === key),
                         onclick: () => {
@@ -724,6 +915,7 @@
                 )
             );
         }
+        setCount(entries);
         const shown = entries.filter(entry => filter === 'all' || entry.kind === filter);
         const list = el('ul', { class: 'activity' });
         for (const entry of shown) {
@@ -743,9 +935,89 @@
             );
         }
         swap(panel, [
+            ...pageHead(t.tabActivity, t.activityLead),
             filters,
-            shown.length ? el('div', { class: 'card list' }, list) : el('p', { class: 'muted empty' }, t.noActivity),
+            shown.length ? el('div', { class: 'card list' }, list) : el('p', { class: 'empty' }, t.noActivity),
             el('p', { class: 'muted note' }, t.activityNote),
+        ]);
+    };
+
+    const themePreview = (value, scheme) =>
+        el(
+            'span',
+            { class: 'preview', 'data-theme': value, 'data-scheme': scheme, 'aria-hidden': 'true' },
+            el('span', { class: 'p-side' }, el('span', { class: 'p-nav' }), el('span', { class: 'p-line' })),
+            el(
+                'span',
+                { class: 'p-main' },
+                el('span', { class: 'p-title' }),
+                el('span', { class: 'p-card' }, el('span', { class: 'p-line' }), el('span', { class: 'p-button' }))
+            )
+        );
+    const renderSettings = async () => {
+        const panel = $('panel-settings');
+        const state = await invoke('agent_state').catch(() => null);
+        if (state) renderMe(state);
+        const root = document.documentElement;
+        const chosen = root.dataset.theme;
+        const scheme = root.dataset.scheme;
+        const modes = el('div', { class: 'segmented', role: 'radiogroup', 'aria-label': t.mode });
+        for (const value of ['light', 'dark', 'auto']) {
+            modes.append(
+                el(
+                    'button',
+                    {
+                        type: 'button',
+                        role: 'radio',
+                        'aria-checked': String(value === (root.dataset.mode || 'auto')),
+                        onclick: () => setMode(value),
+                    },
+                    t.modes[value]
+                )
+            );
+        }
+        const themes = el('div', { class: 'themes', role: 'radiogroup', 'aria-label': t.theme });
+        for (const value of Object.keys(t.themes)) {
+            themes.append(
+                el(
+                    'button',
+                    {
+                        type: 'button',
+                        class: 'theme',
+                        role: 'radio',
+                        'aria-checked': String(value === chosen),
+                        onclick: () => setTheme(value),
+                    },
+                    themePreview(value, scheme),
+                    el('span', { class: 'name' }, t.themes[value])
+                )
+            );
+        }
+        const languages = el('div', { class: 'card' });
+        for (const value of ['auto', 'ko', 'en']) {
+            languages.append(
+                el(
+                    'label',
+                    { class: 'option' },
+                    el('input', {
+                        type: 'radio',
+                        name: 'language',
+                        value,
+                        checked: value === languageChoice,
+                        onchange: () => setLanguage(value),
+                    }),
+                    optionText(t.languages[value])
+                )
+            );
+        }
+        swap(panel, [
+            ...pageHead(t.tabSettings, t.settingsLead),
+            heading(t.theme, t.themeHelp),
+            themes,
+            heading(t.mode, t.modeHelp),
+            modes,
+            heading(t.language, t.languageHelp),
+            languages,
         ]);
     };
 
@@ -755,7 +1027,9 @@
                 ? renderConnection
                 : current === 'permissions'
                   ? renderPermissions
-                  : renderActivity;
+                  : current === 'settings'
+                    ? renderSettings
+                    : renderActivity;
         return run().catch(fail);
     };
 
