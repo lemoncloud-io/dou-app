@@ -108,6 +108,9 @@
                 session_changed: 'DoU 계정이 바뀌었어요. 안 읽은 것을 다시 불러온 뒤 새로 요청하세요.',
                 bad_params: '요청이 잘못됐어요. 내용을 고쳐 다시 해 보세요.',
                 engine_off: 'DoU가 꺼져 있어요. 잠시 뒤 다시 해 보세요.',
+                timeout: 'Agent가 5분 안에 끝내지 못했어요. 요청을 좁혀 다시 해 보세요.',
+                claude_failed: m => `Agent가 중간에 멈췄어요. 다시 해 보세요. (${m})`,
+                run_lost: 'DoU가 다시 켜져서 요청을 잃었어요. 다시 요청하세요.',
                 other: m => `하지 못했어요. 다시 해 보세요. (${m})`,
             },
         },
@@ -219,6 +222,9 @@
                 session_changed: 'The DoU account changed. Load the unread list again, then ask again.',
                 bad_params: 'The request was not valid. Change it and try again.',
                 engine_off: 'DoU is off. Try again in a moment.',
+                timeout: 'The Agent did not finish in 5 minutes. Ask for less and try again.',
+                claude_failed: m => `The Agent stopped part way. Try again. (${m})`,
+                run_lost: 'DoU restarted and lost the request. Ask again.',
                 other: m => `That did not work. Try again. (${m})`,
             },
         },
@@ -238,12 +244,15 @@
         'tier_off',
         'session_changed',
         'bad_params',
+        'timeout',
+        'claude_failed',
     ];
     const errorCode = error => {
         const message = String(error ?? '');
         const head = message.split(':')[0].trim();
         if (CODES.includes(head)) return head;
         if (/unknown method/.test(message)) return 'update_needed';
+        if (/^No request /.test(message)) return 'run_lost';
         if (/cannot reach the DoU|not running|dou start/i.test(message)) return 'engine_off';
         return CODES.find(code => message.includes(code + ':')) || 'other';
     };
@@ -257,7 +266,12 @@
     const errorText = error => {
         const code = errorCode(error);
         const text = t().errors[code];
-        return typeof text === 'function' ? text(String(error)) : text;
+        if (typeof text !== 'function') {
+            return text;
+        }
+        const message = String(error ?? '');
+        const detail = message.startsWith(code + ':') ? message.slice(code.length + 1).trim() : message;
+        return text(detail.length > 300 ? detail.slice(0, 300) + '…' : detail || code);
     };
 
     const SVG = 'http://www.w3.org/2000/svg';
@@ -867,7 +881,7 @@
             } else if (event.type === 'error') {
                 add({
                     role: 'error',
-                    error: event.code ? `${event.code}: ${event.message || ''}` : event.message || event.text,
+                    error: [event.code, event.text ?? event.message].filter(Boolean).join(': '),
                 });
                 run.said = true;
             } else if (typeof event.text === 'string' && event.text.trim()) {
