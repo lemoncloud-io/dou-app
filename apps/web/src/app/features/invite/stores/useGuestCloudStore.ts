@@ -11,6 +11,12 @@ export interface GuestSignInCard {
     saveFailed?: 'conflict' | 'retry';
 }
 
+export interface HiddenCloudPrompt {
+    cloudId: string;
+    path: string;
+    access: 'signIn' | 'otherAccount';
+}
+
 export interface PendingGuestSave {
     cloudId: string;
     channelId?: string;
@@ -22,6 +28,7 @@ interface GuestCloudState {
     linkable: Record<string, boolean>;
     pendingSave: PendingGuestSave | null;
     sheetOpen: boolean;
+    hiddenPrompt: HiddenCloudPrompt | null;
     showCard: (channelId: string, card: GuestSignInCard) => void;
     dismissCard: (channelId: string) => void;
     markCardFailed: (channelId: string, failure: 'conflict' | 'retry') => void;
@@ -29,6 +36,7 @@ interface GuestCloudState {
     rememberLinkable: (cloudId: string, linkable: boolean | undefined) => void;
     setPendingSave: (pending: PendingGuestSave | null) => void;
     setSheetOpen: (open: boolean) => void;
+    setHiddenPrompt: (prompt: HiddenCloudPrompt | null) => void;
 }
 
 export const useGuestCloudStore = create<GuestCloudState>()(
@@ -39,6 +47,7 @@ export const useGuestCloudStore = create<GuestCloudState>()(
             linkable: {},
             pendingSave: null,
             sheetOpen: false,
+            hiddenPrompt: null,
             showCard: (channelId, card) => set(state => ({ cards: { ...state.cards, [channelId]: card } })),
             dismissCard: channelId =>
                 set(state => {
@@ -59,6 +68,7 @@ export const useGuestCloudStore = create<GuestCloudState>()(
                 ),
             setPendingSave: pendingSave => set({ pendingSave }),
             setSheetOpen: sheetOpen => set({ sheetOpen }),
+            setHiddenPrompt: hiddenPrompt => set({ hiddenPrompt }),
         }),
         {
             name: 'chatic.invite.guest-clouds',

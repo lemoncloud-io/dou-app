@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 
 import { runtime, type DomainCloud } from '@chatic/runtime-react';
 
+import { useInvitedClouds } from '../../../hooks/useInvitedClouds';
 import { useGuestCloudSaveEnabled, useJoinedCloudList, useSignedInAccountId } from '../../../hooks/useCloudAccess';
 
 export interface JoinedCloudListRow {
@@ -40,4 +41,12 @@ export const useJoinedCloudRows = (
             })),
         };
     }, [enabled, accountId, server, deviceClouds, excludeIds]);
+};
+
+const NO_EXCLUDED_IDS: ReadonlySet<string> = new Set();
+
+export const useDeviceOnlyCloudCount = (): number => {
+    const { invitedClouds } = useInvitedClouds();
+    const merged = useJoinedCloudRows(invitedClouds, NO_EXCLUDED_IDS);
+    return merged?.rows.filter(row => row.deviceOnly).length ?? 0;
 };

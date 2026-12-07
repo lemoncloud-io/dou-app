@@ -61,8 +61,16 @@ sign-in`) with an ⓘ, and a "저장" (`Save`) button. Signed in, Save saves at 
   sign-in. A cloud never saved stays listed, tagged.
 - **A link or a notification into a hidden cloud** opens the sign-in sheet when signed out. Signed in as
   another account, it shows "이 계정으로는 열 수 없어요" (en `This account can't open it`) and
-  "이 클라우드를 저장한 계정으로 로그인해 주세요." without naming the cloud.
-- **Other tabs** redraw the list when they next get focus after one tab signs out or in.
+  "이 클라우드를 저장한 계정으로 로그인해 주세요." without naming the cloud. The check sits in
+  `usePushNavigate` (`guardHiddenCloud`) before any cloud switch; `HiddenCloudPromptHost` in the layout
+  draws the sheet or the alert, and after a sign-in from the sheet the same path is opened again.
+- **Other tabs** redraw the list when they next get focus after one tab signs out or in:
+  `useSignedInAccountId` reads the account again on window focus, and the joined list refetches then.
+- **Signed in or not is the account session alone** (`useIsAccountGuest`), never the user of the cloud
+  that is open. Signed out, My page lists the clouds joined without sign-in under
+  "로그인 없이 참여한 클라우드 N곳", each with Save, and Settings has no logout. Logout ends only the account sign-in: the
+  account tokens go, clouds saved to the account are hidden, and the device's records of clouds joined
+  without sign-in stay. The logout confirm adds one line saying how many of those stay usable.
 - A cloud opened by QR on a computer is tagged as the only one open there and is never a candidate.
 
 The words on these screens never say "guest".

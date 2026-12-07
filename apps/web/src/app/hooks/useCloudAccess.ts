@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 
 import { runtime } from '@chatic/runtime-react';
 
@@ -15,9 +15,35 @@ export const signedInAccountId = (): string | null => {
     return account.id;
 };
 
+const focus = { tick: 0, listeners: new Set<() => void>() };
+
+const onFocus = () => {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    focus.tick += 1;
+    focus.listeners.forEach(listener => listener());
+};
+
+const subscribeFocus = (listener: () => void) => {
+    if (focus.listeners.size === 0 && typeof window !== 'undefined') {
+        window.addEventListener('focus', onFocus);
+        document.addEventListener('visibilitychange', onFocus);
+    }
+    focus.listeners.add(listener);
+    return () => {
+        focus.listeners.delete(listener);
+        if (focus.listeners.size === 0 && typeof window !== 'undefined') {
+            window.removeEventListener('focus', onFocus);
+            document.removeEventListener('visibilitychange', onFocus);
+        }
+    };
+};
+
+export const useFocusTick = (): number => useSyncExternalStore(subscribeFocus, () => focus.tick);
+
 export const useSignedInAccountId = (): string | null => {
     const session = runtime.session.useGlobalSession();
-    return useMemo(() => signedInAccountId(), [session]);
+    const focusTick = useFocusTick();
+    return useMemo(() => signedInAccountId(), [session, focusTick]);
 };
 
 export const joinedCloudsKey = (accountId: string | null) => ['clouds', 'joined', accountId ?? 'none'] as const;
@@ -30,7 +56,7 @@ export const useJoinedCloudList = () => {
         queryKey: joinedCloudsKey(accountId),
         queryFn: () => auth.listJoinedClouds(),
         enabled: enabled && !!accountId,
-        refetchOnWindowFocus: false,
+        refetchOnWindowFocus: true,
         staleTime: 30_000,
     });
 };

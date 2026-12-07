@@ -26,6 +26,7 @@ export const useGuestCloudSave = () => {
     const enabled = useGuestCloudSaveEnabled();
     const accountId = useSignedInAccountId();
     const paired = runtime.session.useIsPairedSession();
+    const pairedCloudIds = runtime.session.usePairedCloudIds();
     const { auth, cloud } = runtime.data.useRuntimeRepositories();
     const queryClient = useQueryClient();
     const { invitedClouds } = useInvitedClouds();
@@ -55,9 +56,10 @@ export const useGuestCloudSave = () => {
                       linkable,
                       skipped: new Set(Object.keys(skipped)),
                       paired,
+                      qrOpenedIds: new Set(pairedCloudIds),
                   })
                 : [],
-        [enabled, accountId, joinedFetched, device, joinedIds, ownedIds, linkable, skipped, paired]
+        [enabled, accountId, joinedFetched, device, joinedIds, ownedIds, linkable, skipped, paired, pairedCloudIds]
     );
 
     const record = useCallback(

@@ -12,19 +12,25 @@ import { IconChevronRight, IconSpinner } from '@chatic/design-system-assets/icon
 
 import { AppIconSelectSheet, LanguageSelectSheet, LogoutDialog, PairingLogoutDialog } from '../components';
 import { useAppIcon, useClearLocalCaches, useLanguagePreference } from '../hooks';
-import { useOnboarding, useTheme } from '../../../hooks';
+import { useIsAccountGuest, useOnboarding, useTheme } from '../../../hooks';
 import { useAppUpdateStatus } from '../../appUpdate';
 import { PageHeader } from '../../../ui/components';
 import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpacer';
 import { ROUTES } from '../../../routes/paths';
 import { useDevicePairingEnabled } from '../../../hooks/useDevicePairingEnabled';
+import { useGuestCloudSaveEnabled } from '../../../hooks/useCloudAccess';
+import { useDeviceOnlyCloudCount } from '../../invite/hooks/useJoinedCloudRows';
 
 const Chevron = () => <IconChevronRight className="size-[18px] text-description" />;
 
 export const SettingsPage = () => {
     const navigate = useNavigateWithTransition();
     const { t } = useTranslation();
-    const { isGuest } = runtime.session.useRuntimeProfile();
+    const { isGuest: isProfileGuest } = runtime.session.useRuntimeProfile();
+    const guestCloudSave = useGuestCloudSaveEnabled();
+    const isAccountGuest = useIsAccountGuest();
+    const isGuest = guestCloudSave ? isAccountGuest : isProfileGuest;
+    const deviceOnlyCount = useDeviceOnlyCloudCount();
 
     const { setTheme, isDarkTheme } = useTheme();
     const { deviceInfo, versionInfo } = useDeviceInfo();
@@ -202,6 +208,11 @@ export const SettingsPage = () => {
                 isOpen={isLogoutDialogOpen}
                 onClose={() => setIsLogoutDialogOpen(false)}
                 onConfirm={handleLogout}
+                description={
+                    guestCloudSave && deviceOnlyCount > 0
+                        ? t('guestCloud.logoutKeeps', { count: deviceOnlyCount })
+                        : undefined
+                }
             />
 
             <LanguageSelectSheet isOpen={isLanguageSheetOpen} onClose={() => setIsLanguageSheetOpen(false)} />

@@ -6,9 +6,10 @@ interface LogoutDialogProps {
     isOpen: boolean;
     onClose: () => void;
     onConfirm: () => void;
+    description?: string;
 }
 
-export const LogoutDialog = ({ isOpen, onClose, onConfirm }: LogoutDialogProps) => {
+export const LogoutDialog = ({ isOpen, onClose, onConfirm, description }: LogoutDialogProps) => {
     const { t } = useTranslation();
 
     return (
@@ -16,6 +17,7 @@ export const LogoutDialog = ({ isOpen, onClose, onConfirm }: LogoutDialogProps) 
             open={isOpen}
             onOpenChange={open => !open && onClose()}
             title={t('mypage.logoutDialog.title')}
+            description={description}
             confirmLabel={t('mypage.logoutDialog.confirm')}
             onConfirm={onConfirm}
             variant="warning"

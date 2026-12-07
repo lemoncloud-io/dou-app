@@ -2746,6 +2746,20 @@
             "hiddenSaved_other": "{{count}} clouds saved to an account show again when you sign in"
         },
         "myPageRow_one": "{{count}} cloud only on this phone · Save to account",
-        "myPageRow_other": "{{count}} clouds only on this phone · Save to account"
+        "myPageRow_other": "{{count}} clouds only on this phone · Save to account",
+        "hidden": {
+            "signIn": {
+                "title": "Sign in to open this cloud",
+                "description": "This cloud is saved to an account. Sign in with that account."
+            },
+            "otherAccount": {
+                "title": "This account can't open it",
+                "description": "Sign in with the account that saved this cloud."
+            }
+        },
+        "myPageSignedOut_one": "{{count}} cloud joined without signing in",
+        "myPageSignedOut_other": "{{count}} clouds joined without signing in",
+        "logoutKeeps_one": "You can keep using {{count}} cloud joined without signing in on this device after you log out.",
+        "logoutKeeps_other": "You can keep using {{count}} clouds joined without signing in on this device after you log out."
     }
 }

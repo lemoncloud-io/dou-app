@@ -18,6 +18,7 @@ import { resolveThreadTarget } from './resolveThreadTarget';
 import { channelIdOfRoomPath, roomOpenTrace } from '../../runtime/perf';
 import { shellCapabilities } from '../shellCapabilities';
 import { openSubWebViewTarget } from '../subWebViewLink';
+import { guardHiddenCloud } from '../../features/invite/utils/hiddenCloudGuard';
 
 const HANDSHAKE_WAIT_TIMEOUT_MS = 10_000;
 
@@ -49,7 +50,11 @@ export const usePushNavigate = (): ((rawPath: string) => Promise<void>) => {
     const { switchCloud } = runtime.session.useSwitchCloudSession();
     const { logoutCloudSession } = useLogoutCloudSession();
     const { switchSite } = useSiteSwitch();
-    const { chat: chatRepository, channel: channelRepository } = runtime.data.useRuntimeRepositories();
+    const {
+        chat: chatRepository,
+        channel: channelRepository,
+        cloud: cloudRepository,
+    } = runtime.data.useRuntimeRepositories();
     const inFlightRef = useRef(false);
 
     const navigateNormalized = useCallback((target: string) => enterStack('push', toLocationKey(target)), [enterStack]);
@@ -100,6 +105,11 @@ export const usePushNavigate = (): ((rawPath: string) => Promise<void>) => {
             const isRelayPush = cid === RELAY_ORIGIN_CID;
             const needsRelayReturn = isRelayPush && activeServer.kind === 'cloud';
             const needsCloudSwitch = !!cid && !isRelayPush && cid !== selectedCloudId;
+            if (cid && needsCloudSwitch && !(await guardHiddenCloud(cid, rawPath, cloudRepository))) {
+                logger.info('router.hidden_cloud_push', 'push leads to a cloud this sign-in state hides', { cid });
+                inFlightRef.current = false;
+                return;
+            }
 
             const roomChannelId = channelIdOfRoomPath(target);
             const cachedRoom =
@@ -179,6 +189,7 @@ export const usePushNavigate = (): ((rawPath: string) => Promise<void>) => {
             logoutCloudSession,
             switchSite,
             channelRepository,
+            cloudRepository,
             toast,
             t,
         ]

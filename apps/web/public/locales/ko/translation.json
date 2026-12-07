@@ -2746,6 +2746,20 @@
             "hiddenSaved_other": "계정에 저장한 클라우드 {{count}}곳은 로그인하면 다시 보여요"
         },
         "myPageRow_one": "이 휴대폰에만 있는 클라우드 {{count}}곳 · 계정에 저장하기",
-        "myPageRow_other": "이 휴대폰에만 있는 클라우드 {{count}}곳 · 계정에 저장하기"
+        "myPageRow_other": "이 휴대폰에만 있는 클라우드 {{count}}곳 · 계정에 저장하기",
+        "hidden": {
+            "signIn": {
+                "title": "로그인하면 이 클라우드를 열 수 있어요",
+                "description": "이 클라우드는 계정에 저장돼 있어요. 저장한 계정으로 로그인해 주세요."
+            },
+            "otherAccount": {
+                "title": "이 계정으로는 열 수 없어요",
+                "description": "이 클라우드를 저장한 계정으로 로그인해 주세요."
+            }
+        },
+        "myPageSignedOut_one": "로그인 없이 참여한 클라우드 {{count}}곳",
+        "myPageSignedOut_other": "로그인 없이 참여한 클라우드 {{count}}곳",
+        "logoutKeeps_one": "로그인 없이 참여한 클라우드 {{count}}곳은 로그아웃해도 이 기기에서 계속 쓸 수 있어요.",
+        "logoutKeeps_other": "로그인 없이 참여한 클라우드 {{count}}곳은 로그아웃해도 이 기기에서 계속 쓸 수 있어요."
     }
 }
