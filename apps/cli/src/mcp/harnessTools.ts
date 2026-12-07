@@ -35,14 +35,15 @@ const STUDIO_PERMS =
     "The person's Studio permission table decides what is allowed: screen, net, notify (and studio_push), logs, events and shot start allowed; theme, app, checkout, env and chat start off. The table also covers screenshot (shot), logs_tail (logs) and app_source with set (env). A refused call is the tool error not_allowed naming the area; only the person can allow it.";
 
 const STUDIO_KEYS = [
-    'Keys: screen.view (device|web), screen.device (a preset id: iphone-15, iphone-15-pro-max, iphone-se, iphone-duo, galaxy-s23, pixel-7, tablet, ipad-mini; or {width, height} 240-3840), screen.webWidth (240-3840), screen.zoom (50-200), screen.safeArea (boolean);',
+    'Keys: screen.view (device|web), screen.device (a preset id: iphone-15, iphone-15-pro-max, iphone-se, iphone-duo, galaxy-s23, pixel-7, tablet, ipad-mini; or {width, height} 240-3840), screen.webWidth (240-3840), screen.webHeight (240-3840), screen.webSize ({width, height}, each 240-3840), screen.zoom (50-200), screen.safeArea (boolean);',
     'net.offline (boolean), net.latencyMs (0-30000) for the web page only;',
     'notify.mode (auto|inapp|os|off);',
     'checkout.mode (none|web), checkout.sandbox (boolean);',
     'theme.preset (none|light|dark|a saved name), theme.token.<--name> (a CSS value, null removes), theme.tokens ({"--name": value} or null), theme.reset (any value, clears the preset and tokens), theme.save (a name), theme.remove (a saved name); every key needs a value, so an action key like theme.reset takes any value;',
     'app.<config key> (ui.theme, ui.language, debug.*, log.* and the other shell-writable settings; null clears; the page reloads);',
     'env.source (a folder, a URL or default; the shell restarts);',
-    'perms.<area> false narrows the table (never true).',
+    'perms.<area> false narrows the table (never true);',
+    'batch ([{key, value}, …] up to 64, applied all or nothing with one reload).',
 ].join(' ');
 
 const asParams = (input: unknown): Record<string, unknown> =>
@@ -60,8 +61,13 @@ const studioSetParams = (params: Record<string, unknown>): { key: string; value:
     const { key } = params;
     if (typeof key !== 'string' || !key) throw new AgentToolError('bad_params', 'key must be a non-empty string');
     if (!Object.hasOwn(params, 'value')) throw new AgentToolError('bad_params', 'value is required (null clears)');
-    if (key.startsWith('perms.') && params.value !== false) {
-        throw new AgentToolError('not_allowed', `An agent may only turn ${key} off. ${STUDIO_PERMS}`);
+    const widens = (entryKey: unknown, entryValue: unknown): boolean =>
+        typeof entryKey === 'string' && entryKey.startsWith('perms.') && entryValue !== false;
+    const entries =
+        key === 'batch' && Array.isArray(params.value) ? params.value.map(asParams) : [{ key, value: params.value }];
+    const widening = entries.find(entry => widens(entry.key, entry.value));
+    if (widening) {
+        throw new AgentToolError('not_allowed', `An agent may only turn ${String(widening.key)} off. ${STUDIO_PERMS}`);
     }
     return { key, value: params.value };
 };

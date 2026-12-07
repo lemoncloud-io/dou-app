@@ -63,6 +63,18 @@ describe('studio harness tools', () => {
         expect(await codeOf(run('studio_set', { key: 'perms.net', value: 'false' }))).toBe('not_allowed');
         await run('studio_set', { key: 'perms.net', value: false });
         expect(calls.map(({ params }) => params)).toEqual([{ key: 'perms.net', value: false }]);
+        expect(
+            await codeOf(
+                run('studio_set', {
+                    key: 'batch',
+                    value: [
+                        { key: 'screen.zoom', value: 90 },
+                        { key: 'perms.env', value: true },
+                    ],
+                })
+            )
+        ).toBe('not_allowed');
+        expect(calls).toHaveLength(1);
     });
 
     it('bounds studio_events: cursor at least 0, timeoutMs 0 to 25000, default 0, and extends the call by the wait', async () => {

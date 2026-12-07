@@ -80,7 +80,7 @@ The engine holds the session and the chat socket for the desktop app's DoU windo
 | `mini_app_open`  | `mini_app_open` (params passed through)                                                                  | write                     |
 | `mini_app_list`  | `mini_app_list`                                                                                          | read                      |
 | `mini_app_close` | `mini_app_close` (params passed through)                                                                 | write                     |
-| `studio_get`     | `studio.get` — `{ state, app, source, devices, sandboxAllowed, cursor, keys }`                           | read                      |
+| `studio_get`     | `studio.get` — `{ state, app, source, devices, sandboxAllowed, cursor, tokens, keys }`                           | read                      |
 | `studio_set`     | `studio.set` (`{ key, value }`, `value` required, `null` clears) — `{ key, rev, applied }`               | write                     |
 | `studio_events`  | `studio.events` (`cursor` ≥ 0, `timeoutMs` 0 to 25000, default 0) — `{ cursor, events, dropped, reset }` | read                      |
 | `studio_push`    | `studio.push` (`title` required; `body`, `roomId`, `cid`, `sid` strings) — `{ delivered }`               | write                     |
