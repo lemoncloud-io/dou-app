@@ -414,7 +414,7 @@
         if (tipAnchor && !tipAnchor.isConnected) hideTip();
     };
 
-    const tabs = ['connection', 'permissions', 'activity', 'settings'];
+    const tabs = ['ask', 'connection', 'permissions', 'activity', 'settings'];
     let languageChoice = 'auto';
     let current = 'connection';
     let editing = false;
@@ -423,6 +423,7 @@
         lang = TEXT[resolved] ? resolved : systemLang;
         t = TEXT[lang];
         document.documentElement.lang = lang;
+        $('tab-ask-label').textContent = lang === 'ko' ? '요청' : 'Ask';
         $('tab-connection-label').textContent = t.tabConnection;
         $('tab-permissions-label').textContent = t.tabPermissions;
         $('tab-activity-label').textContent = t.tabActivity;
@@ -1022,6 +1023,7 @@
     };
 
     const render = () => {
+        if (current === 'ask') return (window.douAsk?.render() ?? Promise.resolve()).catch(fail);
         const run =
             current === 'connection'
                 ? renderConnection
@@ -1041,10 +1043,26 @@
             handler: internals.transformCallback(handler),
         });
 
+    window.douAgent = {
+        invoke,
+        el,
+        button,
+        badge,
+        help,
+        notice,
+        fail,
+        show,
+        renderMe,
+        engineLine,
+        lang: () => lang,
+        current: () => current,
+    };
+
     invoke('agent_language')
         .then(({ choice, lang: resolved }) => applyLanguage(choice, resolved))
         .catch(() => applyLanguage('auto', systemLang))
-        .then(() => show('connection'));
+        .then(() => invoke('agent_state').catch(() => null))
+        .then(state => show(state?.signedIn ? 'ask' : 'connection'));
     listen('agent-state', () => {
         if (current === 'connection') render();
     }).catch(fail);

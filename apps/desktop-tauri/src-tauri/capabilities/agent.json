@@ -19,6 +19,11 @@
         "allow-agent-settings-get",
         "allow-agent-settings-set",
         "allow-agent-rooms",
+        "allow-agent-unread",
+        "allow-agent-send",
+        "allow-agent-ask-start",
+        "allow-agent-ask-state",
+        "allow-agent-ask-cancel",
         "allow-agent-connectors",
         "allow-agent-connect",
         "allow-agent-disconnect"
