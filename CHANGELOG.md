@@ -4,6 +4,16 @@
 
 ### Features
 
+- (chatic-apps-devtools) add init, which makes a starting project that passes verify
+
+### Documentation
+
+- (chatic-apps-sdk) guide a first-time author from setup to a server decision
+
+## [2026-12-07] - No version updates
+
+### Features
+
 - (desktop) show the sign-in QR in the DoU window
 - (desktop) the DoU window signs in the engine itself while it is signed out
 - (desktop) the DoU window uses the dou engine's session
