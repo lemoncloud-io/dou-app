@@ -210,4 +210,30 @@ export const ko: Messages = {
     detailsHint: '줄마다 어떤 규칙인지 보려면 --details를 붙이세요.',
     bundled: (file, files) => `✓ 파일 ${files}개를 ${file}에 묶었습니다. 넘길 zip은 이것입니다.`,
     bundleFailed: reason => `✗ 페이지를 묶지 못했습니다: ${reason}`,
+    init: {
+        askName: fallback => `화면에 보일 미니앱 이름 (Enter면 "${fallback}"): `,
+        notEmpty: dir => `${dir}에 이미 파일이 있습니다. 빈 폴더에서 init을 실행하거나 새 폴더 이름을 주세요.`,
+        unknownPermission: names => `모르는 권한: ${names}.`,
+        sdkFileMissing: file => `${file}이 없습니다: @lemoncloud/chatic-apps-sdk 0.3.1 이상을 설치하세요.`,
+        created: (dir, files) => `✓ ${dir}에 파일 ${files}개를 만들었습니다.`,
+        installFailed: '위에서 끝나지 않은 것이 있습니다. 메시지를 통째로 AI 도구에 붙여 넣고 어떻게 할지 물어보세요.',
+        nodeTooOld: version =>
+            `Node.js ${version}은 이 프로젝트에 너무 오래됐습니다: nodejs.org에서 LTS 버전(20.19 이상)을 설치한 뒤 init을 다시 실행하세요.`,
+        next: folder => [
+            ...(folder ? [`  cd ${/\s/.test(folder) ? `"${folder}"` : folder}`] : []),
+            '  이 폴더에서 AI 도구를 열고 "시작해 줘"라고 말하세요.',
+        ],
+        agentsPointer: skill =>
+            `> 새 미니앱을 시작하거나 \`MINIAPP.md\`에 다음 단계가 있으면 [${skill}](./${skill})의 절차를 따른다.`,
+        thisProject: facts =>
+            [
+                '## 이 프로젝트',
+                '',
+                `- 이름: ${facts.name}`,
+                `- \`chatic-apps init\`으로 만들었다. 템플릿 \`${facts.template}\`. 계획과 진행 상황은 \`MINIAPP.md\`에 있다.`,
+                `- 패키지: ${facts.sdk}, ${facts.devtools}. \`GUIDE.ko.md\`와 \`README.ko.md\`는 \`node_modules/@lemoncloud/chatic-apps-sdk/\`에 있다.`,
+                '- 매니페스트: `public/.well-known/chatic-app.json` — 권한 · display · orientation은 이 파일이 아니라 매니페스트가 정본이다.',
+                '- 끝났다는 것은 `npm run build` 뒤 `npm run verify`가 "넘길 준비가 됐습니다"로 끝나는 것이다.',
+            ].join('\n'),
+    },
 };

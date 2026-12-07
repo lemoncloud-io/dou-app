@@ -2,7 +2,18 @@ import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime/api';
 import type { PairingRequestState } from '@chatic/runtime/api';
 import type { RuntimeEngine } from '@chatic/runtime/engine';
 
-import { pairNode } from './pairNode';
+import { pairNode, pairingClientNamed } from './pairNode';
+
+const mockRequestPairing = jest.fn(async (_body: unknown) => ({
+    pairingId: 'p1',
+    code: 'ABC-123',
+    expiredAt: Date.now() + 60_000,
+    interval: 0,
+}));
+jest.mock('@chatic/runtime/api/session', () => ({ pairingClientOf: () => ({ appPlatform: 'node' }) }));
+jest.mock('@chatic/runtime/engine', () => ({
+    getRepositories: () => ({ pairing: { requestPairing: (body: unknown) => mockRequestPairing(body) } }),
+}));
 
 type Approval =
     | { status: 'pending' | 'denied' | 'expired' }
@@ -122,5 +133,60 @@ describe('pairNode', () => {
         controller.abort();
 
         await expect(ended).rejects.toThrow('pairing aborted');
+    });
+
+    describe('asking as the device guest', () => {
+        const signIn = (relayUser: Record<string, unknown> | null) => {
+            const calls: string[] = [];
+            const relay = new FakeRelay([{ status: 'denied' }]);
+            const commands = {
+                ...relay.commands,
+                logout: async () => {
+                    calls.push('logout');
+                },
+                loginGuestByDevice: async (deviceId: string) => {
+                    calls.push(`guest:${deviceId}`);
+                },
+            };
+            initAppRuntime({ commands, session: { snapshot: () => ({ relayUser }) } } as unknown as RuntimeEngine);
+            return calls;
+        };
+
+        it('signs an account out before it becomes the guest, so no account cloud stays under the guest', async () => {
+            const calls = signIn({ id: 'u-1', userRole: 'user' });
+
+            await expect(pairNode({ deviceId: 'dev-1' })).resolves.toMatchObject({ phase: 'denied' });
+
+            expect(calls).toEqual(['logout', 'guest:dev-1']);
+            expect(mockRequestPairing).toHaveBeenCalledWith(
+                expect.objectContaining({ purpose: 'web', deviceId: 'dev-1' })
+            );
+        });
+
+        it.each([
+            ['the guest', { id: 'g-1', userRole: 'guest' }],
+            ['nobody', null],
+        ])('keeps the session of %s and asks at once', async (_who, relayUser) => {
+            const calls = signIn(relayUser);
+
+            await expect(pairNode({ deviceId: 'dev-1' })).resolves.toMatchObject({ phase: 'denied' });
+
+            expect(calls).toEqual(['guest:dev-1']);
+        });
+    });
+});
+
+describe('the name a pairing shows on the phone', () => {
+    const engine = () => ({ name: 'Mina의 MacBook · DoU CLI', platform: 'macos' as const });
+
+    it('uses the name the caller gives, keeping the platform', () => {
+        expect(pairingClientNamed('Mina의 MacBook · DoU Agent', engine)).toEqual({
+            name: 'Mina의 MacBook · DoU Agent',
+            platform: 'macos',
+        });
+    });
+
+    it('keeps the engine name when the caller gives none', () => {
+        expect(pairingClientNamed(undefined, engine)).toEqual(engine());
     });
 });

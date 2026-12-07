@@ -1,10 +1,23 @@
+import { existsSync } from 'node:fs';
+
 import { CHANNEL_METHOD, UNTRUSTED_NOTICE, channelNotice, createAgentTools, runtimeBackend } from '@chatic/agent-tools';
 import type { AgentTools } from '@chatic/agent-tools';
 import { readSession } from '@chatic/runtime/api';
 import { runtime } from '@chatic/runtime';
+import type { NodeRuntimeHost } from '@chatic/runtime-node';
 
+import { askService } from '../ask';
+import { deviceNameFor } from '../deviceName';
 import { listSites } from '../sites';
+import type { Stage } from '../stage/presets';
+import { activityMethods, createActivityLog, recordedTools } from './activity';
+import { pairMethods, registerMethods, settingsMethods } from './engineMethods';
+import { guestMethods, isGuestSession } from './guestMethod';
+import { placeMethods } from './placeMethods';
+import { requestMethods } from './requestMethods';
 import { harnessTools } from './harnessTools';
+import { runtimeMethods } from './runtimeMethod';
+import { endpointFile } from './paths';
 import { createMcpHandler } from './server';
 import type { RpcMethod } from './server';
 import { readSettingsFile } from '../settings/settingsFile';
@@ -15,24 +28,33 @@ import { shellLink } from './shellLink';
 
 export const MCP_NAME = 'dou';
 
-export const statusMethods = (): Record<string, RpcMethod> => ({
+const textOf = (value: unknown): string | null => (typeof value === 'string' && value.trim() ? value.trim() : null);
+
+let agentName: string | undefined;
+const agentDeviceNameOnce = (): string => (agentName ??= deviceNameFor('agent'));
+
+export const statusMethods = (
+    profile?: string,
+    agentDeviceName: () => string = agentDeviceNameOnce
+): Record<string, RpcMethod> => ({
     'dou/status': async () => {
-        const { context, auth, committedSiteId } = readSession();
+        const session = readSession();
+        const { context, auth, committedSiteId, activeUser, pairing } = session;
         const { activeServer, identity } = context;
+        const cloudId = activeServer.kind === 'cloud' ? activeServer.cloudId : null;
         return {
             signedIn: auth.isAuthenticated,
+            guest: isGuestSession(session),
             userId: identity.userId,
+            userName: activeUser?.['userRole'] === 'guest' ? null : textOf(activeUser?.['name']),
+            email: activeUser?.['userRole'] === 'guest' ? null : textOf(activeUser?.['email']),
+            agentDeviceName: agentDeviceName(),
+            cloudName: cloudId ? textOf(pairing?.cloudNames?.[cloudId]) : null,
             activeServer:
                 activeServer.kind === 'cloud'
                     ? { kind: 'cloud', cloudId: activeServer.cloudId, siteId: activeServer.siteId, committedSiteId }
                     : { kind: 'relay' },
-        };
-    },
-    'dou/clouds': async () => {
-        const { pairing, context } = readSession();
-        return {
-            active: context.activeServer.kind === 'cloud' ? context.activeServer.cloudId : null,
-            clouds: pairing.cloudIds.map(cloudId => ({ cloudId, name: pairing.cloudNames[cloudId] ?? null })),
+            capabilities: { shell: profile !== undefined && existsSync(endpointFile(profile, 'shell')) },
         };
     },
     'dou/sites': async () => listSites(),
@@ -55,14 +77,37 @@ export const pushEvents =
             if (notice) send(JSON.stringify({ jsonrpc: '2.0', method: CHANNEL_METHOD, params: notice }));
         });
 
-export const startMcp = async (profile: string, version: string): Promise<() => Promise<void>> => {
+export const startMcp = async (
+    profile: string,
+    version: string,
+    stage: Stage = 'prod',
+    runtimeHost?: NodeRuntimeHost,
+    unconfigured?: string
+): Promise<() => Promise<void>> => {
     const getSettings = readSettingsFile(profile);
-    const agent = createAgentTools({ backend: runtimeBackend(runtime), getSettings });
+    const backend = runtimeBackend(runtime);
+    const agent = createAgentTools({ backend, getSettings });
+    const activity = createActivityLog();
+    const ask = askService({ profile, stage, activity });
     const handler = createMcpHandler({
-        tools: [...agent.tools, ...settingsTools({ profile }), ...harnessTools(shellLink(profile), getSettings)],
+        tools: [
+            ...recordedTools([...agent.tools, ...settingsTools({ profile })], activity),
+            ...recordedTools(harnessTools(shellLink(profile), getSettings), activity, { kind: 'screen' }),
+        ],
         name: MCP_NAME,
         version,
-        methods: statusMethods(),
+        methods: {
+            ...statusMethods(profile),
+            ...activityMethods(activity),
+            ...settingsMethods({ profile }),
+            ...registerMethods({ profile, stage }),
+            ...pairMethods(undefined, { unconfiguredReason: unconfigured }),
+            ...guestMethods({ unconfiguredReason: unconfigured }),
+            ...requestMethods({ tools: agent.tools, backend, activity, onPosted: ask.posted }),
+            ...(runtimeHost ? runtimeMethods(runtimeHost) : {}),
+            ...ask.methods,
+            ...placeMethods({ busy: ask.running }),
+        },
         channel: true,
         instructions: MCP_INSTRUCTIONS,
     });

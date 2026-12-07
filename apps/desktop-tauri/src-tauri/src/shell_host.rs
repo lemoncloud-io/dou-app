@@ -46,11 +46,13 @@ pub fn relaunch_args(current: &[String], app: Option<&str>) -> Vec<String> {
 fn relaunch(app: &AppHandle, new_app: Option<&str>) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let current: Vec<String> = std::env::args().skip(1).collect();
-    std::process::Command::new(exe)
+    let mut command = std::process::Command::new(exe);
+    command
         .args(relaunch_args(&current, new_app))
-        .env(crate::RESTART_ENV, "1")
-        .spawn()
-        .map_err(|e| e.to_string())?;
+        .env(crate::RESTART_ENV, "1");
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+    command.spawn().map_err(|e| e.to_string())?;
     let handle = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_millis(300));
@@ -170,6 +172,7 @@ impl Host for ShellHost {
     }
 
     fn push_message(&self, push: Push) {
+        crate::handlers::record_push_mark(&self.app, &crate::fcm::context_of(&push.data));
         let route = match self.app.get_webview_window("main") {
             Some(window) => crate::fcm::route(
                 window.is_visible().unwrap_or(false),

@@ -6,18 +6,18 @@ Desktop v2 logic runs in TypeScript on `@chatic/runtime` in a Node process the s
 
 ## Layout
 
-| Path                    | What it is                                                                                                                                                                                                     |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src-tauri/`            | the Tauri app crate (`dou-tauri`)                                                                                                                                                                              |
-| `ui/`                   | local pages the app serves itself: the offline page shown when the web cannot be reached                                                                                                                       |
-| `crates/bridge-host`    | the bridge envelope in Rust, free of any UI toolkit                                                                                                                                                            |
-| `crates/agent-settings` | validation of the MCP permission settings                                                                                                                                                                      |
-| `crates/connectors`     | registering the launcher with Claude Desktop and Claude Code                                                                                                                                                   |
-| `crates/vault`          | the encrypted `nativeSecure` store                                                                                                                                                                             |
-| `crates/subview`        | the mini-app window's rules: trust, navigation, manifest, titles, the page protocol                                                                                                                            |
-| `crates/capture`        | PNG of the main webview, taken by the webview itself (the only crate allowed `unsafe`)                                                                                                                         |
-| `scripts/`              | `check-bridge-contract.mjs`; `stage-dou-mcp.mjs`; `smoke/` (a fixture page and a server for the CI smoke run); `bench-desktop.sh`, `bench-proxy.mjs`, `bench-window.swift` (the Tauri vs Electron measurement) |
-| `docs/`                 | [agent](./docs/agent/README.md), [bridge](./docs/bridge/README.md), [storage](./docs/storage/README.md), [shell](./docs/shell/README.md), [perf](./docs/perf/README.md)                                        |
+| Path                 | What it is                                                                                                                                                                                                     |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src-tauri/`         | the Tauri app crate (`dou-tauri`)                                                                                                                                                                              |
+| `ui/`                | local pages the app serves itself: the offline page shown when the web cannot be reached                                                                                                                       |
+| `crates/bridge-host` | the bridge envelope in Rust, free of any UI toolkit                                                                                                                                                            |
+| `crates/vault`       | the encrypted `nativeSecure` store                                                                                                                                                                             |
+| `crates/subview`     | the mini-app window's rules: trust, navigation, manifest, titles, the page protocol                                                                                                                            |
+| `crates/capture`     | PNG of the main webview, taken by the webview itself (one of two crates allowed `unsafe`)                                                                                                                      |
+| `crates/shell-data`  | what the DoU window keeps in the shell: preferences, config, the log queue, boot records, shell-owned files, transfers, the voice recorder's rules and each mini-app origin's storage and device answers       |
+| `crates/media`       | the microphone permission, the voice recorder and video frames through AVFoundation (macOS only; the other crate allowed `unsafe`)                                                                             |
+| `scripts/`           | `check-bridge-contract.mjs`; `stage-dou-mcp.mjs`; `smoke/` (a fixture page and a server for the CI smoke run); `bench-desktop.sh`, `bench-proxy.mjs`, `bench-window.swift` (the Tauri vs Electron measurement) |
+| `docs/`              | [agent](./docs/agent/README.md), [bridge](./docs/bridge/README.md), [storage](./docs/storage/README.md), [shell](./docs/shell/README.md), [perf](./docs/perf/README.md)                                        |
 
 ## Commands
 
@@ -27,10 +27,10 @@ The Rust targets are named `rust-build`, `rust-test` and `rust-lint` so the repo
 npx nx run desktop-tauri:rust-build
 npx nx run desktop-tauri:rust-test
 npx nx run desktop-tauri:rust-lint
-npx nx run desktop-tauri:dev      # cargo tauri dev; needs: cargo install tauri-cli --locked --version '^2'
+npx nx run desktop-tauri:dev      # cargo tauri dev; needs: cargo install tauri-cli --locked --version '^2' (or cargo binstall tauri-cli)
 ```
 
-`DOU_WEB_URL` and `DOU_STAGE` at build time pick the web address and the stage; `DOU_UPDATE_FEED` with `DOU_UPDATE_PUBKEY` turns the updater on and `DOU_BUILD_NUMBER` sets the build number (see [shell](./docs/shell/README.md)).
+`DOU_WEB_URL` and `DOU_STAGE` at build time pick the web address and the stage; `DOU_UPDATE_FEED` with `DOU_UPDATE_PUBKEY` turns the updater on (a release run sets both from the config) and `DOU_BUILD_NUMBER` sets the build number (see [shell](./docs/shell/README.md)).
 
 ## Running instances
 
@@ -46,10 +46,34 @@ For a production bundle that sits beside the dev one, add `--config src-tauri/ta
 
 `scripts/update-check` serves a page and a feed. Build version 0.0.2 and copy its `.app.tar.gz` and `.sig` into a feed directory with a `latest.json` (`version`, `platforms.darwin-aarch64.signature` and `.url`), build 0.0.1 and copy it to a real path (not under a symlink such as `/tmp`; the updater refuses those), then run `node scripts/update-check/server.mjs 4174 <feed dir> 0.0.2` and start the 0.0.1 app. Both builds use `TAURI_SIGNING_PRIVATE_KEY=<key file>`, `DOU_WEB_URL=http://localhost:4174`, `DOU_UPDATE_FEED=http://localhost:4174/latest.json` and `cargo tauri build --bundles app --config '{"version":"<v>","plugins":{"updater":{"dangerousInsecureTransportProtocol":true}},"bundle":{"createUpdaterArtifacts":true}}'`. The release CSP lets the offline page fetch only the two hub hosts, so a build with another `DOU_WEB_URL` must also pass a second `--config <file>.json` holding `{"app":{"security":{"csp":"<the release csp from tauri.conf.json with http://localhost:4174 appended to connect-src>"}}}`. The server exits 0 when the page loads again as 0.0.2.
 
-## Install an unsigned build
+## Releases and install
 
-CI (`.github/workflows/build-desktop-tauri.yml`) builds a macOS `.dmg` and a Windows NSIS `.exe`, each carrying the `dou` and `dou-mcp` sidecars, and uploads them as run artifacts (the `stage` input picks `dev`, the default, or `prod`) (`dou-tauri-dmg`, `dou-tauri-nsis`). Neither is signed by a certificate authority, so the system warns once. A pull request builds them only when it touches `apps/desktop-tauri` or this workflow and `nx show projects --affected` counts the shell; changes to `apps/cli`, libraries or the root manifests no longer start it, because the desktop app is on hold.
+`.github/workflows/build-desktop-tauri.yml` builds the app with the `dou` and `dou-mcp` sidecars inside. It runs only for a release or by hand, like the CLI release, never on a pull request: `desktop-tauri.yml` checks every pull request.
 
-- **macOS:** open the `.dmg` and drag the app to Applications. Right-click the app, choose **Open**, then **Open** again in the dialog. If macOS still refuses, run `xattr -dr com.apple.quarantine /Applications/"DoU Tauri.app"` once.
+- **Tag push** `desktop-tauri-dev-v<version>` or `desktop-tauri-prod-v<version>`: the release below for that stage, built from the tagged commit. `git tag desktop-tauri-dev-v0.1.0 && git push origin desktop-tauri-dev-v0.1.0`.
+- **Manual run without a version:** a macOS arm64 `.dmg`, a macOS x64 `.dmg` and a Windows NSIS `.exe` as run artifacts for the `stage` you pick (`dev` or `prod`), to try a branch before a release.
+- **Manual run with a version** (`X.Y.Z`): a GitHub Release tagged `desktop-tauri-<stage>-v<version>`, a pre-release for `dev`. It holds `dou-desktop-<stage>-<version>-macos-arm64.dmg`, `-macos-x64.dmg`, `-windows-x64-setup.exe`, the updater archives with their `.sig` files and `latest.json`. The run then uploads that `latest.json` to the stage's feed release, `desktop-tauri-dev-updates` or `desktop-tauri-prod-updates`, where installed apps look for updates. Do not delete the feed releases. A release that already exists stops the run, and so does a manual run whose tag exists, so each release needs a higher version.
+
+macOS ships as two disk images, one per architecture, not one universal app: the `dou` sidecar is a Node single executable made from the runner's own Node, so each runner builds its own architecture natively and runs the bundled `dou` once before upload.
+
+Signing:
+
+- **macOS:** signed with the Developer ID and notarized (the app, then the disk image, stapled). A `prod` release fails at the start when the signing or notarization secrets are missing. A `dev` release without them is ad-hoc signed and warns.
+- **Windows:** not signed yet. SmartScreen warns once.
+- **Updates:** the Tauri updater verifies every download with the public key in `src-tauri/tauri.conf.json`. A release run signs the updater archives with the matching private key. A `prod` release fails without it. A `dev` release without it has no `latest.json`, and installed apps do not update to it.
+
+Repository secrets the release reads:
+
+| Secret                                                            | What it holds                                                                                    |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`                            | the Developer ID Application certificate as a base64 `.p12`, and its password                    |
+| `APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`           | the App Store Connect API key (`.p8`, base64), its key ID and its issuer ID, for notarization    |
+| `DESKTOP_TAURI_UPDATER_KEY`, `DESKTOP_TAURI_UPDATER_KEY_PASSWORD` | the private key file from `cargo tauri signer generate` (its text, as written), and its password |
+
+To replace the updater key, generate a new pair, put the new public key in `plugins.updater.pubkey` of `src-tauri/tauri.conf.json` and the private half in the secrets. Apps installed before the change cannot verify updates signed with the new key, so they must be reinstalled by hand.
+
+Install:
+
+- **macOS:** open the `.dmg` and drag the app to Applications. A notarized build opens without a warning. For an ad-hoc signed build (a run without a version, or a `dev` release without the Apple secrets), right-click the app, choose **Open**, then **Open** again in the dialog. If macOS still refuses, run `xattr -dr com.apple.quarantine /Applications/"DoU Tauri.app"` once (`"DoU Tauri Dev.app"` for a `dev` build). The app is separate from the Electron DoU desktop app: its own name, identifier and settings.
 - **Windows:** run the `.exe`. At the SmartScreen "Windows protected your PC" screen click **More info**, then **Run anyway**. The installer is per user and needs no administrator rights.
 - **Use:** start the app, open the Agent window, sign in and pair, then register the connector with Claude Code. Check it with `claude -p "list my dou rooms"`.

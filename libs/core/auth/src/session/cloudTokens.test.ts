@@ -8,6 +8,8 @@ import {
     isInviteLoginEntry,
     issueCloudTokens,
     lastIssuedForOf,
+    CloudSessionsForgottenError,
+    forgetExchangesInFlight,
     reissueCloudTokens,
     resetCloudIdentityRefusals,
     tokensFromInviteLogin,
@@ -112,6 +114,22 @@ describe('issueCloudTokens', () => {
         expect(mockDelegateCloud).toHaveBeenCalledTimes(1);
         expect(mockExchangeToken).toHaveBeenCalledTimes(1);
         expect(b).toBe(a);
+    });
+
+    it('keeps nothing from an exchange that was out when the clouds were forgotten, and joins none of it', async () => {
+        let finish: (value: unknown) => void = () => undefined;
+        mockDelegateCloud.mockReturnValueOnce(new Promise(resolve => (finish = resolve)));
+
+        const old = issueCloudTokens('cloud-1', { allowCache: false });
+        forgetExchangesInFlight();
+        const fresh = issueCloudTokens('cloud-1', { allowCache: false });
+        finish(delegation());
+
+        await expect(old).rejects.toBeInstanceOf(CloudSessionsForgottenError);
+        await expect(fresh).resolves.toMatchObject({ cloudToken: { Token: { identityToken: 'fresh-identity' } } });
+        expect(mockDelegateCloud).toHaveBeenCalledTimes(2);
+        expect(mockSetCachedCloudTokens).toHaveBeenCalledTimes(1);
+        expect(isExchangeInFlight('cloud-1')).toBe(false);
     });
 
     it('runs exchanges for different clouds side by side', async () => {

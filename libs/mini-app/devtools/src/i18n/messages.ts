@@ -27,6 +27,29 @@ export interface IssueText {
     fix: string;
 }
 
+export interface ProjectFacts {
+    name: string;
+    template: string;
+    permissions: string[];
+    display: string;
+    orientation: string;
+    sdk: string;
+    devtools: string;
+}
+
+export interface InitText {
+    askName: (fallback: string) => string;
+    notEmpty: (dir: string) => string;
+    unknownPermission: (names: string) => string;
+    sdkFileMissing: (file: string) => string;
+    created: (dir: string, files: number) => string;
+    installFailed: string;
+    nodeTooOld: (version: string) => string;
+    next: (folder: string | null) => string[];
+    agentsPointer: (skill: string) => string;
+    thisProject: (facts: ProjectFacts) => string;
+}
+
 /** Everything `verify` says, in one language. Keyed by every rule and issue, so none goes untranslated. */
 export interface Messages {
     title: string;
@@ -44,4 +67,5 @@ export interface Messages {
     bundled: (file: string, files: number) => string;
     /** What `bundle` says when it cannot pack: the reason is the tool's own, in English. */
     bundleFailed: (reason: string) => string;
+    init: InitText;
 }

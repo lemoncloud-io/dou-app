@@ -6,7 +6,9 @@ import {
     useMemo,
     useRef,
     useState,
+    type ClipboardEvent,
     type CSSProperties,
+    type DragEvent,
     type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -417,6 +419,32 @@ export const ChannelRoomPage = () => {
             restoreCaptionPicksRef.current?.();
         },
     });
+    const [dropOver, setDropOver] = useState(false);
+    const carriesFiles = (event: DragEvent<HTMLElement>) =>
+        Array.from(event.dataTransfer?.types ?? []).includes('Files');
+    const handleDragOver = (event: DragEvent<HTMLElement>) => {
+        if (!carriesFiles(event)) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = composerLocked ? 'none' : 'copy';
+        setDropOver(!composerLocked);
+    };
+    const handleDragLeave = (event: DragEvent<HTMLElement>) => {
+        const next = event.relatedTarget as Node | null;
+        if (next && event.currentTarget.contains(next)) return;
+        setDropOver(false);
+    };
+    const handleDrop = (event: DragEvent<HTMLElement>) => {
+        setDropOver(false);
+        if (!carriesFiles(event)) return;
+        event.preventDefault();
+        if (!composerLocked) attach.dropFiles(Array.from(event.dataTransfer.files));
+    };
+    const handlePaste = (event: ClipboardEvent<HTMLElement>) => {
+        const files = Array.from(event.clipboardData?.files ?? []);
+        if (files.length === 0 || composerLocked) return;
+        event.preventDefault();
+        attach.dropFiles(files);
+    };
     const { toggleReaction, failedId: reactionFailedId } = useReactions();
     const rememberEmoji = useRecentEmojiStore(s => s.remember);
 
@@ -1043,7 +1071,15 @@ export const ChannelRoomPage = () => {
     const openSettings = () => navigate(ROUTES.channels.settings(stableChannelId), { state: { roomDistance: 1 } });
 
     return (
-        <div className="relative flex h-full flex-col overflow-hidden bg-background">
+        <div
+            className="relative flex h-full flex-col overflow-hidden bg-background"
+            onDragEnter={handleDragOver}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            onPaste={handlePaste}
+            data-testid="channel-room"
+        >
             <div ref={headerRef} className="absolute inset-x-0 top-0 z-20">
                 <ChatRoomHeader
                     kind={isSelfChat ? 'self' : isDmChat ? 'direct' : 'group'}
@@ -1336,6 +1372,14 @@ export const ChannelRoomPage = () => {
             </div>
             {attach.overlays}
             {voice.sheet}
+            {dropOver && (
+                <div
+                    data-testid="chat-drop-hint"
+                    className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center border-2 border-dashed border-primary bg-background/80"
+                >
+                    <span className="text-sm font-medium text-foreground">{t('chat.attach.dropHint')}</span>
+                </div>
+            )}
 
             <MessageDetailDialog message={expandedMessage} onClose={() => setExpandedMessage(null)} />
 

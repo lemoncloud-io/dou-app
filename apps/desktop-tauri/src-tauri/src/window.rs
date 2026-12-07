@@ -144,8 +144,9 @@ pub fn open_main(
     let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(address))
         .title("DoU")
         .initialization_script(init_script)
-        .inner_size(1100.0, 760.0)
-        .min_inner_size(420.0, 560.0)
+        .inner_size(400.0, 860.0)
+        .min_inner_size(360.0, 560.0)
+        .disable_drag_drop_handler()
         .on_page_load(move |webview, payload| {
             if payload.url().origin() != origin {
                 return;
@@ -202,23 +203,35 @@ pub fn open_agent(app: &AppHandle) -> tauri::Result<()> {
     }
     WebviewWindowBuilder::new(app, "agent", WebviewUrl::App("agent/index.html".into()))
         .title("DoU Agent")
-        .inner_size(720.0, 640.0)
+        .inner_size(960.0, 640.0)
         .min_inner_size(560.0, 480.0)
         .build()?;
     Ok(())
 }
 
-pub fn install_menu(app: &AppHandle) -> tauri::Result<()> {
+pub fn set_menu(app: &AppHandle) -> tauri::Result<()> {
+    use crate::locale::{Text, current, text};
+    let lang = current(app);
     let menu = Menu::default(app)?;
     let open = MenuItem::with_id(
         app,
         AGENT_MENU_ID,
-        "Open DoU Agent…",
+        text(lang, Text::OpenAgent),
         true,
         Some("CmdOrCtrl+Shift+A"),
     )?;
-    menu.append(&Submenu::with_items(app, "Agent", true, &[&open])?)?;
+    menu.append(&Submenu::with_items(
+        app,
+        text(lang, Text::AgentMenu),
+        true,
+        &[&open],
+    )?)?;
     app.set_menu(menu)?;
+    Ok(())
+}
+
+pub fn install_menu(app: &AppHandle) -> tauri::Result<()> {
+    set_menu(app)?;
     app.on_menu_event(|app, event| {
         if event.id().as_ref() == AGENT_MENU_ID {
             let _ = open_agent(app);

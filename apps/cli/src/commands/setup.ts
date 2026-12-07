@@ -1,4 +1,5 @@
 import type { CliIo } from '../cli';
+import { runsInBackground } from '../service/host';
 import { chooseNumber } from '../tty/prompt';
 import type { Prompter } from '../tty/prompt';
 
@@ -143,10 +144,10 @@ export const setupCommand = async (options: SetupOptions): Promise<number> => {
     }
 
     now = await status();
-    if (platform !== 'darwin') {
+    if (!runsInBackground(platform)) {
         say(
-            { event: 'step', step: 'service', skipped: 'not macOS' },
-            '! Background service is macOS only. Keep `dou serve` running in a terminal.'
+            { event: 'step', step: 'service', skipped: 'not macOS or Windows' },
+            '! Background service runs on macOS and Windows only. Keep `dou serve` running in a terminal.'
         );
     } else if (now.service) {
         say({ event: 'step', step: 'service', done: true }, '✓ DoU is running in the background.');

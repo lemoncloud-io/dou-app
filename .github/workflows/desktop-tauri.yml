@@ -4,6 +4,7 @@ on:
     pull_request:
         paths: &paths
             - apps/desktop-tauri/**
+            - apps/cli/**
             - apps/desktop/src/main/**
             - libs/host/desktop/**
             - libs/foundation/bridge-messages/**
@@ -76,6 +77,8 @@ jobs:
                   path: ${{ steps.yarn-cache-dir-path.outputs.dir }}
                   key: ${{ steps.yarn-cache.outputs.cache-primary-key }}
 
+            - run: node --test scripts/check-bridge-contract.test.mjs
+
             - run: node scripts/check-bridge-contract.mjs
 
             - run: cargo fmt --all --check
@@ -103,3 +106,31 @@ jobs:
                   sleep 2
                   cat smoke-app.log
                   exit $status
+
+    cli-service:
+        name: cli service (windows-latest)
+        runs-on: windows-latest
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: .nvmrc
+                  cache: yarn
+
+            - run: yarn install --frozen-lockfile --ignore-scripts
+
+            - name: unit tests of the service on Windows
+              run: npx jest -c apps/cli/jest.config.js apps/cli/src/service apps/cli/src/commands/service.test.ts apps/cli/src/commands/mcp.test.ts apps/cli/src/commands/setup.test.ts
+
+            - name: build dou.exe as the desktop app ships it
+              env:
+                  DOU_TARGET_TRIPLE: x86_64-pc-windows-msvc
+              run: node apps/cli/scripts/build-sidecar.mjs "${{ runner.temp }}\dou"
+
+            - name: register, check and remove the background task
+              shell: pwsh
+              run: |
+                  Copy-Item "${{ runner.temp }}\dou\dou-x86_64-pc-windows-msvc.exe" "${{ runner.temp }}\dou\dou.exe"
+                  ./apps/cli/scripts/windows-service-smoke.ps1 -Dou "${{ runner.temp }}\dou\dou.exe"

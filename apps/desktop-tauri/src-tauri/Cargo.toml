@@ -21,15 +21,18 @@ tauri = { version = "2", features = ["image-png", "tray-icon"] }
 subview = { path = "../crates/subview" }
 tauri-plugin-notification = "2"
 tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 tauri-plugin-updater = "2"
 tauri-plugin-deep-link = "2"
 tauri-plugin-global-shortcut = "2"
+arboard = { version = "3", default-features = false }
+shell-data = { path = "../crates/shell-data" }
+media = { path = "../crates/media" }
 oauth = { path = "../crates/oauth" }
 unfurl = { path = "../crates/unfurl" }
 base64 = "0.22"
 vault = { path = "../crates/vault" }
-agent-settings = { path = "../crates/agent-settings" }
-connectors = { path = "../crates/connectors" }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-std", "io-util", "net", "sync", "time"] }
 tiny_http = "0.12"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
@@ -40,6 +43,8 @@ uuid = { version = "1", features = ["v4", "v5"] }
 sys-locale = "0.3"
 bridge-host = { path = "../crates/bridge-host" }
 capture = { path = "../crates/capture" }
+tauri-plugin-autostart = "2"
+tauri-plugin-window-state = "2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"

@@ -17,14 +17,14 @@ import { stopCommand } from './commands/stop';
 import { uninstallCommand } from './commands/uninstall';
 import { defaultServiceHost } from './service/host';
 import type { ServiceHost } from './service/host';
-import { bootout, bootstrap, isLoaded, plistPath, serviceLabel, servesProfile } from './service/launchd';
+import { pauseService, resumeService, serviceLoaded, serviceServes } from './service/agent';
 import type { ConnectEnv } from './connect/claude';
 import { cloudCommand, logoutCommand, placeCommand, statusCommand } from './commands/session';
 import type { ServeHooks } from './commands/serve';
 import { sitesCommand } from './commands/sites';
 import { whoamiCommand } from './commands/whoami';
 import { resolveProfile } from './profile';
-import { builtPresets, stageEnv } from './stage/presets';
+import { builtPresets, missingServer, stageEnv } from './stage/presets';
 import type { Prompter } from './tty/prompt';
 import type { Presets, Stage } from './stage/presets';
 
@@ -91,14 +91,13 @@ const COMMANDS = {
 type CommandName = keyof typeof COMMANDS;
 
 const USAGE =
-    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] <setup [--json]|login [--method pair|phone] [--phone n [--code c]] [--country cc] [--json]|status [--json]|cloud [--id id]|place [--id id]|connect claude|mcp|logout|rooms [--tier t] [--allow ids] [--write ids]|pair|whoami|clouds|sites|serve [--site <id>]>';
+    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] [--log-file <file>] <setup [--json]|login [--method pair|phone] [--phone n [--code c]] [--country cc] [--json]|status [--json]|cloud [--id id]|place [--id id]|connect claude|mcp|logout|rooms [--tier t] [--allow ids] [--write ids]|pair|whoami|clouds|sites|serve [--site <id>]>';
 
 const SOCKET_COMMANDS: ReadonlySet<CommandName> = new Set(['serve', 'sites', 'cloud', 'place']);
 
 const SESSION_WRITERS: ReadonlySet<string> = new Set(['cloud', 'place', 'login', 'pair', 'logout']);
 
-const loaded = async (host: ServiceHost, stage: Stage): Promise<boolean | null> =>
-    host.platform === 'darwin' ? isLoaded(host.exec, host.uid, serviceLabel(stage)) : null;
+const loaded = (host: ServiceHost, stage: Stage): Promise<boolean | null> => serviceLoaded(host, stage);
 
 const serviceState = (stage: Stage, host: ServiceHost) => (): Promise<boolean | null> => loaded(host, stage);
 
@@ -141,7 +140,12 @@ export const runCli = async (
     }
     const [name] = parsed.positionals;
     if (name === 'mcp' && !parsed.values.help) {
-        if (parsed.values.profile === '' || parsed.values['parent-pipe'] || parsed.values['env-file'] !== undefined) {
+        if (
+            parsed.values.profile === '' ||
+            parsed.values['parent-pipe'] ||
+            parsed.values['env-file'] !== undefined ||
+            parsed.values['log-file'] !== undefined
+        ) {
             io.err(`mcp takes only --profile <dir> and --dev\n${USAGE}`);
             return 2;
         }
@@ -202,6 +206,11 @@ export const runCli = async (
         io.err(error instanceof Error ? error.message : String(error));
         return 2;
     }
+    const unconfigured = ['login', 'pair'].includes(name) ? missingServer(env, stage) : undefined;
+    if (unconfigured) {
+        io.err(unconfigured);
+        return 2;
+    }
     const json = parsed.values.json === true;
     const { phone, code, country } = parsed.values;
     const phoneGiven = phone !== undefined || code !== undefined || country !== undefined;
@@ -239,12 +248,11 @@ export const runCli = async (
         name === 'rooms'
             ? { tier, allow, write, perMinute: parsed.values['per-minute'], perHour: parsed.values['per-hour'] }
             : undefined;
-    const servicePlist = plistPath(service.home, stage);
     const paused =
-        SESSION_WRITERS.has(name) && servesProfile(servicePlist, profile) && (await loaded(service, stage)) === true;
+        SESSION_WRITERS.has(name) && serviceServes(service, stage, profile) && (await loaded(service, stage)) === true;
     if (paused) {
         io.err('Stopping the background service while this command uses the profile.');
-        await bootout(service.exec, service.uid, serviceLabel(stage));
+        await pauseService(service, stage, profile);
     }
     let booted: Booted | undefined;
     try {
@@ -274,8 +282,8 @@ export const runCli = async (
         prompt?.close();
         if (booted && name !== 'serve') await booted.stop();
         if (paused) {
-            const restarted = await bootstrap(service.exec, service.uid, servicePlist);
-            if (restarted.code !== 0) io.err(`The background service did not start again: ${restarted.stderr.trim()}`);
+            const restarted = await resumeService(service, stage);
+            if (!restarted.ok) io.err(`The background service did not start again: ${restarted.message}`);
         }
     }
 };
@@ -289,6 +297,7 @@ const parse = (argv: string[]) =>
             profile: { type: 'string' },
             'env-file': { type: 'string' },
             'parent-pipe': { type: 'boolean' },
+            'log-file': { type: 'string' },
             site: { type: 'string' },
             method: { type: 'string' },
             phone: { type: 'string' },

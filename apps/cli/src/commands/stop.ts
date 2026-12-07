@@ -1,14 +1,14 @@
 import type { CommandContext } from '../cli';
 import { markStopped, stopAgent } from '../service/agent';
-import { defaultServiceHost, MACOS_ONLY } from '../service/host';
+import { defaultServiceHost, runsInBackground, UNSUPPORTED_PLATFORM } from '../service/host';
 import type { ServiceHost } from '../service/host';
 
 export const stopCommand = async (
     { io, stage, profile }: CommandContext,
     host: ServiceHost = defaultServiceHost()
 ): Promise<number> => {
-    if (host.platform !== 'darwin') {
-        io.err(MACOS_ONLY);
+    if (!runsInBackground(host.platform)) {
+        io.err(UNSUPPORTED_PLATFORM);
         return 2;
     }
     await stopAgent(host, stage);

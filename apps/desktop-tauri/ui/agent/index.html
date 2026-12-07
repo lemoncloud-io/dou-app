@@ -4,27 +4,68 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>DoU Agent</title>
+        <script src="theme.js"></script>
         <link rel="stylesheet" href="agent.css" />
     </head>
     <body>
-        <header>
-            <h1>DoU Agent</h1>
-            <nav role="tablist">
-                <button role="tab" id="tab-account" aria-controls="panel-account" aria-selected="true">Account</button>
-                <button role="tab" id="tab-permissions" aria-controls="panel-permissions" aria-selected="false">
-                    Permissions
+        <aside class="sidebar">
+            <div class="me" id="me"></div>
+            <div class="place" id="place"></div>
+            <nav role="tablist" aria-orientation="vertical">
+                <button role="tab" id="tab-ask" aria-controls="panel-ask" aria-selected="false">
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                        <path d="M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15l-1.8-4.4L5.5 9l4.7-1.4z" />
+                        <path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" />
+                    </svg>
+                    <span class="label" id="tab-ask-label"></span>
+                    <span class="count" id="tab-ask-count" hidden></span>
                 </button>
-                <button role="tab" id="tab-connectors" aria-controls="panel-connectors" aria-selected="false">
-                    Connectors
+                <button role="tab" id="tab-connection" aria-controls="panel-connection" aria-selected="true">
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                        <path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" />
+                        <path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" />
+                    </svg>
+                    <span class="label" id="tab-connection-label"></span>
+                    <span class="dot" id="tab-connection-dot" hidden></span>
+                </button>
+                <button role="tab" id="tab-permissions" aria-controls="panel-permissions" aria-selected="false">
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                        <rect x="5" y="11" width="14" height="10" rx="2" />
+                        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                    </svg>
+                    <span class="label" id="tab-permissions-label"></span>
+                </button>
+                <button role="tab" id="tab-activity" aria-controls="panel-activity" aria-selected="false">
+                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h4l3 8 4-16 3 8h4" /></svg>
+                    <span class="label" id="tab-activity-label"></span>
+                    <span class="count" id="tab-activity-count" hidden></span>
+                </button>
+                <button role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false">
+                    <svg aria-hidden="true" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="3" />
+                        <path
+                            d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"
+                        />
+                    </svg>
+                    <span class="label" id="tab-settings-label"></span>
                 </button>
             </nav>
-        </header>
+            <div class="grow"></div>
+            <button type="button" id="open-main" class="action wide"></button>
+        </aside>
         <main>
-            <section id="panel-account" role="tabpanel" aria-labelledby="tab-account"></section>
+            <section id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" hidden></section>
+            <section id="panel-connection" role="tabpanel" aria-labelledby="tab-connection"></section>
             <section id="panel-permissions" role="tabpanel" aria-labelledby="tab-permissions" hidden></section>
-            <section id="panel-connectors" role="tabpanel" aria-labelledby="tab-connectors" hidden></section>
+            <section id="panel-activity" role="tabpanel" aria-labelledby="tab-activity" hidden></section>
+            <section id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden></section>
         </main>
+        <div id="tip" role="tooltip" hidden></div>
         <p id="notice" role="status" aria-live="polite"></p>
         <script src="agent.js"></script>
+        <script src="confirm.js"></script>
+        <script src="place.js"></script>
+        <script src="ask.js"></script>
+        <script src="logout.js"></script>
     </body>
 </html>

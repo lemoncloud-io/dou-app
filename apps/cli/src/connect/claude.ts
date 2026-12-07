@@ -5,6 +5,7 @@ import { basename, dirname, join } from 'node:path';
 
 import { POST_TOOL_NAMES, READ_TOOL_NAMES } from '@chatic/agent-tools';
 
+import { findClaude, withPath } from '../ask/claudeBinary';
 import { HARNESS_READ_TOOLS } from '../mcp/harnessTools';
 import { SETTINGS_UPDATE } from '../mcp/settingsTools';
 import type { Stage } from '../stage/presets';
@@ -25,6 +26,9 @@ export interface ConnectEnv {
     exec: (file: string, args: string[]) => Promise<{ code: number; stdout: string; stderr: string }>;
 }
 
+export const programFor = (file: string, find: () => string | null = () => findClaude()): string =>
+    file === 'claude' ? (find() ?? file) : file;
+
 export const defaultConnectEnv = (): ConnectEnv => ({
     home: homedir(),
     platform: process.platform,
@@ -38,7 +42,9 @@ export const defaultConnectEnv = (): ConnectEnv => ({
     },
     exec: (file, args) =>
         new Promise(resolve => {
-            execFile(file, args, (error, stdout, stderr) => {
+            const program = programFor(file);
+            const options = program === file ? {} : { env: withPath(program) };
+            execFile(program, args, options, (error, stdout, stderr) => {
                 const code = error ? (typeof error.code === 'number' ? error.code : 127) : 0;
                 resolve({ code, stdout: String(stdout), stderr: String(stderr) });
             });
@@ -125,6 +131,7 @@ export interface ConnectRequest {
     profile: string;
     program: string[];
     replace: boolean;
+    target?: 'claude-code' | 'claude-desktop';
 }
 
 const writeDesktopConfig = (env: ConnectEnv, change: (servers: Record<string, unknown>) => void): string | null => {
@@ -188,7 +195,9 @@ export const grantClaudeCodePermissions = (env: ConnectEnv, name: string): { add
 
 export const connectClaude = async (env: ConnectEnv, request: ConnectRequest): Promise<ConnectResult> => {
     const name = serverName(request.stage);
-    const code = await hasClaude(env);
+    const found = request.target === 'claude-desktop' ? false : await hasClaude(env);
+    if (request.target === 'claude-code' && !found) return { failed: 'The claude command was not found.' };
+    const code = found;
     const target: Registration['where'] = code ? 'claude-code' : 'claude-desktop';
     const sameName = findRegistrations(env).filter(
         registration => registration.where === target && registration.name === name
@@ -209,8 +218,14 @@ export const connectClaude = async (env: ConnectEnv, request: ConnectRequest): P
         : { failed: added.stderr.trim() || 'claude mcp add failed' };
 };
 
-export const disconnectProfile = async (env: ConnectEnv, profile: string): Promise<string[]> => {
-    const mine = findRegistrations(env).filter(registration => registration.profile === profile);
+export const disconnectProfile = async (
+    env: ConnectEnv,
+    profile: string,
+    where?: Registration['where']
+): Promise<string[]> => {
+    const mine = findRegistrations(env).filter(
+        registration => registration.profile === profile && (where === undefined || registration.where === where)
+    );
     const removed: string[] = [];
     for (const registration of mine) {
         if (registration.where === 'claude-desktop') {

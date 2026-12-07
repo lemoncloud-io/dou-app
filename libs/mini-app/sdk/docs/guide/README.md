@@ -8,6 +8,38 @@ connects it to the app: closing, the title, haptics, sharing, saving data on the
 This guide is how to set a project up and what comes out of it. The library's calls, limits and error
 codes are in the package `README.md`; this guide does not repeat them.
 
+## Before you start
+
+You need a computer, Node.js and an AI coding tool; a phone only to see the page in the app. Each line
+says how to tell it is ready.
+
+| What                       | What it is                                                                                                                                 | Ready when                                                                                   |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| A computer                 | macOS, Windows or Linux, and a terminal: Terminal on macOS, PowerShell or Windows Terminal on Windows                                      | You can type into the terminal window                                                        |
+| Node.js                    | The LTS version from nodejs.org, 20.19 or later; npm comes with it                                                                         | `node -v` prints v20.19 or later, and `npm -v` a version number                              |
+| An AI coding tool          | One that can read and edit the files of a project folder and run commands in it, such as Claude Code, Codex or Cursor; any of them will do | Opened in an empty folder and asked to run `node -v`, it tells you the result                |
+| A phone, optional          | The DoU app and a cloud you own, only to see the page in the app                                                                           | **My → Settings → Lab** shows in the app (see [Trying it in the app](#trying-it-in-the-app)) |
+| A server account, optional | Only if the page needs a server: [Do you need a server?](#do-you-need-a-server) helps decide                                               | —                                                                                            |
+
+### When you are stuck
+
+Paste the whole error message into your AI tool, not a summary of it. Believe "it is done" only when
+`npm run verify` ends with "Ready to hand over".
+
+### The road
+
+Ready → `init` → the idea, with the skill → the first screen, against the mock → a server, if the page
+needs one → `npm run verify` → the zip → the page in the app → submitting it, which is not decided yet.
+The first step, in a terminal, in the folder where the project should go:
+
+```bash
+npx @lemoncloud/chatic-apps-devtools init my-quiz
+```
+
+It asks only for the mini-app's name, makes a project that already runs and passes `verify`, and ends by
+telling you to open your AI tool in the new folder and say "start". The skill takes it from there
+([For an AI assistant in your project](#for-an-ai-assistant-in-your-project)).
+
 ## What you are building
 
 - **Static files.** The app loads your page from a web address like any browser. There is no server
@@ -44,6 +76,8 @@ Anything that ends in static files is fine, with these limits:
 Vite is the shortest road, and the rest of this guide uses it.
 
 ## Set up a project
+
+`init` (see [Before you start](#before-you-start)) does all of this in one command. By hand:
 
 ```bash
 npm create vite@latest quiz -- --template vanilla-ts
@@ -302,6 +336,34 @@ A page is static files, and stays that way: no server rendering, no server routi
 server of its own — scores, saved work, anything shared between users — that server is an API on its
 own origin, and the page calls it with `fetch`.
 
+This guide does not say how to build or host the server: any service will do, and an AI tool can write
+the server for the one you choose if it keeps the rules below. What is here is where the server meets
+DoU — whether you need one, what it must do, how the page calls it, and how to try it on a phone.
+
+### Do you need a server?
+
+| Where the data has to show                                                                 | The way                       |
+| ------------------------------------------------------------------------------------------ | ----------------------------- |
+| On this phone only: progress, settings, the user's own records                             | **No server**: `apps.storage` |
+| To the people of one room together: a poll, sign-ups, a scoreboard, a list edited together | **A server**                  |
+| Still there after the user changes phones                                                  | **A server**                  |
+
+1. `apps.storage` keeps data on this device only. Other people do not see it, and neither does the same
+   person on another phone.
+2. `apps.data` **reads** the cloud, sends a message and reacts to one. There is nowhere in it for a mini
+   app to keep data of its own.
+3. If the page needs a server, **the author chooses the service.** An AI tool first asks whether the
+   author already uses one; if not, it offers two or three, with the reason for each.
+
+### What the server must do
+
+1. **Keep every secret on the server.** The page's bundle and every `VITE_*` variable can be read by
+   anyone who opens the page.
+2. **Allow only the mini app's origin** (`https://<name>.apps.chatic.io`) and the tunnel you test through
+   in CORS, never `*`. A page opened from Lab as an outside page has the tunnel's address as its origin.
+3. **Take the user key from the request header and keep data under it.** The key is not a sign-in.
+4. **Turn off a server you no longer use.** One left running can cost money.
+
 **Allow the page's origin.** A call from the page is an ordinary cross-origin request from
 `https://<name>.apps.chatic.io`, so the server answers it with CORS headers naming that origin, and
 answers the preflight a JSON `POST` sends first:
@@ -309,12 +371,12 @@ answers the preflight a JSON `POST` sends first:
 ```http
 Access-Control-Allow-Origin: https://<name>.apps.chatic.io
 Access-Control-Allow-Methods: GET, POST, OPTIONS
-Access-Control-Allow-Headers: Content-Type
+Access-Control-Allow-Headers: Content-Type, X-User-Key
 Vary: Origin
 ```
 
-Allow your development address too while you test (see the next section), and not `*` once the page
-is live.
+Allow your development address too while you test (see [Trying it on a phone](#trying-it-on-a-phone)),
+and not `*` once the page is live.
 
 **Tell users apart with the user key, and rely on nothing else from it.** `apps.getUserKey()` (the
 `userKey` permission) answers 64 hex characters that stay the same for one device and your site. Send
@@ -332,6 +394,70 @@ form on the open web. `MiniAppLaunchParams` names who is looking; it proves noth
 allowed the page to read the cloud with `apps.data`, not to send it elsewhere. If the page sends
 members' names or messages to your server, say so in the page before it does, send only what the
 feature needs, and keep it no longer than it needs.
+
+### Calling it from the page
+
+Keep every call to the server in one file, `src/api.ts`; the rest of the page calls the SDK as it is.
+
+- **The server's address comes from `import.meta.env.VITE_API_URL`**, set in `.env.development` and
+  `.env.production`.
+- **The user key is asked for once**, with `apps.getUserKey()`, and sent as the `X-User-Key` header.
+- **Where there is no key** — `NOT_IN_APP` in a browser, `NOT_SUPPORTED` in a page opened from Lab — a
+  fixed development key stands in, in development only.
+
+The paths and bodies are the server's own; this only shows the shape:
+
+```ts
+// src/api.ts
+import { ChaticAppsError, type ChaticApps } from '@lemoncloud/chatic-apps-sdk';
+
+const API_URL = import.meta.env.VITE_API_URL;
+let userKey: Promise<string> | undefined;
+
+function keyOf(apps: ChaticApps): Promise<string> {
+    userKey ??= apps.getUserKey().catch(error => {
+        const noKey =
+            error instanceof ChaticAppsError && (error.code === 'NOT_IN_APP' || error.code === 'NOT_SUPPORTED');
+        if (noKey && import.meta.env.DEV) return 'development-user-key';
+        userKey = undefined;
+        throw error;
+    });
+    return userKey;
+}
+
+export async function api<T>(apps: ChaticApps, path: string, init: RequestInit = {}): Promise<T> {
+    const response = await fetch(`${API_URL}${path}`, {
+        ...init,
+        headers: { 'Content-Type': 'application/json', 'X-User-Key': await keyOf(apps), ...init.headers },
+    });
+    if (!response.ok) throw new Error(`The server answered ${response.status}`);
+    return (await response.json()) as T;
+}
+```
+
+The manifest asks for `userKey`, so the page can call `apps.getUserKey()`.
+
+### Trying it on a phone
+
+- **A phone cannot reach your computer's `localhost`.** To try the page in the app it needs a tunnel,
+  as in [Trying it in the app](#trying-it-in-the-app).
+- **A server running on your own computer goes behind the same tunnel**, through Vite's proxy: set
+  `VITE_API_URL=/api` in `.env.development` and pass `/api` on to the server. The page and the server
+  then share one origin, so there is no CORS to set up and one tunnel is enough:
+
+    ```ts
+    // vite.config.ts — the server here listens on port 3000
+    export default defineConfig({
+        server: { allowedHosts: ['.trycloudflare.com'], proxy: { '/api': 'http://localhost:3000' } },
+    });
+    ```
+
+- **The proxy runs only under `npm run dev`; the built zip has none.** Before real users get the page,
+  deploy the server and put its address in `.env.production`.
+- **Opened from Lab, `getUserKey` fails with `NOT_SUPPORTED`**, so the page sends the development key
+  while you try it this way. The real key comes once the page is reviewed. This works only under
+  `npm run dev` through the tunnel: a build on a static host is not in development, so there the page
+  gets no key and cannot call the server.
 
 ## Trying it in the app
 
@@ -391,8 +517,9 @@ From 0.3.0 it also ships a skill, `skill/SKILL.md` (and `skill/SKILL.ko.md` in K
 someone who has never built a web page from an idea to a zip that passes the verifier, by asking one
 question at a time. It goes in three stages — the idea, the first build, the release prep — and keeps its
 plan and progress in `MINIAPP.md` at the project's top, so a conversation on another day picks up where
-the last one stopped. It only edits the project's files, installs the starting packages once after
-asking, and runs the project's own scripts; it never uploads or submits anything.
+the last one stopped. It edits only the project's files, downloads and installs only after saying what
+and asking, runs the project's own scripts, and runs a server's deploy command only when the author asks;
+it never uploads or submits the page.
 
 To use it, put the `skill` folder where your assistant reads skills from, or give it `SKILL.md` and ask
 it to follow it. In a project that already installed the package, copy it from `node_modules`; in an empty
@@ -400,11 +527,12 @@ folder, fetch the file of the published version you will install:
 
 ```bash
 cp -R node_modules/@lemoncloud/chatic-apps-sdk/skill ./chatic-app-skill
-curl -fsSLO https://unpkg.com/@lemoncloud/chatic-apps-sdk@0.3.0/skill/SKILL.md
+curl -fsSLO https://unpkg.com/@lemoncloud/chatic-apps-sdk@0.3.1/skill/SKILL.md
 ```
 
-The skill's first install needs SDK 0.3.0 and `@lemoncloud/chatic-apps-devtools` on npm; until both are
-published, neither the commands above nor that install work. Then tell the assistant what you want —
+A project made with `init` already has both: `AGENTS.md` at its top, pointing at the skill on its first
+line, and the skill in `.claude/skills/chatic-app/`, where Claude Code finds it. The skill's first install
+needs `@lemoncloud/chatic-apps-devtools` 0.2.0 or later beside SDK 0.3.1. Then tell the assistant what you want —
 "make a quiz mini-app" is enough to start. A copy does not update
 with the package; the skill names the SDK version it was written for and says so when the installed one
 differs.
@@ -412,8 +540,7 @@ differs.
 ## Before you hand it over
 
 - [ ] `npm run build` produces `dist/` with `index.html` and `.well-known/chatic-app.json` at its top.
-- [ ] Once `@lemoncloud/chatic-apps-devtools` is published: `npx @lemoncloud/chatic-apps-devtools verify`
-      (or the project's `npm run verify`) ends with "Ready to hand over".
+- [ ] `npm run verify` (or `npx @lemoncloud/chatic-apps-devtools verify`) ends with "Ready to hand over".
 - [ ] Opened from a plain file server, the built page works at the root, with no path in the address.
 - [ ] The page works in a browser with no app (`apps.inApp` is `false`) and with the stand-in.
 - [ ] Every permission in the manifest is used, and every call that needs one is guarded with
@@ -421,11 +548,17 @@ differs.
 - [ ] State is saved as the user goes, not only at a button.
 - [ ] No `window.opener`, popup login, file download or server-side rendering.
 - [ ] No user data in errors, in `reportError` or in the page's own logs.
-- [ ] A page that calls its own server: the server allows the page's origin, checks every value it
-      receives, and puts nothing of value behind the user key alone.
+- [ ] A page that calls its own server: the server's address is in `.env.production`.
+- [ ] A page that calls its own server: the browser's developer tools, in the Network tab, show no secret
+      in any request or in any file the page loads.
+- [ ] A page that calls its own server: a call from another origin is refused, and nothing of value sits
+      behind the user key alone.
+- [ ] A page that calls its own server: the server checks every value it receives and refuses one that is
+      too long.
 - [ ] A page that reads the cloud: it asks for only the cloud data permissions it uses, handles
       `CONSENT_REFUSED` and `CLOUD_CHANGED`, and stops every stream it no longer shows.
 
 ## Deploying
 
-How a page is submitted, reviewed and deployed to its address is not part of this guide yet.
+How a page is submitted, reviewed and deployed to its address is not decided yet. The author's part ends
+at the zip that `npm run verify` passes.

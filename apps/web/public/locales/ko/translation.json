@@ -1189,6 +1189,7 @@
         "notAMember": "참여하지 않은 대화입니다.",
         "jumpOutsideJoinWindow": "다시 참여하기 전의 메시지라 볼 수 없어요.",
         "attach": {
+            "dropHint": "여기에 놓으면 첨부돼요",
             "menuTitle": "첨부",
             "open": "첨부 열기",
             "close": "첨부 닫기",

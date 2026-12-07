@@ -29,7 +29,7 @@ export const FloatingTabBar = ({ items, onSelect, badgeMax = 999, className }: F
     return (
         <div
             className={cn(
-                'pointer-events-none fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-[var(--app-width,430px)] justify-center px-4',
+                'pointer-events-none fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-[var(--app-width,430px)] justify-center px-4 min-[601px]:[[data-wide-column]_&]:max-w-[480px]',
                 className
             )}
             style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 18px)' }}

@@ -23,10 +23,13 @@ Tag a commit whose message has no `[skip ci]`. GitHub runs no workflow for a pus
 
 1. builds `dou` with [`build-sidecar.mjs`](../../scripts/build-sidecar.mjs) on an Apple silicon and an Intel runner (`DOU_TARGET_TRIPLE` names the file, so no Rust toolchain is needed), baking the prod preset, the push config and the version (`DOU_VERSION`, shown by `dou --version`);
 2. signs it with the Developer ID (hardened runtime, [`entitlements.plist`](../../release/entitlements.plist) for Node's JIT) and notarizes it, when the signing secrets are present;
-3. fails if `dou --version` does not print the tag's version;
+3. fails if `dou --version` does not print the tag's version, or if `dou --dev` does not refuse to run (a public build carries no dev preset, [ADR-0389](../../../../docs/adr/0389-the-cli-bakes-public-endpoints-and-public-builds-know-only-prod.md));
 4. creates the release `cli-v<version>` and moves the rolling release `cli` to the same files, neither marked latest.
 
-Running the workflow by hand builds and signs without publishing.
+Running the workflow by hand builds and signs without publishing; the files stay as run artifacts. Its `stage` input picks the build:
+
+- **`prod`** (default): the same build as a release, named `dou-darwin-<arch>`.
+- **`dev`**: an internal build that bakes the dev preset beside the prod one, so `dou --dev` uses the dev service. It takes push from `FIREBASE_DEV_*` (`io.chatic.dou.dev`) and is named `dou-dev-darwin-<arch>`. It is never published: a tag always builds `prod`, and the publish job only collects `dou-darwin-*`. Team members download it from the run's artifacts.
 
 | Asset                     | What                                             |
 | ------------------------- | ------------------------------------------------ |
@@ -35,4 +38,4 @@ Running the workflow by hand builds and signs without publishing.
 | `install.sh`              | [`release/install.sh`](../../release/install.sh) |
 | `SHA256SUMS`              | checksums of the three files above               |
 
-The secrets are the ones the desktop and web prod builds already use: `WEB_PROD_*` for the preset, `FIREBASE_PROD_*` for push, `MAC_CSC_LINK` and `MAC_CSC_KEY_PASSWORD` for signing, `APPLE_API_*` for notarization.
+The secrets are the ones the desktop and web prod builds already use: `WEB_PROD_*` for the preset, `FIREBASE_PROD_*` for push (a `dev` run also reads `WEB_DEV_*` and `FIREBASE_DEV_*`), `MAC_CSC_LINK` and `MAC_CSC_KEY_PASSWORD` for signing, `APPLE_API_*` for notarization.

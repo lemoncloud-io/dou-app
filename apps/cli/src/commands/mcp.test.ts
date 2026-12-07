@@ -1,11 +1,12 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { PassThrough } from 'node:stream';
 
 import { listenMcp } from '../mcp/socket';
 import type { ServiceHost } from '../service/host';
 import { plistPath, renderPlist } from '../service/launchd';
+import { encodeTask, renderTask, taskFile } from '../service/windows';
 import { mcpArgs, mcpPipe, wakeEngine } from './mcp';
 
 const posix = process.platform === 'win32' ? describe.skip : describe;
@@ -33,8 +34,8 @@ const capture = () => {
 
 describe('mcpArgs', () => {
     it('takes only the registered shape and leaves everything else to the full cli', () => {
-        expect(mcpArgs(['mcp', '--profile', '/p/x'])).toEqual({ profile: '/p/x', stage: 'prod' });
-        expect(mcpArgs(['--profile=/p/x', '--dev', 'mcp'])).toEqual({ profile: '/p/x', stage: 'dev' });
+        expect(mcpArgs(['mcp', '--profile', '/p/x'])).toEqual({ profile: resolve('/p/x'), stage: 'prod' });
+        expect(mcpArgs(['--profile=/p/x', '--dev', 'mcp'])).toEqual({ profile: resolve('/p/x'), stage: 'dev' });
         expect(mcpArgs(['--dev', 'mcp'])?.profile).toMatch(/\.dou[\\/]dev$/);
         expect(mcpArgs(['mcp', '--help'])).toBeNull();
         expect(mcpArgs(['rooms', '--allow', 'mcp'])).toBeNull();
@@ -298,5 +299,101 @@ posix('waking the engine', () => {
             failed: expect.stringContaining('is a dev profile'),
         });
         expect(existsSync(plistPath(home, 'prod'))).toBe(false);
+    });
+});
+
+describe('waking the engine on Windows', () => {
+    let home: string;
+    let profile: string;
+    beforeEach(() => {
+        home = mkdtempSync(join(tmpdir(), 'dou-wake-win-'));
+        profile = join(home, 'p');
+    });
+    afterEach(() => rmSync(home, { recursive: true, force: true }));
+
+    const windowsHost = (state: 'missing' | 'enabled' | 'disabled', runEntry = false) => {
+        const calls: string[][] = [];
+        const launched: string[] = [];
+        const host: ServiceHost = {
+            platform: 'win32',
+            home,
+            uid: 0,
+            execPath: 'C:\\Program Files\\DoU\\dou.exe',
+            argv1: undefined,
+            user: 'PC\\u',
+            launch: command => launched.push(command),
+            exec: async (file, args) => {
+                calls.push([file, ...args]);
+                if (args[0] === '/Query') {
+                    if (state === 'missing') return { code: 1, stdout: '', stderr: '' };
+                    return { code: 0, stdout: `<Enabled>${state === 'enabled'}</Enabled>`, stderr: '' };
+                }
+                if (file === 'reg.exe' && args[0] === 'query') {
+                    return { code: runEntry ? 0 : 1, stdout: '', stderr: '' };
+                }
+                return { code: 0, stdout: '', stderr: '' };
+            },
+        };
+        return { host, calls, launched };
+    };
+
+    const taskFor = (stage: 'prod' | 'dev', served: string) => {
+        mkdirSync(join(home, 'AppData', 'Local', 'DoU', 'service'), { recursive: true });
+        writeFileSync(
+            taskFile(home, stage),
+            encodeTask(
+                renderTask({
+                    stage,
+                    user: 'PC\\u',
+                    program: ['C:\\d.exe'],
+                    profile: served,
+                    logFile: 'C:\\l',
+                    start: new Date(),
+                })
+            )
+        );
+    };
+
+    it('runs the enabled task that serves the profile', async () => {
+        taskFor('prod', profile);
+        const { host, calls } = windowsHost('enabled');
+        await expect(wakeEngine(host, { profile, stage: 'prod' })).resolves.toBe('kickstarted');
+        expect(calls.at(-1)).toEqual(['schtasks.exe', '/Run', '/TN', 'io.chatic.dou.prod']);
+    });
+
+    it('waits for a disabled task, as a command paused it', async () => {
+        taskFor('prod', profile);
+        const { host, calls } = windowsHost('disabled');
+        await expect(wakeEngine(host, { profile, stage: 'prod' })).resolves.toBe('waiting');
+        expect(calls).toEqual([['schtasks.exe', '/Query', '/TN', 'io.chatic.dou.prod', '/XML']]);
+    });
+
+    it('starts the Run entry command when the task fell back to the Run key', async () => {
+        taskFor('prod', profile);
+        const { host, launched } = windowsHost('missing', true);
+        await expect(wakeEngine(host, { profile, stage: 'prod' })).resolves.toBe('kickstarted');
+        expect(launched[0]).toContain(`--profile ${profile} --log-file`);
+    });
+
+    it('creates the task when none exists, claiming the profile for the stage', async () => {
+        const { host, calls } = windowsHost('missing');
+        await expect(wakeEngine(host, { profile, stage: 'dev' })).resolves.toBe('started');
+        expect(readFileSync(join(profile, 'stage'), 'utf8').trim()).toBe('dev');
+        expect(calls.at(-1)).toEqual(['schtasks.exe', '/Run', '/TN', 'io.chatic.dou.dev']);
+    });
+
+    it('starts nothing after dou stop', async () => {
+        mkdirSync(profile);
+        writeFileSync(join(profile, 'stopped'), 'x');
+        const { host, calls } = windowsHost('missing');
+        await expect(wakeEngine(host, { profile, stage: 'prod' })).resolves.toBe('stopped');
+        expect(calls).toEqual([]);
+    });
+
+    it('leaves the stage task alone when it serves another profile', async () => {
+        taskFor('prod', join(home, 'elsewhere'));
+        const { host, calls } = windowsHost('enabled');
+        await expect(wakeEngine(host, { profile, stage: 'prod' })).resolves.toBe('none');
+        expect(calls).toEqual([['schtasks.exe', '/Query', '/TN', 'io.chatic.dou.prod', '/XML']]);
     });
 });

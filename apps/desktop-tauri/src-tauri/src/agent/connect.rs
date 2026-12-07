@@ -1,88 +1,78 @@
-use std::path::PathBuf;
 use std::sync::Arc;
 
-use connectors::{Launcher, Status};
 use serde_json::{Value, json};
-use tauri::{AppHandle, Manager, State, Webview};
+use tauri::{AppHandle, State, Webview};
 
 use super::Agent;
 use super::commands::from_agent_window;
+use crate::locale::{Lang, Text, current, text};
+use crate::mcp_pipe::request;
 
-fn server_name() -> &'static str {
-    connectors::server_name(crate::bridge::build_stage())
-}
-
-fn launcher_for(agent: &Agent) -> Result<Launcher, String> {
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let name = if cfg!(windows) {
-        "dou-mcp.exe"
-    } else {
-        "dou-mcp"
-    };
-    let command = exe.parent().ok_or("the app has no directory")?.join(name);
-    Ok(Launcher {
-        name: server_name().to_string(),
-        command,
-        profile: agent.profile_dir().to_path_buf(),
-    })
-}
-
-fn status_value(status: &Status) -> Value {
-    match status {
-        Status::NotInstalled => json!({ "kind": "not-installed" }),
-        Status::NotRegistered => json!({ "kind": "not-registered" }),
-        Status::Registered => json!({ "kind": "registered" }),
-        Status::Different { command } => json!({ "kind": "different", "command": command }),
-        Status::Unreadable { reason } => json!({ "kind": "unreadable", "reason": reason }),
+pub fn engine_target(target: &str) -> Result<&'static str, String> {
+    match target {
+        "desktop" => Ok("claude-desktop"),
+        "code" => Ok("claude-code"),
+        _ => Err("unknown target".to_string()),
     }
 }
 
-struct Places {
-    desktop_config: PathBuf,
-    claude_json: PathBuf,
-    claude: Option<PathBuf>,
-}
-
-fn places(app: &AppHandle) -> Result<Places, String> {
-    let home = app.path().home_dir().map_err(|e| e.to_string())?;
-    let appdata = if cfg!(windows) {
-        app.path().data_dir().ok()
-    } else {
-        None
+pub fn connectors_value(list: &Result<Value, String>) -> Value {
+    let Ok(list) = list else {
+        let reason = list.as_ref().err().cloned().unwrap_or_default();
+        let unknown = json!({ "kind": "unreadable", "reason": reason });
+        return json!({
+            "launcher": { "exists": false, "command": "dou" },
+            "desktop": { "path": "", "status": unknown },
+            "code": { "claude": false, "status": unknown, "command": "" },
+        });
     };
-    let path_var = std::env::var("PATH").unwrap_or_default();
-    Ok(Places {
-        desktop_config: connectors::claude_desktop_config_path(&home, appdata.as_deref()),
-        claude_json: home.join(".claude.json"),
-        claude: connectors::find_claude(&path_var, &home),
+    let status = |key: &str| json!({ "kind": list[key].as_str().unwrap_or("unreadable") });
+    let command = list["command"].as_str().unwrap_or_default();
+    let name = list["name"].as_str().unwrap_or("dou");
+    json!({
+        "launcher": { "exists": true, "command": list["command"] },
+        "desktop": { "path": list["desktopConfig"], "status": status("claudeDesktop") },
+        "code": {
+            "claude": list["claudeCode"] != "not-installed",
+            "status": status("claudeCode"),
+            "command": format!("claude mcp add --scope user {name} -- {command}"),
+        },
     })
 }
 
+pub fn connected_text(result: &Value, lang: Lang) -> Result<String, String> {
+    if result["conflict"].is_array() {
+        return Err(text(lang, Text::Conflict).to_string());
+    }
+    let base = match result["connected"].as_str() {
+        Some("claude-desktop") => text(lang, Text::RegisteredDesktop),
+        _ => text(lang, Text::RegisteredCode),
+    };
+    Ok(match result["permissionsFailed"].as_str() {
+        Some(reason) => format!(
+            "{base} {} {reason}",
+            text(lang, Text::PermissionsNotWritten)
+        ),
+        None => base.to_string(),
+    })
+}
+
+async fn engine(agent: &Arc<Agent>, method: &'static str, params: Value) -> Result<Value, String> {
+    let agent = Arc::clone(agent);
+    tauri::async_runtime::spawn_blocking(move || request(agent.paths(), method, params))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
-pub fn agent_connectors(
+pub async fn agent_connectors(
     webview: Webview,
-    app: AppHandle,
     agent: State<'_, Arc<Agent>>,
 ) -> Result<Value, String> {
     from_agent_window(&webview)?;
-    let launcher = launcher_for(&agent)?;
-    let places = places(&app)?;
-    Ok(json!({
-        "launcher": {
-            "command": launcher.command,
-            "profile": launcher.profile,
-            "exists": launcher.command.is_file(),
-        },
-        "desktop": {
-            "path": places.desktop_config,
-            "status": status_value(&connectors::desktop_status(&places.desktop_config, &launcher)),
-        },
-        "code": {
-            "claude": places.claude,
-            "status": status_value(&connectors::claude_code_status(&places.claude_json, &launcher)),
-            "command": launcher.claude_command_text(),
-        },
-    }))
+    Ok(connectors_value(
+        &engine(&agent, "dou/register/list", json!({})).await,
+    ))
 }
 
 #[tauri::command]
@@ -93,54 +83,71 @@ pub async fn agent_connect(
     target: String,
 ) -> Result<String, String> {
     from_agent_window(&webview)?;
-    let launcher = launcher_for(&agent)?;
-    if !launcher.command.is_file() {
-        return Err(format!(
-            "The MCP launcher is missing at {}",
-            launcher.command.display()
-        ));
-    }
-    let places = places(&app)?;
-    match target.as_str() {
-        "desktop" => {
-            connectors::desktop_register(&places.desktop_config, &launcher)?;
-            Ok("Registered with Claude Desktop. Restart Claude Desktop to load it.".to_string())
-        }
-        "code" => {
-            let claude = places
-                .claude
-                .ok_or("The claude command was not found. Use the copy button instead.")?;
-            tauri::async_runtime::spawn_blocking(move || {
-                connectors::claude_code_register(&claude, &launcher)
-            })
-            .await
-            .map_err(|e| e.to_string())?
-        }
-        _ => Err("unknown target".to_string()),
-    }
+    let target = engine_target(&target)?;
+    let result = engine(&agent, "dou/register/add", json!({ "target": target })).await?;
+    connected_text(&result, current(&app))
 }
 
 #[tauri::command]
 pub async fn agent_disconnect(
     webview: Webview,
     app: AppHandle,
+    agent: State<'_, Arc<Agent>>,
     target: String,
 ) -> Result<String, String> {
     from_agent_window(&webview)?;
-    let places = places(&app)?;
-    match target.as_str() {
-        "desktop" => {
-            connectors::desktop_unregister(&places.desktop_config, server_name())?;
-            Ok("Removed from Claude Desktop.".to_string())
-        }
-        "code" => {
-            let claude = places.claude.ok_or("The claude command was not found.")?;
-            tauri::async_runtime::spawn_blocking(move || {
-                connectors::claude_code_unregister(&claude, server_name())
-            })
-            .await
-            .map_err(|e| e.to_string())?
-        }
-        _ => Err("unknown target".to_string()),
+    let target = engine_target(&target)?;
+    engine(&agent, "dou/register/remove", json!({ "target": target })).await?;
+    let key = match target {
+        "claude-desktop" => Text::RemovedDesktop,
+        _ => Text::RemovedCode,
+    };
+    Ok(text(current(&app), key).to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn window_targets_map_to_engine_targets() {
+        assert_eq!(engine_target("desktop"), Ok("claude-desktop"));
+        assert_eq!(engine_target("code"), Ok("claude-code"));
+        assert!(engine_target("cursor").is_err());
+    }
+
+    #[test]
+    fn the_engine_list_becomes_the_window_shape() {
+        let value = connectors_value(&Ok(json!({
+            "name": "dou",
+            "profile": "/p",
+            "claudeCode": "registered",
+            "claudeDesktop": "not-installed",
+            "desktopConfig": "/c.json",
+            "command": "/bin/dou mcp --profile /p",
+        })));
+        assert_eq!(value["launcher"]["exists"], true);
+        assert_eq!(value["code"]["claude"], true);
+        assert_eq!(value["code"]["status"]["kind"], "registered");
+        assert_eq!(value["desktop"]["status"]["kind"], "not-installed");
+        assert_eq!(
+            value["code"]["command"],
+            "claude mcp add --scope user dou -- /bin/dou mcp --profile /p"
+        );
+        let down = connectors_value(&Err("no socket".into()));
+        assert_eq!(down["launcher"]["exists"], false);
+        assert_eq!(down["code"]["status"]["kind"], "unreadable");
+    }
+
+    #[test]
+    fn a_conflict_is_an_error_and_failed_permissions_are_named() {
+        assert!(connected_text(&json!({ "conflict": ["/other"] }), Lang::En).is_err());
+        let message = connected_text(
+            &json!({ "connected": "claude-code", "name": "dou", "permissionsFailed": "locked" }),
+            Lang::Ko,
+        )
+        .expect("connected");
+        assert!(message.contains("locked"));
+        assert!(message.starts_with("Claude Code에 연결했어요."));
     }
 }

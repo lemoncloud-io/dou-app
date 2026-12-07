@@ -1,0 +1,19 @@
+[package]
+name = "shell-data"
+description = "Rules for what the DoU window keeps in the shell: preferences, queues, shell-owned files, transfers, voice recordings and mini-app records"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde_json.workspace = true
+uuid = { version = "1", features = ["v4"] }
+url = "2"
+sha2 = "0.10"
+
+[dev-dependencies]
+tempfile = "3"

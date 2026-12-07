@@ -98,3 +98,7 @@
     --tab-inactive: 220 10% 60%;
     --overlay: 220 20% 10%;
 }
+
+:root[data-wide-column] {
+    --app-width: 960px;
+}

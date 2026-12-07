@@ -209,4 +209,31 @@ export const en: Messages = {
     detailsHint: 'Add --details to see the rule behind each line.',
     bundled: (file, files) => `✓ Packed ${files} files into ${file}. This is the zip to hand over.`,
     bundleFailed: reason => `✗ Could not pack the page: ${reason}`,
+    init: {
+        askName: fallback => `Name of the mini-app, as people will see it (Enter for "${fallback}"): `,
+        notEmpty: dir => `${dir} already has files in it. Run init in an empty folder, or name a new one.`,
+        unknownPermission: names => `Unknown permission(s): ${names}.`,
+        sdkFileMissing: file => `${file} is missing: install @lemoncloud/chatic-apps-sdk 0.3.1 or later.`,
+        created: (dir, files) => `✓ Created ${files} files in ${dir}.`,
+        installFailed:
+            'Something above did not finish. Paste the whole message into your AI tool and ask it what to do.',
+        nodeTooOld: version =>
+            `Node.js ${version} is too old for the project: install the LTS version from nodejs.org (20.19 or later), then run init again.`,
+        next: folder => [
+            ...(folder ? [`  cd ${/\s/.test(folder) ? `"${folder}"` : folder}`] : []),
+            '  Open your AI tool in this folder and say "start".',
+        ],
+        agentsPointer: skill =>
+            `> Starting a new mini-app, or \`MINIAPP.md\` names a stage as next? Follow the procedure in [${skill}](./${skill}).`,
+        thisProject: facts =>
+            [
+                '## This project',
+                '',
+                `- Name: ${facts.name}`,
+                `- Made with \`chatic-apps init\`, template \`${facts.template}\`; the plan and progress are in \`MINIAPP.md\`.`,
+                `- Packages: ${facts.sdk}, ${facts.devtools}. \`GUIDE.md\` and \`README.md\` are in \`node_modules/@lemoncloud/chatic-apps-sdk/\`.`,
+                '- Manifest: `public/.well-known/chatic-app.json` — its permissions, display and orientation are the truth, not this file.',
+                '- Done means `npm run build` and then `npm run verify` ends with "Ready to hand over".',
+            ].join('\n'),
+    },
 };

@@ -2,6 +2,367 @@
     const invoke = (command, args) => window.__TAURI_INTERNALS__.invoke(command, args);
     const $ = id => document.getElementById(id);
 
+    const TEXT = {
+        ko: {
+            language: '언어',
+            languages: { auto: '시스템 설정', ko: '한국어', en: 'English' },
+            theme: '테마',
+            tabSettings: '설정',
+            settingsLead: 'Agent 창의 테마, 화면 모드, 언어를 바꿔요.',
+            themeHelp: '이 창에만 적용돼요. DoU 창은 웹 설정을 따라요.',
+            languageHelp: '메뉴 막대 메뉴와 확인 창도 같은 언어를 써요.',
+            themes: {
+                default: '기본 (DoU)',
+                dracula: 'Dracula',
+                'tokyo-night': 'Tokyo Night',
+                forest: 'Forest',
+                'one-dark': 'One Dark',
+                nord: 'Nord',
+                catppuccin: 'Catppuccin',
+                solarized: 'Solarized',
+                contrast: '고대비',
+            },
+            mode: '화면 모드',
+            modeHelp: '모든 테마에 라이트와 다크가 있어요. 시스템 설정은 Mac의 화면 모드를 따라가요.',
+            modes: { light: '라이트', dark: '다크', auto: '시스템 설정' },
+            connectionLead: 'DoU 계정과 이 컴퓨터의 Claude 앱을 이어요.',
+            permissionsLead: 'Claude가 어느 방을 읽고, 어느 방에 글을 올릴지 정해요.',
+            activityLead: 'Claude가 DoU에서 한 일을 시간순으로 보여 줘요.',
+            notSignedIn: '로그인 전',
+            guestName: '게스트',
+            guestTitle: '게스트로 쓰는 중',
+            guestLead: '이 컴퓨터에서만 보여요. 계정을 연결하면 폰과 같은 방이 보여요.',
+            connectAccount: '계정 연결',
+            connectAccountTip: "폰으로 QR을 찍거나 알림에서 승인해요 — 폰에는 'DoU Agent'로 보여요",
+            accountLabel: '계정',
+            thisComputer: name => '이 컴퓨터: ' + name,
+            switchAccount: '계정 바꾸기',
+            switchAccountTip: '다른 계정으로 바꿔요 — 폰으로 다시 승인해요',
+            logout: '로그아웃',
+            logoutTip: '로그아웃 — 요청 기록을 지우고 게스트로 돌아가요',
+            logoutSoon: '곧 쓸 수 있어요',
+            ready: 'Claude가 DoU를 쓸 수 있어요',
+            readyWhat: {
+                read: '방을 읽을 수 있어요. 글은 올리지 않아요.',
+                write: '방을 읽고, 고른 방에는 물어본 뒤 글을 올려요.',
+                full: '방을 읽고 글을 올리며, 미니앱과 화면 도구도 써요.',
+            },
+            needClaude: 'Claude 앱을 연결해 주세요',
+            needClaudeWhat: '아래에서 쓰는 Claude 앱의 ‘연결하기’를 눌러요.',
+            needAccess: 'Claude가 아직 아무것도 볼 수 없어요',
+            needAccessWhat: '권한에서 Claude가 읽을 방을 정해요.',
+            setAccess: '권한 정하기',
+            engineOff: 'DoU가 꺼져 있어요',
+            engineOffWhat: '잠시 뒤 다시 켜져요. 계속 꺼져 있으면 앱을 다시 실행해요.',
+            more: '고급 설정',
+            tabConnection: '연결',
+            tabPermissions: '권한',
+            tabActivity: '활동',
+            openMain: 'DoU 창 열기',
+            signInTitle: 'DoU 계정으로 로그인',
+            signInLead: '로그인하면 Claude가 내 방의 대화를 읽고, 내가 허락할 때 글을 올려요.',
+            signInStart: '로그인 시작',
+            signInAgain: '다른 계정으로 로그인',
+            requesting: '코드를 받는 중…',
+            applying: '승인됐어요. 로그인하는 중…',
+            waitingTitle: '폰으로 QR을 찍거나 코드를 승인하세요',
+            waitingLead: '폰의 DoU 앱에 “컴퓨터에서 로그인하려고 해요” 알림이 와요. 같은 코드인지 보고 승인을 눌러요.',
+            scanQr: '폰 카메라로 찍기',
+            or: '또는',
+            remaining: s => `승인을 기다리는 중 · ${Math.floor(s / 60)}분 ${s % 60}초 남음`,
+            openApprove: 'DoU 창에서 승인하기',
+            cancel: '취소',
+            pairFailed: '로그인하지 못했어요.',
+            noServer:
+                '이 DoU 빌드에는 서버 주소가 없어요. 서버 주소가 든 빌드를 설치하거나, 개발용이면 프로필 폴더에 dou.env를 넣어 주세요.',
+            running: 'DoU가 켜져 있어요',
+            starting: 'DoU를 켜는 중…',
+            stopped: 'DoU가 꺼져 있어요',
+            signedOut: 'DoU가 켜져 있어요 · 로그인 전',
+            failed: m => `DoU가 멈췄어요: ${m}`,
+            claude: 'Claude에서 DoU 쓰기',
+            codeLead: '요청 탭과 Claude Code에서 DoU를 써요.',
+            askReady: '요청 탭은 [연결하기]와 상관없이 이 컴퓨터에 Claude Code만 있으면 돼요.',
+            askNeedsCode: '요청 탭을 쓰려면 이 컴퓨터에 Claude Code를 설치하세요. [연결하기]는 없어도 돼요.',
+            askTip: '요청 탭은 이 컴퓨터의 Claude Code로 동작해요. Claude Code에 DoU를 연결하지 않아도 돼요.',
+            otherApps: '다른 앱에 연결',
+            otherAppsOptional: '선택 사항',
+            otherAppsTip: 'Claude 앱 채팅 같은 다른 앱에서 DoU를 쓰고 싶을 때',
+            desktopLead: 'Claude 앱 채팅에서 DoU를 써요. 연결 뒤 Claude 앱을 다시 켜요.',
+            desktopTip: 'Claude 앱 채팅에서 DoU를 쓰고 싶을 때 · 연결 뒤 Claude 앱을 다시 켜요',
+            claudeCode: 'Claude Code',
+            claudeDesktop: 'Claude 데스크톱',
+            codeHelp: '이 컴퓨터의 Claude Code에 DoU를 더해요. Claude가 방을 읽고, 허락받고 글을 올려요.',
+            desktopHelp: 'Claude 데스크톱 설정에 DoU를 더해요. 더한 뒤 Claude 데스크톱을 다시 켜요.',
+            registered: '연결됨',
+            notRegistered: '설치돼 있어요',
+            notInstalled: '이 컴퓨터에 없어요',
+            different: '다른 DoU가 연결돼 있어요',
+            unknown: '확인하지 못했어요',
+            connect: '연결하기',
+            disconnect: '연결 끊기',
+            copyCommand: '명령 복사',
+            copied: '복사했어요.',
+            engineDown: 'DoU가 켜지면 볼 수 있어요.',
+            accessTitle: 'Claude가 할 수 있는 일',
+            accessHelp: '끔이면 Claude는 DoU를 전혀 볼 수 없어요. 넓히면 확인 창이 한 번 더 떠요.',
+            access: {
+                off: '끔 — Claude가 DoU를 전혀 보지 않아요',
+                read: '읽기만 — 방과 메시지를 읽어요',
+                write: '올리기까지 — 고른 방에 글을 올려요. 올릴 때마다 물어봐요',
+                full: '모두 — 미니앱과 DoU 창 도구까지 써요',
+            },
+            readRooms: 'Claude가 읽을 수 있는 방',
+            readRoomsHelp: 'Claude가 대화를 읽을 수 있는 방이에요. 읽기만 하고 글은 올리지 않아요.',
+            everyRoom: '모든 방 · 새로 들어간 방도 포함',
+            pickedRooms: '고른 방만',
+            writeRooms: 'Claude가 글을 올릴 수 있는 방',
+            writeRoomsHelp: '여기 있는 방에만 Claude가 글을 올릴 수 있어요. 그래도 올릴 때마다 채팅에서 먼저 물어봐요.',
+            noRooms: '방이 없어요.',
+            roomsNeedEngine: 'DoU에 로그인하고 읽기를 켜면 방 목록이 보여요.',
+            speed: '올리기 횟수 제한',
+            speedHelp: 'Claude가 너무 자주 올리지 않게 막아요.',
+            perMinute: '1분에',
+            perHour: '1시간에',
+            times: '번',
+            save: '저장',
+            revert: '되돌리기',
+            saved: '저장했어요.',
+            filters: { all: '전체', read: '읽음', post: '올림', screen: '화면', other: '기타' },
+            badges: { read: '읽음', post: '올림', screen: '화면', other: '요청' },
+            noActivity: '아직 기록이 없어요. Claude가 DoU를 쓰면 여기에 시간순으로 쌓여요.',
+            activityMore: '더 보기',
+            activityDelete: '지우기',
+            activityDeleteTip: '이 활동 기록을 지워요',
+            activityDeleteAll: '모두 지우기',
+            activityDeleteAllTip: '활동 기록을 모두 지워요',
+            activityDeleteAsk: '이 활동 기록을 지울까요?',
+            activityDeleteAllAsk: '활동 기록을 모두 지울까요?',
+            activityDeleteBody: 'DoU의 글과 방은 그대로 있어요. 지운 기록은 되돌릴 수 없어요.',
+            activityDeleteYes: '지우기',
+            activityDeleteNo: '취소',
+            activityDeleted: '활동 기록을 지웠어요.',
+            activityDeleteUpdate: 'dou를 업데이트하면 활동 기록을 지울 수 있어요.',
+            activityNote: 'DoU를 다시 켜면 기록이 지워져요. 메시지 내용은 남기지 않아요.',
+            blocked: code =>
+                '막힘 · ' +
+                ({
+                    not_allowed: '허락하지 않은 방이에요',
+                    tier_read_only: '읽기만 허락돼 있어요',
+                    rate_limited: '올리기 횟수 제한에 걸렸어요',
+                    bad_params: '요청이 잘못됐어요',
+                    shell_unavailable: 'DoU 창이 꺼져 있었어요',
+                    shell_timeout: 'DoU 창이 답하지 않았어요',
+                }[code] || code),
+            aRoom: '어느 방',
+            say: {
+                rooms_list: () => '방 목록을 봤어요',
+                clouds_list: () => '서버 목록을 봤어요',
+                messages_read: r => `${r}의 메시지를 읽었어요`,
+                thread_read: r => `${r}의 스레드를 읽었어요`,
+                messages_search: () => '메시지를 검색했어요',
+                room_members: r => `${r}의 멤버를 봤어요`,
+                unread_digest: () => '안 읽은 소식을 확인했어요',
+                events_list: () => '새 소식을 확인했어요',
+                events_wait: () => '새 소식을 기다렸어요',
+                message_send: r => `${r}에 글을 올렸어요`,
+                thread_reply: r => `${r}의 스레드에 답했어요`,
+                mention_send: r => `${r}에서 멘션을 보냈어요`,
+                reaction_set: r => `${r}에 반응을 남겼어요`,
+                settings_get: () => '허락받은 범위를 확인했어요',
+                settings_update: () => '허락 범위를 바꿔 달라고 했어요',
+                screenshot: () => 'DoU 창을 캡처했어요',
+                app_reload: () => 'DoU 창을 새로 고쳤어요',
+                app_source: () => 'DoU 창의 주소를 확인했어요',
+                logs_tail: () => 'DoU 기록을 읽었어요',
+                mini_app_open: () => '미니앱을 열었어요',
+                mini_app_list: () => '열린 미니앱을 봤어요',
+                mini_app_close: () => '미니앱을 닫았어요',
+            },
+        },
+        en: {
+            language: 'Language',
+            languages: { auto: 'System', ko: '한국어', en: 'English' },
+            theme: 'Theme',
+            tabSettings: 'Settings',
+            settingsLead: 'Change the theme, appearance and language of this window.',
+            themeHelp: 'Applies to this window only. The DoU window follows the web settings.',
+            languageHelp: 'The menu bar menu and dialogs use the same language.',
+            themes: {
+                default: 'Default (DoU)',
+                dracula: 'Dracula',
+                'tokyo-night': 'Tokyo Night',
+                forest: 'Forest',
+                'one-dark': 'One Dark',
+                nord: 'Nord',
+                catppuccin: 'Catppuccin',
+                solarized: 'Solarized',
+                contrast: 'High contrast',
+            },
+            mode: 'Appearance',
+            modeHelp: 'Every theme has a light and a dark side. System follows the Mac appearance.',
+            modes: { light: 'Light', dark: 'Dark', auto: 'System' },
+            connectionLead: 'Links your DoU account with the Claude apps on this computer.',
+            permissionsLead: 'Choose which rooms Claude may read and which it may post in.',
+            activityLead: 'What Claude did in DoU, newest first.',
+            notSignedIn: 'Not signed in',
+            guestName: 'Guest',
+            guestTitle: 'Using DoU as a guest',
+            guestLead: 'Only this computer sees it. Connect your account to see the same rooms as on your phone.',
+            connectAccount: 'Connect account',
+            connectAccountTip: "Scan the QR with your phone or approve the notice — your phone shows it as 'DoU Agent'",
+            accountLabel: 'Account',
+            thisComputer: name => 'This computer: ' + name,
+            switchAccount: 'Switch account',
+            switchAccountTip: 'Change to another account — approve again on your phone',
+            logout: 'Log out',
+            logoutTip: 'Log out — clears the request history and goes back to the guest',
+            logoutSoon: 'Coming soon',
+            ready: 'Claude can use DoU',
+            readyWhat: {
+                read: 'It reads your rooms and never posts.',
+                write: 'It reads your rooms and posts in the ones you picked, after asking.',
+                full: 'It reads, posts, and also uses mini apps and window tools.',
+            },
+            needClaude: 'Connect a Claude app',
+            needClaudeWhat: 'Press Connect next to the Claude app you use.',
+            needAccess: 'Claude cannot see anything yet',
+            needAccessWhat: 'Choose the rooms Claude may read in Permissions.',
+            setAccess: 'Set permissions',
+            engineOff: 'DoU is off',
+            engineOffWhat: 'It restarts shortly. If it stays off, open the app again.',
+            more: 'Advanced',
+            tabConnection: 'Connection',
+            tabPermissions: 'Permissions',
+            tabActivity: 'Activity',
+            openMain: 'Open DoU',
+            signInTitle: 'Sign in with your DoU account',
+            signInLead: 'Once signed in, Claude can read your rooms and post when you allow it.',
+            signInStart: 'Sign in',
+            signInAgain: 'Sign in with another account',
+            requesting: 'Getting a code…',
+            applying: 'Approved. Signing in…',
+            waitingTitle: 'Scan the QR or approve the code on your phone',
+            waitingLead:
+                'The DoU app on your phone shows a sign-in request. Check that the code matches, then approve.',
+            scanQr: 'Scan with the phone camera',
+            or: 'or',
+            remaining: s => `Waiting for approval · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} left`,
+            openApprove: 'Approve in the DoU window',
+            cancel: 'Cancel',
+            pairFailed: 'Sign-in did not finish.',
+            noServer:
+                'This DoU build has no server address. Install a build that has one, or for development put a dou.env in the profile folder.',
+            running: 'DoU is on',
+            starting: 'Starting DoU…',
+            stopped: 'DoU is off',
+            signedOut: 'DoU is on · not signed in',
+            failed: m => `DoU stopped: ${m}`,
+            claude: 'Use DoU in Claude',
+            codeLead: 'Use DoU in the request tab and in Claude Code.',
+            askReady: 'The request tab needs only Claude Code on this computer, connected or not.',
+            askNeedsCode: 'Install Claude Code on this computer to use the request tab. Connecting is not needed.',
+            askTip: 'The request tab runs on Claude Code on this computer. It works without connecting DoU to Claude Code.',
+            otherApps: 'Connect other apps',
+            otherAppsOptional: 'Optional',
+            otherAppsTip: 'When you want DoU in another app, such as the Claude app chat',
+            desktopLead: 'Use DoU in the Claude app chat. Restart the Claude app after connecting.',
+            desktopTip: 'When you want DoU in the Claude app chat · restart the Claude app after connecting',
+            claudeCode: 'Claude Code',
+            claudeDesktop: 'Claude Desktop',
+            codeHelp: 'Adds DoU to Claude Code on this computer. Claude reads rooms and posts after asking.',
+            desktopHelp: 'Adds DoU to Claude Desktop. Restart Claude Desktop afterwards.',
+            registered: 'Connected',
+            notRegistered: 'Installed',
+            notInstalled: 'Not on this computer',
+            different: 'Another DoU is connected',
+            unknown: 'Could not check',
+            connect: 'Connect',
+            disconnect: 'Disconnect',
+            copyCommand: 'Copy command',
+            copied: 'Copied.',
+            engineDown: 'Shown once DoU is on.',
+            accessTitle: 'What Claude may do',
+            accessHelp: 'Off hides DoU from Claude. Giving more access asks you to confirm.',
+            access: {
+                off: 'Off — Claude does not see DoU at all',
+                read: 'Read only — rooms and messages',
+                write: 'Read and post — posts in the rooms you pick, asking each time',
+                full: 'Everything — also mini apps and DoU window tools',
+            },
+            readRooms: 'Rooms Claude may read',
+            readRoomsHelp: 'Claude can read these rooms. Reading never posts.',
+            everyRoom: 'Every room, including new ones',
+            pickedRooms: 'Only the rooms I pick',
+            writeRooms: 'Rooms Claude may post in',
+            writeRoomsHelp: 'Claude posts only in these rooms, and still asks in the chat every time.',
+            noRooms: 'No rooms.',
+            roomsNeedEngine: 'Sign in and allow reading to see your rooms.',
+            speed: 'Posting limit',
+            speedHelp: 'Keeps Claude from posting too often.',
+            perMinute: 'per minute',
+            perHour: 'per hour',
+            times: '',
+            save: 'Save',
+            revert: 'Revert',
+            saved: 'Saved.',
+            filters: { all: 'All', read: 'Read', post: 'Posted', screen: 'Window', other: 'Other' },
+            badges: { read: 'Read', post: 'Posted', screen: 'Window', other: 'Asked' },
+            noActivity: 'Nothing yet. What Claude does in DoU shows up here, newest first.',
+            activityMore: 'More',
+            activityDelete: 'Delete',
+            activityDeleteTip: 'Delete this activity entry',
+            activityDeleteAll: 'Delete all',
+            activityDeleteAllTip: 'Delete all activity',
+            activityDeleteAsk: 'Delete this activity entry?',
+            activityDeleteAllAsk: 'Delete all activity?',
+            activityDeleteBody: 'Messages and rooms in DoU stay. Deleted entries cannot be brought back.',
+            activityDeleteYes: 'Delete',
+            activityDeleteNo: 'Cancel',
+            activityDeleted: 'Activity deleted.',
+            activityDeleteUpdate: 'Update dou to delete activity.',
+            activityNote: 'Cleared when DoU restarts. Message text is not kept.',
+            blocked: code =>
+                'blocked · ' +
+                ({
+                    not_allowed: 'that room is not allowed',
+                    tier_read_only: 'only reading is allowed',
+                    rate_limited: 'over the posting limit',
+                    bad_params: 'the request was wrong',
+                    shell_unavailable: 'the DoU window was closed',
+                    shell_timeout: 'the DoU window did not answer',
+                }[code] || code),
+            aRoom: 'a room',
+            say: {
+                rooms_list: () => 'Listed the rooms',
+                clouds_list: () => 'Listed the servers',
+                messages_read: r => `Read messages in ${r}`,
+                thread_read: r => `Read a thread in ${r}`,
+                messages_search: () => 'Searched messages',
+                room_members: r => `Looked at the members of ${r}`,
+                unread_digest: () => 'Checked what is unread',
+                events_list: () => 'Checked for news',
+                events_wait: () => 'Waited for news',
+                message_send: r => `Posted in ${r}`,
+                thread_reply: r => `Replied in a thread in ${r}`,
+                mention_send: r => `Sent a mention in ${r}`,
+                reaction_set: r => `Reacted in ${r}`,
+                settings_get: () => 'Checked what it may do',
+                settings_update: () => 'Asked to change what it may do',
+                screenshot: () => 'Captured the DoU window',
+                app_reload: () => 'Reloaded the DoU window',
+                app_source: () => 'Checked the DoU window address',
+                logs_tail: () => 'Read the DoU logs',
+                mini_app_open: () => 'Opened a mini app',
+                mini_app_list: () => 'Listed open mini apps',
+                mini_app_close: () => 'Closed a mini app',
+            },
+        },
+    };
+    const systemLang = (navigator.language || 'en').toLowerCase().startsWith('ko') ? 'ko' : 'en';
+    let lang = systemLang;
+    let t = TEXT[lang];
+
     const el = (tag, props = {}, ...children) => {
         const node = document.createElement(tag);
         for (const [key, value] of Object.entries(props)) {
@@ -10,7 +371,7 @@
             else if (value === true) node.setAttribute(key, '');
             else if (value !== false && value != null) node.setAttribute(key, String(value));
         }
-        for (const child of children.flat()) node.append(child);
+        for (const child of children.flat()) if (child != null) node.append(child);
         return node;
     };
 
@@ -27,11 +388,124 @@
     const badge = (text, kind) => el('span', { class: 'badge ' + (kind || '') }, text);
     const button = (label, onclick, primary = false, disabled = false) =>
         el('button', { class: 'action' + (primary ? ' primary' : ''), type: 'button', onclick, disabled }, label);
+    const help = text => el('button', { type: 'button', class: 'help', 'aria-label': text, 'data-tip': text }, 'i');
+    const heading = (text, helpText) => el('h2', {}, text, helpText ? help(helpText) : null);
+    const pageHead = (title, lead) => [el('h1', { class: 'page-title' }, title), el('p', { class: 'lead' }, lead)];
+    const optionText = text => {
+        const [head, ...rest] = text.split(' — ');
+        return el(
+            'span',
+            { class: 'text' },
+            el('strong', {}, head),
+            rest.length ? el('span', {}, rest.join(' — ')) : null
+        );
+    };
+    const ICON = {
+        ok: 'M7 12.5l3.2 3L17 9',
+        warn: 'M12 8v5M12 16.5v.5',
+    };
+    const statusIcon = kind => {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('aria-hidden', 'true');
+        const circle = document.createElementNS(svg.namespaceURI, 'circle');
+        circle.setAttribute('cx', '12');
+        circle.setAttribute('cy', '12');
+        circle.setAttribute('r', '10');
+        const path = document.createElementNS(svg.namespaceURI, 'path');
+        path.setAttribute('d', ICON[kind === 'ok' ? 'ok' : 'warn']);
+        svg.append(circle, path);
+        return svg;
+    };
 
-    const tabs = ['account', 'permissions', 'connectors'];
-    let current = 'account';
-    const show = name => {
+    const tip = $('tip');
+    let tipAnchor = null;
+    const placeTip = () => {
+        if (!tipAnchor) return;
+        const margin = 8;
+        const box = tipAnchor.getBoundingClientRect();
+        const width = tip.offsetWidth;
+        const height = tip.offsetHeight;
+        if (tipAnchor.dataset.tipSide === 'right' && box.right + 8 + width <= innerWidth - margin) {
+            tip.style.left = box.right + 8 + 'px';
+            tip.style.top =
+                Math.max(margin, Math.min(box.top + box.height / 2 - height / 2, innerHeight - height - margin)) + 'px';
+            tip.dataset.side = 'right';
+            return;
+        }
+        const left = Math.max(margin, Math.min(box.left + box.width / 2 - width / 2, innerWidth - width - margin));
+        const below = box.bottom + 6 + height <= innerHeight - margin;
+        const top = below ? box.bottom + 6 : Math.max(margin, box.top - 6 - height);
+        tip.style.left = left + 'px';
+        tip.style.top = top + 'px';
+        tip.dataset.side = below ? 'below' : 'above';
+    };
+    const showTip = anchor => {
+        tipAnchor = anchor;
+        tip.textContent = anchor.dataset.tip;
+        tip.hidden = false;
+        anchor.setAttribute('aria-describedby', 'tip');
+        placeTip();
+    };
+    const hideTip = () => {
+        tipAnchor?.removeAttribute('aria-describedby');
+        tipAnchor = null;
+        tip.hidden = true;
+    };
+    const tipTarget = node => (node instanceof Element ? node.closest('[data-tip]') : null);
+    document.addEventListener('mouseover', event => {
+        const anchor = tipTarget(event.target);
+        if (anchor && anchor !== tipAnchor) showTip(anchor);
+    });
+    document.addEventListener('mouseout', event => {
+        const anchor = tipTarget(event.target);
+        if (anchor && anchor === tipAnchor && tipTarget(event.relatedTarget) !== anchor) {
+            if (document.activeElement !== anchor) hideTip();
+        }
+    });
+    document.addEventListener('focusin', event => {
+        const anchor = tipTarget(event.target);
+        if (anchor) showTip(anchor);
+        else if (tipAnchor) hideTip();
+    });
+    document.addEventListener('focusout', event => {
+        if (tipTarget(event.target) === tipAnchor) hideTip();
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && tipAnchor) hideTip();
+    });
+    addEventListener('scroll', placeTip, true);
+    addEventListener('resize', placeTip);
+
+    const swap = (panel, nodes) => {
+        const next = el('div', {}, nodes);
+        if (next.innerHTML !== panel.innerHTML) panel.replaceChildren(...next.childNodes);
+        if (tipAnchor && !tipAnchor.isConnected) hideTip();
+    };
+
+    const tabs = ['ask', 'connection', 'permissions', 'activity', 'settings'];
+    let languageChoice = 'auto';
+    let current = 'connection';
+    let editing = false;
+
+    const applyLanguage = (choice, resolved) => {
+        lang = TEXT[resolved] ? resolved : systemLang;
+        t = TEXT[lang];
+        document.documentElement.lang = lang;
+        $('tab-ask-label').textContent = lang === 'ko' ? '요청' : 'Ask';
+        $('tab-connection-label').textContent = t.tabConnection;
+        $('tab-permissions-label').textContent = t.tabPermissions;
+        $('tab-activity-label').textContent = t.tabActivity;
+        $('open-main').textContent = t.openMain;
+        $('tab-settings-label').textContent = t.tabSettings;
+        languageChoice = choice;
+        editing = false;
+    };
+
+    let focusNext = null;
+    const show = (name, options = {}) => {
         current = name;
+        focusNext = options.focus || null;
         for (const tab of tabs) {
             $('tab-' + tab).setAttribute('aria-selected', String(tab === name));
             $('panel-' + tab).hidden = tab !== name;
@@ -39,340 +513,747 @@
         render();
     };
     for (const tab of tabs) $('tab-' + tab).addEventListener('click', () => show(tab));
-
-    let cloudsCache = null;
-    let pickedCloud = null;
-
-    const engineText = engine => {
-        switch (engine.kind) {
-            case 'running':
-                return 'Running as ' + engine.me + ' in cloud ' + engine.cloud;
-            case 'starting':
-                return 'Starting in cloud ' + engine.cloud + '…';
-            case 'failed':
-                return 'Stopped: ' + engine.message;
-            default:
-                return 'Not running';
+    $('open-main').addEventListener('click', () => invoke('agent_open_main').catch(fail));
+    const storeIfPossible = (key, value) => {
+        try {
+            localStorage.setItem(key, value);
+            return true;
+        } catch {
+            return false;
         }
     };
+    const setTheme = choice => {
+        document.documentElement.dataset.theme = choice;
+        storeIfPossible('dou-agent-theme', choice);
+        render();
+    };
+    const resolveScheme = () => window.douResolveScheme?.();
+    const setMode = choice => {
+        document.documentElement.dataset.mode = choice;
+        storeIfPossible('dou-agent-mode', choice);
+        resolveScheme();
+        render();
+    };
+    window
+        .matchMedia('(prefers-color-scheme: dark)')
+        .addEventListener('change', () => current === 'settings' && render());
+    const setLanguage = choice =>
+        invoke('agent_set_language', { choice })
+            .then(({ choice: saved, lang: resolved }) => {
+                applyLanguage(saved, resolved);
+                render();
+            })
+            .catch(fail);
 
-    const renderAccount = async () => {
-        const panel = $('panel-account');
-        const state = await invoke('agent_state');
-        const nodes = [];
+    let roomsCache = [];
+    const loadRooms = async state => {
+        if (state.engine.kind !== 'running') return [];
+        roomsCache = await invoke('agent_rooms').catch(() => roomsCache);
+        return roomsCache;
+    };
+    const roomTitle = id => roomsCache.find(room => room.id === id)?.title || t.aRoom;
 
-        nodes.push(el('h2', {}, 'Engine sign-in'));
-        const card = el('div', { class: 'card' });
-        card.append(
-            el(
-                'p',
-                {},
-                'The engine is dou, a Node process the shell runs. It signs in as its own device, approved from the account you are signed in with in the DoU window.'
-            )
-        );
-        card.append(
-            el('div', { class: 'row' }, state.signedIn ? badge('signed in', 'ok') : badge('signed out', 'bad'))
-        );
+    const qrNode = svg => {
+        const parsed = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
+        if (parsed.nodeName !== 'svg') return null;
+        parsed.setAttribute('role', 'img');
+        parsed.setAttribute('aria-label', t.scanQr);
+        return el('div', { class: 'qr' }, document.importNode(parsed, true));
+    };
+    const spacedCode = code => (code.length === 8 ? code.slice(0, 4) + ' ' + code.slice(4) : code);
 
+    const signInCard = (state, signedIn, bare = false) => {
         const pairing = state.pairing;
+        const card = el('div', { class: bare ? 'again' : 'card signin' });
         if (pairing.kind === 'waiting') {
+            const left = Math.max(0, Math.round(((pairing.expiredAt || 0) - Date.now()) / 1000));
             card.append(
-                el('p', {}, 'Approve this code in the DoU window (My page → Pairing → Approve):'),
-                el('div', { class: 'code' }, pairing.code),
+                el('h2', {}, t.waitingTitle),
+                el('p', { class: 'muted' }, t.waitingLead),
                 el(
                     'div',
-                    { class: 'row' },
-                    button('Open the approve page', () => invoke('agent_open_approve_page').catch(fail), true)
+                    { class: 'pair' },
+                    pairing.qr
+                        ? el('div', { class: 'scan' }, qrNode(pairing.qr), el('p', { class: 'muted' }, t.scanQr))
+                        : null,
+                    pairing.qr ? el('span', { class: 'or' }, t.or) : null,
+                    el('div', { class: 'code', 'aria-label': pairing.code }, spacedCode(pairing.code))
+                ),
+                pairing.expiredAt ? el('p', { class: 'muted countdown' }, t.remaining(left)) : null,
+                el(
+                    'div',
+                    { class: 'row center' },
+                    button(t.openApprove, () => invoke('agent_open_approve_page').catch(fail)),
+                    button(t.cancel, () => invoke('agent_pair_cancel').catch(fail).then(render))
                 )
             );
-        } else if (pairing.kind === 'starting' || pairing.kind === 'applying') {
+            return card;
+        }
+        if (pairing.kind === 'starting' || pairing.kind === 'applying') {
             card.append(
                 el(
                     'p',
-                    { class: 'muted' },
-                    pairing.kind === 'starting' ? 'Requesting a code…' : 'Approved, signing in…'
+                    { class: 'busy' },
+                    el('span', { class: 'spinner', 'aria-hidden': 'true' }),
+                    ' ',
+                    pairing.kind === 'starting' ? t.requesting : t.applying
                 )
             );
-        } else {
-            if (pairing.kind === 'failed') {
-                card.append(el('p', {}, badge('pairing failed', 'bad'), ' ' + pairing.message));
-            }
-            card.append(
-                el(
-                    'div',
-                    { class: 'row' },
-                    button(
-                        state.signedIn ? 'Sign the engine in again' : 'Sign the engine in',
-                        () => invoke('agent_pair_start').catch(fail).then(render),
-                        !state.signedIn
-                    )
+            return card;
+        }
+        if (!signedIn) card.append(el('h2', {}, t.signInTitle), el('p', { class: 'muted' }, t.signInLead));
+        if (pairing.kind === 'failed') {
+            const why = pairing.reason === 'no_server' ? t.noServer : pairing.message || '';
+            card.append(el('p', {}, badge(t.pairFailed, 'bad'), ' ' + why));
+        }
+        card.append(
+            el(
+                'div',
+                { class: bare ? 'row' : 'row center' },
+                button(
+                    signedIn ? t.signInAgain : t.signInStart,
+                    () => invoke('agent_pair_start').catch(fail).then(render),
+                    !signedIn,
+                    !state.connected
                 )
-            );
-        }
-        nodes.push(card);
-
-        if (state.signedIn) {
-            nodes.push(el('h2', {}, 'Cloud'));
-            const cloudCard = el('div', { class: 'card' });
-            const select = el('select', { 'aria-label': 'Cloud' });
-            if (cloudsCache) {
-                for (const cloud of cloudsCache) {
-                    const option = el('option', { value: cloud.id }, cloud.name || cloud.id);
-                    if (cloud.id === (pickedCloud ?? state.cloud)) option.selected = true;
-                    select.append(option);
-                }
-            } else {
-                select.append(el('option', { value: '' }, 'Loading…'));
-                invoke('agent_clouds')
-                    .then(list => {
-                        cloudsCache = list;
-                        render();
-                    })
-                    .catch(fail);
-            }
-            select.addEventListener('change', () => {
-                pickedCloud = select.value;
-                render();
-            });
-            const running = state.engine.cloud;
-            const switching = Boolean(running) && Boolean(select.value) && select.value !== running;
-            cloudCard.append(
-                el(
-                    'div',
-                    { class: 'row' },
-                    select,
-                    button(
-                        switching ? 'Switch cloud and restart' : 'Use this cloud',
-                        () => {
-                            if (!select.value) return;
-                            invoke('agent_choose_cloud', { cloud: select.value })
-                                .then(restarting => {
-                                    pickedCloud = null;
-                                    notice(restarting ? 'Restarting the app to switch cloud…' : 'Cloud chosen.');
-                                })
-                                .catch(fail)
-                                .then(render);
-                        },
-                        true
-                    )
-                ),
-                el('p', {}, engineText(state.engine))
-            );
-            nodes.push(cloudCard);
-        }
-        panel.replaceChildren(...nodes);
+            )
+        );
+        return card;
     };
 
-    let editing = null;
-    const renderPermissions = async () => {
-        const panel = $('panel-permissions');
-        if (editing) return;
-        const [settings, state] = await Promise.all([invoke('agent_settings_get'), invoke('agent_state')]);
-        let rooms = [];
-        if (state.engine.kind === 'running') rooms = await invoke('agent_rooms').catch(() => []);
-        editing = { settings };
-
-        const tierNames = {
-            off: 'Off — nothing is exposed',
-            read: 'Read — rooms and messages',
-            write: 'Write — read, plus send in allowed rooms',
-            full: 'Full — everything the engine can do',
-        };
-        const tierBox = el('div', { class: 'card' });
-        for (const tier of ['off', 'read', 'write', 'full']) {
-            tierBox.append(
-                el(
-                    'label',
-                    { class: 'row' },
-                    el('input', { type: 'radio', name: 'tier', value: tier, checked: settings.tier === tier }),
-                    tierNames[tier]
-                )
-            );
+    const accountActions = {
+        confirm: kind => window.douLogout?.open(kind),
+        engineLogout: false,
+        startPairing: () => invoke('agent_pair_start').catch(fail).then(render),
+        canLogout: () => accountActions.engineLogout && typeof accountActions.confirm === 'function',
+        switchAccount: () =>
+            accountActions.canLogout() ? accountActions.confirm('switch') : accountActions.startPairing(),
+        logout: () => (accountActions.canLogout() ? accountActions.confirm('logout') : undefined),
+    };
+    let logoutProbe = null;
+    const probeLogout = connected => {
+        if (!connected) {
+            logoutProbe = null;
+            accountActions.engineLogout = false;
+            return Promise.resolve(false);
         }
+        logoutProbe ??= invoke('agent_logout_available')
+            .catch(() => false)
+            .then(known => (accountActions.engineLogout = known === true));
+        return logoutProbe;
+    };
 
+    const withTip = (node, tip) => {
+        node.setAttribute('data-tip', tip);
+        node.setAttribute('aria-description', tip);
+        return node;
+    };
+
+    const accountCard = state => {
+        const guest = state.guest;
+        const name = guest ? t.guestName : String(state.engine.me ?? '');
+        const details = [state.engine.email, state.engine.device ? t.thisComputer(state.engine.device) : null]
+            .filter(Boolean)
+            .join(' · ');
+        const actions = guest
+            ? [
+                  withTip(
+                      button(t.connectAccount, accountActions.switchAccount, true, !state.connected),
+                      t.connectAccountTip
+                  ),
+              ]
+            : [
+                  withTip(
+                      button(t.switchAccount, accountActions.switchAccount, false, !state.connected),
+                      t.switchAccountTip
+                  ),
+                  withTip(
+                      button(t.logout, accountActions.logout, false, !accountActions.canLogout()),
+                      accountActions.canLogout() ? t.logoutTip : t.logoutSoon
+                  ),
+              ];
+        return el(
+            'div',
+            { class: 'card account' + (guest ? ' guest' : '') },
+            el(
+                'div',
+                { class: 'item' },
+                el('span', { class: 'avatar', 'aria-hidden': 'true' }, name.trim().charAt(0) || 'D'),
+                el(
+                    'div',
+                    { class: 'grow' },
+                    el('div', { class: 'name' }, guest ? t.guestTitle : name),
+                    el('span', { class: 'desc' }, guest ? t.guestLead : details)
+                ),
+                ...actions
+            )
+        );
+    };
+
+    const engineLine = (engine, connected) => {
+        if (connected && engine.kind === 'stopped') return badge(t.signedOut, 'warn');
+        switch (engine.kind) {
+            case 'running':
+                return badge(t.running, 'ok');
+            case 'starting':
+                return badge(t.starting, 'warn');
+            case 'failed':
+                return badge(t.failed(engine.message), 'bad');
+            default:
+                return badge(t.stopped, 'bad');
+        }
+    };
+
+    const setCount = entries => {
+        const box = $('tab-activity-count');
+        box.textContent = String(entries.length);
+        box.hidden = entries.length === 0;
+    };
+
+    const renderMe = state => {
+        const name = !state.signedIn ? t.notSignedIn : state.guest ? t.guestName : String(state.engine.me ?? '');
+        const line = engineLine(state.engine, state.connected);
+        line.className = line.className.replace('badge', 'state');
+        swap($('me'), [
+            el('span', { class: 'avatar', 'aria-hidden': 'true' }, state.signedIn ? name.trim().charAt(0) || 'D' : 'D'),
+            el('div', { class: 'who' }, el('strong', {}, name), line),
+        ]);
+        window.douPlace?.sync(state);
+    };
+
+    const statusCard = (state, info, settings) => {
+        let kind = 'ok';
+        let title = t.ready;
+        let what = t.readyWhat[settings?.tier] || '';
+        let action = null;
+        if (!state.connected || state.engine.kind === 'failed') {
+            kind = 'bad';
+            title = t.engineOff;
+            what = t.engineOffWhat;
+        } else if (!info || (info.code.status.kind !== 'registered' && info.desktop.status.kind !== 'registered')) {
+            kind = 'warn';
+            title = t.needClaude;
+            what = t.needClaudeWhat;
+        } else if (!settings || settings.tier === 'off') {
+            kind = 'warn';
+            title = t.needAccess;
+            what = t.needAccessWhat;
+            action = button(t.setAccess, () => show('permissions'), true);
+        }
+        $('tab-connection-dot').hidden = kind === 'ok';
+        return el(
+            'div',
+            { class: 'status ' + kind, role: 'status' },
+            statusIcon(kind),
+            el('div', { class: 'grow' }, el('strong', {}, title), el('span', {}, what)),
+            action
+        );
+    };
+
+    const statusText = kind =>
+        ({
+            registered: t.registered,
+            'not-registered': t.notRegistered,
+            'not-installed': t.notInstalled,
+            different: t.different,
+        })[kind] || t.unknown;
+
+    const clientRow = (name, helpText, target, status, extra) => {
+        const act = command => () =>
+            invoke(command, { target })
+                .then(message => {
+                    notice(message);
+                    render();
+                })
+                .catch(fail);
+        const kind = status.kind;
+        return el(
+            'div',
+            { class: 'item' },
+            el(
+                'div',
+                { class: 'grow' },
+                el('div', { class: 'name' }, name, help(helpText)),
+                badge(statusText(kind), { registered: 'ok', different: 'warn', unknown: 'warn' }[kind] || '')
+            ),
+            kind === 'not-registered' ? button(t.connect, act('agent_connect'), true) : null,
+            kind === 'registered' || kind === 'different' ? button(t.disconnect, act('agent_disconnect')) : null,
+            extra
+        );
+    };
+
+    let otherAppsOpen = null;
+
+    const claudeUse = info => {
+        if (!info) return [el('p', { class: 'empty' }, t.engineDown)];
+        const code = info.code.status.kind;
+        const copy =
+            code === 'not-installed'
+                ? button(t.copyCommand, () =>
+                      navigator.clipboard
+                          .writeText(info.code.command)
+                          .then(() => notice(t.copied))
+                          .catch(fail)
+                  )
+                : null;
+        const codeRow = clientRow(t.claudeCode, t.codeHelp, 'code', info.code.status, copy);
+        codeRow.classList.add('client-main');
+        codeRow.querySelector('.grow')?.append(el('span', { class: 'desc' }, t.codeLead));
+        const note = el(
+            'p',
+            { class: 'ask-note' + (code === 'not-installed' ? ' warn' : ''), tabindex: '0' },
+            code === 'not-installed' ? t.askNeedsCode : t.askReady
+        );
+        note.dataset.tip = t.askTip;
+        const desktopOn = info.desktop.status.kind === 'registered' || info.desktop.status.kind === 'different';
+        const open = otherAppsOpen ?? desktopOn;
+        const toggle = el(
+            'button',
+            {
+                type: 'button',
+                class: 'other-apps',
+                'aria-expanded': String(open),
+                'aria-controls': 'other-apps',
+                onclick: () => {
+                    otherAppsOpen = toggle.getAttribute('aria-expanded') !== 'true';
+                    toggle.setAttribute('aria-expanded', String(otherAppsOpen));
+                    toggle.querySelector('.other-apps-mark').textContent = otherAppsOpen ? '▾' : '›';
+                    list.hidden = !otherAppsOpen;
+                },
+            },
+            el('span', { class: 'other-apps-mark', 'aria-hidden': 'true' }, open ? '▾' : '›'),
+            t.otherApps,
+            el('span', { class: 'desc' }, t.otherAppsOptional)
+        );
+        toggle.dataset.tip = t.otherAppsTip;
+        const desktopRow = clientRow(t.claudeDesktop, t.desktopTip, 'desktop', info.desktop.status, null);
+        desktopRow.querySelector('.grow')?.append(el('span', { class: 'desc' }, t.desktopLead));
+        const list = el('div', { class: 'card other-apps-list', id: 'other-apps', hidden: !open }, desktopRow);
+        return [el('div', { class: 'card' }, codeRow, note), toggle, list];
+    };
+
+    const renderConnection = async () => {
+        const panel = $('panel-connection');
+        const state = await invoke('agent_state');
+        renderMe(state);
+        const nodes = [...pageHead(t.tabConnection, t.connectionLead)];
+        const account = state.signedIn && !state.guest;
+        if (state.signedIn && state.pairing.kind === 'idle') {
+            if (account) await probeLogout(state.connected);
+            nodes.push(heading(t.accountLabel), accountCard(state));
+        }
+        if (!state.signedIn || state.pairing.kind !== 'idle') {
+            $('tab-connection-dot').hidden = false;
+            nodes.push(signInCard(state, account));
+            if (!state.signedIn) {
+                nodes.push(el('p', { class: 'row engine' }, engineLine(state.engine, state.connected)));
+            }
+        }
+        let info = null;
+        if (state.connected) {
+            const [connectors, settings, entries] = await Promise.all([
+                invoke('agent_connectors'),
+                state.signedIn ? invoke('agent_settings_get').catch(() => null) : null,
+                invoke('agent_activity').catch(() => null),
+            ]);
+            info = connectors;
+            if (entries) setCount(entries);
+            if (state.signedIn && state.pairing.kind === 'idle') nodes.push(statusCard(state, info, settings));
+        } else if (state.signedIn) {
+            nodes.push(statusCard(state, null, null));
+        }
+        nodes.push(heading(t.claude), ...claudeUse(info));
+        swap(panel, nodes);
+    };
+
+    const roomChecks = (rooms, chosen, name, disabled) => {
+        const box = el('div', { class: 'rooms' });
         const known = new Set(rooms.map(room => room.id));
-        const roomBox = el('div', { class: 'rooms' });
-        const rows = [...rooms, ...settings.allowRooms.filter(id => !known.has(id)).map(id => ({ id, title: id }))];
+        const rows = [...rooms, ...chosen.filter(id => id !== '*' && !known.has(id)).map(id => ({ id, title: id }))];
         for (const room of rows) {
-            roomBox.append(
+            box.append(
                 el(
                     'label',
-                    {},
+                    { class: 'option' },
                     el('input', {
                         type: 'checkbox',
-                        name: 'room',
+                        name,
                         value: room.id,
-                        checked: settings.allowRooms.includes(room.id),
+                        checked: chosen.includes('*') || chosen.includes(room.id),
+                        disabled,
                     }),
                     ' ' + (room.title || room.id)
                 )
             );
         }
-        if (rows.length === 0) {
-            roomBox.append(
+        if (rows.length === 0) box.append(el('p', { class: 'muted' }, rooms.length ? t.noRooms : t.roomsNeedEngine));
+        return box;
+    };
+
+    const checked = (panel, name) => [...panel.querySelectorAll(`input[name="${name}"]:checked`)].map(i => i.value);
+
+    const renderPermissions = async () => {
+        const panel = $('panel-permissions');
+        if (editing) {
+            applyFocus(panel);
+            return;
+        }
+        const state = await invoke('agent_state');
+        renderMe(state);
+        if (!state.connected) {
+            swap(panel, [...pageHead(t.tabPermissions, t.permissionsLead), el('p', { class: 'empty' }, t.engineDown)]);
+            return;
+        }
+        const [settings, rooms] = await Promise.all([invoke('agent_settings_get'), loadRooms(state)]);
+        editing = true;
+        const allow = settings.allowRooms || [];
+        const write = settings.writeRooms || [];
+
+        const access = el('div', { class: 'card' });
+        for (const tier of ['off', 'read', 'write', 'full']) {
+            access.append(
                 el(
-                    'p',
-                    { class: 'muted' },
-                    state.engine.kind === 'running' ? 'No rooms.' : 'Start the engine to list rooms.'
+                    'label',
+                    { class: 'option' },
+                    el('input', { type: 'radio', name: 'access', value: tier, checked: settings.tier === tier }),
+                    optionText(t.access[tier])
                 )
             );
         }
 
+        const everyRead = el('input', {
+            type: 'radio',
+            name: 'read-scope',
+            value: 'every',
+            checked: allow.includes('*'),
+        });
+        const pickedRead = el('input', {
+            type: 'radio',
+            name: 'read-scope',
+            value: 'picked',
+            checked: !allow.includes('*'),
+        });
+        const readBox = roomChecks(rooms, allow, 'read-room', allow.includes('*'));
+        const syncRead = () => {
+            for (const input of readBox.querySelectorAll('input')) input.disabled = everyRead.checked;
+        };
+        everyRead.addEventListener('change', syncRead);
+        pickedRead.addEventListener('change', syncRead);
+
+        const everyWrite = el('input', { type: 'checkbox', name: 'write-every', checked: write.includes('*') });
+        const writeBox = roomChecks(rooms, write, 'write-room', write.includes('*'));
+        everyWrite.addEventListener('change', () => {
+            for (const input of writeBox.querySelectorAll('input')) input.disabled = everyWrite.checked;
+        });
+        const writeSection = el(
+            'div',
+            {},
+            heading(t.writeRooms, t.writeRoomsHelp),
+            el(
+                'div',
+                { class: 'card' },
+                el('label', { class: 'option' }, everyWrite, optionText(t.everyRoom)),
+                writeBox
+            )
+        );
+        const syncWrite = () => {
+            const tier = panel.querySelector('input[name="access"]:checked')?.value;
+            writeSection.hidden = tier !== 'write' && tier !== 'full';
+        };
+        access.addEventListener('change', syncWrite);
+
+        const limit = settings.rateLimit || {};
         const perMinute = el('input', {
             type: 'number',
             min: 1,
             max: 600,
-            value: settings.rateLimit.perMinute,
-            'aria-label': 'Per minute',
+            value: limit.perMinute,
+            'aria-label': t.perMinute,
         });
         const perHour = el('input', {
             type: 'number',
             min: 1,
             max: 10000,
-            value: settings.rateLimit.perHour,
-            'aria-label': 'Per hour',
+            value: limit.perHour,
+            'aria-label': t.perHour,
         });
 
         const save = () => {
-            const tier = panel.querySelector('input[name="tier"]:checked')?.value ?? 'off';
-            const allowRooms = [...panel.querySelectorAll('input[name="room"]:checked')].map(input => input.value);
+            const tier = panel.querySelector('input[name="access"]:checked')?.value ?? 'off';
+            const allowRooms = everyRead.checked ? ['*'] : checked(panel, 'read-room');
+            const writeRooms = everyWrite.checked ? ['*'] : checked(panel, 'write-room');
             invoke('agent_settings_set', {
                 settings: {
                     tier,
                     allowRooms,
+                    writeRooms,
                     rateLimit: { perMinute: Number(perMinute.value), perHour: Number(perHour.value) },
                 },
             })
                 .then(() => {
-                    notice('Permissions saved.');
-                    editing = null;
+                    notice(t.saved);
+                    editing = false;
                     render();
                 })
                 .catch(fail);
         };
 
         panel.replaceChildren(
-            el('h2', {}, 'What Claude may do'),
-            el('p', { class: 'muted' }, 'Changed only here. Claude cannot change these, and the default is Off.'),
-            tierBox,
-            el('h2', {}, 'Rooms Claude may write to'),
-            roomBox,
-            el('h2', {}, 'Rate limit for writes'),
-            el('div', { class: 'row' }, perMinute, ' per minute ', perHour, ' per hour'),
+            ...pageHead(t.tabPermissions, t.permissionsLead),
+            heading(t.accessTitle, t.accessHelp),
+            access,
+            heading(t.readRooms, t.readRoomsHelp),
             el(
                 'div',
-                { class: 'row' },
-                button('Save', save, true),
-                button('Revert', () => {
-                    editing = null;
+                { class: 'card' },
+                el('label', { class: 'option' }, everyRead, optionText(t.everyRoom)),
+                el('label', { class: 'option' }, pickedRead, optionText(t.pickedRooms)),
+                readBox
+            ),
+            writeSection,
+            el(
+                'details',
+                { class: 'more' },
+                el('summary', {}, t.more),
+                heading(t.speed, t.speedHelp),
+                el(
+                    'div',
+                    { class: 'card limits' },
+                    el('span', {}, t.perMinute),
+                    perMinute,
+                    el('span', {}, t.times),
+                    el('span', { class: 'gap' }, t.perHour),
+                    perHour,
+                    el('span', {}, t.times)
+                )
+            ),
+            el(
+                'div',
+                { class: 'row actions' },
+                button(t.revert, () => {
+                    editing = false;
                     render();
-                })
+                }),
+                button(t.save, save, true)
             )
         );
+        syncWrite();
+        applyFocus(panel);
     };
 
-    const statusBadge = status => {
-        switch (status.kind) {
-            case 'registered':
-                return badge('registered', 'ok');
-            case 'not-registered':
-                return badge('not registered');
-            case 'not-installed':
-                return badge('not installed');
-            case 'different':
-                return badge('registered to another launcher', 'bad');
-            default:
-                return badge('unreadable: ' + (status.reason || ''), 'bad');
+    const applyFocus = panel => {
+        const focus = focusNext;
+        focusNext = null;
+        if (!focus) return;
+        let target = null;
+        if (focus.scope === 'write') {
+            const tier = panel.querySelector('input[name="access"]:checked')?.value;
+            if (tier !== 'write' && tier !== 'full') {
+                target = panel.querySelector('input[name="access"][value="write"]');
+            } else {
+                target =
+                    (focus.roomId &&
+                        panel.querySelector(`input[name="write-room"][value="${CSS.escape(focus.roomId)}"]`)) ||
+                    panel.querySelector('input[name="write-every"]');
+            }
+        } else {
+            const picked = panel.querySelector('input[name="read-scope"][value="picked"]');
+            const room =
+                focus.roomId && panel.querySelector(`input[name="read-room"][value="${CSS.escape(focus.roomId)}"]`);
+            if (room && room.disabled) target = picked;
+            else target = room || picked;
         }
+        if (!target) return;
+        const label = target.closest('label') || target;
+        label.classList.add('spotlight');
+        label.scrollIntoView({ block: 'center' });
+        target.focus();
+        setTimeout(() => label.classList.remove('spotlight'), 2400);
     };
 
-    const renderConnectors = async () => {
-        const panel = $('panel-connectors');
-        const info = await invoke('agent_connectors');
-        const act = (command, target, done) => () =>
-            invoke(command, { target })
-                .then(message => {
-                    notice(message || done);
-                    render();
-                })
-                .catch(fail);
+    let filter = 'all';
+    const time = at => new Date(at).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    const sentence = entry => {
+        const say = t.say[entry.tool];
+        return say ? say(entry.room ? `‘${roomTitle(entry.room)}’` : t.aRoom) : entry.tool;
+    };
+    const deleteActivity = async ids => {
+        const all = !ids;
+        const yes = await window.douConfirm?.ask({
+            title: all ? t.activityDeleteAllAsk : t.activityDeleteAsk,
+            body: t.activityDeleteBody,
+            confirm: all ? t.activityDeleteAll : t.activityDeleteYes,
+            cancel: t.activityDeleteNo,
+        });
+        if (!yes) return;
+        try {
+            await invoke('agent_activity_delete', all ? { all: true } : { ids });
+            notice(t.activityDeleted);
+        } catch (error) {
+            if (/update_needed/.test(String(error))) notice(t.activityDeleteUpdate, true);
+            else fail(error);
+        }
+        render();
+    };
 
-        const desktop = el(
-            'div',
-            { class: 'card' },
-            el('div', { class: 'row' }, el('strong', {}, 'Claude Desktop'), statusBadge(info.desktop.status)),
-            el(
-                'p',
-                { class: 'muted' },
-                'Adds the launcher to claude_desktop_config.json, keeping everything else. Restart Claude Desktop afterwards.'
-            ),
-            el(
-                'div',
-                { class: 'row' },
-                button(
-                    'Register',
-                    act('agent_connect', 'desktop'),
-                    true,
-                    !info.launcher.exists || info.desktop.status.kind === 'not-installed'
-                ),
-                button(
-                    'Remove',
-                    act('agent_disconnect', 'desktop'),
-                    false,
-                    info.desktop.status.kind !== 'registered' && info.desktop.status.kind !== 'different'
+    const renderActivity = async () => {
+        const panel = $('panel-activity');
+        const state = await invoke('agent_state');
+        renderMe(state);
+        if (!state.connected) {
+            swap(panel, [...pageHead(t.tabActivity, t.activityLead), el('p', { class: 'empty' }, t.engineDown)]);
+            return;
+        }
+        const [entries] = await Promise.all([invoke('agent_activity'), roomsCache.length ? null : loadRooms(state)]);
+        const filters = el('div', { class: 'filters segmented', role: 'group' });
+        for (const key of ['all', 'read', 'post', 'screen', 'other']) {
+            filters.append(
+                el(
+                    'button',
+                    {
+                        type: 'button',
+                        'aria-pressed': String(filter === key),
+                        onclick: () => {
+                            filter = key;
+                            render();
+                        },
+                    },
+                    t.filters[key]
                 )
-            ),
-            el('p', { class: 'muted' }, el('code', {}, info.desktop.path))
-        );
-
-        const code = el(
-            'div',
-            { class: 'card' },
-            el('div', { class: 'row' }, el('strong', {}, 'Claude Code'), statusBadge(info.code.status)),
-            el(
-                'p',
-                { class: 'muted' },
-                info.code.claude
-                    ? 'Runs claude mcp add for you (user scope).'
-                    : 'The claude command was not found. Copy the command and run it in a terminal.'
-            ),
-            el(
-                'div',
-                { class: 'row' },
-                button('Register', act('agent_connect', 'code'), true, !info.launcher.exists || !info.code.claude),
-                button(
-                    'Remove',
-                    act('agent_disconnect', 'code'),
-                    false,
-                    !info.code.claude || info.code.status.kind === 'not-registered'
-                ),
-                button('Copy command', () =>
-                    navigator.clipboard
-                        .writeText(info.code.command)
-                        .then(() => notice('Copied.'))
-                        .catch(fail)
+            );
+        }
+        setCount(entries);
+        const shown = entries.filter(entry => filter === 'all' || entry.kind === filter);
+        const list = el('ul', { class: 'activity' });
+        for (const entry of shown) {
+            list.append(
+                el(
+                    'li',
+                    {},
+                    el('time', { datetime: new Date(entry.at).toISOString() }, time(entry.at)),
+                    badge(t.badges[entry.kind] || t.badges.other, entry.ok ? 'kind-' + (entry.kind || 'other') : 'bad'),
+                    el(
+                        'span',
+                        { class: 'what' },
+                        sentence(entry),
+                        entry.ok ? '' : el('span', { class: 'blocked' }, ' · ' + t.blocked(entry.error || ''))
+                    ),
+                    entry.id
+                        ? window.douConfirm?.moreButton(t.activityMore, [
+                              {
+                                  label: t.activityDelete,
+                                  tip: t.activityDeleteTip,
+                                  danger: true,
+                                  run: () => deleteActivity([String(entry.id)]),
+                              },
+                          ]) || null
+                        : null
                 )
-            ),
-            el('p', { class: 'muted' }, el('code', {}, info.code.command))
-        );
+            );
+        }
+        const canDelete = entries.some(entry => entry.id);
+        const deleteAll = canDelete ? button(t.activityDeleteAll, () => deleteActivity(null)) : null;
+        if (deleteAll) {
+            deleteAll.classList.add('quiet');
+            deleteAll.dataset.tip = t.activityDeleteAllTip;
+        }
+        swap(panel, [
+            ...pageHead(t.tabActivity, t.activityLead),
+            el('div', { class: 'activity-bar' }, filters, deleteAll),
+            shown.length ? el('div', { class: 'card list' }, list) : el('p', { class: 'empty' }, t.noActivity),
+            el('p', { class: 'muted note' }, t.activityNote),
+        ]);
+    };
 
-        panel.replaceChildren(
-            el('h2', {}, 'Connect an AI client'),
+    const themePreview = (value, scheme) =>
+        el(
+            'span',
+            { class: 'preview', 'data-theme': value, 'data-scheme': scheme, 'aria-hidden': 'true' },
+            el('span', { class: 'p-side' }, el('span', { class: 'p-nav' }), el('span', { class: 'p-line' })),
             el(
-                'p',
-                { class: 'muted' },
-                info.launcher.exists
-                    ? 'Launcher: ' + info.launcher.command
-                    : 'The launcher is missing: ' + info.launcher.command
-            ),
-            desktop,
-            code
+                'span',
+                { class: 'p-main' },
+                el('span', { class: 'p-title' }),
+                el('span', { class: 'p-card' }, el('span', { class: 'p-line' }), el('span', { class: 'p-button' }))
+            )
         );
+    const renderSettings = async () => {
+        const panel = $('panel-settings');
+        const state = await invoke('agent_state').catch(() => null);
+        if (state) renderMe(state);
+        const root = document.documentElement;
+        const chosen = root.dataset.theme;
+        const scheme = root.dataset.scheme;
+        const modes = el('div', { class: 'segmented', role: 'radiogroup', 'aria-label': t.mode });
+        for (const value of ['light', 'dark', 'auto']) {
+            modes.append(
+                el(
+                    'button',
+                    {
+                        type: 'button',
+                        role: 'radio',
+                        'aria-checked': String(value === (root.dataset.mode || 'auto')),
+                        onclick: () => setMode(value),
+                    },
+                    t.modes[value]
+                )
+            );
+        }
+        const themes = el('div', { class: 'themes', role: 'radiogroup', 'aria-label': t.theme });
+        for (const value of Object.keys(t.themes)) {
+            themes.append(
+                el(
+                    'button',
+                    {
+                        type: 'button',
+                        class: 'theme',
+                        role: 'radio',
+                        'aria-checked': String(value === chosen),
+                        onclick: () => setTheme(value),
+                    },
+                    themePreview(value, scheme),
+                    el('span', { class: 'name' }, t.themes[value])
+                )
+            );
+        }
+        const languages = el('div', { class: 'card' });
+        for (const value of ['auto', 'ko', 'en']) {
+            languages.append(
+                el(
+                    'label',
+                    { class: 'option' },
+                    el('input', {
+                        type: 'radio',
+                        name: 'language',
+                        value,
+                        checked: value === languageChoice,
+                        onchange: () => setLanguage(value),
+                    }),
+                    optionText(t.languages[value])
+                )
+            );
+        }
+        swap(panel, [
+            ...pageHead(t.tabSettings, t.settingsLead),
+            heading(t.theme, t.themeHelp),
+            themes,
+            heading(t.mode, t.modeHelp),
+            modes,
+            heading(t.language, t.languageHelp),
+            languages,
+        ]);
     };
 
     const render = () => {
+        if (current === 'ask') return (window.douAsk?.render() ?? Promise.resolve()).catch(fail);
         const run =
-            current === 'account' ? renderAccount : current === 'permissions' ? renderPermissions : renderConnectors;
+            current === 'connection'
+                ? renderConnection
+                : current === 'permissions'
+                  ? renderPermissions
+                  : current === 'settings'
+                    ? renderSettings
+                    : renderActivity;
         return run().catch(fail);
     };
 
@@ -384,8 +1265,32 @@
             handler: internals.transformCallback(handler),
         });
 
-    show('account');
+    window.douAgent = {
+        invoke,
+        el,
+        button,
+        badge,
+        help,
+        notice,
+        fail,
+        show,
+        renderMe,
+        engineLine,
+        lang: () => lang,
+        current: () => current,
+    };
+
+    invoke('agent_language')
+        .then(({ choice, lang: resolved }) => applyLanguage(choice, resolved))
+        .catch(() => applyLanguage('auto', systemLang))
+        .then(() => invoke('agent_state').catch(() => null))
+        .then(state => show(state?.signedIn ? 'ask' : 'connection'));
     listen('agent-state', () => {
-        if (current === 'account') render();
+        if (current === 'connection') render();
     }).catch(fail);
+    setInterval(() => {
+        if (document.hidden) return;
+        if (document.querySelector('.more-menu, .logout-layer')) return;
+        if (current === 'activity' || current === 'connection') render();
+    }, 3000);
 })();

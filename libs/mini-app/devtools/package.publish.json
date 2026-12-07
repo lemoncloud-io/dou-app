@@ -1,6 +1,6 @@
 {
     "name": "@lemoncloud/chatic-apps-devtools",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "description": "Check and try a Chatic app page before it is handed over",
     "license": "Apache-2.0",
     "repository": {
@@ -21,7 +21,7 @@
         },
         "./package.json": "./package.json"
     },
-    "files": ["*.js", "*.d.ts", "README.md", "README.ko.md"],
+    "files": ["*.js", "*.d.ts", "README.md", "README.ko.md", "templates/"],
     "engines": {
         "node": ">=18"
     },
@@ -30,6 +30,6 @@
         "jsdom": "^22.1.0"
     },
     "peerDependencies": {
-        "@lemoncloud/chatic-apps-sdk": ">=0.3.0-0"
+        "@lemoncloud/chatic-apps-sdk": ">=0.3.1"
     }
 }

@@ -1,5 +1,83 @@
 # Changelog
 
+## [2026-12-07] - No version updates
+
+### Bug Fixes
+
+- (auth) drop a cloud's cached tokens when its socket is signed out
+
+## [2026-12-07] - No version updates
+
+### Features
+
+- (cli) add dou/cloud/switch and dou/site/switch socket methods
+
+### Bug Fixes
+
+- (cli) list the account's cloud catalog in dou clouds
+- (auth) forget the guest's clouds when a pairing signs in another user
+
+## [2026-12-07] - No version updates
+
+### Features
+
+- (desktop-tauri) turn on log out only when the engine and its confirmation are there
+- (desktop-tauri) put the account card first on the connection tab
+- (cli) report the account email and the Agent window's device name in dou/status
+- (desktop-tauri) pair as DoU Agent from the Agent window's connect account
+- (cli,host-node) name the pairing "<computer> · DoU Agent" when the Agent window asks
+- (desktop-tauri) start as the device guest, not on a login screen
+- (cli) sign the device guest in on dou/session/guest and report guest in dou/status
+- (runtime) hold the session for the device guest too, not only an account
+
+## [2026-12-07] - No version updates
+
+### Chores
+
+- (chatic-apps-sdk,chatic-apps-devtools) release sdk 0.3.1 and devtools 0.2.0
+
+## [2026-12-07] - No version updates
+
+### Features
+
+- (chatic-apps-devtools) add init, which makes a starting project that passes verify
+
+### Documentation
+
+- (chatic-apps-sdk) guide a first-time author from setup to a server decision
+
+## [2026-12-07] - No version updates
+
+### Features
+
+- (desktop) show the sign-in QR in the DoU window
+- (desktop) the DoU window signs in the engine itself while it is signed out
+- (desktop) the DoU window uses the dou engine's session
+
+### Bug Fixes
+
+- (desktop-tauri) offer sign-in again after a sign-out
+- (runtime-node) count a phone-approved device as signed in
+- (desktop) give the web and the engine one device id per profile
+- (runtime) keep the guest session a pairing starts with out of the hold
+
+## [2026-12-04] - No version updates
+
+### Features
+
+- (web,design-system) widen the column in the desktop window and centre sheets there
+
+## [2026-12-04] - root@0.180.0, @chatic/web@0.104.0
+
+### Features
+
+- (web) hold dropped and pasted files above the composer
+- (web) attach files dropped or pasted into a chat room
+
+### Documentation
+
+- (desktop-tauri) say a dropped file waits above the composer
+
 ## [2026-12-02] - No version updates
 
 ### Features

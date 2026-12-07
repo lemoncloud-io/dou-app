@@ -1,6 +1,6 @@
 # ADR-0384: The Tauri shell loads the deployed web and answers the bridge from Rust
 
-> Status: Accepted, amended by ADR-0387 (the engine and the local MCP server run in the TS runtime in Node, not in Rust) · Decided: 2026-11-26 · Scope: `apps/desktop-tauri/`
+> Status: Accepted, amended by ADR-0387 (the engine and the local MCP server run in the TS runtime in Node, not in Rust) and [ADR-0400](./0400-the-tauri-app-is-one-desktop-app-whose-engine-holds-the-one-session.md) (the bridge check also compares the phone shell) · Decided: 2026-11-26 · Scope: `apps/desktop-tauri/`
 
 ## Context
 

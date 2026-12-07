@@ -1189,6 +1189,7 @@
         "notAMember": "You're not in this conversation.",
         "jumpOutsideJoinWindow": "That message is from before you rejoined, so it isn't shown here.",
         "attach": {
+            "dropHint": "Drop here to attach",
             "menuTitle": "Attach",
             "open": "Open attachments",
             "close": "Close attachments",

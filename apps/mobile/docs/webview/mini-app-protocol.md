@@ -65,7 +65,7 @@ desktop column is the [desktop shell](#the-desktop-shell); the last column is wh
 | Links to the page          | The context's `appLink` ([Links to a page](#links-to-a-page))                                         | base                                                       | Not in the context                              | `link`                        |
 | Reading the cloud's data   | The four [runtime](#runtime-reads) requests, pushes `OnRuntimeEvent`, `OnRuntimeSessionChanged`       | A runtime permission, and [six conditions](#runtime-reads) | `NOT_FOUND`                                     | `data`                        |
 | Sending a text message     | `RuntimeCall` of `chat.sendChat`                                                                      | `chatSend`, and the same six conditions                    | `NOT_FOUND`                                     | `data.sendMessage`            |
-| Reacting to a message      | `RuntimeCall` of `chat.setReaction`                                                                   | `chatReact`, and the same six conditions                   | `NOT_FOUND`                                     | `data.call` (not yet typed)   |
+| Reacting to a message      | `RuntimeCall` of `chat.setReaction`                                                                   | `chatReact`, and the same six conditions                   | `NOT_FOUND`                                     | `data.react`                  |
 
 **Every other write is closed** — editing or deleting a message, attachments, mentions, replies,
 making a room. Whatever a page reaches through the runtime is listed in
