@@ -68,7 +68,7 @@ Every change emits the event `studio-changed` to the `studio` webview only, with
 
 `notify.mode` decides how a push shows, for dou's pushes and test pushes alike: `auto` keeps the focus rule ([Push](./README.md#push)), `inapp` always sends `OnReceiveNotification` to the page, `os` always shows an OS notification, `off` only logs.
 
-`studio.push { title, body?, roomId?, cid?, sid? }` builds the push dou's `push_message` delivers, with `deeplink` `chatic://channel?channelId=<roomId>` (also as `data.link`) and `cid` and `sid` in `data`, so the tap path opens the room in its own cloud and site, and runs the same delivery. The title is required; each id may hold letters, digits and `- _ . :`. It answers the route it took.
+`studio.push { title, body?, roomId?, cid?, sid? }` builds the push dou's `push_message` delivers, with `deeplink` `chatic://channel?channelId=<roomId>` (also as `data.link`) and `cid` and `sid` in `data`, so the tap path opens the room in its own cloud and site, and runs the same delivery. The title is required; each id may hold letters, digits and `- _ . :`. It answers the route it took. Every test push, from the Studio view or an agent, says so where the person sees it: the title starts with `[Test] ` (`[테스트] ` when the app language is Korean), cut back to 200 characters with the prefix kept, and `data.test` is `true` in the `OnReceiveNotification` event, so an agent cannot pass a test push off as a real DoU push.
 
 ## Permissions
 
