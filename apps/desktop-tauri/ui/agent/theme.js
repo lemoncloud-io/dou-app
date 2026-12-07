@@ -1,5 +1,3 @@
-// Runs before the stylesheet paints: puts the saved palette and mode on <html> so the window never flashes another one.
-// data-theme is the palette, data-scheme is light or dark; mode 'auto' follows the OS and keeps following it.
 (() => {
     const THEMES = [
         'default',
@@ -21,7 +19,8 @@
         const savedMode = localStorage.getItem('dou-agent-mode');
         if (MODES.includes(savedMode)) mode = savedMode;
     } catch {
-        // Storage can be off; the default palette and the system mode stay.
+        choice = 'default';
+        mode = 'auto';
     }
     const root = document.documentElement;
     const media = window.matchMedia('(prefers-color-scheme: dark)');

@@ -442,23 +442,23 @@
     };
     for (const tab of tabs) $('tab-' + tab).addEventListener('click', () => show(tab));
     $('open-main').addEventListener('click', () => invoke('agent_open_main').catch(fail));
-    const store = (key, value) => {
+    const storeIfPossible = (key, value) => {
         try {
             localStorage.setItem(key, value);
+            return true;
         } catch {
-            // Without storage the choice lasts until the window closes.
+            return false;
         }
     };
     const setTheme = choice => {
         document.documentElement.dataset.theme = choice;
-        store('dou-agent-theme', choice);
+        storeIfPossible('dou-agent-theme', choice);
         render();
     };
-    // theme.js resolves the mode into data-scheme and keeps System in step with the OS.
     const resolveScheme = () => window.douResolveScheme?.();
     const setMode = choice => {
         document.documentElement.dataset.mode = choice;
-        store('dou-agent-mode', choice);
+        storeIfPossible('dou-agent-mode', choice);
         resolveScheme();
         render();
     };
@@ -648,8 +648,9 @@
         if (!state.signedIn || state.pairing.kind !== 'idle') {
             $('tab-connection-dot').hidden = false;
             nodes.push(signInCard(state, state.signedIn));
-            if (!state.signedIn)
+            if (!state.signedIn) {
                 nodes.push(el('p', { class: 'row engine' }, engineLine(state.engine, state.connected)));
+            }
         }
         let info = null;
         if (state.connected) {
@@ -939,7 +940,6 @@
         ]);
     };
 
-    // Settings: each theme is a card that paints a small window in that theme's own colours, in the current mode.
     const themePreview = (value, scheme) =>
         el(
             'span',
