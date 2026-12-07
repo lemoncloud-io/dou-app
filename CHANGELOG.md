@@ -2,6 +2,13 @@
 
 ## [2026-12-07] - No version updates
 
+### Features
+
+- (cli) add an engine network switch and socket event methods
+- (agent-tools) add a socket_events read tool over a body-free socket log
+
+## [2026-12-07] - No version updates
+
 ### Bug Fixes
 
 - (auth) drop a cloud's cached tokens when its socket is signed out
