@@ -100,3 +100,4 @@ if ($failures.Count -gt 0) {
     exit 1
 }
 Write-Host 'dou start, the task, its restart and dou stop work on this runner.'
+exit 0
