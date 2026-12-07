@@ -16,6 +16,7 @@
         { "path": "../../libs/foundation/config/tsconfig.lib.json" },
         { "path": "../../libs/foundation/format/tsconfig.lib.json" },
         { "path": "../../libs/agent-tools/tsconfig.lib.json" },
+        { "path": "../../libs/contracts/ports/tsconfig.lib.json" },
         { "path": "../../libs/push/desktop/tsconfig.lib.json" }
     ]
 }

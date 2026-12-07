@@ -15,12 +15,14 @@ import {
     pushModule,
     startRuntime,
     storageFile,
-    transportNode,
 } from '@chatic/runtime-node';
 import type { NodeRuntimeHost } from '@chatic/runtime-node';
 import type { RuntimeEngine } from '@chatic/runtime/engine';
 
 import { startConnection } from './connection';
+import { createEngineNet, faultTransportNode } from './net/engineNet';
+import type { EngineNet } from './net/engineNet';
+import { installHttpFaults } from './net/faultHttp';
 import { cliDeviceName } from './deviceName';
 import { claimStage, nodeDataDirectory, readProfileDeviceId } from './profile';
 import type { Stage } from './stage/presets';
@@ -31,6 +33,7 @@ export interface Booted {
     stop(): Promise<void>;
     engine?: RuntimeEngine | null;
     runtime?: NodeRuntimeHost;
+    net?: EngineNet;
 }
 
 export interface BootOptions {
@@ -51,6 +54,8 @@ export const bootNode: Boot = async ({ profile, stage, writeLine, env = process.
     mkdirSync(directory, { recursive: true });
     const values: Record<string, string | undefined> = { VITE_ENV: 'dev', ...env };
     const runtime = createNodeRuntimeHost();
+    const net = createEngineNet(stage, values);
+    const removeHttpFaults = net.net.state().allowed ? installHttpFaults(net.net) : undefined;
     const started = await startRuntime(
         defineRuntime({
             name: 'dou-cli',
@@ -58,7 +63,7 @@ export const bootNode: Boot = async ({ profile, stage, writeLine, env = process.
             modules: [...headlessModules(), pushModule()],
             ports: {
                 storage: { default: storageFile(directory) },
-                transport: { default: transportNode() },
+                transport: { default: faultTransportNode(net) },
                 auth: { default: authNode({ leaveToHome: params => runtime.endSession(params) }) },
                 db: { default: cacheMemory },
                 foreground: { default: foregroundNode },
@@ -66,7 +71,10 @@ export const bootNode: Boot = async ({ profile, stage, writeLine, env = process.
             host: hostNode({ writeLine }),
             config: { env: createWebEnvAdapter(name => values[name]) },
         })
-    );
+    ).catch((error: unknown) => {
+        removeHttpFaults?.();
+        throw error;
+    });
     const profileDeviceId = readProfileDeviceId(profile);
     if (started.engine && profileDeviceId) adoptSessionDeviceId(profileDeviceId);
     const detach = started.engine ? runtime.attach(started.engine) : undefined;
@@ -74,9 +82,11 @@ export const bootNode: Boot = async ({ profile, stage, writeLine, env = process.
     return {
         engine: started.engine,
         runtime,
+        net,
         stop: async () => {
             stopConnection?.();
             detach?.();
+            removeHttpFaults?.();
         },
     };
 };
