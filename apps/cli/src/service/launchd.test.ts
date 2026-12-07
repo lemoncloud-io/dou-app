@@ -15,6 +15,8 @@ import {
 } from './launchd';
 import type { Exec } from './launchd';
 
+const posix = process.platform === 'win32' ? describe.skip : describe;
+
 const GOLDEN_DEV = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -41,7 +43,7 @@ const GOLDEN_DEV = `<?xml version="1.0" encoding="UTF-8"?>
 </plist>
 `;
 
-describe('launchd', () => {
+posix('launchd', () => {
     it('names the label and plist by stage', () => {
         expect(serviceLabel('prod')).toBe('io.chatic.dou.prod');
         expect(plistPath('/Users/x', 'dev')).toBe('/Users/x/Library/LaunchAgents/io.chatic.dou.dev.plist');

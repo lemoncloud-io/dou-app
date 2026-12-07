@@ -7,6 +7,7 @@ import { missingServer } from './stage/presets';
 import { shellLink } from './mcp/shellLink';
 import { PARENT_PIPE_FLAG, watchParentPipe } from './parentPipe';
 import { startSidecarPush } from './push/sidecarPush';
+import { logFileArgument, writeServicePid } from './serviceLog';
 import { isInteractive, ttyPrompter } from './tty/prompt';
 
 export const VERSION = process.env.DOU_BUILD_VERSION || '0.0.0-dev';
@@ -29,6 +30,7 @@ export const runMain = (argv: string[], io: CliIo): Promise<number> => {
             onReady: async (booted, profile, env) => {
                 const stage = argv.includes('--dev') ? 'dev' : 'prod';
                 const stopMcp = await startMcp(profile, VERSION, stage, booted.runtime, missingServer(env, stage));
+                const dropPid = logFileArgument(argv) === undefined ? () => undefined : writeServicePid(profile);
                 const tokens = deviceTokenBox();
                 let stopRegistration = (): void => undefined;
                 try {
@@ -54,6 +56,7 @@ export const runMain = (argv: string[], io: CliIo): Promise<number> => {
                     stopPush();
                     stopRegistration();
                     await stopMcp();
+                    dropPid();
                 };
             },
         },

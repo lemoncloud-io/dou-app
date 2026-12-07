@@ -108,7 +108,7 @@ const targetOf = (input: unknown): RegisterTarget => {
 
 const programOf = (host: ServiceHost): string[] => {
     try {
-        return stableProgram(host.execPath, host.argv1);
+        return stableProgram(host.execPath, host.argv1, host.platform);
     } catch (error) {
         throw new AgentToolError('register_failed', error instanceof Error ? error.message : String(error));
     }

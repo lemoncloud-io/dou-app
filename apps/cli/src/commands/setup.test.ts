@@ -168,13 +168,23 @@ describe('dou setup', () => {
         expect(h.out.map(line => JSON.parse(line)).at(-1)).toEqual({ event: 'waiting', step: 'login' });
     });
 
-    it('does not try the background service off macOS', async () => {
+    it('does not try the background service off macOS and Windows', async () => {
         const { run, calls } = fakeRun(fresh());
         const h = harness();
         await expect(setupCommand({ run, io: h.io, json: true, platform: 'linux', loginArgs: [] })).resolves.toBe(0);
         expect(calls.some(call => call[0] === 'start')).toBe(false);
         expect(h.out.map(line => JSON.parse(line))).toContainEqual(
-            expect.objectContaining({ step: 'service', skipped: 'not macOS' })
+            expect.objectContaining({ step: 'service', skipped: 'not macOS or Windows' })
+        );
+    });
+
+    it('starts the background service on Windows', async () => {
+        const { run, calls } = fakeRun(fresh());
+        const h = harness();
+        await expect(setupCommand({ run, io: h.io, json: true, platform: 'win32', loginArgs: [] })).resolves.toBe(0);
+        expect(calls.some(call => call[0] === 'start')).toBe(true);
+        expect(h.out.map(line => JSON.parse(line))).not.toContainEqual(
+            expect.objectContaining({ skipped: expect.anything() })
         );
     });
 });

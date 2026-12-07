@@ -28,7 +28,7 @@ export const connectCommand = async (
     }
     let program: string[];
     try {
-        program = stableProgram(host.execPath, host.argv1);
+        program = stableProgram(host.execPath, host.argv1, host.platform);
     } catch (error) {
         io.err(error instanceof Error ? error.message : String(error));
         return 1;

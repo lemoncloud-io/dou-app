@@ -1,6 +1,7 @@
 import './quietWarnings';
 import { mcpArgs, mcpPipe } from './commands/mcp';
 import { defaultServiceHost } from './service/host';
+import { appendOutputTo, logFileArgument } from './serviceLog';
 
 const io = {
     out: (line: string) => process.stdout.write(`${line}\n`),
@@ -9,6 +10,8 @@ const io = {
 
 const argv = process.argv.slice(2);
 const pipe = mcpArgs(argv);
+const logFile = pipe ? undefined : logFileArgument(argv);
+if (logFile !== undefined) appendOutputTo(logFile);
 
 const run = pipe
     ? mcpPipe({ io, host: defaultServiceHost(), input: process.stdin, output: process.stdout, ...pipe })

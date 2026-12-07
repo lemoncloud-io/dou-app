@@ -5,11 +5,14 @@ import { join } from 'node:path';
 import type { CommandContext } from '../cli';
 import type { ServiceHost } from '../service/host';
 import { renderPlist } from '../service/launchd';
+import { decodeTask, encodeTask, renderTask, taskFile } from '../service/windows';
 import type { Exec } from '../service/launchd';
 import type { Prompter } from '../tty/prompt';
 import { startCommand } from './start';
 import { stopCommand } from './stop';
 import { uninstallCommand } from './uninstall';
+
+const posix = process.platform === 'win32' ? describe.skip : describe;
 
 const LAUNCHCTL = '/bin/launchctl';
 
@@ -59,15 +62,15 @@ const noRegistrations = {
     exec: async () => ({ code: 127, stdout: '', stderr: '' }),
 };
 
-describe('service commands', () => {
+posix('service commands', () => {
     const roots: string[] = [];
     afterEach(() => roots.splice(0).forEach(root => rmSync(root, { recursive: true, force: true })));
 
-    it('start refuses outside macOS', async () => {
+    it('start refuses outside macOS and Windows', async () => {
         const s = setup();
         roots.push(s.root);
         await expect(startCommand(s.context(), { ...s.host, platform: 'linux' })).resolves.toBe(2);
-        expect(s.err).toEqual(['dou start runs on macOS only; run dou serve in the foreground']);
+        expect(s.err).toEqual(['dou start runs on macOS and Windows only; run dou serve in the foreground']);
         expect(s.calls).toEqual([]);
     });
 
@@ -206,5 +209,149 @@ describe('service commands', () => {
         expect(s.out).toEqual([
             JSON.stringify({ uninstalled: true, stopped: false, removed: [], profileDeleted: true }),
         ]);
+    });
+});
+
+describe('service commands on Windows', () => {
+    const roots: string[] = [];
+    afterEach(() => roots.splice(0).forEach(root => rmSync(root, { recursive: true, force: true })));
+
+    const NAME = 'io.chatic.dou.prod';
+    const RUN_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run';
+
+    const windows = (
+        answer: (file: string, args: string[]) => { code: number; stderr?: string } = () => ({ code: 0 })
+    ) => {
+        const root = mkdtempSync(join(tmpdir(), 'dou-win-'));
+        roots.push(root);
+        const home = join(root, 'home');
+        const profile = join(root, 'profile');
+        mkdirSync(home);
+        const calls: [string, string[]][] = [];
+        const launched: string[] = [];
+        const exec: Exec = async (file, args) => {
+            calls.push([file, args]);
+            const { code, stderr = '' } = answer(file, args);
+            return { code, stdout: '', stderr };
+        };
+        const host: ServiceHost = {
+            platform: 'win32',
+            home,
+            uid: 0,
+            exec,
+            execPath: 'C:\\Program Files\\DoU\\dou.exe',
+            argv1: undefined,
+            user: 'PC\\u',
+            launch: command => launched.push(command),
+        };
+        const out: string[] = [];
+        const err: string[] = [];
+        const context = (prompter?: Prompter): CommandContext =>
+            ({
+                io: { out: (line: string) => out.push(line), err: (line: string) => err.push(line) },
+                profile,
+                stage: 'prod',
+                ...(prompter ? { prompter } : {}),
+            }) as unknown as CommandContext;
+        return { home, profile, calls, launched, host, out, err, context, file: taskFile(home, 'prod') };
+    };
+
+    const verbs = (calls: [string, string[]][]) => calls.map(([file, args]) => `${file} ${args[0]}`);
+
+    it('start writes the task file, creates the task and runs it', async () => {
+        const w = windows();
+        await expect(startCommand(w.context(), w.host)).resolves.toBe(0);
+        const xml = decodeTask(readFileSync(w.file));
+        expect(xml).toContain('<LogonTrigger>');
+        expect(xml).toContain(`<Description>DoU engine for ${w.profile}</Description>`);
+        expect(xml).toContain(`--profile ${w.profile} --log-file ${join(w.profile, 'logs', 'cli.log')} serve`);
+        expect(existsSync(join(w.profile, 'logs'))).toBe(true);
+        expect(verbs(w.calls)).toEqual([
+            'schtasks.exe /Delete',
+            'reg.exe delete',
+            'schtasks.exe /Create',
+            'schtasks.exe /Run',
+        ]);
+        expect(w.calls[2]).toEqual(['schtasks.exe', ['/Create', '/TN', NAME, '/XML', w.file, '/F']]);
+        expect(w.launched).toEqual([]);
+        expect(w.out).toEqual([JSON.stringify({ started: true, label: NAME, task: w.file, via: 'task' })]);
+    });
+
+    it('start falls back to the Run key when Task Scheduler refuses, and starts the engine now', async () => {
+        const w = windows((file, args) =>
+            file === 'schtasks.exe' && args[0] === '/Create'
+                ? { code: 1, stderr: 'ERROR: Access is denied.' }
+                : { code: 0 }
+        );
+        await expect(startCommand(w.context(), w.host)).resolves.toBe(0);
+        const add = w.calls.find(([file, args]) => file === 'reg.exe' && args[0] === 'add');
+        expect(add?.[1].slice(0, 7)).toEqual(['add', RUN_KEY, '/v', NAME, '/t', 'REG_EXPAND_SZ', '/d']);
+        expect(add?.[1][7]).toMatch(/^"%SystemRoot%\\System32\\conhost\.exe" --headless /);
+        expect(w.launched).toHaveLength(1);
+        expect(w.launched[0]).toBe(
+            `--headless "C:\\Program Files\\DoU\\dou.exe" --profile ${w.profile} --log-file ${join(w.profile, 'logs', 'cli.log')} serve`
+        );
+        expect(w.err.at(-1)).toContain('schtasks /Create failed: ERROR: Access is denied.');
+        expect(w.out).toEqual([JSON.stringify({ started: true, label: NAME, task: w.file, via: 'run-key' })]);
+    });
+
+    it('start reports when neither Task Scheduler nor the Run key takes it', async () => {
+        const w = windows((file, args) =>
+            args[0] === '/Create' || args[0] === 'add' ? { code: 1, stderr: 'no' } : { code: 0 }
+        );
+        await expect(startCommand(w.context(), w.host)).resolves.toBe(1);
+        expect(w.err).toEqual(['schtasks /Create failed: no; reg add failed: no']);
+    });
+
+    it('start replaces the task of the other stage that served the same profile', async () => {
+        const w = windows();
+        const other = taskFile(w.home, 'dev');
+        mkdirSync(join(w.home, 'AppData', 'Local', 'DoU', 'service'), { recursive: true });
+        writeFileSync(
+            other,
+            encodeTask(
+                renderTask({
+                    stage: 'dev',
+                    user: 'PC\\u',
+                    program: ['C:\\d.exe'],
+                    profile: w.profile,
+                    logFile: 'C:\\l',
+                    start: new Date(),
+                })
+            )
+        );
+        await expect(startCommand(w.context(), w.host)).resolves.toBe(0);
+        expect(existsSync(other)).toBe(false);
+        expect(w.calls[0]).toEqual(['schtasks.exe', ['/Delete', '/TN', 'io.chatic.dou.dev', '/F']]);
+        expect(w.err).toEqual([`Replaced ${other}, which served the same profile.`]);
+    });
+
+    it('stop ends and deletes the task, removes the Run entry, kills the engine and leaves the marker', async () => {
+        const w = windows();
+        await startCommand(w.context(), w.host);
+        writeFileSync(join(w.profile, 'service.pid'), '4242\n');
+        w.calls.splice(0);
+        await expect(stopCommand(w.context(), w.host)).resolves.toBe(0);
+        expect(verbs(w.calls)).toEqual([
+            'schtasks.exe /End',
+            'schtasks.exe /Delete',
+            'reg.exe delete',
+            'powershell.exe -NoProfile',
+        ]);
+        expect(w.calls[3]?.[1].at(-1)).toContain('ProcessId=4242');
+        expect(existsSync(join(w.profile, 'service.pid'))).toBe(false);
+        expect(existsSync(w.file)).toBe(false);
+        expect(existsSync(join(w.profile, 'stopped'))).toBe(true);
+    });
+
+    it('uninstall stops the task that serves the profile', async () => {
+        const w = windows();
+        await startCommand(w.context(), w.host);
+        const context = { ...w.context(prompterAnswering('')), connectEnv: noRegistrations };
+        await expect(uninstallCommand(context, w.host)).resolves.toBe(0);
+        expect(existsSync(w.file)).toBe(false);
+        expect(w.out.at(-1)).toBe(
+            JSON.stringify({ uninstalled: true, stopped: true, removed: [], profileDeleted: false })
+        );
     });
 });
