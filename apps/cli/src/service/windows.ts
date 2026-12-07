@@ -229,7 +229,7 @@ export const killEngine = async (exec: Exec, profile: string): Promise<void> => 
     const pid = servicePid(profile);
     if (pid === null) return;
     await exec(POWERSHELL, ['-NoProfile', '-NonInteractive', '-Command', killScript(pid)]);
-    rmSync(servicePidFile(profile), { force: true });
+    if (servicePid(profile) === pid) rmSync(servicePidFile(profile), { force: true });
 };
 
 export type Launch = (command: string) => void;

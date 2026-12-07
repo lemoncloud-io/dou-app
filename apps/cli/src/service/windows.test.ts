@@ -268,6 +268,16 @@ describe('windows service', () => {
         });
         afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
+        it('keeps a service.pid that a new engine wrote meanwhile', async () => {
+            writeFileSync(join(dir, 'service.pid'), '4242\n');
+            const exec: Exec = async () => {
+                writeFileSync(join(dir, 'service.pid'), '5151\n');
+                return { code: 0, stdout: '', stderr: '' };
+            };
+            await killEngine(exec, dir);
+            expect(readFileSync(join(dir, 'service.pid'), 'utf8').trim()).toBe('5151');
+        });
+
         it('runs nothing without service.pid, and removes it after ending the engine', async () => {
             const calls: string[][] = [];
             const exec: Exec = async (file, args) => {

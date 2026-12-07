@@ -21,9 +21,10 @@ export const appendOutputTo = (
     mkdirSync(dirname(file), { recursive: true });
     const fd = openSync(file, 'a');
     for (const stream of streams) {
-        const write = ((chunk: string | Uint8Array, encoding?: unknown, done?: unknown): boolean => {
-            writeSync(fd, typeof chunk === 'string' ? chunk : Buffer.from(chunk));
-            const callback = typeof encoding === 'function' ? encoding : done;
+        const write = ((chunk: string | Uint8Array, encodingOrDone?: unknown, done?: unknown): boolean => {
+            const encoding = typeof encodingOrDone === 'string' ? (encodingOrDone as BufferEncoding) : 'utf8';
+            writeSync(fd, typeof chunk === 'string' ? Buffer.from(chunk, encoding) : chunk);
+            const callback = typeof encodingOrDone === 'function' ? encodingOrDone : done;
             if (typeof callback === 'function') (callback as () => void)();
             return true;
         }) as Write;
