@@ -7,8 +7,7 @@ description: Build a Chatic mini-app, a page that opens inside the DoU app, with
 
 # Building a Chatic mini-app, step by step
 
-Written for `@lemoncloud/chatic-apps-sdk` 0.3.0 and `@lemoncloud/chatic-apps-devtools` 0.1.0; its `init`
-comes with the release after 0.1.0.
+Written for `@lemoncloud/chatic-apps-sdk` 0.3.1 and `@lemoncloud/chatic-apps-devtools` 0.2.0.
 
 This is a procedure for an AI assistant helping someone build a Chatic mini-app: a web page that opens
 inside the DoU app. The person may never have built a web page. Lead them through three stages by

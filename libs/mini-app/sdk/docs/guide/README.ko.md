@@ -509,12 +509,12 @@ Netlify 같은 곳의 미리보기 배포)에 올리고 그 주소를 대신 추
 
 ```bash
 cp -R node_modules/@lemoncloud/chatic-apps-sdk/skill ./chatic-app-skill
-curl -fsSLO https://unpkg.com/@lemoncloud/chatic-apps-sdk@0.3.0/skill/SKILL.md
+curl -fsSLO https://unpkg.com/@lemoncloud/chatic-apps-sdk@0.3.1/skill/SKILL.md
 ```
 
 `init`으로 만든 프로젝트에는 둘 다 이미 있다: 맨 위의 `AGENTS.md`는 첫 줄에서 스킬을 가리키고, 스킬은 Claude Code가
-찾는 `.claude/skills/chatic-app/`에 있다. 스킬의 첫 설치에는 SDK 0.3.0 옆에 `@lemoncloud/chatic-apps-devtools`
-0.1.0 이상이 필요하다. 그다음 AI 어시스턴트에게 원하는 것을 말한다 — "퀴즈 미니앱 만들어줘"면 시작하기에
+찾는 `.claude/skills/chatic-app/`에 있다. 스킬의 첫 설치에는 SDK 0.3.1 옆에 `@lemoncloud/chatic-apps-devtools`
+0.2.0 이상이 필요하다. 그다음 AI 어시스턴트에게 원하는 것을 말한다 — "퀴즈 미니앱 만들어줘"면 시작하기에
 충분하다. 사본은 패키지와 함께
 갱신되지 않는다. 스킬은 자기가 맞춰 쓴 SDK 버전을 적어 두고, 설치된 것과 다르면 알린다.
 
