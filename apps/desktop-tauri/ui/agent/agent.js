@@ -452,6 +452,8 @@
             different: t.different,
         })[kind] || t.unknown;
 
+    const place = state => String(state.engine.cloudName ?? state.cloud ?? '');
+
     const clientRow = (name, helpText, target, status, extra) => {
         const act = command => () =>
             invoke(command, { target })
@@ -494,7 +496,7 @@
                             'p',
                             {},
                             el('strong', {}, String(state.engine.me ?? '')),
-                            el('span', { class: 'muted' }, ' · ' + String(state.cloud ?? ''))
+                            place(state) ? el('span', { class: 'muted' }, ' · ' + place(state)) : null
                         ),
                         engineLine(state.engine, state.connected)
                     ),

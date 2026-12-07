@@ -57,6 +57,13 @@ pub fn pairing_value(pair: &Result<Value, String>) -> Value {
     }
 }
 
+fn named(value: &Value) -> Option<&Value> {
+    value
+        .as_str()
+        .is_some_and(|text| !text.trim().is_empty())
+        .then_some(value)
+}
+
 pub fn state_value(
     web_url: &str,
     pairing: &Value,
@@ -74,8 +81,9 @@ pub fn state_value(
     let engine = match (status, sidecar) {
         (Ok(status), _) if signed_in => json!({
             "kind": "running",
-            "me": status["userId"],
+            "me": named(&status["userName"]).unwrap_or(&status["userId"]),
             "cloud": cloud,
+            "cloudName": named(&status["cloudName"]),
         }),
         (Ok(_), _) => json!({ "kind": "stopped" }),
         (Err(_), Some(Status::Failed(message))) => json!({ "kind": "failed", "message": message }),
@@ -390,10 +398,31 @@ mod tests {
         assert_eq!(value["signedIn"], true);
         assert_eq!(
             value["engine"],
-            json!({ "kind": "running", "me": "u1", "cloud": "c9" })
+            json!({ "kind": "running", "me": "u1", "cloud": "c9", "cloudName": null })
         );
         assert_eq!(value["connected"], true);
         assert_eq!(value["webUrl"], "https://x.test");
+    }
+
+    #[test]
+    fn a_signed_in_node_shows_the_person_and_the_cloud_by_name() {
+        let named = Ok(json!({
+            "signedIn": true,
+            "userId": "u1",
+            "userName": "Raine",
+            "cloudName": "Lemon",
+            "activeServer": { "kind": "cloud", "cloudId": "c9" },
+        }));
+        let value = state_value("", &json!({ "kind": "idle" }), None, &named);
+        assert_eq!(
+            value["engine"],
+            json!({ "kind": "running", "me": "Raine", "cloud": "c9", "cloudName": "Lemon" })
+        );
+        let blank = Ok(json!({ "signedIn": true, "userId": "u1", "userName": " " }));
+        assert_eq!(
+            state_value("", &json!({ "kind": "idle" }), None, &blank)["engine"]["me"],
+            "u1"
+        );
     }
 
     #[test]
