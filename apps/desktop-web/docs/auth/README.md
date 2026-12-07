@@ -206,6 +206,34 @@ The join entry reads the role from the relay token (`isRelayGuest`), not from `u
 inside a cloud the active session is that cloud's user, and its role says nothing about the account.
 No relay user counts as a guest, as on the account hub.
 
+## Cloud invites: the phone check and saving to the account
+
+Behind `feature.auth.inviteAcceptPhoneVerify` and `feature.auth.guestCloudSave` (off by default, on in
+LOCAL and DEV), desktop follows the same rules as apps/web, and takes the decisions from the same flows in
+[libs/core/auth docs/invite](../../../../libs/core/auth/docs/invite/README.md). The reasoning is
+[ADR-0401](../../../../docs/adr/0401-cloud-invites-check-the-phone-and-clouds-joined-without-sign-in-save-to-the-account.md).
+
+- **A cloud invite sent to a phone number is accepted after the number is proved**, with one Accept
+  button whether or not the person is signed in. The join flow's preview leads to the phone step, and
+  the invite exchange sends the accept token the code earned. An email invite skips the step.
+- **A person who is not signed in joins first and is offered sign-in afterwards**, Google, Apple, then
+  phone, on a card that can be dismissed. Signing in from it saves that cloud to the account with
+  `link-guest`; the save screen follows only when other candidates remain.
+- **Right after any sign-in, one screen offers to save the clouds this device joined without signing
+  in**, with the same outcome per answer as apps/web.
+- **The rail's joined clouds are the server's joined list merged with the joined-clouds store.** A
+  cloud only the device holds is tagged "로그인 없이 참여" (en `Joined without sign-in`) with a "저장"
+  (`Save`) button.
+- **A saved cloud belongs to its account.** The record's owner, which the invited cache row and the
+  joined-clouds entry already carry ([above](#invites-and-logout-for-a-signed-in-account)), now means
+  "saved to this account": the cloud is hidden after logout and from any other account. A cloud never
+  saved belongs to no account and is listed in every sign-in state as a save candidate. With
+  `feature.auth.guestCloudSave` off, the attribution above is unchanged. A link or a notification into
+  a hidden cloud opens sign-in when signed out, and, under another account, says that this account
+  cannot open it without naming the cloud.
+- A desktop tab signed in by pairing never offers the save screen: `link-guest` refuses a paired
+  session.
+
 ## Joining with an invite link
 
 A signed-out person who installed the app without a link lands on Welcome, where "I have an invite
@@ -295,15 +323,6 @@ at once. The name goes in too, since that row is the cloud's only durable record
 from the cache would otherwise label the tile with nothing but its id. The acceptor's id is read
 before the exchange, which can replace the relay session. Then the app enters the cloud and the
 invited place, and refetches the catalog.
-
-**With `feature.auth.inviteAcceptPhoneVerify` on**, an invite that names a phone shows a phone and code
-step in place of the Join button (`InvitePhoneCheck`). It runs the shared accept flow from `runtime.session` and hands
-the token to the exchange. Invites with no phone, or with the flag off, keep the Join button.
-
-**With `feature.auth.guestCloudSave` on and an account signed in**, `JoinedCloudListRunner` reads the clouds the
-account joined into a small store, and the rail joins them with the device's: clouds held only on this device are
-labelled, clouds saved to another account are hidden. The desktop app has no save screen; see
-[ADR-0401](../../../../docs/adr/0401-a-cloud-invite-checks-the-phone-and-a-guest-join-is-saved-after-sign-in.md).
 
 ## The auth card and the development sign-in
 
