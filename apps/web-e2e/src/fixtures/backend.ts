@@ -7,6 +7,15 @@ import { GUEST, guestProfile, guestRelayProfile, registerDeviceAnswer, SELF_CHAN
 
 export type HttpHandler = (request: Request) => unknown;
 
+export class HttpStatusError extends Error {
+    constructor(
+        readonly status: number,
+        readonly body: string
+    ) {
+        super(body);
+    }
+}
+
 export class RawBody {
     constructor(
         readonly body: Buffer,
@@ -213,6 +222,9 @@ export class FakeBackend {
             }
             return await route.fulfill({ json: answer });
         } catch (error) {
+            if (error instanceof HttpStatusError) {
+                return route.fulfill({ status: error.status, body: error.body, contentType: 'text/plain' });
+            }
             return route.fulfill({ status: 500, json: { message: String(error) } });
         }
     }
