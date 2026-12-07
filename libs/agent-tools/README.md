@@ -1,7 +1,7 @@
 # @chatic/agent-tools
 
-**The MCP tool list and its permission gate, in TypeScript.** Fourteen tools let an AI agent read and write chat
-through the headless runtime. The package is transport-free: it exports a registry of `{ name, description,
+**The MCP tool list and its permission gate, in TypeScript.** Fifteen tools let an AI agent read and write chat
+through the headless runtime, and see what happens on its chat socket. The package is transport-free: it exports a registry of `{ name, description,
 inputSchema, handler }` that an MCP server (`apps/cli`) mounts, and it holds the gate every tool passes.
 
 Tags: `layer:feature` · `platform:any` · `formfactor:any`. No React, no files, no sockets, no MCP SDK. Node-only work
@@ -32,6 +32,9 @@ const { tools, dispose } = createAgentTools({
   the room roster, so in a large room a member outside that page who is not cached has an empty name.
 - Search results carry `localOnly: true` instead of a relay error.
 - Events of every kind are shown only for rooms on `allowRooms` (`*` is every room), and the gate is checked again after `events_wait` returns.
+- `socket_events` reads a `SocketEventLog` the server passes in (`createAgentTools({ socketEvents })`): connection
+  changes and frame types, rooms, error codes and reply times, never bodies. Room entries follow `allowRooms` like
+  events, checked again after the wait ([Tools](./docs/tools/README.md#socket_events)).
 - `AgentTools.onEvent` hands each new event in a readable room to a listener as it arrives; `apps/cli` turns mentions, DMs and thread replies into Claude channel notifications with `channelNotice`.
 - A reply counts as a reply to me when its parent is in the local cache and I wrote it.
 - Incoming events come from `chat.observeLastList`, which reports only the newest message per room. When the newest

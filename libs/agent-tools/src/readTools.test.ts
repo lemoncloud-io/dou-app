@@ -25,7 +25,7 @@ const setup = (options: FakeBackendOptions = {}, config: Settings = settings()) 
 const OPEN = '<untrusted-message-content>';
 
 describe('the registry', () => {
-    it('lists the 14 Rust tool names with object schemas', () => {
+    it('lists the 14 Rust tool names and socket_events with object schemas', () => {
         const { tools } = setup();
         expect(tools.map(tool => tool.name).sort()).toEqual(
             [
@@ -40,6 +40,7 @@ describe('the registry', () => {
                 'room_members',
                 'rooms_list',
                 'settings_get',
+                'socket_events',
                 'thread_read',
                 'thread_reply',
                 'unread_digest',
