@@ -84,6 +84,8 @@ pub fn state_value(
             "kind": "running",
             "guest": guest,
             "me": named(&status["userName"]).unwrap_or(&status["userId"]),
+            "email": named(&status["email"]),
+            "device": named(&status["agentDeviceName"]),
             "cloud": cloud,
             "cloudName": named(&status["cloudName"]),
         }),
@@ -719,7 +721,7 @@ mod tests {
         assert_eq!(value["signedIn"], true);
         assert_eq!(
             value["engine"],
-            json!({ "kind": "running", "guest": false, "me": "u1", "cloud": "c9", "cloudName": null })
+            json!({ "kind": "running", "guest": false, "me": "u1", "email": null, "device": null, "cloud": "c9", "cloudName": null })
         );
         assert_eq!(value["connected"], true);
         assert_eq!(value["webUrl"], "https://x.test");
@@ -731,13 +733,23 @@ mod tests {
             "signedIn": true,
             "userId": "u1",
             "userName": "Raine",
+            "email": "raine@example.com",
+            "agentDeviceName": "Mina의 MacBook · DoU Agent",
             "cloudName": "Lemon",
             "activeServer": { "kind": "cloud", "cloudId": "c9" },
         }));
         let value = state_value("", &json!({ "kind": "idle" }), None, &named);
         assert_eq!(
             value["engine"],
-            json!({ "kind": "running", "guest": false, "me": "Raine", "cloud": "c9", "cloudName": "Lemon" })
+            json!({
+                "kind": "running",
+                "guest": false,
+                "me": "Raine",
+                "email": "raine@example.com",
+                "device": "Mina의 MacBook · DoU Agent",
+                "cloud": "c9",
+                "cloudName": "Lemon"
+            })
         );
         let blank = Ok(json!({ "signedIn": true, "userId": "u1", "userName": " " }));
         assert_eq!(
