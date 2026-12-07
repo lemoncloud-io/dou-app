@@ -248,6 +248,7 @@ describe('dou status methods', () => {
         const methods = statusMethods();
         await expect(methods['dou/status'](undefined)).resolves.toEqual({
             signedIn: true,
+            guest: false,
             userId: 'u1',
             userName: null,
             cloudName: null,
@@ -293,6 +294,7 @@ describe('dou status methods', () => {
             },
         } as unknown as RuntimeEngine);
         await expect(statusMethods()['dou/status'](undefined)).resolves.toMatchObject({
+            guest: true,
             userName: null,
             cloudName: null,
         });

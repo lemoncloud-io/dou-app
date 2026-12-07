@@ -11,6 +11,7 @@ import { listSites } from '../sites';
 import type { Stage } from '../stage/presets';
 import { activityMethods, createActivityLog, recordedTools } from './activity';
 import { pairMethods, registerMethods, settingsMethods } from './engineMethods';
+import { guestMethods, isGuestSession } from './guestMethod';
 import { requestMethods } from './requestMethods';
 import { harnessTools } from './harnessTools';
 import { runtimeMethods } from './runtimeMethod';
@@ -29,11 +30,13 @@ const textOf = (value: unknown): string | null => (typeof value === 'string' && 
 
 export const statusMethods = (profile?: string): Record<string, RpcMethod> => ({
     'dou/status': async () => {
-        const { context, auth, committedSiteId, activeUser, pairing } = readSession();
+        const session = readSession();
+        const { context, auth, committedSiteId, activeUser, pairing } = session;
         const { activeServer, identity } = context;
         const cloudId = activeServer.kind === 'cloud' ? activeServer.cloudId : null;
         return {
             signedIn: auth.isAuthenticated,
+            guest: isGuestSession(session),
             userId: identity.userId,
             userName: activeUser?.['userRole'] === 'guest' ? null : textOf(activeUser?.['name']),
             cloudName: cloudId ? textOf(pairing?.cloudNames?.[cloudId]) : null,
@@ -95,6 +98,7 @@ export const startMcp = async (
             ...settingsMethods({ profile }),
             ...registerMethods({ profile, stage }),
             ...pairMethods(undefined, { unconfiguredReason: unconfigured }),
+            ...guestMethods({ unconfiguredReason: unconfigured }),
             ...requestMethods({ tools: agent.tools, backend, activity }),
             ...(runtimeHost ? runtimeMethods(runtimeHost) : {}),
             ...askMethods({ profile, stage, activity }),
