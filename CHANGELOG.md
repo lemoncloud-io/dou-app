@@ -4,6 +4,17 @@
 
 ### Features
 
+- (cli) add dou/cloud/switch and dou/site/switch socket methods
+
+### Bug Fixes
+
+- (cli) list the account's cloud catalog in dou clouds
+- (auth) forget the guest's clouds when a pairing signs in another user
+
+## [2026-12-07] - No version updates
+
+### Features
+
 - (desktop-tauri) turn on log out only when the engine and its confirmation are there
 - (desktop-tauri) put the account card first on the connection tab
 - (cli) report the account email and the Agent window's device name in dou/status
