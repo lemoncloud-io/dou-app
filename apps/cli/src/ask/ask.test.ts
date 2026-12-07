@@ -325,6 +325,10 @@ describe('tools the agent gets', () => {
             'socket_events',
             'screenshot',
             'logs_tail',
+            'studio_get',
+            'studio_set',
+            'studio_events',
+            'studio_push',
         ]) {
             expect(allowed).not.toContain(`mcp__dou__${tool}`);
             expect(listAfter('--disallowedTools')).toContain(`mcp__dou__${tool}`);
