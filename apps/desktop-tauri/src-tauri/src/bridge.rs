@@ -88,7 +88,7 @@ pub fn reset_ready(app: &AppHandle) {
 }
 
 fn push_to_web(app: &AppHandle, origin: &str, message: &str) {
-    let Some(window) = app.get_webview_window("main") else {
+    let Some(window) = crate::window::main_webview(app) else {
         return;
     };
     let literal = serde_json::Value::String(message.to_string());
@@ -167,7 +167,7 @@ pub fn install(
     app.add_capability(
         CapabilityBuilder::new("web-bridge")
             .remote(format!("{origin}/*"))
-            .window("main")
+            .webview(crate::window::MAIN)
             .permission("allow-bridge-request")
             .permission("allow-log-event")
             .permission("allow-back-pressed"),

@@ -1,0 +1,336 @@
+const internals = window.__TAURI_INTERNALS__;
+const invoke = (command, args) => internals.invoke(command, args);
+const listen = (event, handler) =>
+    invoke('plugin:event|listen', {
+        event,
+        target: { kind: 'Any' },
+        handler: internals.transformCallback(handler),
+    });
+const $ = id => document.getElementById(id);
+const theme = window.douStudioTheme;
+const agent = window.douAgent;
+const el = agent.el;
+
+const mac = /Mac/i.test(navigator.platform || navigator.userAgent);
+const shortcut = mac ? '⌘⇧A' : 'Ctrl+Shift+A';
+
+const TEXT = {
+    ko: {
+        tabs: {
+            screen: '화면',
+            theme: '테마',
+            app: '앱 설정',
+            env: '환경',
+            notify: '알림',
+            net: '네트워크',
+            logs: '로그',
+            agent: '에이전트',
+        },
+        panel: `Studio 패널 (${shortcut})`,
+        close: 'Studio 닫기',
+        switchApp: '앱 바꾸기',
+        settings: 'Studio 설정',
+        settingsLead: 'Studio 패널과 창 테두리에만 적용돼요. DoU 앱의 테마와 언어는 앱 설정에서 바꿔요.',
+        palette: '팔레트',
+        mode: '화면 모드',
+        modes: { light: '라이트', dark: '다크', auto: '시스템' },
+        language: 'Studio 언어',
+        languageHelp: '메뉴 막대와 트레이 메뉴도 같은 언어를 써요.',
+        languages: { auto: '시스템', ko: '한국어', en: 'English' },
+        palettes: {
+            default: '기본',
+            dracula: 'Dracula',
+            'tokyo-night': 'Tokyo Night',
+            forest: 'Forest',
+            'one-dark': 'One Dark',
+            nord: 'Nord',
+            catppuccin: 'Catppuccin',
+            solarized: 'Solarized',
+            contrast: '고대비',
+        },
+    },
+    en: {
+        tabs: {
+            screen: 'Screen',
+            theme: 'Theme',
+            app: 'App settings',
+            env: 'Environment',
+            notify: 'Notifications',
+            net: 'Network',
+            logs: 'Logs',
+            agent: 'Agent',
+        },
+        panel: `Studio panel (${shortcut})`,
+        close: 'Close Studio',
+        switchApp: 'Switch app',
+        settings: 'Studio settings',
+        settingsLead: "Applies to the Studio panel and the window frame only. The DoU app's theme and language are in App settings.",
+        palette: 'Palette',
+        mode: 'Appearance',
+        modes: { light: 'Light', dark: 'Dark', auto: 'System' },
+        language: 'Studio language',
+        languageHelp: 'The menu bar and tray menus use the same language.',
+        languages: { auto: 'System', ko: '한국어', en: 'English' },
+        palettes: {
+            default: 'Default',
+            dracula: 'Dracula',
+            'tokyo-night': 'Tokyo Night',
+            forest: 'Forest',
+            'one-dark': 'One Dark',
+            nord: 'Nord',
+            catppuccin: 'Catppuccin',
+            solarized: 'Solarized',
+            contrast: 'High contrast',
+        },
+    },
+};
+
+const TABS = ['screen', 'theme', 'app', 'env', 'notify', 'net', 'logs', 'agent'];
+const LOADERS = {
+    screen: () => import('./tabs/screen.js'),
+    theme: () => import('./tabs/theme.js'),
+    app: () => import('./tabs/app.js'),
+    env: () => import('./tabs/env.js'),
+    notify: () => import('./tabs/notify.js'),
+    net: () => import('./tabs/net.js'),
+    logs: () => import('./tabs/logs.js'),
+    agent: () => import('./tabs/agent.js'),
+};
+const TAB_KEY = 'dou-studio-tab';
+
+const S = {
+    lang: (navigator.language || 'en').toLowerCase().startsWith('ko') ? 'ko' : 'en',
+    choice: 'auto',
+    expanded: false,
+    tab: 'agent',
+    settingsOpen: false,
+};
+try {
+    const saved = localStorage.getItem(TAB_KEY);
+    if (TABS.includes(saved)) S.tab = saved;
+} catch {
+    S.tab = 'agent';
+}
+const t = () => TEXT[S.lang] || TEXT.en;
+const context = { lang: () => S.lang, el, invoke, notice: agent.notice, fail: agent.fail };
+
+const labelChrome = () => {
+    const T = t();
+    document.documentElement.lang = S.lang;
+    $('panel-toggle').setAttribute('aria-label', T.panel);
+    $('panel-toggle').dataset.tip = T.panel;
+    $('panel-close').setAttribute('aria-label', T.close);
+    $('settings-button').setAttribute('aria-label', T.settings);
+    $('settings-button').dataset.tip = T.settings;
+    $('app-switch').setAttribute('aria-label', T.switchApp);
+    const nav = $('studio-nav');
+    nav.replaceChildren(
+        ...TABS.map(id =>
+            el(
+                'button',
+                {
+                    type: 'button',
+                    role: 'tab',
+                    id: 'studio-tab-' + id,
+                    'aria-selected': String(id === S.tab),
+                    'aria-controls': 'tab-body',
+                    onclick: () => select(id),
+                },
+                T.tabs[id]
+            )
+        )
+    );
+    $('tab-body').setAttribute('aria-labelledby', 'studio-tab-' + S.tab);
+};
+
+let renderTurn = 0;
+const renderTab = async () => {
+    if (!S.expanded) return;
+    const turn = ++renderTurn;
+    const body = $('tab-body');
+    try {
+        const module = await LOADERS[S.tab]();
+        if (turn !== renderTurn) return;
+        await module.render(body, context);
+    } catch (error) {
+        agent.fail(error);
+    }
+};
+
+const select = id => {
+    S.tab = id;
+    try {
+        localStorage.setItem(TAB_KEY, id);
+    } catch {
+        S.tab = id;
+    }
+    for (const button of $('studio-nav').children) {
+        button.setAttribute('aria-selected', String(button.id === 'studio-tab-' + id));
+    }
+    $('tab-body').setAttribute('aria-labelledby', 'studio-tab-' + id);
+    renderTab();
+};
+
+const applyLayout = layout => {
+    if (!layout) return;
+    const root = document.documentElement;
+    const was = S.expanded;
+    S.expanded = layout.expanded === true;
+    root.dataset.expanded = String(S.expanded);
+    root.style.setProperty('--title-bar', (layout.titleBar ?? 40) + 'px');
+    root.style.setProperty('--inset-left', (layout.insetLeft ?? 0) + 'px');
+    if (layout.panel) root.style.setProperty('--panel-width', layout.panel.width + 'px');
+    $('panel').hidden = !S.expanded;
+    $('panel-toggle').setAttribute('aria-pressed', String(S.expanded));
+    const badge = $('build-badge');
+    badge.textContent = layout.build || '';
+    badge.dataset.build = layout.build || '';
+    const device = $('device');
+    const size = $('device-size');
+    if (S.expanded && layout.main && layout.stage) {
+        device.hidden = false;
+        device.style.left = layout.main.x - layout.stage.x + 'px';
+        device.style.top = layout.main.y - layout.stage.y + 'px';
+        device.style.width = layout.main.width + 'px';
+        device.style.height = layout.main.height + 'px';
+        size.hidden = false;
+        size.textContent = `${Math.round(layout.main.width)} × ${Math.round(layout.main.height)}`;
+    } else {
+        device.hidden = true;
+        size.hidden = true;
+        closeSettings();
+    }
+    if (S.expanded && !was) renderTab();
+};
+
+const setExpanded = expanded =>
+    invoke('studio_set_expanded', { expanded }).then(applyLayout).catch(agent.fail);
+
+const paintSettings = () => {
+    const T = t();
+    const box = $('settings');
+    const segmented = (label, values, names, chosen, pick) =>
+        el(
+            'div',
+            { class: 'segmented', role: 'radiogroup', 'aria-label': label },
+            values.map(value =>
+                el(
+                    'button',
+                    {
+                        type: 'button',
+                        role: 'radio',
+                        'aria-checked': String(value === chosen),
+                        onclick: () => pick(value),
+                    },
+                    names[value]
+                )
+            )
+        );
+    const preview = value =>
+        el(
+            'span',
+            { class: 'preview', 'data-theme': value, 'data-scheme': theme.scheme(), 'aria-hidden': 'true' },
+            el('span', { class: 'p-side' }, el('span', { class: 'p-nav' }), el('span', { class: 'p-line' })),
+            el(
+                'span',
+                { class: 'p-main' },
+                el('span', { class: 'p-title' }),
+                el('span', { class: 'p-card' }, el('span', { class: 'p-line' }), el('span', { class: 'p-button' }))
+            )
+        );
+    const palettes = el(
+        'div',
+        { class: 'themes', role: 'radiogroup', 'aria-label': T.palette },
+        theme.palettes.map(value =>
+            el(
+                'button',
+                {
+                    type: 'button',
+                    class: 'theme',
+                    role: 'radio',
+                    'aria-checked': String(value === theme.palette()),
+                    onclick: () => {
+                        theme.setPalette(value);
+                        paintSettings();
+                    },
+                },
+                preview(value),
+                el('span', { class: 'name' }, T.palettes[value])
+            )
+        )
+    );
+    box.replaceChildren(
+        el('h1', { class: 'settings-title', id: 'settings-title' }, T.settings),
+        el('p', { class: 'muted' }, T.settingsLead),
+        el('h2', {}, T.palette),
+        palettes,
+        el('h2', {}, T.mode),
+        segmented(T.mode, ['light', 'dark', 'auto'], T.modes, theme.mode(), value => {
+            theme.setMode(value);
+            paintSettings();
+        }),
+        el('h2', {}, T.language),
+        segmented(T.language, ['auto', 'ko', 'en'], T.languages, S.choice, setLanguage),
+        el('p', { class: 'muted' }, T.languageHelp)
+    );
+};
+
+const openSettings = () => {
+    S.settingsOpen = true;
+    paintSettings();
+    $('settings').hidden = false;
+    $('settings-button').setAttribute('aria-expanded', 'true');
+    $('settings').querySelector('[aria-checked="true"]')?.focus();
+};
+function closeSettings(focusButton = false) {
+    if (!S.settingsOpen) return;
+    S.settingsOpen = false;
+    $('settings').hidden = true;
+    $('settings-button').setAttribute('aria-expanded', 'false');
+    if (focusButton) $('settings-button').focus();
+}
+
+const applyLanguage = ({ choice, lang }) => {
+    S.choice = choice || 'auto';
+    S.lang = TEXT[lang] ? lang : S.lang;
+    labelChrome();
+    agent.setLanguage(S.lang);
+    if (S.settingsOpen) paintSettings();
+};
+
+const setLanguage = choice =>
+    invoke('agent_set_language', { choice })
+        .then(value => {
+            applyLanguage(value);
+            renderTab();
+        })
+        .catch(agent.fail);
+
+$('panel-toggle').addEventListener('click', () => setExpanded(!S.expanded));
+$('panel-close').addEventListener('click', () => setExpanded(false));
+$('settings-button').addEventListener('click', () => (S.settingsOpen ? closeSettings() : openSettings()));
+$('app-switch').addEventListener('click', () => {
+    const box = $('app-switch').getBoundingClientRect();
+    invoke('studio_app_menu', { x: box.left, y: box.bottom + 4 }).catch(agent.fail);
+});
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && S.settingsOpen) {
+        event.preventDefault();
+        closeSettings(true);
+    }
+});
+document.addEventListener('mousedown', event => {
+    if (!S.settingsOpen) return;
+    if (event.target instanceof Element && event.target.closest('#settings, #settings-button')) return;
+    closeSettings();
+});
+theme.onChange(() => S.settingsOpen && paintSettings());
+
+labelChrome();
+listen('studio-layout', event => applyLayout(event.payload)).catch(agent.fail);
+invoke('agent_language')
+    .then(applyLanguage)
+    .catch(() => labelChrome())
+    .then(() => invoke('studio_layout'))
+    .then(applyLayout)
+    .catch(agent.fail);

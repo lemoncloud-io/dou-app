@@ -113,7 +113,7 @@ A ring of the last 500 entries, each `{ cursor, at, kind, data }`, with a cursor
 | `studio_push`      | `{ title, body?, roomId?, cid?, sid? }` | `studio.push`                                     |
 | `studio_perms_set` | `{ area, allowed }`                     | `studio.set` with `perms.<area>` (narrowing only) |
 
-The commands are granted to the webview labelled `studio` only (`capabilities/studio-state.json`). Over `shell.sock` a Studio error is JSON-RPC code `-32010`, with the message `<code>: <text>` and `error.data` `{ code, message, area }`.
+The commands are granted to the webview labelled `studio` only (`capabilities/studio.json`, with the panel and Agent tab commands). Over `shell.sock` a Studio error is JSON-RPC code `-32010`, with the message `<code>: <text>` and `error.data` `{ code, message, area }`.
 
 ```sh
 dou-shellctl --profile <dir> studio get

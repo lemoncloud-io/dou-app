@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use tauri::{AppHandle, State, Webview};
 
 use super::Agent;
-use super::commands::from_agent_window;
+use super::commands::from_studio;
 use crate::locale::{Lang, Text, current, text};
 use crate::mcp_pipe::request;
 
@@ -69,7 +69,7 @@ pub async fn agent_connectors(
     webview: Webview,
     agent: State<'_, Arc<Agent>>,
 ) -> Result<Value, String> {
-    from_agent_window(&webview)?;
+    from_studio(&webview)?;
     Ok(connectors_value(
         &engine(&agent, "dou/register/list", json!({})).await,
     ))
@@ -82,7 +82,7 @@ pub async fn agent_connect(
     agent: State<'_, Arc<Agent>>,
     target: String,
 ) -> Result<String, String> {
-    from_agent_window(&webview)?;
+    from_studio(&webview)?;
     let target = engine_target(&target)?;
     let result = engine(&agent, "dou/register/add", json!({ "target": target })).await?;
     connected_text(&result, current(&app))
@@ -95,7 +95,7 @@ pub async fn agent_disconnect(
     agent: State<'_, Arc<Agent>>,
     target: String,
 ) -> Result<String, String> {
-    from_agent_window(&webview)?;
+    from_studio(&webview)?;
     let target = engine_target(&target)?;
     engine(&agent, "dou/register/remove", json!({ "target": target })).await?;
     let key = match target {

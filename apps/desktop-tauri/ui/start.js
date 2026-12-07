@@ -11,7 +11,7 @@
             retry: '다시 시도',
             failedCall: '요청하지 못했어요. 잠시 뒤 다시 해 보세요.',
             gaveUpLead:
-                '이 컴퓨터의 dou가 게스트 시작을 모르는 버전이에요. dou를 업데이트하거나, DoU Agent에서 계정을 연결해 주세요.',
+                '이 컴퓨터의 dou가 게스트 시작을 모르는 버전이에요. dou를 업데이트하거나, Studio의 에이전트 탭(⌘⇧A, Ctrl+Shift+A)에서 계정을 연결해 주세요.',
         },
         en: {
             connecting: 'Connecting to DoU…',
@@ -21,7 +21,7 @@
             retry: 'Try again',
             failedCall: 'That did not go through. Try again in a moment.',
             gaveUpLead:
-                'The dou on this computer is too old to start as a guest. Update dou, or connect an account from DoU Agent.',
+                'The dou on this computer is too old to start as a guest. Update dou, or connect an account from the Agent tab in Studio (⌘⇧A, Ctrl+Shift+A).',
         },
     };
     let lang = (navigator.language || 'en').toLowerCase().startsWith('ko') ? 'ko' : 'en';

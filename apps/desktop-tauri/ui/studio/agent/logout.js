@@ -9,13 +9,13 @@
             lead: '이 컴퓨터에서 이 계정의 기록을 지워요. 다른 사람이 같은 컴퓨터를 써도 보이지 않게요.',
             counting: '지울 것을 세는 중…',
             history: '요청 기록',
-            historyTip: '요청 탭의 기록 열에 있는 대화예요.',
+            historyTip: '이 컴퓨터에서 Agent에게 한 요청이에요.',
             transcripts: 'Agent 대화 원본',
             transcriptsTip: 'Agent(Claude Code)가 이 요청들을 하며 이 컴퓨터에 남긴 대화 파일이에요.',
             activity: '활동 기록',
-            activityTip: '활동 탭에 쌓인, Claude가 DoU에서 한 일이에요.',
+            activityTip: '활동에 쌓인, Claude가 DoU에서 한 일이에요.',
             pairFailed: m =>
-                `기록을 지웠어요. 새 계정 로그인을 시작하지 못했어요 — 연결 탭에서 [로그인]을 눌러 주세요. (${m})`,
+                `기록을 지웠어요. 새 계정 로그인을 시작하지 못했어요 — 연결에서 [로그인]을 눌러 주세요. (${m})`,
             unsafe: 'dou가 세기만 하지 않고 바로 지웠어요. dou를 업데이트하세요.',
             count: n => (n > 0 ? `${n}개 지워요` : '없어요'),
             some: n => (n > 0 ? '지워요' : '없어요'),
@@ -29,7 +29,6 @@
             working: '지우는 중…',
             done: { logout: '로그아웃했어요. 기록을 지웠어요.', switch: '기록을 지웠어요. 새 계정으로 로그인하세요.' },
             update: 'dou를 업데이트하세요. 지금 dou는 기록을 지우고 로그아웃하지 못해요.',
-            busy: 'Agent가 요청을 하는 중이에요. 끝나거나 [멈추기]를 누른 뒤 다시 하세요.',
             failed: m => `하지 못했어요. 잠시 뒤 다시 해 보세요. (${m})`,
         },
         en: {
@@ -37,7 +36,7 @@
             lead: 'Deletes this account’s history on this computer, so someone else using it cannot see it.',
             counting: 'Counting what goes…',
             history: 'Request history',
-            historyTip: 'The conversations in the request tab’s history column.',
+            historyTip: 'Requests made to the Agent on this computer.',
             transcripts: 'Agent transcripts',
             transcriptsTip: 'The files the Agent (Claude Code) left on this computer for these requests.',
             activity: 'Activity',
@@ -60,7 +59,6 @@
                 switch: 'History deleted. Sign in with the new account.',
             },
             update: 'Update dou. The dou you have cannot delete the history and sign out yet.',
-            busy: 'The Agent is on a request. Wait for it or press Stop, then try again.',
             failed: m => `That did not work. Try again in a moment. (${m})`,
         },
     };
@@ -121,11 +119,6 @@
 
     const run = async () => {
         if (!D || D.working || !D.counts) return;
-        if (window.douAsk?.busy?.()) {
-            D.error = t().busy;
-            paint();
-            return;
-        }
         D.working = true;
         D.error = null;
         paint();

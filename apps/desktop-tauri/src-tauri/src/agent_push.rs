@@ -18,10 +18,12 @@ pub fn changed(last: &mut Option<Value>, now: Value) -> Option<Value> {
     Some(now)
 }
 
-fn agent_window_is_showing(app: &AppHandle) -> bool {
-    app.get_webview_window("agent").is_some_and(|window| {
-        window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false)
-    })
+fn studio_is_showing(app: &AppHandle) -> bool {
+    crate::studio::is_expanded(app)
+        && app.get_webview(crate::window::STUDIO).is_some()
+        && crate::window::main_window(app).is_some_and(|window| {
+            window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false)
+        })
 }
 
 pub fn start(app: &AppHandle) {
@@ -30,7 +32,7 @@ pub fn start(app: &AppHandle) {
         let mut last: Option<Value> = None;
         loop {
             tokio::time::sleep(TICK).await;
-            if !agent_window_is_showing(&app) {
+            if !studio_is_showing(&app) {
                 last = None;
                 continue;
             }
@@ -44,7 +46,7 @@ pub fn start(app: &AppHandle) {
                 continue;
             };
             if let Some(value) = changed(&mut last, value) {
-                let _ = app.emit_to("agent", EVENT, value);
+                let _ = app.emit_to(crate::window::STUDIO, EVENT, value);
             }
         }
     });

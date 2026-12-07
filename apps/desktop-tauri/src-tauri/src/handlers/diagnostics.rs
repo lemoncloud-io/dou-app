@@ -252,7 +252,7 @@ pub fn register(host: &mut BridgeHost, data: &Arc<ShellData>, app: &AppHandle) {
     host.register(
         "FirstScreenReady",
         sync(move |_| {
-            if let Some(window) = window_app.get_webview_window("main")
+            if let Some(window) = crate::window::main_window(&window_app)
                 && !window.is_visible().unwrap_or(true)
             {
                 let _ = window.show();

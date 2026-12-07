@@ -167,7 +167,7 @@ pub fn request(paths: &Paths, method: &str, params: Value) -> Result<Value, Stri
 
 /// The error text of a JSON-RPC reply. An engine method that names its
 /// refusal in `error.data.code` (`not_allowed`, `busy`, …) keeps the code in
-/// front, so the Agent window can tell the person what to do.
+/// front, so the Studio Agent tab can tell the person what to do.
 pub fn error_text(error: &Value) -> String {
     let message = error["message"].as_str().unwrap_or("MCP error");
     match error["data"]["code"].as_str() {

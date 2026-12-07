@@ -2,7 +2,7 @@
 //!
 //! The window shows it while the engine holds no session: first "Connecting…" while the shell signs
 //! this computer's device guest in (`guest_start.rs`), then "try again" only while that keeps failing.
-//! It never asks for an account; an account is connected from the Agent window.
+//! It never asks for an account; an account is connected from the Studio Agent tab.
 
 use std::sync::Arc;
 
@@ -99,7 +99,7 @@ mod tests {
     fn only_the_main_window_on_its_local_start_page_may_call() {
         let page = crate::runtime_link::start_url().expect("url");
         assert!(from_start_page("main", Some(&page)).is_ok());
-        assert!(from_start_page("agent", Some(&page)).is_err());
+        assert!(from_start_page("studio", Some(&page)).is_err());
         let web = url::Url::parse("https://dou.chatic.io/start.html").expect("url");
         assert!(from_start_page("main", Some(&web)).is_err());
         assert!(from_start_page("main", None).is_err());

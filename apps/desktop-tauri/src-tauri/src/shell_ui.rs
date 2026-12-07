@@ -7,7 +7,7 @@ use crate::locale::{Lang, Text, current, text};
 
 pub const SHORTCUT: &str = "CommandOrControl+Alt+D";
 const OPEN_ID: &str = "tray-open";
-const AGENT_ID: &str = "tray-agent";
+const STUDIO_ID: &str = "tray-studio";
 const LOGIN_ID: &str = "tray-login";
 const QUIT_ID: &str = "tray-quit";
 const STATUS_ID: &str = "tray-status";
@@ -29,7 +29,7 @@ pub fn status_line(state: &serde_json::Value, attached: bool, lang: Lang) -> Str
 
 struct TrayItems {
     open: MenuItem<tauri::Wry>,
-    agent: MenuItem<tauri::Wry>,
+    studio: MenuItem<tauri::Wry>,
     quit: MenuItem<tauri::Wry>,
 }
 
@@ -37,7 +37,7 @@ pub fn relabel(app: &AppHandle) {
     let lang = current(app);
     if let Some(items) = app.try_state::<TrayItems>() {
         let _ = items.open.set_text(text(lang, Text::OpenDou));
-        let _ = items.agent.set_text(text(lang, Text::OpenAgent));
+        let _ = items.studio.set_text(text(lang, Text::ShowStudio));
         let _ = items.quit.set_text(text(lang, Text::Quit));
     }
     if let Some(login) = app.try_state::<LoginCheck>() {
@@ -103,18 +103,14 @@ pub fn show_main(app: &AppHandle) {
 }
 
 fn show_main_now(app: &AppHandle) {
-    if app.get_webview_window("main").is_none()
+    if crate::window::main_webview(app).is_none()
         && let Err(error) = crate::window::recreate_main(app)
     {
         eprintln!("the main window could not be reopened: {error}");
         return;
     }
     show_in_dock(app);
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.unminimize();
-        let _ = window.show();
-        let _ = window.set_focus();
-    }
+    let _ = crate::window::reveal(app);
     bring_app_forward();
 }
 
@@ -156,7 +152,7 @@ pub fn only_window_left(labels: &[String], closed: &str) -> bool {
 
 #[cfg(target_os = "macos")]
 pub fn leave_dock_when_last_closes(app: &AppHandle, closed: &str) {
-    let labels: Vec<String> = app.webview_windows().into_keys().collect();
+    let labels: Vec<String> = app.windows().into_keys().collect();
     if !only_window_left(&labels, closed) {
         return;
     }
@@ -166,11 +162,16 @@ pub fn leave_dock_when_last_closes(app: &AppHandle, closed: &str) {
     }
 }
 
-fn open_agent(app: &AppHandle) {
-    show_in_dock(app);
-    if let Err(error) = crate::window::open_agent(app) {
-        eprintln!("the agent window could not be opened: {error}");
+fn open_compact(app: &AppHandle) {
+    if let Err(error) = crate::studio::set_expanded(app, false) {
+        eprintln!("the Studio panel could not close: {error}");
     }
+    show_main(app);
+}
+
+fn show_studio(app: &AppHandle) {
+    show_in_dock(app);
+    crate::studio::show(app);
     bring_app_forward();
 }
 
@@ -183,7 +184,7 @@ pub fn refresh_login_check(app: &AppHandle) {
 }
 
 fn toggle_main(app: &AppHandle) {
-    let Some(window) = app.get_webview_window("main") else {
+    let Some(window) = crate::window::main_window(app) else {
         show_main(app);
         return;
     };
@@ -224,10 +225,10 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         None::<&str>,
     )?;
     let open = MenuItem::with_id(app, OPEN_ID, text(lang, Text::OpenDou), true, None::<&str>)?;
-    let agent = MenuItem::with_id(
+    let studio = MenuItem::with_id(
         app,
-        AGENT_ID,
-        text(lang, Text::OpenAgent),
+        STUDIO_ID,
+        text(lang, Text::ShowStudio),
         true,
         Some("CmdOrCtrl+Shift+A"),
     )?;
@@ -246,7 +247,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
             &status,
             &PredefinedMenuItem::separator(app)?,
             &open,
-            &agent,
+            &studio,
             &PredefinedMenuItem::separator(app)?,
             &login,
             &PredefinedMenuItem::separator(app)?,
@@ -256,7 +257,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     app.manage(LoginCheck(login));
     app.manage(TrayItems {
         open: open.clone(),
-        agent: agent.clone(),
+        studio: studio.clone(),
         quit: quit.clone(),
     });
     watch_status(app, status);
@@ -265,8 +266,8 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
-            OPEN_ID => show_main(app),
-            AGENT_ID => open_agent(app),
+            OPEN_ID => open_compact(app),
+            STUDIO_ID => show_studio(app),
             LOGIN_ID => crate::login_item::toggle(app),
             QUIT_ID => app.exit(0),
             _ => {}
@@ -305,7 +306,7 @@ mod tests {
         let labels = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
         assert!(only_window_left(&labels(&["main"]), "main"));
         assert!(only_window_left(&labels(&[]), "main"));
-        assert!(!only_window_left(&labels(&["main", "agent"]), "main"));
+        assert!(!only_window_left(&labels(&["main", "sub-view-1"]), "main"));
     }
 
     #[test]
@@ -320,11 +321,11 @@ mod tests {
         assert_eq!(status_line(&state("starting"), true, Lang::En), "Starting…");
         assert_eq!(
             status_line(&state("stopped"), false, Lang::En),
-            "Not signed in — open DoU Agent"
+            "Not signed in — open Studio"
         );
         assert_eq!(
             status_line(&state("failed"), false, Lang::En),
-            "DoU stopped — see the Agent window"
+            "DoU stopped — see Studio"
         );
         assert_eq!(status_line(&state("running"), false, Lang::Ko), "로그인됨");
     }

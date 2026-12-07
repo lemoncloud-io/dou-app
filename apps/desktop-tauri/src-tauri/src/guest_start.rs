@@ -4,7 +4,7 @@
 //! shell asks the engine to sign the device guest in (`dou/session/guest`). The DoU window waits on the
 //! shell's local page meanwhile, so the web never makes a session of its own; once the engine holds the
 //! guest's session, the window moves to the web. Only while the guest sign-in keeps failing does that
-//! page offer "try again". An account comes later, from the Agent window's [Connect account].
+//! page offer "try again". An account comes later, from the Studio Agent tab's [Connect account].
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};

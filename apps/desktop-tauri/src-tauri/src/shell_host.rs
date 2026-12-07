@@ -70,11 +70,8 @@ fn running(app: &AppHandle) -> Result<Arc<Running>, String> {
 
 impl Host for ShellHost {
     fn reload(&self) -> Result<(), String> {
-        let window = self
-            .app
-            .get_webview_window("main")
-            .ok_or("the main window is gone")?;
-        window.eval("location.reload()").map_err(|e| e.to_string())
+        let view = crate::window::main_webview(&self.app).ok_or("the main window is gone")?;
+        view.eval("location.reload()").map_err(|e| e.to_string())
     }
 
     fn app_source(&self) -> Value {
@@ -188,7 +185,7 @@ impl Host for ShellHost {
 }
 
 fn focus_route(app: &AppHandle) -> Route {
-    match app.get_webview_window("main") {
+    match crate::window::main_window(app) {
         Some(window) => crate::fcm::route(
             window.is_visible().unwrap_or(false),
             window.is_focused().unwrap_or(false),

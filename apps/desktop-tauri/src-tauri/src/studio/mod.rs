@@ -2,8 +2,11 @@ pub mod commands;
 pub mod config;
 pub mod events;
 pub mod page;
+mod panel;
 pub mod state;
 pub mod theme;
+
+pub use panel::*;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -157,7 +160,7 @@ pub fn install(app: &AppHandle, paths: &Paths) {
 }
 
 pub fn target(app: &AppHandle) -> Option<Webview> {
-    app.get_webview("main")
+    crate::window::main_webview(app)
 }
 
 fn shell_data(app: &AppHandle) -> Option<Arc<ShellData>> {
@@ -207,8 +210,8 @@ pub fn bootstrap_script() -> String {
     page::bootstrap(&mirror, sandbox_allowed())
 }
 
-pub fn on_page_load<W: AsRef<Webview>>(webview: &W, payload: &PageLoadPayload<'_>) {
-    let (Some(studio), webview) = (studio(), webview.as_ref()) else {
+pub fn on_page_load(webview: &Webview, payload: &PageLoadPayload<'_>) {
+    let Some(studio) = studio() else {
         return;
     };
     if payload.event() != PageLoadEvent::Finished {
@@ -244,7 +247,7 @@ pub fn view(app: &AppHandle) -> Value {
 }
 
 fn emit_changed(app: &AppHandle) {
-    let _ = app.emit_to("studio", CHANGED_EVENT, view(app));
+    let _ = app.emit_to(crate::window::STUDIO, CHANGED_EVENT, view(app));
 }
 
 fn eval_on_target(app: &AppHandle, script: String) -> Result<(), StudioError> {
@@ -254,7 +257,7 @@ fn eval_on_target(app: &AppHandle, script: String) -> Result<(), StudioError> {
         .map_err(|e| StudioError::failed(e.to_string()))
 }
 
-fn apply(app: &AppHandle, studio: &Studio, effect: Effect) -> Result<Value, StudioError> {
+fn apply_effect(app: &AppHandle, studio: &Studio, effect: Effect) -> Result<Value, StudioError> {
     let mut outcome = json!({});
     match effect {
         Effect::Screen | Effect::Perms => {}
@@ -295,7 +298,7 @@ pub fn set(
 ) -> Result<Value, StudioError> {
     let studio = studio().ok_or_else(|| StudioError::unavailable("the Studio is not ready"))?;
     let (state, effect) = studio.set(key, value, origin, ctx())?;
-    let applied = apply(app, studio, effect);
+    let applied = apply_effect(app, studio, effect);
     if let Err(error) = &applied {
         studio
             .events

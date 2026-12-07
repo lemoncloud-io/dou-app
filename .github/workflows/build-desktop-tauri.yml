@@ -158,7 +158,7 @@ jobs:
             - run: yarn install --frozen-lockfile --ignore-scripts
 
             # The bundled dou reads its endpoints from the preset baked for its stage; without
-            # one, pairing fails before any request and the Agent window cannot sign in.
+            # one, pairing fails before any request and the Studio Agent tab cannot sign in.
             - name: write the stage preset
               shell: bash
               env:
