@@ -7,6 +7,7 @@ import { runtime } from '@chatic/runtime';
 import type { NodeRuntimeHost } from '@chatic/runtime-node';
 
 import { askMethods } from '../ask';
+import { deviceNameFor } from '../deviceName';
 import { listSites } from '../sites';
 import type { Stage } from '../stage/presets';
 import { activityMethods, createActivityLog, recordedTools } from './activity';
@@ -28,7 +29,13 @@ export const MCP_NAME = 'dou';
 
 const textOf = (value: unknown): string | null => (typeof value === 'string' && value.trim() ? value.trim() : null);
 
-export const statusMethods = (profile?: string): Record<string, RpcMethod> => ({
+let agentName: string | undefined;
+const agentDeviceNameOnce = (): string => (agentName ??= deviceNameFor('agent'));
+
+export const statusMethods = (
+    profile?: string,
+    agentDeviceName: () => string = agentDeviceNameOnce
+): Record<string, RpcMethod> => ({
     'dou/status': async () => {
         const session = readSession();
         const { context, auth, committedSiteId, activeUser, pairing } = session;
@@ -39,6 +46,8 @@ export const statusMethods = (profile?: string): Record<string, RpcMethod> => ({
             guest: isGuestSession(session),
             userId: identity.userId,
             userName: activeUser?.['userRole'] === 'guest' ? null : textOf(activeUser?.['name']),
+            email: activeUser?.['userRole'] === 'guest' ? null : textOf(activeUser?.['email']),
+            agentDeviceName: agentDeviceName(),
             cloudName: cloudId ? textOf(pairing?.cloudNames?.[cloudId]) : null,
             activeServer:
                 activeServer.kind === 'cloud'

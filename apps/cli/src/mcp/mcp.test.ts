@@ -245,12 +245,14 @@ describe('dou status methods', () => {
                 }),
             },
         } as unknown as RuntimeEngine);
-        const methods = statusMethods();
+        const methods = statusMethods(undefined, () => 'Mina의 MacBook · DoU Agent');
         await expect(methods['dou/status'](undefined)).resolves.toEqual({
             signedIn: true,
             guest: false,
             userId: 'u1',
             userName: null,
+            email: null,
+            agentDeviceName: 'Mina의 MacBook · DoU Agent',
             cloudName: null,
             activeServer: { kind: 'cloud', cloudId: 'c1', siteId: 's2', committedSiteId: 's1' },
             capabilities: { shell: false },
@@ -293,8 +295,9 @@ describe('dou status methods', () => {
                 }),
             },
         } as unknown as RuntimeEngine);
-        await expect(statusMethods()['dou/status'](undefined)).resolves.toMatchObject({
+        await expect(statusMethods(undefined, () => 'x')['dou/status'](undefined)).resolves.toMatchObject({
             guest: true,
+            email: null,
             userName: null,
             cloudName: null,
         });
