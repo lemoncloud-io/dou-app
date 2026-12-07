@@ -143,13 +143,22 @@ fn pipe_lines(sink: &Arc<Sink>, level: &'static str, stream: impl Read + Send + 
     });
 }
 
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
 fn spawn(spec: &Spec, sink: &Arc<Sink>) -> std::io::Result<Child> {
-    let mut child = Command::new(&spec.program)
+    let mut command = Command::new(&spec.program);
+    command
         .args(&spec.args)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()?;
+        .stderr(Stdio::piped());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    let mut child = command.spawn()?;
     if let Some(out) = child.stdout.take() {
         pipe_lines(sink, "out", out);
     }
