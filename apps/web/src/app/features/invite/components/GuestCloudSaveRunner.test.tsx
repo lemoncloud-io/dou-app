@@ -42,7 +42,7 @@ beforeEach(() => {
 });
 
 describe('GuestCloudSaveRunner', () => {
-    it('saves the cloud from the card after sign-in and shows no picker when nothing else is left', async () => {
+    it('B1 E5: saves the cloud from the card after sign-in and shows no picker when nothing else is left', async () => {
         save.mockResolvedValue([{ id: 'c1', outcome: 'saved' }]);
         candidates = [{ id: 'c1', checked: true }];
         const { rerender } = render(<GuestCloudSaveRunner />);
@@ -55,7 +55,7 @@ describe('GuestCloudSaveRunner', () => {
         expect(screen.queryByText('save-sheet')).not.toBeInTheDocument();
     });
 
-    it('opens the picker for the other device clouds after the automatic save', async () => {
+    it('B9: opens the picker for the other device clouds after the automatic save', async () => {
         save.mockResolvedValue([{ id: 'c1', outcome: 'saved' }]);
         candidates = [
             { id: 'c1', checked: true },
@@ -68,7 +68,7 @@ describe('GuestCloudSaveRunner', () => {
         expect(screen.getByText('save-sheet')).toBeInTheDocument();
     });
 
-    it('keeps the room usable and marks the card when the automatic save fails', async () => {
+    it('B6 B8: keeps the room usable and marks the card when the automatic save fails', async () => {
         save.mockResolvedValue([{ id: 'c1', outcome: 'conflict' }]);
         const { rerender } = render(<GuestCloudSaveRunner />);
 
@@ -77,7 +77,7 @@ describe('GuestCloudSaveRunner', () => {
         expect(useGuestCloudStore.getState().cards.room1).toEqual({ cloudId: 'c1', saveFailed: 'conflict' });
     });
 
-    it('does nothing for a session that was already signed in', async () => {
+    it('C1: does nothing for a session that was already signed in', async () => {
         accountId = 'A';
         render(<GuestCloudSaveRunner />);
         await act(async () => undefined);

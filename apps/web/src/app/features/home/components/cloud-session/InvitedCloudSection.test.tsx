@@ -34,7 +34,7 @@ import { InvitedCloudSection, MergedInvitedCloudSection } from './InvitedCloudSe
 const common = { selectedId: null, isSwitching: false, hasUnread: () => false, onSelectCloud: jest.fn() };
 
 describe('InvitedCloudSection', () => {
-    it('lists the device clouds with no tag and no save button when the flag is off', () => {
+    it('H1 H4: lists the device clouds with no tag and no save button when the flag is off', () => {
         render(
             <InvitedCloudSection
                 {...common}
@@ -47,7 +47,7 @@ describe('InvitedCloudSection', () => {
         expect(screen.queryByText(/^save/)).not.toBeInTheDocument();
     });
 
-    it('tags a device-only cloud and offers to save it, next to the server ones', () => {
+    it('E1 E2: tags a device-only cloud and offers to save it, next to the server ones', () => {
         merged = {
             hiddenSavedCount: 0,
             rows: [
@@ -63,7 +63,7 @@ describe('InvitedCloudSection', () => {
         expect(screen.queryByText('save s1')).not.toBeInTheDocument();
     });
 
-    it('says how many saved clouds come back after signing in', () => {
+    it('C2 E7: says how many saved clouds come back after signing in', () => {
         merged = { hiddenSavedCount: 2, rows: [] };
         render(<MergedInvitedCloudSection {...common} deviceClouds={[]} catalogClouds={[]} />);
 

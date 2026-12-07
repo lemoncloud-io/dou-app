@@ -270,7 +270,7 @@ describe('CloudInviteAccept — a link past its grace period', () => {
 });
 
 describe('CloudInviteAccept — phone check flag', () => {
-    it('keeps the current screen and accept when the flag is off', () => {
+    it('H1: keeps the current screen and accept when the flag is off', () => {
         render(<CloudInviteAccept params={params} />);
 
         expect(screen.getByText('accept-screen')).toBeInTheDocument();
@@ -279,7 +279,7 @@ describe('CloudInviteAccept — phone check flag', () => {
         expect(screen.queryByText('verified-accept-screen')).not.toBeInTheDocument();
     });
 
-    it('hands the invite to the phone check screen when the flag is on', () => {
+    it('A1: hands the invite to the phone check screen when the flag is on', () => {
         phoneVerifyEnabled = true;
         render(<CloudInviteAccept params={params} />);
 

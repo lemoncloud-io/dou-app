@@ -73,7 +73,7 @@ beforeEach(() => {
 });
 
 describe('VerifiedInviteAcceptScreen', () => {
-    it('says the phone is checked once and accepts through the phone check', () => {
+    it('A1: says the phone is checked once and accepts through the phone check', () => {
         renderScreen();
 
         expect(screenProps.phoneCheckNote).toBe(true);
@@ -81,7 +81,7 @@ describe('VerifiedInviteAcceptScreen', () => {
         expect(screen.queryByText(/verify-screen/)).not.toBeInTheDocument();
     });
 
-    it('shows the number check with the last four digits once accept is pressed', () => {
+    it('A1 A15: shows the number check with the last four digits once accept is pressed', () => {
         verify.active = true;
         verify.flow = flowOf({ step: 'code' });
         renderScreen();
@@ -89,7 +89,7 @@ describe('VerifiedInviteAcceptScreen', () => {
         expect(screen.getByText('verify-screen 5678')).toBeInTheDocument();
     });
 
-    it('X6: asks to check the number again and returns to the check', () => {
+    it('A6 X6: asks to check the number again and returns to the check', () => {
         verify.active = true;
         verify.flow = flowOf({ step: 'failed', failure: 'phoneMismatch' });
         renderScreen();
@@ -99,7 +99,7 @@ describe('VerifiedInviteAcceptScreen', () => {
         expect((verify.flow as ReturnType<typeof flowOf>).dismissFailure).toHaveBeenCalled();
     });
 
-    it('X8: retries the same accept', () => {
+    it('A8 X8: retries the same accept', () => {
         verify.active = true;
         verify.flow = flowOf({ step: 'failed', failure: 'retryAccept' });
         renderScreen();
@@ -108,7 +108,7 @@ describe('VerifiedInviteAcceptScreen', () => {
         expect((verify.flow as ReturnType<typeof flowOf>).retryAccept).toHaveBeenCalled();
     });
 
-    it('X3: offers to open the cloud the invitee made', () => {
+    it('A11 X3: offers to open the cloud the invitee made', () => {
         verify.active = true;
         verify.flow = flowOf({ step: 'failed', failure: 'ownCloud' });
         renderScreen();
@@ -117,7 +117,7 @@ describe('VerifiedInviteAcceptScreen', () => {
         expect(verify.openOwnCloud).toHaveBeenCalled();
     });
 
-    it('X12: shows one sentence for both causes of a conflict', () => {
+    it('A12 X12: shows one sentence for both causes of a conflict', () => {
         verify.active = true;
         verify.flow = flowOf({ step: 'failed', failure: 'memberConflict' });
         renderScreen();
@@ -125,7 +125,7 @@ describe('VerifiedInviteAcceptScreen', () => {
         expect(screen.getByText('inviteAcceptVerify.dialog.memberConflict.title')).toBeInTheDocument();
     });
 
-    it('keeps a wrong code under the field, not in a dialog', () => {
+    it('A3: keeps a wrong code under the field, not in a dialog', () => {
         verify.active = true;
         verify.flow = flowOf({ step: 'code', failure: 'otpWrong' });
         renderScreen();

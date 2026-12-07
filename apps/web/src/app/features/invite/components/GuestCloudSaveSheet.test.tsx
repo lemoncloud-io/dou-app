@@ -42,7 +42,7 @@ const candidates = [
 ];
 
 describe('GuestCloudSaveSheet', () => {
-    it('saves the checked clouds and closes when every one is saved', async () => {
+    it('D1: saves the checked clouds and closes when every one is saved', async () => {
         const save = jest.fn(async (ids: readonly string[]) => ids.map(id => ({ id, outcome: 'saved' as const })));
         const onClose = jest.fn();
         render(<GuestCloudSaveSheet candidates={candidates} save={save} onClose={onClose} />);
@@ -54,7 +54,7 @@ describe('GuestCloudSaveSheet', () => {
         expect(onClose).toHaveBeenCalled();
     });
 
-    it('shows how many were saved, marks a blocked one and retries only the dropped one', async () => {
+    it('D2 L4: shows how many were saved, marks a blocked one and retries only the dropped one', async () => {
         const save = jest
             .fn()
             .mockResolvedValueOnce([
@@ -76,7 +76,7 @@ describe('GuestCloudSaveSheet', () => {
         expect(onClose).not.toHaveBeenCalled();
     });
 
-    it('hides a row the server refused with 403 or 404', async () => {
+    it('D5 L3: hides a row the server refused with 403 or 404', async () => {
         const save = jest.fn().mockResolvedValue([
             { id: 'c1', outcome: 'hidden' },
             { id: 'c2', outcome: 'saved' },
