@@ -3,13 +3,14 @@ import type { Page } from '@playwright/test';
 import { CLOUD, CLOUD_ROOM, cloudInvitePath, installCloud } from '../fixtures/cloud';
 import { ACCEPT_TOKEN, INVITED_LAST4, INVITED_PHONE, installCloudAccess } from '../fixtures/cloudAccess';
 import { currentPath } from '../support/app';
+import type { FakeShell } from '../support/fake-shell/fakeShell';
 import { expect, test } from '../support/test';
 
 const acceptButton = (page: Page) => page.getByRole('button', { name: 'Accept', exact: true });
 const phoneStep = (page: Page) => page.getByRole('dialog').filter({ hasText: 'Accept invite · 2 / 3' });
 const phoneField = (page: Page) => page.getByPlaceholder('Enter your phone number');
 
-const openInvite = async (page: Page, shell: { push: (type: string, data: unknown) => void }) => {
+const openInvite = async (page: Page, shell: FakeShell) => {
     shell.push('OnNavigate', { path: cloudInvitePath('E2EPHONE'), replace: false });
     await page.goto('/');
     await expect(acceptButton(page)).toBeVisible();
