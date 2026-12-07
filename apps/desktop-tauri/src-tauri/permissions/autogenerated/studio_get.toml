@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-studio-get"
+description = "Enables the studio_get command without any pre-configured scope."
+commands.allow = ["studio_get"]
+
+[[permission]]
+identifier = "deny-studio-get"
+description = "Denies the studio_get command without any pre-configured scope."
+commands.deny = ["studio_get"]

@@ -9,6 +9,7 @@ use crate::fcm::{Push, Route, TokenSlot};
 use crate::logs;
 use crate::profile::{Paths, is_deep_link};
 use crate::shell_sock::Host;
+use crate::studio::state::NotifyMode;
 
 pub struct Running {
     pub paths: Paths,
@@ -172,32 +173,60 @@ impl Host for ShellHost {
     }
 
     fn push_message(&self, push: Push) {
-        crate::handlers::record_push_mark(&self.app, &crate::fcm::context_of(&push.data));
-        let route = match self.app.get_webview_window("main") {
-            Some(window) => crate::fcm::route(
-                window.is_visible().unwrap_or(false),
-                window.is_focused().unwrap_or(false),
-                window.is_minimized().unwrap_or(true),
-            ),
-            None => Route::Os,
-        };
-        match route {
-            Route::InApp => crate::bridge::push_event(
-                &self.app,
+        let route = deliver_push(&self.app, push, false);
+        crate::studio::record("push", json!({ "test": false, "route": route }));
+    }
+
+    fn permit(&self, area: &str) -> Result<(), String> {
+        let area = crate::studio::state::Area::parse(area).ok_or("unknown area")?;
+        crate::studio::agent_may(area).map_err(|e| format!("{}: {}", e.code, e.message))
+    }
+
+    fn studio(&self, method: &str, params: &Value) -> Result<Value, Value> {
+        crate::studio::handle_sock(&self.app, method, params).map_err(|e| e.to_json())
+    }
+}
+
+fn focus_route(app: &AppHandle) -> Route {
+    match app.get_webview_window("main") {
+        Some(window) => crate::fcm::route(
+            window.is_visible().unwrap_or(false),
+            window.is_focused().unwrap_or(false),
+            window.is_minimized().unwrap_or(true),
+        ),
+        None => Route::Os,
+    }
+}
+
+pub fn deliver_push(app: &AppHandle, push: Push, test: bool) -> &'static str {
+    if !test {
+        crate::handlers::record_push_mark(app, &crate::fcm::context_of(&push.data));
+    }
+    let route = match crate::studio::notify_mode() {
+        NotifyMode::Auto => focus_route(app),
+        NotifyMode::Inapp => Route::InApp,
+        NotifyMode::Os => Route::Os,
+        NotifyMode::Off => {
+            logs::shell("a push was kept to the log: notifications are off in the Studio");
+            return "off";
+        }
+    };
+    match route {
+        Route::InApp => {
+            crate::bridge::push_event(
+                app,
                 "OnReceiveNotification",
                 crate::fcm::in_app_event(&push),
-            ),
-            Route::Os => {
-                let path = crate::fcm::tap_path(&push.data, push.deeplink.as_deref());
-                if !crate::handlers::present_notification(
-                    &self.app,
-                    &push.title,
-                    &push.body,
-                    path.as_deref(),
-                ) {
-                    logs::shell("a push was not shown: no title or the OS refused it");
-                }
+            );
+            "inapp"
+        }
+        Route::Os => {
+            let path = crate::fcm::tap_path(&push.data, push.deeplink.as_deref());
+            if !crate::handlers::present_notification(app, &push.title, &push.body, path.as_deref())
+            {
+                logs::shell("a push was not shown: no title or the OS refused it");
             }
+            "os"
         }
     }
 }

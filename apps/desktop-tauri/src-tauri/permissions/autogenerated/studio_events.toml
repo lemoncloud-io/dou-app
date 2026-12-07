@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-studio-events"
+description = "Enables the studio_events command without any pre-configured scope."
+commands.allow = ["studio_events"]
+
+[[permission]]
+identifier = "deny-studio-events"
+description = "Denies the studio_events command without any pre-configured scope."
+commands.deny = ["studio_events"]

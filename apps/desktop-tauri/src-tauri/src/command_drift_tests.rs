@@ -2,6 +2,7 @@ const BUILD: &str = include_str!("../build.rs");
 const LIB: &str = include_str!("lib.rs");
 const AGENT_CAPABILITY: &str = include_str!("../capabilities/agent.json");
 const START_CAPABILITY: &str = include_str!("../capabilities/start.json");
+const STUDIO_CAPABILITY: &str = include_str!("../capabilities/studio-state.json");
 
 fn quoted(text: &str) -> Vec<String> {
     text.split('"')
@@ -92,4 +93,20 @@ fn the_start_page_commands_are_granted_to_the_main_window_and_nothing_else() {
     assert_eq!(sorted(granted_in(START_CAPABILITY)), sorted(start));
     assert!(START_CAPABILITY.contains("\"windows\": [\"main\"]"));
     assert!(!START_CAPABILITY.contains("remote"));
+}
+
+#[test]
+fn the_studio_commands_are_granted_to_the_studio_view_and_nothing_else() {
+    let studio: Vec<String> = built_commands()
+        .into_iter()
+        .filter(|name| name.starts_with("studio_"))
+        .collect();
+    assert_eq!(studio.len(), 5);
+    assert_eq!(sorted(granted_in(STUDIO_CAPABILITY)), sorted(studio));
+    assert!(STUDIO_CAPABILITY.contains("\"webviews\": [\"studio\"]"));
+    assert!(!STUDIO_CAPABILITY.contains("\"windows\""));
+    assert!(!STUDIO_CAPABILITY.contains("remote"));
+    for other in [AGENT_CAPABILITY, START_CAPABILITY] {
+        assert!(!other.contains("studio"));
+    }
 }

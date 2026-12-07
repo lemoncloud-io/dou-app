@@ -81,6 +81,8 @@ The engine holds the session and the chat socket for the desktop app's DoU windo
 | `mini_app_list`  | `mini_app_list`                                            | read                      |
 | `mini_app_close` | `mini_app_close` (params passed through)                   | write                     |
 
+The shell also checks its own [Studio permission table](../../../desktop-tauri/docs/shell/studio.md#permissions) for every call that arrives over `shell.sock`: `screenshot` needs the `shot` area, `logs_tail` the `logs` area (both allowed by default), and `app_source` with `set` the `env` area, which is off until a person turns it on in the Studio. A refusal comes back as a tool error that starts with `not_allowed` and names the area.
+
 When the shell is not running a harness tool returns the tool error `shell_unavailable`; DoU tools are unaffected.
 
 ## Changing access
