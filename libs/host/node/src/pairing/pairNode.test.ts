@@ -2,7 +2,7 @@ import { initAppRuntime, resetRuntimeEngine } from '@chatic/runtime/api';
 import type { PairingRequestState } from '@chatic/runtime/api';
 import type { RuntimeEngine } from '@chatic/runtime/engine';
 
-import { pairNode } from './pairNode';
+import { pairNode, pairingClientNamed } from './pairNode';
 
 type Approval =
     | { status: 'pending' | 'denied' | 'expired' }
@@ -122,5 +122,20 @@ describe('pairNode', () => {
         controller.abort();
 
         await expect(ended).rejects.toThrow('pairing aborted');
+    });
+});
+
+describe('the name a pairing shows on the phone', () => {
+    const engine = () => ({ name: 'Mina의 MacBook · DoU CLI', platform: 'macos' as const });
+
+    it('uses the name the caller gives, keeping the platform', () => {
+        expect(pairingClientNamed('Mina의 MacBook · DoU Agent', engine)).toEqual({
+            name: 'Mina의 MacBook · DoU Agent',
+            platform: 'macos',
+        });
+    });
+
+    it('keeps the engine name when the caller gives none', () => {
+        expect(pairingClientNamed(undefined, engine)).toEqual(engine());
     });
 });
