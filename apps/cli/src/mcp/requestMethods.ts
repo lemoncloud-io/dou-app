@@ -131,6 +131,11 @@ export const sendRequest = (input: unknown): SendRequest => {
     return { roomId, text, ...(threadId ? { threadId } : {}), origin: params.origin as SendOrigin };
 };
 
+export interface Posted {
+    roomId: string;
+    threadId?: string;
+}
+
 export const refusalOf = (error: unknown): unknown => {
     if (error instanceof AgentToolError && REFUSALS.has(error.code)) {
         return new AgentToolError('not_allowed', error.message);
@@ -143,6 +148,7 @@ export interface RequestMethodOptions {
     backend: Pick<AgentBackend, 'cloud' | 'rooms'>;
     activity: ActivityLog;
     now?: () => number;
+    onPosted?: (post: Posted) => void;
 }
 
 export const requestMethods = ({
@@ -150,6 +156,7 @@ export const requestMethods = ({
     backend,
     activity,
     now = Date.now,
+    onPosted,
 }: RequestMethodOptions): Record<string, RpcMethod> => {
     const digest = toolNamed(tools, 'unread_digest');
     const messageSend = toolNamed(tools, 'message_send');
@@ -177,6 +184,7 @@ export const requestMethods = ({
             try {
                 const sent = await tool.handler(params);
                 activity.record({ ...base, ok: true, origin: request.origin });
+                onPosted?.({ roomId: request.roomId, ...(request.threadId ? { threadId: request.threadId } : {}) });
                 return { messageId: (isRecord(sent) && textField(sent, 'id')) || '' };
             } catch (raw) {
                 const error = refusalOf(raw);
