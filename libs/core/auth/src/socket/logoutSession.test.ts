@@ -1,4 +1,4 @@
-import { logoutSession } from './logoutSession';
+import { logoutSession, notifySocketLogout } from './logoutSession';
 import { relaySession } from '../session/relaySession';
 import { getSocketManager } from '@chatic/transport/socket/runtime';
 import { RELAY_SLOT, slotKeyOf } from '@chatic/transport/socket/utils/slotKey';
@@ -10,6 +10,11 @@ jest.mock('@chatic/logger', () => ({
 
 jest.mock('../session/relaySession', () => ({
     relaySession: { clearAndRedirect: jest.fn().mockResolvedValue(undefined) },
+}));
+
+const mockDropCached = jest.fn();
+jest.mock('@chatic/session/store/stores', () => ({
+    cloudStore: { dropCachedCloudTokens: (cid: string) => mockDropCached(cid) },
 }));
 
 jest.mock('@chatic/transport/socket/runtime', () => ({
@@ -92,5 +97,15 @@ describe('logoutSession', () => {
         await expect(logoutSession()).resolves.toBeUndefined();
         expect(authLogout).toHaveBeenCalledTimes(1);
         expect(mockedLogoutRelay).toHaveBeenCalledTimes(1);
+    });
+
+    it('drops the cached tokens of a cloud slot when it signs the socket out, and only then', () => {
+        const cloudLogout = jest.fn().mockResolvedValue(undefined);
+        notifySocketLogout(CLOUD, managerWith({ cloud: { logout: cloudLogout } }));
+        notifySocketLogout(slotKeyOf('cloud-2'), managerWith({}));
+        notifySocketLogout(RELAY_SLOT, managerWith({ relay: { logout: jest.fn().mockResolvedValue(undefined) } }));
+
+        expect(cloudLogout).toHaveBeenCalledTimes(1);
+        expect(mockDropCached.mock.calls).toEqual([['cloud-1']]);
     });
 });

@@ -19,6 +19,7 @@ jest.mock('@chatic/session/store', () => ({
 }));
 
 const mockRecentClouds = jest.fn((): string[] => []);
+const mockDropCached = jest.fn();
 const mockPeekCached = jest.fn((_cid: string): unknown => ({
     delegationToken: { wss: 'wss://cloud' },
     cloudToken: { Token: { identityToken: 'token' } },
@@ -27,6 +28,7 @@ jest.mock('@chatic/session/store/stores', () => ({
     cloudStore: {
         getRecentClouds: () => mockRecentClouds(),
         peekCachedCloudTokens: (cid: string) => mockPeekCached(cid),
+        dropCachedCloudTokens: (cid: string) => mockDropCached(cid),
     },
 }));
 
@@ -66,6 +68,23 @@ describe('logoutCloudSession', () => {
         expect(cloudLogout).toHaveBeenCalledTimes(1);
         expect(relayLogout).not.toHaveBeenCalled();
         expect(mockedLogoutCloud).toHaveBeenCalledTimes(1);
+    });
+
+    it('drops the cached tokens of the cloud it signs the socket out of — the server ended them', async () => {
+        mockedGetManager.mockReturnValue(managerWith({ cloud: { logout: jest.fn().mockResolvedValue(undefined) } }));
+
+        await logoutCloudSession();
+
+        expect(mockDropCached).toHaveBeenCalledWith('cloud-1');
+    });
+
+    it('keeps the cached tokens of a cloud it does not sign out of', async () => {
+        backgroundClouds.setJoined(['cloud-1', 'cloud-2']);
+        mockedGetManager.mockReturnValue(managerWith({ cloud: { logout: jest.fn().mockResolvedValue(undefined) } }));
+
+        await logoutCloudSession();
+
+        expect(mockDropCached).not.toHaveBeenCalled();
     });
 
     it('clears the cloud store even when the cloud socket is absent', async () => {
