@@ -203,7 +203,7 @@ pub fn open_agent(app: &AppHandle) -> tauri::Result<()> {
     }
     WebviewWindowBuilder::new(app, "agent", WebviewUrl::App("agent/index.html".into()))
         .title("DoU Agent")
-        .inner_size(720.0, 640.0)
+        .inner_size(960.0, 640.0)
         .min_inner_size(560.0, 480.0)
         .build()?;
     Ok(())

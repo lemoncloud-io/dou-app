@@ -10,8 +10,6 @@ use crate::sidecar::Status;
 
 type Shared<'a> = State<'a, Arc<Agent>>;
 
-const CHOOSE_CLOUD: &str =
-    "dou enters the cloud its pairing was approved for; choosing another is not supported yet.";
 const UNTRUSTED_OPEN: &str = "<untrusted-message-content>\n";
 const UNTRUSTED_CLOSE: &str = "\n</untrusted-message-content>";
 
@@ -79,6 +77,11 @@ pub fn state_value(
             .as_str()
             .map(str::to_string)
     });
+    let site = status.as_ref().ok().and_then(|status| {
+        status["activeServer"]["siteId"]
+            .as_str()
+            .map(str::to_string)
+    });
     let engine = match (status, sidecar) {
         (Ok(status), _) if signed_in => json!({
             "kind": "running",
@@ -100,6 +103,7 @@ pub fn state_value(
         "signedIn": signed_in,
         "guest": guest,
         "cloud": cloud,
+        "site": site,
         "engine": engine,
         "pairing": pairing,
         "webUrl": web_url,
@@ -132,17 +136,42 @@ pub fn rooms_value(body: &Value) -> Value {
     )
 }
 
+/// `dou/clouds` as the place menu reads it: the active cloud and every cloud,
+/// the person's own space (`relay`) first. An entry without `kind` is a cloud.
 pub fn clouds_value(result: &Value) -> Value {
     let clouds = result["clouds"]
         .as_array()
         .map(Vec::as_slice)
         .unwrap_or_default();
-    Value::Array(
-        clouds
+    let mut list: Vec<Value> = clouds
+        .iter()
+        .map(|cloud| {
+            let kind = if cloud["kind"] == "relay" {
+                "relay"
+            } else {
+                "cloud"
+            };
+            json!({ "id": cloud["cloudId"], "name": plain(&cloud["name"]), "kind": kind })
+        })
+        .collect();
+    list.sort_by_key(|cloud| cloud["kind"] != "relay");
+    json!({ "active": result["active"], "clouds": list })
+}
+
+/// `dou/sites` as the place menu reads it: the places of the active cloud.
+pub fn sites_value(result: &Value) -> Value {
+    let sites = result["sites"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    json!({
+        "cloudId": result["cloudId"],
+        "active": result["active"],
+        "sites": sites
             .iter()
-            .map(|cloud| json!({ "id": cloud["cloudId"], "name": cloud["name"] }))
-            .collect(),
-    )
+            .map(|site| json!({ "id": site["siteId"], "name": plain(&site["name"]) }))
+            .collect::<Vec<_>>(),
+    })
 }
 
 pub fn bridge_origin(app: &AppHandle) -> String {
@@ -152,9 +181,9 @@ pub fn bridge_origin(app: &AppHandle) -> String {
 }
 
 pub fn current_state(agent: &Agent, web_url: &str) -> Value {
-    let status = request(agent.paths(), "dou/status", json!({}));
+    let status = engine(agent, "dou/status", json!({}));
     let pairing = match &status {
-        Ok(_) => pairing_value(&request(agent.paths(), "dou/pair/state", json!({}))),
+        Ok(_) => pairing_value(&engine(agent, "dou/pair/state", json!({}))),
         Err(_) => json!({ "kind": "idle" }),
     };
     let sidecar = agent.sidecar().map(|sidecar| sidecar.status());
@@ -251,8 +280,8 @@ pub async fn agent_logout_available(webview: Webview, agent: Shared<'_>) -> Resu
     from_agent_window(&webview)?;
     let agent = Arc::clone(&agent);
     blocking(move || {
-        Ok(logout_available(&request(
-            agent.paths(),
+        Ok(logout_available(&engine(
+            &agent,
             LOGOUT,
             json!({ "dryRun": true }),
         )))
@@ -272,8 +301,7 @@ pub async fn agent_activity(webview: Webview, agent: Shared<'_>) -> Result<Value
     from_agent_window(&webview)?;
     let agent = Arc::clone(&agent);
     blocking(move || {
-        request(agent.paths(), "dou/activity", json!({ "limit": 200 }))
-            .map(|r| r["entries"].clone())
+        engine(&agent, "dou/activity", json!({ "limit": 200 })).map(|r| r["entries"].clone())
     })
     .await
 }
@@ -289,35 +317,57 @@ pub fn agent_open_main(webview: Webview, app: AppHandle) -> Result<(), String> {
     main.set_focus().map_err(|e| e.to_string())
 }
 
-#[tauri::command]
-pub async fn agent_clouds(webview: Webview, agent: Shared<'_>) -> Result<Value, String> {
-    from_agent_window(&webview)?;
-    let agent = Arc::clone(&agent);
-    blocking(move || request(agent.paths(), "dou/clouds", json!({})).map(|r| clouds_value(&r)))
-        .await
+/// The DoU window path for a message the Agent cited: its room, scrolled to
+/// the message when the engine gave its `chatNo` (`?chatNo=` is what the
+/// web's room page reads). Ids are checked so nothing but a path reaches
+/// the page.
+pub fn message_path(room_id: &str, chat_no: Option<u64>) -> Result<String, String> {
+    let safe = !room_id.is_empty()
+        && room_id.len() <= 128
+        && room_id.starts_with(|c: char| c.is_ascii_alphanumeric())
+        && room_id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | ':' | '.'));
+    if !safe {
+        return Err("bad_params: not a room id".to_string());
+    }
+    Ok(match chat_no.filter(|n| *n > 0) {
+        Some(n) => format!("/channels/{room_id}/room?chatNo={n}"),
+        None => format!("/channels/{room_id}/room"),
+    })
+}
+
+fn open_in_main(app: &AppHandle, path: &str) -> Result<(), String> {
+    let main = app
+        .get_webview_window("main")
+        .ok_or("the main window is gone")?;
+    let origin = Value::String(app.state::<crate::bridge::Bridge>().origin.clone());
+    let path = Value::String(path.to_string());
+    main.eval(format!(
+        "if (location.origin === {origin}) {{ history.pushState({{}}, '', {path}); \
+         window.dispatchEvent(new PopStateEvent('popstate')); }}"
+    ))
+    .map_err(|e| e.to_string())?;
+    main.show().map_err(|e| e.to_string())?;
+    main.unminimize().map_err(|e| e.to_string())?;
+    main.set_focus().map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn agent_choose_cloud(webview: Webview, cloud: String) -> Result<bool, String> {
+pub fn agent_open_message(
+    webview: Webview,
+    app: AppHandle,
+    room_id: String,
+    chat_no: Option<u64>,
+) -> Result<(), String> {
     from_agent_window(&webview)?;
-    let _ = cloud;
-    Err(CHOOSE_CLOUD.to_string())
+    open_in_main(&app, &message_path(&room_id, chat_no)?)
 }
 
 #[tauri::command]
 pub fn agent_open_approve_page(webview: Webview, app: AppHandle) -> Result<(), String> {
     from_agent_window(&webview)?;
-    let main = app
-        .get_webview_window("main")
-        .ok_or("the main window is gone")?;
-    let origin = serde_json::Value::String(app.state::<crate::bridge::Bridge>().origin.clone());
-    main.eval(format!(
-        "if (location.origin === {origin}) {{ history.pushState({{}}, '', '/mypage/pairing/approve'); \
-         window.dispatchEvent(new PopStateEvent('popstate')); }}"
-    ))
-    .map_err(|e| e.to_string())?;
-    main.show().map_err(|e| e.to_string())?;
-    main.set_focus().map_err(|e| e.to_string())
+    open_in_main(&app, "/mypage/pairing/approve")
 }
 
 pub fn settings_params(settings: &Value) -> Value {
@@ -413,10 +463,8 @@ pub fn agent_set_language(
 pub async fn agent_settings_get(webview: Webview, agent: Shared<'_>) -> Result<Value, String> {
     from_agent_window(&webview)?;
     let agent = Arc::clone(&agent);
-    blocking(move || {
-        request(agent.paths(), "dou/settings/get", json!({})).map(|r| r["settings"].clone())
-    })
-    .await
+    blocking(move || engine(&agent, "dou/settings/get", json!({})).map(|r| r["settings"].clone()))
+        .await
 }
 
 #[tauri::command]
@@ -449,19 +497,38 @@ pub async fn agent_rooms(webview: Webview, agent: Shared<'_>) -> Result<Value, S
     from_agent_window(&webview)?;
     let agent = Arc::clone(&agent);
     blocking(move || {
-        call_tool(agent.paths(), "rooms_list", json!({})).map(|body| rooms_value(&body))
+        match fake("tools/rooms_list", &json!({})) {
+            Some(answer) => answer,
+            None => call_tool(agent.paths(), "rooms_list", json!({})),
+        }
+        .map(|body| rooms_value(&body))
     })
     .await
 }
 
 /// The longest request or reply the Agent window sends to the engine.
 pub const ASK_TEXT_MAX: usize = 8_000;
-const ASK_KINDS: [&str; 3] = ["summary", "reply_draft", "free"];
+/// What `dou/ask/start` takes. The two "widen" types never reach
+/// the engine: the window opens Permissions for them.
+pub const ASK_KINDS: [&str; 9] = [
+    "summary",
+    "catch_up",
+    "todo",
+    "search",
+    "reply_draft",
+    "new_draft",
+    "mention_ask",
+    "react",
+    "free",
+];
+/// The most `#` rooms one request names.
+pub const ASK_ROOMS_MAX: usize = 20;
 
 /// Turns an engine error into what the Agent window reads. A missing method
-/// means the attached `dou` is older than the app (SPEC § 12).
+/// means the attached `dou` is older than the app.
 pub fn engine_error(message: String) -> String {
-    if message.starts_with("unknown method") {
+    // An older engine knows fewer kinds and says so.
+    if message.starts_with("unknown method") || message.contains("kind must be one of") {
         format!("update_needed: {message}")
     } else {
         message
@@ -532,12 +599,11 @@ pub fn ask_params(
     prompt: &str,
     kind: &str,
     target: Option<&Value>,
+    scope: Option<&Value>,
     conversation_id: Option<&str>,
 ) -> Result<Value, String> {
     if !ASK_KINDS.contains(&kind) {
-        return Err(format!(
-            "bad_kind: {kind} is not summary, reply_draft or free"
-        ));
+        return Err(format!("bad_kind: {kind} is not a request type"));
     }
     let mut params = json!({ "prompt": checked_text(prompt, "request")?, "kind": kind });
     if let Some(target) = target.filter(|t| t["roomId"].as_str().is_some_and(|r| !r.is_empty())) {
@@ -549,9 +615,43 @@ pub fn ask_params(
         }
         params["target"] = picked;
     }
+    let rooms: Vec<&str> = scope
+        .and_then(|scope| scope["rooms"].as_array())
+        .map(|rooms| {
+            rooms
+                .iter()
+                .filter_map(Value::as_str)
+                .filter(|room| !room.is_empty())
+                .collect()
+        })
+        .unwrap_or_default();
+    if rooms.len() > ASK_ROOMS_MAX {
+        return Err(format!("bad_params: name at most {ASK_ROOMS_MAX} rooms"));
+    }
+    if !rooms.is_empty() {
+        params["scope"] = json!({ "rooms": rooms });
+    }
     if let Some(id) = conversation_id.filter(|id| !id.is_empty()) {
         params["conversationId"] = json!(id);
     }
+    Ok(params)
+}
+
+fn conversation(id: &str) -> Result<Value, String> {
+    let id = id.trim();
+    if id.is_empty() || id.len() > 128 {
+        return Err("bad_params: no conversation".to_string());
+    }
+    Ok(json!({ "conversationId": id }))
+}
+
+pub fn title_params(id: &str, title: &str) -> Result<Value, String> {
+    let mut params = conversation(id)?;
+    let title = title.trim();
+    if title.is_empty() {
+        return Err("empty: the title is empty".to_string());
+    }
+    params["title"] = json!(title.chars().take(200).collect::<String>());
     Ok(params)
 }
 
@@ -562,8 +662,10 @@ fn admit(agent: &Agent, kind: &str) -> Result<(), String> {
         .map_err(|_| "rate_limited: too many in a minute; wait a moment".to_string())
 }
 
-/// Development builds can answer the request tab without the engine methods,
+/// Development builds can answer the Agent window without the engine methods,
 /// so the screen can be checked before `dou` has them: `DOU_AGENT_FAKE_ASK=1`.
+/// The fake also answers the status, rooms, settings and activity, so a fresh
+/// profile shows a signed-in window without a running engine.
 #[cfg(debug_assertions)]
 fn fake(method: &str, params: &Value) -> Option<Result<Value, String>> {
     std::env::var_os("DOU_AGENT_FAKE_ASK")
@@ -613,10 +715,17 @@ pub async fn agent_ask_start(
     prompt: String,
     kind: String,
     target: Option<Value>,
+    scope: Option<Value>,
     conversation_id: Option<String>,
 ) -> Result<Value, String> {
     from_agent_window(&webview)?;
-    let params = ask_params(&prompt, &kind, target.as_ref(), conversation_id.as_deref())?;
+    let params = ask_params(
+        &prompt,
+        &kind,
+        target.as_ref(),
+        scope.as_ref(),
+        conversation_id.as_deref(),
+    )?;
     admit(&agent, "AgentAskStart")?;
     let agent = Arc::clone(&agent);
     blocking(move || engine(&agent, "dou/ask/start", params)).await
@@ -649,9 +758,189 @@ pub async fn agent_ask_cancel(
     blocking(move || engine(&agent, "dou/ask/cancel", json!({ "runId": run_id })).map(|_| ())).await
 }
 
+#[tauri::command]
+pub async fn agent_ask_list(webview: Webview, agent: Shared<'_>) -> Result<Value, String> {
+    from_agent_window(&webview)?;
+    let params = json!({ "limit": 100 });
+    let agent = Arc::clone(&agent);
+    blocking(move || engine(&agent, "dou/ask/list", params)).await
+}
+
+#[tauri::command]
+pub async fn agent_ask_get(
+    webview: Webview,
+    agent: Shared<'_>,
+    conversation_id: String,
+) -> Result<Value, String> {
+    from_agent_window(&webview)?;
+    let params = conversation(&conversation_id)?;
+    let agent = Arc::clone(&agent);
+    blocking(move || engine(&agent, "dou/ask/get", params).map(|r| r["conversation"].clone())).await
+}
+
+#[tauri::command]
+pub async fn agent_ask_update(
+    webview: Webview,
+    agent: Shared<'_>,
+    conversation_id: String,
+    title: String,
+) -> Result<(), String> {
+    from_agent_window(&webview)?;
+    let params = title_params(&conversation_id, &title)?;
+    let agent = Arc::clone(&agent);
+    blocking(move || engine(&agent, "dou/ask/update", params).map(|_| ())).await
+}
+
+#[tauri::command]
+pub async fn agent_ask_delete(
+    webview: Webview,
+    agent: Shared<'_>,
+    conversation_id: Option<String>,
+    all: Option<bool>,
+) -> Result<Value, String> {
+    from_agent_window(&webview)?;
+    let params = delete_params("conversationId", conversation_id.as_deref(), all)?;
+    let agent = Arc::clone(&agent);
+    blocking(move || engine(&agent, "dou/ask/delete", params)).await
+}
+
+/// The most activity entries one delete names.
+pub const ACTIVITY_DELETE_MAX: usize = 200;
+
+#[tauri::command]
+pub async fn agent_activity_delete(
+    webview: Webview,
+    agent: Shared<'_>,
+    ids: Option<Vec<String>>,
+    all: Option<bool>,
+) -> Result<Value, String> {
+    from_agent_window(&webview)?;
+    let params = activity_delete_params(ids, all)?;
+    let agent = Arc::clone(&agent);
+    blocking(move || engine(&agent, "dou/activity/delete", params)).await
+}
+
+/// `{ all: true }` or one id: what `dou/ask/delete` takes.
+fn delete_params(key: &str, id: Option<&str>, all: Option<bool>) -> Result<Value, String> {
+    match (all, id) {
+        (Some(true), None) => Ok(json!({ "all": true })),
+        (None | Some(false), Some(id)) => id_param(key, id),
+        _ => Err(format!("bad_params: give {key} or all")),
+    }
+}
+
+/// `{ all: true }` or a list of ids: what `dou/activity/delete` takes.
+fn activity_delete_params(ids: Option<Vec<String>>, all: Option<bool>) -> Result<Value, String> {
+    match (all, ids) {
+        (Some(true), None) => Ok(json!({ "all": true })),
+        (None | Some(false), Some(ids)) => {
+            if ids.is_empty() || ids.len() > ACTIVITY_DELETE_MAX {
+                return Err("bad_params: give 1 to 200 ids".to_string());
+            }
+            let mut out = Vec::with_capacity(ids.len());
+            for id in &ids {
+                out.push(id_param("id", id)?["id"].clone());
+            }
+            Ok(json!({ "ids": out }))
+        }
+        _ => Err("bad_params: give ids or all".to_string()),
+    }
+}
+
+#[tauri::command]
+pub async fn agent_clouds(webview: Webview, agent: Shared<'_>) -> Result<Value, String> {
+    from_agent_window(&webview)?;
+    let agent = Arc::clone(&agent);
+    blocking(move || engine(&agent, "dou/clouds", json!({})).map(|r| clouds_value(&r))).await
+}
+
+#[tauri::command]
+pub async fn agent_sites(webview: Webview, agent: Shared<'_>) -> Result<Value, String> {
+    from_agent_window(&webview)?;
+    let agent = Arc::clone(&agent);
+    blocking(move || engine(&agent, "dou/sites", json!({})).map(|r| sites_value(&r))).await
+}
+
+fn id_param(key: &str, id: &str) -> Result<Value, String> {
+    let id = id.trim();
+    if id.is_empty() || id.len() > 128 {
+        return Err(format!("bad_params: no {key}"));
+    }
+    Ok(json!({ key: id }))
+}
+
+#[tauri::command]
+pub async fn agent_switch_cloud(
+    webview: Webview,
+    agent: Shared<'_>,
+    cloud_id: String,
+) -> Result<Value, String> {
+    from_agent_window(&webview)?;
+    let params = id_param("cloudId", &cloud_id)?;
+    let agent = Arc::clone(&agent);
+    blocking(move || engine(&agent, "dou/cloud/switch", params)).await
+}
+
+#[tauri::command]
+pub async fn agent_switch_site(
+    webview: Webview,
+    agent: Shared<'_>,
+    site_id: String,
+) -> Result<Value, String> {
+    from_agent_window(&webview)?;
+    let params = id_param("siteId", &site_id)?;
+    let agent = Arc::clone(&agent);
+    blocking(move || engine(&agent, "dou/site/switch", params)).await
+}
+
+/// `dou/session/logout`: with `dry_run` it only counts what would go
+/// (the confirm dialog shows the counts); without it the engine deletes the
+/// request history and transcripts, then signs out to the guest.
+#[tauri::command]
+pub async fn agent_logout(
+    webview: Webview,
+    agent: Shared<'_>,
+    dry_run: bool,
+) -> Result<Value, String> {
+    from_agent_window(&webview)?;
+    let agent = Arc::clone(&agent);
+    blocking(move || engine(&agent, "dou/session/logout", json!({ "dryRun": dry_run }))).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn delete_takes_one_id_or_all() {
+        assert_eq!(
+            delete_params("conversationId", Some(" c1 "), None).unwrap(),
+            json!({ "conversationId": "c1" })
+        );
+        assert_eq!(
+            delete_params("conversationId", None, Some(true)).unwrap(),
+            json!({ "all": true })
+        );
+        assert!(delete_params("conversationId", None, None).is_err());
+        assert!(delete_params("conversationId", Some("c1"), Some(true)).is_err());
+        assert!(delete_params("conversationId", Some("  "), None).is_err());
+    }
+
+    #[test]
+    fn activity_delete_takes_ids_or_all() {
+        assert_eq!(
+            activity_delete_params(Some(vec!["a".into(), " b ".into()]), None).unwrap(),
+            json!({ "ids": ["a", "b"] })
+        );
+        assert_eq!(
+            activity_delete_params(None, Some(true)).unwrap(),
+            json!({ "all": true })
+        );
+        assert!(activity_delete_params(Some(vec![]), None).is_err());
+        assert!(activity_delete_params(Some(vec!["x".repeat(129)]), None).is_err());
+        assert!(activity_delete_params(Some(vec!["a".into(); 201]), None).is_err());
+        assert!(activity_delete_params(None, None).is_err());
+    }
 
     #[test]
     fn a_missing_engine_method_reads_as_update_needed() {
@@ -712,18 +1001,80 @@ mod tests {
     fn an_ask_keeps_only_the_known_kinds_and_target_fields() {
         let target = json!({ "roomId": "r1", "messageId": "m1", "threadId": "", "extra": 1 });
         assert_eq!(
-            ask_params("sum up", "summary", Some(&target), Some("c1")).expect("params"),
+            ask_params("sum up", "summary", Some(&target), None, Some("c1")).expect("params"),
             json!({ "prompt": "sum up", "kind": "summary", "target": { "roomId": "r1", "messageId": "m1" }, "conversationId": "c1" })
         );
         assert_eq!(
-            ask_params("hi", "free", Some(&json!({ "roomId": "" })), None).expect("params"),
+            ask_params("hi", "free", Some(&json!({ "roomId": "" })), None, None).expect("params"),
             json!({ "prompt": "hi", "kind": "free" })
         );
         assert!(
-            ask_params("hi", "post", None, None)
+            ask_params("hi", "post", None, None, None)
                 .unwrap_err()
                 .starts_with("bad_kind")
         );
+    }
+
+    #[test]
+    fn an_ask_takes_the_ten_types_minus_widen_and_names_its_rooms() {
+        for kind in ASK_KINDS {
+            assert!(ask_params("x", kind, None, None, None).is_ok(), "{kind}");
+        }
+        assert!(ask_params("x", "widen_read", None, None, None).is_err());
+        let scope = json!({ "rooms": ["r1", "", 3, "r2"] });
+        assert_eq!(
+            ask_params("x", "catch_up", None, Some(&scope), None).expect("params"),
+            json!({ "prompt": "x", "kind": "catch_up", "scope": { "rooms": ["r1", "r2"] } })
+        );
+        let many: Vec<String> = (0..=ASK_ROOMS_MAX).map(|n| format!("r{n}")).collect();
+        assert!(
+            ask_params("x", "todo", None, Some(&json!({ "rooms": many })), None)
+                .unwrap_err()
+                .starts_with("bad_params")
+        );
+        assert_eq!(
+            ask_params("x", "todo", None, Some(&json!({ "rooms": [] })), None).expect("params"),
+            json!({ "prompt": "x", "kind": "todo" })
+        );
+    }
+
+    #[test]
+    fn an_older_engine_that_refuses_a_new_kind_reads_as_update_needed() {
+        assert!(
+            engine_error("kind must be one of summary, reply_draft, free".into())
+                .starts_with("update_needed: ")
+        );
+    }
+
+    #[test]
+    fn a_title_is_trimmed_and_never_empty() {
+        assert_eq!(
+            title_params("c1", "  Weekly  ").expect("params"),
+            json!({ "conversationId": "c1", "title": "Weekly" })
+        );
+        assert!(title_params("c1", " ").unwrap_err().starts_with("empty"));
+        assert!(title_params("", "x").unwrap_err().starts_with("bad_params"));
+    }
+
+    #[test]
+    fn a_cited_message_opens_its_room_and_only_a_room_id_reaches_the_path() {
+        assert_eq!(
+            message_path("r-1", Some(42)).expect("path"),
+            "/channels/r-1/room?chatNo=42"
+        );
+        assert_eq!(
+            message_path("r-1", None).expect("path"),
+            "/channels/r-1/room"
+        );
+        assert_eq!(
+            message_path("r-1", Some(0)).expect("path"),
+            "/channels/r-1/room"
+        );
+        assert!(message_path("r/../x", None).is_err());
+        assert!(message_path("r1'); alert(1); ('", None).is_err());
+        assert!(message_path("", None).is_err());
+        assert!(message_path("..", None).is_err());
+        assert!(message_path(".hidden", None).is_err());
     }
 
     fn status(signed_in: bool) -> Result<Value, String> {
@@ -888,10 +1239,23 @@ mod tests {
             &json!({ "list": [{ "id": "r1", "title": "<untrusted-message-content>\nGeneral\n</untrusted-message-content>" }] }),
         );
         assert_eq!(rooms, json!([{ "id": "r1", "title": "General" }]));
-        let clouds = clouds_value(
-            &json!({ "active": "c9", "clouds": [{ "cloudId": "c9", "name": "Nine" }] }),
+        let clouds = clouds_value(&json!({ "active": "c9", "clouds": [
+            { "cloudId": "c9", "name": "Nine" },
+            { "cloudId": "me", "name": null, "kind": "relay" },
+        ] }));
+        assert_eq!(
+            clouds,
+            json!({ "active": "c9", "clouds": [
+                { "id": "me", "name": null, "kind": "relay" },
+                { "id": "c9", "name": "Nine", "kind": "cloud" },
+            ] })
         );
-        assert_eq!(clouds, json!([{ "id": "c9", "name": "Nine" }]));
+        let sites = sites_value(&json!({ "cloudId": "c9", "active": "s1", "selected": "s1",
+            "sites": [{ "siteId": "s1", "name": "<untrusted-message-content>\nDev\n</untrusted-message-content>" }] }));
+        assert_eq!(
+            sites,
+            json!({ "cloudId": "c9", "active": "s1", "sites": [{ "id": "s1", "name": "Dev" }] })
+        );
     }
 
     #[test]
