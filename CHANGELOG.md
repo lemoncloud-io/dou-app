@@ -2,6 +2,12 @@
 
 ## [2026-12-07] - No version updates
 
+### Chores
+
+- (chatic-apps-sdk,chatic-apps-devtools) release sdk 0.3.1 and devtools 0.2.0
+
+## [2026-12-07] - No version updates
+
 ### Features
 
 - (chatic-apps-devtools) add init, which makes a starting project that passes verify
