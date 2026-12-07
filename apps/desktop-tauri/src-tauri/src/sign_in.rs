@@ -18,11 +18,12 @@ pub fn from_sign_in_page(label: &str, url: Option<&url::Url>) -> Result<(), Stri
     }
 }
 
-pub fn pairing_view(pair: &Result<Value, String>) -> Value {
+pub fn pairing_view(pair: &Result<Value, String>, signed_in: bool) -> Value {
     let Ok(pair) = pair else {
         return json!({ "kind": "engine-off" });
     };
     match pair["phase"].as_str() {
+        Some("done") if !signed_in => json!({ "kind": "idle" }),
         Some("starting") => json!({ "kind": "starting" }),
         Some("waiting") => {
             let code = pair["code"].as_str().unwrap_or_default();
@@ -54,9 +55,12 @@ async fn engine(paths: Paths, method: &'static str) -> Result<Value, String> {
 #[tauri::command]
 pub async fn sign_in_state(webview: Webview, sign_in: State<'_, SignIn>) -> Result<Value, String> {
     guard(&webview)?;
-    Ok(pairing_view(
-        &engine(sign_in.paths.clone(), "dou/pair/state").await,
-    ))
+    let pair = engine(sign_in.paths.clone(), "dou/pair/state").await;
+    let signed_in = pair.as_ref().is_ok_and(|p| p["phase"] == "done")
+        && engine(sign_in.paths.clone(), "dou/status")
+            .await
+            .is_ok_and(|status| status["signedIn"] == true);
+    Ok(pairing_view(&pair, signed_in))
 }
 
 #[tauri::command]
@@ -81,9 +85,12 @@ mod tests {
 
     #[test]
     fn engine_pairing_phases_become_what_the_page_reads() {
-        let waiting = pairing_view(&Ok(
-            json!({ "phase": "waiting", "code": "AB12CD34", "expiredAt": 9, "pairingId": "p" }),
-        ));
+        let waiting = pairing_view(
+            &Ok(
+                json!({ "phase": "waiting", "code": "AB12CD34", "expiredAt": 9, "pairingId": "p" }),
+            ),
+            false,
+        );
         assert_eq!(waiting["kind"], "waiting");
         assert_eq!(waiting["code"], "AB12CD34");
         assert_eq!(waiting["expiredAt"], 9);
@@ -95,15 +102,29 @@ mod tests {
         );
         assert!(waiting.get("pairingId").is_none());
         assert_eq!(
-            pairing_view(&Ok(json!({ "phase": "failed", "message": "denied" }))),
+            pairing_view(
+                &Ok(json!({ "phase": "failed", "message": "denied" })),
+                false
+            ),
             json!({ "kind": "failed", "message": "denied" })
         );
         assert_eq!(
-            pairing_view(&Ok(json!({ "phase": "done" })))["kind"],
+            pairing_view(&Ok(json!({ "phase": "done" })), true)["kind"],
             "done"
         );
-        assert_eq!(pairing_view(&Ok(json!({})))["kind"], "idle");
-        assert_eq!(pairing_view(&Err("no socket".into()))["kind"], "engine-off");
+        assert_eq!(pairing_view(&Ok(json!({})), false)["kind"], "idle");
+        assert_eq!(
+            pairing_view(&Err("no socket".into()), false)["kind"],
+            "engine-off"
+        );
+    }
+
+    #[test]
+    fn a_pairing_that_ended_before_a_sign_out_offers_sign_in_again() {
+        assert_eq!(
+            pairing_view(&Ok(json!({ "phase": "done" })), false)["kind"],
+            "idle"
+        );
     }
 
     #[test]
