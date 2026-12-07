@@ -2,6 +2,7 @@ import type { AgentBackend } from './backend';
 import type { EventLog } from './events';
 import type { Action } from './gate';
 import type { Settings } from './settings';
+import type { SocketEventLog } from './socketEvents';
 
 export interface ToolAnnotations {
     title?: string;
@@ -22,6 +23,7 @@ export interface ToolDef {
 export interface ToolContext {
     backend: AgentBackend;
     events: EventLog;
+    socketEvents: SocketEventLog;
     settings: () => Settings;
     authorize: (action: Action) => Settings;
     meter: () => void;
@@ -53,6 +55,7 @@ export const READ_TOOL_NAMES = [
     'settings_get',
     'events_list',
     'events_wait',
+    'socket_events',
 ] as const;
 
 export const POST_TOOL_NAMES = ['message_send', 'thread_reply', 'reaction_set', 'mention_send'] as const;
