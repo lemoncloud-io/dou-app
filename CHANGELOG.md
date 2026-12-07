@@ -2,6 +2,12 @@
 
 ## [2026-12-07] - No version updates
 
+### Bug Fixes
+
+- (auth) drop a cloud's cached tokens when its socket is signed out
+
+## [2026-12-07] - No version updates
+
 ### Features
 
 - (cli) add dou/cloud/switch and dou/site/switch socket methods
