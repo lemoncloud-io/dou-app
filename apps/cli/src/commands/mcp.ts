@@ -5,7 +5,7 @@ import type { CliIo } from '../cli';
 import { bridgeMcp, NOT_RUNNING_WAIT_MS, PIPE_WAIT_MS, reachMcp } from '../mcp/pipe';
 import { endpointFile } from '../mcp/paths';
 import { socketPathProblem } from '../mcp/socket';
-import { isStopped, startAgent } from '../service/agent';
+import { isStopped, serviceLoaded, startAgent, wakeWindows } from '../service/agent';
 import type { ServiceHost } from '../service/host';
 import {
     findPlistsForProfile,
@@ -37,9 +37,28 @@ export const stoppedMessage = (profile: string): string => `DoU is stopped for $
 
 const loaded = (host: ServiceHost, label: string): Promise<boolean> => isLoaded(host.exec, host.uid, label);
 
+const startFresh = async (host: ServiceHost, { profile, stage }: McpTarget): Promise<Wake> => {
+    try {
+        claimStage(profile, stage);
+    } catch (error) {
+        return { failed: error instanceof Error ? error.message : String(error) };
+    }
+    const started = await startAgent(host, { profile, stage });
+    if (started.ok) return 'started';
+    return (await serviceLoaded(host, stage)) === true ? 'waiting' : { failed: started.message };
+};
+
+const wakeOnWindows = async (host: ServiceHost, target: McpTarget): Promise<Wake> => {
+    const woken = await wakeWindows(host, target.profile);
+    if (woken !== 'missing') return woken;
+    if ((await serviceLoaded(host, target.stage)) === true) return 'none';
+    return startFresh(host, target);
+};
+
 export const wakeEngine = async (host: ServiceHost, { profile, stage }: McpTarget): Promise<Wake> => {
-    if (host.platform !== 'darwin') return 'none';
+    if (host.platform !== 'darwin' && host.platform !== 'win32') return 'none';
     if (isStopped(profile)) return 'stopped';
+    if (host.platform === 'win32') return wakeOnWindows(host, { profile, stage });
     const label = serviceLabel(stage);
     const plist = plistPath(host.home, stage);
     const serving = findPlistsForProfile(launchAgentsDir(host.home), profile);
@@ -51,14 +70,7 @@ export const wakeEngine = async (host: ServiceHost, { profile, stage }: McpTarge
         return result.code === 0 ? 'kickstarted' : { failed: result.stderr.trim() || `exit ${result.code}` };
     }
     if (existsSync(plist) || (await loaded(host, label))) return 'none';
-    try {
-        claimStage(profile, stage);
-    } catch (error) {
-        return { failed: error instanceof Error ? error.message : String(error) };
-    }
-    const started = await startAgent(host, { profile, stage });
-    if (started.ok) return 'started';
-    return (await loaded(host, label)) ? 'waiting' : { failed: started.message };
+    return startFresh(host, { profile, stage });
 };
 
 export const mcpPipe = async ({

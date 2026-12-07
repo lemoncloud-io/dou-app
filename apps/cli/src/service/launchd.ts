@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { basename, join, resolve, win32 } from 'node:path';
 
 import type { Stage } from '../stage/presets';
 
@@ -38,7 +38,24 @@ const stableNode = (execPath: string): string => {
     return prefix === null ? resolve(execPath) : join(prefix, 'bin', 'node');
 };
 
-export const stableProgram = (execPath: string, argv1: string | undefined): string[] => {
+export const TEMPORARY_NODE_MESSAGE =
+    'This node.exe is a per-shell link (fnm) that is gone after a restart; run dou from the DoU app or a node installed for good.';
+
+const stableWindowsProgram = (execPath: string, argv1: string | undefined): string[] => {
+    if (/[\\/]fnm_multishells[\\/]/i.test(execPath)) throw new Error(TEMPORARY_NODE_MESSAGE);
+    const node = /^node(\d+)?\.exe$/i.test(win32.basename(execPath));
+    if (argv1 !== undefined && node && /main\.m?js$/i.test(argv1)) {
+        return [win32.resolve(execPath), win32.resolve(argv1)];
+    }
+    return [win32.resolve(execPath)];
+};
+
+export const stableProgram = (
+    execPath: string,
+    argv1: string | undefined,
+    platform: NodeJS.Platform = process.platform
+): string[] => {
+    if (platform === 'win32') return stableWindowsProgram(execPath, argv1);
     if ([execPath, argv1 ?? ''].some(path => path.includes('/AppTranslocation/'))) {
         throw new Error(TRANSLOCATED_MESSAGE);
     }
@@ -124,7 +141,7 @@ export const findPlistsForProfile = (dir: string, profile: string): string[] => 
 
 export const execFileRunner: Exec = (file, args) =>
     new Promise(done => {
-        execFile(file, args, { encoding: 'utf8' }, (error, stdout, stderr) => {
+        execFile(file, args, { encoding: 'utf8', windowsHide: true }, (error, stdout, stderr) => {
             const code = error === null ? 0 : typeof error.code === 'number' ? error.code : 1;
             done({ code, stdout, stderr: error !== null && stderr === '' ? error.message : stderr });
         });

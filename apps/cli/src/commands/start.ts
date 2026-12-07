@@ -2,15 +2,15 @@ import { resolve } from 'node:path';
 
 import type { CommandContext } from '../cli';
 import { clearStopped, startAgent } from '../service/agent';
-import { defaultServiceHost, MACOS_ONLY } from '../service/host';
+import { defaultServiceHost, runsInBackground, UNSUPPORTED_PLATFORM } from '../service/host';
 import type { ServiceHost } from '../service/host';
 
 export const startCommand = async (
     { io, profile, stage }: CommandContext,
     host: ServiceHost = defaultServiceHost()
 ): Promise<number> => {
-    if (host.platform !== 'darwin') {
-        io.err(MACOS_ONLY);
+    if (!runsInBackground(host.platform)) {
+        io.err(UNSUPPORTED_PLATFORM);
         return 2;
     }
     clearStopped(resolve(profile));
@@ -20,6 +20,13 @@ export const startCommand = async (
         return 1;
     }
     result.replaced.forEach(file => io.err(`Replaced ${file}, which served the same profile.`));
-    io.out(JSON.stringify({ started: true, label: result.label, plist: result.plist }));
+    if (result.via === 'launchd') {
+        io.out(JSON.stringify({ started: true, label: result.label, plist: result.file }));
+        return 0;
+    }
+    if (result.note !== undefined) {
+        io.err(`${result.note}. DoU starts at sign-in from the Run key instead and is not restarted if it stops.`);
+    }
+    io.out(JSON.stringify({ started: true, label: result.label, task: result.file, via: result.via }));
     return 0;
 };
