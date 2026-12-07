@@ -44,9 +44,10 @@ Step 'the task is registered'
 schtasks.exe /Query /TN $task /V /FO LIST
 if ($LASTEXITCODE -ne 0) { Fail 'schtasks /Query did not find the task' }
 $xml = schtasks.exe /Query /TN $task /XML | Out-String
-foreach ($want in @('<LogonTrigger>', '<RestartOnFailure>', '<LeastPrivilege>', 'conhost.exe', '--headless', '--log-file')) {
+foreach ($want in @('<LogonTrigger>', '<RestartOnFailure>', 'conhost.exe', '--headless', '--log-file')) {
     if (-not $xml.Contains($want.Trim('<>')) ) { Fail "the registered task has no $want" }
 }
+if ($xml.Contains('HighestAvailable')) { Fail 'the task asks for administrator rights' }
 EndStep
 
 Step 'the engine serves the profile'
