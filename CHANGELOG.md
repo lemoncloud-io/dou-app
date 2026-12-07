@@ -1,5 +1,20 @@
 # Changelog
 
+## [2026-12-07] - No version updates
+
+### Features
+
+- (desktop) show the sign-in QR in the DoU window
+- (desktop) the DoU window signs in the engine itself while it is signed out
+- (desktop) the DoU window uses the dou engine's session
+
+### Bug Fixes
+
+- (desktop-tauri) offer sign-in again after a sign-out
+- (runtime-node) count a phone-approved device as signed in
+- (desktop) give the web and the engine one device id per profile
+- (runtime) keep the guest session a pairing starts with out of the hold
+
 ## [2026-12-04] - No version updates
 
 ### Features
