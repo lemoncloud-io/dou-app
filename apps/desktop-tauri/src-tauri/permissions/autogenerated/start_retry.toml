@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-start-retry"
+description = "Enables the start_retry command without any pre-configured scope."
+commands.allow = ["start_retry"]
+
+[[permission]]
+identifier = "deny-start-retry"
+description = "Denies the start_retry command without any pre-configured scope."
+commands.deny = ["start_retry"]

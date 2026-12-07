@@ -178,6 +178,11 @@ pub fn turns_on_by_itself(choice: Choice, release: bool) -> bool {
     release && !choice.decided
 }
 
+/// The device guest the app starts as is not a sign-in: open at login turns on after the first account.
+pub fn signed_in_to_an_account(status: &serde_json::Value) -> bool {
+    status["signedIn"] == true && status["guest"] != true
+}
+
 pub fn watch_first_sign_in(app: &AppHandle) {
     let Some(item) = app.try_state::<LoginItem>() else {
         return;
@@ -204,7 +209,7 @@ pub fn watch_first_sign_in(app: &AppHandle) {
             let probe = Arc::clone(&agent);
             let signed_in = tauri::async_runtime::spawn_blocking(move || {
                 crate::mcp_pipe::request(probe.paths(), "dou/status", json!({}))
-                    .is_ok_and(|status| status["signedIn"] == true)
+                    .is_ok_and(|status| signed_in_to_an_account(&status))
             })
             .await
             .unwrap_or(false);
@@ -235,6 +240,19 @@ pub fn watch_first_sign_in(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_an_account_sign_in_turns_open_at_login_on() {
+        use serde_json::json;
+        assert!(signed_in_to_an_account(
+            &json!({ "signedIn": true, "guest": false })
+        ));
+        assert!(signed_in_to_an_account(&json!({ "signedIn": true })));
+        assert!(!signed_in_to_an_account(
+            &json!({ "signedIn": true, "guest": true })
+        ));
+        assert!(!signed_in_to_an_account(&json!({ "signedIn": false })));
+    }
 
     #[test]
     fn the_default_profile_uses_the_identifier_and_another_profile_gets_its_own_label() {

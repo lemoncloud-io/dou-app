@@ -19,13 +19,7 @@ export interface NodeRuntimeHost {
     onSessionEnded(listener: (params: URLSearchParams) => void): () => void;
 }
 
-const isGuest = (user: Record<string, unknown> | null): boolean => user?.['userRole'] === 'guest';
-
-export const engineIsSignedIn = (engine: RuntimeEngine): boolean => {
-    const { auth, relayUser, activeUser, pairing } = engine.session.snapshot();
-    if (!auth.isAuthenticated) return false;
-    return pairing?.isPairedSession === true || (!isGuest(relayUser) && !isGuest(activeUser));
-};
+export const engineIsSignedIn = (engine: RuntimeEngine): boolean => engine.session.snapshot().auth.isAuthenticated;
 
 export const createNodeRuntimeHost = ({
     hold = createRuntimeHold(),

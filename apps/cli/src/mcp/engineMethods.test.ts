@@ -160,6 +160,18 @@ describe('pair methods', () => {
         expect(pair).not.toHaveBeenCalled();
     });
 
+    it('names the device DoU Agent only when the Agent window asks', async () => {
+        const pair = jest.fn(() => new Promise<PairingRequestState>(() => undefined)) as unknown as Pair;
+        const methods = pairMethods(pair, { agentDeviceName: () => 'Mina의 MacBook · DoU Agent' });
+        await methods['dou/pair/start']({ client: 'agent' });
+        expect(pair).toHaveBeenLastCalledWith(expect.objectContaining({ deviceName: 'Mina의 MacBook · DoU Agent' }));
+        await methods['dou/pair/cancel']({});
+        await methods['dou/pair/start']({});
+        expect(pair).toHaveBeenLastCalledWith(expect.not.objectContaining({ deviceName: expect.anything() }));
+        await methods['dou/pair/cancel']({});
+        await expect(methods['dou/pair/start']({ client: 'phone' })).rejects.toThrow(/client/);
+    });
+
     it('goes back to idle when cancelled', async () => {
         const pair: Pair = (({ signal }: { signal: AbortSignal }) =>
             new Promise((_, reject) =>

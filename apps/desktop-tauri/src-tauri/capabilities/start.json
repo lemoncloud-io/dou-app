@@ -1,0 +1,7 @@
+{
+    "$schema": "../gen/schemas/desktop-schema.json",
+    "identifier": "start",
+    "description": "The DoU window's local start page, shown while the engine signs the device guest in",
+    "windows": ["main"],
+    "permissions": ["allow-start-state", "allow-start-retry"]
+}

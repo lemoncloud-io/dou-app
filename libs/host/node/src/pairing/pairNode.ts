@@ -10,11 +10,19 @@ export type PairingEnded = Extract<PairingRequestState, { phase: PairingEndedPha
 
 export interface PairNodeOptions {
     deviceId?: string;
+    deviceName?: string;
     request?: PairingRequestScreen['request'];
     writeLine?: (line: string) => void;
     onChange?: (state: PairingRequestState) => void;
     signal?: AbortSignal;
 }
+
+type PairingClientInfo = ReturnType<typeof pairingClientOf>;
+
+export const pairingClientNamed = (
+    deviceName?: string,
+    engineClient: () => PairingClientInfo = pairingClientOf
+): PairingClientInfo => (deviceName ? { ...engineClient(), name: deviceName } : engineClient());
 
 const isEnded = (state: PairingRequestState): state is PairingEnded =>
     (PAIRING_ENDED_PHASES as readonly string[]).includes(state.phase);
@@ -29,7 +37,7 @@ export const pairNode = (options: PairNodeOptions = {}): Promise<PairingEnded> =
             return getRepositories().pairing.requestPairing({
                 purpose: 'web',
                 deviceId,
-                client: pairingClientOf(),
+                client: pairingClientNamed(options.deviceName),
             });
         });
 

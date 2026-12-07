@@ -6,6 +6,7 @@ import { pairNode } from '@chatic/host-node';
 import type { PairingRequestState } from '@chatic/runtime/api';
 
 import { nextSettings } from '../commands/rooms';
+import { deviceNameFor } from '../deviceName';
 import type { RoomsOptions } from '../commands/rooms';
 import {
     connectClaude,
@@ -204,13 +205,22 @@ export type Pair = typeof pairNode;
 
 export interface PairOptions {
     unconfiguredReason?: string;
+    agentDeviceName?: () => string;
 }
+
+const pairDeviceName = (params: unknown, options: PairOptions): string | undefined => {
+    const client = (params as { client?: unknown } | null | undefined)?.client;
+    if (client === undefined) return undefined;
+    if (client !== 'agent') throw badParams('client must be "agent" or left out.');
+    return (options.agentDeviceName ?? (() => deviceNameFor('agent')))();
+};
 
 export const pairMethods = (pair: Pair = pairNode, options: PairOptions = {}): Record<string, RpcMethod> => {
     let state: PairState = { phase: 'idle' };
     let controller: AbortController | null = null;
     return {
-        'dou/pair/start': async () => {
+        'dou/pair/start': async params => {
+            const deviceName = pairDeviceName(params, options);
             if (controller) throw new AgentToolError('busy', 'A pairing is already running.');
             if (options.unconfiguredReason) {
                 state = { phase: 'failed', message: options.unconfiguredReason, reason: 'no_server' };
@@ -219,7 +229,11 @@ export const pairMethods = (pair: Pair = pairNode, options: PairOptions = {}): R
             const running = new AbortController();
             controller = running;
             state = { phase: 'starting' };
-            pair({ signal: running.signal, onChange: next => (state = pairStateOf(next)) })
+            pair({
+                signal: running.signal,
+                onChange: next => (state = pairStateOf(next)),
+                ...(deviceName ? { deviceName } : {}),
+            })
                 .then(ended => (state = pairStateOf(ended)))
                 .catch(error => {
                     state = running.signal.aborted

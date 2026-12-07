@@ -268,19 +268,19 @@ impl RuntimeLink {
     }
 }
 
-pub const SIGN_IN_PAGE: &str = "sign-in.html";
+pub const START_PAGE: &str = "start.html";
 
-pub fn sign_in_url() -> Option<url::Url> {
+pub fn start_url() -> Option<url::Url> {
     let base = if cfg!(windows) {
         "http://tauri.localhost/"
     } else {
         "tauri://localhost/"
     };
-    url::Url::parse(base).ok()?.join(SIGN_IN_PAGE).ok()
+    url::Url::parse(base).ok()?.join(START_PAGE).ok()
 }
 
-pub fn is_sign_in_page(url: &url::Url) -> bool {
-    sign_in_url().is_some_and(|page| {
+pub fn is_start_page(url: &url::Url) -> bool {
+    start_url().is_some_and(|page| {
         page.scheme() == url.scheme()
             && page.host_str() == url.host_str()
             && page.port_or_known_default() == url.port_or_known_default()
@@ -288,12 +288,17 @@ pub fn is_sign_in_page(url: &url::Url) -> bool {
     })
 }
 
-pub fn shows_web_after(held: bool, on_sign_in_page: bool) -> Option<bool> {
-    match (held, on_sign_in_page) {
+pub fn shows_web_after(held: bool, on_start_page: bool) -> Option<bool> {
+    match (held, on_start_page) {
         (false, false) => Some(false),
         (true, true) => Some(true),
         _ => None,
     }
+}
+
+/// A session change may be a sign-out; the shell then checks whether the engine still holds a session.
+pub fn signs_guest_in_after(pushed: &str) -> bool {
+    pushed == "OnRuntimeSessionChanged"
 }
 
 pub struct MainWeb(pub String);
@@ -303,12 +308,12 @@ fn steer_main(app: &tauri::AppHandle, held: bool) {
     let Some(window) = app.get_webview_window("main") else {
         return;
     };
-    let on_page = window.url().is_ok_and(|url| is_sign_in_page(&url));
+    let on_page = window.url().is_ok_and(|url| is_start_page(&url));
     let target = match shows_web_after(held, on_page) {
         Some(true) => app
             .try_state::<MainWeb>()
             .and_then(|web| url::Url::parse(&web.0).ok()),
-        Some(false) => sign_in_url(),
+        Some(false) => start_url(),
         None => None,
     };
     if let Some(target) = target {
@@ -316,14 +321,37 @@ fn steer_main(app: &tauri::AppHandle, held: bool) {
     }
 }
 
-pub fn keep_signed_out(app: &tauri::AppHandle, loading: &url::Url) {
+/// Moves the DoU window off its start page when the engine already holds a session.
+pub fn leave_start_page_if_held(app: &tauri::AppHandle) {
+    use tauri::Manager;
+    if app
+        .try_state::<Arc<RuntimeLink>>()
+        .is_some_and(|link| link.held() == Some(true))
+    {
+        steer_main(app, true);
+    }
+}
+
+/// Loads the web again in the DoU window, as the account a pairing just signed in.
+pub fn reload_main_web(app: &tauri::AppHandle) {
+    use tauri::Manager;
+    if let (Some(window), Some(web)) = (
+        app.get_webview_window("main"),
+        app.try_state::<MainWeb>()
+            .and_then(|web| url::Url::parse(&web.0).ok()),
+    ) {
+        let _ = window.navigate(web);
+    }
+}
+
+pub fn keep_on_start_page(app: &tauri::AppHandle, loading: &url::Url) {
     use tauri::Manager;
     let signed_out = app
         .try_state::<Arc<RuntimeLink>>()
         .is_some_and(|link| link.held() == Some(false));
     if signed_out
-        && !is_sign_in_page(loading)
-        && let (Some(window), Some(page)) = (app.get_webview_window("main"), sign_in_url())
+        && !is_start_page(loading)
+        && let (Some(window), Some(page)) = (app.get_webview_window("main"), start_url())
     {
         let _ = window.navigate(page);
     }
@@ -335,13 +363,24 @@ pub fn install(app: &tauri::AppHandle, paths: &Paths, web_url: String, engine_ex
     let holds = app.clone();
     let link = Arc::new(RuntimeLink::new(
         engine_expected,
-        Box::new(move |kind, data| crate::bridge::push_event(&pushes, kind, data)),
-        Box::new(move |held| steer_main(&holds, held)),
+        Box::new(move |kind, data| {
+            crate::bridge::push_event(&pushes, kind, data);
+            if signs_guest_in_after(kind) {
+                crate::guest_start::ensure(&pushes);
+            }
+        }),
+        Box::new(move |held| {
+            steer_main(&holds, held);
+            if !held {
+                crate::guest_start::ensure(&holds);
+            }
+        }),
     ));
     app.manage(MainWeb(web_url));
-    app.manage(crate::sign_in::SignIn {
+    app.manage(crate::start_page::StartPage {
         paths: paths.clone(),
     });
+    app.manage(Arc::new(crate::guest_start::GuestStart::new()));
     app.manage(Arc::clone(&link));
     start(link, paths.clone());
 }
@@ -500,7 +539,13 @@ mod tests {
     }
 
     #[test]
-    fn the_window_moves_only_between_the_web_and_the_sign_in_page() {
+    fn a_session_change_is_when_the_shell_checks_for_a_missing_session() {
+        assert!(signs_guest_in_after("OnRuntimeSessionChanged"));
+        assert!(!signs_guest_in_after("OnRuntimeEvent"));
+    }
+
+    #[test]
+    fn the_window_moves_only_between_the_web_and_the_start_page() {
         assert_eq!(shows_web_after(false, false), Some(false));
         assert_eq!(shows_web_after(true, true), Some(true));
         assert_eq!(shows_web_after(true, false), None);
@@ -508,16 +553,16 @@ mod tests {
     }
 
     #[test]
-    fn the_sign_in_page_is_the_local_page_whatever_its_query() {
-        let page = sign_in_url().expect("url");
-        assert!(page.as_str().ends_with("/sign-in.html"));
+    fn the_start_page_is_the_local_page_whatever_its_query() {
+        let page = start_url().expect("url");
+        assert!(page.as_str().ends_with("/start.html"));
         let mut with_query = page.clone();
         with_query.set_query(Some("x=1"));
-        assert!(is_sign_in_page(&with_query));
-        assert!(!is_sign_in_page(
-            &url::Url::parse("https://dou.chatic.io/sign-in.html").expect("url")
+        assert!(is_start_page(&with_query));
+        assert!(!is_start_page(
+            &url::Url::parse("https://dou.chatic.io/start.html").expect("url")
         ));
-        assert!(!is_sign_in_page(&page.join("offline.html").expect("url")));
+        assert!(!is_start_page(&page.join("offline.html").expect("url")));
     }
 
     #[tokio::test]

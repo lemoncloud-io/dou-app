@@ -35,9 +35,16 @@ const tidy = (name: string | null | undefined): string => {
     return clean.length > MAX_NAME ? `${clean.slice(0, MAX_NAME - 1)}…` : clean;
 };
 
-export const cliDeviceName = (host: DeviceNameHost = defaultDeviceNameHost()): string => {
+export type DeviceClient = 'cli' | 'agent';
+
+const CLIENT_LABEL: Record<DeviceClient, string> = { cli: 'DoU CLI', agent: 'DoU Agent' };
+
+export const deviceNameFor = (client: DeviceClient, host: DeviceNameHost = defaultDeviceNameHost()): string => {
+    const label = CLIENT_LABEL[client];
     const own = (host.platform === 'darwin' ? tidy(host.computerName()) : '') || tidy(host.hostname());
-    if (own) return `${own} · DoU CLI`;
+    if (own) return `${own} · ${label}`;
     const os = OS_LABEL[host.platform];
-    return os ? `DoU CLI · ${os}` : 'DoU CLI';
+    return os ? `${label} · ${os}` : label;
 };
+
+export const cliDeviceName = (host: DeviceNameHost = defaultDeviceNameHost()): string => deviceNameFor('cli', host);

@@ -1,7 +1,7 @@
 const BUILD: &str = include_str!("../build.rs");
 const LIB: &str = include_str!("lib.rs");
 const AGENT_CAPABILITY: &str = include_str!("../capabilities/agent.json");
-const SIGN_IN_CAPABILITY: &str = include_str!("../capabilities/sign-in.json");
+const START_CAPABILITY: &str = include_str!("../capabilities/start.json");
 
 fn quoted(text: &str) -> Vec<String> {
     text.split('"')
@@ -83,13 +83,13 @@ fn the_agent_window_cannot_reach_the_bridge() {
 }
 
 #[test]
-fn the_sign_in_commands_are_granted_to_the_main_window_and_nothing_else() {
-    let sign_in: Vec<String> = built_commands()
+fn the_start_page_commands_are_granted_to_the_main_window_and_nothing_else() {
+    let start: Vec<String> = built_commands()
         .into_iter()
-        .filter(|name| name.starts_with("sign_in_"))
+        .filter(|name| name.starts_with("start_"))
         .collect();
-    assert_eq!(sign_in.len(), 3);
-    assert_eq!(sorted(granted_in(SIGN_IN_CAPABILITY)), sorted(sign_in));
-    assert!(SIGN_IN_CAPABILITY.contains("\"windows\": [\"main\"]"));
-    assert!(!SIGN_IN_CAPABILITY.contains("remote"));
+    assert_eq!(start.len(), 2);
+    assert_eq!(sorted(granted_in(START_CAPABILITY)), sorted(start));
+    assert!(START_CAPABILITY.contains("\"windows\": [\"main\"]"));
+    assert!(!START_CAPABILITY.contains("remote"));
 }
