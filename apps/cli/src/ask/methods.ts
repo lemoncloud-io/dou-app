@@ -6,6 +6,7 @@ import { AgentToolError } from '@chatic/agent-tools';
 import { readSession, sessionCommands } from '@chatic/runtime/api';
 
 import type { ActivityLog } from '../mcp/activity';
+import { isGuestSession } from '../mcp/guestMethod';
 import type { Posted } from '../mcp/requestMethods';
 import type { RpcMethod } from '../mcp/server';
 import { mcpCommandLine } from '../connect/claude';
@@ -231,9 +232,9 @@ export interface AskUser {
 }
 
 export const sessionUser = (): AskUser => {
-    const { auth, context, activeUser } = readSession();
-    const userId = auth.isAuthenticated ? (context.identity.userId ?? null) : null;
-    return { userId, guest: activeUser?.['userRole'] === 'guest' };
+    const session = readSession();
+    const userId = session.auth.isAuthenticated ? (session.context.identity.userId ?? null) : null;
+    return { userId, guest: isGuestSession(session) };
 };
 
 export interface AskMethodOptions {

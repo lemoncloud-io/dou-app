@@ -75,10 +75,6 @@ pub fn default_root(home: &Path, stage: &str) -> PathBuf {
         .join(if stage == "prod" { "prod" } else { "dev" })
 }
 
-pub fn first_run(paths: &Paths) -> bool {
-    std::fs::read_dir(paths.node_dir()).map_or(true, |mut entries| entries.next().is_none())
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Paths {
     root: PathBuf,
@@ -251,15 +247,6 @@ mod tests {
             default_root(home, "stage"),
             PathBuf::from("/home/u/.dou/dev")
         );
-    }
-
-    #[test]
-    fn a_profile_without_session_files_is_a_first_run() {
-        let dir = tempfile::tempdir().expect("dir");
-        let paths = Paths::prepare(dir.path()).expect("prepare");
-        assert!(first_run(&paths));
-        std::fs::write(paths.node_dir().join("session.json"), "{}").expect("write");
-        assert!(!first_run(&paths));
     }
 
     #[test]

@@ -1,7 +1,0 @@
-{
-    "$schema": "../gen/schemas/desktop-schema.json",
-    "identifier": "sign-in",
-    "description": "The DoU window's local sign-in page",
-    "windows": ["main"],
-    "permissions": ["allow-sign-in-state", "allow-sign-in-start", "allow-sign-in-cancel"]
-}

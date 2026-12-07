@@ -29,6 +29,18 @@
             permissionsLead: 'Claude가 어느 방을 읽고, 어느 방에 글을 올릴지 정해요.',
             activityLead: 'Claude가 DoU에서 한 일을 시간순으로 보여 줘요.',
             notSignedIn: '로그인 전',
+            guestName: '게스트',
+            guestTitle: '게스트로 쓰는 중',
+            guestLead: '이 컴퓨터에서만 보여요. 계정을 연결하면 폰과 같은 방이 보여요.',
+            connectAccount: '계정 연결',
+            connectAccountTip: "폰으로 QR을 찍거나 알림에서 승인해요 — 폰에는 'DoU Agent'로 보여요",
+            accountLabel: '계정',
+            thisComputer: name => '이 컴퓨터: ' + name,
+            switchAccount: '계정 바꾸기',
+            switchAccountTip: '다른 계정으로 바꿔요 — 폰으로 다시 승인해요',
+            logout: '로그아웃',
+            logoutTip: '로그아웃 — 요청 기록을 지우고 게스트로 돌아가요',
+            logoutSoon: '곧 쓸 수 있어요',
             ready: 'Claude가 DoU를 쓸 수 있어요',
             readyWhat: {
                 read: '방을 읽을 수 있어요. 글은 올리지 않아요.',
@@ -63,8 +75,6 @@
             pairFailed: '로그인하지 못했어요.',
             noServer:
                 '이 DoU 빌드에는 서버 주소가 없어요. 서버 주소가 든 빌드를 설치하거나, 개발용이면 프로필 폴더에 dou.env를 넣어 주세요.',
-            account: 'DoU 계정',
-            accountHelp: '어느 DoU 서버에 붙어 있는지예요. 바꾸려면 다시 로그인해요.',
             running: 'DoU가 켜져 있어요',
             starting: 'DoU를 켜는 중…',
             stopped: 'DoU가 꺼져 있어요',
@@ -175,6 +185,18 @@
             permissionsLead: 'Choose which rooms Claude may read and which it may post in.',
             activityLead: 'What Claude did in DoU, newest first.',
             notSignedIn: 'Not signed in',
+            guestName: 'Guest',
+            guestTitle: 'Using DoU as a guest',
+            guestLead: 'Only this computer sees it. Connect your account to see the same rooms as on your phone.',
+            connectAccount: 'Connect account',
+            connectAccountTip: "Scan the QR with your phone or approve the notice — your phone shows it as 'DoU Agent'",
+            accountLabel: 'Account',
+            thisComputer: name => 'This computer: ' + name,
+            switchAccount: 'Switch account',
+            switchAccountTip: 'Change to another account — approve again on your phone',
+            logout: 'Log out',
+            logoutTip: 'Log out — clears the request history and goes back to the guest',
+            logoutSoon: 'Coming soon',
             ready: 'Claude can use DoU',
             readyWhat: {
                 read: 'It reads your rooms and never posts.',
@@ -210,8 +232,6 @@
             pairFailed: 'Sign-in did not finish.',
             noServer:
                 'This DoU build has no server address. Install a build that has one, or for development put a dou.env in the profile folder.',
-            account: 'DoU account',
-            accountHelp: 'The DoU server this computer is on. Sign in again to change it.',
             running: 'DoU is on',
             starting: 'Starting DoU…',
             stopped: 'DoU is off',
@@ -550,6 +570,75 @@
         return card;
     };
 
+    const accountActions = {
+        confirm: null,
+        engineLogout: false,
+        startPairing: () => invoke('agent_pair_start').catch(fail).then(render),
+        canLogout: () => accountActions.engineLogout && typeof accountActions.confirm === 'function',
+        switchAccount: () =>
+            accountActions.canLogout() ? accountActions.confirm('switch') : accountActions.startPairing(),
+        logout: () => (accountActions.canLogout() ? accountActions.confirm('logout') : undefined),
+    };
+    let logoutProbe = null;
+    const probeLogout = connected => {
+        if (!connected) {
+            logoutProbe = null;
+            accountActions.engineLogout = false;
+            return Promise.resolve(false);
+        }
+        logoutProbe ??= invoke('agent_logout_available')
+            .catch(() => false)
+            .then(known => (accountActions.engineLogout = known === true));
+        return logoutProbe;
+    };
+
+    const withTip = (node, tip) => {
+        node.setAttribute('data-tip', tip);
+        node.setAttribute('aria-description', tip);
+        return node;
+    };
+
+    const accountCard = state => {
+        const guest = state.guest;
+        const name = guest ? t.guestName : String(state.engine.me ?? '');
+        const details = [state.engine.email, state.engine.device ? t.thisComputer(state.engine.device) : null]
+            .filter(Boolean)
+            .join(' · ');
+        const actions = guest
+            ? [
+                  withTip(
+                      button(t.connectAccount, accountActions.switchAccount, true, !state.connected),
+                      t.connectAccountTip
+                  ),
+              ]
+            : [
+                  withTip(
+                      button(t.switchAccount, accountActions.switchAccount, false, !state.connected),
+                      t.switchAccountTip
+                  ),
+                  withTip(
+                      button(t.logout, accountActions.logout, false, !accountActions.canLogout()),
+                      accountActions.canLogout() ? t.logoutTip : t.logoutSoon
+                  ),
+              ];
+        return el(
+            'div',
+            { class: 'card account' + (guest ? ' guest' : '') },
+            el(
+                'div',
+                { class: 'item' },
+                el('span', { class: 'avatar', 'aria-hidden': 'true' }, name.trim().charAt(0) || 'D'),
+                el(
+                    'div',
+                    { class: 'grow' },
+                    el('div', { class: 'name' }, guest ? t.guestTitle : name),
+                    el('span', { class: 'desc' }, guest ? t.guestLead : details)
+                ),
+                ...actions
+            )
+        );
+    };
+
     const engineLine = (engine, connected) => {
         if (connected && engine.kind === 'stopped') return badge(t.signedOut, 'warn');
         switch (engine.kind) {
@@ -571,7 +660,7 @@
     };
 
     const renderMe = state => {
-        const name = state.signedIn ? String(state.engine.me ?? '') : t.notSignedIn;
+        const name = !state.signedIn ? t.notSignedIn : state.guest ? t.guestName : String(state.engine.me ?? '');
         const line = engineLine(state.engine, state.connected);
         line.className = line.className.replace('badge', 'state');
         swap($('me'), [
@@ -617,8 +706,6 @@
             different: t.different,
         })[kind] || t.unknown;
 
-    const place = state => String(state.engine.cloudName ?? state.cloud ?? '');
-
     const clientRow = (name, helpText, target, status, extra) => {
         const act = command => () =>
             invoke(command, { target })
@@ -648,9 +735,14 @@
         const state = await invoke('agent_state');
         renderMe(state);
         const nodes = [...pageHead(t.tabConnection, t.connectionLead)];
+        const account = state.signedIn && !state.guest;
+        if (state.signedIn && state.pairing.kind === 'idle') {
+            if (account) await probeLogout(state.connected);
+            nodes.push(heading(t.accountLabel), accountCard(state));
+        }
         if (!state.signedIn || state.pairing.kind !== 'idle') {
             $('tab-connection-dot').hidden = false;
-            nodes.push(signInCard(state, state.signedIn));
+            nodes.push(signInCard(state, account));
             if (!state.signedIn) {
                 nodes.push(el('p', { class: 'row engine' }, engineLine(state.engine, state.connected)));
             }
@@ -664,9 +756,9 @@
             ]);
             info = connectors;
             if (entries) setCount(entries);
-            if (state.signedIn && state.pairing.kind === 'idle') nodes.splice(2, 0, statusCard(state, info, settings));
+            if (state.signedIn && state.pairing.kind === 'idle') nodes.push(statusCard(state, info, settings));
         } else if (state.signedIn) {
-            nodes.splice(2, 0, statusCard(state, null, null));
+            nodes.push(statusCard(state, null, null));
         }
         nodes.push(heading(t.claude));
         if (!info) {
@@ -687,26 +779,6 @@
                     { class: 'card' },
                     clientRow(t.claudeCode, t.codeHelp, 'code', info.code.status, copy),
                     clientRow(t.claudeDesktop, t.desktopHelp, 'desktop', info.desktop.status, null)
-                )
-            );
-        }
-        if (state.signedIn) {
-            nodes.push(
-                heading(t.account, t.accountHelp),
-                el(
-                    'div',
-                    { class: 'card' },
-                    el(
-                        'div',
-                        { class: 'item' },
-                        el(
-                            'div',
-                            { class: 'grow' },
-                            el('div', { class: 'name' }, String(state.engine.me ?? '')),
-                            place(state) ? el('span', { class: 'desc' }, place(state)) : null
-                        ),
-                        state.pairing.kind === 'idle' ? signInCard(state, true, true) : null
-                    )
                 )
             );
         }

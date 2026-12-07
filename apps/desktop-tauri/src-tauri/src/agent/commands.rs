@@ -73,6 +73,7 @@ pub fn state_value(
     let signed_in = status
         .as_ref()
         .is_ok_and(|status| status["signedIn"] == true);
+    let guest = signed_in && status.as_ref().is_ok_and(|status| status["guest"] == true);
     let cloud = status.as_ref().ok().and_then(|status| {
         status["activeServer"]["cloudId"]
             .as_str()
@@ -81,7 +82,10 @@ pub fn state_value(
     let engine = match (status, sidecar) {
         (Ok(status), _) if signed_in => json!({
             "kind": "running",
+            "guest": guest,
             "me": named(&status["userName"]).unwrap_or(&status["userId"]),
+            "email": named(&status["email"]),
+            "device": named(&status["agentDeviceName"]),
             "cloud": cloud,
             "cloudName": named(&status["cloudName"]),
         }),
@@ -94,6 +98,7 @@ pub fn state_value(
     };
     json!({
         "signedIn": signed_in,
+        "guest": guest,
         "cloud": cloud,
         "engine": engine,
         "pairing": pairing,
@@ -176,11 +181,83 @@ pub async fn agent_state(
     blocking(move || Ok(current_state(&agent, &web_url))).await
 }
 
+/// How a pairing the window started ended: `Some(true)` when an account took the session,
+/// `Some(false)` when it stopped any other way, `None` while it still runs.
+pub fn pairing_outcome(state: &Result<Value, String>) -> Option<bool> {
+    match state {
+        Ok(state) => match state["phase"].as_str() {
+            Some("starting" | "waiting" | "applying") => None,
+            Some("done") => Some(true),
+            _ => Some(false),
+        },
+        Err(_) => Some(false),
+    }
+}
+
+const PAIRING_TICK: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// Connect account replaces the guest's session in the one engine; the DoU window is loaded again
+/// once the pairing is done, so it opens as the account.
+fn reload_main_when_paired(app: AppHandle, paths: crate::profile::Paths) {
+    tauri::async_runtime::spawn(async move {
+        loop {
+            tokio::time::sleep(PAIRING_TICK).await;
+            let ask = paths.clone();
+            let state = tauri::async_runtime::spawn_blocking(move || {
+                request(&ask, "dou/pair/state", json!({}))
+            })
+            .await
+            .unwrap_or_else(|e| Err(e.to_string()));
+            match pairing_outcome(&state) {
+                None => continue,
+                Some(true) => crate::runtime_link::reload_main_web(&app),
+                Some(false) => {}
+            }
+            return;
+        }
+    });
+}
+
+/// The phone shows this computer as "<computer name> · DoU Agent" for a pairing the Agent window starts.
+pub fn pair_start_params() -> Value {
+    json!({ "client": "agent" })
+}
+
 #[tauri::command]
-pub async fn agent_pair_start(webview: Webview, agent: Shared<'_>) -> Result<(), String> {
+pub async fn agent_pair_start(
+    webview: Webview,
+    app: AppHandle,
+    agent: Shared<'_>,
+) -> Result<(), String> {
     from_agent_window(&webview)?;
     let agent = Arc::clone(&agent);
-    blocking(move || request(agent.paths(), "dou/pair/start", json!({})).map(|_| ())).await
+    let paths = agent.paths().clone();
+    blocking(move || request(agent.paths(), "dou/pair/start", pair_start_params()).map(|_| ()))
+        .await?;
+    reload_main_when_paired(app, paths);
+    Ok(())
+}
+
+pub const LOGOUT: &str = "dou/session/logout";
+
+/// Log out is offered only by an engine that answers a dry run of `dou/session/logout`; an engine
+/// without the method, or one that cannot be reached, keeps the button off.
+pub fn logout_available(dry_run: &Result<Value, String>) -> bool {
+    dry_run.is_ok()
+}
+
+#[tauri::command]
+pub async fn agent_logout_available(webview: Webview, agent: Shared<'_>) -> Result<bool, String> {
+    from_agent_window(&webview)?;
+    let agent = Arc::clone(&agent);
+    blocking(move || {
+        Ok(logout_available(&request(
+            agent.paths(),
+            LOGOUT,
+            json!({ "dryRun": true }),
+        )))
+    })
+    .await
 }
 
 #[tauri::command]
@@ -666,7 +743,7 @@ mod tests {
         assert_eq!(value["signedIn"], true);
         assert_eq!(
             value["engine"],
-            json!({ "kind": "running", "me": "u1", "cloud": "c9", "cloudName": null })
+            json!({ "kind": "running", "guest": false, "me": "u1", "email": null, "device": null, "cloud": "c9", "cloudName": null })
         );
         assert_eq!(value["connected"], true);
         assert_eq!(value["webUrl"], "https://x.test");
@@ -678,18 +755,56 @@ mod tests {
             "signedIn": true,
             "userId": "u1",
             "userName": "Raine",
+            "email": "raine@example.com",
+            "agentDeviceName": "Mina의 MacBook · DoU Agent",
             "cloudName": "Lemon",
             "activeServer": { "kind": "cloud", "cloudId": "c9" },
         }));
         let value = state_value("", &json!({ "kind": "idle" }), None, &named);
         assert_eq!(
             value["engine"],
-            json!({ "kind": "running", "me": "Raine", "cloud": "c9", "cloudName": "Lemon" })
+            json!({
+                "kind": "running",
+                "guest": false,
+                "me": "Raine",
+                "email": "raine@example.com",
+                "device": "Mina의 MacBook · DoU Agent",
+                "cloud": "c9",
+                "cloudName": "Lemon"
+            })
         );
         let blank = Ok(json!({ "signedIn": true, "userId": "u1", "userName": " " }));
         assert_eq!(
             state_value("", &json!({ "kind": "idle" }), None, &blank)["engine"]["me"],
             "u1"
+        );
+    }
+
+    #[test]
+    fn a_pairing_reloads_the_dou_window_only_when_an_account_took_the_session() {
+        let phase = |name: &str| Ok(json!({ "phase": name }));
+        assert_eq!(pairing_outcome(&phase("starting")), None);
+        assert_eq!(pairing_outcome(&phase("waiting")), None);
+        assert_eq!(pairing_outcome(&phase("applying")), None);
+        assert_eq!(pairing_outcome(&phase("done")), Some(true));
+        assert_eq!(pairing_outcome(&phase("failed")), Some(false));
+        assert_eq!(pairing_outcome(&phase("idle")), Some(false));
+        assert_eq!(pairing_outcome(&Err("no socket".into())), Some(false));
+    }
+
+    #[test]
+    fn a_guest_node_is_running_and_says_it_is_a_guest() {
+        let guest = Ok(
+            json!({ "signedIn": true, "guest": true, "userId": "g1", "activeServer": { "kind": "relay" } }),
+        );
+        let value = state_value("", &json!({ "kind": "idle" }), None, &guest);
+        assert_eq!(value["guest"], true);
+        assert_eq!(value["engine"]["kind"], "running");
+        assert_eq!(value["engine"]["guest"], true);
+        let out = Ok(json!({ "signedIn": false, "guest": true }));
+        assert_eq!(
+            state_value("", &json!({ "kind": "idle" }), None, &out)["guest"],
+            false
         );
     }
 
@@ -803,5 +918,21 @@ mod tests {
         assert!(korean.contains("끔 · 방 0개"));
         assert!(korean.contains("읽기만 · 모든 방"));
         assert!(!korean.contains("tier"));
+    }
+
+    #[test]
+    fn the_agent_window_pairs_as_dou_agent() {
+        assert_eq!(pair_start_params(), json!({ "client": "agent" }));
+    }
+
+    #[test]
+    fn log_out_is_offered_only_when_the_engine_knows_it() {
+        assert!(logout_available(&Ok(
+            json!({ "history": 0, "done": false })
+        )));
+        assert!(!logout_available(&Err(
+            "unknown method dou/session/logout".into()
+        )));
+        assert!(!logout_available(&Err("engine not reachable".into())));
     }
 }

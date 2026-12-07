@@ -6,6 +6,7 @@ mod bridge;
 mod command_drift_tests;
 mod fcm;
 mod globals;
+mod guest_start;
 pub mod handlers;
 mod locale;
 mod login_item;
@@ -18,8 +19,8 @@ mod shell_host;
 mod shell_sock;
 mod shell_ui;
 pub mod sidecar;
-mod sign_in;
 mod snapshot;
+mod start_page;
 mod window;
 
 use std::sync::Arc;
@@ -106,7 +107,7 @@ pub fn run() {
             }
             match payload.event() {
                 tauri::webview::PageLoadEvent::Started => {
-                    runtime_link::keep_signed_out(webview.app_handle(), payload.url());
+                    runtime_link::keep_on_start_page(webview.app_handle(), payload.url());
                     bridge::reset_ready(webview.app_handle());
                     handlers::reset_for_new_host(webview.app_handle());
                 }
@@ -134,6 +135,7 @@ pub fn run() {
             agent::commands::agent_language,
             agent::commands::agent_set_language,
             agent::commands::agent_pair_cancel,
+            agent::commands::agent_logout_available,
             agent::commands::agent_activity,
             agent::commands::agent_open_main,
             agent::commands::agent_clouds,
@@ -150,9 +152,8 @@ pub fn run() {
             agent::connect::agent_connectors,
             agent::connect::agent_connect,
             agent::connect::agent_disconnect,
-            sign_in::sign_in_state,
-            sign_in::sign_in_start,
-            sign_in::sign_in_cancel
+            start_page::start_state,
+            start_page::start_retry
         ])
         .setup(move |app| {
             let root = match &cli.profile {
@@ -280,7 +281,7 @@ pub fn run() {
             login_item::refresh_registration(app.handle());
             shell_ui::install(app.handle())?;
             login_item::watch_first_sign_in(app.handle());
-            if std::env::var_os("DOU_OPEN_AGENT").is_some() || profile::first_run(&paths) {
+            if std::env::var_os("DOU_OPEN_AGENT").is_some() {
                 window::open_agent(app.handle())?;
             }
 

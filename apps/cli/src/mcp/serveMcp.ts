@@ -7,10 +7,12 @@ import { runtime } from '@chatic/runtime';
 import type { NodeRuntimeHost } from '@chatic/runtime-node';
 
 import { askService } from '../ask';
+import { deviceNameFor } from '../deviceName';
 import { listSites } from '../sites';
 import type { Stage } from '../stage/presets';
 import { activityMethods, createActivityLog, recordedTools } from './activity';
 import { pairMethods, registerMethods, settingsMethods } from './engineMethods';
+import { guestMethods, isGuestSession } from './guestMethod';
 import { requestMethods } from './requestMethods';
 import { harnessTools } from './harnessTools';
 import { runtimeMethods } from './runtimeMethod';
@@ -27,15 +29,25 @@ export const MCP_NAME = 'dou';
 
 const textOf = (value: unknown): string | null => (typeof value === 'string' && value.trim() ? value.trim() : null);
 
-export const statusMethods = (profile?: string): Record<string, RpcMethod> => ({
+let agentName: string | undefined;
+const agentDeviceNameOnce = (): string => (agentName ??= deviceNameFor('agent'));
+
+export const statusMethods = (
+    profile?: string,
+    agentDeviceName: () => string = agentDeviceNameOnce
+): Record<string, RpcMethod> => ({
     'dou/status': async () => {
-        const { context, auth, committedSiteId, activeUser, pairing } = readSession();
+        const session = readSession();
+        const { context, auth, committedSiteId, activeUser, pairing } = session;
         const { activeServer, identity } = context;
         const cloudId = activeServer.kind === 'cloud' ? activeServer.cloudId : null;
         return {
             signedIn: auth.isAuthenticated,
+            guest: isGuestSession(session),
             userId: identity.userId,
             userName: activeUser?.['userRole'] === 'guest' ? null : textOf(activeUser?.['name']),
+            email: activeUser?.['userRole'] === 'guest' ? null : textOf(activeUser?.['email']),
+            agentDeviceName: agentDeviceName(),
             cloudName: cloudId ? textOf(pairing?.cloudNames?.[cloudId]) : null,
             activeServer:
                 activeServer.kind === 'cloud'
@@ -96,6 +108,7 @@ export const startMcp = async (
             ...settingsMethods({ profile }),
             ...registerMethods({ profile, stage }),
             ...pairMethods(undefined, { unconfiguredReason: unconfigured }),
+            ...guestMethods({ unconfiguredReason: unconfigured }),
             ...requestMethods({ tools: agent.tools, backend, activity, onPosted: ask.posted }),
             ...(runtimeHost ? runtimeMethods(runtimeHost) : {}),
             ...ask.methods,

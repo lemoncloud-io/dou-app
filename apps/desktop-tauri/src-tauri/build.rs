@@ -10,6 +10,7 @@ fn main() {
         "agent_language",
         "agent_set_language",
         "agent_pair_cancel",
+        "agent_logout_available",
         "agent_activity",
         "agent_open_main",
         "agent_clouds",
@@ -26,9 +27,8 @@ fn main() {
         "agent_connectors",
         "agent_connect",
         "agent_disconnect",
-        "sign_in_state",
-        "sign_in_start",
-        "sign_in_cancel",
+        "start_state",
+        "start_retry",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
         .expect("the Tauri build failed");

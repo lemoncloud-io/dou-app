@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-agent-logout-available"
+description = "Enables the agent_logout_available command without any pre-configured scope."
+commands.allow = ["agent_logout_available"]
+
+[[permission]]
+identifier = "deny-agent-logout-available"
+description = "Denies the agent_logout_available command without any pre-configured scope."
+commands.deny = ["agent_logout_available"]

@@ -2,6 +2,19 @@
 
 ## [2026-12-07] - No version updates
 
+### Features
+
+- (desktop-tauri) turn on log out only when the engine and its confirmation are there
+- (desktop-tauri) put the account card first on the connection tab
+- (cli) report the account email and the Agent window's device name in dou/status
+- (desktop-tauri) pair as DoU Agent from the Agent window's connect account
+- (cli,host-node) name the pairing "<computer> · DoU Agent" when the Agent window asks
+- (desktop-tauri) start as the device guest, not on a login screen
+- (cli) sign the device guest in on dou/session/guest and report guest in dou/status
+- (runtime) hold the session for the device guest too, not only an account
+
+## [2026-12-07] - No version updates
+
 ### Chores
 
 - (chatic-apps-sdk,chatic-apps-devtools) release sdk 0.3.1 and devtools 0.2.0

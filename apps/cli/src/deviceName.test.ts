@@ -1,4 +1,4 @@
-import { cliDeviceName } from './deviceName';
+import { cliDeviceName, deviceNameFor } from './deviceName';
 import type { DeviceNameHost } from './deviceName';
 
 const host = (overrides: Partial<DeviceNameHost> = {}): DeviceNameHost => ({
@@ -26,5 +26,14 @@ describe('the name the web shows for this computer', () => {
     it('keeps a long name short', () => {
         const name = cliDeviceName(host({ computerName: () => 'x'.repeat(100) }));
         expect(name).toBe(`${'x'.repeat(59)}… · DoU CLI`);
+    });
+});
+
+describe('the name for the desktop app', () => {
+    it('ends with DoU Agent instead of DoU CLI', () => {
+        expect(deviceNameFor('agent', host())).toBe('Mina의 MacBook Pro · DoU Agent');
+        expect(deviceNameFor('agent', host({ computerName: () => null, hostname: () => '' }))).toBe(
+            'DoU Agent · macOS'
+        );
     });
 });
