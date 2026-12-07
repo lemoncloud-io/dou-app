@@ -6,7 +6,7 @@ The native "DoU Agent" window. No DoU engine runs inside this app: DoU logic run
 
 The shell starts one `dou --profile <dir> serve` per profile, or uses the one already serving it, (see [shell](../shell/README.md#node-sidecar)). dou runs the DoU runtime and serves MCP on `<dir>/mcp.sock`; this window only displays and edits. The app stays in the menu bar (the tray elsewhere) with no window open and opens at login once an account is signed in, so an agent finds `mcp.sock` served until someone chooses Quit DoU ([Tray and shortcut](../shell/README.md#tray-and-shortcut)).
 
-| Tab or command                          | Source                                                                                                                                                                         |
+| Page or command                         | Source                                                                                                                                                                         |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Connection: signed in, engine state     | `dou/status` on `mcp.sock` (`agent_state`)                                                                                                                                     |
 | Connection: pairing code                | `dou/pair/start`, `dou/pair/state` and `dou/pair/cancel`: the running dou pairs in its own process, no second process (`agent_pair_start`, `agent_pair_cancel`, `agent_state`) |
@@ -26,25 +26,31 @@ dou also runs without this app, for example `dou --profile <dir> --env-file <fil
 
 ## State push
 
-While the Agent window is visible and not minimised, `src-tauri/src/agent_push.rs` builds the window state once a second and emits `agent-state` to that window only when it differs from the last one sent; `agent.js` re-renders the Connection tab on the event instead of polling. A hidden, closed or minimised window costs one visibility check a second. Each tick asks the dou sidecar for `dou/status` over `mcp.sock` and reads its process status, the same as the `agent_state` command. The tick lives in Rust because the sidecar sends no change notification; one would replace the tick.
+While the Agent window is visible and not minimised, `src-tauri/src/agent_push.rs` builds the window state once a second and emits `agent-state` to that window only when it differs from the last one sent; `agent.js` re-renders the Connection page on the event instead of polling. A hidden, closed or minimised window costs one visibility check a second. Each tick asks the dou sidecar for `dou/status` over `mcp.sock` and reads its process status, the same as the `agent_state` command. The tick lives in Rust because the sidecar sends no change notification; one would replace the tick.
 
-## Tabs and language
+## Pages, theme and language
 
-The window has three tabs: Connection (sign-in, account, Claude Desktop and Claude Code), Permissions (what Claude may do, which rooms it may read, which rooms it may post in, the posting limit) and Activity (what Claude read, posted or did to the window, newest first, filtered by kind). The copy avoids internal names: access levels read as off, read only, read and post, everything. Each unclear item has an `i` mark whose tooltip explains it. The page draws that tooltip itself (`#tip`, on hover and keyboard focus, kept inside the window) because WKWebView shows no native `title` tooltip. A re-render that produces the same markup leaves the panel untouched, so the tick and the `agent-state` event do not drop a tooltip or focus.
+The window has a sidebar and a page. The sidebar shows who is signed in and whether DoU is on, the four pages and Open DoU. The pages are Connection (what is true now, sign-in, Claude Desktop and Claude Code, the account), Permissions (what Claude may do, which rooms it may read, which rooms it may post in, and the posting limit under Advanced) and Activity (what Claude read, posted or did to the window, newest first, filtered by kind) and Settings (the theme, the light or dark mode and the language). The Activity entry in the sidebar shows how many entries there are.
+
+Connection starts with a status card: one line on what is true now and, when something is missing, the one thing to do next. It reads, in order: DoU is off; no Claude app is connected; the access level is off (with a button to Permissions); otherwise Claude can use DoU and what it may do at the current level. The sidebar marks Connection with a dot while the card is not in its ready state or sign-in is under way.
+
+The copy avoids internal names: access levels read as off, read only, read and post, everything, each with one line saying what it allows. Each unclear item has an `i` mark whose tooltip explains it. The page draws that tooltip itself (`#tip`, on hover and keyboard focus, kept inside the window) because WKWebView shows no native `title` tooltip. A re-render that produces the same markup leaves the panel untouched, so the tick and the `agent-state` event do not drop a tooltip or focus.
 
 Sign-in shows the pairing code and a QR of the same code (the shell renders it as SVG with the `qrcode` crate); the phone's pairing scanner reads the bare code. Cancel stops the pairing (`dou/pair/cancel`).
 
-The language is Korean or English. The choice (system, `한국어`, English) is in the window header and is saved in `app-language.json` in the profile folder; "system" follows the OS language. The shell's own words follow the same choice: the tray menu and status line, the app's Agent menu, the widening dialog and the connect messages (`src-tauri/src/locale.rs`). The DoU window keeps the web's own language setting.
+Settings shows each theme as a card with a small window painted in that theme's colours. A theme is a palette: Default (DoU's own green), Dracula, Tokyo Night, Forest, One Dark, Nord, Catppuccin, Solarized and High contrast. Every palette has a light and a dark side, and the mode picks one: Light, Dark or System. System, the default, follows the OS appearance and switches when the OS does. Each palette and side is a block of CSS variables on `:root[data-theme=…][data-scheme=…]` in `agent.css`; the same block paints the cards (`.preview[data-theme=…][data-scheme=…]`), which show the side now in use. The palette and the mode are saved in the window's `localStorage` (`dou-agent-theme`, `dou-agent-mode`). `theme.js` applies them before the stylesheet paints, so the window does not flash another theme, and turns System into `data-scheme` light or dark. The DoU window keeps the web's own theme.
+
+The language is Korean or English. The choice (system, `한국어`, English) is in Settings and is saved in `app-language.json` in the profile folder; "system" follows the OS language. The shell's own words follow the same choice: the tray menu and status line, the app's Agent menu, the widening dialog and the connect messages (`src-tauri/src/locale.rs`). The DoU window keeps the web's own language setting.
 
 ## Permissions
 
-The Permissions tab reads and writes `settings.json` through dou, so the rules are the ones `dou rooms` and the `settings_update` tool use: the tier (off, read, write, full; off by default), the rooms (`*` is every room, including new ones), and the write rate limit. The shell keeps no copy of these rules.
+The Permissions page reads and writes `settings.json` through dou, so the rules are the ones `dou rooms` and the `settings_update` tool use: the tier (off, read, write, full; off by default), the rooms (`*` is every room, including new ones), and the write rate limit. The shell keeps no copy of these rules.
 
 Saving first sends `dou/settings/set` with `dryRun: true`. When dou answers `widened: true`, the shell shows an OS dialog with the old and the new access; it sends the change only after Allow. A narrowing is saved without a dialog.
 
 ## Claude registration
 
-The Connection tab asks dou to register itself with Claude Desktop or Claude Code, the same code `dou connect claude` runs: it registers `dou mcp --profile <dir>` under `dou` (`prod`) or `dou-dev`, and for Claude Code it writes the same allow and ask rules. The status comes from `dou/register/list`: not installed, not registered, registered, or registered to another profile. Register refuses while another profile holds the name; remove that one first. The Copy command button copies the `claude mcp add` line for running it by hand.
+The Connection page asks dou to register itself with Claude Desktop or Claude Code, the same code `dou connect claude` runs: it registers `dou mcp --profile <dir>` under `dou` (`prod`) or `dou-dev`, and for Claude Code it writes the same allow and ask rules. The status comes from `dou/register/list`: not installed, not registered, registered, or registered to another profile. Register refuses while another profile holds the name; remove that one first. The Copy command button copies the `claude mcp add` line for running it by hand.
 
 ## The window
 
