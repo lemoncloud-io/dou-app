@@ -1,10 +1,21 @@
 name: release-cli
 
+# - Tag push cli-v<version>: a prod build, published as a release and as the rolling release cli.
+# - Manual run: a build kept as run artifacts only, never published. With stage dev it bakes the
+#   dev preset beside the prod one, an internal build in ADR-0389's terms, for the team.
 on:
     push:
         tags:
             - 'cli-v*'
     workflow_dispatch:
+        inputs:
+            stage:
+                description: prod bakes only the prod preset; dev adds the dev preset (run artifacts only)
+                type: choice
+                options:
+                    - prod
+                    - dev
+                default: prod
 
 permissions:
     contents: read
@@ -15,9 +26,12 @@ concurrency:
 
 jobs:
     build:
-        name: dou (darwin-${{ matrix.arch }})
+        name: dou ${{ github.ref_type == 'tag' && 'prod' || inputs.stage }} (darwin-${{ matrix.arch }})
         runs-on: ${{ matrix.os }}
         timeout-minutes: 40
+        env:
+            # A tag always builds prod: a dev preset never reaches a release.
+            STAGE: ${{ github.ref_type == 'tag' && 'prod' || inputs.stage || 'prod' }}
         strategy:
             fail-fast: true
             matrix:
@@ -74,20 +88,46 @@ jobs:
                   grep -qx 'VITE_ENV=PROD' "$FILE" || { echo "::error::VITE_ENV is not PROD"; exit 1; }
                   echo "DOU_PRESET_PROD_ENV_FILE=$FILE" >> "$GITHUB_ENV"
 
+            - name: Write the dev preset
+              if: ${{ env.STAGE == 'dev' }}
+              env:
+                  VITE_ENV: ${{ secrets.WEB_DEV_ENV }}
+                  VITE_PROJECT: ${{ secrets.WEB_DEV_PROJECT }}
+                  VITE_HOST: ${{ secrets.WEB_DEV_HOST }}
+                  VITE_OAUTH_ENDPOINT: ${{ secrets.WEB_DEV_OAUTH_ENDPOINT }}
+                  VITE_SOCIAL_OAUTH_ENDPOINT: ${{ secrets.WEB_DEV_SOCIAL_OAUTH_ENDPOINT }}
+                  VITE_BACKEND_ENDPOINT: ${{ secrets.WEB_DEV_BACKEND_ENDPOINT }}
+                  VITE_WS_ENDPOINT: ${{ secrets.WEB_DEV_WS_ENDPOINT }}
+                  VITE_DOU_ENDPOINT: ${{ secrets.WEB_DEV_DOU_ENDPOINT }}
+                  VITE_ARCHIVE_ENDPOINT: ${{ secrets.WEB_DEV_ARCHIVE_ENDPOINT }}
+                  VITE_IAP_ENDPOINT: ${{ secrets.WEB_DEV_IAP_ENDPOINT }}
+              run: |
+                  FILE="$RUNNER_TEMP/dev.env"
+                  : > "$FILE"
+                  for key in VITE_ENV VITE_PROJECT VITE_HOST VITE_OAUTH_ENDPOINT VITE_SOCIAL_OAUTH_ENDPOINT \
+                             VITE_BACKEND_ENDPOINT VITE_WS_ENDPOINT VITE_DOU_ENDPOINT VITE_ARCHIVE_ENDPOINT VITE_IAP_ENDPOINT; do
+                    value="$(printenv "$key" || true)"
+                    [ -n "$value" ] && printf '%s=%s\n' "$key" "$value" >> "$FILE"
+                  done
+                  for key in VITE_ENV VITE_HOST VITE_OAUTH_ENDPOINT VITE_DOU_ENDPOINT; do
+                    grep -q "^$key=" "$FILE" || { echo "::error::the dev preset has no $key"; exit 1; }
+                  done
+                  echo "DOU_PRESET_DEV_ENV_FILE=$FILE" >> "$GITHUB_ENV"
+
             - name: Build the single executable
               env:
                   DOU_VERSION: ${{ steps.version.outputs.version }}
                   DOU_TARGET_TRIPLE: ${{ matrix.triple }}
-                  VITE_FCM_API_KEY: ${{ secrets.FIREBASE_PROD_API_KEY }}
-                  VITE_FCM_PROJECT_ID: ${{ secrets.FIREBASE_PROD_PROJECT_ID }}
-                  VITE_FCM_SENDER_ID: ${{ secrets.FIREBASE_PROD_MESSAGING_SENDER_ID }}
-                  VITE_FCM_APP_ID: ${{ secrets.FIREBASE_PROD_ANDROID_APP_ID }}
-                  VITE_FCM_PACKAGE: io.chatic.dou
+                  VITE_FCM_API_KEY: ${{ env.STAGE == 'dev' && secrets.FIREBASE_DEV_API_KEY || secrets.FIREBASE_PROD_API_KEY }}
+                  VITE_FCM_PROJECT_ID: ${{ env.STAGE == 'dev' && secrets.FIREBASE_DEV_PROJECT_ID || secrets.FIREBASE_PROD_PROJECT_ID }}
+                  VITE_FCM_SENDER_ID: ${{ env.STAGE == 'dev' && secrets.FIREBASE_DEV_MESSAGING_SENDER_ID || secrets.FIREBASE_PROD_MESSAGING_SENDER_ID }}
+                  VITE_FCM_APP_ID: ${{ env.STAGE == 'dev' && secrets.FIREBASE_DEV_ANDROID_APP_ID || secrets.FIREBASE_PROD_ANDROID_APP_ID }}
+                  VITE_FCM_PACKAGE: ${{ env.STAGE == 'dev' && 'io.chatic.dou.dev' || 'io.chatic.dou' }}
               run: |
                   OUT="$RUNNER_TEMP/out"
                   BUILT="$(node apps/cli/scripts/build-sidecar.mjs "$OUT" | tail -n 1)"
                   mv "$BUILT" "$OUT/dou"
-                  rm -f "$RUNNER_TEMP/prod.env"
+                  rm -f "$RUNNER_TEMP/prod.env" "$RUNNER_TEMP/dev.env"
                   echo "DOU_BIN=$OUT/dou" >> "$GITHUB_ENV"
 
             - name: Sign with the Developer ID
@@ -139,13 +179,29 @@ jobs:
                   GOT="$("$DOU_BIN" --version)"
                   [ "$GOT" = "$WANT" ] || { echo "::error::dou --version printed $GOT"; exit 1; }
 
+            # A prod build must refuse --dev (no dev preset); a dev build must accept it.
+            - name: Check the presets
+              run: |
+                  ERR="$RUNNER_TEMP/dev-check.err"
+                  perl -e 'alarm 60; exec @ARGV' "$DOU_BIN" --dev --profile "$RUNNER_TEMP/dev-check" whoami >/dev/null 2>"$ERR" || true
+                  if grep -q 'has no dev preset' "$ERR"; then HAS_DEV=false; else HAS_DEV=true; fi
+                  rm -rf "$RUNNER_TEMP/dev-check" "$ERR"
+                  if [ "$STAGE" = dev ] && [ "$HAS_DEV" != true ]; then echo "::error::the dev build has no dev preset"; exit 1; fi
+                  if [ "$STAGE" = prod ] && [ "$HAS_DEV" != false ]; then echo "::error::the prod build carries a dev preset"; exit 1; fi
+                  echo "stage $STAGE, dev preset: $HAS_DEV"
+
+            # The dev build carries dev in its name, so publish (dou-darwin-*) never picks it up.
             - name: Pack
-              run: tar -czf "$RUNNER_TEMP/dou-darwin-${{ matrix.arch }}.tar.gz" -C "$(dirname "$DOU_BIN")" dou
+              run: |
+                  NAME="dou-darwin-${{ matrix.arch }}"
+                  if [ "$STAGE" = dev ]; then NAME="dou-dev-darwin-${{ matrix.arch }}"; fi
+                  tar -czf "$RUNNER_TEMP/$NAME.tar.gz" -C "$(dirname "$DOU_BIN")" dou
+                  echo "PACK_NAME=$NAME" >> "$GITHUB_ENV"
 
             - uses: actions/upload-artifact@v4
               with:
-                  name: dou-darwin-${{ matrix.arch }}
-                  path: ${{ runner.temp }}/dou-darwin-${{ matrix.arch }}.tar.gz
+                  name: ${{ env.PACK_NAME }}
+                  path: ${{ runner.temp }}/${{ env.PACK_NAME }}.tar.gz
                   if-no-files-found: error
 
     publish:
