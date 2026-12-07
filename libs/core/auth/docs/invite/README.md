@@ -143,6 +143,11 @@ Each cloud the device keeps names whose it is, and the sign-in state decides wha
 - In a browser with several tabs, the other tabs follow a sign-out or a sign-in the next time they get
   focus: the list is worked out again from the records then, not pushed to every tab at once.
 
+In code: `mergeJoinedClouds` builds the joined section and the hidden count, `guestSaveCandidates` the
+save screen's rows, `guestSaveConflictOf` tells the two 409 causes apart from the server's message, and
+`hiddenCloudAccess` answers a link into a cloud with open, sign in, or another account. "Opened by QR"
+is not written on the record: the app passes the paired cloud ids in as `qrOpenedIds`.
+
 ## Further reading
 
 - [docs/session/](../session/README.md) — entering a cloud, which the accept and the re-issue after a save go through

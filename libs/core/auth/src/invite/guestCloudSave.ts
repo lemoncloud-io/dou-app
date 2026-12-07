@@ -29,6 +29,7 @@ export interface GuestSaveCandidateInput {
     linkable?: Readonly<Record<string, boolean | undefined>>;
     skipped?: ReadonlySet<string>;
     paired?: boolean;
+    qrOpenedIds?: ReadonlySet<string>;
 }
 
 export const guestSaveCandidates = (input: GuestSaveCandidateInput): GuestSaveCandidate[] => {
@@ -36,7 +37,7 @@ export const guestSaveCandidates = (input: GuestSaveCandidateInput): GuestSaveCa
     return input.deviceClouds
         .filter(cloud => !cloud.linkedAccount)
         .filter(cloud => !input.joinedIds.has(cloud.id) && !input.ownedIds.has(cloud.id))
-        .filter(cloud => !input.skipped?.has(cloud.id))
+        .filter(cloud => !input.skipped?.has(cloud.id) && !input.qrOpenedIds?.has(cloud.id))
         .map(cloud => ({ id: cloud.id, name: cloud.name, checked: input.linkable?.[cloud.id] !== false }));
 };
 
@@ -49,6 +50,14 @@ export const classifyLinkGuestError = (error: unknown): GuestSaveOutcome => {
 
 export const isAnotherAccountLinked = (error: unknown): boolean =>
     httpErrorReason(error).includes('another account is already linked');
+
+export const isMemberAsAnotherUser = (error: unknown): boolean =>
+    httpErrorReason(error).includes('already a member of the cloud as another user');
+
+export type GuestSaveConflict = 'anotherAccount' | 'memberAsAnotherUser' | 'unknown';
+
+export const guestSaveConflictOf = (error: unknown): GuestSaveConflict =>
+    isAnotherAccountLinked(error) ? 'anotherAccount' : isMemberAsAnotherUser(error) ? 'memberAsAnotherUser' : 'unknown';
 
 export interface GuestSaveResult {
     id: string;
@@ -88,7 +97,7 @@ export const linkedAccountAfterSave = (result: GuestSaveResult, accountUid: stri
     return undefined;
 };
 
-export type JoinedCloudRowKind = 'joined' | 'deviceOnly';
+export type JoinedCloudRowKind = 'joined' | 'deviceOnly' | 'qrOpened';
 
 export interface JoinedCloudRow {
     id: string;
@@ -100,6 +109,7 @@ export interface JoinedCloudMergeInput {
     server: readonly JoinedCloudRecord[];
     device: readonly DeviceCloudRecord[];
     accountUid: string | null;
+    qrOpenedIds?: ReadonlySet<string>;
 }
 
 export interface JoinedCloudMerge {
@@ -107,13 +117,22 @@ export interface JoinedCloudMerge {
     hiddenSavedCount: number;
 }
 
-export const mergeJoinedClouds = ({ server, device, accountUid }: JoinedCloudMergeInput): JoinedCloudMerge => {
+export const mergeJoinedClouds = ({
+    server,
+    device,
+    accountUid,
+    qrOpenedIds,
+}: JoinedCloudMergeInput): JoinedCloudMerge => {
     const joined = accountUid ? server.filter(cloud => !cloud.isOwner) : [];
     const joinedIds = new Set(joined.map(cloud => cloud.id));
     const rows: JoinedCloudRow[] = joined.map(cloud => ({ id: cloud.id, name: cloud.name, kind: 'joined' }));
     let hiddenSavedCount = 0;
     for (const cloud of device) {
         if (joinedIds.has(cloud.id)) continue;
+        if (qrOpenedIds?.has(cloud.id)) {
+            rows.push({ id: cloud.id, name: cloud.name, kind: 'qrOpened' });
+            continue;
+        }
         const linked = cloud.linkedAccount;
         if (!linked) {
             rows.push({ id: cloud.id, name: cloud.name, kind: 'deviceOnly' });
@@ -132,3 +151,15 @@ export const adoptJoinedDeviceClouds = (
     device
         .filter(cloud => !cloud.linkedAccount && joinedIds.has(cloud.id))
         .map(cloud => ({ ...cloud, linkedAccount: { state: 'account', uid: accountUid } }));
+
+export type HiddenCloudAccess = 'open' | 'signIn' | 'otherAccount';
+
+export const hiddenCloudAccess = (
+    record: DeviceCloudRecord | null | undefined,
+    accountUid: string | null
+): HiddenCloudAccess => {
+    const linked = record?.linkedAccount;
+    if (!linked) return 'open';
+    if (linked.state === 'account' && linked.uid === accountUid) return 'open';
+    return accountUid ? 'otherAccount' : 'signIn';
+};

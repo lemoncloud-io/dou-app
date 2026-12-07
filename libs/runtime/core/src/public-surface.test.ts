@@ -63,6 +63,8 @@ const GROUPS: Record<string, readonly string[]> = {
         'adoptJoinedDeviceClouds',
         'createInviteAcceptFlow',
         'guestSaveCandidates',
+        'guestSaveConflictOf',
+        'hiddenCloudAccess',
         'isOtpFailure',
         'linkedAccountAfterSave',
         'mergeJoinedClouds',
