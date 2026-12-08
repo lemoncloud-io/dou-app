@@ -2718,7 +2718,16 @@
             "phoneInfo": "Signing in with your phone number sends you one more code."
         },
         "card": {
-            "title": "Sign in to see this chat on your other devices too"
+            "title": "Sign in to see these chats on your other devices too",
+            "signIn": "Sign in"
+        },
+        "move": {
+            "title": "Sign in",
+            "description": "Signing in moves the cloud below to your account.",
+            "cloudLabel": "Cloud to move",
+            "phoneNote": "With a phone number, you'll get one more code.",
+            "moved": "Moved to your account",
+            "failed": "We couldn't move it to your account. You can keep using it on this phone."
         },
         "autoSave": {
             "saved": "Saved to your account",

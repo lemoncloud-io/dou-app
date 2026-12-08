@@ -4,12 +4,13 @@ The screens of two flows whose decisions live in `libs/core/auth`
 ([its invite doc](../../../../../libs/core/auth/docs/invite/README.md)): accepting a cloud invite after the
 invited number is proved, and saving a cloud this device joined without signing in to the account. The
 reasoning is [ADR-0401](../../../../../docs/adr/0401-cloud-invites-check-the-phone-and-clouds-joined-without-sign-in-save-to-the-account.md),
-and sign-in before the accept is [ADR-0407](../../../../../docs/adr/0407-the-cloud-invite-offers-sign-in-before-the-accept.md).
+sign-in before the accept is [ADR-0407](../../../../../docs/adr/0407-the-cloud-invite-offers-sign-in-before-the-accept.md),
+and the sign-in offer on home is [ADR-0409](../../../../../docs/adr/0409-the-sign-in-offer-for-a-cloud-joined-without-sign-in-moves-to-home.md).
 
-| Flag                                   | Screens it turns on                                                                                                              |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `feature.auth.inviteAcceptPhoneVerify` | Invite confirm with the phone step, its error dialogs, the sign-in card                                                          |
-| `feature.auth.guestCloudSave`          | The save screen, the Save button on list rows, the My page save row, sign-in first on invite confirm (with the phone-check flag) |
+| Flag                                   | Screens it turns on                                                                                                                                                         |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `feature.auth.inviteAcceptPhoneVerify` | Invite confirm with the phone step, its error dialogs                                                                                                                       |
+| `feature.auth.guestCloudSave`          | The home sign-in card and its move screen, the save screen, the Save button on list rows, the My page save row, sign-in first on invite confirm (with the phone-check flag) |
 
 Both are off by default and on in LOCAL and DEV. With a flag off, the screens it gates are the ones
 [the cloud accept pipeline](./README.md#accepting-a-cloud-invite) describes.
@@ -23,8 +24,10 @@ flowchart LR
     signin -->|signed in| phone
     confirm -->|email invite| enter
     phone --> enter["Enter the room"]
-    enter -->|not signed in| card["Sign-in card<br/>Google · Apple · phone"]
-    card -->|signed in| save["Save this cloud<br/>automatically"]
+    enter -->|not signed in| home["Home card<br/>Sign in"]
+    home --> move["Sign-in screen<br/>cloud to move · Google · Apple · phone"]
+    move -->|back| home
+    move -->|signed in| save["Move this cloud<br/>automatically, back to home"]
     save -->|other candidates| screen["Save screen"]
 ```
 
@@ -56,12 +59,25 @@ flowchart LR
 - **Errors** are one cause line and one action, as the lib's failure table names them: an ended invite
   asks the inviter to send it again, the person's own cloud offers to open it, a 503 offers Retry, and a
   409 shows one sentence covering both causes.
-- **The sign-in card** sits above the room for a person who is not signed in, with Google, Apple and
-  phone number in that order. Phone opens sign-in with the proved number filled and sends the code at
-  once; its ⓘ says a second code will be texted. Dismissed, it does not return in that room.
-- After the sign-in lands, the cloud just accepted is saved without asking. Success shows a short
-  confirmation; failure replaces the card with one line saying the cloud was not saved and that the
-  room works as before on this phone.
+- **The home card** (`HomeCloudMoveCard`) sits on home above the room list while this device holds a
+  cloud joined without sign-in that is not moved to an account yet, the person is not signed in and the
+  session is not paired. The room just entered shows no card. It says
+  "로그인하면 다른 기기에서도 이 대화를 볼 수 있어요" and has one button, "로그인하기" (en `Sign in`), and
+  a close icon. Closed, it never comes back on home; My page keeps the clouds joined without sign-in,
+  each with Save.
+- **The sign-in screen** (`/invite/move/:cloudId`, `CloudMoveSignInPage`) is titled "로그인", says the cloud
+  below moves to the account, and shows that cloud with "옮길 클라우드". Google, Apple and phone number
+  follow in that order, with a line saying a phone sign-in texts one more code. Phone opens sign-in with
+  the proved number filled when this device proved it on accept. The card picks the cloud that is open,
+  else the one joined most recently. Back returns to home and moves nothing: leaving without a sign-in
+  clears the pending move. The pending move is held in memory only, never in device storage, so a
+  reload or a killed app drops it, and a later sign-in from another screen cannot move the cloud
+  unasked. Every move sign-in finishes on this screen: the native provider answers it there, and phone
+  sign-in runs in it.
+- After the sign-in lands, the screen returns to home and the cloud is moved to the account without
+  asking (`link-guest`). Success shows "계정으로 옮겼어요", and the card and the "로그인 없이 참여" tag go
+  away. Any other outcome shows "계정으로 옮기지 못했어요. 이 휴대폰에서는 그대로 쓸 수 있어요." If other clouds
+  are left to move, the save screen opens next.
 
 ## Saving
 
@@ -102,6 +118,6 @@ npx jest --config libs/core/auth/jest.config.js --testPathPatterns invite
 npx jest --config apps/web/jest.config.js --testPathPatterns "features/invite|features/home|features/mypage"
 ```
 
-On the dev channel, with both flags on: accept signed out, sign in from the card and check the cloud is
-saved; sign out and check it is hidden; sign in as another account and check it stays hidden; accept
+On the dev channel, with both flags on: accept signed out, go home, sign in from the card and check the
+cloud is moved; sign out and check it is hidden; sign in as another account and check it stays hidden; accept
 while signed in and check the save screen does not offer that cloud.

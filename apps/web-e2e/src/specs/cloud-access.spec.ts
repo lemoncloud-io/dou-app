@@ -9,6 +9,8 @@ import { expect, test } from '../support/test';
 const acceptButton = (page: Page) => page.getByRole('button', { name: 'Accept without signing in', exact: true });
 const phoneStep = (page: Page) => page.getByRole('dialog').filter({ hasText: 'Accept invite · 2 / 3' });
 const phoneField = (page: Page) => page.getByPlaceholder('Enter your phone number');
+const moveCard = (page: Page) => page.getByTestId('home-cloud-move-card');
+const CARD_TITLE = 'Sign in to see these chats on your other devices too';
 
 const openInvite = async (page: Page, shell: FakeShell) => {
     shell.push('OnNavigate', { path: cloudInvitePath('E2EPHONE'), replace: false });
@@ -23,7 +25,7 @@ const proveNumber = async (page: Page) => {
     await phoneStep(page).getByRole('button', { name: 'Confirm' }).click();
 };
 
-test('A1 A15 S7: a phone invite is accepted after the invited number is proved, then offers sign-in in the room', async ({
+test('A1 A15 S7: a phone invite is accepted after the invited number is proved, then offers sign-in on home', async ({
     page,
     shell,
     backend,
@@ -48,7 +50,45 @@ test('A1 A15 S7: a phone invite is accepted after the invited number is proved, 
     expect(access.codesSent).toHaveLength(1);
     expect(access.tokensIssued).toEqual([expect.objectContaining({ target: CLOUD.id, otp: '123456' })]);
     expect(access.invitesAccepted).toEqual([expect.objectContaining({ acceptToken: ACCEPT_TOKEN })]);
-    await expect(page.getByText('Sign in to see this chat on your other devices too')).toBeVisible();
+    await expect(moveCard(page)).toHaveCount(0);
+
+    shell.push('OnNavigate', { path: '/', replace: false });
+    await expect(moveCard(page).getByText(CARD_TITLE)).toBeVisible();
+    await moveCard(page).getByRole('button', { name: 'Sign in', exact: true }).click();
+
+    const screen = page.getByTestId('cloud-move-sign-in');
+    await expect(screen.getByText('Signing in moves the cloud below to your account.')).toBeVisible();
+    await expect(screen.getByText('Cloud to move')).toBeVisible();
+    await expect(screen.getByText(CLOUD.name)).toBeVisible();
+    await expect(screen.getByText("With a phone number, you'll get one more code.")).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath('cloud-move-sign-in.png') });
+
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect.poll(() => currentPath(page)).toBe('/');
+    await expect(moveCard(page)).toBeVisible();
+});
+
+test('the home card stays closed once closed, and My page still offers the cloud', async ({ page, shell, backend }) => {
+    installCloud(backend, { profileInPlace: true });
+    installCloudAccess(backend);
+
+    await openInvite(page, shell);
+    await acceptButton(page).click();
+    await proveNumber(page);
+    await expect.poll(() => currentPath(page)).toBe(`/channels/${CLOUD_ROOM.id}/room`);
+
+    shell.push('OnNavigate', { path: '/', replace: false });
+    await expect(moveCard(page)).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath('home-cloud-move-card.png') });
+    await moveCard(page).getByRole('button', { name: 'Close' }).click();
+    await expect(moveCard(page)).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.getByText(CLOUD.name).first()).toBeVisible();
+    await expect(moveCard(page)).toHaveCount(0);
+
+    shell.push('OnNavigate', { path: '/mypage', replace: false });
+    await expect(page.getByTestId('guest-cloud-signed-out-list').getByText(CLOUD.name)).toBeVisible();
 });
 
 test('A14: going back from the number check returns to the invite and keeps the number typed', async ({

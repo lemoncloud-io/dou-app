@@ -15,8 +15,7 @@ const GuestCloudSaveRunnerBody = () => {
     const { enabled, candidates, save, joinedFetched } = useGuestCloudSave();
     const pendingSave = useGuestCloudStore(state => state.pendingSave);
     const setPendingSave = useGuestCloudStore(state => state.setPendingSave);
-    const markCardFailed = useGuestCloudStore(state => state.markCardFailed);
-    const dismissCard = useGuestCloudStore(state => state.dismissCard);
+    const forgetJoin = useGuestCloudStore(state => state.forgetJoin);
     const sheetOpen = useGuestCloudStore(state => state.sheetOpen);
     const setSheetOpen = useGuestCloudStore(state => state.setSheetOpen);
     const sheetHeld = useGuestCloudStore(state => state.sheetHeld);
@@ -34,11 +33,12 @@ const GuestCloudSaveRunnerBody = () => {
             if (target) {
                 setPendingSave(null);
                 const [result] = await save([target.cloudId]);
+                const moving = target.via === 'move';
                 if (result?.outcome === 'saved') {
-                    toast({ title: t('guestCloud.autoSave.saved') });
-                    if (target.channelId) dismissCard(target.channelId);
-                } else if (target.channelId && result && result.outcome !== 'hidden') {
-                    markCardFailed(target.channelId, result.outcome === 'conflict' ? 'conflict' : 'retry');
+                    forgetJoin(target.cloudId);
+                    toast({ title: t(moving ? 'guestCloud.move.moved' : 'guestCloud.autoSave.saved') });
+                } else if (moving) {
+                    toast({ title: t('guestCloud.move.failed'), variant: 'destructive' });
                 }
             }
             const others = candidates.filter(c => c.id !== target?.cloudId);

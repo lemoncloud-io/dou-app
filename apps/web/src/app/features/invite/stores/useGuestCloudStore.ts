@@ -5,10 +5,9 @@ import type { PhoneCountry } from '@chatic/format/phone';
 
 import { deviceStore, persistStorageOver } from '../../../storage';
 
-export interface GuestSignInCard {
-    cloudId: string;
+export interface GuestJoin {
     phone?: { national: string; country: PhoneCountry };
-    saveFailed?: 'conflict' | 'retry';
+    at: number;
 }
 
 export interface HiddenCloudPrompt {
@@ -19,20 +18,21 @@ export interface HiddenCloudPrompt {
 
 export interface PendingGuestSave {
     cloudId: string;
-    channelId?: string;
+    via?: 'move';
 }
 
 interface GuestCloudState {
-    cards: Record<string, GuestSignInCard>;
+    joins: Record<string, GuestJoin>;
+    homeCardDismissed: boolean;
     skipped: Record<string, true>;
     linkable: Record<string, boolean>;
     pendingSave: PendingGuestSave | null;
     sheetOpen: boolean;
     sheetHeld: boolean;
     hiddenPrompt: HiddenCloudPrompt | null;
-    showCard: (channelId: string, card: GuestSignInCard) => void;
-    dismissCard: (channelId: string) => void;
-    markCardFailed: (channelId: string, failure: 'conflict' | 'retry') => void;
+    rememberJoin: (cloudId: string, phone?: GuestJoin['phone']) => void;
+    forgetJoin: (cloudId: string) => void;
+    dismissHomeCard: () => void;
     skip: (cloudId: string) => void;
     rememberLinkable: (cloudId: string, linkable: boolean | undefined) => void;
     setPendingSave: (pending: PendingGuestSave | null) => void;
@@ -44,26 +44,23 @@ interface GuestCloudState {
 export const useGuestCloudStore = create<GuestCloudState>()(
     persist(
         set => ({
-            cards: {},
+            joins: {},
+            homeCardDismissed: false,
             skipped: {},
             linkable: {},
             pendingSave: null,
             sheetOpen: false,
             sheetHeld: false,
             hiddenPrompt: null,
-            showCard: (channelId, card) => set(state => ({ cards: { ...state.cards, [channelId]: card } })),
-            dismissCard: channelId =>
+            rememberJoin: (cloudId, phone) =>
+                set(state => ({ joins: { ...state.joins, [cloudId]: { phone, at: Date.now() } } })),
+            forgetJoin: cloudId =>
                 set(state => {
-                    if (!state.cards[channelId]) return state;
-                    const { [channelId]: _dismissed, ...rest } = state.cards;
-                    return { cards: rest };
+                    if (!state.joins[cloudId]) return state;
+                    const { [cloudId]: _forgotten, ...rest } = state.joins;
+                    return { joins: rest };
                 }),
-            markCardFailed: (channelId, failure) =>
-                set(state => {
-                    const card = state.cards[channelId];
-                    if (!card) return state;
-                    return { cards: { ...state.cards, [channelId]: { ...card, saveFailed: failure } } };
-                }),
+            dismissHomeCard: () => set({ homeCardDismissed: true }),
             skip: cloudId => set(state => ({ skipped: { ...state.skipped, [cloudId]: true } })),
             rememberLinkable: (cloudId, linkable) =>
                 set(state =>
@@ -78,10 +75,11 @@ export const useGuestCloudStore = create<GuestCloudState>()(
             name: 'chatic.invite.guest-clouds',
             storage: persistStorageOver(deviceStore),
             partialize: state => ({
-                cards: state.cards,
+                joins: state.joins,
+                homeCardDismissed: state.homeCardDismissed,
                 skipped: state.skipped,
                 linkable: state.linkable,
-                pendingSave: state.pendingSave,
+                pendingSave: state.pendingSave?.via === 'move' ? null : state.pendingSave,
             }),
         }
     )

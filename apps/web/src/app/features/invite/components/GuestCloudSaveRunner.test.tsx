@@ -35,14 +35,14 @@ beforeEach(() => {
     accountId = null;
     candidates = [];
     useGuestCloudStore.setState({
-        cards: { room1: { cloudId: 'c1' } },
-        pendingSave: { cloudId: 'c1', channelId: 'room1' },
+        joins: { c1: { at: 1 } },
+        pendingSave: { cloudId: 'c1', via: 'move' },
         sheetOpen: false,
     });
 });
 
 describe('GuestCloudSaveRunner', () => {
-    it('B1 E5: saves the cloud from the card after sign-in and shows no picker when nothing else is left', async () => {
+    it('B1 E5: moves the cloud from the sign-in screen after sign-in and shows no picker when nothing else is left', async () => {
         save.mockResolvedValue([{ id: 'c1', outcome: 'saved' }]);
         candidates = [{ id: 'c1', checked: true }];
         const { rerender } = render(<GuestCloudSaveRunner />);
@@ -50,8 +50,8 @@ describe('GuestCloudSaveRunner', () => {
         await signIn(rerender);
 
         expect(save).toHaveBeenCalledWith(['c1']);
-        expect(toast).toHaveBeenCalledWith({ title: 'guestCloud.autoSave.saved' });
-        expect(useGuestCloudStore.getState().cards.room1).toBeUndefined();
+        expect(toast).toHaveBeenCalledWith({ title: 'guestCloud.move.moved' });
+        expect(useGuestCloudStore.getState().joins.c1).toBeUndefined();
         expect(screen.queryByText('save-sheet')).not.toBeInTheDocument();
     });
 
@@ -68,13 +68,33 @@ describe('GuestCloudSaveRunner', () => {
         expect(screen.getByText('save-sheet')).toBeInTheDocument();
     });
 
-    it('B6 B8: keeps the room usable and marks the card when the automatic save fails', async () => {
+    it('B6 B8: says the move failed and keeps the cloud on this phone', async () => {
         save.mockResolvedValue([{ id: 'c1', outcome: 'conflict' }]);
         const { rerender } = render(<GuestCloudSaveRunner />);
 
         await signIn(rerender);
 
-        expect(useGuestCloudStore.getState().cards.room1).toEqual({ cloudId: 'c1', saveFailed: 'conflict' });
+        expect(toast).toHaveBeenCalledWith({ title: 'guestCloud.move.failed', variant: 'destructive' });
+        expect(useGuestCloudStore.getState().joins.c1).toEqual({ at: 1 });
+    });
+
+    it('says the move failed when the cloud can no longer be reached', async () => {
+        save.mockResolvedValue([{ id: 'c1', outcome: 'hidden' }]);
+        const { rerender } = render(<GuestCloudSaveRunner />);
+
+        await signIn(rerender);
+
+        expect(toast).toHaveBeenCalledWith({ title: 'guestCloud.move.failed', variant: 'destructive' });
+    });
+
+    it('keeps the save wording for a save started from the cloud list', async () => {
+        useGuestCloudStore.setState({ pendingSave: { cloudId: 'c1' } });
+        save.mockResolvedValue([{ id: 'c1', outcome: 'saved' }]);
+        const { rerender } = render(<GuestCloudSaveRunner />);
+
+        await signIn(rerender);
+
+        expect(toast).toHaveBeenCalledWith({ title: 'guestCloud.autoSave.saved' });
     });
 
     it('C1: does nothing for a session that was already signed in', async () => {
