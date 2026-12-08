@@ -1,10 +1,10 @@
 const ERRORS = {
     ko: {
-        bad_value: '값이 맞지 않아요',
-        unknown_key: '모르는 항목이에요',
-        unavailable: '지금은 쓸 수 없어요',
-        not_allowed: '허락되지 않았어요',
-        failed: '실패했어요',
+        bad_value: '값이 올바르지 않다',
+        unknown_key: '알 수 없는 항목이다',
+        unavailable: '지금은 쓸 수 없다',
+        not_allowed: '허용되지 않았다',
+        failed: '실패했다',
     },
     en: {
         bad_value: 'That value does not fit',

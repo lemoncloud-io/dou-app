@@ -148,6 +148,6 @@ mod tests {
         )
         .expect("connected");
         assert!(message.contains("locked"));
-        assert!(message.starts_with("Claude Code에 연결했어요."));
+        assert!(message.starts_with("Claude Code에 연결했다."));
     }
 }

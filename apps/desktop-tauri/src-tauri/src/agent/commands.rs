@@ -353,7 +353,7 @@ pub fn widening_text(before: &Value, after: &Value, lang: Lang) -> String {
     let tier = |settings: &Value| access_name(lang, settings["tier"].as_str().unwrap_or("off"));
     match lang {
         Lang::Ko => format!(
-            "Claude가 DoU에서 할 수 있는 일이 넓어져요.\n\n지금: {} · {}\n바꾼 뒤: {} · {}",
+            "Claude가 DoU에서 할 수 있는 일이 넓어진다.\n\n지금: {} · {}\n바꾼 뒤: {} · {}",
             tier(before),
             rooms(before),
             tier(after),

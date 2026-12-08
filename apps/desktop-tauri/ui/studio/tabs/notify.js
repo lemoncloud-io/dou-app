@@ -3,14 +3,14 @@ import { kit } from './kit.js';
 const TEXT = {
     ko: {
         title: '알림',
-        lead: '푸시를 어떻게 띄울지 정하고 테스트 푸시를 보내요. 실제 푸시와 같은 길을 타요.',
+        lead: '푸시를 띄우는 방식을 정하고 테스트 푸시를 보낸다. 실제 푸시와 같은 경로를 탄다.',
         mode: '전달 방식',
         modes: { auto: '자동', inapp: '인앱', os: 'OS', off: '끔' },
         hints: {
             auto: '창이 앞에 있으면 인앱 배너, 아니면 OS 알림',
             inapp: '항상 앱 안 인앱 배너로',
             os: '항상 OS 알림으로',
-            off: '받기만 하고 띄우지 않아요 (로그만)',
+            off: '받기만 하고 띄우지 않는다 (로그만)',
         },
         test: '테스트 푸시',
         pushTitle: '제목',
@@ -20,16 +20,16 @@ const TEXT = {
         sid: '플레이스 ID (sid)',
         send: '보내기',
         sent: route =>
-            ({ inapp: '인앱 배너로 보냈어요', os: 'OS 알림으로 보냈어요', off: '알림이 꺼져 있어 로그에만 남겼어요' })[
+            ({ inapp: '인앱 배너로 보냈다', os: 'OS 알림으로 보냈다', off: '알림이 꺼져 있어 로그에만 남겼다' })[
                 route
             ] || route,
-        needTitle: '제목을 넣어 주세요',
+        needTitle: '제목을 입력한다',
         recent: '최근 수신',
-        none: '아직 받은 푸시가 없어요',
+        none: '아직 받은 푸시가 없다',
         routes: { inapp: '인앱', os: 'OS', off: '끔' },
         testTag: '테스트',
         realTag: '실제',
-        restart: '전달 방식은 앱을 다시 켜면 자동으로 돌아가요.',
+        restart: '전달 방식은 앱을 다시 켜면 자동으로 돌아간다.',
     },
     en: {
         title: 'Notifications',

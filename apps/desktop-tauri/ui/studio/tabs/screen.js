@@ -3,7 +3,7 @@ import { kit } from './kit.js';
 const TEXT = {
     ko: {
         title: '화면',
-        lead: '앱이 보이는 크기와 모양을 바꿔요. 바꾸면 가운데 화면에 바로 반영돼요.',
+        lead: '앱이 보이는 크기와 모양을 바꾼다. 바꾸면 가운데 화면에 바로 반영된다.',
         view: '표시 방식',
         views: { device: '기기', web: '웹 레이아웃' },
         device: '기기',
@@ -12,14 +12,14 @@ const TEXT = {
         height: '높이',
         apply: '적용',
         browser: '브라우저 크기',
-        webNote: '기기 틀 없이 브라우저 크기로 띄워요. 앱은 --app-width(600px) 안에서 그려져요.',
+        webNote: '기기 틀 없이 브라우저 크기로 띄운다. 앱은 --app-width(600px) 안에서 그려진다.',
         zoom: '확대',
         zoomOther: '직접 (50–200%)',
-        fitted: scale => `창에 다 들어오도록 ${scale}%로 보여요.`,
+        fitted: scale => `창에 다 들어오도록 ${scale}%로 표시한다.`,
         safe: '안전 영역',
-        safeDesc: '노치와 홈 인디케이터 여백을 앱에 알려요 (--safe-top, --safe-bottom).',
-        safeOff: '웹 레이아웃에서는 쓰지 않아요.',
-        compact: '접힌 창에서는 창 전체에 100%로 보여요.',
+        safeDesc: '노치와 홈 인디케이터 여백을 앱에 알린다 (--safe-top, --safe-bottom).',
+        safeOff: '웹 레이아웃에서는 쓰지 않는다.',
+        compact: '접힌 창에서는 창 전체에 100%로 표시한다.',
     },
     en: {
         title: 'Screen',

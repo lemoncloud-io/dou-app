@@ -3,12 +3,12 @@ import { kit } from './kit.js';
 const TEXT = {
     ko: {
         title: '로그',
-        lead: '셸, 웹뷰, dou 엔진 로그와 Studio 이벤트를 실시간으로 봐요. 이 탭이 보일 때만 새로 읽어요.',
+        lead: '셸, 웹뷰, dou 엔진 로그와 Studio 이벤트를 실시간으로 본다. 이 탭이 보일 때만 새로 읽는다.',
         source: '로그',
         sources: { webview: 'webview', shell: 'shell', node: 'node', events: '이벤트' },
         filter: '거르기',
-        empty: '아직 줄이 없어요',
-        nothing: '거른 결과가 없어요',
+        empty: '아직 줄이 없다',
+        nothing: '거른 결과가 없다',
         lines: n => `${n}줄`,
         pause: '멈추기',
         resume: '이어 보기',
