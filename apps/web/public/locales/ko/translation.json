@@ -2284,6 +2284,9 @@
             "deliveryFailed": "초대장은 보냈어요. 링크 전달만 다시 시도해 주세요"
         },
         "issueFailed": "초대장을 보내지 못했어요. 잠시 후 다시 시도해 주세요",
+        "quickIssue": "[DEV] 가상 번호로 바로 발급",
+        "quickIssueToast": "가상 번호 {{phone}}로 초대장을 만들었어요",
+        "quickIssueCopied": "링크를 클립보드에 복사했어요",
         "reinvite": {
             "pending": {
                 "title": "이미 초대를 보냈어요",

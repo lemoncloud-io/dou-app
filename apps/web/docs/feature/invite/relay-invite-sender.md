@@ -221,6 +221,28 @@ same "this invite is spent" signal, and only the label and the row's second line
 `canceled` and an unrecognized state resolve to `null`, which is defence in depth behind the filter
 rather than a reachable case.
 
+### Quick invite, a developer shortcut
+
+`feature.invite.quickIssue` (dev surface, off by default; on a PROD build it stays off until the
+config override unlock, by the registry's own rule for `dev` keys) adds a dashed "[DEV] Issue to a fictional number" button under the form,
+toggled from the debug panel's Quick invite screen. `useQuickInvite().issueRelay` picks a number from
+the fictional `+1 202-555-0100`–`0199` range, names the invitee `Debug NN`, issues through the same
+`createInvite`, records it in `useSentInviteLog`, copies the link, and opens the waiting screen.
+
+The pick keeps the one-live-code rule. At the tap it reads the server's invite list once (no
+subscription, so the form itself still reads the cache only), and a number is taken while that list
+has a live (`pending`, not dismissed) row whose `last4`, or failing that its masked number, matches
+— which is what catches an invite another device issued — or while this device's log holds it and
+its row is live or missing from the list. A spent invite frees its number. With all hundred live, the pick fails instead of
+reusing one.
+
+It skips the SMS composer, because nobody can receive a text at that number; the accepting device
+verifies the same number with the dev switches instead. A reissue from the waiting screen is the
+normal path and does open the composer, addressed to the fictional number. The button is hidden on a
+re-invite into an existing room, which must keep the person's real number. On this screen the three
+gates still apply — the button lives inside the form — and a `403` takes the same path as the form's
+submit: the `login` sheet once, then the forbidden line.
+
 ## What not to do
 
 - **Do not issue before retiring a `pending` prior.** Two live codes for one number is the state
