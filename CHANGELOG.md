@@ -1,5 +1,12 @@
 # Changelog
 
+## [2026-12-08] - No version updates
+
+### Other
+
+- ci: (deploy) drop admin from the manual force-deploy workflow
+- ci: (deploy) drop landing from the manual force-deploy workflow
+
 ## [2026-12-08] - root@0.181.2, @chatic/web@0.105.2
 
 ### Bug Fixes
