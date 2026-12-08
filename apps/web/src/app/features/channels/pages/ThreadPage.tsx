@@ -21,6 +21,8 @@ import { ChatRoomHeader } from '@chatic/design-system-patterns-mobile';
 
 import { ChannelMessageRow, type MessageSender } from '../components/ChannelMessageRow';
 import { ComposerEditBar } from '../components/ComposerEditBar';
+import { RichMessageInput } from '../components/RichMessageInput';
+import { useRichComposerExperiment } from '../../../hooks/useRichComposerExperiment';
 import { GapDivider } from '../components/GapDivider';
 import { useChatImageAttach } from '../components/ChatImageAttach';
 import { COMPOSER_PADDING_BOTTOM } from '../hooks/useAttachPanelSlot';
@@ -184,6 +186,7 @@ export const ThreadPage = () => {
         return !isInJoinWindow({ chatNo: parsed }, myJoin?.joinedNo);
     }, [rootNo, myJoin?.joinedNo]);
     const { sendMessage } = useChatMutations();
+    const richComposer = useRichComposerExperiment();
     const editing = useMessageEditing(`${stableChannelId}/${rootNo ?? ''}`);
     const inputLock = useChatInputLock(channelId);
     const unlockInput = useCallback(() => {
@@ -533,14 +536,16 @@ export const ThreadPage = () => {
               ),
           };
 
+    const sendOnEnter = (event: KeyboardEvent): boolean => {
+        if (!isSendKey(event)) return false;
+        event.preventDefault();
+        if (editing.composer) editing.composer.onSave();
+        else handleSend(content);
+        return true;
+    };
+
     const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-        if (!isSendKey(e.nativeEvent)) return;
-        e.preventDefault();
-        if (editing.composer) {
-            editing.composer.onSave();
-            return;
-        }
-        handleSend(content);
+        sendOnEnter(e.nativeEvent);
     };
 
     const handleCopy = async () => {
@@ -793,7 +798,7 @@ export const ThreadPage = () => {
             <div
                 ref={composerRef}
                 onFocus={event => {
-                    if ((event.target as EventTarget) === inputRef.current) attach.closePanel();
+                    if (event.target instanceof Node && inputRef.current?.contains(event.target)) attach.closePanel();
                 }}
                 className="absolute inset-x-0 bottom-0 z-20 bg-transparent px-4 pt-2"
                 style={{
@@ -808,7 +813,11 @@ export const ThreadPage = () => {
                         <MentionSuggestions candidates={mentionComposer.suggestions} onPick={mentionComposer.pick} />
                     </>
                 )}
-                <MessageInput inputRef={inputRef} onKeyDown={handleKeyDown} {...composerFieldProps} />
+                {richComposer.isEnabled ? (
+                    <RichMessageInput inputRef={inputRef} onEnterKey={sendOnEnter} {...composerFieldProps} />
+                ) : (
+                    <MessageInput inputRef={inputRef} onKeyDown={handleKeyDown} {...composerFieldProps} />
+                )}
             </div>
             {attach.overlays}
             {voice.sheet}

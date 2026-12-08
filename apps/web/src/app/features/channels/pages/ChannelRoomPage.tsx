@@ -41,6 +41,8 @@ import {
 
 import { ChannelMessageRow, type MessageReadInfo, type MessageSender } from '../components/ChannelMessageRow';
 import { ComposerEditBar } from '../components/ComposerEditBar';
+import { RichMessageInput } from '../components/RichMessageInput';
+import { useRichComposerExperiment } from '../../../hooks/useRichComposerExperiment';
 import { useChatImageAttach } from '../components/ChatImageAttach';
 import { COMPOSER_PADDING_BOTTOM } from '../hooks/useAttachPanelSlot';
 import { useVoiceMessage } from '../hooks/useVoiceMessage';
@@ -263,6 +265,7 @@ export const ChannelRoomPage = () => {
                 : [],
         [isGroupChat, activeMemberIds, userId, nameOfUser, avatarOfUser, t]
     );
+    const richComposer = useRichComposerExperiment();
     const editing = useMessageEditing(stableChannelId);
     const mentionComposer = useMentionComposer({
         enabled: isGroupChat && !editing.isEditing,
@@ -795,17 +798,19 @@ export const ChannelRoomPage = () => {
     const deleteConfirmPreview = deleteConfirmQuote(editing.deleteTarget?.content);
 
     const keepCaretOnInput = (e: React.PointerEvent<HTMLDivElement> | React.MouseEvent<HTMLDivElement>) => {
-        if (e.target !== inputRef.current) e.preventDefault();
+        if (!(e.target instanceof Node && inputRef.current?.contains(e.target))) e.preventDefault();
+    };
+
+    const sendOnEnter = (event: KeyboardEvent): boolean => {
+        if (!isSendKey(event)) return false;
+        event.preventDefault();
+        if (editing.composer) editing.composer.onSave();
+        else handleSend(content);
+        return true;
     };
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-        if (!isSendKey(e.nativeEvent)) return;
-        e.preventDefault();
-        if (editing.composer) {
-            editing.composer.onSave();
-            return;
-        }
-        handleSend(content);
+        sendOnEnter(e.nativeEvent);
     };
 
     const composerFieldProps: Omit<MessageInputProps, 'inputRef' | 'onKeyDown'> = editing.composer
@@ -1353,7 +1358,7 @@ export const ChannelRoomPage = () => {
                 onPointerDown={keepCaretOnInput}
                 onMouseDown={keepCaretOnInput}
                 onFocus={event => {
-                    if ((event.target as EventTarget) === inputRef.current) attach.closePanel();
+                    if (event.target instanceof Node && inputRef.current?.contains(event.target)) attach.closePanel();
                 }}
                 className="absolute inset-x-0 bottom-0 z-20 bg-transparent px-4 pt-2"
                 style={{
@@ -1368,7 +1373,11 @@ export const ChannelRoomPage = () => {
                         <MentionSuggestions candidates={mentionComposer.suggestions} onPick={mentionComposer.pick} />
                     </>
                 )}
-                <MessageInput inputRef={inputRef} onKeyDown={handleKeyDown} {...composerFieldProps} />
+                {richComposer.isEnabled ? (
+                    <RichMessageInput inputRef={inputRef} onEnterKey={sendOnEnter} {...composerFieldProps} />
+                ) : (
+                    <MessageInput inputRef={inputRef} onKeyDown={handleKeyDown} {...composerFieldProps} />
+                )}
             </div>
             {attach.overlays}
             {voice.sheet}

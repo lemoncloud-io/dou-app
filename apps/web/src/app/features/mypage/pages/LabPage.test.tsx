@@ -9,6 +9,7 @@ let mockMiniAppTab = false;
 const mockHaptic = jest.fn();
 const setPlaceInvite = jest.fn();
 const setChatInputLock = jest.fn();
+const setRichComposer = jest.fn();
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 jest.mock('@chatic/runtime-react', () =>
@@ -73,6 +74,7 @@ jest.mock('../../../utils/buildEnv', () => ({ isDevBuild: () => false }));
 jest.mock('../../../hooks', () => ({
     useChatInputLockExperiment: () => ({ isEnabled: false, setEnabled: setChatInputLock }),
     usePlaceInviteExperiment: () => ({ isEnabled: false, setEnabled: setPlaceInvite }),
+    useRichComposerExperiment: () => ({ isEnabled: false, setEnabled: setRichComposer }),
 }));
 jest.mock('../../../ui/components', () => ({ PageHeader: () => null }));
 jest.mock('../../../bridge/haptics', () => ({ haptics: { play: (kind: string) => mockHaptic(kind) } }));
@@ -195,6 +197,7 @@ describe('LabPage — experiment switches', () => {
     it.each([
         ['mypage.lab.placeInvite', setPlaceInvite],
         ['mypage.lab.chatInputLock', setChatInputLock],
+        ['mypage.lab.richComposer', setRichComposer],
     ])('ticks as %s flips, and turns it on', (label, setEnabled) => {
         render(<LabPage />);
         fireEvent.click(screen.getByRole('switch', { name: label }));

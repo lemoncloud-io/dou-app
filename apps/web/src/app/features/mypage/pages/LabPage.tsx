@@ -10,7 +10,7 @@ import { IconChevronRight } from '@chatic/design-system-assets/icons';
 
 import { openSubWebView, resolveSubWebViewAppUrl } from '../../../bridge';
 import { haptics } from '../../../bridge/haptics';
-import { useChatInputLockExperiment, usePlaceInviteExperiment } from '../../../hooks';
+import { useChatInputLockExperiment, usePlaceInviteExperiment, useRichComposerExperiment } from '../../../hooks';
 import { PageHeader } from '../../../ui/components';
 import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpacer';
 import { isDevBuild } from '../../../utils/buildEnv';
@@ -23,6 +23,7 @@ export const LabPage = () => {
     const { isEnabled: isDebugMode } = useDebugMode();
     const placeInvite = usePlaceInviteExperiment();
     const chatInputLock = useChatInputLockExperiment();
+    const richComposer = useRichComposerExperiment();
     const { toast } = useToast();
     const miniAppTab = runtime.settings.useConfigValue<boolean>('feature.miniApp.tab') === true;
     const miniAppPages = IN_APP_PAGES.filter(page => page.surface === 'miniApp');
@@ -90,6 +91,20 @@ export const LabPage = () => {
                                     chatInputLock.setEnabled(on);
                                 }}
                                 label={t('mypage.lab.chatInputLock')}
+                            />
+                        }
+                    />
+                    <ListRow
+                        title={t('mypage.lab.richComposer')}
+                        subtitle={t('mypage.lab.richComposerSubtitle')}
+                        trailing={
+                            <Switch
+                                checked={richComposer.isEnabled}
+                                onCheckedChange={on => {
+                                    haptics.play('selection');
+                                    richComposer.setEnabled(on);
+                                }}
+                                label={t('mypage.lab.richComposer')}
                             />
                         }
                     />

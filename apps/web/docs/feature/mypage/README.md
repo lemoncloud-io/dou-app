@@ -240,13 +240,16 @@ experiment adds its own row, as a `user` key does in Settings.
 
 Every switch sits in the one **Experiments** card, so a person sees the whole list in one place.
 DoU's own sub WebView pages are not here: they have nothing to turn on, and are rows of the Mini apps
-card below. Today there are two:
+card below. Today there are three:
 
 - **Place invite** (`feature.placeInvite`), through `usePlaceInviteExperiment` — see
   [invite/place-invite.md](../invite/place-invite.md).
 - **Chat input lock** (`feature.chatInputLock`), through `useChatInputLockExperiment` — see
   [channels/chat-room.md](../channels/chat-room.md#the-input-lock-a-lab-experiment). Turning it on
   only adds a row to each room's settings; no room is locked until that row says so.
+- **Rich message input** (`feature.richComposer`), through `useRichComposerExperiment` — see
+  [channels/chat-room.md](../channels/chat-room.md#the-rich-composer-a-lab-experiment). The room and
+  the thread draw lists and styles as they are typed.
 
 A row's subtitle is one short line because `ListRow` truncates a subtitle to a single line, and there
 is no note under the card: what a switch does is the feature's own doc.

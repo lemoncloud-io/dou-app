@@ -194,6 +194,8 @@
             "placeInviteSubtitle": "대화방 없이 플레이스로 초대해요",
             "chatInputLock": "대화 입력 잠금",
             "chatInputLockSubtitle": "대화방마다 입력창을 잠가요",
+            "richComposer": "서식 입력창",
+            "richComposerSubtitle": "목록과 굵게를 입력하는 대로 보여줘요",
             "inApp": "인앱",
             "inAppNote": "누르면 앱 위에 서브웹뷰로 열려요. 디버그 모드에서만 보여요.",
             "inAppOpenFailed": "열지 못했어요",
