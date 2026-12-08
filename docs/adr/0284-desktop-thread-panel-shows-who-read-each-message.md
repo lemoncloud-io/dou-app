@@ -1,6 +1,7 @@
 # ADR-0284: Desktop thread panel shows who read each message; main-feed faces go to the row's right end
 
-> Status: Accepted · Decided: 2026-11-04 · Implemented: `feat/thread-read-pills`
+> Status: Accepted; decision 1 superseded by
+> [ADR-0410](./0410-desktop-thread-panel-shows-read-positions-like-the-main-feed.md) · Decided: 2026-11-04 · Implemented: `feat/thread-read-pills`
 > · Scope: `apps/desktop-web/src/app/features/chat/components/` (`ReadReceiptPill`, `MessageList`, `ThreadPanel`)
 > · Amends [ADR-0283](./0283-desktop-shows-where-each-member-stopped-reading-as-faces.md): its decision 3 and where
 > decision 1 puts the faces

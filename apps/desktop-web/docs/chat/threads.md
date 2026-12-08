@@ -148,6 +148,9 @@ it opens on the oldest such root, centred; otherwise at the bottom. Opening the 
 reader. More than one thread may have news, the channel may have news of its own, and the panel takes
 width from the feed, so the feed only shows where the news is.
 
+Opened from that footer, the panel draws a "New messages" divider above the same replies the footer
+counted as new; [read-counts.md](./read-counts.md#the-thread-panel) has the rule.
+
 This mark is not the Threads page's unread dot ([my-threads.md](./my-threads.md)), and the two are
 kept apart on purpose. That one holds only the threads I take part in, survives a reload, and a card
 on the Threads page marks it seen. This one covers every thread in the room, lasts one visit, and is

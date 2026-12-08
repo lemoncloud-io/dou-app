@@ -822,21 +822,7 @@ export const MessageList = ({
                                     ? highlightChatNo
                                     : undefined;
                             let readMarkers: Record<number, ReadMarker> | undefined;
-                            if (readCountOf && !readCursors) {
-                                const last = row.group.messages.filter(isCountable).at(-1);
-                                const count = last ? readCountOf(last.chatNo, last.ownerId ?? '') : null;
-                                if (last && count) {
-                                    const readers = count.readIds.map(readPerson);
-                                    readMarkers = {
-                                        [last.chatNo]: {
-                                            faces: readers,
-                                            readers,
-                                            nonReaders: count.unreadIds.map(readPerson),
-                                            counted: true,
-                                        },
-                                    };
-                                }
-                            } else if (readPlacements && readCountOf) {
+                            if (readPlacements && readCountOf) {
                                 for (const settled of row.group.messages) {
                                     if (!isCountable(settled)) continue;
                                     const members = readPlacements

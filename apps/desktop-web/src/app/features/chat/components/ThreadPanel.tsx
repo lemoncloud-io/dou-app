@@ -64,7 +64,10 @@ export const ThreadPanel = ({ channel, rootId, members, membersLoading }: Thread
         persist: false,
     });
 
-    const { readCountOf } = useChannelReadCounts(channel);
+    const { readCountOf, cursors: readCursors } = useChannelReadCounts(channel);
+    const openedReadNo = useThreadStore(s =>
+        s.openRootId === rootId && s.openChannelId === channelId ? s.openReadNo : 0
+    );
 
     const viewer = useMessageViewer(channel);
     const mentionables = useMentionables(members, viewer, channel);
@@ -98,6 +101,7 @@ export const ThreadPanel = ({ channel, rootId, members, membersLoading }: Thread
     }, [thread, root]);
 
     const reactions = useMemo(() => foldReactions(messages, viewer), [messages, viewer]);
+    const baselineReadNo = openedReadNo > 0 ? Math.max(openedReadNo, root?.chatNo ?? 0) : 0;
 
     const authorIds = useMemo(() => threadMessages.map(m => m.ownerId), [threadMessages]);
     const cachedNames = useAuthorNames(authorIds);
@@ -211,7 +215,9 @@ export const ThreadPanel = ({ channel, rootId, members, membersLoading }: Thread
                         canRetry={composer.canRetry}
                         onDiscard={composer.discard}
                         onCancelUpload={composer.cancelUpload}
+                        baselineReadNo={baselineReadNo}
                         readCountOf={readCountOf}
+                        readCursors={readCursors}
                     />
                 ) : (
                     <div
