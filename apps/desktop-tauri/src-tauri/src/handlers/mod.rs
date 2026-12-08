@@ -178,6 +178,7 @@ pub fn register_all(host: &mut BridgeHost, context: &Context) {
 pub use notify::{listen_for_taps, present as present_notification};
 pub use oauth::listen as listen_for_sign_in;
 pub use oauth::take_links as deliver_links;
+pub use oauth::take_offered as take_offered_sign_in;
 pub use subview::{
     PendingMini, close_by_host, entry_json, list_views, open_pending_mini, open_source,
     reset_for_new_host, sub_bridge_request, sub_close_request,

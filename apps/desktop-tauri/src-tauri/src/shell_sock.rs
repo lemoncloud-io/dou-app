@@ -20,6 +20,7 @@ pub trait Host: Send + Sync + 'static {
     fn mini_app_list(&self) -> Value;
     fn mini_app_close(&self, view_id: Option<&str>) -> Result<Value, String>;
     fn second_instance(&self, argv: Vec<String>);
+    fn sign_in_link(&self, url: &str) -> bool;
     fn push_token(&self, token: Option<String>);
     fn push_message(&self, push: crate::fcm::Push);
     fn permit(&self, area: &str) -> Result<(), String>;
@@ -27,6 +28,7 @@ pub trait Host: Send + Sync + 'static {
 }
 
 pub const STUDIO_ERROR: i64 = -32010;
+pub const SIGN_IN_LINK_MAX: usize = 8 * 1024;
 
 fn failure(id: &Value, code: i64, message: &str) -> Value {
     json!({ "jsonrpc": "2.0", "id": id, "error": { "code": code, "message": message } })
@@ -125,6 +127,12 @@ pub fn dispatch(host: &dyn Host, line: &str) -> Value {
                 Ok(json!({ "accepted": true }))
             }
             _ => Err((-32602, "argv must be a list of strings".to_string())),
+        },
+        "sign_in_link" => match params["url"].as_str() {
+            Some(url) if !url.is_empty() && url.len() <= SIGN_IN_LINK_MAX => {
+                Ok(json!({ "accepted": host.sign_in_link(url) }))
+            }
+            _ => Err((-32602, "url must be a sign-in link".to_string())),
         },
         "push_token" => match params.get("token") {
             None | Some(Value::Null) => {
@@ -287,6 +295,10 @@ mod tests {
                 .lock()
                 .expect("lock")
                 .push(format!("second:{}", argv.join(",")));
+        }
+        fn sign_in_link(&self, url: &str) -> bool {
+            self.calls.lock().expect("lock").push(format!("link:{url}"));
+            url.contains("nonce=mine")
         }
         fn push_token(&self, token: Option<String>) {
             self.calls
@@ -527,6 +539,39 @@ mod tests {
             json!({ "id": 1, "method": "second_instance", "params": { "argv": [1] } }),
         );
         assert_eq!(bad["error"]["code"], -32602);
+    }
+
+    #[test]
+    fn a_sign_in_link_from_another_profile_answers_whether_it_was_taken() {
+        let host = Fake::default();
+        let mine = "dou-tauri://oauth?provider=google&code=c&nonce=mine";
+        let theirs = "dou-tauri://oauth?provider=google&code=c&nonce=other";
+        let taken = ask(
+            &host,
+            json!({ "id": 1, "method": "sign_in_link", "params": { "url": mine } }),
+        );
+        assert_eq!(taken["result"]["accepted"], true);
+        let passed = ask(
+            &host,
+            json!({ "id": 2, "method": "sign_in_link", "params": { "url": theirs } }),
+        );
+        assert_eq!(passed["result"]["accepted"], false);
+        for params in [
+            json!({}),
+            json!({ "url": 1 }),
+            json!({ "url": "" }),
+            json!({ "url": "a".repeat(SIGN_IN_LINK_MAX + 1) }),
+        ] {
+            let bad = ask(
+                &host,
+                json!({ "id": 3, "method": "sign_in_link", "params": params }),
+            );
+            assert_eq!(bad["error"]["code"], -32602);
+        }
+        assert_eq!(
+            host.calls.lock().expect("lock").as_slice(),
+            [format!("link:{mine}"), format!("link:{theirs}")]
+        );
     }
 
     #[test]

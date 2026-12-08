@@ -154,6 +154,8 @@ pub fn run() {
             studio::studio_layout,
             studio::studio_set_expanded,
             studio::studio_app_menu,
+            studio::studio_profile,
+            studio::studio_profile_rename,
             start_page::start_state,
             start_page::start_retry,
             studio::commands::studio_get,
@@ -161,7 +163,6 @@ pub fn run() {
             studio::commands::studio_events,
             studio::commands::studio_push,
             studio::commands::studio_perms_set,
-            studio::engine::studio_engine_net,
             studio::engine::studio_logs
         ])
         .setup(move |app| {

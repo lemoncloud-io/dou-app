@@ -3,27 +3,18 @@ import { kit } from './kit.js';
 const TEXT = {
     ko: {
         title: '앱 설정',
-        lead: 'DoU 앱의 설정 값과 디버그 토글이에요. 웹 디버그 오버레이의 Config 화면과 같은 키를 써요. 바꾸면 앱을 다시 불러와요.',
+        lead: 'DoU 앱의 설정 값과 디버그 토글이다. 웹 디버그 오버레이의 Config 화면과 같은 키를 쓴다. 바꾸면 앱을 다시 불러온다.',
         theme: '앱 테마',
         themes: { system: '시스템', light: '라이트', dark: '다크' },
         language: '앱 언어',
         languages: { system: '시스템', ko: '한국어', en: 'English' },
         groups: [
-            [
-                '디버그',
-                [
-                    ['debug.overlayEnabled', '디버그 오버레이'],
-                    ['log.keepDebug', '디버그 로그 남기기'],
-                    ['log.console.mirror', '콘솔 로그 미러'],
-                    ['log.upload.hold', '로그 업로드 보류'],
-                    ['log.upload.enabled', '로그 업로드'],
-                ],
-            ],
+            ['디버그', [['debug.overlayEnabled', '디버그 오버레이']]],
             [
                 'UI',
                 [
                     ['ui.blurLastMessage', '마지막 메시지 흐리게'],
-                    ['ui.onboardingCompleted', '온보딩 끝냄'],
+                    ['ui.onboardingCompleted', '온보딩 완료'],
                 ],
             ],
         ],
@@ -33,12 +24,12 @@ const TEXT = {
         reset: '모두 기본값으로',
         checkout: '결제 방식',
         checkouts: { none: '없음 (지금)', web: '웹 결제' },
-        checkoutNone: '구독 화면이 열리지 않아요. 웹 결제를 고르면 앱 안 /subscription/checkout 이 열려요.',
-        checkoutWeb: '구글로 로그인한 계정이어야 해요. 다음 로드부터 적용돼요.',
+        checkoutNone: '구독 화면이 열리지 않는다. 웹 결제를 고르면 앱 안 /subscription/checkout 이 열린다.',
+        checkoutWeb: '구글로 로그인한 계정이어야 한다. 다음 로드부터 적용된다.',
         sandbox: '샌드박스',
-        sandboxOn: '결제 호출에 ?sandbox=1이 붙고 카드 창이 mock이 돼요. 청구되지 않아요.',
-        sandboxBlocked: '운영 빌드에서는 켤 수 없어요 (dev 빌드 전용).',
-        flags: '기능 플래그(feature.*)는 웹이 로컬에서만 읽어서 아직 셸이 바꿀 수 없어요.',
+        sandboxOn: '결제 호출에 ?sandbox=1이 붙고 카드 창이 mock으로 바뀐다. 청구되지 않는다.',
+        sandboxBlocked: '운영 빌드에서는 켤 수 없다 (dev 빌드 전용).',
+        flags: '기능 플래그(feature.*)는 웹이 로컬에서만 읽으므로 아직 셸에서 바꿀 수 없다.',
     },
     en: {
         title: 'App settings',
@@ -48,16 +39,7 @@ const TEXT = {
         language: 'App language',
         languages: { system: 'System', ko: '한국어', en: 'English' },
         groups: [
-            [
-                'Debug',
-                [
-                    ['debug.overlayEnabled', 'Debug overlay'],
-                    ['log.keepDebug', 'Keep debug logs'],
-                    ['log.console.mirror', 'Mirror console logs'],
-                    ['log.upload.hold', 'Hold log upload'],
-                    ['log.upload.enabled', 'Log upload'],
-                ],
-            ],
+            ['Debug', [['debug.overlayEnabled', 'Debug overlay']]],
             [
                 'UI',
                 [

@@ -415,6 +415,23 @@ pub fn studio_app_menu(webview: Webview, app: AppHandle, x: f64, y: f64) -> Resu
         .map_err(failed)
 }
 
+#[tauri::command]
+pub fn studio_profile(webview: Webview, app: AppHandle) -> Result<Value, String> {
+    from_studio(&webview)?;
+    super::profiles::apply_title(&app);
+    Ok(super::profiles::view(&app))
+}
+
+#[tauri::command]
+pub fn studio_profile_rename(
+    webview: Webview,
+    app: AppHandle,
+    name: String,
+) -> Result<Value, String> {
+    from_studio(&webview)?;
+    super::profiles::rename(&app, &name)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

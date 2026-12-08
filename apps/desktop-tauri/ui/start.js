@@ -6,12 +6,12 @@
         ko: {
             connecting: 'DoU에 연결하는 중…',
             starting: 'DoU를 켜는 중…',
-            failedTitle: 'DoU에 연결하지 못했어요',
-            failedLead: '인터넷 연결을 확인해 주세요. 잠시 뒤 저절로 다시 연결해요.',
+            failedTitle: 'DoU 연결 실패',
+            failedLead: '인터넷 연결을 확인해야 한다. 잠시 뒤 자동으로 다시 연결한다.',
             retry: '다시 시도',
-            failedCall: '요청하지 못했어요. 잠시 뒤 다시 해 보세요.',
+            failedCall: '요청하지 못했다. 잠시 뒤 다시 시도해야 한다.',
             gaveUpLead:
-                '이 컴퓨터의 dou가 게스트 시작을 모르는 버전이에요. dou를 업데이트하거나, Studio의 에이전트 탭(⌘⇧A, Ctrl+Shift+A)에서 계정을 연결해 주세요.',
+                '이 컴퓨터의 dou는 게스트 시작을 지원하지 않는 버전이다. dou를 업데이트하거나 Studio의 에이전트 탭(⌘⇧A, Ctrl+Shift+A)에서 계정을 연결해야 한다.',
         },
         en: {
             connecting: 'Connecting to DoU…',

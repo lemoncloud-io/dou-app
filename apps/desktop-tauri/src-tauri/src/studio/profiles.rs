@@ -1,15 +1,21 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use serde_json::{Value, json};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
-use tauri::{AppHandle, Manager, Wry};
+use tauri::{AppHandle, Emitter, Manager, Wry};
 
 use crate::locale::{self, Lang, Text};
 use crate::profile::Paths;
 
 pub const ID_PREFIX: &str = "studio-profile:";
 pub const NEW_ID: &str = "studio-profile-new";
+pub const RENAME_ID: &str = "studio-profile-rename";
+pub const RENAME_EVENT: &str = "studio-profile-rename";
+pub const CHANGED_EVENT: &str = "studio-profile";
 const HEADER_ID: &str = "studio-profiles";
+const NAME_FILE: &str = "profile.json";
+const NAME_MAX: usize = 40;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Kind {
@@ -91,6 +97,21 @@ pub fn list(default_root: &Path, current: &Path) -> Vec<Entry> {
     entries
 }
 
+pub fn others(default_root: &Path, current: &Path) -> Vec<PathBuf> {
+    list(default_root, current)
+        .into_iter()
+        .filter(|entry| !same(&entry.root, current))
+        .map(|entry| entry.root)
+        .collect()
+}
+
+pub fn other_roots(app: &AppHandle) -> Vec<PathBuf> {
+    match (default_root(app), current_root(app)) {
+        (Some(default_root), Some(current)) => others(&default_root, &current),
+        _ => Vec::new(),
+    }
+}
+
 pub fn next_root(default_root: &Path, entries: &[Entry]) -> PathBuf {
     let stage_dir = default_root
         .file_name()
@@ -121,6 +142,83 @@ pub fn label(lang: Lang, kind: &Kind) -> String {
     }
 }
 
+pub fn clean_name(text: &str) -> Option<String> {
+    let name: String = text
+        .chars()
+        .filter(|c| !c.is_control())
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .take(NAME_MAX)
+        .collect();
+    (!name.is_empty()).then_some(name)
+}
+
+pub fn custom_name(root: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(root.join(NAME_FILE)).ok()?;
+    let value: Value = serde_json::from_str(&text).ok()?;
+    clean_name(value["name"].as_str()?)
+}
+
+pub fn save_name(root: &Path, name: Option<&str>) -> std::io::Result<()> {
+    let file = root.join(NAME_FILE);
+    match name {
+        Some(name) => std::fs::write(file, json!({ "name": name }).to_string()),
+        None => match std::fs::remove_file(file) {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error),
+            _ => Ok(()),
+        },
+    }
+}
+
+pub fn display_name(lang: Lang, entry: &Entry) -> String {
+    custom_name(&entry.root).unwrap_or_else(|| label(lang, &entry.kind))
+}
+
+pub fn shows_name(entry: &Entry) -> bool {
+    entry.kind != Kind::Default || custom_name(&entry.root).is_some()
+}
+
+pub fn window_title(lang: Lang, entry: &Entry) -> String {
+    if shows_name(entry) {
+        format!("DoU — {}", display_name(lang, entry))
+    } else {
+        "DoU".to_string()
+    }
+}
+
+#[cfg(unix)]
+pub fn running(root: &Path) -> bool {
+    std::os::unix::net::UnixStream::connect(Paths::new(root).shell_sock()).is_ok()
+}
+
+#[cfg(not(unix))]
+pub fn running(root: &Path) -> bool {
+    const ERROR_PIPE_BUSY: i32 = 231;
+    let Ok(name) = std::fs::read_to_string(Paths::new(root).shell_pipe()) else {
+        return false;
+    };
+    match std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(name.trim())
+    {
+        Ok(_) => true,
+        Err(error) => error.raw_os_error() == Some(ERROR_PIPE_BUSY),
+    }
+}
+
+pub fn item_label(lang: Lang, entry: &Entry, current: bool, running: bool) -> String {
+    let name = display_name(lang, entry);
+    if !current && running {
+        format!("{name} · {}", locale::text(lang, Text::ProfileRunning))
+    } else {
+        name
+    }
+}
+
 pub fn id_for(root: &Path) -> String {
     format!("{ID_PREFIX}{}", root.display())
 }
@@ -138,30 +236,71 @@ fn current_root(app: &AppHandle) -> Option<PathBuf> {
         .map(|agent| agent.paths().root().to_path_buf())
 }
 
+fn current_entry(app: &AppHandle) -> Option<Entry> {
+    let (default_root, current) = (default_root(app)?, current_root(app)?);
+    list(&default_root, &current)
+        .into_iter()
+        .find(|entry| same(&entry.root, &current))
+}
+
+pub fn view(app: &AppHandle) -> Value {
+    let lang = locale::current(app);
+    match current_entry(app) {
+        Some(entry) => json!({
+            "name": display_name(lang, &entry),
+            "custom": custom_name(&entry.root).is_some(),
+            "shown": shows_name(&entry),
+        }),
+        None => json!({ "name": "", "custom": false, "shown": false }),
+    }
+}
+
+pub fn apply_title(app: &AppHandle) {
+    let lang = locale::current(app);
+    if let (Some(entry), Some(window)) = (current_entry(app), crate::window::main_window(app)) {
+        let _ = window.set_title(&window_title(lang, &entry));
+    }
+}
+
 pub fn append(app: &AppHandle, menu: &Menu<Wry>) -> tauri::Result<()> {
     let (Some(default_root), Some(current)) = (default_root(app), current_root(app)) else {
         return Ok(());
     };
     let lang = locale::current(app);
+    let entries = list(&default_root, &current);
+    let here = entries
+        .iter()
+        .find(|entry| same(&entry.root, &current))
+        .map(|entry| display_name(lang, entry))
+        .unwrap_or_default();
     menu.append(&PredefinedMenuItem::separator(app)?)?;
     menu.append(&MenuItem::with_id(
         app,
         HEADER_ID,
-        locale::text(lang, Text::Profiles),
+        format!("{}: {here}", locale::text(lang, Text::ThisWindowProfile)),
         false,
         None::<&str>,
     )?)?;
-    for entry in list(&default_root, &current) {
+    for entry in &entries {
         let checked = same(&entry.root, &current);
+        let running = !checked && running(&entry.root);
         menu.append(&CheckMenuItem::with_id(
             app,
             id_for(&entry.root),
-            label(lang, &entry.kind),
+            item_label(lang, entry, checked, running),
             true,
             checked,
             None::<&str>,
         )?)?;
     }
+    menu.append(&PredefinedMenuItem::separator(app)?)?;
+    menu.append(&MenuItem::with_id(
+        app,
+        RENAME_ID,
+        locale::text(lang, Text::RenameProfile),
+        true,
+        None::<&str>,
+    )?)?;
     menu.append(&MenuItem::with_id(
         app,
         NEW_ID,
@@ -196,7 +335,24 @@ fn open(root: &Path, default_root: &Path) -> Result<(), String> {
     Ok(())
 }
 
+pub fn rename(app: &AppHandle, name: &str) -> Result<Value, String> {
+    let current = current_root(app).ok_or("no profile")?;
+    save_name(&current, clean_name(name).as_deref()).map_err(|e| e.to_string())?;
+    apply_title(app);
+    let value = view(app);
+    let _ = app.emit_to(crate::window::STUDIO, CHANGED_EVENT, value.clone());
+    crate::logs::shell(&format!("renamed profile {}", current.display()));
+    Ok(value)
+}
+
 pub fn on_menu(app: &AppHandle, id: &str) {
+    if id == RENAME_ID {
+        if let Some(window) = crate::window::main_window(app) {
+            let _ = window.set_focus();
+        }
+        let _ = app.emit_to(crate::window::STUDIO, RENAME_EVENT, ());
+        return;
+    }
     let (Some(default_root), Some(current)) = (default_root(app), current_root(app)) else {
         return;
     };
@@ -263,6 +419,26 @@ mod tests {
     }
 
     #[test]
+    fn the_other_profiles_are_the_stage_siblings_without_the_running_one() {
+        let home = tempfile::tempdir().expect("dir");
+        let base = home.path().join(".dou");
+        for name in ["prod", "prod-2", "prod-3", "dev"] {
+            std::fs::create_dir_all(base.join(name)).expect("mkdir");
+        }
+        assert_eq!(
+            others(&base.join("prod"), &base.join("prod-2")),
+            vec![base.join("prod"), base.join("prod-3")]
+        );
+        assert_eq!(
+            others(&base.join("prod"), &base.join("prod")),
+            vec![base.join("prod-2"), base.join("prod-3")]
+        );
+        let elsewhere = home.path().join("work");
+        std::fs::create_dir_all(&elsewhere).expect("mkdir");
+        assert_eq!(others(&base.join("prod"), &elsewhere).len(), 3);
+    }
+
+    #[test]
     fn a_missing_default_is_still_listed_and_the_first_new_one_is_two() {
         let home = tempfile::tempdir().expect("dir");
         let default_root = home.path().join(".dou").join("dev");
@@ -273,6 +449,66 @@ mod tests {
             next_root(&default_root, &entries),
             home.path().join(".dou").join("dev-2")
         );
+    }
+
+    #[test]
+    fn a_saved_name_replaces_the_label_and_clearing_it_brings_the_label_back() {
+        let home = tempfile::tempdir().expect("dir");
+        let root = home.path().join("prod-2");
+        std::fs::create_dir_all(&root).expect("mkdir");
+        let entry = Entry {
+            root: root.clone(),
+            kind: Kind::Numbered(2),
+        };
+        assert_eq!(display_name(Lang::En, &entry), "Profile 2");
+        save_name(&root, Some("Ping B")).expect("save");
+        assert_eq!(display_name(Lang::En, &entry), "Ping B");
+        assert_eq!(window_title(Lang::En, &entry), "DoU — Ping B");
+        save_name(&root, None).expect("clear");
+        save_name(&root, None).expect("clear twice");
+        assert_eq!(display_name(Lang::Ko, &entry), "프로필 2");
+    }
+
+    #[test]
+    fn names_are_trimmed_squeezed_and_capped() {
+        assert_eq!(clean_name("  a \n\t b  "), Some("a b".into()));
+        assert_eq!(clean_name(" \u{7} "), None);
+        assert_eq!(
+            clean_name(&"x".repeat(80)).map(|n| n.chars().count()),
+            Some(40)
+        );
+    }
+
+    #[test]
+    fn the_default_profile_shows_no_name_until_it_is_given_one() {
+        let home = tempfile::tempdir().expect("dir");
+        let root = home.path().join("prod");
+        std::fs::create_dir_all(&root).expect("mkdir");
+        let entry = Entry {
+            root: root.clone(),
+            kind: Kind::Default,
+        };
+        assert!(!shows_name(&entry));
+        assert_eq!(window_title(Lang::Ko, &entry), "DoU");
+        save_name(&root, Some("업무")).expect("save");
+        assert!(shows_name(&entry));
+        assert_eq!(window_title(Lang::Ko, &entry), "DoU — 업무");
+    }
+
+    #[test]
+    fn only_another_running_profile_is_marked_and_a_folder_without_a_shell_is_not_running() {
+        let home = tempfile::tempdir().expect("dir");
+        let entry = Entry {
+            root: home.path().to_path_buf(),
+            kind: Kind::Numbered(2),
+        };
+        assert!(!running(home.path()));
+        assert_eq!(
+            item_label(Lang::En, &entry, false, true),
+            "Profile 2 · running"
+        );
+        assert_eq!(item_label(Lang::En, &entry, true, true), "Profile 2");
+        assert_eq!(item_label(Lang::Ko, &entry, false, false), "프로필 2");
     }
 
     #[test]

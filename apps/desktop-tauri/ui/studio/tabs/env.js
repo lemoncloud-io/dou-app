@@ -3,21 +3,20 @@ import { kit } from './kit.js';
 const TEXT = {
     ko: {
         title: '환경',
-        lead: '어떤 웹을 어느 서버로 띄우는지 정해요.',
+        lead: '어떤 웹을 어느 서버로 띄울지 정한다.',
         stage: 'Stage',
-        stageNote: stage =>
-            `이 빌드는 ${stage} 서버를 써요. Stage는 빌드나 DOU_STAGE로 정하고, 여기서는 바꾸지 않아요.`,
+        stageNote: stage => `이 빌드는 ${stage} 서버를 쓴다. Stage는 빌드나 DOU_STAGE로 정하며 여기서는 바꾸지 않는다.`,
         source: '소스',
         now: '지금',
         kinds: { default: '배포 웹', folder: '로컬 폴더', url: '개발 서버 주소' },
         folderHint: '/Users/me/dou-app/dist/apps/web',
         urlHint: 'http://localhost:4200',
         apply: '적용하고 다시 시작',
-        restartNote: '소스를 바꾸면 셸이 다시 시작해요. 시작할 때 출처와 권한이 정해지기 때문이에요.',
-        confirm: '셸을 다시 시작할까요?',
+        restartNote: '소스를 바꾸면 셸이 다시 시작한다. 출처와 권한은 시작할 때 정해지기 때문이다.',
+        confirm: '셸 다시 시작',
         restart: '다시 시작',
         cancel: '취소',
-        restarting: '다시 시작해요…',
+        restarting: '다시 시작하는 중…',
         unknown: '알 수 없음',
     },
     en: {

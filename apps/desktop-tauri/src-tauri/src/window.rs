@@ -290,7 +290,10 @@ pub fn install_menu(app: &AppHandle) -> tauri::Result<()> {
         let id = event.id().as_ref();
         if id == STUDIO_MENU_ID {
             studio::toggle(app);
-        } else if id == studio::profiles::NEW_ID || id.starts_with(studio::profiles::ID_PREFIX) {
+        } else if id == studio::profiles::NEW_ID
+            || id == studio::profiles::RENAME_ID
+            || id.starts_with(studio::profiles::ID_PREFIX)
+        {
             studio::profiles::on_menu(app, id);
         }
     });
