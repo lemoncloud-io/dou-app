@@ -5,7 +5,7 @@ use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Webview, Window};
 
 use super::state::{DEVICES, Screen, View};
-use crate::window::{MAIN, STUDIO, main_window};
+use crate::window::{STUDIO, main_window};
 
 pub const TITLE_BAR: f64 = 40.0;
 pub const PANEL: f64 = 500.0;
@@ -246,19 +246,19 @@ pub fn current_layout(window: &Window, expanded: bool) -> Layout {
         size.width,
         size.height,
         expanded,
-        &Frame::of(&super::screen()),
+        &Frame::of(&super::screen(window.app_handle())),
     )
 }
 
 pub fn apply(window: &Window) {
     let app = window.app_handle();
     let expanded = is_expanded(app);
-    let frame = Frame::of(&super::screen());
+    let frame = Frame::of(&super::screen(app));
     let layout = current_layout(window, expanded);
     if let Some(view) = app.get_webview(STUDIO) {
         let _ = view.set_bounds(layout.studio.bounds());
     }
-    if let Some(view) = app.get_webview(MAIN) {
+    if let Some(view) = crate::window::main_webview(app) {
         let _ = view.set_bounds(layout.main.bounds());
         let _ = view.set_zoom(layout.scale.max(0.1));
     }
@@ -354,7 +354,7 @@ fn layout_now(app: &AppHandle) -> Value {
                     "build": crate::bridge::build_stage(),
                 })
             },
-            |layout| layout_value(&layout, expanded, &Frame::of(&super::screen())),
+            |layout| layout_value(&layout, expanded, &Frame::of(&super::screen(app))),
         )
 }
 
@@ -398,7 +398,9 @@ pub fn studio_app_menu(webview: Webview, app: AppHandle, x: f64, y: f64) -> Resu
     let dou = CheckMenuItem::with_id(&app, APP_DOU_ID, "DoU", true, true, None::<&str>)
         .map_err(failed)?;
     let menu = Menu::with_items(&app, &[&dou]).map_err(failed)?;
-    let minis = app_entries(&crate::handlers::list_views(&app));
+    let minis = crate::profile_host::selected(&app)
+        .map(|host| app_entries(&crate::handlers::list_views(&host)))
+        .unwrap_or_default();
     if !minis.is_empty() {
         menu.append(&PredefinedMenuItem::separator(&app).map_err(failed)?)
             .map_err(failed)?;

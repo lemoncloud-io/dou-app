@@ -1,17 +1,14 @@
 use std::sync::Arc;
 
 use bridge_host::{BridgeHost, Handler, HandlerError};
-use tauri::{AppHandle, Manager};
 
 use super::Context;
 use crate::runtime_link::{RuntimeLink, unreachable};
 
-fn forward(app: &AppHandle) -> Handler {
-    let app = app.clone();
+fn forward(context: &Context) -> Handler {
+    let profile = context.host.clone();
     Arc::new(move |message| {
-        let link = app
-            .try_state::<Arc<RuntimeLink>>()
-            .map(|link| Arc::clone(&link));
+        let link = profile.upgrade().and_then(|host| host.get::<RuntimeLink>());
         Box::pin(async move {
             match link {
                 Some(link) => link.forward(&message).await.map(Some),
@@ -22,13 +19,13 @@ fn forward(app: &AppHandle) -> Handler {
 }
 
 pub fn register(host: &mut BridgeHost, context: &Context) {
-    host.register("RuntimeHello", forward(&context.app));
-    host.register("RuntimeCall", forward(&context.app));
-    host.register("RuntimeSubscribe", forward(&context.app));
-    host.register("RuntimeUnsubscribe", forward(&context.app));
-    host.register("FetchSessionOwner", forward(&context.app));
-    host.register("SetSessionOwner", forward(&context.app));
-    host.register("SetDefaultSessionOwner", forward(&context.app));
+    host.register("RuntimeHello", forward(context));
+    host.register("RuntimeCall", forward(context));
+    host.register("RuntimeSubscribe", forward(context));
+    host.register("RuntimeUnsubscribe", forward(context));
+    host.register("FetchSessionOwner", forward(context));
+    host.register("SetSessionOwner", forward(context));
+    host.register("SetDefaultSessionOwner", forward(context));
 }
 
 #[cfg(test)]

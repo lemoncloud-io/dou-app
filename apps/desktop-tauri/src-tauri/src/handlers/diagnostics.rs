@@ -6,10 +6,9 @@ use std::time::Instant;
 use bridge_host::BridgeHost;
 use serde_json::{Value, json};
 use shell_data::queue::log_entry;
-use tauri::{AppHandle, Manager};
 
 use super::data::{PERF_TRACES_MAX, ShellData, now_ms};
-use super::{fail, ok, on_data, sync};
+use super::{Context, fail, ok, on_data, sync};
 
 const TRACE_TEXT_MAX: usize = 128;
 
@@ -87,7 +86,7 @@ pub fn send_boot_metrics(data: &ShellData, message: &Value) -> Value {
             "Boot metrics need marks and must be small.",
         );
     }
-    crate::logs::shell(&format!(
+    data.log(&format!(
         "boot metrics ({}): {}",
         if cold { "cold" } else { "reload" },
         message["data"]["marks"]
@@ -163,7 +162,7 @@ pub fn stop_perf_trace(data: &ShellData, message: &Value) -> Value {
     let took = started
         .map(|at| format!("{} ms", at.elapsed().as_millis()))
         .unwrap_or_else(|| "start not seen".to_string());
-    crate::logs::shell(&format!(
+    data.log(&format!(
         "perf {name}: {took}, attributes {}, metrics {}",
         short_map(&message["data"]["attributes"]),
         short_map(&message["data"]["metrics"]),
@@ -219,14 +218,16 @@ pub fn clear_native_cache(data: &ShellData, _message: &Value) -> Value {
     )
 }
 
-pub fn register(host: &mut BridgeHost, data: &Arc<ShellData>, app: &AppHandle) {
+pub fn register(host: &mut BridgeHost, data: &Arc<ShellData>, context: &Context) {
     let shared = Arc::clone(data);
-    let logs_app = app.clone();
+    let profile = context.host.clone();
     host.register(
         "SendLog",
         Arc::new(move |message| {
             if let Some((level, line)) = send_log(&shared, &message)
-                && let Some(logs) = logs_app.try_state::<Arc<crate::logs::Logs>>()
+                && let Some(logs) = profile
+                    .upgrade()
+                    .and_then(|host| host.get::<crate::logs::Logs>())
             {
                 logs.webview_event(&level, &line);
             }
@@ -248,7 +249,7 @@ pub fn register(host: &mut BridgeHost, data: &Arc<ShellData>, app: &AppHandle) {
         on_data(data, fetch_native_storage_summary),
     );
     host.register("ClearNativeCache", on_data(data, clear_native_cache));
-    let window_app = app.clone();
+    let window_app = context.app.clone();
     host.register(
         "FirstScreenReady",
         sync(move |_| {

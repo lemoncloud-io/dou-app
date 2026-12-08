@@ -16,6 +16,7 @@ import {
     findRegistrations,
     grantClaudeCodePermissions,
     mcpCommandLine,
+    sameProfile,
     serverName,
 } from '../connect/claude';
 import type { ConnectEnv, Registration } from '../connect/claude';
@@ -115,11 +116,25 @@ const programOf = (host: ServiceHost): string[] => {
     }
 };
 
-const registrationState = (registrations: Registration[], where: RegisterTarget, name: string, profile: string) => {
-    const named = registrations.filter(registration => registration.where === where && registration.name === name);
-    if (named.some(registration => registration.profile === profile && !registration.legacy)) return 'registered';
-    return named.length > 0 ? 'different' : 'not-registered';
+const registrationState = (
+    registrations: Registration[],
+    where: RegisterTarget,
+    name: string,
+    profile: string,
+    platform: NodeJS.Platform
+) => {
+    const here = registrations.filter(registration => registration.where === where);
+    const mine = here.filter(
+        registration => sameProfile(registration.profile, profile, platform) && !registration.legacy
+    );
+    if (mine.length > 0) return 'registered';
+    return here.some(registration => registration.name === name) ? 'different' : 'not-registered';
 };
+
+const namesOf = (registrations: Registration[], profile: string, platform: NodeJS.Platform): string[] =>
+    registrations
+        .filter(registration => sameProfile(registration.profile, profile, platform))
+        .map(registration => `${registration.where}:${registration.name}`);
 
 export const registerMethods = ({
     profile,
@@ -127,7 +142,7 @@ export const registerMethods = ({
     env = defaultConnectEnv(),
     host = defaultServiceHost(),
 }: RegisterMethodOptions): Record<string, RpcMethod> => {
-    const name = serverName(stage);
+    const name = serverName(stage, profile, env.home, env.platform);
     return {
         'dou/register/list': async () => {
             const registrations = findRegistrations(env);
@@ -137,10 +152,13 @@ export const registerMethods = ({
             return {
                 name,
                 profile,
-                claudeCode: claude ? registrationState(registrations, 'claude-code', name, profile) : 'not-installed',
-                claudeDesktop: desktopInstalled
-                    ? registrationState(registrations, 'claude-desktop', name, profile)
+                claudeCode: claude
+                    ? registrationState(registrations, 'claude-code', name, profile, env.platform)
                     : 'not-installed',
+                claudeDesktop: desktopInstalled
+                    ? registrationState(registrations, 'claude-desktop', name, profile, env.platform)
+                    : 'not-installed',
+                registeredAs: namesOf(registrations, profile, env.platform),
                 desktopConfig: desktopConfigPath(env),
                 command: [line.command, ...line.args].join(' '),
             };

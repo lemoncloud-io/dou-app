@@ -12,15 +12,15 @@ pub use panel::*;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde_json::{Map, Value, json};
 use tauri::webview::{PageLoadEvent, PageLoadPayload};
-use tauri::{AppHandle, Emitter, Manager, Webview};
+use tauri::{AppHandle, Emitter, Webview};
 
 use crate::handlers::data::ShellData;
-use crate::profile::Paths;
+use crate::profile_host::ProfileHost;
 use events::{Events, Page};
 use state::{Area, Ctx, NotifyMode, Origin, Plan, State, StudioError};
 
@@ -36,8 +36,6 @@ pub struct Studio {
     pub events: Events,
 }
 
-static STUDIO: OnceLock<Studio> = OnceLock::new();
-static APP: OnceLock<AppHandle> = OnceLock::new();
 static INSETS_SHOWN: AtomicBool = AtomicBool::new(false);
 static INSETS_SENT: Mutex<[u32; 2]> = Mutex::new([0, 0]);
 
@@ -166,30 +164,35 @@ impl Studio {
     }
 }
 
-fn studio() -> Option<&'static Studio> {
-    STUDIO.get()
+fn studio(host: &ProfileHost) -> Option<Arc<Studio>> {
+    host.get::<Studio>()
 }
 
-pub fn install(app: &AppHandle, paths: &Paths) {
-    let _ = APP.set(app.clone());
-    let studio = Studio::open(
+fn selected(app: &AppHandle) -> Option<(Arc<ProfileHost>, Arc<Studio>)> {
+    let host = crate::profile_host::selected(app)?;
+    let studio = studio(&host)?;
+    Some((host, studio))
+}
+
+pub fn install(host: &ProfileHost) {
+    let paths = &host.paths;
+    host.put(Arc::new(Studio::open(
         paths.root().join(FILE),
         crate::handlers::data::data_dir(paths.root()).join("config.json"),
-    );
-    let _ = STUDIO.set(studio);
+    )));
 }
 
-pub fn screen() -> state::Screen {
-    studio().map_or_else(state::Screen::default, |s| s.snapshot().screen)
+pub fn screen(app: &AppHandle) -> state::Screen {
+    selected(app).map_or_else(state::Screen::default, |(_, s)| s.snapshot().screen)
 }
 
 pub fn show_insets(app: &AppHandle, expanded: bool) {
     INSETS_SHOWN.store(expanded, Ordering::SeqCst);
-    let Some(studio) = studio() else {
+    let Some((host, studio)) = selected(app) else {
         return;
     };
     if insets_changed(&INSETS_SENT, shown_insets(&studio.snapshot())) {
-        let _ = eval_on_target(app, page::live(&current_mirror(app, studio)));
+        let _ = eval_on_target(&host, page::live(&current_mirror(&host, &studio)));
     }
 }
 
@@ -202,65 +205,65 @@ fn insets_changed(sent: &Mutex<[u32; 2]>, wanted: [u32; 2]) -> bool {
     true
 }
 
-pub fn target(app: &AppHandle) -> Option<Webview> {
-    crate::window::main_webview(app)
+pub fn target(host: &ProfileHost) -> Option<Webview> {
+    host.main_webview()
 }
 
-fn shell_data(app: &AppHandle) -> Option<Arc<ShellData>> {
-    app.try_state::<Arc<ShellData>>().map(|s| Arc::clone(&s))
+fn shell_data(host: &ProfileHost) -> Option<Arc<ShellData>> {
+    host.get::<ShellData>()
 }
 
-fn read_config(app: &AppHandle) -> impl Fn(&str) -> Option<Value> + use<> {
-    let data = shell_data(app);
+fn read_config(host: &ProfileHost) -> impl Fn(&str) -> Option<Value> + use<> {
+    let data = shell_data(host);
     move |key: &str| data.as_ref().and_then(|d| d.config.get(key).ok().flatten())
 }
 
-fn current_mirror(app: &AppHandle, studio: &Studio) -> page::Mirror {
-    studio.mirror(config::bag(read_config(app)))
+fn current_mirror(host: &ProfileHost, studio: &Studio) -> page::Mirror {
+    studio.mirror(config::bag(read_config(host)))
 }
 
-pub fn config_written() {
-    if let (Some(studio), Some(app)) = (studio(), APP.get()) {
-        let mirror = current_mirror(app, studio);
-        if let Some(webview) = target(app) {
+pub fn config_written(host: &ProfileHost) {
+    if let Some(studio) = studio(host) {
+        let mirror = current_mirror(host, &studio);
+        if let Some(webview) = target(host) {
             let _ = webview.eval(page::store_only(&mirror));
         }
     }
 }
 
-pub fn notify_mode() -> NotifyMode {
-    studio().map_or(NotifyMode::Auto, |s| s.snapshot().notify.mode)
+pub fn notify_mode(host: &ProfileHost) -> NotifyMode {
+    studio(host).map_or(NotifyMode::Auto, |s| s.snapshot().notify.mode)
 }
 
-pub fn record(kind: &str, data: Value) {
-    if let Some(studio) = studio() {
+pub fn record(host: &ProfileHost, kind: &str, data: Value) {
+    if let Some(studio) = studio(host) {
         studio.events.push(kind, data);
     }
 }
 
-pub fn globals_patch() -> Value {
-    let mode = studio()
+pub fn globals_patch(studio: Option<&Studio>) -> Value {
+    let mode = studio
         .map(|s| s.snapshot().checkout.mode)
         .unwrap_or_default();
     json!({ "checkout": page::checkout_list(mode) })
 }
 
-pub fn bootstrap_script() -> String {
-    let mirror = match studio() {
+pub fn bootstrap_script(studio: Option<&Studio>) -> String {
+    let mirror = match studio {
         Some(studio) => studio.startup_mirror(),
         None => page::mirror(&State::default(), "", 0, Map::new()),
     };
     page::bootstrap(&mirror, sandbox_allowed())
 }
 
-pub fn on_page_load(webview: &Webview, payload: &PageLoadPayload<'_>) {
-    let Some(studio) = studio() else {
+pub fn on_page_load(host: &ProfileHost, webview: &Webview, payload: &PageLoadPayload<'_>) {
+    let Some(studio) = studio(host) else {
         return;
     };
     if payload.event() != PageLoadEvent::Finished {
         return;
     }
-    let mirror = current_mirror(webview.app_handle(), studio);
+    let mirror = current_mirror(host, &studio);
     let _ = webview.eval(page::live(&mirror));
     studio.events.push(
         "page",
@@ -268,16 +271,16 @@ pub fn on_page_load(webview: &Webview, payload: &PageLoadPayload<'_>) {
     );
 }
 
-pub fn view(app: &AppHandle) -> Value {
-    let Some(studio) = studio() else {
+pub fn view(host: &ProfileHost) -> Value {
+    let Some(studio) = studio(host) else {
         return Value::Null;
     };
+    let app = host.app();
     let state = studio.snapshot();
-    let source =
-        crate::shell_sock::Host::app_source(&crate::shell_host::ShellHost { app: app.clone() });
+    let source = crate::shell_sock::Host::app_source(&crate::shell_host::ShellHost::of(host));
     json!({
         "state": state,
-        "app": config::app_view(read_config(app)),
+        "app": config::app_view(read_config(host)),
         "source": source,
         "devices": state::DEVICES,
         "sandboxAllowed": sandbox_allowed(),
@@ -295,26 +298,30 @@ pub fn view(app: &AppHandle) -> Value {
     })
 }
 
-fn emit_changed(app: &AppHandle) {
-    let _ = app.emit_to(crate::window::STUDIO, CHANGED_EVENT, view(app));
+fn emit_changed(host: &ProfileHost) {
+    if host.is_selected() {
+        let _ = host
+            .app()
+            .emit_to(crate::window::STUDIO, CHANGED_EVENT, view(host));
+    }
 }
 
-fn eval_on_target(app: &AppHandle, script: String) -> Result<(), StudioError> {
-    let webview = target(app).ok_or_else(|| StudioError::unavailable("the DoU view is gone"))?;
+fn eval_on_target(host: &ProfileHost, script: String) -> Result<(), StudioError> {
+    let webview = target(host).ok_or_else(|| StudioError::unavailable("the DoU view is gone"))?;
     webview
         .eval(script)
         .map_err(|e| StudioError::failed(e.to_string()))
 }
 
-fn apply_plan(app: &AppHandle, studio: &Studio, plan: Plan) -> Result<Value, StudioError> {
+fn apply_plan(host: &ProfileHost, studio: &Studio, plan: Plan) -> Result<Value, StudioError> {
     let mut outcome = json!({});
     if plan.screen
-        && let Some(window) = crate::window::main_window(app)
+        && let Some(window) = crate::window::main_window(host.app())
     {
         panel::apply(&window);
     }
     if !plan.configs.is_empty() {
-        let data = shell_data(app)
+        let data = shell_data(host)
             .ok_or_else(|| StudioError::unavailable("the shell data is not open"))?;
         for (key, raw) in plan.configs {
             let written = match raw {
@@ -325,14 +332,12 @@ fn apply_plan(app: &AppHandle, studio: &Studio, plan: Plan) -> Result<Value, Stu
         }
     }
     for text in plan.sources {
-        outcome = crate::shell_sock::Host::set_app_source(
-            &crate::shell_host::ShellHost { app: app.clone() },
-            &text,
-        )
-        .map_err(StudioError::failed)?;
+        outcome =
+            crate::shell_sock::Host::set_app_source(&crate::shell_host::ShellHost::of(host), &text)
+                .map_err(StudioError::failed)?;
     }
     if plan.reload {
-        eval_on_target(app, page::live_then_reload(&current_mirror(app, studio)))?;
+        eval_on_target(host, page::live_then_reload(&current_mirror(host, studio)))?;
         match outcome.as_object_mut() {
             Some(fields) => {
                 fields.insert("reloaded".to_string(), Value::Bool(true));
@@ -340,7 +345,7 @@ fn apply_plan(app: &AppHandle, studio: &Studio, plan: Plan) -> Result<Value, Stu
             None => outcome = json!({ "reloaded": true }),
         }
     } else if plan.live {
-        let _ = eval_on_target(app, page::live(&current_mirror(app, studio)));
+        let _ = eval_on_target(host, page::live(&current_mirror(host, studio)));
     }
     Ok(outcome)
 }
@@ -361,7 +366,7 @@ pub fn batches_panel(key: &str, value: &Value) -> bool {
 }
 
 fn set_panel(
-    app: &AppHandle,
+    host: &ProfileHost,
     studio: &Studio,
     value: &Value,
     origin: Origin,
@@ -370,26 +375,26 @@ fn set_panel(
         state::check_agent(&studio.snapshot(), Area::Screen)?;
     }
     let expanded = panel_value(value)?;
-    panel::set_expanded(app, expanded).map_err(|e| StudioError::failed(e.to_string()))?;
+    panel::set_expanded(host.app(), expanded).map_err(|e| StudioError::failed(e.to_string()))?;
     studio.events.push(
         "changed",
         json!({ "key": PANEL_KEY, "value": expanded, "origin": origin.name() }),
     );
-    emit_changed(app);
+    emit_changed(host);
     Ok(
         json!({ "key": PANEL_KEY, "rev": studio.snapshot().rev, "applied": { "expanded": expanded } }),
     )
 }
 
 fn set_alone(
-    app: &AppHandle,
+    host: &ProfileHost,
     studio: &Studio,
     key: &str,
     value: &Value,
     origin: Origin,
 ) -> Result<Value, StudioError> {
     let result = if key == PANEL_KEY {
-        set_panel(app, studio, value, origin)
+        set_panel(host, studio, value, origin)
     } else {
         Err(StudioError::bad_value(
             "batch",
@@ -404,50 +409,52 @@ fn set_alone(
     })
 }
 
+fn ready(host: &ProfileHost) -> Result<Arc<Studio>, StudioError> {
+    studio(host).ok_or_else(|| StudioError::unavailable("the Studio is not ready"))
+}
+
 pub fn set(
-    app: &AppHandle,
+    host: &ProfileHost,
     key: &str,
     value: &Value,
     origin: Origin,
 ) -> Result<Value, StudioError> {
-    let studio = studio().ok_or_else(|| StudioError::unavailable("the Studio is not ready"))?;
+    let studio = ready(host)?;
     if key == PANEL_KEY || batches_panel(key, value) {
-        return set_alone(app, studio, key, value, origin);
+        return set_alone(host, &studio, key, value, origin);
     }
     let (state, plan) = studio.set(key, value, origin, ctx())?;
-    let applied = apply_plan(app, studio, plan);
+    let applied = apply_plan(host, &studio, plan);
     if let Err(error) = &applied {
         studio.events.push(
             "error",
             json!({ "key": key, "origin": origin.name(), "error": error.to_json() }),
         );
     }
-    emit_changed(app);
+    emit_changed(host);
     let applied = applied?;
     Ok(json!({ "key": state::canonical(key), "rev": state.rev, "applied": applied }))
 }
 
 pub fn set_perm(
-    app: &AppHandle,
+    host: &ProfileHost,
     area: Area,
     allowed: bool,
     origin: Origin,
 ) -> Result<Value, StudioError> {
-    let studio = studio().ok_or_else(|| StudioError::unavailable("the Studio is not ready"))?;
-    let state = studio.set_perm(area, allowed, origin)?;
-    emit_changed(app);
+    let state = ready(host)?.set_perm(area, allowed, origin)?;
+    emit_changed(host);
     Ok(json!({ "perms": state.perms, "rev": state.rev }))
 }
 
-pub fn events_after(cursor: u64, timeout_ms: u64) -> Result<Page, StudioError> {
-    let studio = studio().ok_or_else(|| StudioError::unavailable("the Studio is not ready"))?;
-    Ok(studio
+pub fn events_after(host: &ProfileHost, cursor: u64, timeout_ms: u64) -> Result<Page, StudioError> {
+    Ok(ready(host)?
         .events
         .after(cursor, Duration::from_millis(timeout_ms)))
 }
 
-pub fn agent_may(area: Area) -> Result<(), StudioError> {
-    match studio() {
+pub fn agent_may(host: &ProfileHost, area: Area) -> Result<(), StudioError> {
+    match studio(host) {
         Some(studio) => state::check_agent(&studio.snapshot(), area),
         None => Ok(()),
     }
@@ -517,39 +524,41 @@ pub fn marked_as_test(mut push: crate::fcm::Push, lang: crate::locale::Lang) -> 
     push
 }
 
-pub fn push(app: &AppHandle, params: &Value, origin: Origin) -> Result<Value, StudioError> {
+pub fn push(host: &ProfileHost, params: &Value, origin: Origin) -> Result<Value, StudioError> {
     if origin == Origin::Agent {
-        agent_may(Area::Notify)?;
+        agent_may(host, Area::Notify)?;
     }
-    let push = marked_as_test(push_of(params)?, crate::locale::current(app));
+    let push = marked_as_test(push_of(params)?, crate::locale::current(host.app()));
     let title = push.title.clone();
-    let route = crate::shell_host::deliver_push(app, push, true);
+    let route = crate::shell_host::deliver_push(host, push, true);
     record(
+        host,
         "push",
         json!({ "test": true, "title": title, "route": route, "origin": origin.name() }),
     );
     Ok(json!({ "delivered": route }))
 }
 
-pub fn handle_sock(app: &AppHandle, method: &str, params: &Value) -> Result<Value, StudioError> {
+pub fn handle_sock(host: &ProfileHost, method: &str, params: &Value) -> Result<Value, StudioError> {
     match method {
-        "studio.get" => Ok(view(app)),
+        "studio.get" => Ok(view(host)),
         "studio.set" => {
             let key = params["key"]
                 .as_str()
                 .ok_or_else(|| StudioError::bad_value("studio.set", "{ key, value }"))?;
             let value = params.get("value").cloned().unwrap_or(Value::Null);
-            set(app, key, &value, Origin::Agent)
+            set(host, key, &value, Origin::Agent)
         }
         "studio.events" => {
-            agent_may(Area::Events)?;
+            agent_may(host, Area::Events)?;
             let page = events_after(
+                host,
                 params["cursor"].as_u64().unwrap_or(0),
                 params["timeoutMs"].as_u64().unwrap_or(0),
             )?;
             serde_json::to_value(page).map_err(|e| StudioError::failed(e.to_string()))
         }
-        "studio.push" => push(app, params, Origin::Agent),
+        "studio.push" => push(host, params, Origin::Agent),
         other => Err(StudioError::unknown_key(other)),
     }
 }
@@ -789,6 +798,6 @@ mod tests {
             Vec::<&str>::new()
         );
         assert_eq!(page::checkout_list(state::CheckoutMode::Web), ["web"]);
-        assert_eq!(globals_patch()["checkout"], json!([]));
+        assert_eq!(globals_patch(None)["checkout"], json!([]));
     }
 }

@@ -151,11 +151,10 @@ impl GuestStart {
 }
 
 /// Signs the device guest in when the engine holds no session.
-pub fn ensure(app: &tauri::AppHandle) {
-    use tauri::Manager;
+pub fn ensure(host: &crate::profile_host::ProfileHost) {
     if let (Some(guest), Some(page)) = (
-        app.try_state::<Arc<GuestStart>>(),
-        app.try_state::<crate::start_page::StartPage>(),
+        host.get::<GuestStart>(),
+        host.get::<crate::start_page::StartPage>(),
     ) {
         guest.ensure(&page.paths);
     }

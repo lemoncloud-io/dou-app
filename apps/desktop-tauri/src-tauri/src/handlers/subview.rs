@@ -1,6 +1,7 @@
 use std::collections::HashMap;
+use std::ops::Deref;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::time::Duration;
 
 use bridge_host::{BRIDGE_VERSION, BridgeHost, Config, ContextFn};
@@ -15,8 +16,7 @@ use subview::{Entry, MESSAGE_LIMIT, OpenRequest, Refusal, Trust, parse_dev, pars
 use tauri::ipc::CapabilityBuilder;
 use tauri::webview::NewWindowResponse;
 use tauri::{
-    AppHandle, Manager, State, Webview, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
-    WindowEvent,
+    AppHandle, Manager, Webview, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 use tauri_plugin_opener::OpenerExt;
@@ -26,7 +26,7 @@ use super::{Context, sync};
 use crate::app_source::{AppSource, serve};
 use crate::bridge::push_event;
 use crate::globals::language_subtag;
-use crate::logs;
+use crate::profile_host::{ProfileHost, ProfileId, Scoped};
 use crate::shell_host::Running;
 
 const MANIFEST_TIMEOUT: Duration = Duration::from_secs(3);
@@ -89,16 +89,49 @@ impl Live {
     }
 }
 
+#[derive(Clone)]
+pub struct SubScope {
+    app: AppHandle,
+    profile: ProfileId,
+    host: Weak<ProfileHost>,
+    sub: Arc<SubHost>,
+}
+
+impl Deref for SubScope {
+    type Target = AppHandle;
+
+    fn deref(&self) -> &AppHandle {
+        &self.app
+    }
+}
+
+impl SubScope {
+    fn log(&self, message: &str) {
+        match self.host.upgrade() {
+            Some(host) => host.log(message),
+            None => crate::logs::shell(message),
+        }
+    }
+
+    fn running(&self) -> Option<Arc<Running>> {
+        self.host.upgrade()?.get::<Running>()
+    }
+
+    fn label(&self, view_id: &str) -> String {
+        label_of(&self.profile, view_id)
+    }
+}
+
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-fn label_of(view_id: &str) -> String {
-    format!("subview-{view_id}")
+pub fn label_of(profile: &ProfileId, view_id: &str) -> String {
+    crate::profile_host::ViewAddress::new(profile.clone(), &format!("subview-{view_id}")).label()
 }
 
-fn host_state(app: &AppHandle) -> Arc<SubHost> {
-    Arc::clone(&app.state::<Arc<SubHost>>())
+fn host_state(app: &SubScope) -> Arc<SubHost> {
+    Arc::clone(&app.sub)
 }
 
 fn now_ms() -> u64 {
@@ -134,22 +167,24 @@ pub fn entry_json(entry: &Entry) -> Value {
     })
 }
 
-fn closed_event(app: &AppHandle, view_id: &str, reason: &str, result: Option<&Value>) {
+fn closed_event(app: &SubScope, view_id: &str, reason: &str, result: Option<&Value>) {
     let mut data = json!({ "viewId": view_id, "reason": reason });
     if let (Some(result), Some(map)) = (result, data.as_object_mut()) {
         map.insert("result".into(), result.clone());
     }
-    push_event(app, "OnSubWebViewClosed", data);
+    if let Some(host) = app.host.upgrade() {
+        push_event(&host, "OnSubWebViewClosed", data);
+    }
 }
 
-fn destroy_window(app: &AppHandle, view_id: &str) {
-    if let Some(window) = app.get_webview_window(&label_of(view_id)) {
+fn destroy_window(app: &SubScope, view_id: &str) {
+    if let Some(window) = app.get_webview_window(&app.label(view_id)) {
         let _ = window.destroy();
     }
 }
 
 fn close_view(
-    app: &AppHandle,
+    app: &SubScope,
     view_id: Option<&str>,
     reason: &str,
     result: Option<Value>,
@@ -162,10 +197,12 @@ fn close_view(
     Ok(())
 }
 
-pub fn reset_for_new_host(app: &AppHandle) {
-    let Some(sub) = app.try_state::<Arc<SubHost>>() else {
+pub fn reset_for_new_host(host: &ProfileHost) {
+    let Some(app) = host.get::<SubScope>() else {
         return;
     };
+    let app = app.as_ref();
+    let sub = host_state(app);
     if let Some(entry) = sub.views.current()
         && sub.views.closed(&entry.view_id)
     {
@@ -174,7 +211,7 @@ pub fn reset_for_new_host(app: &AppHandle) {
     }
 }
 
-fn abort_view(app: &AppHandle, view_id: &str) {
+fn abort_view(app: &SubScope, view_id: &str) {
     let sub = host_state(app);
     if sub.views.closed(view_id) {
         *lock(&sub.live) = None;
@@ -183,13 +220,13 @@ fn abort_view(app: &AppHandle, view_id: &str) {
     }
 }
 
-fn refresh_title(app: &AppHandle, view_id: &str, title: &str) {
-    if let Some(window) = app.get_webview_window(&label_of(view_id)) {
+fn refresh_title(app: &SubScope, view_id: &str, title: &str) {
+    if let Some(window) = app.get_webview_window(&app.label(view_id)) {
         let _ = window.set_title(title);
     }
 }
 
-fn context_of(app: &AppHandle, entry: &Entry) -> Value {
+fn context_of(app: &SubScope, entry: &Entry) -> Value {
     let dark = crate::window::main_window(app).and_then(|window| window.theme().ok())
         == Some(tauri::Theme::Dark);
     page::context(
@@ -200,10 +237,10 @@ fn context_of(app: &AppHandle, entry: &Entry) -> Value {
     )
 }
 
-fn new_host(app: &AppHandle, entry: &Entry, user_key: bool) -> Arc<BridgeHost> {
+fn new_host(app: &SubScope, entry: &Entry, user_key: bool) -> Arc<BridgeHost> {
     let origin = entry.origin.clone();
     let sender = app.clone();
-    let send_label = label_of(&entry.view_id);
+    let send_label = app.label(&entry.view_id);
     let context_app = app.clone();
     let context_entry = entry.clone();
     let context: ContextFn = Arc::new(move || context_of(&context_app, &context_entry));
@@ -294,11 +331,12 @@ fn new_host(app: &AppHandle, entry: &Entry, user_key: bool) -> Arc<BridgeHost> {
 
     let reports = ErrorReports::default();
     let origin = entry.origin.clone();
+    let reporter = app.clone();
     host.register(
         "ReportSubWebViewError",
         sync(move |message| {
             reports.reply(&message, &origin, |error| {
-                logs::shell(&format!(
+                reporter.log(&format!(
                     "mini-app page error {}: {}{}",
                     error.origin,
                     error.message,
@@ -321,8 +359,8 @@ fn refusal_of(response_type: &str, code: &str, message: &str) -> Value {
     })
 }
 
-fn device_key(app: &AppHandle, origin: &str) -> Option<String> {
-    let running = app.try_state::<Arc<Running>>()?;
+fn device_key(app: &SubScope, origin: &str) -> Option<String> {
+    let running = app.running()?;
     let device_id = crate::bridge::device_id(&running.paths.device_id());
     mini::user_key(&device_id, origin)
 }
@@ -337,7 +375,7 @@ fn storage_reply(response_type: &str, result: Result<Value, mini::StorageError>)
 type StorageCall = fn(&MiniStorage, &Value) -> Result<Value, mini::StorageError>;
 
 /// Each origin's storage, kept in a file of its own (`GetSubWebViewStorage` and the rest).
-fn register_storage(host: &mut BridgeHost, app: &AppHandle, origin: &str) {
+fn register_storage(host: &mut BridgeHost, app: &SubScope, origin: &str) {
     let storage = host_state(app).records.storage(origin);
     let calls: [(&str, &str, StorageCall); 5] = [
         ("GetSubWebViewStorage", "OnGetSubWebViewStorage", |s, m| {
@@ -388,7 +426,7 @@ const NO_HARDWARE_TEXT: &str = "This device has no such hardware.";
 
 /// Asks the person whether this origin may use the device, then the OS.
 fn ask_for_device(
-    app: &AppHandle,
+    app: &SubScope,
     records: &Records,
     origin: &str,
     kind: DeviceKind,
@@ -416,7 +454,7 @@ fn ask_for_device(
                 mini::Answer::Refused
             };
             if let Err(error) = records.answers.set(origin, kind, answer) {
-                logs::shell(&format!("mini-app device answer not kept: {error}"));
+                app.log(&format!("mini-app device answer not kept: {error}"));
             }
             answer
         }
@@ -429,7 +467,7 @@ fn ask_for_device(
 
 /// `GetSubWebViewPermission` and `RequestSubWebViewPermission`: the desktop
 /// offers the microphone only; the camera is answered as missing hardware.
-fn register_devices(host: &mut BridgeHost, app: &AppHandle, origin: &str) {
+fn register_devices(host: &mut BridgeHost, app: &SubScope, origin: &str) {
     let records = Arc::clone(&host_state(app).records);
     let page_origin = origin.to_string();
     host.register(
@@ -479,7 +517,7 @@ fn register_devices(host: &mut BridgeHost, app: &AppHandle, origin: &str) {
 /// A close the person asked for (the window's close button or Esc). With the
 /// page's guard on, the first one is handed to the page as
 /// `OnSubWebViewCloseRequested`; a second within three seconds closes.
-fn person_closes(app: &AppHandle, view_id: &str, trigger: &str) -> bool {
+fn person_closes(app: &SubScope, view_id: &str, trigger: &str) -> bool {
     let sub = host_state(app);
     let asked = {
         let mut live = lock(&sub.live);
@@ -526,7 +564,7 @@ pub async fn fetch_manifest(origin: &str) -> Option<Value> {
     serde_json::from_slice(&body).ok()
 }
 
-fn on_navigate(app: &AppHandle, view_id: &str, origin: &str, target: &Url) -> bool {
+fn on_navigate(app: &SubScope, view_id: &str, origin: &str, target: &Url) -> bool {
     match decide_navigation(target.as_str(), origin) {
         Navigation::Load => {
             let sub = host_state(app);
@@ -551,27 +589,27 @@ fn on_navigate(app: &AppHandle, view_id: &str, origin: &str, target: &Url) -> bo
     }
 }
 
-fn hand_off(app: &AppHandle, view_id: &str, target: &Url) {
+fn hand_off(app: &SubScope, view_id: &str, target: &Url) {
     let sub = host_state(app);
     let allowed = lock(&sub.live)
         .as_mut()
         .filter(|l| l.entry.view_id == view_id)
         .is_some_and(|l| l.hand_offs.allow(now_ms()));
     if !allowed {
-        logs::shell("mini-app link hand-off dropped: too many in a row");
+        app.log("mini-app link hand-off dropped: too many in a row");
         return;
     }
     if let Err(error) = app.opener().open_url(target.as_str(), None::<&str>) {
-        logs::shell(&format!("mini-app link hand-off failed: {error}"));
+        app.log(&format!("mini-app link hand-off failed: {error}"));
     }
 }
 
 fn isolate_storage<'a, R: tauri::Runtime, M: Manager<R>>(
-    app: &AppHandle,
+    app: &SubScope,
     builder: WebviewWindowBuilder<'a, R, M>,
     origin: &str,
 ) -> WebviewWindowBuilder<'a, R, M> {
-    let Some(running) = app.try_state::<Arc<Running>>() else {
+    let Some(running) = app.running() else {
         return builder;
     };
     let profile = uuid::Uuid::from_bytes(running.paths.store_identifier());
@@ -617,12 +655,12 @@ fn with_parent<'a>(
 }
 
 fn build_window(
-    app: &AppHandle,
+    app: &SubScope,
     entry: &Entry,
     display: Display,
     title: &str,
 ) -> Result<WebviewWindow, String> {
-    let label = label_of(&entry.view_id);
+    let label = app.label(&entry.view_id);
     let url: Url = entry
         .url
         .parse()
@@ -630,7 +668,7 @@ fn build_window(
     let context = context_of(app, entry);
     let script = page::page_script(&entry.origin, &context);
     app.add_capability(
-        CapabilityBuilder::new(format!("sub-view-{}", entry.view_id))
+        CapabilityBuilder::new(format!("sub-view-{}-{}", app.profile, entry.view_id))
             .remote(format!("{}/*", entry.origin))
             .window(&label)
             .permission("allow-sub-bridge-request")
@@ -647,7 +685,7 @@ fn build_window(
     let title_app = app.clone();
     let title_id = view_id.clone();
 
-    let mut builder = WebviewWindowBuilder::new(app, &label, WebviewUrl::External(url))
+    let mut builder = WebviewWindowBuilder::new(&app.app, &label, WebviewUrl::External(url))
         .title(title)
         .inner_size(960.0, 720.0)
         .decorations(display == Display::Titled)
@@ -656,7 +694,8 @@ fn build_window(
         .on_new_window(move |target, _features| {
             match decide_navigation(target.as_str(), &popup_origin) {
                 Navigation::Load => {
-                    if let Some(window) = popup_app.get_webview_window(&label_of(&popup_id)) {
+                    if let Some(window) = popup_app.get_webview_window(&popup_app.label(&popup_id))
+                    {
                         let _ = window.navigate(target);
                     }
                 }
@@ -704,7 +743,7 @@ fn build_window(
     Ok(window)
 }
 
-async fn show(app: AppHandle, entry: Entry) {
+async fn show(app: SubScope, entry: Entry) {
     let manifest = if policy::fetches_manifest(entry.trust) {
         fetch_manifest(&entry.origin)
             .await
@@ -740,13 +779,13 @@ async fn show(app: AppHandle, entry: Entry) {
             }
         }
         Err(error) => {
-            logs::shell(&format!("mini-app window failed: {error}"));
+            app.log(&format!("mini-app window failed: {error}"));
             abort_view(&app, &entry.view_id);
         }
     }
 }
 
-pub fn open_view(app: &AppHandle, request: &OpenRequest, dev: bool) -> Result<Entry, Refusal> {
+pub fn open_view(app: &SubScope, request: &OpenRequest, dev: bool) -> Result<Entry, Refusal> {
     let sub = host_state(app);
     let entry = sub.views.open(request, dev)?;
     *lock(&sub.live) = Some(Live {
@@ -762,8 +801,19 @@ pub fn open_view(app: &AppHandle, request: &OpenRequest, dev: bool) -> Result<En
     Ok(entry)
 }
 
-pub fn open_source(
-    app: &AppHandle,
+pub fn open_host_source(
+    host: &ProfileHost,
+    source: &str,
+    port: Option<u16>,
+) -> Result<(Entry, Option<u16>), String> {
+    let app = host
+        .get::<SubScope>()
+        .ok_or("this profile has no mini-app host")?;
+    open_source(&app, source, port)
+}
+
+fn open_source(
+    app: &SubScope,
     source: &str,
     port: Option<u16>,
 ) -> Result<(Entry, Option<u16>), String> {
@@ -805,13 +855,15 @@ impl PendingMini {
     }
 }
 
-pub fn open_pending_mini(app: &AppHandle, loaded: &Url) {
-    let (Some(pending), Some(running)) = (
-        app.try_state::<PendingMini>(),
-        app.try_state::<Arc<Running>>(),
+pub fn open_pending_mini(host: &ProfileHost, loaded: &Url) {
+    let (Some(pending), Some(running), Some(app)) = (
+        host.get::<PendingMini>(),
+        host.get::<Running>(),
+        host.get::<SubScope>(),
     ) else {
         return;
     };
+    let app = app.as_ref();
     if crate::bridge::origin_of(&running.web_url) != crate::bridge::origin_of(loaded.as_str()) {
         return;
     }
@@ -820,19 +872,22 @@ pub fn open_pending_mini(app: &AppHandle, loaded: &Url) {
     };
     match open_source(app, &source, pending.port) {
         Ok((entry, port)) => {
-            logs::shell(&format!("mini-app {} opened from {source}", entry.view_id));
+            app.log(&format!("mini-app {} opened from {source}", entry.view_id));
             if port.is_some() && port != pending.port {
                 let mut config = crate::app_source::AppConfig::load(&pending.config);
                 config.mini_port = port;
                 let _ = config.save(&pending.config);
             }
         }
-        Err(error) => logs::shell(&format!("mini-app {source} not opened: {error}")),
+        Err(error) => app.log(&format!("mini-app {source} not opened: {error}")),
     }
 }
 
-pub fn list_views(app: &AppHandle) -> Vec<Value> {
-    host_state(app)
+pub fn list_views(host: &ProfileHost) -> Vec<Value> {
+    let Some(app) = host.get::<SubScope>() else {
+        return Vec::new();
+    };
+    host_state(&app)
         .views
         .list()
         .iter()
@@ -840,8 +895,11 @@ pub fn list_views(app: &AppHandle) -> Vec<Value> {
         .collect()
 }
 
-pub fn close_by_host(app: &AppHandle, view_id: Option<&str>) -> Result<(), Refusal> {
-    close_view(app, view_id, "host", None)
+pub fn close_by_host(host: &ProfileHost, view_id: Option<&str>) -> Result<(), Refusal> {
+    match host.get::<SubScope>() {
+        Some(app) => close_view(&app, view_id, "host", None),
+        None => Err(Refusal::NotOpen),
+    }
 }
 
 fn within_scope(request: &subview::OpenRequest) -> Result<(), Refusal> {
@@ -851,7 +909,7 @@ fn within_scope(request: &subview::OpenRequest) -> Result<(), Refusal> {
     }
 }
 
-fn open(app: &AppHandle, message: &Value) -> Value {
+fn open(app: &SubScope, message: &Value) -> Value {
     let request = match parse_open(&message["data"]) {
         Ok(request) => request,
         Err(refusal) => return refused("OnOpenSubWebView", refusal),
@@ -869,36 +927,45 @@ fn open(app: &AppHandle, message: &Value) -> Value {
     }
 }
 
-fn close(app: &AppHandle, message: &Value) -> Value {
-    match close_by_host(app, message["data"]["viewId"].as_str()) {
+fn close(app: &SubScope, message: &Value) -> Value {
+    match close_view(app, message["data"]["viewId"].as_str(), "host", None) {
         Ok(()) => json!({ "type": "OnCloseSubWebView", "success": true, "data": {} }),
         Err(refusal) => refused("OnCloseSubWebView", refusal),
     }
 }
 
 pub fn register(host: &mut bridge_host::BridgeHost, context: &Context) {
-    context.app.manage(Arc::new(SubHost {
-        views: subview::Views::default(),
-        live: Mutex::new(None),
-        served: Mutex::new(HashMap::new()),
-        records: Arc::new(Records::open(context.data_dir.join("mini-apps"))),
-    }));
+    let Some(profile) = context.host.upgrade() else {
+        return;
+    };
+    let scope = SubScope {
+        app: context.app.clone(),
+        profile: profile.id.clone(),
+        host: context.host.clone(),
+        sub: Arc::new(SubHost {
+            views: subview::Views::default(),
+            live: Mutex::new(None),
+            served: Mutex::new(HashMap::new()),
+            records: Arc::new(Records::open(context.data_dir.join("mini-apps"))),
+        }),
+    };
+    profile.put(Arc::new(scope.clone()));
 
-    let app = context.app.clone();
+    let app = scope.clone();
     host.register("OpenSubWebView", sync(move |message| open(&app, &message)));
 
-    let app = context.app.clone();
+    let app = scope;
     host.register(
         "CloseSubWebView",
         sync(move |message| close(&app, &message)),
     );
 }
 
-fn caller(webview: &Webview, sub: &SubHost) -> Result<(Entry, Arc<BridgeHost>), String> {
+fn caller(webview: &Webview, app: &SubScope) -> Result<(Entry, Arc<BridgeHost>), String> {
     let url = webview.url().map_err(|e| e.to_string())?;
-    let live = lock(&sub.live);
+    let live = lock(&app.sub.live);
     let live = live.as_ref().ok_or("no mini-app is showing")?;
-    if webview.label() != label_of(&live.entry.view_id)
+    if webview.label() != app.label(&live.entry.view_id)
         || !policy::accepts_message(Some(url.as_str()), true, &live.entry.origin)
     {
         return Err("the caller is not the mini-app".to_string());
@@ -909,7 +976,7 @@ fn caller(webview: &Webview, sub: &SubHost) -> Result<(Entry, Arc<BridgeHost>), 
 #[tauri::command]
 pub async fn sub_bridge_request(
     webview: Webview,
-    sub: State<'_, Arc<SubHost>>,
+    sub: Scoped<SubScope>,
     message: String,
 ) -> Result<(), String> {
     let (_, host) = caller(&webview, &sub)?;
@@ -918,13 +985,12 @@ pub async fn sub_bridge_request(
 }
 
 #[tauri::command]
-pub fn sub_close_request(webview: Webview, sub: State<'_, Arc<SubHost>>) -> Result<(), String> {
+pub fn sub_close_request(webview: Webview, sub: Scoped<SubScope>) -> Result<(), String> {
     let (entry, _) = caller(&webview, &sub)?;
-    if !person_closes(webview.app_handle(), &entry.view_id, "back") {
+    if !person_closes(&sub, &entry.view_id, "back") {
         return Ok(());
     }
-    close_view(webview.app_handle(), Some(&entry.view_id), "user", None)
-        .map_err(|r| r.message().to_string())
+    close_view(&sub, Some(&entry.view_id), "user", None).map_err(|r| r.message().to_string())
 }
 
 #[cfg(test)]

@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
-use bridge_host::BridgeHost;
+use bridge_host::{BridgeHost, Handler};
 use serde_json::{Value, json};
 use shell_data::kv::KvError;
 
 use super::data::ShellData;
-use super::{fail, ok, on_data};
+use super::{Context, fail, ok, on_data, sync};
 
 fn kv_fail(response: &str, error: KvError) -> Value {
     fail(response, error.code(), error.message())
@@ -53,10 +53,7 @@ pub fn save_config_value(data: &ShellData, message: &Value) -> Value {
         );
     };
     match data.config.set(key, Value::String(value.to_string())) {
-        Ok(()) => {
-            crate::studio::config_written();
-            ok("OnSaveConfigValue", json!({ "key": key, "success": true }))
-        }
+        Ok(()) => ok("OnSaveConfigValue", json!({ "key": key, "success": true })),
         Err(error) => kv_fail("OnSaveConfigValue", error),
     }
 }
@@ -64,10 +61,7 @@ pub fn save_config_value(data: &ShellData, message: &Value) -> Value {
 pub fn clear_config_value(data: &ShellData, message: &Value) -> Value {
     let key = key_of(message);
     match data.config.remove(key) {
-        Ok(()) => {
-            crate::studio::config_written();
-            ok("OnClearConfigValue", json!({ "key": key, "success": true }))
-        }
+        Ok(()) => ok("OnClearConfigValue", json!({ "key": key, "success": true })),
         Err(error) => kv_fail("OnClearConfigValue", error),
     }
 }
@@ -90,12 +84,36 @@ pub fn set_debug_mode(data: &ShellData, message: &Value) -> Value {
     ok("OnSetDebugMode", json!({ "enabled": enabled }))
 }
 
-pub fn register(host: &mut BridgeHost, data: &Arc<ShellData>) {
+fn then_written(
+    data: &Arc<ShellData>,
+    context: &Context,
+    work: fn(&ShellData, &Value) -> Value,
+) -> Handler {
+    let data = Arc::clone(data);
+    let profile = context.host.clone();
+    sync(move |message| {
+        let reply = work(&data, &message);
+        if reply["success"] == true
+            && let Some(profile) = profile.upgrade()
+        {
+            crate::studio::config_written(&profile);
+        }
+        reply
+    })
+}
+
+pub fn register(host: &mut BridgeHost, data: &Arc<ShellData>, context: &Context) {
     host.register("FetchPreference", on_data(data, fetch_preference));
     host.register("SavePreference", on_data(data, save_preference));
     host.register("DeletePreference", on_data(data, delete_preference));
-    host.register("SaveConfigValue", on_data(data, save_config_value));
-    host.register("ClearConfigValue", on_data(data, clear_config_value));
+    host.register(
+        "SaveConfigValue",
+        then_written(data, context, save_config_value),
+    );
+    host.register(
+        "ClearConfigValue",
+        then_written(data, context, clear_config_value),
+    );
     host.register("SetDebugMode", on_data(data, set_debug_mode));
 }
 

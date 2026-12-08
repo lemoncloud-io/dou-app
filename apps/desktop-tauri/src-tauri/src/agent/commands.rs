@@ -1,14 +1,16 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use tauri::{AppHandle, Manager, State, Webview};
+use tauri::{AppHandle, State, Webview};
 
 use super::Agent;
 use crate::locale::{Choice, Lang, Locale, Text, access_name, current, text};
 use crate::mcp_pipe::{call_tool, request};
 use crate::sidecar::Status;
 
-type Shared<'a> = State<'a, Arc<Agent>>;
+use crate::profile_host::{Host, ProfileHost, Scoped};
+
+type Shared = Scoped<Agent>;
 
 const UNTRUSTED_OPEN: &str = "<untrusted-message-content>\n";
 const UNTRUSTED_CLOSE: &str = "\n</untrusted-message-content>";
@@ -168,10 +170,8 @@ pub fn sites_value(result: &Value) -> Value {
     })
 }
 
-pub fn bridge_origin(app: &AppHandle) -> String {
-    app.try_state::<crate::bridge::Bridge>()
-        .map(|b| b.origin.clone())
-        .unwrap_or_default()
+pub fn bridge_origin(host: &ProfileHost) -> String {
+    crate::bridge::origin(host).unwrap_or_default()
 }
 
 pub fn current_state(agent: &Agent, web_url: &str) -> Value {
@@ -193,13 +193,9 @@ async fn blocking<T: Send + 'static>(
 }
 
 #[tauri::command]
-pub async fn agent_state(
-    webview: Webview,
-    app: AppHandle,
-    agent: Shared<'_>,
-) -> Result<Value, String> {
+pub async fn agent_state(webview: Webview, host: Host, agent: Shared) -> Result<Value, String> {
     from_studio(&webview)?;
-    let web_url = bridge_origin(&app);
+    let web_url = bridge_origin(&host);
     let agent = Arc::clone(&agent);
     blocking(move || Ok(current_state(&agent, &web_url))).await
 }
@@ -221,7 +217,7 @@ const PAIRING_TICK: std::time::Duration = std::time::Duration::from_secs(1);
 
 /// Connect account replaces the guest's session in the one engine; the DoU window is loaded again
 /// once the pairing is done, so it opens as the account.
-fn reload_main_when_paired(app: AppHandle, paths: crate::profile::Paths) {
+fn reload_main_when_paired(host: std::sync::Weak<ProfileHost>, paths: crate::profile::Paths) {
     tauri::async_runtime::spawn(async move {
         loop {
             tokio::time::sleep(PAIRING_TICK).await;
@@ -233,7 +229,11 @@ fn reload_main_when_paired(app: AppHandle, paths: crate::profile::Paths) {
             .unwrap_or_else(|e| Err(e.to_string()));
             match pairing_outcome(&state) {
                 None => continue,
-                Some(true) => crate::runtime_link::reload_main_web(&app),
+                Some(true) => {
+                    if let Some(host) = host.upgrade() {
+                        crate::runtime_link::reload_main_web(&host);
+                    }
+                }
                 Some(false) => {}
             }
             return;
@@ -247,17 +247,13 @@ pub fn pair_start_params() -> Value {
 }
 
 #[tauri::command]
-pub async fn agent_pair_start(
-    webview: Webview,
-    app: AppHandle,
-    agent: Shared<'_>,
-) -> Result<(), String> {
+pub async fn agent_pair_start(webview: Webview, host: Host, agent: Shared) -> Result<(), String> {
     from_studio(&webview)?;
     let agent = Arc::clone(&agent);
     let paths = agent.paths().clone();
     blocking(move || request(agent.paths(), "dou/pair/start", pair_start_params()).map(|_| ()))
         .await?;
-    reload_main_when_paired(app, paths);
+    reload_main_when_paired(host.weak(), paths);
     Ok(())
 }
 
@@ -270,7 +266,7 @@ pub fn logout_available(dry_run: &Result<Value, String>) -> bool {
 }
 
 #[tauri::command]
-pub async fn agent_logout_available(webview: Webview, agent: Shared<'_>) -> Result<bool, String> {
+pub async fn agent_logout_available(webview: Webview, agent: Shared) -> Result<bool, String> {
     from_studio(&webview)?;
     let agent = Arc::clone(&agent);
     blocking(move || {
@@ -284,14 +280,14 @@ pub async fn agent_logout_available(webview: Webview, agent: Shared<'_>) -> Resu
 }
 
 #[tauri::command]
-pub async fn agent_pair_cancel(webview: Webview, agent: Shared<'_>) -> Result<(), String> {
+pub async fn agent_pair_cancel(webview: Webview, agent: Shared) -> Result<(), String> {
     from_studio(&webview)?;
     let agent = Arc::clone(&agent);
     blocking(move || request(agent.paths(), "dou/pair/cancel", json!({})).map(|_| ())).await
 }
 
 #[tauri::command]
-pub async fn agent_activity(webview: Webview, agent: Shared<'_>) -> Result<Value, String> {
+pub async fn agent_activity(webview: Webview, agent: Shared) -> Result<Value, String> {
     from_studio(&webview)?;
     let agent = Arc::clone(&agent);
     blocking(move || {
@@ -300,22 +296,22 @@ pub async fn agent_activity(webview: Webview, agent: Shared<'_>) -> Result<Value
     .await
 }
 
-fn open_in_main(app: &AppHandle, path: &str) -> Result<(), String> {
-    let main = crate::window::main_webview(app).ok_or("the main window is gone")?;
-    let origin = Value::String(app.state::<crate::bridge::Bridge>().origin.clone());
+fn open_in_main(host: &ProfileHost, path: &str) -> Result<(), String> {
+    let main = host.main_webview().ok_or("the main window is gone")?;
+    let origin = Value::String(crate::bridge::origin(host).ok_or("the bridge is not ready")?);
     let path = Value::String(path.to_string());
     main.eval(format!(
         "if (location.origin === {origin}) {{ history.pushState({{}}, '', {path}); \
          window.dispatchEvent(new PopStateEvent('popstate')); }}"
     ))
     .map_err(|e| e.to_string())?;
-    crate::window::reveal(app).map_err(|e| e.to_string())
+    crate::window::reveal(host.app()).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn agent_open_approve_page(webview: Webview, app: AppHandle) -> Result<(), String> {
+pub fn agent_open_approve_page(webview: Webview, host: Host) -> Result<(), String> {
     from_studio(&webview)?;
-    open_in_main(&app, "/mypage/pairing/approve")
+    open_in_main(&host, "/mypage/pairing/approve")
 }
 
 pub fn settings_params(settings: &Value) -> Value {
@@ -408,7 +404,7 @@ pub fn agent_set_language(
 }
 
 #[tauri::command]
-pub async fn agent_settings_get(webview: Webview, agent: Shared<'_>) -> Result<Value, String> {
+pub async fn agent_settings_get(webview: Webview, agent: Shared) -> Result<Value, String> {
     from_studio(&webview)?;
     let agent = Arc::clone(&agent);
     blocking(move || engine(&agent, "dou/settings/get", json!({})).map(|r| r["settings"].clone()))
@@ -419,7 +415,7 @@ pub async fn agent_settings_get(webview: Webview, agent: Shared<'_>) -> Result<V
 pub async fn agent_settings_set(
     webview: Webview,
     app: AppHandle,
-    agent: Shared<'_>,
+    agent: Shared,
     settings: Value,
 ) -> Result<Value, String> {
     from_studio(&webview)?;
@@ -441,7 +437,7 @@ pub async fn agent_settings_set(
 }
 
 #[tauri::command]
-pub async fn agent_rooms(webview: Webview, agent: Shared<'_>) -> Result<Value, String> {
+pub async fn agent_rooms(webview: Webview, agent: Shared) -> Result<Value, String> {
     from_studio(&webview)?;
     let agent = Arc::clone(&agent);
     blocking(move || {
@@ -476,7 +472,7 @@ pub const ACTIVITY_DELETE_MAX: usize = 200;
 #[tauri::command]
 pub async fn agent_activity_delete(
     webview: Webview,
-    agent: Shared<'_>,
+    agent: Shared,
     ids: Option<Vec<String>>,
     all: Option<bool>,
 ) -> Result<Value, String> {
@@ -505,14 +501,14 @@ fn activity_delete_params(ids: Option<Vec<String>>, all: Option<bool>) -> Result
 }
 
 #[tauri::command]
-pub async fn agent_clouds(webview: Webview, agent: Shared<'_>) -> Result<Value, String> {
+pub async fn agent_clouds(webview: Webview, agent: Shared) -> Result<Value, String> {
     from_studio(&webview)?;
     let agent = Arc::clone(&agent);
     blocking(move || engine(&agent, "dou/clouds", json!({})).map(|r| clouds_value(&r))).await
 }
 
 #[tauri::command]
-pub async fn agent_sites(webview: Webview, agent: Shared<'_>) -> Result<Value, String> {
+pub async fn agent_sites(webview: Webview, agent: Shared) -> Result<Value, String> {
     from_studio(&webview)?;
     let agent = Arc::clone(&agent);
     blocking(move || engine(&agent, "dou/sites", json!({})).map(|r| sites_value(&r))).await
@@ -529,7 +525,7 @@ fn id_param(key: &str, id: &str) -> Result<Value, String> {
 #[tauri::command]
 pub async fn agent_switch_cloud(
     webview: Webview,
-    agent: Shared<'_>,
+    agent: Shared,
     cloud_id: String,
 ) -> Result<Value, String> {
     from_studio(&webview)?;
@@ -541,7 +537,7 @@ pub async fn agent_switch_cloud(
 #[tauri::command]
 pub async fn agent_switch_site(
     webview: Webview,
-    agent: Shared<'_>,
+    agent: Shared,
     site_id: String,
 ) -> Result<Value, String> {
     from_studio(&webview)?;
@@ -554,11 +550,7 @@ pub async fn agent_switch_site(
 /// (the confirm dialog shows the counts); without it the engine deletes the
 /// request history and transcripts, then signs out to the guest.
 #[tauri::command]
-pub async fn agent_logout(
-    webview: Webview,
-    agent: Shared<'_>,
-    dry_run: bool,
-) -> Result<Value, String> {
+pub async fn agent_logout(webview: Webview, agent: Shared, dry_run: bool) -> Result<Value, String> {
     from_studio(&webview)?;
     let agent = Arc::clone(&agent);
     blocking(move || engine(&agent, "dou/session/logout", json!({ "dryRun": dry_run }))).await

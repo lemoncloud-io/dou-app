@@ -2,6 +2,6 @@
     "$schema": "../gen/schemas/desktop-schema.json",
     "identifier": "start",
     "description": "The DoU webview's local start page, shown while the engine signs the device guest in",
-    "webviews": ["main"],
+    "webviews": ["main:*"],
     "permissions": ["allow-start-state", "allow-start-retry"]
 }

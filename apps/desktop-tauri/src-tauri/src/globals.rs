@@ -39,7 +39,7 @@ pub fn runtime_offer() -> Value {
     json!({ "sessionOwner": "native", "contracts": RUNTIME_CONTRACTS, "held": true })
 }
 
-pub fn info_value(info: &ShellInfo) -> Value {
+pub fn info_value(info: &ShellInfo, studio: Option<&crate::studio::Studio>) -> Value {
     json!({
         "CHATIC_APP_PLATFORM": "desktop",
         "CHATIC_APP_APPLICATION": "chatic-desktop-tauri",
@@ -53,7 +53,7 @@ pub fn info_value(info: &ShellInfo) -> Value {
         "CHATIC_APP_LATEST_VERSION": info.version,
         "CHATIC_APP_SHOULD_UPDATE": "false",
         "CHATIC_APP_STORAGE_MEDIA": ["nativeSecure"],
-        "CHATIC_APP_CAPABILITIES": capabilities(&crate::studio::globals_patch()),
+        "CHATIC_APP_CAPABILITIES": capabilities(&crate::studio::globals_patch(studio)),
         "CHATIC_APP_RUNTIME": runtime_offer(),
     })
 }
@@ -63,10 +63,14 @@ for (const level of ['log', 'info', 'warn', 'error', 'debug']) { const original 
 window.addEventListener('error', e => send('uncaught', [e.message + ' at ' + e.filename + ':' + e.lineno + ':' + e.colno]));\n\
 window.addEventListener('unhandledrejection', e => { const reason = String(e.reason); if (reason.startsWith('notification.is_permission_granted not allowed') || reason === 'Command plugin:notification|is_permission_granted not allowed by ACL') { e.preventDefault(); return; } send('uncaught', ['unhandled rejection: ', e.reason]); });";
 
-pub fn init_script(info: &ShellInfo, origin: &str) -> String {
-    let info = info_value(info);
+pub fn init_script(
+    info: &ShellInfo,
+    origin: &str,
+    studio: Option<&crate::studio::Studio>,
+) -> String {
+    let info = info_value(info, studio);
     let origin = Value::String(origin.to_string());
-    let studio = crate::studio::bootstrap_script();
+    let studio = crate::studio::bootstrap_script(studio);
     format!(
         "(() => {{\n\
          if (location.origin !== {origin}) return;\n\
@@ -109,7 +113,7 @@ mod tests {
 
     #[test]
     fn the_globals_carry_the_keys_the_web_reads() {
-        let value = info_value(&info());
+        let value = info_value(&info(), None);
         assert_eq!(value["CHATIC_APP_PLATFORM"], "desktop");
         assert_eq!(value["CHATIC_APP_DEVICE_ID"], "dev-1");
         assert_eq!(value["CHATIC_APP_INSTALLATION_ID"], "dev-1");
@@ -131,7 +135,7 @@ mod tests {
 
     #[test]
     fn the_studio_bootstrap_runs_inside_the_origin_guard_after_the_globals() {
-        let script = init_script(&info(), "https://dou-dev.chatic.io");
+        let script = init_script(&info(), "https://dou-dev.chatic.io", None);
         let guard = script.find("location.origin !==").expect("guard");
         let globals = script.find("Object.assign(window").expect("globals");
         let studio = script.find("window.__douStudio.apply(m)").expect("studio");
@@ -141,7 +145,7 @@ mod tests {
 
     #[test]
     fn the_shell_offers_the_engine_session_to_the_page() {
-        let value = info_value(&info());
+        let value = info_value(&info(), None);
         assert_eq!(
             value["CHATIC_APP_RUNTIME"],
             json!({ "sessionOwner": "native", "contracts": [1], "held": true })
@@ -158,12 +162,15 @@ mod tests {
 
     #[test]
     fn an_update_is_never_forced_at_launch() {
-        assert_eq!(info_value(&info())["CHATIC_APP_SHOULD_UPDATE"], "false");
+        assert_eq!(
+            info_value(&info(), None)["CHATIC_APP_SHOULD_UPDATE"],
+            "false"
+        );
     }
 
     #[test]
     fn the_script_runs_only_on_the_web_origin_and_exposes_one_handler() {
-        let script = init_script(&info(), "https://dou-dev.chatic.io");
+        let script = init_script(&info(), "https://dou-dev.chatic.io", None);
         assert!(script.contains("location.origin !== \"https://dou-dev.chatic.io\""));
         assert!(script.contains("ChaticMessageHandler"));
         assert!(script.contains("bridge_request"));
@@ -174,7 +181,7 @@ mod tests {
 
     #[test]
     fn the_notification_plugin_probe_refused_by_the_acl_is_not_logged() {
-        let script = init_script(&info(), "https://dou-dev.chatic.io");
+        let script = init_script(&info(), "https://dou-dev.chatic.io", None);
         assert!(script.contains("startsWith('notification.is_permission_granted not allowed')"));
         assert!(script.contains(
             "reason === 'Command plugin:notification|is_permission_granted not allowed by ACL'"
@@ -184,7 +191,7 @@ mod tests {
 
     #[test]
     fn an_origin_cannot_break_out_of_the_script_string() {
-        let script = init_script(&info(), "https://a\"; alert(1); \"");
+        let script = init_script(&info(), "https://a\"; alert(1); \"", None);
         assert!(script.contains("\\\"; alert(1); \\\""));
     }
 

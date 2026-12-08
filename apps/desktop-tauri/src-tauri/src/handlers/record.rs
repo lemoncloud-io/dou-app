@@ -9,11 +9,11 @@ use shell_data::recording::{
     BIT_RATE, CONTENT_TYPE, EndReason, SAMPLE_RATE, StopAction, clamped_limit, duration_ms,
     end_reason, file_name, is_mpeg4,
 };
-use tauri::AppHandle;
 
 use super::data::{ShellData, now_ms};
 use super::{Context, fail, off_thread, ok};
 use crate::bridge::push_event;
+use crate::profile_host::ProfileHost;
 
 const HEAD_BYTES: usize = 8;
 
@@ -150,7 +150,7 @@ fn stop(recordings: &Recordings, message: &Value) -> Value {
 }
 
 /// Ends the recording at its limit, unless it already ended, and tells the page.
-fn end_at_limit(app: &AppHandle, recordings: &Recordings, generation: u64) {
+fn end_at_limit(profile: &std::sync::Weak<ProfileHost>, recordings: &Recordings, generation: u64) {
     let ended = {
         let mut active = recordings.lock();
         match active.as_ref() {
@@ -160,11 +160,13 @@ fn end_at_limit(app: &AppHandle, recordings: &Recordings, generation: u64) {
     };
     if let Some(active) = ended {
         let data = recordings.finish(active, EndReason::MaxDuration);
-        push_event(app, "OnAudioRecordingEnded", data);
+        if let Some(host) = profile.upgrade() {
+            push_event(&host, "OnAudioRecordingEnded", data);
+        }
     }
 }
 
-fn watch_limit(app: AppHandle, recordings: Arc<Recordings>) {
+fn watch_limit(profile: std::sync::Weak<ProfileHost>, recordings: Arc<Recordings>) {
     let Some((generation, limit_ms)) = recordings
         .lock()
         .as_ref()
@@ -175,7 +177,7 @@ fn watch_limit(app: AppHandle, recordings: Arc<Recordings>) {
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(Duration::from_millis(limit_ms)).await;
         let _ = tauri::async_runtime::spawn_blocking(move || {
-            end_at_limit(&app, &recordings, generation)
+            end_at_limit(&profile, &recordings, generation)
         })
         .await;
     });
@@ -216,12 +218,12 @@ pub fn register(host: &mut BridgeHost, context: &Context, data: &Arc<ShellData>)
         return;
     }
     let recordings = Arc::new(Recordings::new(Arc::clone(data)));
-    let app = context.app.clone();
+    let profile = context.host.clone();
     let shared = Arc::clone(&recordings);
     host.register(
         "StartAudioRecording",
         Arc::new(move |message| {
-            let (app, recordings) = (app.clone(), Arc::clone(&shared));
+            let (profile, recordings) = (profile.clone(), Arc::clone(&shared));
             Box::pin(async move {
                 let worker = Arc::clone(&recordings);
                 let reply = tauri::async_runtime::spawn_blocking(move || start(&worker, &message))
@@ -230,7 +232,7 @@ pub fn register(host: &mut BridgeHost, context: &Context, data: &Arc<ShellData>)
                         bridge_host::HandlerError::new("INTERNAL_ERROR", &e.to_string())
                     })?;
                 if reply["success"] == true {
-                    watch_limit(app, recordings);
+                    watch_limit(profile, recordings);
                 }
                 Ok(Some(reply))
             })

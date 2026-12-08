@@ -52,7 +52,7 @@ Saving first sends `dou/settings/set` with `dryRun: true`. When dou answers `wid
 
 ## Claude registration
 
-The Connection page asks dou to register itself with Claude Desktop or Claude Code, the same code `dou connect claude` runs: it registers `dou mcp --profile <dir>` under `dou` (`prod`) or `dou-dev`, and for Claude Code it writes the same allow and ask rules. The status comes from `dou/register/list`: not installed, not registered, registered, or registered to another profile. Register refuses while another profile holds the name; remove that one first. The Copy command button copies the `claude mcp add` line for running it by hand.
+The Connection page asks dou to register itself with Claude Desktop or Claude Code, the same code `dou connect claude` runs: it registers `dou mcp --profile <dir>` under the profile's own name, and for Claude Code it writes the same allow and ask rules. The engine picks the name ([Claude registration names](../../../cli/docs/mcp/README.md#claude-registration-names)): `dou` for the default profile, `dou-<folder>` for every other one (`dou-prod-2`), so each open profile is its own MCP server in Claude and a rename in the app changes nothing there. The status comes from `dou/register/list`: not installed, not registered, registered (this profile, under any name), or registered to another profile. Register refuses while another profile folder holds that name; remove that one first. The Copy command button copies the `claude mcp add` line for running it by hand.
 
 ## Commands
 

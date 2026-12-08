@@ -120,7 +120,14 @@ fn the_start_page_commands_are_granted_to_the_dou_webview_and_nothing_else() {
         .collect();
     assert_eq!(start.len(), 2);
     assert_eq!(sorted(granted_in(START_CAPABILITY)), sorted(start));
-    assert!(START_CAPABILITY.contains("\"webviews\": [\"main\"]"));
+    assert!(START_CAPABILITY.contains("\"webviews\": [\"main:*\"]"));
+    let main = crate::profile_host::ViewAddress::main(
+        crate::profile_host::ProfileId::parse("prod-2").expect("id"),
+    );
+    let pattern = glob::Pattern::new("main:*").expect("pattern");
+    assert!(pattern.matches(&main.label()));
+    assert!(!pattern.matches(crate::window::STUDIO));
+    assert!(!pattern.matches("subview-sub-1:prod-2"));
     assert!(!START_CAPABILITY.contains("\"windows\""));
     assert!(!START_CAPABILITY.contains("remote"));
 }
@@ -128,11 +135,11 @@ fn the_start_page_commands_are_granted_to_the_dou_webview_and_nothing_else() {
 #[test]
 fn the_web_bridge_is_granted_to_the_dou_webview_only() {
     let start = BRIDGE
-        .find("CapabilityBuilder::new(\"web-bridge\")")
+        .find("CapabilityBuilder::new(format!(\"web-bridge-{}\", host.id))")
         .expect("bridge.rs builds the web-bridge capability");
     let end = start + BRIDGE[start..].find(';').expect("the capability ends");
     let capability = &BRIDGE[start..end];
-    assert!(capability.contains(".webview(crate::window::MAIN)"));
+    assert!(capability.contains(".webview(host.main_label())"));
     assert!(!capability.contains(".window("));
     for permission in [
         "allow-bridge-request",

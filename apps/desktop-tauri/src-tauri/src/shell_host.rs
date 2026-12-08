@@ -1,13 +1,14 @@
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 
 use serde_json::{Value, json};
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 use crate::app_source::{AppConfig, AppSource};
 use crate::fcm::{Push, Route, TokenSlot};
 use crate::logs;
 use crate::profile::{Paths, is_deep_link};
+use crate::profile_host::ProfileHost;
 use crate::shell_sock::Host;
 use crate::studio::state::NotifyMode;
 
@@ -19,6 +20,38 @@ pub struct Running {
 
 pub struct ShellHost {
     pub app: AppHandle,
+    pub host: Weak<ProfileHost>,
+}
+
+impl ShellHost {
+    pub fn of(host: &ProfileHost) -> Self {
+        Self {
+            app: host.app().clone(),
+            host: crate::profile_host::find(host.app(), &host.id)
+                .map(|found| Arc::downgrade(&found))
+                .unwrap_or_default(),
+        }
+    }
+
+    pub fn for_host(host: &Arc<ProfileHost>) -> Self {
+        Self {
+            app: host.app().clone(),
+            host: host.weak(),
+        }
+    }
+
+    fn profile(&self) -> Result<Arc<ProfileHost>, String> {
+        self.host
+            .upgrade()
+            .ok_or_else(|| "this profile is closed".to_string())
+    }
+
+    fn log(&self, message: &str) {
+        match self.host.upgrade() {
+            Some(host) => host.log(message),
+            None => logs::shell(message),
+        }
+    }
 }
 
 pub fn relaunch_args(current: &[String], app: Option<&str>) -> Vec<String> {
@@ -62,20 +95,25 @@ fn relaunch(app: &AppHandle, new_app: Option<&str>) -> Result<(), String> {
     Ok(())
 }
 
-fn running(app: &AppHandle) -> Result<Arc<Running>, String> {
-    app.try_state::<Arc<Running>>()
-        .map(|s| Arc::clone(&s))
+fn running(shell: &ShellHost) -> Result<Arc<Running>, String> {
+    shell
+        .host
+        .upgrade()
+        .and_then(|host| host.get::<Running>())
         .ok_or_else(|| "the shell is not ready".to_string())
 }
 
 impl Host for ShellHost {
     fn reload(&self) -> Result<(), String> {
-        let view = crate::window::main_webview(&self.app).ok_or("the main window is gone")?;
+        let view = self
+            .profile()?
+            .main_webview()
+            .ok_or("the main window is gone")?;
         view.eval("location.reload()").map_err(|e| e.to_string())
     }
 
     fn app_source(&self) -> Value {
-        match running(&self.app) {
+        match running(self) {
             Ok(r) => json!({
                 "source": r.source.describe(),
                 "kind": match r.source {
@@ -90,7 +128,7 @@ impl Host for ShellHost {
     }
 
     fn set_app_source(&self, text: &str) -> Result<Value, String> {
-        let running = running(&self.app)?;
+        let running = running(self)?;
         let wanted = text.trim();
         let (source, saved) = if wanted.is_empty() || wanted == "default" {
             (AppSource::Default, None)
@@ -112,35 +150,44 @@ impl Host for ShellHost {
     }
 
     fn screenshot(&self, scope: &str) -> Result<Vec<u8>, String> {
-        crate::snapshot::png(&self.app, scope)
+        crate::snapshot::png(&*self.profile()?, scope)
     }
 
     fn logs_tail(&self, file: &str, lines: usize) -> Result<Vec<String>, String> {
-        let dir: PathBuf = running(&self.app)?.paths.logs_dir();
+        let dir: PathBuf = running(self)?.paths.logs_dir();
         logs::tail(&dir, file, lines)
     }
 
     fn mini_app_open(&self, source: &str) -> Result<Value, String> {
-        let (entry, _) = crate::handlers::open_source(&self.app, source, None)?;
+        let (entry, _) = crate::handlers::open_host_source(&*self.profile()?, source, None)?;
         Ok(crate::handlers::entry_json(&entry))
     }
 
     fn mini_app_list(&self) -> Value {
-        json!({ "views": crate::handlers::list_views(&self.app) })
+        let views = self
+            .host
+            .upgrade()
+            .map(|host| crate::handlers::list_views(&host))
+            .unwrap_or_default();
+        json!({ "views": views })
     }
 
     fn mini_app_close(&self, view_id: Option<&str>) -> Result<Value, String> {
-        let current = crate::handlers::list_views(&self.app)
+        let host = self.profile()?;
+        let current = crate::handlers::list_views(&host)
             .first()
             .and_then(|view| view["viewId"].as_str().map(str::to_string));
         let target = view_id.map(str::to_string).or(current);
-        crate::handlers::close_by_host(&self.app, target.as_deref())
+        crate::handlers::close_by_host(&host, target.as_deref())
             .map(|()| json!({ "closed": true, "viewId": target }))
             .map_err(|refusal| refusal.message().to_string())
     }
 
     fn focus(&self) {
-        crate::shell_ui::show_main(&self.app);
+        match self.host.upgrade() {
+            Some(host) => crate::shell_ui::show_profile(&host),
+            None => crate::shell_ui::show_main(&self.app),
+        }
     }
 
     fn second_instance(&self, argv: Vec<String>) {
@@ -150,15 +197,18 @@ impl Host for ShellHost {
             .filter(|arg| is_deep_link(arg))
             .filter_map(|arg| url::Url::parse(arg).ok())
             .collect();
-        logs::shell(&format!("second instance with {} link(s)", links.len()));
+        self.log(&format!("second instance with {} link(s)", links.len()));
         if !links.is_empty() {
             crate::handlers::deliver_links(&self.app, links);
         }
     }
 
     fn sign_in_link(&self, url: &str) -> bool {
-        let claimed = crate::handlers::take_offered_sign_in(&self.app, url);
-        logs::shell(&format!(
+        let Ok(host) = self.profile() else {
+            return false;
+        };
+        let claimed = crate::handlers::take_offered_sign_in(&host, url);
+        self.log(&format!(
             "sign-in link offered by another profile: {}",
             if claimed { "taken" } else { "not ours" }
         ));
@@ -166,30 +216,40 @@ impl Host for ShellHost {
     }
 
     fn push_token(&self, token: Option<String>) {
-        logs::shell(&match &token {
+        self.log(&match &token {
             Some(token) => format!("push token from the sidecar ({} chars)", token.len()),
             None => "push is off in the sidecar".to_string(),
         });
-        let Some(slot) = self.app.try_state::<Arc<TokenSlot>>() else {
+        let Some(host) = self.host.upgrade() else {
+            return;
+        };
+        let Some(slot) = host.get::<TokenSlot>() else {
             return;
         };
         if let Some(fresh) = slot.set(token) {
-            crate::bridge::push_event(&self.app, "OnFetchFcmToken", json!({ "token": fresh }));
+            crate::bridge::push_event(&host, "OnFetchFcmToken", json!({ "token": fresh }));
         }
     }
 
     fn push_message(&self, push: Push) {
-        let route = deliver_push(&self.app, push, false);
-        crate::studio::record("push", json!({ "test": false, "route": route }));
+        let Some(host) = self.host.upgrade() else {
+            return;
+        };
+        let route = deliver_push(&host, push, false);
+        crate::studio::record(&host, "push", json!({ "test": false, "route": route }));
     }
 
     fn permit(&self, area: &str) -> Result<(), String> {
         let area = crate::studio::state::Area::parse(area).ok_or("unknown area")?;
-        crate::studio::agent_may(area).map_err(|e| format!("{}: {}", e.code, e.message))
+        crate::studio::agent_may(&*self.profile()?, area)
+            .map_err(|e| format!("{}: {}", e.code, e.message))
     }
 
     fn studio(&self, method: &str, params: &Value) -> Result<Value, Value> {
-        crate::studio::handle_sock(&self.app, method, params).map_err(|e| e.to_json())
+        let host = self.profile().map_err(|message| {
+            crate::studio::state::StudioError::unavailable(&message).to_json()
+        })?;
+        crate::studio::handle_sock(&host, method, params).map_err(|e| e.to_json())
     }
 }
 
@@ -204,23 +264,23 @@ fn focus_route(app: &AppHandle) -> Route {
     }
 }
 
-pub fn deliver_push(app: &AppHandle, push: Push, test: bool) -> &'static str {
+pub fn deliver_push(host: &ProfileHost, push: Push, test: bool) -> &'static str {
     if !test {
-        crate::handlers::record_push_mark(app, &crate::fcm::context_of(&push.data));
+        crate::handlers::record_push_mark(host, &crate::fcm::context_of(&push.data));
     }
-    let route = match crate::studio::notify_mode() {
-        NotifyMode::Auto => focus_route(app),
+    let route = match crate::studio::notify_mode(host) {
+        NotifyMode::Auto => focus_route(host.app()),
         NotifyMode::Inapp => Route::InApp,
         NotifyMode::Os => Route::Os,
         NotifyMode::Off => {
-            logs::shell("a push was kept to the log: notifications are off in the Studio");
+            host.log("a push was kept to the log: notifications are off in the Studio");
             return "off";
         }
     };
     match route {
         Route::InApp => {
             crate::bridge::push_event(
-                app,
+                host,
                 "OnReceiveNotification",
                 crate::fcm::in_app_event(&push),
             );
@@ -228,9 +288,13 @@ pub fn deliver_push(app: &AppHandle, push: Push, test: bool) -> &'static str {
         }
         Route::Os => {
             let path = crate::fcm::tap_path(&push.data, push.deeplink.as_deref());
-            if !crate::handlers::present_notification(app, &push.title, &push.body, path.as_deref())
-            {
-                logs::shell("a push was not shown: no title or the OS refused it");
+            if !crate::handlers::present_notification(
+                host,
+                &push.title,
+                &push.body,
+                path.as_deref(),
+            ) {
+                host.log("a push was not shown: no title or the OS refused it");
             }
             "os"
         }
