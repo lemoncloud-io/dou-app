@@ -155,6 +155,8 @@ fn spawn(spec: &Spec, sink: &Arc<Sink>) -> std::io::Result<Child> {
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    #[cfg(unix)]
+    command.env("PATH", crate::user_path::for_children());
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;

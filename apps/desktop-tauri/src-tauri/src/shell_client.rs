@@ -5,10 +5,27 @@ use serde_json::{Value, json};
 
 use crate::profile::Paths;
 
+struct Unreached {
+    refused: bool,
+    message: String,
+}
+
+impl From<String> for Unreached {
+    fn from(message: String) -> Self {
+        Self {
+            refused: false,
+            message,
+        }
+    }
+}
+
 #[cfg(unix)]
-fn connect(paths: &Paths, wait: Duration) -> Result<impl std::io::Read + Write, String> {
-    let stream = std::os::unix::net::UnixStream::connect(paths.shell_sock())
-        .map_err(|e| format!("cannot reach {}: {e}", paths.shell_sock().display()))?;
+fn connect(paths: &Paths, wait: Duration) -> Result<impl std::io::Read + Write, Unreached> {
+    let stream =
+        std::os::unix::net::UnixStream::connect(paths.shell_sock()).map_err(|e| Unreached {
+            refused: e.kind() == std::io::ErrorKind::ConnectionRefused,
+            message: format!("cannot reach {}: {e}", paths.shell_sock().display()),
+        })?;
     let wait = Some(wait);
     stream.set_read_timeout(wait).map_err(|e| e.to_string())?;
     stream.set_write_timeout(wait).map_err(|e| e.to_string())?;
@@ -16,14 +33,14 @@ fn connect(paths: &Paths, wait: Duration) -> Result<impl std::io::Read + Write, 
 }
 
 #[cfg(windows)]
-fn connect(paths: &Paths, _wait: Duration) -> Result<impl std::io::Read + Write, String> {
+fn connect(paths: &Paths, _wait: Duration) -> Result<impl std::io::Read + Write, Unreached> {
     let name = std::fs::read_to_string(paths.shell_pipe())
         .map_err(|e| format!("cannot read {}: {e}", paths.shell_pipe().display()))?;
-    std::fs::OpenOptions::new()
+    Ok(std::fs::OpenOptions::new()
         .read(true)
         .write(true)
         .open(name.trim())
-        .map_err(|e| format!("cannot reach the shell pipe: {e}"))
+        .map_err(|e| format!("cannot reach the shell pipe: {e}"))?)
 }
 
 pub fn call(paths: &Paths, method: &str, params: Value) -> Result<Value, String> {
@@ -36,7 +53,7 @@ pub fn call_within(
     params: Value,
     wait: Duration,
 ) -> Result<Value, String> {
-    exchange(connect(paths, wait)?, method, params)
+    exchange(connect(paths, wait).map_err(|e| e.message)?, method, params)
 }
 
 pub fn call_until(
@@ -51,8 +68,10 @@ pub fn call_until(
             .max(Duration::from_millis(100));
         match connect(paths, wait) {
             Ok(stream) => return exchange(stream, method, params),
-            Err(_) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(200)),
-            Err(error) => return Err(error),
+            Err(error) if !error.refused && Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(200))
+            }
+            Err(error) => return Err(error.message),
         }
     }
 }
@@ -146,5 +165,24 @@ mod tests {
         );
         server.join().expect("server");
         assert_eq!(refused, Err("bad".to_string()));
+    }
+
+    #[test]
+    fn a_socket_nobody_listens_on_is_not_running_and_is_not_waited_on() {
+        let dir = tempfile::tempdir().expect("dir");
+        let paths = Paths::new(dir.path());
+        drop(UnixListener::bind(paths.shell_sock()).expect("bind"));
+        assert!(paths.shell_sock().exists());
+        let started = Instant::now();
+        let reply = call_until(
+            &paths,
+            "second_instance",
+            json!({}),
+            started + Duration::from_secs(10),
+        );
+        let error = reply.expect_err("refused");
+        assert!(error.starts_with("cannot "), "{error}");
+        assert!(started.elapsed() < Duration::from_secs(1));
+        assert!(!crate::studio::profiles::running(dir.path()));
     }
 }
