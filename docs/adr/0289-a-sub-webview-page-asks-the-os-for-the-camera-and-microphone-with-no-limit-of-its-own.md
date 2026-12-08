@@ -1,6 +1,6 @@
 # ADR-0289: A sub WebView page asks the OS for the camera and the microphone, with no limit of its own
 
-> Status: Accepted · Decided: 2026-11-05 · Implemented: `feat/sub-webview-device-permissions`
+> Status: Accepted (amended by [ADR-0408](./0408-an-external-sites-sub-webview-follows-it-across-https-origins.md): an `external` view asks with WebKit's prompt on iOS) · Decided: 2026-11-05 · Implemented: `feat/sub-webview-device-permissions`
 > · Scope: `libs/bridge-messages` (`model/sub-webview.ts`, `SubWebViewRequestType`) · `libs/bridges`
 > (`BRIDGE_VERSION` 2.20.0) · `libs/chatic-apps-sdk` · `apps/mobile/src/app/subWebView/`
 > · The specification is [apps/mobile docs/webview/mini-app-protocol.md](../../apps/mobile/docs/webview/mini-app-protocol.md)

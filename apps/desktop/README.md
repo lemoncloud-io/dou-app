@@ -125,9 +125,11 @@ The page view is sandboxed with context isolation and no Node, in a session of i
 (Bluetooth, HID, USB, serial) with no device, and cancels downloads. Electron picks the first device
 itself when a chooser has no listener, so the choosers are answered rather than left alone.
 
-- Only the opened origin loads. Another https URL — a link, a redirect, `window.open` — goes to the OS
-  browser and the view stays; other schemes and DoU's own invite links are dropped
-  (`decideDesktopSubWebViewNavigation`). No second window is ever created. A view hands at most three
+- A hub or reviewed page's view loads only its opened origin. Another https URL — a link, a redirect,
+  `window.open` — goes to the OS browser and the view stays. An `external` site's view follows any
+  plain https URL in place, `window.open` included, except DoU's own `*.chatic.io` and `*.eureka.codes` hosts, which go to the
+  OS browser; its bar shows the host of the last committed page (`did-navigate`), cut at its start.
+  Other schemes and DoU's own invite links are dropped (`decideDesktopSubWebViewNavigation`). No second window is ever created. A view hands at most three
   URLs to the OS browser in any ten seconds and drops the rest with a warning: Electron has no popup
   blocker, so a page could otherwise open browser tabs in a loop without a click.
 - Esc and the bar's close control close it as `user`. The main window starting a new page removes it

@@ -13,6 +13,7 @@ export const buildSubWebViewChromeHtml = (input: {
     language: string;
     card: Rect;
     title: string;
+    elideTitleStart?: boolean;
 }): string => {
     const { dark, card } = input;
     const labels = subWebViewChromeLabels(input.language);
@@ -27,15 +28,16 @@ body{background:rgba(0,0,0,.45)}
 #card{position:absolute;background:${bg};color:${fg};border-radius:10px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.35)}
 #bar{height:${SUB_WEBVIEW_BAR_HEIGHT}px;display:flex;align-items:center;gap:8px;padding:0 8px 0 16px;border-bottom:1px solid ${line};box-sizing:border-box}
 #title{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#title.start{direction:rtl;text-align:left}
 #close{border:0;background:transparent;color:${fg};font-size:13px;padding:6px 10px;border-radius:6px;cursor:pointer}
 #close:hover{background:${line}}
 #error{display:none;padding:32px 16px;text-align:center;opacity:.8}
 </style></head><body>
-<div id="card"><div id="bar"><div id="title"></div><button id="close" type="button"></button></div><div id="error"></div></div>
+<div id="card"><div id="bar"><div id="title"${input.elideTitleStart ? ' class="start"' : ''}><bdi id="title-text"${input.elideTitleStart ? ' dir="ltr"' : ''}></bdi></div><button id="close" type="button"></button></div><div id="error"></div></div>
 <script>
 var decode=function(b){return new TextDecoder().decode(Uint8Array.from(atob(b),function(c){return c.charCodeAt(0)}))};
 window.__layout=function(x,y,w,h){var s=document.getElementById('card').style;s.left=x+'px';s.top=y+'px';s.width=w+'px';s.height=h+'px'};
-window.__title=function(b){document.getElementById('title').textContent=decode(b)};
+window.__title=function(b){document.getElementById('title-text').textContent=decode(b)};
 window.__error=function(b){var e=document.getElementById('error');e.textContent=decode(b);e.style.display='block'};
 document.getElementById('close').textContent=decode("${base64(labels.close)}");
 document.getElementById('close').addEventListener('click',function(){location.href=${JSON.stringify(SUB_WEBVIEW_CLOSE_URL)}});
