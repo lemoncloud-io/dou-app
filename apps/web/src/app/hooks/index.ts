@@ -33,7 +33,6 @@ export * from './useMembership';
 export * from './useMenuNavigate';
 export * from './usePlaceInviteExperiment';
 export * from './useChatInputLockExperiment';
-export * from './useRichComposerExperiment';
 export * from './menuDismissal';
 export * from './useMyUser';
 export * from './useOnboarding';

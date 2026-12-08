@@ -14,7 +14,6 @@ import {
     ComposerLockButton,
     DefaultAvatar,
     ImageAvatar,
-    MessageInput,
     type MessageInputProps,
 } from '@chatic/design-system-components-mobile';
 import { ChatRoomHeader } from '@chatic/design-system-patterns-mobile';
@@ -22,7 +21,6 @@ import { ChatRoomHeader } from '@chatic/design-system-patterns-mobile';
 import { ChannelMessageRow, type MessageSender } from '../components/ChannelMessageRow';
 import { ComposerEditBar } from '../components/ComposerEditBar';
 import { RichMessageInput } from '../components/RichMessageInput';
-import { useRichComposerExperiment } from '../../../hooks/useRichComposerExperiment';
 import { GapDivider } from '../components/GapDivider';
 import { useChatImageAttach } from '../components/ChatImageAttach';
 import { COMPOSER_PADDING_BOTTOM } from '../hooks/useAttachPanelSlot';
@@ -186,7 +184,6 @@ export const ThreadPage = () => {
         return !isInJoinWindow({ chatNo: parsed }, myJoin?.joinedNo);
     }, [rootNo, myJoin?.joinedNo]);
     const { sendMessage } = useChatMutations();
-    const richComposer = useRichComposerExperiment();
     const editing = useMessageEditing(`${stableChannelId}/${rootNo ?? ''}`);
     const inputLock = useChatInputLock(channelId);
     const unlockInput = useCallback(() => {
@@ -544,10 +541,6 @@ export const ThreadPage = () => {
         return true;
     };
 
-    const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-        sendOnEnter(e.nativeEvent);
-    };
-
     const handleCopy = async () => {
         const text = actionMessage ? chatPlainText(actionMessage) : '';
         if (!text || isCopying) return;
@@ -813,11 +806,7 @@ export const ThreadPage = () => {
                         <MentionSuggestions candidates={mentionComposer.suggestions} onPick={mentionComposer.pick} />
                     </>
                 )}
-                {richComposer.isEnabled ? (
-                    <RichMessageInput inputRef={inputRef} onEnterKey={sendOnEnter} {...composerFieldProps} />
-                ) : (
-                    <MessageInput inputRef={inputRef} onKeyDown={handleKeyDown} {...composerFieldProps} />
-                )}
+                <RichMessageInput inputRef={inputRef} onEnterKey={sendOnEnter} {...composerFieldProps} />
             </div>
             {attach.overlays}
             {voice.sheet}

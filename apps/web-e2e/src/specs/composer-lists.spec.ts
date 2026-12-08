@@ -1,12 +1,7 @@
 import { chatSendSocket, DM_FIRST_MESSAGE, dmRoom, MINA, roomsSocket } from '../fixtures/rooms';
 import { expect, test } from '../support/test';
 
-test('with the rich input on, a dash becomes a list as it is typed and goes out as markdown', async ({
-    page,
-    backend,
-    evidence,
-}) => {
-    await page.addInitScript(() => localStorage.setItem('@chatic/config.feature.richComposer', 'true'));
+test('a dash becomes a list as it is typed and goes out as markdown', async ({ page, backend, evidence }) => {
     const room = dmRoom();
     const relay = chatSendSocket([room]);
     backend.useSocket({ ...roomsSocket(backend, [room]), ...relay.handlers });

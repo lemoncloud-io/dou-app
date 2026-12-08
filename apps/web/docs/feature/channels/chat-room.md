@@ -465,11 +465,11 @@ The composer is disabled outright when the DM peer is gone — see
 ([the input lock](#the-input-lock-a-lab-experiment)) — not while it is editing a message, which sends
 nothing new (see Editing).
 
-### The rich composer (a Lab experiment)
+### The rich composer
 
-Behind the Lab switch `feature.richComposer` (default off), the room and the thread use
+The room and the thread use
 [`RichMessageInput`](../../../src/app/features/channels/components/RichMessageInput.tsx) in place of
-`MessageInput` (ADR-0406). It is a Lexical field that draws the message dialect as it is typed.
+`MessageInput` (ADR-0406), for everyone. It is a Lexical field that draws the message dialect as it is typed.
 
 - **The rules are the desktop's.** `COMPOSER_TRANSFORMERS` in `@chatic/design-system-chat-core`:
   `- `, `* ` or `1. ` at the start of a line makes a list at once, `**bold**`, `*italic*`,

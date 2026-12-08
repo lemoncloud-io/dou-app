@@ -1,10 +1,9 @@
 # ADR-0406: The mobile composer draws markdown as it is typed, with the desktop's rules
 
 > Status: Accepted · Decided: 2026-12-08 · Implemented: `feat/mobile-composer-lists`
-> · Scope: libs/design-system/chat/core `composer/` · libs/foundation/config `feature.richComposer` ·
-> apps/desktop-web `features/chat/components/editor` (`editorConfig`, `wireMarkdown`) · apps/web
-> `features/channels` (`RichMessageInput`, the room, the thread), `features/mypage` (`LabPage`),
-> `app/hooks/useRichComposerExperiment`
+> · Scope: libs/design-system/chat/core `composer/` · apps/desktop-web
+> `features/chat/components/editor` (`editorConfig`, `wireMarkdown`) · apps/web `features/channels`
+> (`RichMessageInput`, the room, the thread, `utils/mentionInput`)
 > · Builds on [ADR-0396](./0396-messages-carry-one-markdown-list-form.md) and
 > [ADR-0236](./0236-message-marks-nest-as-the-composer-stacks-them.md)
 > · The module docs are [apps/web channels/chat-room.md](../../apps/web/docs/feature/channels/chat-room.md)
@@ -53,10 +52,10 @@ The page decides first, through `onEnterKey`, with the same `isSendKey` as the t
 does not send, it continues a list, and Enter on an empty item leaves it. Shift+Enter in a list item
 starts the next item, as on the desktop.
 
-### 6. A Lab switch, off by default
+### 6. On for everyone, with no switch
 
-`feature.richComposer` is a boolean, default `false`, `surface: 'labs'`, writable by `local` and
-`server`, persisted `local`, applied live. Off, the room and the thread show `MessageInput` as before.
+The room and the thread draw `RichMessageInput` in place of `MessageInput`, for everyone. A Lab switch
+would hide it from almost every person, and it would keep two composers in both pages.
 
 ## Alternatives
 
@@ -71,7 +70,8 @@ starts the next item, as on the desktop.
   would all be rewritten for one screen. The textarea reads cover them.
 - **Formatting from the OS text-selection menu.** Deferred: the WebView library replaces the system
   menu whenever custom items are added, which would cost copy, paste and look up.
-- **On for everyone at once.** Rejected: Korean IME on real devices has not been checked yet.
+- **A Lab switch, off by default.** Rejected: it would hide the change from almost every person, and
+  turning it off later would need a release anyway. Going back is a revert of the two pages.
 
 ## Consequences
 
@@ -80,7 +80,8 @@ starts the next item, as on the desktop.
 - **Styles come only from markdown shortcuts.** There is no toolbar and no menu item on the phone.
 - **Caret reads cost an export.** Each `selectionStart` read exports the message twice; messages are
   short, and the reads come on a key or a tap.
-- **Someone who never opens Lab never sees it.** Intended while it is an experiment.
+- **No switch to fall back on.** A problem on a real device, such as Korean IME, is fixed or reverted
+  in a web release.
 
 **What it gives**
 

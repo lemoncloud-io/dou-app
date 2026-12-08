@@ -194,8 +194,6 @@
             "placeInviteSubtitle": "Invite into a place, no chat room needed",
             "chatInputLock": "Chat input lock",
             "chatInputLockSubtitle": "Lock the message input per chat room",
-            "richComposer": "Rich message input",
-            "richComposerSubtitle": "Show lists and bold as you type",
             "inApp": "In-app",
             "inAppNote": "Opens over the app in a sub WebView. Shown in debug mode only.",
             "inAppOpenFailed": "Could not open it",

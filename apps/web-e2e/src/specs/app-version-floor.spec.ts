@@ -7,7 +7,7 @@ test.describe('an app below the version floor', () => {
         await page.goto('/');
 
         await expect(page.getByRole('heading', { name: 'Please update the app' })).toBeVisible();
-        await expect(page.getByPlaceholder('Enter a message')).toHaveCount(0);
+        await expect(page.getByRole('textbox', { name: 'Enter a message' })).toHaveCount(0);
         await shell.waitFor('FirstScreenReady');
 
         await page.getByRole('button', { name: 'Update' }).click();
