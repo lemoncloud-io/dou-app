@@ -3438,10 +3438,10 @@
   dependencies:
     lemon-model "^1.5.0"
 
-"@lemoncloud/chatic-sockets-lib@0.8.0":
-  version "0.8.0"
-  resolved "https://registry.yarnpkg.com/@lemoncloud/chatic-sockets-lib/-/chatic-sockets-lib-0.8.0.tgz#b23797555da3fc3b3b358f1d2f7115ae8a51fb8d"
-  integrity sha512-oij+QalEwMAk4uqkOZiT1M032bzVhzP25adCnBwXn2INJQSZwC8X+xEMOsqkhjTvRyX/i/oleHKMJ0bhSKXqrg==
+"@lemoncloud/chatic-sockets-lib@0.10.0":
+  version "0.10.0"
+  resolved "https://registry.yarnpkg.com/@lemoncloud/chatic-sockets-lib/-/chatic-sockets-lib-0.10.0.tgz#cd42c8bf5a4320dd85929be7ea7dc9a12edf275c"
+  integrity sha512-0QrbYI+N86HLBh5XtjqW5T5bZRo/VgMGYtTh4xSuO1NaKdKqHsSrJ67O+Lk2EmFIFLrlLhdQn47utTjMOIHlPw==
 
 "@lemoncloud/hybrid-shell@^0.11.0":
   version "0.11.0"
