@@ -43,7 +43,8 @@ stateDiagram-v2
   only whose the cloud is recorded as afterwards (below).
 - **The accept token is asked for the invite's own cloud**, the `cloudId` of the invite lookup, and
   never with `?aid=`. An invite sent to an email address has no number to prove, so it skips the phone
-  and code steps (`needsInvitePhoneVerify`).
+  and code steps (`needsInvitePhoneVerify`). That check also needs `last4`; a cloud's invite lookup sends
+  only the full `phone`, so the data source fills `last4` from it (`AuthHttpDataSource.fetchInviteInfo`).
 - **Wrong codes are counted here**, and the flow stops at five (`INVITE_ACCEPT_MAX_OTP_MISSES`), which is
   where the server stops too (`otp mis-matched`).
 - **A 503 on the accept is retried with the same token**; the code is not asked for again while the

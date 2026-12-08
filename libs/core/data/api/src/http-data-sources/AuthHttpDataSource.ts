@@ -86,8 +86,8 @@ export class AuthHttpDataSource implements IAuthHttpDataSource {
         return this.gateway.loginInvite(input);
     }
 
-    fetchInviteInfo(input: { code: string; backend: string }): Promise<MyInviteView> {
-        return this.gateway.inviteInfo(input);
+    async fetchInviteInfo(input: { code: string; backend: string }): Promise<MyInviteView> {
+        return withLast4(await this.gateway.inviteInfo(input));
     }
 
     registerDevice(deviceId: string): Promise<UserTokenView> {
@@ -138,3 +138,9 @@ export class AuthHttpDataSource implements IAuthHttpDataSource {
         return this.gateway.exchangeToken(input);
     }
 }
+
+const withLast4 = (view: MyInviteView): MyInviteView => {
+    if (view.last4 || !view.phone) return view;
+    const digits = view.phone.replace(/\D/g, '');
+    return digits.length >= 4 ? { ...view, last4: digits.slice(-4) } : view;
+};
