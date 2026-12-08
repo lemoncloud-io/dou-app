@@ -1,5 +1,15 @@
 # Changelog
 
+## [2026-12-08] - No version updates
+
+### Features
+
+- (web/debug) issue a dou home 1:1 or cloud invite to a fictional number in one tap
+
+### Refactor
+
+- (web/debug) let the config registry decide where quick invite may be on
+
 ## [2026-12-08] - root@0.181.1, @chatic/web@0.105.1
 
 ### Bug Fixes
