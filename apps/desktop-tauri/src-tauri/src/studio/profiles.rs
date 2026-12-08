@@ -492,8 +492,8 @@ pub fn on_menu(app: &AppHandle, id: &str) {
             }
             return;
         }
-        Choice::HandOver => {
-            report(spawn(&target, &default_root), &target, "in its own window");
+        Choice::Elsewhere => {
+            bring_forward(target);
             return;
         }
         Choice::Replace => {
@@ -512,9 +512,7 @@ pub fn on_menu(app: &AppHandle, id: &str) {
             crate::shell_ui::show_profile(&host);
             crate::logs::shell(&format!("opened profile {} here", target.display()));
         }
-        Err(crate::profile_open::OpenError::Held(_)) => {
-            report(spawn(&target, &default_root), &target, "in its own window");
-        }
+        Err(crate::profile_open::OpenError::Held(_)) => bring_forward(target),
         Err(crate::profile_open::OpenError::Hosted(host)) => crate::shell_ui::show_profile(&host),
         Err(error) => report(Err(error.to_string()), &target, "here"),
     }
@@ -523,7 +521,7 @@ pub fn on_menu(app: &AppHandle, id: &str) {
 #[derive(Debug, PartialEq, Eq)]
 pub enum Choice {
     Show,
-    HandOver,
+    Elsewhere,
     Replace,
     OpenHere,
 }
@@ -532,7 +530,7 @@ pub fn choose(hosted: bool, running_elsewhere: bool, one_per_window: bool) -> Ch
     if hosted {
         Choice::Show
     } else if running_elsewhere {
-        Choice::HandOver
+        Choice::Elsewhere
     } else if one_per_window {
         Choice::Replace
     } else {
@@ -548,6 +546,19 @@ fn report(outcome: Result<(), String>, target: &Path, place: &str) {
             target.display()
         )),
     }
+}
+
+fn bring_forward(target: PathBuf) {
+    std::thread::spawn(move || {
+        let outcome = crate::shell_client::call_within(
+            &Paths::new(&target),
+            "second_instance",
+            json!({ "argv": [] }),
+            std::time::Duration::from_secs(10),
+        )
+        .map(|_| ());
+        report(outcome, &target, "in the process that holds it");
+    });
 }
 
 fn replace(app: &AppHandle, target: &Path, default_root: &Path) {
@@ -697,11 +708,11 @@ mod tests {
     }
 
     #[test]
-    fn a_chosen_profile_is_shown_handed_over_replaced_or_opened_here() {
+    fn a_chosen_profile_is_shown_brought_forward_replaced_or_opened_here() {
         assert_eq!(choose(true, true, true), Choice::Show);
         assert_eq!(choose(true, false, false), Choice::Show);
-        assert_eq!(choose(false, true, true), Choice::HandOver);
-        assert_eq!(choose(false, true, false), Choice::HandOver);
+        assert_eq!(choose(false, true, true), Choice::Elsewhere);
+        assert_eq!(choose(false, true, false), Choice::Elsewhere);
         assert_eq!(choose(false, false, true), Choice::Replace);
         assert_eq!(choose(false, false, false), Choice::OpenHere);
     }

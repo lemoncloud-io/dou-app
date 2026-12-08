@@ -50,24 +50,35 @@ fn stop(message: &str) -> ! {
     std::process::exit(2)
 }
 
-fn hand_over(paths: &Paths, cli: &Cli) -> ! {
-    let argv: Vec<String> = cli.deep_links.clone();
+fn pass_to(
+    sock_root: &std::path::Path,
+    cli: &Cli,
+    profile: Option<&std::path::Path>,
+) -> Result<(), String> {
+    let mut params = serde_json::json!({ "argv": cli.deep_links });
+    if let Some(profile) = profile {
+        params["profile"] = serde_json::json!(profile);
+    }
     let deadline = std::time::Instant::now() + Duration::from_secs(10);
-    let outcome = loop {
-        let reply = shell_client::call(
-            paths,
+    loop {
+        match shell_client::call_within(
+            &Paths::new(sock_root),
             "second_instance",
-            serde_json::json!({ "argv": argv }),
-        );
-        match reply {
+            params.clone(),
+            Duration::from_secs(10),
+        ) {
+            Ok(_) => return Ok(()),
             Err(_) if std::time::Instant::now() < deadline => {
                 std::thread::sleep(Duration::from_millis(200));
             }
-            other => break other,
+            Err(error) => return Err(error),
         }
-    };
-    match outcome {
-        Ok(_) => std::process::exit(0),
+    }
+}
+
+fn hand_over(paths: &Paths, cli: &Cli) -> ! {
+    match pass_to(paths.root(), cli, None) {
+        Ok(()) => std::process::exit(0),
         Err(error) => stop(&format!(
             "another DoU shell already runs on {}: {error}",
             paths.root().display()
@@ -85,14 +96,8 @@ fn joins_a_running_shell(
 }
 
 fn join(peer: &std::path::Path, root: &std::path::Path, cli: &Cli) {
-    let reply = shell_client::call_within(
-        &Paths::new(peer),
-        "second_instance",
-        serde_json::json!({ "argv": cli.deep_links, "profile": root }),
-        Duration::from_secs(10),
-    );
-    match reply {
-        Ok(_) => std::process::exit(0),
+    match pass_to(peer, cli, Some(root)) {
+        Ok(()) => std::process::exit(0),
         Err(error) => eprintln!(
             "the DoU shell of {} did not take {}; opening it here: {error}",
             peer.display(),
