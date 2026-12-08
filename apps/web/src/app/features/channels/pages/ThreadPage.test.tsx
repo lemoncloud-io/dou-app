@@ -94,6 +94,9 @@ jest.mock('@chatic/design-system-components-mobile', () => ({
     ImageAvatar: ({ src }: any) => <img data-testid="root-avatar" src={src} alt="" />,
     DefaultAvatar: () => <div data-testid="root-default-avatar" />,
 }));
+jest.mock('../components/RichMessageInput', () => ({
+    RichMessageInput: (props: any) => jest.requireMock('@chatic/design-system-components-mobile').MessageInput(props),
+}));
 jest.mock('@chatic/design-system-patterns-mobile', () => ({
     ChatRoomHeader: ({ title, kind, hideAvatar }: any) => (
         <div data-testid="header" data-kind={kind} data-hide-avatar={!!hideAvatar}>
