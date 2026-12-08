@@ -4,6 +4,12 @@
 
 ### Features
 
+- (design-system,desktop-web) open every webhook card in the builder
+
+## [2026-12-08] - No version updates
+
+### Features
+
 - (design-system,desktop-web,web) show set-up on builder card links
 
 ### Bug Fixes
