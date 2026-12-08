@@ -1,5 +1,36 @@
 # Changelog
 
+## [2026-12-08] - root@0.181.0, @chatic/web@0.105.0, @chatic/landing@0.20.2, @chatic/desktop-web@0.64.0
+
+### Features
+
+- (desktop-web) hide saved clouds when signed out and label the cloud opened by qr
+- (web) keep logout to the account and ask to sign in before a hidden cloud opens
+- (auth) tell the two save conflicts apart and answer links into hidden clouds
+- (desktop-web) check the invited phone and mark device-only clouds
+- (sdk) carry the saved account on the cloud row
+- (web) join the server and device cloud lists in the cloud sheet
+- (web) save clouds joined without signing in to the account
+- (web) check the invited phone before a cloud invite is accepted
+- (auth) add the guest cloud save flow and expose both flows to pages
+- (config) add the invite phone check and guest cloud save flags
+- (auth) add the invite accept flow with phone verification
+- (auth) add invite accept tokens, link-guest and the joined cloud list
+
+### Documentation
+
+- (auth) fold the cloud invite and save records into one adr
+- (auth) record the cloud invite phone check and guest cloud save
+
+### Other
+
+- test: type the invite login fake and the e2e shell in the cloud access tests
+- test: (web-e2e) cover the phone step of a cloud invite and the clouds joined without sign-in
+- test: (web) name the cloud access scenarios each test covers
+- test: (config) cover each on and off combination of the cloud access flags
+- test: (web) type the verified invite fixture as invite info
+- build: (deps) raise the backend type package to 5.26.1205
+
 ## [2026-12-07] - No version updates
 
 ### Features
