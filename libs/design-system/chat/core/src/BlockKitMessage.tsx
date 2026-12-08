@@ -19,7 +19,7 @@ import {
 import { MSG_CODE_BLOCK_CLASS } from './messageClasses';
 import { resolveCardAccent, type CardAccent } from './cardAccent';
 import { BLOCK_KIT_LINK_COLOR_CLASS, BlockKitLinkContext, renderMrkdwn } from './renderMrkdwn';
-import { isWebUrl } from './sourceLink';
+import { isBlockKitBuilderUrl, isWebUrl } from './sourceLink';
 
 const TEXT_FLOW = 'whitespace-pre-wrap';
 
@@ -39,7 +39,8 @@ const SourceLink = ({ url }: { url: string }) => {
     const onLinkClick = useContext(BlockKitLinkContext);
     const labels = useBlockKitLabels();
     const scale = useBlockKitScale();
-    return (
+    const builder = isBlockKitBuilderUrl(url);
+    const link = (
         <a
             href={url}
             target="_blank"
@@ -57,8 +58,14 @@ const SourceLink = ({ url }: { url: string }) => {
                 })
             }
         >
-            {labels.openSource}
+            {builder ? labels.openBuilder : labels.openSource}
         </a>
+    );
+    if (!builder) return link;
+    return (
+        <p className={cn('font-medium text-description', scale.context)}>
+            {labels.builderHint} {link}
+        </p>
     );
 };
 

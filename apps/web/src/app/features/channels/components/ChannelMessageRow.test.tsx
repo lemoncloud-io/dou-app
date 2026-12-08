@@ -753,6 +753,28 @@ describe('ChannelMessageRow', () => {
                 expect(links[0]).toHaveAttribute('href', 'https://example.com/actions/runs/1');
             });
 
+            it('turns a Block Kit Builder source into a set-up line', () => {
+                const builder = 'https://block-kit.chatic.io/?template=lemoment.daily#card=e30';
+                render(
+                    <ChannelMessageRow
+                        {...baseProps}
+                        message={
+                            {
+                                ...blockMessage([{ type: 'header', text: { type: 'plain_text', text: '배포 완료' } }]),
+                                source$: { url: builder },
+                            } as unknown as ClientChatView
+                        }
+                    />
+                );
+
+                const link = screen.getByRole('link', { name: 'chat.room.attachment.openBuilder' });
+                expect(link).toHaveAttribute('href', builder);
+                expect(link.parentElement).toHaveTextContent('chat.room.attachment.builderHint');
+                expect(screen.queryByRole('link', { name: 'chat.room.attachment.openSource' })).not.toBeInTheDocument();
+                fireEvent.click(link);
+                expect(openExternalUrl).toHaveBeenCalledWith(builder);
+            });
+
             it('draws no source link when the source is not a web address', () => {
                 render(
                     <ChannelMessageRow

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { KnownBlock } from './blockKit';
 import { WEBHOOK_BLOCKS_ERROR_REPORT } from './sampleWebhookBlocks';
-import { isWebUrl, takeSourceLink } from './sourceLink';
+import { isBlockKitBuilderUrl, isWebUrl, takeSourceLink } from './sourceLink';
 import { toBlocks } from './blockKit';
 
 const header: KnownBlock = { type: 'header', text: { type: 'plain_text', text: '503' } };
@@ -126,5 +126,23 @@ describe('isWebUrl', () => {
         [7, false],
     ])('%j → %s', (url, expected) => {
         expect(isWebUrl(url)).toBe(expected);
+    });
+});
+
+describe('isBlockKitBuilderUrl', () => {
+    it.each([
+        ['https://block-kit.chatic.io/?template=lemoment.daily#card=eyJ0aXRsZSI6IngifQ', true],
+        ['  https://block-kit.chatic.io/?template=x#card=e30  ', true],
+        ['https://block-kit.chatic.io/', false],
+        ['https://block-kit.chatic.io/?template=x', false],
+        ['https://block-kit.chatic.io/?template=x#card=', false],
+        ['https://block-kit.chatic.io/?template=%20#card=e30', false],
+        ['http://block-kit.chatic.io/?template=x#card=e30', false],
+        ['https://block-kit.chatic.io.evil.dev/?template=x#card=e30', false],
+        ['https://example.com/?template=x#card=e30', false],
+        ['javascript:alert(1)', false],
+        [undefined, false],
+    ])('%j → %s', (url, expected) => {
+        expect(isBlockKitBuilderUrl(url)).toBe(expected);
     });
 });

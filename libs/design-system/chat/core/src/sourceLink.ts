@@ -10,6 +10,23 @@ export const isWebUrl = (url?: unknown): url is string => {
     }
 };
 
+const BLOCK_KIT_BUILDER_HOST = 'block-kit.chatic.io';
+
+export const isBlockKitBuilderUrl = (url?: unknown): url is string => {
+    if (typeof url !== 'string') return false;
+    try {
+        const { protocol, hostname, searchParams, hash } = new URL(url.trim());
+        return (
+            protocol === 'https:' &&
+            hostname === BLOCK_KIT_BUILDER_HOST &&
+            !!searchParams.get('template')?.trim() &&
+            !!new URLSearchParams(hash.slice(1)).get('card')
+        );
+    } catch {
+        return false;
+    }
+};
+
 const SERVER_SOURCE_LINK = /^<([^<>|]+)\|원문 보기>$/;
 
 export interface SourceLinkInput {

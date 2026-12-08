@@ -937,7 +937,9 @@
             "goBack": "Go Back",
             "inputPlaceholder": "Enter a message",
             "attachment": {
-                "openSource": "View source"
+                "openSource": "View source",
+                "openBuilder": "Set up",
+                "builderHint": "You can set up how this card looks in Block Kit Builder."
             },
             "unknown": "Unknown",
             "am": "AM",

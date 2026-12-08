@@ -186,6 +186,27 @@ describe('BlockKitMessage', () => {
             expect(notPrevented).toBe(false);
         });
 
+        it('turns a Block Kit Builder link into a set-up line under the card', () => {
+            const builder = 'https://block-kit.chatic.io/?template=lemoment.daily#card=eyJ0aXRsZSI6IngifQ';
+            const onLinkClick = vi.fn();
+            render(
+                <BlockKitMessage
+                    blocks={blocks}
+                    raw=""
+                    sourceUrl={builder}
+                    onLinkClick={onLinkClick}
+                    labels={{ openBuilder: '설정하기', builderHint: '블록킷 빌더에서 설정할 수 있어요.' }}
+                />
+            );
+            const link = screen.getByRole('link', { name: '설정하기' });
+            expect(link.getAttribute('href')).toBe(builder);
+            expect(link.parentElement?.textContent).toBe('블록킷 빌더에서 설정할 수 있어요. 설정하기');
+            expect(link.parentElement?.nextElementSibling).toBeNull();
+            expect(screen.queryByRole('link', { name: 'View source' })).toBeNull();
+            fireEvent.click(link);
+            expect(onLinkClick).toHaveBeenCalledWith(builder);
+        });
+
         it.each(['javascript:alert(1)', 'data:text/html,x', 'reports/report.json', '  '])(
             'draws no link for %j',
             sourceUrl => {

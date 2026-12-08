@@ -223,6 +223,24 @@ describe('MessageList', () => {
         expect(screen.getAllByRole('link', { name: 'View source' })).toHaveLength(1);
     });
 
+    it('offers to set up a webhook card whose source is its Block Kit Builder page', () => {
+        const builder = 'https://block-kit.chatic.io/?template=lemoment.daily#card=eyJ0aXRsZSI6IngifQ';
+        const webhook = {
+            ...message(1, 'ada', WEBHOOK_SEND_DEPLOYMENT.content),
+            blocks$: [...WEBHOOK_BLOCKS_DEPLOYMENT],
+            stereo: WEBHOOK_SEND_DEPLOYMENT.stereo,
+            source$: { ...WEBHOOK_SOURCE_DEPLOYMENT, url: builder },
+        } as DomainChat;
+
+        render(<MessageList messages={[webhook]} isLoading={false} viewer={VIEWER} names={new Map()} />, {
+            wrapper,
+        });
+
+        expect(screen.getByRole('link', { name: 'Set up' }).getAttribute('href')).toBe(builder);
+        expect(screen.getByText(/set up how this card looks in Block Kit Builder/)).toBeDefined();
+        expect(screen.queryByRole('link', { name: 'View source' })).toBeNull();
+    });
+
     it("ignores source$ on a person's message", () => {
         const pasted = {
             ...message(1, 'ada', 'just text'),
