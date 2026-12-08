@@ -357,6 +357,36 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn every_pushed_event_carries_the_full_success_envelope() {
+        let (host, log) = host_with_log();
+        host.push_event("OnBackPressed", json!({}));
+        host.handle_message(&request("WebAppReady", "w", json!({})))
+            .await;
+        host.push_event("OnNavigate", json!({ "path": "/x" }));
+
+        let sent = lock(&log);
+        let pushed: Vec<&Value> = sent
+            .iter()
+            .filter(|message| message["type"] != "OnWebAppReady")
+            .collect();
+        assert_eq!(pushed.len(), 2);
+        let mut ref_ids = Vec::new();
+        for message in pushed {
+            let fields = message.as_object().expect("an object");
+            for key in ["type", "success", "data", "version", "refId"] {
+                assert!(fields.contains_key(key), "{key} is missing from {message}");
+            }
+            assert_eq!(message["success"], true, "{message}");
+            assert_eq!(message["version"], BRIDGE_VERSION, "{message}");
+            assert!(message["data"].is_object(), "{message}");
+            let ref_id = message["refId"].as_str().expect("a string refId");
+            assert!(!ref_id.is_empty());
+            ref_ids.push(ref_id.to_string());
+        }
+        assert_ne!(ref_ids[0], ref_ids[1]);
+    }
+
+    #[tokio::test]
     async fn events_pushed_after_ready_go_out_at_once() {
         let (host, log) = host_with_log();
         host.handle_message(&request("Ping", "p", json!({}))).await;

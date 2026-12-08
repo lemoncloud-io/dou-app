@@ -44,9 +44,13 @@ The script reads the phone shell's handler lists (`useWebMessageRouter.ts`, `run
 - a request decided as answered is missing from `HANDLED`, or one decided as not answered is in it;
 - Tauri lists a request that neither the phone nor Electron answers (`ShowNotification`, `StartUpdateDownload` and `RestartToUpdate` come from Electron);
 - with `--complete`, Tauri misses a request Electron answers;
-- the Rust response-type table differs from `WEB_MESSAGE_RESPONSE_TYPE`.
+- the Rust response-type table differs from `WEB_MESSAGE_RESPONSE_TYPE`;
+- the shell pushes an event whose type is not an `AppMessageType` in `libs/foundation/bridge-messages/src/types/app-message/`, or one that nothing on the receiving page names as a string. Pushes to the main window need a mention in `apps/web/src` or in `libs/` outside `libs/mini-app/`; the subview host's pushes in `handlers/subview.rs` go to the mini-app and need one in `libs/mini-app/sdk/src`. Tests, stories, `mock.ts` files, declaration files, build output, the vocabulary and `libs/host/desktop` do not count;
+- a `push_event` call takes its type from anything but a string literal. Two calls are known by their exact text: `bridge.rs` forwards its argument, and `runtime_link.rs` forwards the engine's pushes, which it limits to `PUSHED_TYPES`.
 
-`check-bridge-contract.test.mjs` adds a fake request to the phone's lists and checks that the script fails. The nx target runs both.
+The script reads every `.rs` file under `src-tauri/src` and `crates/`, up to the file's `#[cfg(test)] mod … {` block, for `push_event(app, "On…", …)` and `host.push_event("On…", …)`, splitting the arguments by bracket depth. It checks names only; payload shapes stay with [ADR-0188](../../../../docs/adr/0188-shell-events-are-checked-by-the-compiler-in-tests.md), which covers the phone and Electron shells. The envelope is checked in Rust: `every_pushed_event_carries_the_full_success_envelope` in `crates/bridge-host/src/host.rs` requires `type`, `success: true`, `data`, `version` and `refId` on every pushed message, buffered or sent at once, because the web reads an event with no `success` as a failure.
+
+`check-bridge-contract.test.mjs` edits one source file in memory per case and expects the script to fail: a fake request in the phone's lists, a pushed type outside the vocabulary (also through `PUSHED_TYPES`), the main web's or the mini-app SDK's only listener removed, a type taken from a variable, a borrow or `format!`, a second forwarding call, and a test-only `mod` declared above real code. One case checks that a push inside the test module is not counted. The nx target runs both. Besides `.github/workflows/desktop-tauri.yml`, `verify.yml` runs the script on every pull request, so a web change that drops a listener fails in its own PR.
 
 ```sh
 npx nx run desktop-tauri:check-bridge-contract
