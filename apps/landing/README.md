@@ -885,10 +885,9 @@ dependencies. Everything resolves from the workspace root.
 
 Landing no longer deploys from this repository: it moved to its own repository, which owns its CI.
 [`.github/workflows/deploy-dev.yml`](../../.github/workflows/deploy-dev.yml) and its prod twin pin the
-`landing` output to `false`, so a push here never bumps its version or deploys it. A one-off deploy
-from here is still possible by hand with
-[`.github/workflows/force-deploy.yml`](../../.github/workflows/force-deploy.yml) or
-`yarn landing:deploy:dev`.
+`landing` output to `false`, so a push here never bumps its version or deploys it, and
+[`.github/workflows/force-deploy.yml`](../../.github/workflows/force-deploy.yml) has no landing input.
+The only path left is a local `yarn landing:deploy:dev` with AWS credentials in the shell.
 
 A local `yarn landing:build:dev` (or `:prod`) builds with `--configuration=dev` (`prod`), which this app
 declares in its `package.json` so that Nx loads `apps/landing/.env.dev`, then `apps/landing/.env`, then
