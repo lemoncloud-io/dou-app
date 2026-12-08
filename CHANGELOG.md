@@ -1,5 +1,15 @@
 # Changelog
 
+## [2026-12-08] - No version updates
+
+### Features
+
+- (design-system,desktop-web,web) show set-up on builder card links
+
+### Bug Fixes
+
+- (design-system,desktop-web,web) open, not set up, on builder links
+
 ## [2026-12-08] - root@0.183.0, @chatic/desktop-web@0.65.0
 
 ### Features
