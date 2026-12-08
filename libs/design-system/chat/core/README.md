@@ -10,11 +10,11 @@ itself. Nothing here produces Block Kit; it only reads what the server sends.
 
 Three apps, through the barrel only:
 
-| Consumer                 | Uses                                                                                                                                                                                                                                      |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/web`               | `ChannelMessageRow` draws a chat's blocks with `BlockKitMessage`; `features/channels/utils/messagePlainText.ts` flattens them for previews                                                                                                |
-| `apps/desktop-web`       | `MessageRow` draws them; `RichText`, the composer's `editorConfig` and `MentionNode` take the `MSG_*` style classes, so what is typed is what readers see; `shared/utils/messagePlainText.ts` flattens; the specs read the webhook sample |
-| `apps/block-kit-builder` | Composes payloads against the same `KnownBlock` types and previews them with the same `BlockKitMessage`                                                                                                                                   |
+| Consumer                 | Uses                                                                                                                                                                                                                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `apps/web`               | `ChannelMessageRow` draws a chat's blocks with `BlockKitMessage`; `features/channels/utils/messagePlainText.ts` flattens them for previews; `RichMessageInput` takes the composer rules from `composer/`                                                                       |
+| `apps/desktop-web`       | `MessageRow` draws them; `RichText`, the composer's `editorConfig` takes its markdown rules from `composer/` and `MentionNode` the `MSG_*` style classes, so what is typed is what readers see; `shared/utils/messagePlainText.ts` flattens; the specs read the webhook sample |
+| `apps/block-kit-builder` | Composes payloads against the same `KnownBlock` types and previews them with the same `BlockKitMessage`                                                                                                                                                                        |
 
 ```bash
 git grep -l "@chatic/design-system-chat-core" -- apps libs ':!*.md'
@@ -27,23 +27,26 @@ apps share it for the same reason: a webhook card has to read the same on the ph
 desktop.
 
 This lib **knows nothing about the domain.** `resolveChatBlocks` takes a structural
-`{ content?, blocks$? }` rather than `DomainChat`, so `@chatic/data-*` is not among its dependencies; any
-chat view satisfies the shape. It has no i18n of its own either — see [Labels](#labels).
+`{ content?, blocks$? }` rather than `DomainChat`; any chat view satisfies the shape. The one
+`@chatic/data-model` import is the message dialect's list grammar (`BULLET_LINE_PATTERN`,
+`NUMBER_LINE_PATTERN`, `LIST_MAX_DEPTH`, `normalizeListIndent`), which the composer rules share with the
+reader. It has no i18n of its own either — see [Labels](#labels).
 
 ## What is in it
 
-| File                     | Holds                                                                                                                                                                                                            |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `blockKit.ts`            | The block types (`section`, `header`, `divider`, `context`, and `unknown`), `parseBlocks` and `toBlocks`, `hasDrawableBlocks`, `decodeSlackEntities`, the mark grammar (`SLACK_MARKS`, `markPattern`)            |
-| `resolveChatBlocks.ts`   | The read priority for one chat: `blocks$` from the server, then a parse of `content`, then plain text                                                                                                            |
-| `BlockKitMessage.tsx`    | The card: one component per block type, heading levels, the type badge, the source link on the last line                                                                                                         |
-| `renderMrkdwn.tsx`       | Slack's mrkdwn as React nodes — bold, italic, strike, links, mentions, inline code chips, fenced blocks                                                                                                          |
-| `CollapsibleCode.tsx`    | A fenced block that folds to three lines when folding saves at least two                                                                                                                                         |
-| `blocksToPlainText.ts`   | `blocksToPlainText` and `mrkdwnToPlainText`, for sidebar previews, notifications, search and the clipboard                                                                                                       |
-| `sourceLink.ts`          | `takeSourceLink`: finds the message's "full report" link (`source$.url`, else the server's fixed-label context element) and takes that element off the last line, so the card does not show it twice; `isWebUrl` |
-| `messageClasses.ts`      | The `MSG_*` Tailwind classes message bodies are drawn with, shared with desktop-web's composer                                                                                                                   |
-| `blockKitLabels.ts`      | The few words the renderer itself shows, and the context a caller fills them through                                                                                                                             |
-| `sampleWebhookBlocks.ts` | One reference webhook message — the send body and the `blocks$` the server derives from it — for specs                                                                                                           |
+| File                     | Holds                                                                                                                                                                                                                                              |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `blockKit.ts`            | The block types (`section`, `header`, `divider`, `context`, and `unknown`), `parseBlocks` and `toBlocks`, `hasDrawableBlocks`, `decodeSlackEntities`, the mark grammar (`SLACK_MARKS`, `markPattern`)                                              |
+| `resolveChatBlocks.ts`   | The read priority for one chat: `blocks$` from the server, then a parse of `content`, then plain text                                                                                                                                              |
+| `BlockKitMessage.tsx`    | The card: one component per block type, heading levels, the type badge, the source link on the last line                                                                                                                                           |
+| `renderMrkdwn.tsx`       | Slack's mrkdwn as React nodes — bold, italic, strike, links, mentions, inline code chips, fenced blocks                                                                                                                                            |
+| `CollapsibleCode.tsx`    | A fenced block that folds to three lines when folding saves at least two                                                                                                                                                                           |
+| `blocksToPlainText.ts`   | `blocksToPlainText` and `mrkdwnToPlainText`, for sidebar previews, notifications, search and the clipboard                                                                                                                                         |
+| `sourceLink.ts`          | `takeSourceLink`: finds the message's "full report" link (`source$.url`, else the server's fixed-label context element) and takes that element off the last line, so the card does not show it twice; `isWebUrl`                                   |
+| `messageClasses.ts`      | The `MSG_*` Tailwind classes message bodies are drawn with, shared with desktop-web's composer                                                                                                                                                     |
+| `blockKitLabels.ts`      | The few words the renderer itself shows, and the context a caller fills them through                                                                                                                                                               |
+| `composer/`              | The composer's markdown, shared by desktop-web's composer and apps/web's `RichMessageInput` (ADR-0406): `COMPOSER_TRANSFORMERS`, `COMPOSER_BASE_NODES`, `COMPOSER_THEME`, the wire import and export, and the caret counted in the markdown string |
+| `sampleWebhookBlocks.ts` | One reference webhook message — the send body and the `blocks$` the server derives from it — for specs                                                                                                                                             |
 
 ## Rules
 
