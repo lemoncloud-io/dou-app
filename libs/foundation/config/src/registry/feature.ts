@@ -141,4 +141,14 @@ export const featureModule: ConfigRegistryModule = {
         persist: 'local',
         appliesAt: 'live',
     },
+    'feature.richComposer': {
+        title: 'Rich message input',
+        description: 'Shows lists and text styles in the chat message input as they are typed.',
+        type: 'boolean',
+        defaultValue: false,
+        surface: 'labs',
+        writableBy: ['local', 'server'],
+        persist: 'local',
+        appliesAt: 'live',
+    },
 };

@@ -21,7 +21,7 @@ libs/foundation/config/src/registry/
 ├── log.ts     11  collection and upload levers, plus upload tuning
 ├── auth.ts    10  session, credential refresh and retry timing
 ├── debug.ts    6  the debug panel's own controls
-├── feature.ts 14  per-stage gates — phone auth shortcuts, social login, desktop phone sign-in, device pairing, subscription dry run, quick invite — and the Lab experiments (place invite, chat input lock)
+├── feature.ts 15  per-stage gates — phone auth shortcuts, social login, desktop phone sign-in, device pairing, subscription dry run, quick invite — and the Lab experiments (place invite, chat input lock, rich message input)
 ├── sync.ts     6  socket and sync cadence
 ├── limit.ts    4  operational guardrails
 ├── cache.ts    3  cache TTLs
@@ -30,7 +30,7 @@ libs/foundation/config/src/registry/
 └── checkout.ts 1  the web checkout's sandbox, a developer lever
 ```
 
-116 keys. `allModules.spec.ts` asserts that number, so it cannot drift silently — but the command is
+117 keys. `allModules.spec.ts` asserts that number, so it cannot drift silently — but the command is
 what proves it:
 
 ```bash
@@ -47,7 +47,7 @@ refuses to stop the boot.
 
 **A duplicate key does not throw.** `merge` keeps the **first** declaration, drops the later one, and
 calls `onDuplicateKey`. The reason to reject one is real — two domains reading the same key
-differently is a genuine bug — but 89 of 116 keys are developer-facing, and one mistake among those
+differently is a genuine bug — but 89 of 117 keys are developer-facing, and one mistake among those
 must not keep every user's app from starting. The check moved to a test instead. Merge order is fixed
 in `modules.ts`, so two devices never disagree about which declaration survived.
 
@@ -84,12 +84,12 @@ Every entry is a `ConfigEntry` (`src/types.ts`). Fifteen fields, seven of them r
 
 Measured from the source, and asserted in `allModules.spec.ts`.
 
-| Surface    | Keys | Where its control lives                                                                                                   |
-| ---------- | ---: | ------------------------------------------------------------------------------------------------------------------------- |
-| `user`     |    4 | Settings and its notification sub-page. A hand-built row per key, not a generated one                                     |
-| `labs`     |    2 | The Lab page's Experiments card. A hand-built row per key, like `user`; `feature.placeInvite` and `feature.chatInputLock` |
-| `dev`      |   89 | The web debug overlay's `ConfigScreen`, which lists them all and edits the ones this device may write                     |
-| `internal` |   21 | Nowhere. Code reads it, or product UI writes it through a flow of its own                                                 |
+| Surface    | Keys | Where its control lives                                                                                                                           |
+| ---------- | ---: | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `user`     |    4 | Settings and its notification sub-page. A hand-built row per key, not a generated one                                                             |
+| `labs`     |    3 | The Lab page's Experiments card. A hand-built row per key, like `user`; `feature.placeInvite`, `feature.chatInputLock` and `feature.richComposer` |
+| `dev`      |   89 | The web debug overlay's `ConfigScreen`, which lists them all and edits the ones this device may write                                             |
+| `internal` |   21 | Nowhere. Code reads it, or product UI writes it through a flow of its own                                                                         |
 
 **Declaring a surface does not create a screen.** There is no renderer that walks the registry and
 produces Settings rows. `ConfigScreen` is the one generic viewer and it covers `dev` only.
