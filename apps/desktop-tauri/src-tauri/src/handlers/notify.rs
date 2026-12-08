@@ -5,23 +5,46 @@ use tauri_plugin_notification::NotificationExt;
 
 use super::{Context, sync};
 use crate::fcm::{BODY_MAX, TITLE_MAX, clip};
+use crate::profile_host::{ProfileHost, ProfileId};
 
-pub fn present(app: &AppHandle, title: &str, body: &str, path: Option<&str>) -> bool {
+pub const PROFILE_EXTRA: &str = "profile";
+
+pub fn present(host: &ProfileHost, title: &str, body: &str, path: Option<&str>) -> bool {
     if title.trim().is_empty() {
         return false;
     }
-    let mut builder = app.notification().builder().title(title).body(body);
+    let mut builder = host
+        .app()
+        .notification()
+        .builder()
+        .title(title)
+        .body(body)
+        .extra(PROFILE_EXTRA, host.id.as_str());
     if let Some(path) = path {
         builder = builder.extra("path", path);
     }
     builder.show().is_ok()
 }
 
-pub fn open_tapped(app: &AppHandle, path: Option<String>) {
+pub fn tapped_profile(app: &AppHandle, id: Option<&str>) -> Option<std::sync::Arc<ProfileHost>> {
+    match id.and_then(ProfileId::parse) {
+        Some(id) => crate::profile_host::find(app, &id),
+        None => crate::profile_host::selected(app),
+    }
+}
+
+pub fn open_tapped(app: &AppHandle, profile: Option<String>, path: Option<String>) {
     crate::shell_ui::show_main(app);
+    let Some(host) = tapped_profile(app, profile.as_deref()) else {
+        crate::logs::shell(&format!(
+            "a notification of profile {} was clicked; it is not open here",
+            profile.unwrap_or_default()
+        ));
+        return;
+    };
     match path {
-        Some(path) => crate::bridge::push_event(app, "OnNavigate", json!({ "path": path })),
-        None => crate::logs::shell("a notification was clicked with no room to open"),
+        Some(path) => crate::bridge::push_event(&host, "OnNavigate", json!({ "path": path })),
+        None => host.log("a notification was clicked with no room to open"),
     }
 }
 
@@ -31,13 +54,18 @@ pub fn listen_for_taps(app: &AppHandle) {
         if performed.action_id() != "tap" {
             return;
         }
-        let path = performed
-            .notification()
-            .and_then(|shown| shown.extra().get("path"))
+        let extra = |key: &str| {
+            performed
+                .notification()
+                .and_then(|shown| shown.extra().get(key).cloned())
+        };
+        let path = extra("path")
+            .as_ref()
             .and_then(Value::as_str)
             .and_then(crate::fcm::checked_path);
+        let profile = extra(PROFILE_EXTRA).and_then(|v| v.as_str().map(str::to_string));
         let app = handle.clone();
-        let _ = handle.run_on_main_thread(move || open_tapped(&app, path));
+        let _ = handle.run_on_main_thread(move || open_tapped(&app, profile, path));
     });
 }
 
@@ -52,7 +80,7 @@ pub fn fields_of(message: &Value) -> Option<(String, String)> {
 }
 
 pub fn register(host: &mut BridgeHost, context: &Context) {
-    let app = context.app.clone();
+    let profile = context.host.clone();
     host.register(
         "ShowNotification",
         sync(move |message| {
@@ -64,7 +92,9 @@ pub fn register(host: &mut BridgeHost, context: &Context) {
                 });
             };
             let path = crate::fcm::tap_path(&Map::new(), message["data"]["deeplink"].as_str());
-            let shown = present(&app, &title, &body, path.as_deref());
+            let shown = profile
+                .upgrade()
+                .is_some_and(|host| present(&host, &title, &body, path.as_deref()));
             json!({ "type": "OnShowNotification", "success": true, "data": { "success": shown } })
         }),
     );

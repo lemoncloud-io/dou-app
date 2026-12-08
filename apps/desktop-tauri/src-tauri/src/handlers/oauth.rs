@@ -4,12 +4,13 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use ::oauth::{Pending, Provider, Rejection, Start, authorize_url, parse_deeplink};
 use bridge_host::BridgeHost;
 use serde_json::{Value, json};
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_opener::OpenerExt;
 
 use super::Context;
 use crate::bridge::{push_event, push_failure};
+use crate::profile_host::ProfileHost;
 
 const DEFAULT_RELAY: &str = "https://oauth2.eureka.codes";
 const PROD_HANDOFF: &str = "https://desktop.dou.chatic.io";
@@ -159,12 +160,12 @@ pub fn first_taker(roots: &[PathBuf], mut ask: impl FnMut(&Path) -> bool) -> Opt
     roots.iter().map(PathBuf::as_path).find(|root| ask(root))
 }
 
-fn deliver(app: &AppHandle, received: Received) {
+fn deliver(host: &ProfileHost, received: Received) {
     match received {
-        Received::SignedIn(data) => push_event(app, "OnOAuthLogin", data),
-        Received::Refused { code, message } => push_failure(app, "OnOAuthLogin", code, message),
+        Received::SignedIn(data) => push_event(host, "OnOAuthLogin", data),
+        Received::Refused { code, message } => push_failure(host, "OnOAuthLogin", code, message),
     }
-    crate::shell_ui::show_main(app);
+    crate::shell_ui::show_profile(host);
 }
 
 fn ask_profile(root: &Path, raw: &str) -> bool {
@@ -180,7 +181,11 @@ fn ask_profile(root: &Path, raw: &str) -> bool {
     }
 }
 
-fn offer_to_other_profiles(app: &AppHandle, raw: String, fallback: Option<Received>) {
+fn offer_to_other_profiles(
+    app: &AppHandle,
+    raw: String,
+    fallback: Option<(std::sync::Arc<ProfileHost>, Received)>,
+) {
     let app = app.clone();
     std::thread::spawn(move || {
         let roots = crate::studio::profiles::other_roots(&app);
@@ -190,35 +195,71 @@ fn offer_to_other_profiles(app: &AppHandle, raw: String, fallback: Option<Receiv
                 root.display()
             )),
             None => {
-                if let Some(received) = fallback {
-                    deliver(&app, received);
+                if let Some((host, received)) = fallback {
+                    deliver(&host, received);
                 }
             }
         }
     });
 }
 
+pub enum Owner<H> {
+    Hosted(H, Received),
+    Quiet,
+    Nobody(Option<(H, Received)>),
+}
+
+pub fn owner_among<H>(hosts: Vec<(H, &Pending)>, raw: &str, os: &str, now_ms: u64) -> Owner<H> {
+    let mut fallback = None;
+    for (host, pending) in hosts {
+        match take(pending, raw, os, now_ms) {
+            Taken::Here(received) => return Owner::Hosted(host, received),
+            Taken::Quiet => return Owner::Quiet,
+            Taken::Elsewhere(refused) => {
+                if fallback.is_none() {
+                    fallback = refused.map(|received| (host, received));
+                }
+            }
+        }
+    }
+    Owner::Nobody(fallback)
+}
+
+fn hosted_first(app: &AppHandle) -> Vec<std::sync::Arc<ProfileHost>> {
+    let mut hosts = crate::profile_host::all(app);
+    if let Some(selected) = crate::profile_host::selected(app) {
+        hosts.sort_by_key(|host| !std::sync::Arc::ptr_eq(host, &selected));
+    }
+    hosts
+}
+
 pub fn take_links(app: &AppHandle, urls: impl IntoIterator<Item = url::Url>) {
-    let Some(pending) = app.try_state::<Pending>() else {
-        return;
-    };
+    let hosts = hosted_first(app);
+    let pendings: Vec<_> = hosts
+        .iter()
+        .filter_map(|host| host.get::<Pending>().map(|pending| (host, pending)))
+        .collect();
     for url in urls {
-        match take(&pending, url.as_str(), std::env::consts::OS, now_ms()) {
-            Taken::Here(received) => deliver(app, received),
-            Taken::Quiet => {}
-            Taken::Elsewhere(fallback) => offer_to_other_profiles(app, url.to_string(), fallback),
+        let candidates = pendings
+            .iter()
+            .map(|(host, pending)| (std::sync::Arc::clone(host), pending.as_ref()))
+            .collect();
+        match owner_among(candidates, url.as_str(), std::env::consts::OS, now_ms()) {
+            Owner::Hosted(host, received) => deliver(&host, received),
+            Owner::Quiet => {}
+            Owner::Nobody(fallback) => offer_to_other_profiles(app, url.to_string(), fallback),
         }
     }
 }
 
-pub fn take_offered(app: &AppHandle, raw: &str) -> bool {
-    let Some(pending) = app.try_state::<Pending>() else {
+pub fn take_offered(host: &ProfileHost, raw: &str) -> bool {
+    let Some(pending) = host.get::<Pending>() else {
         return false;
     };
     let taken = take(&pending, raw, std::env::consts::OS, now_ms());
     let claimed = claims(&taken);
     if let Taken::Here(received) = taken {
-        deliver(app, received);
+        deliver(host, received);
     }
     claimed
 }
@@ -263,7 +304,10 @@ pub fn listen(app: &AppHandle) {
 }
 
 pub fn register(host: &mut BridgeHost, context: &Context) {
-    context.app.manage(Pending::default());
+    let pending = std::sync::Arc::new(Pending::default());
+    if let Some(profile) = context.host.upgrade() {
+        profile.put(std::sync::Arc::clone(&pending));
+    }
     let app = context.app.clone();
     let endpoints = endpoints(&context.stage);
     host.register(
@@ -271,7 +315,7 @@ pub fn register(host: &mut BridgeHost, context: &Context) {
         std::sync::Arc::new(move |message| {
             let app = app.clone();
             let outcome = begin(
-                &app.state::<Pending>(),
+                &pending,
                 &endpoints,
                 &message,
                 uuid::Uuid::new_v4().simple().to_string(),
@@ -341,6 +385,71 @@ mod tests {
         )
         .unwrap();
         (pending, url)
+    }
+
+    fn started_with(provider: &str, nonce: &str) -> Pending {
+        let pending = Pending::default();
+        begin(
+            &pending,
+            &endpoints(),
+            &json!({ "data": { "provider": provider } }),
+            nonce.into(),
+            1_000,
+        )
+        .unwrap();
+        pending
+    }
+
+    fn owner_of(hosts: &[(&'static str, &Pending)], raw: &str) -> Option<&'static str> {
+        match owner_among(hosts.to_vec(), raw, "macos", 2_000) {
+            Owner::Hosted(name, _) => Some(name),
+            Owner::Quiet => None,
+            Owner::Nobody(_) => None,
+        }
+    }
+
+    #[test]
+    fn a_link_goes_to_the_hosted_profile_whose_sign_in_it_is() {
+        let first = started_with("google", "aaa");
+        let second = started_with("apple", "bbb");
+        let hosts = [("first", &first), ("second", &second)];
+        assert_eq!(
+            owner_of(
+                &hosts,
+                "dou-tauri-dev://oauth?provider=apple&code=c&nonce=bbb"
+            ),
+            Some("second")
+        );
+        assert_eq!(
+            owner_of(
+                &hosts,
+                "dou-tauri-dev://oauth?provider=google&code=c&nonce=aaa"
+            ),
+            Some("first")
+        );
+    }
+
+    #[test]
+    fn a_link_no_hosted_profile_started_is_offered_on_with_the_refusal_to_show() {
+        let first = started_with("google", "aaa");
+        let idle = Pending::default();
+        let hosts = vec![("first", &first), ("idle", &idle)];
+        match owner_among(
+            hosts,
+            "dou-tauri-dev://oauth?provider=google&code=c&nonce=zzz",
+            "macos",
+            2_000,
+        ) {
+            Owner::Nobody(Some((name, Received::Refused { code, .. }))) => {
+                assert_eq!(name, "idle");
+                assert_eq!(code, "NOT_STARTED");
+            }
+            _ => panic!("no hosted profile owns the link"),
+        }
+        assert!(matches!(
+            owner_among(vec![("first", &first)], "not a link", "macos", 2_000),
+            Owner::Quiet
+        ));
     }
 
     #[test]

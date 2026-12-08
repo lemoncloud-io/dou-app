@@ -3,6 +3,7 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
+use crate::profile_host::Scope;
 use base64::Engine as _;
 use bridge_host::{BridgeHost, Handler};
 use reqwest::dns::{Addrs, Name, Resolve, Resolving};
@@ -13,7 +14,6 @@ use shell_data::transfers::{
     DOWNLOAD_MAX, Direction, Downloaded, Failure, Outcome, Refused, StartRequest, download_name,
     parse_start,
 };
-use tauri::AppHandle;
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tokio::io::AsyncWriteExt;
@@ -126,8 +126,10 @@ pub(super) fn client() -> Option<Client> {
         .ok()
 }
 
-fn send_state(app: &AppHandle, state: Value) {
-    crate::bridge::push_event(app, "OnFileTransferState", state);
+fn send_state(app: &Scope, state: Value) {
+    if let Some(host) = app.host() {
+        crate::bridge::push_event(&host, "OnFileTransferState", state);
+    }
 }
 
 fn content_type_of(response: &reqwest::Response) -> Option<String> {
@@ -188,7 +190,7 @@ async fn run_download(
     client: Client,
     request: StartRequest,
     data: Arc<ShellData>,
-    app: AppHandle,
+    app: Scope,
 ) -> Outcome {
     let mut call = client.get(request.url.clone());
     for (name, value) in &request.headers {
@@ -274,7 +276,7 @@ fn start_failure(code: &str, message: &str) -> Value {
 
 /// Starts an upload of a shell-owned file or a download into one. The answer
 /// says the transfer started; its progress and end come as `OnFileTransferState`.
-pub fn start_file_transfer(data: &Arc<ShellData>, app: &AppHandle, message: &Value) -> Value {
+pub fn start_file_transfer(data: &Arc<ShellData>, app: &Scope, message: &Value) -> Value {
     let request = match parse_start(&message["data"]) {
         Ok(request) => request,
         Err(reason) => return start_failure("INVALID", reason),
@@ -342,7 +344,7 @@ pub fn start_file_transfer(data: &Arc<ShellData>, app: &AppHandle, message: &Val
     ok("OnStartFileTransfer", json!({ "transferId": transfer_id }))
 }
 
-pub fn cancel_file_transfer(data: &ShellData, app: &AppHandle, message: &Value) -> Value {
+pub fn cancel_file_transfer(data: &ShellData, app: &Scope, message: &Value) -> Value {
     let transfer_id = transfer_id(message);
     if let Some(state) = data.registry().cancel(&transfer_id) {
         if let Some(task) = data
@@ -358,7 +360,7 @@ pub fn cancel_file_transfer(data: &ShellData, app: &AppHandle, message: &Value) 
     ok("OnCancelFileTransfer", json!({ "transferId": transfer_id }))
 }
 
-pub fn open_file(data: &ShellData, app: &AppHandle, message: &Value) -> Value {
+pub fn open_file(data: &ShellData, app: &Scope, message: &Value) -> Value {
     let Some(file) = located(data, message) else {
         return fail("OnOpenFile", "SOURCE", "The file is not the shell's.");
     };
@@ -373,7 +375,7 @@ pub fn open_file(data: &ShellData, app: &AppHandle, message: &Value) -> Value {
 
 /// Asks where to save a shell-owned file and copies it there. The answer
 /// names the saved file only, never its folder.
-async fn save_file(data: Arc<ShellData>, app: AppHandle, message: Value) -> Value {
+async fn save_file(data: Arc<ShellData>, app: Scope, message: Value) -> Value {
     let Some(file) = located(&data, &message) else {
         return fail("OnSaveFile", "SOURCE", "The file is not the shell's.");
     };
@@ -441,8 +443,8 @@ pub fn settings_address() -> Option<&'static str> {
 
 fn blocking_with_app(
     data: &Arc<ShellData>,
-    app: &AppHandle,
-    work: fn(&ShellData, &AppHandle, &Value) -> Value,
+    app: &Scope,
+    work: fn(&ShellData, &Scope, &Value) -> Value,
 ) -> Handler {
     let data = Arc::clone(data);
     let app = app.clone();
@@ -457,7 +459,8 @@ fn blocking_with_app(
     })
 }
 
-pub fn register(host: &mut BridgeHost, data: &Arc<ShellData>, app: &AppHandle) {
+pub fn register(host: &mut BridgeHost, data: &Arc<ShellData>, context: &super::Context) {
+    let app = &context.scope();
     host.register("WriteTempFile", super::blocking(data, write_temp_file));
     let (shared, handle) = (Arc::clone(data), app.clone());
     host.register(

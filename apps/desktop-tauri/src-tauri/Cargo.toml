@@ -11,6 +11,7 @@ default-run = "dou-tauri"
 workspace = true
 
 [dev-dependencies]
+glob = "0.3"
 tempfile = "3"
 
 [build-dependencies]

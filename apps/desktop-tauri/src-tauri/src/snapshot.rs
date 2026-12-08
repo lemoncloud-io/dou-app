@@ -1,10 +1,12 @@
 use crate::studio::state::Area;
-use tauri::{AppHandle, Manager};
+use tauri::Manager;
+
+use crate::profile_host::ProfileHost;
 
 pub const SCOPES: [&str; 2] = ["window", "page"];
 
-pub fn main_window_png(app: &AppHandle) -> Result<Vec<u8>, String> {
-    let view = crate::window::main_webview(app).ok_or("the main window is gone")?;
+pub fn main_window_png(host: &ProfileHost) -> Result<Vec<u8>, String> {
+    let view = host.main_webview().ok_or("the main window is gone")?;
     capture::png_of(&view)
 }
 
@@ -33,8 +35,9 @@ fn png_width(png: &[u8]) -> Option<u32> {
         .map(u32::from_be_bytes)
 }
 
-pub fn whole_window_png(app: &AppHandle) -> Result<Vec<u8>, String> {
-    let page = main_window_png(app)?;
+pub fn whole_window_png(host: &ProfileHost) -> Result<Vec<u8>, String> {
+    let app = host.app();
+    let page = main_window_png(host)?;
     let Some(studio) = app.get_webview(crate::window::STUDIO) else {
         return Ok(page);
     };
@@ -44,7 +47,7 @@ pub fn whole_window_png(app: &AppHandle) -> Result<Vec<u8>, String> {
     let width = png_width(&base).ok_or("the window snapshot has no size")?;
     let hidden = [Area::Logs, Area::Events]
         .into_iter()
-        .any(|area| crate::studio::agent_may(area).is_err());
+        .any(|area| crate::studio::agent_may(host, area).is_err());
     let covers: Vec<capture::Placement> = layout
         .panel
         .filter(|_| hidden)
@@ -59,10 +62,10 @@ pub fn whole_window_png(app: &AppHandle) -> Result<Vec<u8>, String> {
     )
 }
 
-pub fn png(app: &AppHandle, scope: &str) -> Result<Vec<u8>, String> {
+pub fn png(host: &ProfileHost, scope: &str) -> Result<Vec<u8>, String> {
     match scope {
-        "page" => main_window_png(app),
-        _ => whole_window_png(app),
+        "page" => main_window_png(host),
+        _ => whole_window_png(host),
     }
 }
 

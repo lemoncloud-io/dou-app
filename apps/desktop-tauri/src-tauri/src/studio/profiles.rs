@@ -1,5 +1,4 @@
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 use serde_json::{Value, json};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
@@ -106,8 +105,15 @@ pub fn others(default_root: &Path, current: &Path) -> Vec<PathBuf> {
 }
 
 pub fn other_roots(app: &AppHandle) -> Vec<PathBuf> {
+    let hosted: Vec<PathBuf> = crate::profile_host::all(app)
+        .iter()
+        .map(|host| host.paths.root().to_path_buf())
+        .collect();
     match (default_root(app), current_root(app)) {
-        (Some(default_root), Some(current)) => others(&default_root, &current),
+        (Some(default_root), Some(current)) => others(&default_root, &current)
+            .into_iter()
+            .filter(|root| !hosted.iter().any(|own| same(own, root)))
+            .collect(),
         _ => Vec::new(),
     }
 }
@@ -232,8 +238,7 @@ fn default_root(app: &AppHandle) -> Option<PathBuf> {
 }
 
 fn current_root(app: &AppHandle) -> Option<PathBuf> {
-    app.try_state::<Arc<crate::agent::Agent>>()
-        .map(|agent| agent.paths().root().to_path_buf())
+    crate::profile_host::selected(app).map(|host| host.paths.root().to_path_buf())
 }
 
 fn current_entry(app: &AppHandle) -> Option<Entry> {

@@ -8,6 +8,7 @@ use tauri_plugin_updater::{Update, UpdaterExt};
 
 use super::{Context, sync};
 use crate::bridge::push_event;
+use crate::profile_host::ProfileHost;
 
 const CHECK_EVERY: Duration = Duration::from_secs(30 * 60);
 
@@ -85,15 +86,19 @@ pub fn percent(received: u64, total: Option<u64>) -> u8 {
     }
 }
 
-fn status(app: &AppHandle, data: Value) {
-    push_event(app, "OnUpdateStatus", data);
+type Profile = std::sync::Weak<ProfileHost>;
+
+fn status(profile: &Profile, data: Value) {
+    if let Some(host) = profile.upgrade() {
+        push_event(&host, "OnUpdateStatus", data);
+    }
 }
 
 fn lock(state: &Mutex<State>) -> std::sync::MutexGuard<'_, State> {
     state.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-async fn check(app: &AppHandle, feed: &str, state: &Mutex<State>) {
+async fn check(app: &AppHandle, profile: &Profile, feed: &str, state: &Mutex<State>) {
     let Ok(url) = feed.parse() else {
         return;
     };
@@ -108,7 +113,10 @@ async fn check(app: &AppHandle, feed: &str, state: &Mutex<State>) {
         Ok(Some(update)) => {
             let version = update.version.clone();
             if lock(state).offer(update) {
-                status(app, json!({ "status": "available", "version": version }));
+                status(
+                    profile,
+                    json!({ "status": "available", "version": version }),
+                );
             }
         }
         Ok(None) => {}
@@ -116,10 +124,10 @@ async fn check(app: &AppHandle, feed: &str, state: &Mutex<State>) {
     }
 }
 
-async fn download(app: AppHandle, state: Arc<Mutex<State>>, update: Update) {
+async fn download(profile: Profile, state: Arc<Mutex<State>>, update: Update) {
     let mut received: u64 = 0;
     let mut last = 255u8;
-    let progress_app = app.clone();
+    let progress = profile.clone();
     let result = update
         .download(
             |chunk, total| {
@@ -128,7 +136,7 @@ async fn download(app: AppHandle, state: Arc<Mutex<State>>, update: Update) {
                 if now != last {
                     last = now;
                     status(
-                        &progress_app,
+                        &progress,
                         json!({ "status": "downloading", "percent": now }),
                     );
                 }
@@ -140,14 +148,14 @@ async fn download(app: AppHandle, state: Arc<Mutex<State>>, update: Update) {
         Ok(bytes) => {
             lock(&state).downloaded(bytes);
             status(
-                &app,
+                &profile,
                 json!({ "status": "downloaded", "version": update.version }),
             );
         }
         Err(error) => {
             lock(&state).fail();
             status(
-                &app,
+                &profile,
                 json!({ "status": "error", "message": error.to_string() }),
             );
         }
@@ -186,16 +194,17 @@ pub fn register(host: &mut BridgeHost, context: &Context) {
 
     if let (true, Some(feed)) = (enabled(), option_env!("DOU_UPDATE_FEED")) {
         let app = context.app.clone();
+        let profile = context.host.clone();
         let state = Arc::clone(&state);
         tauri::async_runtime::spawn(async move {
             loop {
-                check(&app, feed, &state).await;
+                check(&app, &profile, feed, &state).await;
                 tokio::time::sleep(CHECK_EVERY).await;
             }
         });
     }
 
-    let app = context.app.clone();
+    let profile = context.host.clone();
     let shared = Arc::clone(&state);
     host.register(
         "StartUpdateDownload",
@@ -203,13 +212,14 @@ pub fn register(host: &mut BridgeHost, context: &Context) {
             let begun = lock(&shared).begin_download();
             let started = begun.is_some();
             if let Some(update) = begun {
-                tauri::async_runtime::spawn(download(app.clone(), Arc::clone(&shared), update));
+                tauri::async_runtime::spawn(download(profile.clone(), Arc::clone(&shared), update));
             }
             json!({ "type": "OnStartUpdateDownload", "success": true, "data": { "success": started } })
         }),
     );
 
     let app = context.app.clone();
+    let profile = context.host.clone();
     host.register(
         "RestartToUpdate",
         sync(move |_| {
@@ -217,6 +227,7 @@ pub fn register(host: &mut BridgeHost, context: &Context) {
             let restarting = ready.is_some();
             if let Some((update, bytes)) = ready {
                 let app = app.clone();
+                let profile = profile.clone();
                 let state = Arc::clone(&state);
                 tauri::async_runtime::spawn(async move {
                     let installed =
@@ -226,14 +237,14 @@ pub fn register(host: &mut BridgeHost, context: &Context) {
                         Ok(Err(error)) => {
                             lock(&state).fail();
                             status(
-                                &app,
+                                &profile,
                                 json!({ "status": "error", "message": error.to_string() }),
                             );
                         }
                         Err(error) => {
                             lock(&state).fail();
                             status(
-                                &app,
+                                &profile,
                                 json!({ "status": "error", "message": error.to_string() }),
                             );
                         }

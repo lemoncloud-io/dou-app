@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use bridge_host::BridgeHost;
 use serde_json::{Value, json};
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 use tauri_plugin_opener::OpenerExt;
 use url::Url;
 
@@ -54,13 +54,13 @@ fn set_badge(app: &AppHandle, count: i64, _overlay: Option<&str>) -> bool {
 }
 
 pub fn register(host: &mut BridgeHost, context: &Context) {
-    let app = context.app.clone();
+    let profile = context.host.clone();
     host.register(
         "FetchFcmToken",
         Arc::new(move |_| {
-            let slot = app
-                .try_state::<Arc<crate::fcm::TokenSlot>>()
-                .map(|slot| Arc::clone(&slot));
+            let slot = profile
+                .upgrade()
+                .and_then(|host| host.get::<crate::fcm::TokenSlot>());
             Box::pin(async move {
                 let token = match slot {
                     Some(slot) => slot.wait(crate::fcm::TOKEN_WAIT).await,
@@ -72,11 +72,15 @@ pub fn register(host: &mut BridgeHost, context: &Context) {
     );
 
     let app = context.app.clone();
+    let profile = context.host.clone();
     host.register(
         "SetBadgeCount",
         sync(move |message| {
             let count = message["data"]["count"].as_i64().unwrap_or(0);
-            if let Some(shell) = app.try_state::<Arc<super::data::ShellData>>() {
+            if let Some(shell) = profile
+                .upgrade()
+                .and_then(|host| host.get::<super::data::ShellData>())
+            {
                 shell.set_badge_count(count);
             }
             let overlay = message["data"]["overlayIconDataUrl"].as_str();

@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde_json::Value;
@@ -34,6 +34,7 @@ pub struct ShellData {
     pub booted: AtomicBool,
     pub saving: AtomicBool,
     pub app_version: String,
+    pub shell_log: OnceLock<Arc<crate::logs::Sink>>,
 }
 
 pub fn now_ms() -> u64 {
@@ -65,6 +66,17 @@ impl ShellData {
             booted: AtomicBool::new(false),
             saving: AtomicBool::new(false),
             app_version,
+            shell_log: OnceLock::new(),
+        }
+    }
+
+    pub fn log(&self, message: &str) {
+        match self.shell_log.get() {
+            Some(sink) => {
+                eprintln!("{message}");
+                sink.stamped("shell", message);
+            }
+            None => crate::logs::shell(message),
         }
     }
 

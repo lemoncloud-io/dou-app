@@ -18,13 +18,14 @@ mod video;
 
 use std::future::ready;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 
 use bridge_host::{BridgeHost, Handler, HandlerError};
 use serde_json::{Value, json};
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 use vault::Vault;
 
+use crate::profile_host::ProfileHost;
 use data::ShellData;
 
 pub const HANDLED: &[&str] = &[
@@ -93,10 +94,17 @@ pub const HANDLED: &[&str] = &[
 
 pub struct Context {
     pub app: AppHandle,
+    pub host: Weak<ProfileHost>,
     pub vault: Arc<Vault>,
     pub stage: String,
     pub data_dir: PathBuf,
     pub app_version: String,
+}
+
+impl Context {
+    pub fn scope(&self) -> crate::profile_host::Scope {
+        crate::profile_host::Scope::new(self.app.clone(), self.host.clone())
+    }
 }
 
 pub fn sync(f: impl Fn(Value) -> Value + Send + Sync + 'static) -> Handler {
@@ -157,11 +165,16 @@ pub fn register_all(host: &mut BridgeHost, context: &Context) {
         context.app_version.clone(),
     ));
     data::keep_flushed(&data);
-    context.app.manage(Arc::clone(&data));
-    prefs::register(host, &data);
-    diagnostics::register(host, &data, &context.app);
+    if let Some(profile) = context.host.upgrade() {
+        if let Some(logs) = profile.get::<crate::logs::Logs>() {
+            let _ = data.shell_log.set(Arc::clone(&logs.shell));
+        }
+        profile.put(Arc::clone(&data));
+    }
+    prefs::register(host, &data, context);
+    diagnostics::register(host, &data, context);
     push::register(host, &data);
-    files::register(host, &data, &context.app);
+    files::register(host, &data, context);
     record::register(host, context, &data);
     video::register(host, &data);
     back::register(host, context);
@@ -180,22 +193,24 @@ pub use oauth::listen as listen_for_sign_in;
 pub use oauth::take_links as deliver_links;
 pub use oauth::take_offered as take_offered_sign_in;
 pub use subview::{
-    PendingMini, close_by_host, entry_json, list_views, open_pending_mini, open_source,
-    reset_for_new_host, sub_bridge_request, sub_close_request,
+    PendingMini, SubScope, close_by_host, entry_json, list_views, open_host_source,
+    open_pending_mini, reset_for_new_host, sub_bridge_request, sub_close_request,
 };
 pub use update::pubkey as update_pubkey;
 
 /// Keeps the cloud context of a push for `FetchPushMarks`.
-pub fn record_push_mark(app: &AppHandle, data: &serde_json::Map<String, Value>) {
-    if let Some(shell) = app.try_state::<Arc<ShellData>>() {
+pub fn record_push_mark(host: &ProfileHost, data: &serde_json::Map<String, Value>) {
+    if let Some(shell) = host.get::<ShellData>() {
         shell.record_push_mark(data);
     }
 }
 
 /// Writes the shell's queues before the app quits.
 pub fn flush_data(app: &AppHandle) {
-    if let Some(shell) = app.try_state::<Arc<ShellData>>() {
-        shell.flush();
+    for host in crate::profile_host::all(app) {
+        if let Some(shell) = host.get::<ShellData>() {
+            shell.flush();
+        }
     }
 }
 

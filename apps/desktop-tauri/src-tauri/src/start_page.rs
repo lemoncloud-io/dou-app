@@ -4,13 +4,12 @@
 //! this computer's device guest in (`guest_start.rs`), then "try again" only while that keeps failing.
 //! It never asks for an account; an account is connected from the Studio Agent tab.
 
-use std::sync::Arc;
-
 use serde_json::{Value, json};
-use tauri::{AppHandle, State, Webview};
+use tauri::Webview;
 
 use crate::guest_start::{GuestStart, Phase};
 use crate::profile::Paths;
+use crate::profile_host::{Host, Scoped, ViewAddress};
 use crate::runtime_link::is_start_page;
 
 pub struct StartPage {
@@ -18,7 +17,9 @@ pub struct StartPage {
 }
 
 pub fn from_start_page(label: &str, url: Option<&url::Url>) -> Result<(), String> {
-    if label == "main" && url.is_some_and(is_start_page) {
+    if ViewAddress::parse(label).is_some_and(|address| address.is_main())
+        && url.is_some_and(is_start_page)
+    {
         Ok(())
     } else {
         Err("only the DoU window's start page may call this".to_string())
@@ -49,24 +50,24 @@ fn guard(webview: &Webview) -> Result<(), String> {
 
 #[tauri::command]
 pub fn start_state(
-    app: AppHandle,
+    host: Host,
     webview: Webview,
-    page: State<'_, StartPage>,
-    guest: State<'_, Arc<GuestStart>>,
+    page: Scoped<StartPage>,
+    guest: Scoped<GuestStart>,
 ) -> Result<Value, String> {
     guard(&webview)?;
     // The session can arrive before this page finished loading; the page then leaves by itself.
-    crate::runtime_link::leave_start_page_if_held(&app);
+    crate::runtime_link::leave_start_page_if_held(&host);
     let mut view = start_view(crate::mcp_pipe::is_served(&page.paths), &guest.phase());
-    view["lang"] = json!(lang_tag(crate::locale::current(&app)));
+    view["lang"] = json!(lang_tag(crate::locale::current(host.app())));
     Ok(view)
 }
 
 #[tauri::command]
 pub fn start_retry(
     webview: Webview,
-    page: State<'_, StartPage>,
-    guest: State<'_, Arc<GuestStart>>,
+    page: Scoped<StartPage>,
+    guest: Scoped<GuestStart>,
 ) -> Result<(), String> {
     guard(&webview)?;
     guest.ensure(&page.paths);
@@ -98,10 +99,10 @@ mod tests {
     #[test]
     fn only_the_main_window_on_its_local_start_page_may_call() {
         let page = crate::runtime_link::start_url().expect("url");
-        assert!(from_start_page("main", Some(&page)).is_ok());
+        assert!(from_start_page("main:prod", Some(&page)).is_ok());
         assert!(from_start_page("studio", Some(&page)).is_err());
         let web = url::Url::parse("https://dou.chatic.io/start.html").expect("url");
-        assert!(from_start_page("main", Some(&web)).is_err());
-        assert!(from_start_page("main", None).is_err());
+        assert!(from_start_page("main:prod", Some(&web)).is_err());
+        assert!(from_start_page("main:prod", None).is_err());
     }
 }

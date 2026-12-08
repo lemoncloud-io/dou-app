@@ -10,6 +10,7 @@ use tokio::sync::oneshot;
 
 use crate::mcp_pipe;
 use crate::profile::Paths;
+use crate::profile_host::ProfileHost;
 
 pub const METHOD: &str = "dou/runtime";
 pub const PUSH: &str = "dou/runtime/push";
@@ -303,15 +304,14 @@ pub fn signs_guest_in_after(pushed: &str) -> bool {
 
 pub struct MainWeb(pub String);
 
-fn steer_main(app: &tauri::AppHandle, held: bool) {
-    use tauri::Manager;
-    let Some(window) = crate::window::main_webview(app) else {
+fn steer_main(host: &ProfileHost, held: bool) {
+    let Some(window) = host.main_webview() else {
         return;
     };
     let on_page = window.url().is_ok_and(|url| is_start_page(&url));
     let target = match shows_web_after(held, on_page) {
-        Some(true) => app
-            .try_state::<MainWeb>()
+        Some(true) => host
+            .get::<MainWeb>()
             .and_then(|web| url::Url::parse(&web.0).ok()),
         Some(false) => start_url(),
         None => None,
@@ -322,67 +322,68 @@ fn steer_main(app: &tauri::AppHandle, held: bool) {
 }
 
 /// Moves the DoU window off its start page when the engine already holds a session.
-pub fn leave_start_page_if_held(app: &tauri::AppHandle) {
-    use tauri::Manager;
-    if app
-        .try_state::<Arc<RuntimeLink>>()
+pub fn leave_start_page_if_held(host: &ProfileHost) {
+    if host
+        .get::<RuntimeLink>()
         .is_some_and(|link| link.held() == Some(true))
     {
-        steer_main(app, true);
+        steer_main(host, true);
     }
 }
 
 /// Loads the web again in the DoU window, as the account a pairing just signed in.
-pub fn reload_main_web(app: &tauri::AppHandle) {
-    use tauri::Manager;
+pub fn reload_main_web(host: &ProfileHost) {
     if let (Some(window), Some(web)) = (
-        crate::window::main_webview(app),
-        app.try_state::<MainWeb>()
+        host.main_webview(),
+        host.get::<MainWeb>()
             .and_then(|web| url::Url::parse(&web.0).ok()),
     ) {
         let _ = window.navigate(web);
     }
 }
 
-pub fn keep_on_start_page(app: &tauri::AppHandle, loading: &url::Url) {
-    use tauri::Manager;
-    let signed_out = app
-        .try_state::<Arc<RuntimeLink>>()
+pub fn keep_on_start_page(host: &ProfileHost, loading: &url::Url) {
+    let signed_out = host
+        .get::<RuntimeLink>()
         .is_some_and(|link| link.held() == Some(false));
     if signed_out
         && !is_start_page(loading)
-        && let (Some(window), Some(page)) = (crate::window::main_webview(app), start_url())
+        && let (Some(window), Some(page)) = (host.main_webview(), start_url())
     {
         let _ = window.navigate(page);
     }
 }
 
-pub fn install(app: &tauri::AppHandle, paths: &Paths, web_url: String, engine_expected: bool) {
-    use tauri::Manager;
-    let pushes = app.clone();
-    let holds = app.clone();
+pub fn install(host: &Arc<ProfileHost>, web_url: String, engine_expected: bool) {
+    let pushes = host.weak();
+    let holds = host.weak();
     let link = Arc::new(RuntimeLink::new(
         engine_expected,
         Box::new(move |kind, data| {
-            crate::bridge::push_event(&pushes, kind, data);
-            if signs_guest_in_after(kind) {
-                crate::guest_start::ensure(&pushes);
+            if let Some(host) = pushes.upgrade() {
+                crate::bridge::push_event(&host, kind, data);
+                if signs_guest_in_after(kind) {
+                    crate::guest_start::ensure(&host);
+                }
             }
         }),
         Box::new(move |held| {
-            steer_main(&holds, held);
-            if !held {
-                crate::guest_start::ensure(&holds);
+            if let Some(host) = holds.upgrade() {
+                steer_main(&host, held);
+                if !held {
+                    crate::guest_start::ensure(&host);
+                }
             }
         }),
     ));
-    app.manage(MainWeb(web_url));
-    app.manage(crate::start_page::StartPage {
+    let paths = host.paths.clone();
+    host.put(Arc::new(MainWeb(web_url)));
+    host.put(Arc::new(crate::start_page::StartPage {
         paths: paths.clone(),
-    });
-    app.manage(Arc::new(crate::guest_start::GuestStart::new()));
-    app.manage(Arc::clone(&link));
-    start(link, paths.clone());
+    }));
+    host.put(Arc::new(crate::guest_start::GuestStart::new()));
+    host.put(Arc::clone(&link));
+    start(link, paths);
 }
 
 pub fn start(link: Arc<RuntimeLink>, paths: Paths) {

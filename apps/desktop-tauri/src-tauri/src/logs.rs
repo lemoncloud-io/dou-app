@@ -1,7 +1,7 @@
 use std::fs::{File, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 pub const MAX_BYTES: u64 = 1024 * 1024;
@@ -150,12 +150,12 @@ impl Limiter {
 
 pub struct Logs {
     pub webview: Sink,
+    pub shell: Arc<Sink>,
     pub limiter: Limiter,
     every_level: bool,
 }
 
-static SHELL: OnceLock<PathBuf> = OnceLock::new();
-static SHELL_SINK: OnceLock<Sink> = OnceLock::new();
+static PROCESS: Mutex<Vec<Arc<Sink>>> = Mutex::new(Vec::new());
 
 impl Logs {
     pub fn open(dir: &Path) -> Self {
@@ -165,6 +165,7 @@ impl Logs {
     pub fn with_levels(dir: &Path, every_level: bool) -> Self {
         Self {
             webview: Sink::new(dir.join("webview.log"), MAX_BYTES, KEEP),
+            shell: Arc::new(Sink::new(dir.join("shell.log"), MAX_BYTES, KEEP)),
             limiter: Limiter::new(MAX_PER_SECOND),
             every_level,
         }
@@ -183,11 +184,14 @@ impl Logs {
         }
         self.webview.stamped(level, message);
     }
+
+    pub fn shell_line(&self, level: &str, message: &str) {
+        self.shell.stamped(level, message);
+    }
 }
 
-pub fn install_shell(dir: &Path) {
-    let _ = SHELL.set(dir.to_path_buf());
-    let _ = SHELL_SINK.set(Sink::new(dir.join("shell.log"), MAX_BYTES, KEEP));
+pub fn install_shell(logs: &Logs) {
+    guard(&PROCESS).push(Arc::clone(&logs.shell));
 }
 
 pub fn shell(message: &str) {
@@ -200,7 +204,7 @@ pub fn shell_warn(message: &str) {
 
 fn shell_at(level: &str, message: &str) {
     eprintln!("{message}");
-    if let Some(sink) = SHELL_SINK.get() {
+    for sink in guard(&PROCESS).iter() {
         sink.stamped(level, message);
     }
 }

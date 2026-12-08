@@ -51,14 +51,15 @@ fn watch_status(app: &AppHandle, item: MenuItem<tauri::Wry>) {
     tauri::async_runtime::spawn(async move {
         let mut last = String::new();
         loop {
-            let Some(agent) = app
-                .try_state::<std::sync::Arc<crate::agent::Agent>>()
-                .map(|a| std::sync::Arc::clone(&a))
-            else {
+            let Some(host) = crate::profile_host::selected(&app) else {
                 tokio::time::sleep(STATUS_EVERY).await;
                 continue;
             };
-            let web_url = crate::agent::commands::bridge_origin(&app);
+            let Some(agent) = host.get::<crate::agent::Agent>() else {
+                tokio::time::sleep(STATUS_EVERY).await;
+                continue;
+            };
+            let web_url = crate::bridge::origin(&host).unwrap_or_default();
             let lang = current(&app);
             let line = tauri::async_runtime::spawn_blocking(move || {
                 let attached = agent
@@ -93,6 +94,10 @@ pub fn toggle_action(visible: bool, minimized: bool, focused: bool) -> Toggle {
     } else {
         Toggle::Show
     }
+}
+
+pub fn show_profile(host: &crate::profile_host::ProfileHost) {
+    show_main(host.app());
 }
 
 pub fn show_main(app: &AppHandle) {
