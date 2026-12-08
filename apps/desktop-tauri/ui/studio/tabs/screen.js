@@ -143,7 +143,15 @@ export const render = async (container, context) => {
                 }
             ),
             el('p', { class: 'note muted' }, T.webNote),
-            el('p', { class: 'note muted' }, T.safeOff)
+            el(
+                'div',
+                { class: 'card' },
+                k.line(
+                    T.safe,
+                    T.safeOff,
+                    k.sw(T.safe, false, () => undefined, true)
+                )
+            )
         );
     }
 

@@ -74,7 +74,7 @@ Changing the source restarts the shell: origin, capability and init script are f
 
 ## Logs
 
-The init script hooks `console.*`, `error` and `unhandledrejection` on the web origin and sends each to the `log_event` command, which the web capability allows. `log_event` checks the caller's origin, cuts a line at 4 KiB and drops more than 200 events a second. A release build writes only `warn`, `error` and `uncaught` and drops `log`, `info` and `debug` before they count against that limit; a debug build writes every level. Messages are written as they are, so a page that prints a secret to the console leaves it in `webview.log`. `shell.log` and `webview.log` rotate at 1 MiB and keep three older files.
+The init script hooks `console.*`, `error` and `unhandledrejection` on the web origin and sends each to the `log_event` command, which the web capability allows; the one rejection it drops is the notification plugin's refused permission probe ([Bridge](../bridge/README.md#path)). `log_event` checks the caller's origin, cuts a line at 4 KiB and drops more than 200 events a second. A release build writes only `warn`, `error` and `uncaught` and drops `log`, `info` and `debug` before they count against that limit; a debug build writes every level. Messages are written as they are, so a page that prints a secret to the console leaves it in `webview.log`. `shell.log` and `webview.log` rotate at 1 MiB and keep three older files.
 
 ## shell.sock
 

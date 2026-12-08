@@ -61,7 +61,7 @@ pub fn info_value(info: &ShellInfo) -> Value {
 const LOG_HOOKS: &str = "const send = (level, parts) => { try { const message = parts.map(p => { try { return typeof p === 'string' ? p : (p instanceof Error ? (p.stack || String(p)) : JSON.stringify(p)); } catch { return String(p); } }).join(' '); invoke('log_event', { level, message }).catch(() => {}); } catch {} };\n\
 for (const level of ['log', 'info', 'warn', 'error', 'debug']) { const original = console[level].bind(console); console[level] = (...parts) => { original(...parts); send(level, parts); }; }\n\
 window.addEventListener('error', e => send('uncaught', [e.message + ' at ' + e.filename + ':' + e.lineno + ':' + e.colno]));\n\
-window.addEventListener('unhandledrejection', e => send('uncaught', ['unhandled rejection: ', e.reason]));";
+window.addEventListener('unhandledrejection', e => { const reason = String(e.reason); if (reason.startsWith('notification.is_permission_granted not allowed') || reason === 'Command plugin:notification|is_permission_granted not allowed by ACL') { e.preventDefault(); return; } send('uncaught', ['unhandled rejection: ', e.reason]); });";
 
 pub fn init_script(info: &ShellInfo, origin: &str) -> String {
     let info = info_value(info);
@@ -170,6 +170,16 @@ mod tests {
         assert!(script.contains("log_event"));
         assert!(script.contains("unhandledrejection"));
         assert!(!script.contains("\\n"));
+    }
+
+    #[test]
+    fn the_notification_plugin_probe_refused_by_the_acl_is_not_logged() {
+        let script = init_script(&info(), "https://dou-dev.chatic.io");
+        assert!(script.contains("startsWith('notification.is_permission_granted not allowed')"));
+        assert!(script.contains(
+            "reason === 'Command plugin:notification|is_permission_granted not allowed by ACL'"
+        ));
+        assert!(script.contains("e.preventDefault()"));
     }
 
     #[test]

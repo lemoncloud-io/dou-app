@@ -192,11 +192,15 @@ pub fn fitted(wanted: f64, minimum: f64, available: Option<f64>) -> f64 {
     }
 }
 
+pub const EDGE_SLACK: f64 = 8.0;
+
 pub fn shifted_x(x: f64, width: f64, left: f64, right: f64) -> f64 {
-    if x + width <= right {
-        x
-    } else {
+    if x + width > right + EDGE_SLACK {
         (right - width).max(left)
+    } else if x < left - EDGE_SLACK {
+        left
+    } else {
+        x
     }
 }
 
@@ -285,16 +289,16 @@ pub fn resize_for(window: &Window, expanded: bool) -> tauri::Result<()> {
     if expanded {
         window.set_size(LogicalSize::new(width, height))?;
         window.set_min_size(Some(LogicalSize::new(min_width.min(width), min_height)))?;
-        if let (Some((left, right, _)), Ok(outer)) = (area, window.outer_position()) {
-            let outer = outer.to_logical::<f64>(scale);
-            let x = shifted_x(outer.x, width, left, right);
-            if (x - outer.x).abs() > 0.5 {
-                window.set_position(LogicalPosition::new(x, outer.y))?;
-            }
-        }
     } else {
         window.set_min_size(Some(LogicalSize::new(min_width, min_height)))?;
         window.set_size(LogicalSize::new(width, height))?;
+    }
+    if let (Some((left, right, _)), Ok(outer)) = (area, window.outer_position()) {
+        let outer = outer.to_logical::<f64>(scale);
+        let x = shifted_x(outer.x, width, left, right);
+        if (x - outer.x).abs() > 0.5 {
+            window.set_position(LogicalPosition::new(x, outer.y))?;
+        }
     }
     Ok(())
 }
@@ -538,6 +542,10 @@ mod tests {
         assert_eq!(shifted_x(100.0, 1400.0, 0.0, 1440.0), 40.0);
         assert_eq!(shifted_x(10.0, 400.0, 0.0, 1440.0), 10.0);
         assert_eq!(shifted_x(500.0, 2000.0, 0.0, 1440.0), 0.0);
+        assert_eq!(shifted_x(1104.0, 420.0, 0.0, 1280.0), 860.0);
+        assert_eq!(shifted_x(-200.0, 420.0, 0.0, 1280.0), 0.0);
+        assert_eq!(shifted_x(-7.0, 420.0, 0.0, 1280.0), -7.0);
+        assert_eq!(shifted_x(867.0, 420.0, 0.0, 1280.0), 867.0);
     }
 
     #[test]
