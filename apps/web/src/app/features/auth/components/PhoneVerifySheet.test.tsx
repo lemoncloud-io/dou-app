@@ -40,8 +40,9 @@ jest.mock('../../../hooks/useLinkAccount', () => ({
         isLinkingSocial: false,
     }),
 }));
-jest.mock('../../../utils/buildEnv', () => ({ isDevBuild: () => false }));
+jest.mock('../../../utils/buildEnv', () => ({ isDevBuild: jest.fn(() => false) }));
 
+import { isDevBuild } from '../../../utils/buildEnv';
 import { PhoneVerifySheet } from './PhoneVerifySheet';
 import { seedPhoneCountry } from '../../../../testing/phoneCountry';
 
@@ -152,5 +153,48 @@ describe('PhoneVerifySheet', () => {
 
         expect(screen.getByText('phoneVerify.linkTypeAlreadyLinked')).toBeInTheDocument();
         expect(mockConfirm).not.toHaveBeenCalled();
+    });
+
+    describe('a prefilled number sends on open', () => {
+        const renderPrefilled = async () => {
+            mockSend.mockResolvedValueOnce({ sent: true, expiredAt: Date.now() + 180_000 });
+            await act(async () => {
+                render(
+                    <PhoneVerifySheet
+                        mode="login"
+                        initialPhone={{ national: PHONE, country: 'KR' }}
+                        onVerified={jest.fn()}
+                        onClose={jest.fn()}
+                    />
+                );
+            });
+        };
+
+        afterEach(() => {
+            (isDevBuild as jest.Mock).mockReturnValue(false);
+        });
+
+        it('sends as a dry run in a dev build, before anyone could tick the switch', async () => {
+            (isDevBuild as jest.Mock).mockReturnValue(true);
+            await renderPrefilled();
+
+            expect(mockSend).toHaveBeenCalledTimes(1);
+            expect(mockSend).toHaveBeenCalledWith(PHONE_E164, expect.objectContaining({ dryRun: true }));
+        });
+
+        it('sends for real in a release build', async () => {
+            await renderPrefilled();
+
+            expect(mockSend).toHaveBeenCalledTimes(1);
+            expect(mockSend.mock.calls[0][1]).not.toHaveProperty('dryRun');
+        });
+
+        it('leaves the switch off when the number is typed in a dev build', async () => {
+            (isDevBuild as jest.Mock).mockReturnValue(true);
+            renderSheet();
+            await requestCode();
+
+            expect(mockSend.mock.calls[0][1]).not.toHaveProperty('dryRun');
+        });
     });
 });

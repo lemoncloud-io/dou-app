@@ -101,7 +101,7 @@ export const usePhoneVerify = ({
     const [loadingState, setLoadingState] = useState<LoadingState>('idle');
     const [awaitingSwitch, setAwaitingSwitch] = useState(false);
     const [linkVerified, setLinkVerified] = useState(false);
-    const [devDryRun, setDevDryRun] = useState(false);
+    const [devDryRun, setDevDryRun] = useState(() => isDevBuild() && initialPhone !== undefined);
     const [devSlack, setDevSlack] = useState(false);
 
     const wirePhone = toE164(phoneInput, country);
