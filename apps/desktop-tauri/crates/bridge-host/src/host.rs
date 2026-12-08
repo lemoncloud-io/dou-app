@@ -107,6 +107,7 @@ impl BridgeHost {
     pub fn push_event(&self, event_type: &str, data: Value) {
         let message = json!({
             "type": event_type,
+            "success": true,
             "data": data,
             "version": self.version,
             "refId": next_id(),
@@ -376,6 +377,7 @@ mod tests {
         let sent = lock(&log);
         assert_eq!(sent.len(), 3);
         assert_eq!(sent[1]["type"], "OnNavigate");
+        assert_eq!(sent[1]["success"], true);
         assert_eq!(sent[2]["type"], "OnWebAppReady");
     }
 
