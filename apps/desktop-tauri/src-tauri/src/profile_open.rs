@@ -170,6 +170,14 @@ fn start(host: &Arc<ProfileHost>, opening: &Opening) -> Result<(), String> {
         Arc::new(sidecar::Sidecar::start(
             spec,
             node_sink,
+            {
+                let weak = host.weak();
+                Box::new(move |message: &str| {
+                    if let Some(host) = weak.upgrade() {
+                        host.log(message);
+                    }
+                })
+            },
             Box::new(move || mcp_pipe::is_served(&served_paths)),
         ))
     });

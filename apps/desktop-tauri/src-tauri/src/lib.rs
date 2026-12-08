@@ -51,22 +51,13 @@ fn stop(message: &str) -> ! {
 }
 
 fn hand_over(paths: &Paths, cli: &Cli) -> ! {
-    let argv: Vec<String> = cli.deep_links.clone();
-    let deadline = std::time::Instant::now() + Duration::from_secs(10);
-    let outcome = loop {
-        let reply = shell_client::call(
-            paths,
-            "second_instance",
-            serde_json::json!({ "argv": argv }),
-        );
-        match reply {
-            Err(_) if std::time::Instant::now() < deadline => {
-                std::thread::sleep(Duration::from_millis(200));
-            }
-            other => break other,
-        }
-    };
-    match outcome {
+    let reply = shell_client::call_until(
+        paths,
+        "second_instance",
+        serde_json::json!({ "argv": cli.deep_links }),
+        std::time::Instant::now() + Duration::from_secs(10),
+    );
+    match reply {
         Ok(_) => std::process::exit(0),
         Err(error) => stop(&format!(
             "another DoU shell already runs on {}: {error}",
