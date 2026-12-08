@@ -42,7 +42,7 @@ const STORE_IAP = 'Store purchases happen on the phones only';
 const SYSTEM_BROWSER_LOGIN = 'Desktop social login runs in the system browser and returns by deeplink';
 const STORE_UPDATE = 'Store update check; desktop updates itself (StartUpdateDownload / RestartToUpdate)';
 const WEB_OWNS_SESSION =
-    'The desktop shell never owns the session: desktop-web runs its own runtime and is never offered one';
+    'No engine session is injected (MAIN_VITE_ENGINE_SESSION off): desktop-web runs its own runtime and is offered none';
 const SUB_WEBVIEW_PAGE = "A sub WebView page's request; the main window's host never answers it";
 
 const DESKTOP_UNSUPPORTED = {
@@ -431,5 +431,88 @@ describe('desktop bridge handlers', () => {
             );
             expect(deps.secureStorage.save).not.toHaveBeenCalled();
         });
+    });
+});
+
+describe('desktop bridge handlers with an engine session', () => {
+    const engineOf = (owner: 'native' | 'web') => ({
+        answer: jest.fn(async (type: string) =>
+            owner === 'native'
+                ? { ok: true as const, reply: { type: `On${type}`, success: true, data: { from: 'engine' } } }
+                : { ok: false as const, code: 'NOT_FOUND' as const, message: 'The shell left the session to the page.' }
+        ),
+        beforePageVaultRead: jest.fn(async () => undefined),
+        refusesPageVaultWrites: jest.fn(() => owner === 'native'),
+    });
+
+    it.each(['RuntimeHello', 'RuntimeCall', 'RuntimeSubscribe', 'RuntimeUnsubscribe', 'FetchSessionOwner'] as const)(
+        'answers %s from the engine',
+        async type => {
+            const engine = engineOf('native');
+            const reply = await createShell({ ...createDeps(), engine }).send(type, { probe: 1 });
+            expect(engine.answer).toHaveBeenCalledWith(type, { probe: 1 });
+            expect(reply).toEqual(
+                expect.objectContaining({ type: `On${type}`, success: true, data: { from: 'engine' } })
+            );
+        }
+    );
+
+    it('answers NOT_FOUND when the shell left the session to the page', async () => {
+        const reply = await createShell({ ...createDeps(), engine: engineOf('web') }).send('RuntimeHello', {});
+        expect(reply).toEqual(
+            expect.objectContaining({
+                type: 'OnRuntimeHello',
+                success: false,
+                error: expect.objectContaining({ code: 'NOT_FOUND' }),
+            })
+        );
+    });
+
+    it('lets the engine hand the session back before the page reads the vault', async () => {
+        let owner: 'native' | 'web' = 'native';
+        const engine = {
+            answer: jest.fn(),
+            beforePageVaultRead: jest.fn(async () => {
+                owner = 'web';
+            }),
+            refusesPageVaultWrites: jest.fn(() => owner === 'native'),
+        };
+        const deps = { ...createDeps(), engine };
+        const reply = await createShell(deps).send('StorageGet', { medium: 'nativeSecure' });
+        expect(engine.beforePageVaultRead).toHaveBeenCalled();
+        expect(reply).toEqual(
+            expect.objectContaining({ success: true, data: { status: 'available', values: { token: 'abc' } } })
+        );
+    });
+
+    it('answers the vault as unavailable to a page while the engine owns the session', async () => {
+        const deps = { ...createDeps(), engine: engineOf('native') };
+        const reply = await createShell(deps).send('StorageGet', { medium: 'nativeSecure' });
+        expect(deps.secureStorage.get).not.toHaveBeenCalled();
+        expect(reply).toEqual(
+            expect.objectContaining({
+                success: true,
+                data: { status: 'unavailable', reason: 'error', values: {} },
+            })
+        );
+    });
+
+    it.each(['StorageSave', 'StorageClear'] as const)('refuses %s while the engine holds the session', async type => {
+        const deps = { ...createDeps(), engine: engineOf('native') };
+        const reply = await createShell(deps).send(type, { medium: 'nativeSecure', set: { a: '1' }, remove: [] });
+        expect(reply).toEqual(expect.objectContaining({ success: true, data: { ok: false } }));
+        expect(deps.secureStorage.save).not.toHaveBeenCalled();
+        expect(deps.secureStorage.clear).not.toHaveBeenCalled();
+    });
+
+    it("writes the vault for the page once the session is the page's", async () => {
+        const deps = { ...createDeps(), engine: engineOf('web') };
+        const reply = await createShell(deps).send('StorageSave', {
+            medium: 'nativeSecure',
+            set: { a: '1' },
+            remove: [],
+        });
+        expect(deps.secureStorage.save).toHaveBeenCalledWith({ a: '1' }, []);
+        expect(reply).toEqual(expect.objectContaining({ success: true, data: { ok: true } }));
     });
 });

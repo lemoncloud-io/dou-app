@@ -115,7 +115,8 @@ updater itself is here, on `electron-updater`'s feed from the app's `electron-bu
 - nothing runs in a development build (`app.isPackaged` false);
 - checks run at launch, every 30 minutes, on wake and on window focus, at most once per 10 minutes, and never
   while an update is downloading or downloaded (`updateCadence.ts`);
-- downloading waits for `StartUpdateDownload`; `RestartToUpdate` sets the quit guard, then installs with
+- downloading waits for `StartUpdateDownload`; `RestartToUpdate` runs `beforeQuit` (the quit guard, and the
+  engine stop when the shell runs one) and waits for it when it returns a promise, then installs with
   `quitAndInstall()`'s default arguments;
 - only an error during a download the user started is pushed; a failed background check stays silent;
 - the run, each check and the install are logged to `updater.log` in `app.getPath('logs')`, cut at launch past

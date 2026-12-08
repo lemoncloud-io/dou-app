@@ -37,7 +37,7 @@ export interface EngineHostOptions {
 
 export interface EngineHost {
     start(): Promise<EngineOutcome>;
-    stop(): void;
+    stop(): Promise<void>;
     onExit(listener: (code: number) => void): () => void;
 }
 
@@ -49,6 +49,8 @@ const DECLINES: ReadonlySet<string> = new Set([
     'no-server',
     'signed-out',
 ]);
+
+const STOP_CAP_MS = 2_000;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
@@ -128,6 +130,7 @@ export const createEngineHost = ({
                 engine.on('message', message => {
                     if (!isRecord(message)) return;
                     if (message['kind'] === 'vault' && typeof message['id'] === 'number') {
+                        if (child !== engine) return;
                         const id = message['id'];
                         void answerVault(vault, message).then(result =>
                             engine.postMessage({ kind: 'vault', id, result })
@@ -139,20 +142,29 @@ export const createEngineHost = ({
                     if (outcome) settle(outcome);
                 });
                 engine.on('exit', code => {
-                    if (child === engine) child = null;
+                    const current = child === engine;
+                    if (current) child = null;
                     settle({ status: 'failed', reason: 'exited' });
-                    exitListeners.forEach(listener => listener(code));
+                    if (current) exitListeners.forEach(listener => listener(code));
                 });
             });
             return starting;
         },
         stop: () => {
             const running = child;
-            if (!running) return;
-            running.postMessage({ kind: 'stop' });
-            setTimeout(() => {
-                if (child === running) running.kill();
-            }, stopGraceMs);
+            if (!running) return Promise.resolve();
+            return new Promise<void>(resolve => {
+                const kill = setTimeout(() => {
+                    if (child === running) running.kill();
+                }, stopGraceMs);
+                const cap = setTimeout(resolve, stopGraceMs + STOP_CAP_MS);
+                running.on('exit', () => {
+                    clearTimeout(kill);
+                    clearTimeout(cap);
+                    resolve();
+                });
+                running.postMessage({ kind: 'stop' });
+            });
         },
         onExit: listener => {
             exitListeners.add(listener);

@@ -175,4 +175,32 @@ describe('createEngineHost', () => {
             jest.useRealTimers();
         }
     });
+
+    it('resolves stop only once the engine has exited, and at once when none runs', async () => {
+        const idle = host();
+        await expect(idle.host.stop()).resolves.toBeUndefined();
+
+        const { engine, host: created } = host(vaultOf(), { stopGraceMs: 10_000 });
+        void created.start();
+        let stopped = false;
+        const stopping = created.stop().then(() => {
+            stopped = true;
+        });
+        await flush();
+        expect(stopped).toBe(false);
+        engine.emit('exit', 0);
+        await stopping;
+        expect(stopped).toBe(true);
+    });
+
+    it('ignores the vault requests of an engine it no longer runs', async () => {
+        const vault = vaultOf();
+        const { engine, host: created } = host(vault);
+        void created.start();
+        engine.emit('exit', 1);
+        engine.say({ kind: 'vault', id: 9, op: 'clear' });
+        await flush();
+        expect(vault.clear).not.toHaveBeenCalled();
+        expect(engine.posted).toEqual([]);
+    });
 });
