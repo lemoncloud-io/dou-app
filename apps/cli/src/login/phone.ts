@@ -15,11 +15,14 @@ import { phoneCountryDialCode, readInternationalInput, readMobileNumber } from '
 
 import type { CliIo } from '../cli';
 import { startConnection } from '../connection';
-import type { Prompter } from '../tty/prompt';
+import type { Stage } from '../stage/presets';
+import { chooseNumber } from '../tty/prompt';
+import type { Choice, Prompter } from '../tty/prompt';
 
 export const PHONE_CODE_LENGTH = 6;
 export const PHONE_RESEND_COOLDOWN_MS = 60_000;
 export const RELAY_VERIFY_TIMEOUT_MS = 10_000;
+export const SKIP_CODE = '#';
 
 export type PhoneLoginError =
     | 'invalidNumber'
@@ -37,7 +40,8 @@ export type PhoneLoginError =
     | 'attemptsExceeded'
     | 'codeExpired'
     | 'verifyFailed'
-    | 'sessionSwitchFailed';
+    | 'sessionSwitchFailed'
+    | 'devOnly';
 
 export const PHONE_LOGIN_MESSAGES: Record<PhoneLoginError, string> = {
     invalidNumber: 'That is not a valid mobile number.',
@@ -56,6 +60,7 @@ export const PHONE_LOGIN_MESSAGES: Record<PhoneLoginError, string> = {
     codeExpired: 'The code expired. Ask for a new code.',
     verifyFailed: 'The code could not be confirmed.',
     sessionSwitchFailed: 'The code was accepted, but the session did not switch. Run the login again.',
+    devOnly: '--dry-run, --slack and --skip-code work on the dev stage only.',
 };
 
 const BAD_INPUT: ReadonlySet<PhoneLoginError> = new Set([
@@ -64,16 +69,30 @@ const BAD_INPUT: ReadonlySet<PhoneLoginError> = new Set([
     'noPhone',
     'unknownCountry',
     'invalidCode',
+    'devOnly',
 ]);
 
 export const exitCodeOf = (error: PhoneLoginError): number => (BAD_INPUT.has(error) ? 2 : 1);
+
+export interface PhoneDelivery {
+    dryRun?: boolean;
+    slack?: boolean;
+}
+
+export const deliverySwitches = (delivery: PhoneDelivery): { dryRun?: boolean; sms?: boolean; slack?: boolean } => ({
+    ...(delivery.dryRun ? { dryRun: true } : {}),
+    ...(delivery.slack ? { slack: true, sms: false } : {}),
+});
 
 export interface PhoneLoginPorts {
     isSignedIn(): boolean;
     registerDevice(): Promise<unknown>;
     connect(): () => void;
     waitForRelay(timeoutMs: number): Promise<boolean>;
-    sendCode(phone: string, options: { countryCode: string; resend?: boolean }): Promise<{ expiredAt: number }>;
+    sendCode(
+        phone: string,
+        options: { countryCode: string; resend?: boolean } & PhoneDelivery
+    ): Promise<{ expiredAt: number }>;
     confirm(phone: string, code: string, options: { countryCode: string }): Promise<{ isNew: boolean }>;
     retry(): Promise<{ isNew: boolean }>;
     cancel(): void;
@@ -85,10 +104,15 @@ export const livePhonePorts = (): PhoneLoginPorts => ({
     registerDevice: () => sessionCommands().loginGuestByDevice(readSessionDeviceId()),
     connect: () => startConnection(runtimeEngine()),
     waitForRelay: timeoutMs => waitUntilVerified(RELAY_SLOT, timeoutMs),
-    sendCode: (phone, { countryCode, resend }) =>
+    sendCode: (phone, { countryCode, resend, ...delivery }) =>
         runtimeData()
             .repositories()
-            .auth.sendPhoneCode(phone, { mode: 'login', countryCode, ...(resend ? { resend } : {}) }),
+            .auth.sendPhoneCode(phone, {
+                mode: 'login',
+                countryCode,
+                ...(resend ? { resend } : {}),
+                ...deliverySwitches(delivery),
+            }),
     confirm: (phone, code, options) => confirmPhoneLogin(phone, code, options),
     retry: () => retryPhoneLogin(),
     cancel: () => cancelPhoneLogin(),
@@ -162,6 +186,10 @@ export interface PhoneLoginInput {
     country?: string;
     prompter?: Prompter;
     signal?: AbortSignal;
+    stage?: Stage;
+    dryRun?: boolean;
+    slack?: boolean;
+    skipCode?: boolean;
 }
 
 type Outcome<T> = { ok: true; value: T } | { ok: false; error: PhoneLoginError | 'aborted' };
@@ -189,6 +217,7 @@ interface Run {
     input: PhoneLoginInput;
     ports: PhoneLoginPorts;
     number: PhoneNumber;
+    delivery: PhoneDelivery;
 }
 
 const readySession = async ({ input, ports }: Run): Promise<Outcome<null>> => {
@@ -206,10 +235,14 @@ const readySession = async ({ input, ports }: Run): Promise<Outcome<null>> => {
     return verified ? { ok: true, value: null } : failed('relayUnreachable');
 };
 
-const send = async ({ input, ports, number }: Run, resend: boolean): Promise<Outcome<number>> => {
+const send = async ({ input, ports, number, delivery }: Run, resend: boolean): Promise<Outcome<number>> => {
     if (input.signal?.aborted) return failed('aborted');
     try {
-        const sent = await ports.sendCode(number.e164, { countryCode: number.country, ...(resend ? { resend } : {}) });
+        const sent = await ports.sendCode(number.e164, {
+            countryCode: number.country,
+            ...(resend ? { resend } : {}),
+            ...delivery,
+        });
         return { ok: true, value: sent.expiredAt };
     } catch (error) {
         input.io.err(`sending the code failed (${describeError(error)})`);
@@ -270,9 +303,35 @@ const askPhone = async (input: PhoneLoginInput, prompter: Prompter, country: str
     }
 };
 
+type DeliveryChoice = 'sms' | 'slack' | 'none';
+
+const DELIVERY_CHOICES: Choice<DeliveryChoice>[] = [
+    { value: 'sms', label: 'Send the code by SMS', available: true },
+    { value: 'slack', label: 'Post the code to Slack instead of SMS', available: true },
+    { value: 'none', label: `Send nothing (dry run); type ${SKIP_CODE} for the code`, available: true },
+];
+
+const deliveryOf = (choice: DeliveryChoice): PhoneDelivery =>
+    choice === 'sms' ? {} : choice === 'slack' ? { slack: true } : { dryRun: true };
+
+const isDev = (input: PhoneLoginInput): boolean => input.stage === 'dev';
+
+const givenDelivery = (input: PhoneLoginInput): PhoneDelivery => ({
+    ...(input.dryRun || input.skipCode ? { dryRun: true } : {}),
+    ...(input.slack ? { slack: true } : {}),
+});
+
+const asksDelivery = (input: PhoneLoginInput): boolean =>
+    isDev(input) && !input.dryRun && !input.slack && !input.skipCode;
+
 const interactive = async (run: Run, prompter: Prompter): Promise<number> => {
     const { input, ports, number } = run;
     const { io } = input;
+    if (asksDelivery(input)) {
+        run.delivery = deliveryOf(
+            await chooseNumber(prompter, io.err, 'How should the code arrive? (dev)', DELIVERY_CHOICES)
+        );
+    }
     const ready = await readySession(run);
     if (!ready.ok) return report(input, ready.error);
     const first = await send(run, false);
@@ -281,8 +340,15 @@ const interactive = async (run: Run, prompter: Prompter): Promise<number> => {
     io.err(
         `Sent a ${PHONE_CODE_LENGTH}-digit code to ${number.e164}. It expires in ${minutesLeft(first.value, ports.now())} min.`
     );
+    if (input.skipCode) {
+        const skipped = await confirm(run, SKIP_CODE);
+        return skipped.ok ? signedIn(input, skipped.value) : report(input, skipped.error);
+    }
+    const codePrompt = isDev(input)
+        ? `Code (r to send a new one, ${SKIP_CODE} to skip it): `
+        : 'Code (r to send a new one): ';
     for (;;) {
-        const answer = (await prompter.ask('Code (r to send a new one): ')).trim();
+        const answer = (await prompter.ask(codePrompt)).trim();
         if (answer.toLowerCase() === 'r') {
             const wait = Math.ceil((resendAt - ports.now()) / 1000);
             if (wait > 0) {
@@ -300,7 +366,7 @@ const interactive = async (run: Run, prompter: Prompter): Promise<number> => {
             io.err(`Sent a new code. It expires in ${minutesLeft(again.value, ports.now())} min.`);
             continue;
         }
-        if (!isCode(answer)) {
+        if (!isCode(answer) && !(isDev(input) && answer === SKIP_CODE)) {
             io.err(PHONE_LOGIN_MESSAGES.invalidCode);
             continue;
         }
@@ -325,6 +391,10 @@ const unattended = async (run: Run, code: string | undefined): Promise<number> =
     if (code === undefined) {
         const sent = await send(run, false);
         if (!sent.ok) return report(input, sent.error);
+        if (input.skipCode) {
+            const skipped = await confirm(run, SKIP_CODE);
+            return skipped.ok ? signedIn(input, skipped.value) : report(input, skipped.error);
+        }
         const expiresAt = new Date(sent.value).toISOString();
         if (input.json) input.io.out(JSON.stringify({ event: 'code_sent', expiresAt }));
         else input.io.err(`Sent a code to ${number.e164}. Run again with --code <code> before ${expiresAt}.`);
@@ -348,18 +418,21 @@ export const phoneLogin = async (
     input: PhoneLoginInput,
     ports: PhoneLoginPorts = livePhonePorts()
 ): Promise<number> => {
+    if ((input.dryRun || input.slack || input.skipCode) && !isDev(input)) return report(input, 'devOnly');
     const country = input.country !== undefined ? normalCountry(input.country) : localeCountry(input.env);
     if (!country && input.country !== undefined) return report(input, 'unknownCountry');
     const prompter = input.code === undefined ? input.prompter : undefined;
     const code = input.code?.trim();
-    if (code !== undefined && !isCode(code)) return report(input, 'invalidCode');
+    if (code !== undefined && !isCode(code) && !(isDev(input) && code === SKIP_CODE)) {
+        return report(input, 'invalidCode');
+    }
     const number =
         prompter && input.phone === undefined ? await askPhone(input, prompter, country) : givenNumber(input, country);
     if (typeof number === 'string') return report(input, number);
     if (input.signal?.aborted) return report(input, 'aborted');
     const disconnect = ports.connect();
     try {
-        const run = { input, ports, number };
+        const run: Run = { input, ports, number, delivery: givenDelivery(input) };
         return prompter ? await interactive(run, prompter) : await unattended(run, code);
     } finally {
         ports.cancel();

@@ -50,6 +50,10 @@ export const loginCommand = async (context: CommandContext): Promise<number> => 
             ...(login?.phone !== undefined ? { phone: login.phone } : {}),
             ...(login?.code !== undefined ? { code: login.code } : {}),
             ...(login?.country !== undefined ? { country: login.country } : {}),
+            stage: login?.stage ?? 'prod',
+            ...(login?.dryRun ? { dryRun: true } : {}),
+            ...(login?.slack ? { slack: true } : {}),
+            ...(login?.skipCode ? { skipCode: true } : {}),
             ...(login?.prompter ? { prompter: login.prompter } : {}),
         });
     }

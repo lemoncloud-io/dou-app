@@ -346,9 +346,21 @@ describe('dou commands', () => {
             [['login', '--code', '123456']],
             [['login', '--method', 'pair', '--phone', '+821012345678']],
             [['whoami', '--phone', '+821012345678']],
+            [['whoami', '--slack']],
+            [['login', '--method', 'pair', '--skip-code']],
+            [['login', '--phone', '+821012345678', '--code', '123456', '--skip-code']],
         ])('refuses phone options that do not fit (%j)', async argv => {
             const h = harness();
             await expect(runCli(argv, { ...h, presets: {} })).resolves.toBe(2);
+            expect(phoneLogin).not.toHaveBeenCalled();
+            expect(h.boot).not.toHaveBeenCalled();
+        });
+
+        it('refuses the dev switches outside the dev stage before booting', async () => {
+            const h = harness();
+            await expect(
+                runCli(['login', '--phone', '+821012345678', '--skip-code', '--json'], { ...h, presets: {} })
+            ).resolves.toBe(2);
             expect(phoneLogin).not.toHaveBeenCalled();
             expect(h.boot).not.toHaveBeenCalled();
         });

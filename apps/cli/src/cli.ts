@@ -23,6 +23,7 @@ import { cloudCommand, logoutCommand, placeCommand, statusCommand } from './comm
 import type { ServeHooks } from './commands/serve';
 import { sitesCommand } from './commands/sites';
 import { whoamiCommand } from './commands/whoami';
+import { PHONE_LOGIN_MESSAGES } from './login/phone';
 import { resolveProfile } from './profile';
 import { builtPresets, missingServer, stageEnv } from './stage/presets';
 import type { Prompter } from './tty/prompt';
@@ -67,6 +68,9 @@ export interface LoginOptions {
     phone?: string;
     code?: string;
     country?: string;
+    dryRun?: boolean;
+    slack?: boolean;
+    skipCode?: boolean;
     prompter?: Prompter;
 }
 
@@ -91,7 +95,7 @@ const COMMANDS = {
 type CommandName = keyof typeof COMMANDS;
 
 const USAGE =
-    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] [--log-file <file>] <setup [--json]|login [--method pair|phone] [--phone n [--code c]] [--country cc] [--json]|status [--json]|cloud [--id id]|place [--id id]|connect claude|mcp|logout|rooms [--tier t] [--allow ids] [--write ids]|pair|whoami|clouds|sites|serve [--site <id>]>';
+    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] [--log-file <file>] <setup [--json]|login [--method pair|phone] [--phone n [--code c]] [--country cc] [--dry-run] [--slack] [--skip-code] [--json]|status [--json]|cloud [--id id]|place [--id id]|connect claude|mcp|logout|rooms [--tier t] [--allow ids] [--write ids]|pair|whoami|clouds|sites|serve [--site <id>]>';
 
 const SOCKET_COMMANDS: ReadonlySet<CommandName> = new Set(['serve', 'sites', 'cloud', 'place']);
 
@@ -165,6 +169,9 @@ export const runCli = async (
             ...(phone !== undefined ? ['--phone', phone] : []),
             ...(code !== undefined ? ['--code', code] : []),
             ...(country !== undefined ? ['--country', country] : []),
+            ...(parsed.values['dry-run'] ? ['--dry-run'] : []),
+            ...(parsed.values.slack ? ['--slack'] : []),
+            ...(parsed.values['skip-code'] ? ['--skip-code'] : []),
         ];
         const options: RunCliOptions = { boot, io, hooks, presets, service, stdio, ...(signal ? { signal } : {}) };
         if (prompter) options.prompter = prompter;
@@ -213,17 +220,29 @@ export const runCli = async (
     }
     const json = parsed.values.json === true;
     const { phone, code, country } = parsed.values;
-    const phoneGiven = phone !== undefined || code !== undefined || country !== undefined;
+    const dryRun = parsed.values['dry-run'] === true;
+    const slack = parsed.values.slack === true;
+    const skipCode = parsed.values['skip-code'] === true;
+    const phoneGiven =
+        phone !== undefined || code !== undefined || country !== undefined || dryRun || slack || skipCode;
     if (phoneGiven && name !== 'login') {
-        io.err(`--phone, --code and --country apply to login only\n${USAGE}`);
+        io.err(`--phone, --code, --country and the dev switches apply to login only\n${USAGE}`);
         return 2;
     }
     if (phoneGiven && parsed.values.method !== undefined && parsed.values.method !== 'phone') {
-        io.err(`--phone, --code and --country go with --method phone\n${USAGE}`);
+        io.err(`--phone, --code, --country and the dev switches go with --method phone\n${USAGE}`);
         return 2;
     }
     if (code !== undefined && phone === undefined) {
         io.err(`--code needs the --phone it was sent to\n${USAGE}`);
+        return 2;
+    }
+    if (code !== undefined && skipCode) {
+        io.err(`--skip-code replaces --code\n${USAGE}`);
+        return 2;
+    }
+    if ((dryRun || slack || skipCode) && stage !== 'dev') {
+        io.err(PHONE_LOGIN_MESSAGES.devOnly);
         return 2;
     }
     const method = parsed.values.method ?? (phoneGiven ? 'phone' : undefined);
@@ -240,6 +259,9 @@ export const runCli = async (
                   ...(phone !== undefined ? { phone } : {}),
                   ...(code !== undefined ? { code } : {}),
                   ...(country !== undefined ? { country } : {}),
+                  ...(dryRun ? { dryRun } : {}),
+                  ...(slack ? { slack } : {}),
+                  ...(skipCode ? { skipCode } : {}),
                   ...withPrompter(prompt),
               }
             : undefined;
@@ -303,6 +325,9 @@ const parse = (argv: string[]) =>
             phone: { type: 'string' },
             code: { type: 'string' },
             country: { type: 'string' },
+            'dry-run': { type: 'boolean' },
+            slack: { type: 'boolean' },
+            'skip-code': { type: 'boolean' },
             id: { type: 'string' },
             json: { type: 'boolean' },
             tier: { type: 'string' },
