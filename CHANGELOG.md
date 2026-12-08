@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026-12-08] - root@0.183.0, @chatic/desktop-web@0.65.0
+
+### Features
+
+- (desktop-web) show read positions in the thread panel (ADR-0410)
+
 ## [2026-12-08] - No version updates
 
 ### Bug Fixes
