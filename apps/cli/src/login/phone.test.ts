@@ -3,7 +3,9 @@ import { PHONE_LOGIN_NO_TOKEN, PHONE_LOGIN_SWITCH_FAILED } from '@chatic/runtime
 import {
     PHONE_LOGIN_MESSAGES,
     PHONE_RESEND_COOLDOWN_MS,
+    SKIP_CODE,
     confirmErrorOf,
+    deliverySwitches,
     localeCountry,
     phoneLogin,
     readPhone,
@@ -291,5 +293,65 @@ describe('phoneLogin in a terminal', () => {
         const { err, done } = run({ prompter: scripted([NUMBER, '111111']) }, ports);
         await expect(done).resolves.toBe(1);
         expect(err.at(-1)).toBe(PHONE_LOGIN_MESSAGES.attemptsExceeded);
+    });
+});
+
+describe('dev delivery switches', () => {
+    it('maps the switches to the send parameters the web uses', () => {
+        expect(deliverySwitches({})).toEqual({});
+        expect(deliverySwitches({ dryRun: true })).toEqual({ dryRun: true });
+        expect(deliverySwitches({ slack: true })).toEqual({ slack: true, sms: false });
+    });
+
+    it('refuses them outside the dev stage before connecting', async () => {
+        const { ports } = fakePorts();
+        const { err, done } = run({ phone: NUMBER, slack: true }, ports);
+        await expect(done).resolves.toBe(2);
+        expect(err.at(-1)).toBe(PHONE_LOGIN_MESSAGES.devOnly);
+        expect(ports.connect).not.toHaveBeenCalled();
+    });
+
+    it('sends without delivery and confirms with the skip code in one unattended call', async () => {
+        const { ports } = fakePorts();
+        const { out, done } = run({ json: true, stage: 'dev', phone: NUMBER, skipCode: true }, ports);
+        await expect(done).resolves.toBe(0);
+        expect(ports.sendCode).toHaveBeenCalledWith(NUMBER, { countryCode: 'KR', dryRun: true });
+        expect(ports.confirm).toHaveBeenCalledWith(NUMBER, SKIP_CODE, { countryCode: 'KR' });
+        expect(out.map(line => JSON.parse(line))).toEqual([{ event: 'done', isNew: false }]);
+    });
+
+    it('passes --slack through on the dev stage and still waits for --code', async () => {
+        const { ports } = fakePorts();
+        const { done } = run({ json: true, stage: 'dev', phone: NUMBER, slack: true }, ports);
+        await expect(done).resolves.toBe(0);
+        expect(ports.sendCode).toHaveBeenCalledWith(NUMBER, { countryCode: 'KR', slack: true });
+        expect(ports.confirm).not.toHaveBeenCalled();
+    });
+
+    it('asks how the code should arrive on the dev stage and takes the skip code', async () => {
+        const { ports } = fakePorts();
+        const prompter = scripted([NUMBER, '3', SKIP_CODE]);
+        const { err, done } = run({ stage: 'dev', prompter }, ports);
+        await expect(done).resolves.toBe(0);
+        expect(err).toContain('How should the code arrive? (dev)');
+        expect(ports.sendCode).toHaveBeenCalledWith(NUMBER, { countryCode: 'KR', dryRun: true });
+        expect(ports.confirm).toHaveBeenCalledWith(NUMBER, SKIP_CODE, { countryCode: 'KR' });
+    });
+
+    it('keeps the skip code invalid on the prod stage', async () => {
+        const { ports } = fakePorts();
+        const prompter = scripted([NUMBER, SKIP_CODE, '482913']);
+        const { err, done } = run({ prompter }, ports);
+        await expect(done).resolves.toBe(0);
+        expect(err).toContain(PHONE_LOGIN_MESSAGES.invalidCode);
+        expect(ports.confirm).toHaveBeenCalledWith(NUMBER, '482913', { countryCode: 'KR' });
+    });
+
+    it('takes --code # on the dev stage after a dry run', async () => {
+        const { ports } = fakePorts();
+        const { done } = run({ json: true, stage: 'dev', phone: NUMBER, code: SKIP_CODE }, ports);
+        await expect(done).resolves.toBe(0);
+        expect(ports.sendCode).not.toHaveBeenCalled();
+        expect(ports.confirm).toHaveBeenCalledWith(NUMBER, SKIP_CODE, { countryCode: 'KR' });
     });
 });
