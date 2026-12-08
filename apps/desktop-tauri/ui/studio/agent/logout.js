@@ -5,7 +5,7 @@
 
     const TEXT = {
         ko: {
-            title: { logout: '로그아웃한다', switch: '계정을 바꾼다' },
+            title: { logout: '로그아웃', switch: '계정 바꾸기' },
             lead: '이 컴퓨터에서 이 계정의 기록을 지운다. 다른 사람이 같은 컴퓨터를 써도 보이지 않게 한다.',
             counting: '지울 것을 세는 중…',
             history: '요청 기록',
@@ -14,8 +14,9 @@
             transcriptsTip: 'Agent(Claude Code)가 이 요청들을 처리하며 이 컴퓨터에 남긴 대화 파일이다.',
             activity: '활동 기록',
             activityTip: '활동에 쌓인, Claude가 DoU에서 한 일이다.',
-            pairFailed: m => `기록을 지웠다. 새 계정 로그인을 시작하지 못했다 — 연결에서 [로그인]을 누른다. (${m})`,
-            unsafe: 'dou가 세기만 하지 않고 바로 지웠다. dou를 업데이트한다.',
+            pairFailed: m =>
+                `기록을 지웠다. 새 계정 로그인을 시작하지 못했다 — 연결에서 [로그인]을 눌러야 한다. (${m})`,
+            unsafe: 'dou가 세기만 하지 않고 바로 지웠다. dou를 업데이트해야 한다.',
             count: n => (n > 0 ? `${n}개 삭제` : '없음'),
             some: n => (n > 0 ? '삭제' : '없음'),
             keep: {
@@ -24,11 +25,11 @@
             },
             cancel: '취소',
             confirm: { logout: '지우고 로그아웃', switch: '지우고 계정 바꾸기' },
-            confirmTip: '되돌릴 수 없다',
+            confirmTip: '되돌릴 수 없음',
             working: '지우는 중…',
-            done: { logout: '로그아웃했다. 기록을 지웠다.', switch: '기록을 지웠다. 새 계정으로 로그인한다.' },
-            update: 'dou를 업데이트한다. 지금 dou는 기록을 지우고 로그아웃하지 못한다.',
-            failed: m => `하지 못했다. 잠시 뒤 다시 시도한다. (${m})`,
+            done: { logout: '로그아웃했다. 기록을 지웠다.', switch: '기록을 지웠다. 새 계정으로 로그인해야 한다.' },
+            update: 'dou를 업데이트해야 한다. 지금 dou는 기록을 지우고 로그아웃하지 못한다.',
+            failed: m => `실패했다. 잠시 뒤 다시 시도해야 한다. (${m})`,
         },
         en: {
             title: { logout: 'Sign out?', switch: 'Switch account?' },

@@ -163,7 +163,6 @@ pub fn run() {
             studio::commands::studio_events,
             studio::commands::studio_push,
             studio::commands::studio_perms_set,
-            studio::engine::studio_engine_net,
             studio::engine::studio_logs
         ])
         .setup(move |app| {

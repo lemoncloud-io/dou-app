@@ -23,7 +23,7 @@ const TEXT = {
             ({ inapp: '인앱 배너로 보냈다', os: 'OS 알림으로 보냈다', off: '알림이 꺼져 있어 로그에만 남겼다' })[
                 route
             ] || route,
-        needTitle: '제목을 입력한다',
+        needTitle: '제목을 입력해야 한다',
         recent: '최근 수신',
         none: '아직 받은 푸시가 없다',
         routes: { inapp: '인앱', os: 'OS', off: '끔' },

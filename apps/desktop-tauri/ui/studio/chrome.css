@@ -67,6 +67,8 @@ body {
 }
 .profile-name {
     width: 200px;
+    user-select: text;
+    -webkit-user-select: text;
     height: 26px;
     padding: 0 8px;
     border: 1px solid var(--line);

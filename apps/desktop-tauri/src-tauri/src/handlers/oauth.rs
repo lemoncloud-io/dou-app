@@ -563,6 +563,25 @@ mod tests {
     }
 
     #[test]
+    fn an_expired_start_here_passes_on_a_link_of_another_start() {
+        let (stale, _) = started("google");
+        let theirs = "dou-tauri://oauth?provider=google&code=c&nonce=other";
+        let taken = take(&stale, theirs, "macos", 1_000 + 10 * 60 * 1000);
+        assert_eq!(taken, Taken::Elsewhere(None));
+        assert!(!claims(&taken));
+        let ours = "dou-tauri://oauth?provider=google&code=c&nonce=n0nce";
+        let expired = take(&stale, ours, "macos", 1_000 + 10 * 60 * 1000);
+        assert!(matches!(
+            expired,
+            Taken::Here(Received::Refused {
+                code: "EXPIRED",
+                ..
+            })
+        ));
+        assert!(claims(&expired));
+    }
+
+    #[test]
     fn the_first_profile_that_takes_the_link_stops_the_search() {
         let roots: Vec<PathBuf> = ["/p/prod", "/p/prod-2", "/p/prod-3"]
             .iter()

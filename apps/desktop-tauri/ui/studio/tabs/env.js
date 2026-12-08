@@ -13,7 +13,7 @@ const TEXT = {
         urlHint: 'http://localhost:4200',
         apply: '적용하고 다시 시작',
         restartNote: '소스를 바꾸면 셸이 다시 시작한다. 출처와 권한은 시작할 때 정해지기 때문이다.',
-        confirm: '셸을 다시 시작한다',
+        confirm: '셸 다시 시작',
         restart: '다시 시작',
         cancel: '취소',
         restarting: '다시 시작하는 중…',

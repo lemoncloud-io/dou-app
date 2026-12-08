@@ -126,6 +126,11 @@ try {
 const t = () => TEXT[S.lang] || TEXT.en;
 const context = { lang: () => S.lang, el, invoke, notice: agent.notice, fail: agent.fail };
 
+const labelSwitch = () => {
+    const { switchApp } = t();
+    $('app-switch').setAttribute('aria-label', S.profile.shown ? `${switchApp} (${S.profile.name})` : switchApp);
+};
+
 const labelChrome = () => {
     const T = t();
     document.documentElement.lang = S.lang;
@@ -134,7 +139,7 @@ const labelChrome = () => {
     $('panel-close').setAttribute('aria-label', T.close);
     $('settings-button').setAttribute('aria-label', T.settings);
     $('settings-button').dataset.tip = T.settings;
-    $('app-switch').setAttribute('aria-label', S.profile.shown ? `${T.switchApp} (${S.profile.name})` : T.switchApp);
+    labelSwitch();
     $('profile-name').setAttribute('aria-label', T.profileName);
     $('profile-name').placeholder = T.profileName;
     $('profile-name').dataset.tip = T.profileHint;
@@ -374,7 +379,7 @@ const paintProfile = profile => {
     const label = $('app-profile');
     label.textContent = S.profile.name;
     label.hidden = !S.profile.shown;
-    labelChrome();
+    labelSwitch();
 };
 
 const refreshProfile = () =>
@@ -397,7 +402,7 @@ const startRename = () => {
 };
 
 $('profile-name').addEventListener('keydown', event => {
-    if (event.isComposing) return;
+    if (event.isComposing || event.keyCode === 229) return;
     if (event.key === 'Escape') {
         event.preventDefault();
         endRename();
@@ -407,7 +412,10 @@ $('profile-name').addEventListener('keydown', event => {
         invoke('studio_profile_rename', { name: $('profile-name').value })
             .then(paintProfile)
             .catch(agent.fail)
-            .finally(endRename);
+            .finally(() => {
+                endRename();
+                $('app-switch').focus();
+            });
     }
 });
 $('profile-name').addEventListener('blur', () => setTimeout(endRename, 0));

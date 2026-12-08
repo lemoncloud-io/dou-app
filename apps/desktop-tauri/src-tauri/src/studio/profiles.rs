@@ -196,14 +196,18 @@ pub fn running(root: &Path) -> bool {
 
 #[cfg(not(unix))]
 pub fn running(root: &Path) -> bool {
-    std::fs::File::open(Paths::new(root).lock_file())
-        .map(|file| {
-            matches!(
-                file.try_lock_shared(),
-                Err(std::fs::TryLockError::WouldBlock)
-            )
-        })
-        .unwrap_or(false)
+    const ERROR_PIPE_BUSY: i32 = 231;
+    let Ok(name) = std::fs::read_to_string(Paths::new(root).shell_pipe()) else {
+        return false;
+    };
+    match std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(name.trim())
+    {
+        Ok(_) => true,
+        Err(error) => error.raw_os_error() == Some(ERROR_PIPE_BUSY),
+    }
 }
 
 pub fn item_label(lang: Lang, entry: &Entry, current: bool, running: bool) -> String {
