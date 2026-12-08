@@ -1,5 +1,19 @@
 (() => {
-    const invoke = (command, args) => window.__TAURI_INTERNALS__.invoke(command, args);
+    const SHELL_COMMANDS = new Set([
+        'agent_language',
+        'agent_set_language',
+        'studio_app_menu',
+        'studio_layout',
+        'studio_profile',
+        'studio_profile_rename',
+        'studio_profile_select',
+        'studio_profiles',
+        'studio_set_expanded',
+    ]);
+    let profile = null;
+    const scoped = (command, args) =>
+        profile && !command.startsWith('plugin:') && !SHELL_COMMANDS.has(command) ? { ...args, profile } : args;
+    const invoke = (command, args) => window.__TAURI_INTERNALS__.invoke(command, scoped(command, args));
     const $ = id => document.getElementById(id);
 
     const TEXT = {
@@ -1390,6 +1404,15 @@
         },
         lang: () => lang,
         current: () => current,
+        profile: () => profile,
+        setProfile: id => {
+            const next = id || null;
+            if (next === profile) return false;
+            profile = next;
+            roomsCache = [];
+            logoutProbe = null;
+            return true;
+        },
     };
 
     listen('agent-state', () => {

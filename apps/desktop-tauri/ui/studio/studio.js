@@ -1,5 +1,7 @@
 const internals = window.__TAURI_INTERNALS__;
-const invoke = (command, args) => internals.invoke(command, args);
+const theme = window.douStudioTheme;
+const agent = window.douAgent;
+const invoke = agent.invoke;
 const listen = (event, handler) =>
     invoke('plugin:event|listen', {
         event,
@@ -7,8 +9,6 @@ const listen = (event, handler) =>
         handler: internals.transformCallback(handler),
     });
 const $ = id => document.getElementById(id);
-const theme = window.douStudioTheme;
-const agent = window.douAgent;
 const el = agent.el;
 
 const mac = /Mac/i.test(navigator.platform || navigator.userAgent);
@@ -29,6 +29,9 @@ const TEXT = {
         panel: `Studio 패널 (${shortcut})`,
         close: 'Studio 닫기',
         switchApp: '앱 바꾸기',
+        profiles: '프로필',
+        unread: count => `안 읽은 알림 ${count}건`,
+        selectedProfile: '선택한 프로필',
         profileName: '프로필 이름',
         profileHint: '비우면 기본 이름으로 돌아간다. Enter로 저장, Esc로 취소.',
         web: '웹',
@@ -68,6 +71,9 @@ const TEXT = {
         panel: `Studio panel (${shortcut})`,
         close: 'Close Studio',
         switchApp: 'Switch app',
+        profiles: 'Profiles',
+        unread: count => `${count} unread`,
+        selectedProfile: 'Selected profile',
         profileName: 'Profile name',
         profileHint: 'Leave it empty for the default name. Enter saves, Esc cancels.',
         web: 'Web',
@@ -116,6 +122,7 @@ const S = {
     tab: 'agent',
     settingsOpen: false,
     profile: { name: '', custom: false, shown: false },
+    profiles: [],
 };
 try {
     const saved = localStorage.getItem(TAB_KEY);
@@ -374,6 +381,80 @@ function closeSettings(focusButton = false) {
     if (focusButton) $('settings-button').focus();
 }
 
+const profileLabel = row => {
+    const T = t();
+    const parts = [row.name];
+    if (row.selected) parts.push(T.selectedProfile);
+    if (row.unread > 0) parts.push(T.unread(row.unread));
+    return parts.join(', ');
+};
+
+const paintProfiles = () => {
+    const T = t();
+    const rows = S.profiles;
+    $('profiles').hidden = rows.length < 2;
+    $('profiles-title').textContent = T.profiles;
+    $('profile-list').replaceChildren(
+        ...rows.map(row =>
+            el(
+                'li',
+                {},
+                el(
+                    'button',
+                    {
+                        type: 'button',
+                        class: 'profile-row',
+                        'aria-current': row.selected ? 'true' : 'false',
+                        'aria-label': profileLabel(row),
+                        onclick: () => selectProfile(row.id),
+                    },
+                    el('span', { class: 'profile-mark', 'aria-hidden': 'true' }),
+                    el('span', { class: 'profile-row-name' }, row.name),
+                    row.unread > 0
+                        ? el(
+                              'span',
+                              { class: 'profile-unread', 'aria-hidden': 'true' },
+                              row.unread > 99 ? '99+' : String(row.unread)
+                          )
+                        : null
+                )
+            )
+        )
+    );
+};
+
+const applyProfiles = list => {
+    if (!Array.isArray(list)) return;
+    S.profiles = list
+        .filter(row => row && typeof row.id === 'string')
+        .map(row => ({
+            id: row.id,
+            name: String(row.name || row.id),
+            selected: row.selected === true,
+            unread: Number.isFinite(row.unread) ? Math.max(0, Math.floor(row.unread)) : 0,
+        }));
+    paintProfiles();
+    const chosen = S.profiles.find(row => row.selected)?.id ?? null;
+    if (!agent.setProfile(chosen)) return;
+    refreshProfile();
+    if (S.expanded) {
+        renderedTab = null;
+        renderTab();
+    }
+};
+
+const refreshProfiles = () =>
+    invoke('studio_profiles')
+        .then(applyProfiles)
+        .catch(() => null);
+
+const selectProfile = id => {
+    if (S.profiles.find(row => row.selected)?.id === id) return;
+    invoke('studio_profile_select', { id })
+        .then(list => (Array.isArray(list) ? applyProfiles(list) : refreshProfiles()))
+        .catch(agent.fail);
+};
+
 const paintProfile = profile => {
     S.profile = profile || S.profile;
     const label = $('app-profile');
@@ -427,6 +508,7 @@ const applyLanguage = ({ choice, lang }) => {
     paintNet();
     agent.setLanguage(S.lang);
     if (S.settingsOpen) paintSettings();
+    paintProfiles();
     refreshProfile();
 };
 
@@ -464,7 +546,9 @@ listen('studio-layout', event => applyLayout(event.payload)).catch(agent.fail);
 listen('studio-changed', studioChanged).catch(agent.fail);
 listen('studio-profile', event => paintProfile(event.payload)).catch(agent.fail);
 listen('studio-profile-rename', startRename).catch(agent.fail);
+listen('studio-profiles', event => applyProfiles(event.payload)).catch(agent.fail);
 refreshProfile();
+refreshProfiles();
 invoke('studio_get')
     .then(paintNet)
     .catch(() => null);

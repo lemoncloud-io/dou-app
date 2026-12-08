@@ -42,6 +42,12 @@ The panel has eight tabs: Screen, Theme, App settings, Environment, Notification
 
 The Agent tab (`ui/studio/agent/`) is the old Agent window's pages: Connection, Permissions, Controls and Activity, with the account and the cloud and place menu at the top. It calls the same `agent_*` commands ([agent](../agent/README.md)). `agent_push` emits `agent-state` to `studio` only while the panel is expanded and the window is visible and not minimised.
 
+## Profiles
+
+When the shell hosts more than one profile, a list under the panel head shows each one: its name, a mark on the selected one and an unread count (99+ above 99). Clicking a row calls `studio_profile_select { id }`; `studio_profiles` returns `[{ id, name, selected, unread }]` and the `studio-profiles` event carries the same array whenever it changes. With one profile, or on a shell that does not serve `studio_profiles`, the list stays hidden and nothing else changes.
+
+The tabs act on the selected profile. `douAgent.invoke` (`ui/studio/agent/agent.js`) adds `profile: <id>` to every command except the window-wide ones (`plugin:*`, `agent_language`, `agent_set_language`, `studio_app_menu`, `studio_layout`, `studio_set_expanded` and the `studio_profile*` commands), and `studio.js` and the tabs go through it. A command without `profile` acts on the selected profile. When the selection changes, the Agent tab forgets its room names and logout probe, the title bar reads `studio_profile` again and the open tab paints again.
+
 ## Logs
 
 `studio_logs { file, lines? }` tails `webview`, `shell` or `node` from the profile's `logs/`, at most 500 lines, through the same function as `shell.sock` `logs_tail`.
