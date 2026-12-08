@@ -75,12 +75,12 @@ The engine holds the session and the chat socket for the desktop app's DoU windo
 | ---------------- | -------------------------------------------------------------------------------------------------------- | ------------------------- |
 | `app_reload`     | `reload`                                                                                                 | write                     |
 | `app_source`     | `app_source` (`set` switches the app)                                                                    | read to get, write to set |
-| `screenshot`     | `screenshot` — returned as an MCP `image` block                                                          | read                      |
+| `screenshot`     | `screenshot` (`{ scope }`: `window`, the default, or `page`) — returned as an MCP `image` block          | read                      |
 | `logs_tail`      | `logs_tail` (`file`: webview, node, shell; `lines` ≤ 1000)                                               | read                      |
 | `mini_app_open`  | `mini_app_open` (params passed through)                                                                  | write                     |
 | `mini_app_list`  | `mini_app_list`                                                                                          | read                      |
 | `mini_app_close` | `mini_app_close` (params passed through)                                                                 | write                     |
-| `studio_get`     | `studio.get` — `{ state, app, source, devices, sandboxAllowed, cursor, tokens, keys }`                           | read                      |
+| `studio_get`     | `studio.get` — `{ state, panel, app, source, devices, sandboxAllowed, cursor, tokens, keys }`            | read                      |
 | `studio_set`     | `studio.set` (`{ key, value }`, `value` required, `null` clears) — `{ key, rev, applied }`               | write                     |
 | `studio_events`  | `studio.events` (`cursor` ≥ 0, `timeoutMs` 0 to 25000, default 0) — `{ cursor, events, dropped, reset }` | read                      |
 | `studio_push`    | `studio.push` (`title` required; `body`, `roomId`, `cid`, `sid` strings) — `{ delivered }`               | write                     |
@@ -99,4 +99,4 @@ The `studio_*` tools mirror the virtual shell's `status`, `options.set`, `logs` 
 
 `<profile>/settings.json` is read on every call ([permissions](../../../../libs/agent-tools/docs/permissions/README.md)). A missing file means the open start of ADR-0397 (tier `write`, every room, posts approved in the Claude chat); one that cannot be read or parsed means tier `off`, no rooms. Harness tools follow the tier in the engine (`off` refuses all, `read` refuses the ones marked write) and the Studio permission table in the shell (see [Tools](#tools)). The owner edits the file from the desktop app's Studio Agent tab, with `dou rooms`, or by approving a `settings_update` call.
 
-A screenshot shows whatever is on screen, including rooms outside `allowRooms`; it is allowed at tier `read` because the owner who runs the harness sees the same screen.
+A screenshot shows whatever is on screen, including rooms outside `allowRooms`; it is allowed at tier `read` because the owner who runs the harness sees the same screen. A `window` shot with the Studio panel open fills the panel with a solid colour unless the agent may read both `logs` and `events`, since the panel can show them.

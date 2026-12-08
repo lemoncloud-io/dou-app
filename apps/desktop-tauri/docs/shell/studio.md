@@ -45,10 +45,13 @@ Device presets are the virtual shell's (`iphone-15`, `iphone-15-pro-max`, `iphon
 | `theme.remove`         | a saved name                                       | `theme`    | live                        |
 | `app.<config key>`     | the key's type; `null` clears it                   | `app`      | reload                      |
 | `env.source`           | a folder, a URL or `default`                       | `env`      | restart                     |
+| `panel.expanded`       | boolean; not in a `batch`                          | `screen`   | the window, event           |
 | `perms.<area>`         | boolean                                            | —          | [Permissions](#permissions) |
 | `batch`                | a list of up to 64 `{ key, value }`                | each key's | together, one reload        |
 
 `device` and `zoom` are accepted for `screen.device` and `screen.zoom`, the virtual shell's names.
+
+`panel.expanded` opens or closes the Studio panel, as the panel button does; it is not part of the stored state, so it does not survive a restart, and `studio.get` reports it as `panel.expanded`. A compact window ignores the screen frame, so an agent opens the panel to see a device or web layout it set in a window screenshot. It does not count as a state change, so the reply carries the `rev` as it was. A change through `studio.set` records a `changed` event (or an `error` event when refused); the panel button, the menu and the tray open or close the panel without one. The panel draws its new layout a moment after the reply, so an agent waits briefly before a screenshot.
 
 `batch` applies its keys in order to one copy of the state and stores it once, or refuses all of them with the first refusal. Each key is checked as if set alone and records its own `changed` event. The effects are merged: config writes happen together, then at most one reload, and a live update is skipped when a reload follows. The App settings tab's All to defaults uses it.
 
@@ -67,7 +70,7 @@ The page gets a mirror of the state: `{ launch, rev, offline, latencyMs, css, sa
 - **Screen.** Stored, then the window lays the view out again ([studio](../studio/README.md#layout)): the `main` webview takes the frame's size times the zoom, scaled down whole to fit the stage, and `Webview::set_zoom` keeps the page at the frame's CSS size. In the device layout with `safeArea` on and the panel expanded, `safe` carries the preset's top and bottom insets and the runtime sets `--safe-top` and `--safe-bottom` on the root element, the variables the phone shell injects; otherwise it removes them. A new mirror is sent only when the insets change.
 - **Source.** `env.source` goes through the same path as `shell.sock` `app_source` and restarts the shell.
 
-Every change emits the event `studio-changed` to the `studio` webview only, with what `studio.get` returns. Besides the state, the app settings, the source, the devices and the keys, that carries `tokens`: the `light` and `dark` preset tokens and the `effective` ones, for the Theme tab.
+Every change emits the event `studio-changed` to the `studio` webview only, with what `studio.get` returns. Besides the state, the app settings, the source, the devices and the keys, that carries `panel` (whether it is expanded) and `tokens`: the `light` and `dark` preset tokens and the `effective` ones, for the Theme tab.
 
 ## Notify and test push
 
@@ -79,19 +82,19 @@ Every change emits the event `studio-changed` to the `studio` webview only, with
 
 Calls from the Studio view may change anything, the table included. Calls from `shell.sock` (an agent, the MCP tools, `dou-shellctl`) act only inside allowed areas and may turn an area off but never on. `chat` stays off for everyone, the Studio view included, until it has a method: turning it on answers `unavailable`, and a stored `true` is read as off. A refusal answers `not_allowed` with the area (`the agent may not change net`, or `may not read` for `logs`, `events` and `shot`).
 
-| Area       | Default | Covers                                     |
-| ---------- | ------- | ------------------------------------------ |
-| `screen`   | allowed | `screen.*`                                 |
-| `net`      | allowed | `net.*`                                    |
-| `notify`   | allowed | `notify.*`, `studio.push`                  |
-| `logs`     | allowed | `logs_tail`                                |
-| `events`   | allowed | `studio.events`                            |
-| `shot`     | allowed | `screenshot`                               |
-| `theme`    | off     | `theme.*`                                  |
-| `app`      | off     | `app.*`                                    |
-| `checkout` | off     | `checkout.*`                               |
-| `env`      | off     | `env.source`, `app_source` with `set`      |
-| `chat`     | off     | sending chat from the page (no method yet) |
+| Area       | Default | Covers                                                                 |
+| ---------- | ------- | ---------------------------------------------------------------------- |
+| `screen`   | allowed | `screen.*`, `panel.expanded`                                           |
+| `net`      | allowed | `net.*`                                                                |
+| `notify`   | allowed | `notify.*`, `studio.push`                                              |
+| `logs`     | allowed | `logs_tail`                                                            |
+| `events`   | allowed | `studio.events`                                                        |
+| `shot`     | allowed | `screenshot`, the panel covered unless `logs` and `events` are allowed |
+| `theme`    | off     | `theme.*`                                                              |
+| `app`      | off     | `app.*`                                                                |
+| `checkout` | off     | `checkout.*`                                                           |
+| `env`      | off     | `env.source`, `app_source` with `set`                                  |
+| `chat`     | off     | sending chat from the page (no method yet)                             |
 
 `studio.get` is always allowed.
 

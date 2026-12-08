@@ -280,6 +280,7 @@ pub fn view(app: &AppHandle) -> Value {
         "source": source,
         "devices": state::DEVICES,
         "sandboxAllowed": sandbox_allowed(),
+        "panel": { "expanded": panel::is_expanded(app) },
         "tokens": {
             "light": theme::preset(&state.theme, "light"),
             "dark": theme::preset(&state.theme, "dark"),
@@ -343,6 +344,65 @@ fn apply_plan(app: &AppHandle, studio: &Studio, plan: Plan) -> Result<Value, Stu
     Ok(outcome)
 }
 
+pub const PANEL_KEY: &str = "panel.expanded";
+
+pub fn panel_value(value: &Value) -> Result<bool, StudioError> {
+    value
+        .as_bool()
+        .ok_or_else(|| StudioError::bad_value(PANEL_KEY, "true or false"))
+}
+
+pub fn batches_panel(key: &str, value: &Value) -> bool {
+    key == "batch"
+        && value
+            .as_array()
+            .is_some_and(|entries| entries.iter().any(|entry| entry["key"] == PANEL_KEY))
+}
+
+fn set_panel(
+    app: &AppHandle,
+    studio: &Studio,
+    value: &Value,
+    origin: Origin,
+) -> Result<Value, StudioError> {
+    if origin == Origin::Agent {
+        state::check_agent(&studio.snapshot(), Area::Screen)?;
+    }
+    let expanded = panel_value(value)?;
+    panel::set_expanded(app, expanded).map_err(|e| StudioError::failed(e.to_string()))?;
+    studio.events.push(
+        "changed",
+        json!({ "key": PANEL_KEY, "value": expanded, "origin": origin.name() }),
+    );
+    emit_changed(app);
+    Ok(
+        json!({ "key": PANEL_KEY, "rev": studio.snapshot().rev, "applied": { "expanded": expanded } }),
+    )
+}
+
+fn set_alone(
+    app: &AppHandle,
+    studio: &Studio,
+    key: &str,
+    value: &Value,
+    origin: Origin,
+) -> Result<Value, StudioError> {
+    let result = if key == PANEL_KEY {
+        set_panel(app, studio, value, origin)
+    } else {
+        Err(StudioError::bad_value(
+            "batch",
+            "keys other than panel.expanded, which is set alone",
+        ))
+    };
+    result.inspect_err(|error| {
+        studio.events.push(
+            "error",
+            json!({ "key": key, "origin": origin.name(), "error": error.to_json() }),
+        );
+    })
+}
+
 pub fn set(
     app: &AppHandle,
     key: &str,
@@ -350,6 +410,9 @@ pub fn set(
     origin: Origin,
 ) -> Result<Value, StudioError> {
     let studio = studio().ok_or_else(|| StudioError::unavailable("the Studio is not ready"))?;
+    if key == PANEL_KEY || batches_panel(key, value) {
+        return set_alone(app, studio, key, value, origin);
+    }
     let (state, plan) = studio.set(key, value, origin, ctx())?;
     let applied = apply_plan(app, studio, plan);
     if let Err(error) = &applied {
@@ -563,6 +626,26 @@ mod tests {
         assert_eq!(page.events[1].kind, "error");
         assert_eq!(page.events[1].data["error"]["area"], "theme");
         assert!(!studio.snapshot().perms.allows(Area::App));
+    }
+
+    #[test]
+    fn the_panel_key_takes_a_boolean_and_is_listed() {
+        assert!(panel_value(&json!(true)).expect("true"));
+        assert!(!panel_value(&json!(false)).expect("false"));
+        assert_eq!(
+            panel_value(&json!("yes")).expect_err("text").to_json()["code"],
+            "bad_value"
+        );
+        assert!(state::KEYS.iter().any(|(key, _)| *key == PANEL_KEY));
+        assert!(batches_panel(
+            "batch",
+            &json!([{ "key": "screen.zoom", "value": 90 }, { "key": PANEL_KEY, "value": true }])
+        ));
+        assert!(!batches_panel(
+            "batch",
+            &json!([{ "key": "screen.zoom", "value": 90 }])
+        ));
+        assert!(!batches_panel(PANEL_KEY, &json!(true)));
     }
 
     #[test]

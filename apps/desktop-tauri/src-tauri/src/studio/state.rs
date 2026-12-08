@@ -783,6 +783,10 @@ pub const KEYS: &[(&str, &str)] = &[
         "boolean; chat stays off until it has a method",
     ),
     (
+        "panel.expanded",
+        "boolean; opens or closes the Studio panel, not in a batch",
+    ),
+    (
         "batch",
         "[{ key, value }], applied together with one reload",
     ),

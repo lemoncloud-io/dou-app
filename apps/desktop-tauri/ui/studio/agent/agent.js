@@ -60,7 +60,7 @@
             studioCancel: '취소',
             studioRefused: '거부됨',
             areas: {
-                screen: ['화면', 'device · zoom · screen.*'],
+                screen: ['화면', 'device · zoom · screen.* · panel'],
                 theme: ['테마 덮어쓰기', 'theme.*'],
                 app: ['앱 설정 · 토글', 'app.<설정 키>'],
                 checkout: ['결제 설정', 'checkout.mode · checkout.sandbox'],
@@ -252,7 +252,7 @@
             studioCancel: 'Cancel',
             studioRefused: 'refused',
             areas: {
-                screen: ['Screen', 'device · zoom · screen.*'],
+                screen: ['Screen', 'device · zoom · screen.* · panel'],
                 theme: ['Theme overrides', 'theme.*'],
                 app: ['App settings and toggles', 'app.<config key>'],
                 checkout: ['Checkout settings', 'checkout.mode · checkout.sandbox'],

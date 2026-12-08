@@ -13,7 +13,7 @@ pub trait Host: Send + Sync + 'static {
     fn reload(&self) -> Result<(), String>;
     fn app_source(&self) -> Value;
     fn set_app_source(&self, text: &str) -> Result<Value, String>;
-    fn screenshot(&self) -> Result<Vec<u8>, String>;
+    fn screenshot(&self, scope: &str) -> Result<Vec<u8>, String>;
     fn logs_tail(&self, file: &str, lines: usize) -> Result<Vec<String>, String>;
     fn focus(&self);
     fn mini_app_open(&self, source: &str) -> Result<Value, String>;
@@ -73,16 +73,24 @@ pub fn dispatch(host: &dyn Host, line: &str) -> Value {
                 .map_err(|e| (-32000, e)),
             Some(_) => Err((-32602, "set must be a string".to_string())),
         },
-        "screenshot" => host
-            .permit("shot")
-            .and_then(|()| host.screenshot())
-            .map(|png| {
-                json!({
-                    "format": "png",
-                    "base64": base64::engine::general_purpose::STANDARD.encode(png),
-                })
+        "screenshot" => match params.get("scope") {
+            None | Some(Value::Null) => Ok("window"),
+            Some(Value::String(scope)) if crate::snapshot::SCOPES.contains(&scope.as_str()) => {
+                Ok(scope.as_str())
+            }
+            Some(_) => Err((-32602, "scope must be window or page".to_string())),
+        }
+        .and_then(|scope| {
+            host.permit("shot")
+                .and_then(|()| host.screenshot(scope))
+                .map_err(|e| (-32000, e))
+        })
+        .map(|png| {
+            json!({
+                "format": "png",
+                "base64": base64::engine::general_purpose::STANDARD.encode(png),
             })
-            .map_err(|e| (-32000, e)),
+        }),
         "logs_tail" => {
             let file = params["file"].as_str().unwrap_or("shell");
             let lines = params["lines"].as_u64().unwrap_or(100) as usize;
@@ -240,8 +248,12 @@ mod tests {
                 Ok(json!({ "restarting": true, "source": text }))
             }
         }
-        fn screenshot(&self) -> Result<Vec<u8>, String> {
-            Ok(vec![0x89, b'P', b'N', b'G'])
+        fn screenshot(&self, scope: &str) -> Result<Vec<u8>, String> {
+            Ok(if scope == "page" {
+                vec![0x89, b'P', b'N', b'G', 0]
+            } else {
+                vec![0x89, b'P', b'N', b'G']
+            })
         }
         fn logs_tail(&self, file: &str, lines: usize) -> Result<Vec<String>, String> {
             Ok(vec![format!("{file}:{lines}")])
@@ -330,6 +342,16 @@ mod tests {
         let shot = ask(&host, json!({ "id": 1, "method": "screenshot" }));
         assert_eq!(shot["result"]["format"], "png");
         assert_eq!(shot["result"]["base64"], "iVBORw==");
+        let page = ask(
+            &host,
+            json!({ "id": 1, "method": "screenshot", "params": { "scope": "page" } }),
+        );
+        assert_eq!(page["result"]["base64"], "iVBORwA=");
+        let wrong = ask(
+            &host,
+            json!({ "id": 1, "method": "screenshot", "params": { "scope": "studio" } }),
+        );
+        assert_eq!(wrong["error"]["code"], -32602);
         let tail = ask(
             &host,
             json!({ "id": 1, "method": "logs_tail", "params": { "file": "webview", "lines": 5 } }),

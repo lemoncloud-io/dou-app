@@ -111,8 +111,8 @@ impl Host for ShellHost {
         Ok(json!({ "restarting": true, "source": source.describe() }))
     }
 
-    fn screenshot(&self) -> Result<Vec<u8>, String> {
-        crate::snapshot::main_window_png(&self.app)
+    fn screenshot(&self, scope: &str) -> Result<Vec<u8>, String> {
+        crate::snapshot::png(&self.app, scope)
     }
 
     fn logs_tail(&self, file: &str, lines: usize) -> Result<Vec<String>, String> {
