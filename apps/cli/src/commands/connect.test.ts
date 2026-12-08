@@ -14,7 +14,7 @@ describe('dou connect claude', () => {
     });
     afterEach(() => rmSync(home, { recursive: true, force: true }));
 
-    const run = async (execPath: string) => {
+    const run = async (execPath: string, profile = join(home, '.dou', 'prod')) => {
         const calls: string[][] = [];
         const out: string[] = [];
         const err: string[] = [];
@@ -30,7 +30,7 @@ describe('dou connect claude', () => {
         };
         const context = {
             io: { out: (line: string) => out.push(line), err: (line: string) => err.push(line) },
-            profile: '/p/prod',
+            profile,
             stage: 'prod',
             connect: { target: 'claude' },
             connectEnv,
@@ -41,12 +41,13 @@ describe('dou connect claude', () => {
     };
 
     it('registers dou mcp and lists the legacy and other-profile registrations it did not replace', async () => {
+        const prod = join(home, '.dou', 'prod');
         writeFileSync(
             join(home, '.claude.json'),
             JSON.stringify({
                 mcpServers: {
-                    dou: { command: '/Apps/DoU.app/Contents/MacOS/dou-mcp', args: ['--profile', '/p/prod'] },
-                    old: { command: '/Apps/DoU.app/Contents/MacOS/dou-mcp', args: ['--profile', '/p/prod'] },
+                    dou: { command: '/Apps/DoU.app/Contents/MacOS/dou-mcp', args: ['--profile', prod] },
+                    old: { command: '/Apps/DoU.app/Contents/MacOS/dou-mcp', args: ['--profile', prod] },
                     work: { command: '/opt/homebrew/bin/dou', args: ['mcp', '--profile', '/p/work'] },
                 },
             })
@@ -65,12 +66,30 @@ describe('dou connect claude', () => {
             '/opt/homebrew/bin/dou',
             'mcp',
             '--profile',
-            '/p/prod',
+            prod,
         ]);
         expect(err.slice(0, 3)).toEqual([
             'Other DoU registrations on this computer:',
-            '  claude-code old → /p/prod (dou-mcp from the DoU app)',
+            `  claude-code old → ${prod} (dou-mcp from the DoU app)`,
             '  claude-code work → /p/work',
+        ]);
+    });
+
+    it('registers a second profile under its folder name and names its registration under an older name', async () => {
+        const second = join(home, '.dou', 'prod-2');
+        writeFileSync(
+            join(home, '.claude.json'),
+            JSON.stringify({
+                mcpServers: { dou: { command: '/opt/homebrew/bin/dou', args: ['mcp', '--profile', second] } },
+            })
+        );
+        const { code, calls, err } = await run('/opt/homebrew/bin/dou', second);
+        expect(code).toBe(0);
+        expect(calls).not.toContainEqual(['claude', 'mcp', 'remove', '--scope', 'user', 'dou']);
+        expect(calls.at(-1)?.slice(0, 7)).toEqual(['claude', 'mcp', 'add', '--scope', 'user', 'dou-prod-2', '--']);
+        expect(err.slice(0, 2)).toEqual([
+            'Other DoU registrations on this computer:',
+            `  claude-code dou → ${second} (this profile, older name)`,
         ]);
     });
 

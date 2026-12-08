@@ -23,8 +23,8 @@ server with Claude. MCP works without this plugin.
 ## Why there is no MCP server here
 
 Where `dou` lives and which profile it serves differ per machine (`~/.local/bin` or another install folder; prod or dev
-profile). `dou connect claude` knows both and registers `dou mcp --profile <dir>`, so the plugin defines no
-`mcpServers`.
+profile). `dou connect claude` knows both and registers `dou mcp --profile <dir>` (as `dou` for the default profile,
+`dou-<folder>` for any other), so the plugin defines no `mcpServers`.
 
 ## Layout
 
