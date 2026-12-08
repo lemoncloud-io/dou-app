@@ -9,6 +9,7 @@ import {
     fetchesManifest,
     readDesktopSubWebViewManifest,
 } from '@chatic/mini-app-host';
+import { subWebViewOriginOf } from '@chatic/mini-app-protocol';
 import {
     type BrowserWindow,
     ipcMain,
@@ -54,7 +55,7 @@ interface Shown {
     page: WebContentsView | null;
     display: SubWebViewDisplay;
     host: IAppBridgeHost | null;
-    titles: { requested?: string; document?: string; manifestName?: string };
+    titles: { requested?: string; document?: string; manifestName?: string; pageOrigin?: string };
     handOffs: number[];
 }
 
@@ -220,14 +221,15 @@ export const attachDesktopSubWebView = (
         const contents = page.webContents;
         const origin = current.view.origin;
 
+        const trust = current.view.trust;
         contents.setWindowOpenHandler(({ url }) => {
-            const decision = decideDesktopSubWebViewNavigation(url, origin);
+            const decision = decideDesktopSubWebViewNavigation(url, origin, trust);
             if (decision === 'load') void contents.loadURL(url).catch(() => undefined);
             else handOn(current, url, decision);
             return { action: 'deny' };
         });
         const gateTopLevel = (event: Electron.Event, url: string) => {
-            const decision = decideDesktopSubWebViewNavigation(url, origin);
+            const decision = decideDesktopSubWebViewNavigation(url, origin, trust);
             if (decision === 'load') return;
             event.preventDefault();
             handOn(current, url, decision);
@@ -240,10 +242,16 @@ export const attachDesktopSubWebView = (
         contents.on('will-frame-navigate', event => {
             if (!event.isMainFrame && !allowsSubWebViewFrame(event.url)) event.preventDefault();
         });
+        contents.on('did-navigate', (_event, url) => {
+            const pageOrigin = subWebViewOriginOf(url);
+            if (!pageOrigin || pageOrigin === current.titles.pageOrigin) return;
+            current.titles.pageOrigin = pageOrigin;
+            if (shown === current) showTitle();
+        });
         contents.on('did-start-navigation', details => {
             if (details.isMainFrame && !details.isSameDocument && shown === current && contents.getURL()) {
                 current.host = newHost(current, page);
-                current.titles = { manifestName: current.titles.manifestName };
+                current.titles = { manifestName: current.titles.manifestName, pageOrigin: current.titles.pageOrigin };
                 showTitle();
             }
         });
@@ -292,6 +300,7 @@ export const attachDesktopSubWebView = (
                         language: deps.language(),
                         card,
                         title: barTitleOf(view, current.titles),
+                        elideTitleStart: view.trust === 'external',
                     })
                 )
             )

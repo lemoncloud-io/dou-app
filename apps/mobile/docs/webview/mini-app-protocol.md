@@ -270,8 +270,10 @@ it, is one of three tiers, decided by one shared rule (`@chatic/mini-app-protoco
   (`titled` by default here; `clean` fills the window and keeps the bar; `immersive` is shown as
   `clean`, since a window has no system bars). An external site is always `titled`. The display
   names are the phone's, earlier names included (see [Layout](#layout)).
-- Only the opened origin loads in the view. Another https URL — a link, a redirect, `window.open` —
-  goes to the OS browser and the view stays. Other schemes are dropped.
+- Only the opened origin loads in a hub or reviewed page's view. Another https URL — a link, a
+  redirect, `window.open` — goes to the OS browser and the view stays. An `external` site's view
+  follows any plain https URL but `*.chatic.io` and `*.eureka.codes`, and its bar shows the host of the page last committed. Other schemes are
+  dropped.
 - Esc and the bar's close control close the view as `user`. There is no close guard and no
   `OnSubWebViewContextChanged`: the context is the one the view opened with.
 - Each origin gets storage of its own, kept across launches; every device permission is refused.
@@ -508,7 +510,8 @@ Opens only what the view would itself hand to the OS: an `https` or `http` page 
 hub nor a reviewed page, `mailto:`, `tel:`, `sms:`, `itms-apps:`, `market:`. The app's own links
 and schemes, the hub or a reviewed page (the opened origin included), and anything else answer
 `LINK_NOT_ALLOWED` — as does a `url` that is not a string. Navigating to another origin, a reviewed
-page included, hands it to the OS browser: only the opened origin loads in the view.
+page included, hands it to the OS browser: only the opened origin loads in a hub or reviewed page's
+view. (`OpenURL` is never registered for an `external` site, whose view follows plain https itself.)
 
 ### `OpenShareSheet`
 
