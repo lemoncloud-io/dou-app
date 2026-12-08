@@ -42,7 +42,7 @@ reader. It has no i18n of its own either — see [Labels](#labels).
 | `renderMrkdwn.tsx`       | Slack's mrkdwn as React nodes — bold, italic, strike, links, mentions, inline code chips, fenced blocks                                                                                                                                            |
 | `CollapsibleCode.tsx`    | A fenced block that folds to three lines when folding saves at least two                                                                                                                                                                           |
 | `blocksToPlainText.ts`   | `blocksToPlainText` and `mrkdwnToPlainText`, for sidebar previews, notifications, search and the clipboard                                                                                                                                         |
-| `sourceLink.ts`          | `takeSourceLink`: finds the message's "full report" link (`source$.url`, else the server's fixed-label context element) and takes that element off the last line, so the card does not show it twice; `isWebUrl`                                   |
+| `sourceLink.ts`          | `takeSourceLink`: finds the message's "full report" link (`source$.url`, else the server's fixed-label context element) and takes that element off the last line, so the card does not show it twice; `isWebUrl`; `isBlockKitBuilderUrl`           |
 | `messageClasses.ts`      | The `MSG_*` Tailwind classes message bodies are drawn with, shared with desktop-web's composer                                                                                                                                                     |
 | `blockKitLabels.ts`      | The few words the renderer itself shows, and the context a caller fills them through                                                                                                                                                               |
 | `composer/`              | The composer's markdown, shared by desktop-web's composer and apps/web's `RichMessageInput` (ADR-0406): `COMPOSER_TRANSFORMERS`, `COMPOSER_BASE_NODES`, `COMPOSER_THEME`, the wire import and export, and the caret counted in the markdown string |
@@ -73,7 +73,10 @@ reader. It has no i18n of its own either — see [Labels](#labels).
    their source only when nothing does.
 6. **Only a web address becomes the source link.** The source link is webhook input the server
    stores without reading; `isWebUrl` lets `http` and `https` through and nothing else, because a
-   caller hands that link to the OS browser.
+   caller hands that link to the OS browser. A link to the sender's own Block Kit Builder page
+   (`isBlockKitBuilderUrl`: `https`, host `block-kit.chatic.io`, a `template` and a `#card`) is not a
+   report, so it is drawn as a builder line, a hint followed by an "Open in builder" link, instead of
+   "View source".
 
 ## Why it works this way
 
@@ -160,11 +163,11 @@ if (blocks) {
 
 ## Labels
 
-The renderer shows three words of its own — expand and collapse on a folded code block, and the
-accessible name of the source link. Each caller already translates differently (`web` fetches its
-locales, `desktop-web` bundles typed tables, the builder has none), so this lib does not grow an i18n
-of its own: a caller passes `labels` to `BlockKitMessage`, and anything left out reads in English,
-which is what the builder's preview wants.
+The renderer shows five labels of its own: expand and collapse on a folded code block, the accessible
+name of the source link, and the hint and link text of the builder line a builder link gets. Each
+caller already translates differently (`web` fetches its locales, `desktop-web` bundles typed tables,
+the builder has none), so this lib does not grow an i18n of its own: a caller passes `labels` to
+`BlockKitMessage`, and anything left out reads in English, which is what the builder's preview wants.
 
 ## Styling
 

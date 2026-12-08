@@ -624,6 +624,8 @@ export const MessageRow = memo(
                                                     expandCode: count => t('chat.codeBlock.expand', { count }),
                                                     collapseCode: t('chat.codeBlock.collapse'),
                                                     openSource: t('chat.webhook.openSource'),
+                                                    openBuilder: t('chat.webhook.openBuilder'),
+                                                    builderHint: t('chat.webhook.builderHint'),
                                                 }}
                                                 renderFallback={raw => (
                                                     <RichText
