@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, posix, win32 } from 'node:path';
 
 import { POST_TOOL_NAMES, READ_TOOL_NAMES } from '@chatic/agent-tools';
 
@@ -51,7 +51,67 @@ export const defaultConnectEnv = (): ConnectEnv => ({
         }),
 });
 
-export const serverName = (stage: Stage): string => (stage === 'prod' ? 'dou' : 'dou-dev');
+const FOLDER_NAME_LENGTH = 32;
+
+const VERBATIM_PREFIX = '\\\\?\\';
+
+const realPath = (path: string): string => {
+    try {
+        return realpathSync.native(path);
+    } catch {
+        return path;
+    }
+};
+
+const pathsFor = (platform: NodeJS.Platform) => (platform === 'win32' ? win32 : posix);
+
+export const profileKey = (path: string, platform: NodeJS.Platform = process.platform): string => {
+    const plain = path.startsWith(VERBATIM_PREFIX) ? path.slice(VERBATIM_PREFIX.length) : path;
+    const full = pathsFor(platform).resolve(plain);
+    const real = platform === process.platform ? realPath(full) : full;
+    return platform === 'win32' ? real.toLowerCase() : real;
+};
+
+const folderPart = (profile: string, platform: NodeJS.Platform): string =>
+    pathsFor(platform)
+        .basename(profileKey(profile, platform))
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, '-')
+        .slice(0, FOLDER_NAME_LENGTH)
+        .replace(/^-+|-+$/g, '');
+
+const isDefaultProfile = (stage: Stage, profile: string, home: string, platform: NodeJS.Platform): boolean =>
+    profileKey(profile, platform) === profileKey(pathsFor(platform).join(home, '.dou', stage), platform);
+
+export const serverName = (
+    stage: Stage,
+    profile: string,
+    home: string,
+    platform: NodeJS.Platform = process.platform
+): string => {
+    if (isDefaultProfile(stage, profile, home, platform)) return stage === 'prod' ? 'dou' : 'dou-dev';
+    return `dou-${folderPart(profile, platform) || 'profile'}`;
+};
+
+export const sameProfile = (
+    registered: string | null,
+    profile: string,
+    platform: NodeJS.Platform = process.platform
+): boolean => registered !== null && profileKey(registered, platform) === profileKey(profile, platform);
+
+export const conflicts = (
+    registrations: Registration[],
+    where: Registration['where'],
+    name: string,
+    profile: string,
+    platform: NodeJS.Platform = process.platform
+): Registration[] =>
+    registrations.filter(
+        registration =>
+            registration.where === where &&
+            registration.name === name &&
+            !sameProfile(registration.profile, profile, platform)
+    );
 
 export const desktopConfigPath = (env: ConnectEnv): string =>
     env.platform === 'darwin'
@@ -194,15 +254,14 @@ export const grantClaudeCodePermissions = (env: ConnectEnv, name: string): { add
 };
 
 export const connectClaude = async (env: ConnectEnv, request: ConnectRequest): Promise<ConnectResult> => {
-    const name = serverName(request.stage);
+    const name = serverName(request.stage, request.profile, env.home, env.platform);
     const found = request.target === 'claude-desktop' ? false : await hasClaude(env);
     if (request.target === 'claude-code' && !found) return { failed: 'The claude command was not found.' };
     const code = found;
     const target: Registration['where'] = code ? 'claude-code' : 'claude-desktop';
-    const sameName = findRegistrations(env).filter(
-        registration => registration.where === target && registration.name === name
-    );
-    const clashes = sameName.filter(registration => registration.profile !== request.profile);
+    const registrations = findRegistrations(env);
+    const sameName = registrations.filter(registration => registration.where === target && registration.name === name);
+    const clashes = conflicts(registrations, target, name, request.profile, env.platform);
     if (clashes.length > 0 && !request.replace) return { conflict: clashes };
     const line = mcpCommandLine(request.program, request.profile, request.stage);
     if (!code) {
@@ -224,7 +283,9 @@ export const disconnectProfile = async (
     where?: Registration['where']
 ): Promise<string[]> => {
     const mine = findRegistrations(env).filter(
-        registration => registration.profile === profile && (where === undefined || registration.where === where)
+        registration =>
+            sameProfile(registration.profile, profile, env.platform) &&
+            (where === undefined || registration.where === where)
     );
     const removed: string[] = [];
     for (const registration of mine) {

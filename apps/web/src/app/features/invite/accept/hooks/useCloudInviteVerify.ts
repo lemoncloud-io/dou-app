@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { logger } from '@chatic/logger';
 import { runtime } from '@chatic/runtime-react';
@@ -26,6 +26,7 @@ export const useCloudInviteVerify = (info: InviteInfo | undefined, invite: Invit
     const showCard = useGuestCloudStore(state => state.showCard);
     const rememberLinkable = useGuestCloudStore(state => state.rememberLinkable);
     const [active, setActive] = useState(false);
+    const [acceptAfterSignIn, setAcceptAfterSignIn] = useState(false);
 
     const needsPhone = runtime.session.needsInvitePhoneVerify(info, verifyEnabled);
     const alreadyJoined = !!info?.cloudId && !!joined?.some(cloud => cloud.id === info.cloudId);
@@ -57,9 +58,18 @@ export const useCloudInviteVerify = (info: InviteInfo | undefined, invite: Invit
         void flow.start();
     }, [verifyEnabled, alreadyJoined, invite, flow, info?.cloudId]);
 
+    // ratchet-allow useEffect -- a sign-in from the invite screen resumes the accept once the account and its joined list land
+    useEffect(() => {
+        if (!acceptAfterSignIn || !accountId || joined === undefined) return;
+        setAcceptAfterSignIn(false);
+        accept();
+    }, [acceptAfterSignIn, accountId, joined, accept]);
+
     return {
         active,
         needsPhone,
+        signInFirst: !accountId && saveEnabled && !acceptAfterSignIn,
+        onSignedIn: () => setAcceptAfterSignIn(true),
         flow,
         accept,
         cancel: () => setActive(false),

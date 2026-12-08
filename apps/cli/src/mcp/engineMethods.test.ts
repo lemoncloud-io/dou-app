@@ -82,12 +82,13 @@ describe('register methods', () => {
 
     it('lists each Claude app as not installed, not registered, registered or different', async () => {
         const { env } = fakeEnv(home, false);
-        const list = registerMethods({ profile: '/p/prod', stage: 'prod', env, host })['dou/register/list'];
+        const prod = join(home, '.dou', 'prod');
+        const list = registerMethods({ profile: prod, stage: 'prod', env, host })['dou/register/list'];
         expect(await list({})).toMatchObject({
             name: 'dou',
             claudeCode: 'not-installed',
             claudeDesktop: 'not-installed',
-            command: '/usr/local/bin/node /usr/local/lib/dou/main.mjs mcp --profile /p/prod',
+            command: `/usr/local/bin/node /usr/local/lib/dou/main.mjs mcp --profile ${prod}`,
         });
 
         const config = desktopConfigPath(env);
@@ -97,10 +98,65 @@ describe('register methods', () => {
         const entry = (profile: string) => ({
             mcpServers: { dou: { command: '/bin/dou', args: ['mcp', '--profile', profile] } },
         });
-        writeFileSync(config, JSON.stringify(entry('/p/prod')));
+        writeFileSync(config, JSON.stringify(entry(prod)));
         expect(await list({})).toMatchObject({ claudeDesktop: 'registered' });
         writeFileSync(config, JSON.stringify(entry('/p/other')));
         expect(await list({})).toMatchObject({ claudeDesktop: 'different' });
+    });
+
+    it('registers a second profile under its own name next to the default dou', async () => {
+        const { env, calls } = fakeEnv(home, true);
+        const prod = join(home, '.dou', 'prod');
+        const second = join(home, '.dou', 'prod-2');
+        writeFileSync(
+            join(home, '.claude.json'),
+            JSON.stringify({ mcpServers: { dou: { command: '/bin/dou', args: ['mcp', '--profile', prod] } } })
+        );
+        const methods = registerMethods({ profile: second, stage: 'prod', env, host });
+        const older = registerMethods({ profile: prod, stage: 'prod', env, host })['dou/register/list'];
+        expect(await older({})).toMatchObject({ claudeCode: 'registered', registeredAs: ['claude-code:dou'] });
+        expect(await methods['dou/register/list']({})).toMatchObject({
+            name: 'dou-prod-2',
+            claudeCode: 'not-registered',
+        });
+        expect(await methods['dou/register/add']({ target: 'claude-code' })).toEqual({
+            connected: 'claude-code',
+            name: 'dou-prod-2',
+        });
+        expect(calls).not.toContainEqual(['claude', 'mcp', 'remove', '--scope', 'user', 'dou']);
+        expect(calls).toContainEqual([
+            'claude',
+            'mcp',
+            'add',
+            '--scope',
+            'user',
+            'dou-prod-2',
+            '--',
+            '/usr/local/bin/node',
+            '/usr/local/lib/dou/main.mjs',
+            'mcp',
+            '--profile',
+            second,
+        ]);
+        const rules = JSON.parse(readFileSync(join(home, '.claude', 'settings.json'), 'utf8'));
+        expect(rules.permissions.allow).toContain('mcp__dou-prod-2__rooms_list');
+    });
+
+    it('shows a profile registered under an older name as registered, with that name', async () => {
+        const { env } = fakeEnv(home, true);
+        const second = join(home, '.dou', 'prod-2');
+        writeFileSync(
+            join(home, '.claude.json'),
+            JSON.stringify({ mcpServers: { dou: { command: '/bin/dou', args: ['mcp', '--profile', second] } } })
+        );
+        const list = registerMethods({ profile: second, stage: 'prod', env, host })['dou/register/list'];
+        expect(await list({})).toMatchObject({
+            name: 'dou-prod-2',
+            claudeCode: 'registered',
+            registeredAs: ['claude-code:dou'],
+        });
+        const prod = registerMethods({ profile: join(home, '.dou', 'prod'), stage: 'prod', env, host });
+        expect(await prod['dou/register/list']({})).toMatchObject({ claudeCode: 'different', registeredAs: [] });
     });
 
     it('refuses an unknown target', async () => {

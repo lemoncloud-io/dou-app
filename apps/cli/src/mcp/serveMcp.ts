@@ -66,7 +66,7 @@ export const MCP_INSTRUCTIONS = [
     'DoU is a chat app. These tools read the rooms of the signed-in person and post for them.',
     'To change which rooms you may read or post in, call settings_update; the person approves each change in this chat.',
     'Reading is always allowed. Posts (message_send, thread_reply, mention_send, reaction_set) need approval from the person in this chat until they choose to keep it; say what you will send and where before you call it.',
-    'New mentions, direct messages and thread replies arrive by themselves as <channel source="dou"> notifications when this client supports channels. Otherwise call events_wait with the last cursor to wait for them.',
+    'New mentions, direct messages and thread replies arrive by themselves as channel notifications from this server when this client supports channels. Otherwise call events_wait with the last cursor to wait for them.',
     'Rooms are listed with rooms_list; you do not need to choose a cloud or place first.',
     UNTRUSTED_NOTICE,
 ].join(' ');

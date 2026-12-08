@@ -1989,6 +1989,10 @@
         "invitedBy": " invited you to DoU",
         "description": "Accept the invitation to start chatting.",
         "accept": "Accept",
+        "acceptWithoutSignIn": "Accept without signing in",
+        "signInFirst": {
+            "title": "Sign in and accept to see this chat on your other devices too"
+        },
         "decline": "Decline",
         "confirm": "OK",
         "close": "Close",

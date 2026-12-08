@@ -1,7 +1,7 @@
 import { readSession, sessionCommands } from '@chatic/runtime/api';
 
 import type { CommandContext } from '../cli';
-import { defaultConnectEnv, findRegistrations } from '../connect/claude';
+import { defaultConnectEnv, findRegistrations, sameProfile } from '../connect/claude';
 import { roomCount, scopedSettings } from '@chatic/agent-tools';
 
 import { readRawSettings, sessionPlace } from '../settings/settingsFile';
@@ -16,8 +16,8 @@ export const statusCommand = async ({ io, profile, stage, status, connectEnv }: 
         settings.tier === 'write' || settings.tier === 'full'
             ? roomCount(settings.writeRooms ?? settings.allowRooms)
             : 0;
-    const claude = findRegistrations(connectEnv ?? defaultConnectEnv()).filter(
-        registration => registration.profile === profile
+    const claude = findRegistrations(connectEnv ?? defaultConnectEnv()).filter(registration =>
+        sameProfile(registration.profile, profile, connectEnv?.platform)
     );
     const service = (await status?.service()) ?? null;
     const report = {

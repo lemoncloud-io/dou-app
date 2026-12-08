@@ -134,6 +134,15 @@ mod tests {
             value["code"]["command"],
             "claude mcp add --scope user dou -- /bin/dou mcp --profile /p"
         );
+        let second = connectors_value(&Ok(json!({
+            "name": "dou-prod-2",
+            "claudeCode": "not-registered",
+            "command": "/bin/dou mcp --profile /h/.dou/prod-2",
+        })));
+        assert_eq!(
+            second["code"]["command"],
+            "claude mcp add --scope user dou-prod-2 -- /bin/dou mcp --profile /h/.dou/prod-2"
+        );
         let down = connectors_value(&Err("no socket".into()));
         assert_eq!(down["launcher"]["exists"], false);
         assert_eq!(down["code"]["status"]["kind"], "unreadable");
