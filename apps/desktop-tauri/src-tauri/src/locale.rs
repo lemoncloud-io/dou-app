@@ -124,6 +124,10 @@ pub enum Text {
     Conflict,
     RemovedDesktop,
     RemovedCode,
+    Profiles,
+    DefaultProfile,
+    ProfileNumbered,
+    NewProfile,
 }
 
 pub fn text(lang: Lang, key: Text) -> &'static str {
@@ -153,6 +157,10 @@ pub fn text(lang: Lang, key: Text) -> &'static str {
         (Lang::Ko, Conflict) => "다른 DoU가 이미 연결돼 있어요. 먼저 그 연결을 끊으세요.",
         (Lang::Ko, RemovedDesktop) => "Claude 데스크톱에서 뺐어요.",
         (Lang::Ko, RemovedCode) => "Claude Code에서 뺐어요.",
+        (Lang::Ko, Profiles) => "프로필",
+        (Lang::Ko, DefaultProfile) => "기본 프로필",
+        (Lang::Ko, ProfileNumbered) => "프로필",
+        (Lang::Ko, NewProfile) => "새 프로필로 열기",
         (Lang::En, SignedIn) => "Signed in",
         (Lang::En, SignedInShared) => "Signed in · shared with the dou command",
         (Lang::En, Guest) => "Using DoU as a guest",
@@ -177,6 +185,10 @@ pub fn text(lang: Lang, key: Text) -> &'static str {
         (Lang::En, Conflict) => "Another DoU is already registered there. Remove it first.",
         (Lang::En, RemovedDesktop) => "Removed from Claude Desktop.",
         (Lang::En, RemovedCode) => "Removed from Claude Code.",
+        (Lang::En, Profiles) => "Profiles",
+        (Lang::En, DefaultProfile) => "Default profile",
+        (Lang::En, ProfileNumbered) => "Profile",
+        (Lang::En, NewProfile) => "Open a New Profile",
     }
 }
 

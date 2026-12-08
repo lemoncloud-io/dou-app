@@ -287,8 +287,11 @@ pub fn set_menu(app: &AppHandle) -> tauri::Result<()> {
 pub fn install_menu(app: &AppHandle) -> tauri::Result<()> {
     set_menu(app)?;
     app.on_menu_event(|app, event| {
-        if event.id().as_ref() == STUDIO_MENU_ID {
+        let id = event.id().as_ref();
+        if id == STUDIO_MENU_ID {
             studio::toggle(app);
+        } else if id == studio::profiles::NEW_ID || id.starts_with(studio::profiles::ID_PREFIX) {
+            studio::profiles::on_menu(app, id);
         }
     });
     Ok(())
