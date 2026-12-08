@@ -258,9 +258,17 @@ pub fn apply(window: &Window) {
     if let Some(view) = app.get_webview(STUDIO) {
         let _ = view.set_bounds(layout.studio.bounds());
     }
-    if let Some(view) = crate::window::main_webview(app) {
-        let _ = view.set_bounds(layout.main.bounds());
-        let _ = view.set_zoom(layout.scale.max(0.1));
+    for host in crate::profile_host::all(app) {
+        let Some(view) = host.main_webview() else {
+            continue;
+        };
+        if host.is_selected() {
+            let _ = view.set_bounds(layout.main.bounds());
+            let _ = view.set_zoom(layout.scale.max(0.1));
+            let _ = view.show();
+        } else {
+            let _ = view.hide();
+        }
     }
     super::show_insets(app, expanded);
     let _ = app.emit_to(

@@ -1,3 +1,6 @@
+use std::path::PathBuf;
+use std::sync::Arc;
+
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Webview};
 
@@ -5,25 +8,32 @@ use crate::profile_host::{self, ProfileHost, ProfileId};
 
 pub const CHANGED_EVENT: &str = "studio-profiles";
 
-fn row(app: &AppHandle, host: &ProfileHost, selected: Option<&ProfileId>) -> Value {
-    let name =
-        super::profiles::name_of(app, host.paths.root()).unwrap_or_else(|| host.id.to_string());
-    json!({
-        "id": host.id.as_str(),
-        "name": name,
-        "selected": selected == Some(&host.id),
-        "unread": host.unread(),
-    })
+fn rows_with(app: &AppHandle, selected: Option<&ProfileId>) -> Value {
+    let hosts = profile_host::all(app);
+    let roots: Vec<PathBuf> = hosts
+        .iter()
+        .map(|host| host.paths.root().to_path_buf())
+        .collect();
+    let names = super::profiles::names_of(app, &roots);
+    Value::Array(
+        hosts
+            .iter()
+            .zip(names)
+            .map(|(host, name)| {
+                json!({
+                    "id": host.id.as_str(),
+                    "name": name.unwrap_or_else(|| host.id.to_string()),
+                    "selected": selected == Some(&host.id),
+                    "unread": host.unread(),
+                })
+            })
+            .collect(),
+    )
 }
 
 pub fn rows(app: &AppHandle) -> Value {
     let selected = profile_host::profiles(app).and_then(|all| all.selected_id());
-    Value::Array(
-        profile_host::all(app)
-            .iter()
-            .map(|host| row(app, host, selected.as_ref()))
-            .collect(),
-    )
+    rows_with(app, selected.as_ref())
 }
 
 pub fn emit(app: &AppHandle) {
@@ -35,33 +45,28 @@ pub fn count_hidden(host: &ProfileHost) -> bool {
         return false;
     }
     let count = host.count_unread();
-    host.log(&format!("notification kept for Studio, {count} unread"));
+    host.log(&format!(
+        "a notification was kept for the Studio: this profile is hidden in the window, {count} unread"
+    ));
     emit(host.app());
     true
 }
 
 pub fn select(app: &AppHandle, id: &str) -> Result<Value, String> {
     let id = ProfileId::parse(id).ok_or("not a profile id")?;
-    let changed = profile_host::profiles(app)
-        .ok_or("no profiles")?
-        .select(&id)
-        .ok_or_else(|| format!("profile {id} is not open"))?;
-    let host = profile_host::find(app, &id).ok_or_else(|| format!("profile {id} is not open"))?;
+    let host: Arc<ProfileHost> =
+        profile_host::find(app, &id).ok_or_else(|| format!("profile {id} is not open"))?;
+    let was = profile_host::profiles(app).and_then(|all| all.selected_id());
     let cleared = host.clear_unread();
-    if changed {
-        host.log("selected in Studio");
-        super::profiles::apply_title(app);
-        let _ = app.emit_to(
-            crate::window::STUDIO,
-            super::profiles::CHANGED_EVENT,
-            super::profiles::view(app),
-        );
-        super::emit_changed(&host);
+    let rows = rows_with(app, Some(&id));
+    if cleared || was.as_ref() != Some(&id) {
+        let _ = app.emit_to(crate::window::STUDIO, CHANGED_EVENT, rows.clone());
     }
-    if changed || cleared {
-        emit(app);
+    if was.as_ref() != Some(&id) {
+        host.log("selected in the Studio");
+        super::profiles::show(&host);
     }
-    Ok(rows(app))
+    Ok(rows)
 }
 
 #[tauri::command]

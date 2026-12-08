@@ -35,6 +35,9 @@ jest.mock('./InviteAcceptScreen', () => ({
         );
     },
 }));
+jest.mock('../../components/GuestSignInButtons', () => ({
+    GuestSignInButtons: () => <div>sign-in-buttons</div>,
+}));
 jest.mock('./InvitePhoneVerifyScreen', () => ({
     InvitePhoneVerifyScreen: ({ last4 }: { last4?: string }) => <div>verify-screen {last4}</div>,
 }));
@@ -131,5 +134,20 @@ describe('VerifiedInviteAcceptScreen', () => {
         renderScreen();
 
         expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    });
+
+    it('S7: offers sign-in first while signed out', () => {
+        verify.signInFirst = true;
+        verify.onSignedIn = jest.fn();
+        renderScreen();
+
+        expect(screenProps.signIn).toBeDefined();
+    });
+
+    it('S7: keeps the plain accept once signed in', () => {
+        verify.signInFirst = false;
+        renderScreen();
+
+        expect(screenProps.signIn).toBeUndefined();
     });
 });

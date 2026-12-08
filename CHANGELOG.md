@@ -2,6 +2,12 @@
 
 ## [2026-12-08] - No version updates
 
+### Features
+
+- (invite) offer sign-in first on the cloud invite confirm
+
+## [2026-12-08] - No version updates
+
 ### Bug Fixes
 
 - (auth) send a prefilled sheet's first code as a dry run in dev builds

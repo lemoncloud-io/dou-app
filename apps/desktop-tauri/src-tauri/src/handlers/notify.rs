@@ -14,7 +14,7 @@ pub fn present(host: &ProfileHost, title: &str, body: &str, path: Option<&str>) 
         return false;
     }
     if crate::studio::switcher::count_hidden(host) {
-        return true;
+        return false;
     }
     let mut builder = host
         .app()
@@ -37,14 +37,15 @@ pub fn tapped_profile(app: &AppHandle, id: Option<&str>) -> Option<std::sync::Ar
 }
 
 pub fn open_tapped(app: &AppHandle, profile: Option<String>, path: Option<String>) {
-    crate::shell_ui::show_main(app);
     let Some(host) = tapped_profile(app, profile.as_deref()) else {
+        crate::shell_ui::show_main(app);
         crate::logs::shell(&format!(
             "a notification of profile {} was clicked; it is not open here",
             profile.unwrap_or_default()
         ));
         return;
     };
+    crate::shell_ui::show_profile(&host);
     match path {
         Some(path) => crate::bridge::push_event(&host, "OnNavigate", json!({ "path": path })),
         None => host.log("a notification was clicked with no room to open"),

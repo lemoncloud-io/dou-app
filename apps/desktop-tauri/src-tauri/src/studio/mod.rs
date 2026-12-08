@@ -197,6 +197,10 @@ pub fn show_insets(app: &AppHandle, expanded: bool) {
     }
 }
 
+pub fn forget_insets() {
+    *INSETS_SENT.lock().unwrap_or_else(|e| e.into_inner()) = [u32::MAX, u32::MAX];
+}
+
 fn insets_changed(sent: &Mutex<[u32; 2]>, wanted: [u32; 2]) -> bool {
     let mut sent = sent.lock().unwrap_or_else(|e| e.into_inner());
     if *sent == wanted {
@@ -299,7 +303,7 @@ pub fn view(host: &ProfileHost) -> Value {
     })
 }
 
-pub fn emit_changed(host: &ProfileHost) {
+fn emit_changed(host: &ProfileHost) {
     if host.is_selected() {
         let _ = host
             .app()
