@@ -21,7 +21,8 @@ On macOS the title bar is the overlay style with a hidden title, so the traffic 
 | -------------------------------------------- | ------------------------------------------------ |
 | Studio menu: Show Studio (⌘⇧A, Ctrl+Shift+A) | opens the window if needed and toggles the panel |
 | Panel button in the title bar                | toggles the panel                                |
-| Tray: Open DoU                               | opens the window compact                         |
+| Tray: Open DoU                               | opens the window compact on the selected profile |
+| Tray: a profile                              | selects it and opens the window                  |
 | Tray: Show Studio                            | opens the window if needed and expands the panel |
 | `DOU_OPEN_STUDIO` (debug)                    | opens expanded at start                          |
 

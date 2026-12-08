@@ -1,5 +1,7 @@
+use std::sync::{Arc, Mutex};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+
 use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
@@ -11,6 +13,8 @@ const STUDIO_ID: &str = "tray-studio";
 const LOGIN_ID: &str = "tray-login";
 const QUIT_ID: &str = "tray-quit";
 const STATUS_ID: &str = "tray-status";
+const PROFILE_PREFIX: &str = "tray-profile:";
+const TRAY_ID: &str = "main";
 const STATUS_EVERY: std::time::Duration = std::time::Duration::from_secs(3);
 
 pub fn status_line(state: &serde_json::Value, attached: bool, lang: Lang) -> String {
@@ -28,9 +32,123 @@ pub fn status_line(state: &serde_json::Value, attached: bool, lang: Lang) -> Str
 }
 
 struct TrayItems {
+    status: MenuItem<tauri::Wry>,
     open: MenuItem<tauri::Wry>,
     studio: MenuItem<tauri::Wry>,
+    login: CheckMenuItem<tauri::Wry>,
     quit: MenuItem<tauri::Wry>,
+    listed: Mutex<Vec<TrayProfile>>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TrayProfile {
+    pub id: String,
+    pub name: String,
+    pub selected: bool,
+}
+
+pub fn profile_item_id(id: &str) -> String {
+    format!("{PROFILE_PREFIX}{id}")
+}
+
+pub fn profile_of_item(item: &str) -> Option<crate::profile_host::ProfileId> {
+    crate::profile_host::ProfileId::parse(item.strip_prefix(PROFILE_PREFIX)?)
+}
+
+fn hosted_profiles(app: &AppHandle) -> Vec<TrayProfile> {
+    let hosts = crate::profile_host::all(app);
+    let selected = crate::profile_host::profiles(app).and_then(|all| all.selected_id());
+    let lang = current(app);
+    let roots: Vec<std::path::PathBuf> = hosts
+        .iter()
+        .map(|host| host.paths.root().to_path_buf())
+        .collect();
+    let entries = app
+        .path()
+        .home_dir()
+        .map(|home| {
+            let default_root = crate::profile::default_root(&home, crate::bridge::build_stage());
+            crate::studio::profiles::list_with(&default_root, &roots)
+        })
+        .unwrap_or_default();
+    hosts
+        .iter()
+        .map(|host| TrayProfile {
+            id: host.id.to_string(),
+            name: entries
+                .iter()
+                .find(|entry| crate::studio::profiles::same(&entry.root, host.paths.root()))
+                .map(|entry| crate::studio::profiles::display_name(lang, entry))
+                .unwrap_or_else(|| host.id.to_string()),
+            selected: selected.as_ref() == Some(&host.id),
+        })
+        .collect()
+}
+
+fn build_menu(
+    app: &AppHandle,
+    items: &TrayItems,
+    profiles: &[TrayProfile],
+) -> tauri::Result<Menu<tauri::Wry>> {
+    let menu = Menu::with_items(app, &[&items.status, &PredefinedMenuItem::separator(app)?])?;
+    for profile in profiles {
+        menu.append(&CheckMenuItem::with_id(
+            app,
+            profile_item_id(&profile.id),
+            &profile.name,
+            true,
+            profile.selected,
+            None::<&str>,
+        )?)?;
+    }
+    if !profiles.is_empty() {
+        menu.append(&PredefinedMenuItem::separator(app)?)?;
+    }
+    menu.append_items(&[
+        &items.open,
+        &items.studio,
+        &PredefinedMenuItem::separator(app)?,
+        &items.login,
+        &PredefinedMenuItem::separator(app)?,
+        &items.quit,
+    ])?;
+    Ok(menu)
+}
+
+pub fn refresh_tray(app: &AppHandle) {
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || refresh_tray_now(&handle));
+}
+
+fn refresh_tray_now(app: &AppHandle) {
+    let Some(items) = app.try_state::<TrayItems>() else {
+        return;
+    };
+    let profiles = hosted_profiles(app);
+    {
+        let mut listed = items.listed.lock().unwrap_or_else(|e| e.into_inner());
+        if *listed == profiles {
+            return;
+        }
+        *listed = profiles.clone();
+    }
+    let Some(tray) = app.tray_by_id(TRAY_ID) else {
+        return;
+    };
+    match build_menu(app, &items, &profiles) {
+        Ok(menu) => {
+            let _ = tray.set_menu(Some(menu));
+        }
+        Err(error) => eprintln!("the tray menu could not be rebuilt: {error}"),
+    }
+}
+
+fn pick_profile(app: &AppHandle, item: &str) {
+    let Some(host) = profile_of_item(item).and_then(|id| crate::profile_host::find(app, &id))
+    else {
+        return;
+    };
+    show_profile(&host);
 }
 
 pub fn relabel(app: &AppHandle) {
@@ -43,6 +161,7 @@ pub fn relabel(app: &AppHandle) {
     if let Some(login) = app.try_state::<LoginCheck>() {
         let _ = login.0.set_text(text(lang, Text::OpenAtLogin));
     }
+    refresh_tray(app);
     let _ = crate::window::set_menu(app);
 }
 
@@ -77,6 +196,7 @@ fn watch_status(app: &AppHandle, item: MenuItem<tauri::Wry>) {
                 let _ = item.set_text(&line);
                 last = line;
             }
+            refresh_tray(&app);
             tokio::time::sleep(STATUS_EVERY).await;
         }
     });
@@ -96,12 +216,13 @@ pub fn toggle_action(visible: bool, minimized: bool, focused: bool) -> Toggle {
     }
 }
 
-pub fn show_profile(host: &std::sync::Arc<crate::profile_host::ProfileHost>) {
+pub fn show_profile(host: &Arc<crate::profile_host::ProfileHost>) {
     let handle = host.app().clone();
-    let host = std::sync::Arc::clone(host);
+    let host = Arc::clone(host);
     if let Err(error) = handle.clone().run_on_main_thread(move || {
         crate::studio::profiles::show(&host);
         show_main_now(&handle);
+        refresh_tray_now(&handle);
     }) {
         eprintln!("the main window could not be shown: {error}");
     }
@@ -253,27 +374,21 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         None::<&str>,
     )?;
     let quit = MenuItem::with_id(app, QUIT_ID, text(lang, Text::Quit), true, None::<&str>)?;
-    let menu = Menu::with_items(
-        app,
-        &[
-            &status,
-            &PredefinedMenuItem::separator(app)?,
-            &open,
-            &studio,
-            &PredefinedMenuItem::separator(app)?,
-            &login,
-            &PredefinedMenuItem::separator(app)?,
-            &quit,
-        ],
-    )?;
-    app.manage(LoginCheck(login));
-    app.manage(TrayItems {
-        open: open.clone(),
-        studio: studio.clone(),
-        quit: quit.clone(),
-    });
+    app.manage(LoginCheck(login.clone()));
+    let items = TrayItems {
+        status: status.clone(),
+        open,
+        studio,
+        login,
+        quit,
+        listed: Mutex::new(Vec::new()),
+    };
+    let profiles = hosted_profiles(app);
+    let menu = build_menu(app, &items, &profiles)?;
+    *items.listed.lock().unwrap_or_else(|e| e.into_inner()) = profiles;
+    app.manage(items);
     watch_status(app, status);
-    let mut tray = TrayIconBuilder::with_id("main")
+    let mut tray = TrayIconBuilder::with_id(TRAY_ID)
         .tooltip("DoU")
         .menu(&menu)
         .show_menu_on_left_click(false)
@@ -282,6 +397,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
             STUDIO_ID => show_studio(app),
             LOGIN_ID => crate::login_item::toggle(app),
             QUIT_ID => app.exit(0),
+            other if other.starts_with(PROFILE_PREFIX) => pick_profile(app, other),
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {
@@ -351,6 +467,18 @@ mod tests {
             status_line(&guest, true, Lang::En),
             "Using DoU as a guest · shared with the dou command"
         );
+    }
+
+    #[test]
+    fn a_tray_profile_item_carries_the_profile_id() {
+        let item = profile_item_id("prod-2");
+        assert_eq!(item, "tray-profile:prod-2");
+        assert_eq!(
+            profile_of_item(&item).map(|id| id.to_string()),
+            Some("prod-2".to_string())
+        );
+        assert!(profile_of_item("tray-open").is_none());
+        assert!(profile_of_item("tray-profile:a b").is_none());
     }
 
     #[test]

@@ -20,7 +20,7 @@ pub trait Host: Send + Sync + 'static {
     fn mini_app_open(&self, source: &str) -> Result<Value, String>;
     fn mini_app_list(&self) -> Value;
     fn mini_app_close(&self, view_id: Option<&str>) -> Result<Value, String>;
-    fn second_instance(&self, argv: Vec<String>);
+    fn second_instance(&self, argv: Vec<String>, profile: Option<&str>);
     fn sign_in_link(&self, url: &str) -> bool;
     fn push_token(&self, token: Option<String>);
     fn push_message(&self, push: crate::fcm::Push);
@@ -127,10 +127,17 @@ pub fn dispatch(host: &dyn Host, line: &str) -> Value {
                 .map(|v| v.as_str().map(str::to_string))
                 .collect::<Option<Vec<_>>>()
         }) {
-            Some(Some(argv)) => {
-                host.second_instance(argv);
-                Ok(json!({ "accepted": true }))
-            }
+            Some(Some(argv)) => match params.get("profile") {
+                None | Some(Value::Null) => {
+                    host.second_instance(argv, None);
+                    Ok(json!({ "accepted": true }))
+                }
+                Some(Value::String(dir)) if std::path::Path::new(dir).is_absolute() => {
+                    host.second_instance(argv, Some(dir));
+                    Ok(json!({ "accepted": true }))
+                }
+                Some(_) => Err((-32602, "profile must be an absolute folder".to_string())),
+            },
             _ => Err((-32602, "argv must be a list of strings".to_string())),
         },
         "sign_in_link" => match params["url"].as_str() {
@@ -302,11 +309,11 @@ mod tests {
                 .push(format!("close:{}", view_id.unwrap_or("-")));
             Ok(json!({ "closed": true }))
         }
-        fn second_instance(&self, argv: Vec<String>) {
-            self.calls
-                .lock()
-                .expect("lock")
-                .push(format!("second:{}", argv.join(",")));
+        fn second_instance(&self, argv: Vec<String>, profile: Option<&str>) {
+            self.calls.lock().expect("lock").push(match profile {
+                Some(dir) => format!("second:{}@{dir}", argv.join(",")),
+                None => format!("second:{}", argv.join(",")),
+            });
         }
         fn sign_in_link(&self, url: &str) -> bool {
             self.calls.lock().expect("lock").push(format!("link:{url}"));
@@ -567,6 +574,27 @@ mod tests {
             json!({ "id": 1, "method": "second_instance", "params": { "argv": [1] } }),
         );
         assert_eq!(bad["error"]["code"], -32602);
+    }
+
+    #[test]
+    fn a_second_instance_can_name_the_profile_it_was_started_for() {
+        let host = Fake::default();
+        let reply = ask(
+            &host,
+            json!({ "id": 1, "method": "second_instance", "params": { "argv": [], "profile": "/h/.dou/prod-3" } }),
+        );
+        assert_eq!(reply["result"]["accepted"], true);
+        assert_eq!(
+            host.calls.lock().expect("lock").as_slice(),
+            ["second:@/h/.dou/prod-3"]
+        );
+        for profile in [json!("relative/prod-3"), json!(3)] {
+            let bad = ask(
+                &host,
+                json!({ "id": 2, "method": "second_instance", "params": { "argv": [], "profile": profile } }),
+            );
+            assert_eq!(bad["error"]["code"], -32602);
+        }
     }
 
     #[test]

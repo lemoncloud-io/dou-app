@@ -34,6 +34,7 @@ use crate::profile::{Cli, Paths};
 use crate::profile_host::{ProfileHost, Profiles, ViewAddress};
 
 pub const RESTART_ENV: &str = "DOU_SHELL_RESTART";
+pub const OWN_PROCESS_ENV: &str = "DOU_SHELL_OWN_PROCESS";
 
 fn updater_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry, tauri_plugin_updater::Config> {
     let builder = tauri_plugin_updater::Builder::new();
@@ -71,6 +72,32 @@ fn hand_over(paths: &Paths, cli: &Cli) -> ! {
             "another DoU shell already runs on {}: {error}",
             paths.root().display()
         )),
+    }
+}
+
+fn joins_a_running_shell(
+    restarting: bool,
+    own_process: bool,
+    cli: &Cli,
+    one_profile: bool,
+) -> bool {
+    !restarting && !own_process && cli.app.is_none() && cli.mini_app.is_none() && !one_profile
+}
+
+fn join(peer: &std::path::Path, root: &std::path::Path, cli: &Cli) {
+    let reply = shell_client::call_within(
+        &Paths::new(peer),
+        "second_instance",
+        serde_json::json!({ "argv": cli.deep_links, "profile": root }),
+        Duration::from_secs(10),
+    );
+    match reply {
+        Ok(_) => std::process::exit(0),
+        Err(error) => eprintln!(
+            "the DoU shell of {} did not take {}; opening it here: {error}",
+            peer.display(),
+            root.display()
+        ),
     }
 }
 
@@ -159,13 +186,24 @@ pub fn run() {
         ])
         .setup(move |app| {
             app.manage(Profiles::default());
-            let root = match &cli.profile {
-                Some(dir) => dir.clone(),
-                None => profile::default_root(
-                    &app.path().home_dir().map_err(|e| e.to_string())?,
-                    bridge::build_stage(),
-                ),
-            };
+            let default_root = profile::default_root(
+                &app.path().home_dir().map_err(|e| e.to_string())?,
+                bridge::build_stage(),
+            );
+            let root = cli.profile.clone().unwrap_or_else(|| default_root.clone());
+            let own_process = std::env::var_os(OWN_PROCESS_ENV).is_some();
+            if joins_a_running_shell(
+                restarting,
+                own_process,
+                &cli,
+                studio::profiles::hosts_one_profile(),
+            ) && let Some(peer) = profile_open::peer_to_join(
+                &root,
+                &studio::profiles::others(&default_root, &root),
+                studio::profiles::running,
+            ) {
+                join(&peer, &root, &cli);
+            }
             app.manage(locale::Locale::load(root.join("app-language.json")));
             app.manage(studio::Panel::default());
             let host = match ProfileHost::open(
@@ -249,6 +287,25 @@ mod tests {
         assert_ne!(base["productName"], prod["productName"]);
         assert_eq!(prod["productName"], "DoU Tauri");
         assert_eq!(base["productName"], "DoU Tauri Dev");
+    }
+
+    #[test]
+    fn only_a_plain_launch_joins_a_running_shell() {
+        let plain = Cli::default();
+        assert!(joins_a_running_shell(false, false, &plain, false));
+        assert!(!joins_a_running_shell(true, false, &plain, false));
+        assert!(!joins_a_running_shell(false, true, &plain, false));
+        assert!(!joins_a_running_shell(false, false, &plain, true));
+        let with_app = Cli {
+            app: Some("https://example.test".into()),
+            ..Cli::default()
+        };
+        assert!(!joins_a_running_shell(false, false, &with_app, false));
+        let with_mini = Cli {
+            mini_app: Some("none".into()),
+            ..Cli::default()
+        };
+        assert!(!joins_a_running_shell(false, false, &with_mini, false));
     }
 
     #[test]

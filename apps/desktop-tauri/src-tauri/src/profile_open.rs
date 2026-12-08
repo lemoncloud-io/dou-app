@@ -41,6 +41,17 @@ impl From<String> for OpenError {
     }
 }
 
+pub fn peer_to_join(
+    root: &Path,
+    others: &[PathBuf],
+    running: impl Fn(&Path) -> bool,
+) -> Option<PathBuf> {
+    if running(root) {
+        return None;
+    }
+    others.iter().find(|other| running(other)).cloned()
+}
+
 pub fn vault_account(custom: bool, paths: &Paths) -> String {
     if custom {
         let id = paths.store_identifier();
@@ -190,4 +201,31 @@ fn start(host: &Arc<ProfileHost>, opening: &Opening) -> Result<(), String> {
     shell_sock::start(&paths, Arc::new(shell_host::ShellHost::for_host(host)))
         .map_err(|e| format!("shell.sock: {e}"))?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_launch_joins_the_first_running_sibling_unless_its_own_profile_runs() {
+        let others = [
+            PathBuf::from("/h/prod"),
+            PathBuf::from("/h/prod-2"),
+            PathBuf::from("/h/prod-3"),
+        ];
+        let runs = |names: &'static [&'static str]| {
+            move |dir: &Path| names.iter().any(|name| dir == Path::new(name))
+        };
+        let me = Path::new("/h/prod-4");
+        assert_eq!(peer_to_join(me, &others, runs(&[])), None);
+        assert_eq!(
+            peer_to_join(me, &others, runs(&["/h/prod-2", "/h/prod-3"])),
+            Some(PathBuf::from("/h/prod-2"))
+        );
+        assert_eq!(
+            peer_to_join(me, &others, runs(&["/h/prod-4", "/h/prod-2"])),
+            None
+        );
+    }
 }
