@@ -1,3 +1,4 @@
+use std::collections::VecDeque;
 use std::sync::{Mutex, MutexGuard};
 
 use url::Url;
@@ -108,6 +109,7 @@ pub fn parse_deeplink(raw: &str) -> Option<Deeplink> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Rejection {
     NoStart,
+    Used,
     Expired,
     ProviderMismatch,
     NonceMissing,
@@ -135,23 +137,58 @@ pub fn judge(start: Option<&Start>, link: &Deeplink, now_ms: u64) -> Result<(), 
     }
 }
 
+impl Rejection {
+    pub fn reaches_the_page(self) -> bool {
+        matches!(self, Self::NoStart | Self::Expired)
+    }
+}
+
+const RETIRED_NONCES: usize = 8;
+
 #[derive(Default)]
-pub struct Pending(Mutex<Option<Start>>);
+struct Slot {
+    start: Option<Start>,
+    retired: VecDeque<String>,
+}
+
+impl Slot {
+    fn retire(&mut self, start: Option<Start>) {
+        let Some(start) = start else { return };
+        if self.retired.len() == RETIRED_NONCES {
+            self.retired.pop_front();
+        }
+        self.retired.push_back(start.nonce);
+    }
+
+    fn issued(&self, nonce: Option<&String>) -> bool {
+        nonce.is_some_and(|nonce| self.retired.contains(nonce))
+    }
+}
+
+#[derive(Default)]
+pub struct Pending(Mutex<Slot>);
 
 impl Pending {
-    fn slot(&self) -> MutexGuard<'_, Option<Start>> {
+    fn slot(&self) -> MutexGuard<'_, Slot> {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     pub fn begin(&self, start: Start) {
-        *self.slot() = Some(start);
+        let mut slot = self.slot();
+        let replaced = slot.start.replace(start);
+        slot.retire(replaced);
     }
 
     pub fn accept(&self, link: &Deeplink, now_ms: u64) -> Result<Accepted, Rejection> {
         let mut slot = self.slot();
-        let verdict = judge(slot.as_ref(), link, now_ms);
+        let verdict = match judge(slot.start.as_ref(), link, now_ms) {
+            Err(Rejection::NoStart) if link.nonce.is_none() => Err(Rejection::NonceMissing),
+            Err(Rejection::NoStart) if slot.issued(link.nonce.as_ref()) => Err(Rejection::Used),
+            verdict => verdict,
+        };
         if matches!(verdict, Ok(()) | Err(Rejection::Expired)) {
-            slot.take();
+            let spent = slot.start.take();
+            slot.retire(spent);
         }
         verdict?;
         Ok(Accepted {
@@ -322,7 +359,7 @@ mod tests {
                 code: "the-code".into()
             })
         );
-        assert_eq!(pending.accept(&ok, 2_000), Err(Rejection::NoStart));
+        assert_eq!(pending.accept(&ok, 2_000), Err(Rejection::Used));
     }
 
     #[test]
@@ -353,7 +390,105 @@ mod tests {
             pending.accept(&ok, 1_000 + START_TTL_MS),
             Err(Rejection::Expired)
         );
+        assert_eq!(pending.accept(&ok, 2_000), Err(Rejection::Used));
+    }
+
+    #[test]
+    fn a_link_with_no_start_behind_it_is_no_start() {
+        let pending = Pending::default();
+        let ok = link(Provider::Google, Some("abc123"));
         assert_eq!(pending.accept(&ok, 2_000), Err(Rejection::NoStart));
+        pending.begin(start());
+        assert!(pending.accept(&ok, 2_000).is_ok());
+        assert_eq!(
+            pending.accept(&link(Provider::Google, Some("never-issued")), 2_000),
+            Err(Rejection::NoStart)
+        );
+    }
+
+    #[test]
+    fn a_link_with_no_nonce_stays_quiet_even_with_no_start() {
+        let pending = Pending::default();
+        assert_eq!(
+            pending.accept(&link(Provider::Google, None), 2_000),
+            Err(Rejection::NonceMissing)
+        );
+    }
+
+    #[test]
+    fn a_link_from_a_replaced_start_is_used_after_the_newer_one_finished() {
+        let pending = Pending::default();
+        pending.begin(start());
+        pending.begin(Start {
+            nonce: "second".into(),
+            ..start()
+        });
+        assert!(
+            pending
+                .accept(&link(Provider::Google, Some("second")), 2_000)
+                .is_ok()
+        );
+        assert_eq!(
+            pending.accept(&link(Provider::Google, Some("abc123")), 3_000),
+            Err(Rejection::Used)
+        );
+    }
+
+    #[test]
+    fn only_the_last_few_nonces_are_remembered() {
+        let pending = Pending::default();
+        for n in 0..=RETIRED_NONCES {
+            pending.begin(Start {
+                nonce: format!("n{n}"),
+                ..start()
+            });
+        }
+        let last = format!("n{RETIRED_NONCES}");
+        assert!(
+            pending
+                .accept(&link(Provider::Google, Some(&last)), 2_000)
+                .is_ok()
+        );
+        assert_eq!(
+            pending.accept(&link(Provider::Google, Some("n0")), 2_000),
+            Err(Rejection::NoStart)
+        );
+        assert_eq!(
+            pending.accept(&link(Provider::Google, Some("n2")), 2_000),
+            Err(Rejection::Used)
+        );
+    }
+
+    #[test]
+    fn a_spent_nonce_against_a_newer_start_is_a_mismatch() {
+        let pending = Pending::default();
+        pending.begin(start());
+        let first = link(Provider::Google, Some("abc123"));
+        assert!(pending.accept(&first, 2_000).is_ok());
+        pending.begin(Start {
+            nonce: "second".into(),
+            ..start()
+        });
+        assert_eq!(pending.accept(&first, 3_000), Err(Rejection::NonceMismatch));
+        assert!(
+            pending
+                .accept(&link(Provider::Google, Some("second")), 3_000)
+                .is_ok()
+        );
+    }
+
+    #[test]
+    fn only_a_start_that_is_gone_reaches_the_page() {
+        assert!(Rejection::NoStart.reaches_the_page());
+        assert!(Rejection::Expired.reaches_the_page());
+        for silent in [
+            Rejection::Used,
+            Rejection::ProviderMismatch,
+            Rejection::NonceMissing,
+            Rejection::NonceMismatch,
+        ] {
+            assert!(!silent.reaches_the_page(), "{silent:?}");
+        }
     }
 
     #[test]

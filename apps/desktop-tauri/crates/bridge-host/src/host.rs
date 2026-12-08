@@ -105,14 +105,27 @@ impl BridgeHost {
     }
 
     pub fn push_event(&self, event_type: &str, data: Value) {
-        let message = json!({
+        self.push(json!({
             "type": event_type,
             "success": true,
             "data": data,
             "version": self.version,
             "refId": next_id(),
-        })
-        .to_string();
+        }));
+    }
+
+    pub fn push_failure(&self, event_type: &str, code: &str, message: &str) {
+        self.push(json!({
+            "type": event_type,
+            "success": false,
+            "error": { "code": code, "message": message },
+            "version": self.version,
+            "refId": next_id(),
+        }));
+    }
+
+    fn push(&self, message: Value) {
+        let message = message.to_string();
         let mut state = lock(&self.ready);
         if state.is_ready {
             drop(state);
@@ -409,6 +422,23 @@ mod tests {
         assert_eq!(sent[1]["type"], "OnNavigate");
         assert_eq!(sent[1]["success"], true);
         assert_eq!(sent[2]["type"], "OnWebAppReady");
+    }
+
+    #[tokio::test]
+    async fn a_failure_event_carries_its_error_and_waits_for_ready_too() {
+        let (host, log) = host_with_log();
+        host.push_failure("OnOAuthLogin", "EXPIRED", "too late");
+        assert!(lock(&log).is_empty());
+        host.handle_message(&request("WebAppReady", "w", json!({})))
+            .await;
+        let sent = lock(&log);
+        assert_eq!(sent[0]["type"], "OnOAuthLogin");
+        assert_eq!(sent[0]["success"], false);
+        assert_eq!(sent[0]["error"]["code"], "EXPIRED");
+        assert_eq!(sent[0]["error"]["message"], "too late");
+        assert_eq!(sent[0]["version"], BRIDGE_VERSION);
+        assert!(sent[0]["refId"].is_string());
+        assert!(sent[0].get("data").is_none());
     }
 
     #[tokio::test]

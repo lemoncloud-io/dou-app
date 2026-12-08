@@ -1714,6 +1714,7 @@
         "continueWithGoogle": "Continue with Google",
         "continueWithApple": "Continue with Apple",
         "oauthFailed": "Social login failed.",
+        "oauthStale": "The sign-in expired. Please try again.",
         "mobileOnly": "Please use the mobile app to sign in.",
         "termsAgreement": "By continuing, you agree\nto our Terms & Privacy Policy",
         "termsAgreementLinks": "By continuing, you agree to our <terms>Terms</terms> & <privacy>Privacy Policy</privacy>",

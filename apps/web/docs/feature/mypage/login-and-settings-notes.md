@@ -12,7 +12,8 @@
   they need. The screen subscribes once for its lifetime and reads the latest handler through a ref, so a
   re-render neither drops an answer in flight nor re-subscribes. Every outcome lands on that one channel:
   a credential, a cancel (`result: null`, shown as a failure toast) or a native failure
-  (`success: false`). The reason a round trip was dropped is in the
+  (`success: false`; a stale start, `EXPIRED` or `NOT_STARTED`, gets the "sign-in expired" description,
+  see [auth](../auth/README.md)). The reason a round trip was dropped is in the
   [bridge notes](../../bridge/native-request-rules.md#starting-a-provider-sign-in-is-not-a-round-trip).
 - **Every control is disabled while a sign-in is pending**, including the policy links under the
   buttons: the credential is delivered to this screen's subscriber, and leaving would unmount it and drop

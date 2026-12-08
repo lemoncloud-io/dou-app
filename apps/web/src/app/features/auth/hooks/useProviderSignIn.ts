@@ -8,6 +8,13 @@ import { useToast } from '@chatic/design-system-primitives/components/ui/use-toa
 
 export type SignInProvider = 'google' | 'apple';
 
+const STALE_START_CODES = new Set(['EXPIRED', 'NOT_STARTED']);
+
+export const signInFailureDescriptionKey = (error: unknown) =>
+    STALE_START_CODES.has((error as { code?: unknown } | null)?.code as string)
+        ? 'mypageLogin.oauthStale'
+        : 'mypageLogin.errorDescription';
+
 const carriesRelayCode = (result: OAuthLoginResult): result is OAuthCodeResult =>
     typeof (result as Partial<OAuthCodeResult>).code === 'string';
 
@@ -25,7 +32,7 @@ export const useProviderSignIn = (onSignedIn: () => void) => {
         logger.error('auth.provider_sign_in_failed', 'sign-in from the guest cloud prompt failed', { error });
         toast({
             title: t('mypageLogin.error'),
-            description: t('mypageLogin.errorDescription'),
+            description: t(signInFailureDescriptionKey(error)),
             variant: 'destructive',
         });
     };

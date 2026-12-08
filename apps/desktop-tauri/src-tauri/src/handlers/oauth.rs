@@ -1,6 +1,6 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use ::oauth::{Pending, Provider, Start, authorize_url, parse_deeplink};
+use ::oauth::{Pending, Provider, Rejection, Start, authorize_url, parse_deeplink};
 use bridge_host::BridgeHost;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Manager};
@@ -8,7 +8,7 @@ use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_opener::OpenerExt;
 
 use super::Context;
-use crate::bridge::push_event;
+use crate::bridge::{push_event, push_failure};
 
 const DEFAULT_RELAY: &str = "https://oauth2.eureka.codes";
 const PROD_HANDOFF: &str = "https://desktop.dou.chatic.io";
@@ -91,13 +91,40 @@ pub fn begin(
     Ok(url)
 }
 
-pub fn receive(pending: &Pending, raw: &str, os: &str, now_ms: u64) -> Option<Value> {
+#[derive(Debug, PartialEq)]
+pub enum Received {
+    SignedIn(Value),
+    Refused {
+        code: &'static str,
+        message: &'static str,
+    },
+}
+
+pub fn refusal(reason: Rejection) -> Option<Received> {
+    if !reason.reaches_the_page() {
+        return None;
+    }
+    let (code, message) = if reason == Rejection::Expired {
+        (
+            "EXPIRED",
+            "The sign-in took longer than ten minutes. Start it again.",
+        )
+    } else {
+        (
+            "NOT_STARTED",
+            "This app has no sign-in waiting for that link, for example after a restart. Start it again.",
+        )
+    };
+    Some(Received::Refused { code, message })
+}
+
+pub fn receive(pending: &Pending, raw: &str, os: &str, now_ms: u64) -> Option<Received> {
     let link = parse_deeplink(raw)?;
     match pending.accept(&link, now_ms) {
-        Ok(accepted) => Some(login_event(&accepted, os)),
+        Ok(accepted) => Some(Received::SignedIn(login_event(&accepted, os))),
         Err(reason) => {
             crate::logs::shell(&format!("sign-in link refused: {reason:?}"));
-            None
+            refusal(reason)
         }
     }
 }
@@ -107,10 +134,14 @@ pub fn take_links(app: &AppHandle, urls: impl IntoIterator<Item = url::Url>) {
         return;
     };
     for url in urls {
-        if let Some(data) = receive(&pending, url.as_str(), std::env::consts::OS, now_ms()) {
-            push_event(app, "OnOAuthLogin", data);
-            crate::shell_ui::show_main(app);
+        match receive(&pending, url.as_str(), std::env::consts::OS, now_ms()) {
+            Some(Received::SignedIn(data)) => push_event(app, "OnOAuthLogin", data),
+            Some(Received::Refused { code, message }) => {
+                push_failure(app, "OnOAuthLogin", code, message)
+            }
+            None => continue,
         }
+        crate::shell_ui::show_main(app);
     }
 }
 
@@ -251,6 +282,13 @@ mod tests {
         super::endpoints(stage).handoff
     }
 
+    fn refused_code(received: Option<Received>) -> Option<&'static str> {
+        match received {
+            Some(Received::Refused { code, .. }) => Some(code),
+            _ => None,
+        }
+    }
+
     #[test]
     fn an_unknown_provider_is_refused_and_starts_nothing() {
         let pending = Pending::default();
@@ -262,50 +300,120 @@ mod tests {
             assert_eq!(reply["success"], false);
             assert_eq!(reply["error"]["code"], "INVALID");
         }
-        assert!(
-            receive(
+        assert_eq!(
+            refused_code(receive(
                 &pending,
                 "dou-tauri://oauth?provider=google&code=c&nonce=n",
                 "macos",
                 2
-            )
-            .is_none()
+            )),
+            Some("NOT_STARTED")
         );
     }
 
     #[test]
-    fn a_matching_deeplink_answers_the_code_once() {
+    fn a_matching_deeplink_answers_the_code_once_and_a_repeat_stays_quiet() {
         let (pending, _) = started("google");
         let link = "dou-tauri://oauth?provider=google&code=the-code&nonce=n0nce";
         let event = receive(&pending, link, "macos", 2_000).unwrap();
         assert_eq!(
             event,
-            json!({ "result": { "platform": "macos", "provider": "google", "code": "the-code" } })
+            Received::SignedIn(json!({
+                "result": { "platform": "macos", "provider": "google", "code": "the-code" }
+            }))
         );
-        assert!(receive(&pending, link, "macos", 2_000).is_none());
+        assert_eq!(receive(&pending, link, "macos", 2_000), None);
     }
 
     #[test]
-    fn a_deeplink_that_does_not_match_the_start_is_refused() {
+    fn a_stray_deeplink_says_nothing_and_leaves_the_sign_in_running() {
         for link in [
             "dou-tauri://oauth?provider=apple&code=c&nonce=n0nce",
             "dou-tauri://oauth?provider=google&code=c",
             "dou-tauri://oauth?provider=google&code=c&nonce=other",
-            "dou-tauri://oauth?provider=google&nonce=n0nce",
-            "dou-tauri://open?provider=google&code=c&nonce=n0nce",
-            "https://evil.test/?provider=google&code=c&nonce=n0nce",
         ] {
             let (pending, _) = started("google");
-            assert!(receive(&pending, link, "macos", 2_000).is_none(), "{link}");
+            assert_eq!(receive(&pending, link, "macos", 2_000), None, "{link}");
+            let real = "dou-tauri://oauth?provider=google&code=c&nonce=n0nce";
+            assert!(
+                matches!(
+                    receive(&pending, real, "macos", 2_000),
+                    Some(Received::SignedIn(_))
+                ),
+                "{link}"
+            );
         }
     }
 
     #[test]
-    fn a_deeplink_without_a_start_or_after_ten_minutes_is_refused() {
+    fn an_address_that_is_not_a_sign_in_link_is_ignored() {
+        for link in [
+            "dou-tauri://oauth?provider=google&nonce=n0nce",
+            "dou-tauri://open?provider=google&code=c&nonce=n0nce",
+            "https://evil.test/?provider=google&code=c&nonce=n0nce",
+        ] {
+            assert_eq!(receive(&Pending::default(), link, "macos", 2_000), None);
+            let (pending, _) = started("google");
+            assert_eq!(receive(&pending, link, "macos", 2_000), None, "{link}");
+        }
+    }
+
+    #[test]
+    fn a_deeplink_after_ten_minutes_tells_the_page_once() {
         let link = "dou-tauri-dev://oauth?provider=google&code=c&nonce=n0nce";
-        assert!(receive(&Pending::default(), link, "macos", 2_000).is_none());
         let (pending, _) = started("google");
-        assert!(receive(&pending, link, "macos", 1_000 + 10 * 60 * 1000).is_none());
+        assert_eq!(
+            refused_code(receive(&pending, link, "macos", 1_000 + 10 * 60 * 1000)),
+            Some("EXPIRED")
+        );
+        assert_eq!(
+            receive(&pending, link, "macos", 1_000 + 10 * 60 * 1000),
+            None
+        );
+    }
+
+    #[test]
+    fn a_deeplink_after_a_restart_tells_the_page() {
+        let link = "dou-tauri-dev://oauth?provider=google&code=c&nonce=n0nce";
+        assert_eq!(
+            refused_code(receive(&Pending::default(), link, "macos", 2_000)),
+            Some("NOT_STARTED")
+        );
+        assert_eq!(
+            receive(
+                &Pending::default(),
+                "dou-tauri-dev://oauth?provider=google&code=c",
+                "macos",
+                2_000
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn only_a_start_that_is_gone_has_a_page_error() {
+        assert!(matches!(
+            refusal(Rejection::Expired),
+            Some(Received::Refused {
+                code: "EXPIRED",
+                ..
+            })
+        ));
+        assert!(matches!(
+            refusal(Rejection::NoStart),
+            Some(Received::Refused {
+                code: "NOT_STARTED",
+                ..
+            })
+        ));
+        for silent in [
+            Rejection::Used,
+            Rejection::ProviderMismatch,
+            Rejection::NonceMissing,
+            Rejection::NonceMismatch,
+        ] {
+            assert_eq!(refusal(silent), None, "{silent:?}");
+        }
     }
 
     #[test]
