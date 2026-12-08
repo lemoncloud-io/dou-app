@@ -55,7 +55,9 @@ import { ReadReceiptPill, type ReadMarker } from './ReadReceiptPill';
 import { ReactionBar } from './ReactionBar';
 import {
     BlockKitMessage,
+    blockKitBuilderUrl,
     blocksToPlainText,
+    isBlockKitBuilderUrl,
     hasDrawableBlocks,
     resolveChatBlocks,
     takeSourceLink,
@@ -345,7 +347,11 @@ export const MessageRow = memo(
                     // drawing moves: `plain` above reads the blocks as they came, so Copy and
                     // Save say what they said before.
                     const card = blocks && hasDrawableBlocks(blocks) ? takeSourceLink(blocks, message.source$) : null;
-                    return { content, blocks, plain, card };
+                    const builderUrl =
+                        card && !isBlockKitBuilderUrl(card.sourceUrl)
+                            ? blockKitBuilderUrl(card.blocks, message.source$)
+                            : undefined;
+                    return { content, blocks, plain, card, builderUrl };
                 }),
             [group.messages]
         );
@@ -455,7 +461,7 @@ export const MessageRow = memo(
                             const isPending = message.isPending && !isStuck;
                             const isFailed = message.isFailed || isStuck;
                             const key = messageKeyOf(message);
-                            const { content, blocks, plain, card } = bodies[i];
+                            const { content, blocks, plain, card, builderUrl } = bodies[i];
                             // A deleted message keeps its `content` (soft delete), so the
                             // link would otherwise unfurl under "This message was deleted."
                             const firstUrl = message.hidden ? undefined : plain.match(/https?:\/\/[^\s]+/)?.[0];
@@ -619,6 +625,7 @@ export const MessageRow = memo(
                                                 raw={content}
                                                 scale="desktop"
                                                 sourceUrl={card?.sourceUrl}
+                                                builderUrl={builderUrl}
                                                 source={card ? message.source$ : undefined}
                                                 labels={{
                                                     expandCode: count => t('chat.codeBlock.expand', { count }),
