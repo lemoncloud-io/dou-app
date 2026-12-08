@@ -245,6 +245,9 @@ libphonenumber's metadata stays off the eager path, and the barrels pull web-cor
   the session token comes from the server.
 - **Dev delivery switches omit rather than negate.** Receiving over Slack means `{ slack: true, sms:
 false }`; an unset switch is left out so the server default survives.
+- **A prefilled sheet starts with dry run on in a dev build.** It sends its code the moment it opens,
+  before anyone could tick the switch, so a dev test with a real number would otherwise text that
+  number. Unticking the switch and resending sends a real message. Release builds are unchanged.
 - **Logging out returns the same device user.** The switch never touches `delegatorId` or the device
   storage, so the relay keep-alive re-registers the same guest.
 - **`link` mode never switches the session**, so nothing needs installing and `onVerified` fires on
