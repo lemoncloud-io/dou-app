@@ -1989,6 +1989,10 @@
         "invitedBy": "님이\nDoU에 당신을 초대했어요",
         "description": "초대 수락하고 대화를 시작해 보세요.",
         "accept": "수락",
+        "acceptWithoutSignIn": "로그인 없이 수락",
+        "signInFirst": {
+            "title": "로그인하고 수락하면 다른 기기에서도 이 대화방이 보여요"
+        },
         "decline": "거절",
         "confirm": "확인",
         "close": "닫기",

@@ -6,7 +6,7 @@ import { currentPath } from '../support/app';
 import type { FakeShell } from '../support/fake-shell/fakeShell';
 import { expect, test } from '../support/test';
 
-const acceptButton = (page: Page) => page.getByRole('button', { name: 'Accept', exact: true });
+const acceptButton = (page: Page) => page.getByRole('button', { name: 'Accept without signing in', exact: true });
 const phoneStep = (page: Page) => page.getByRole('dialog').filter({ hasText: 'Accept invite · 2 / 3' });
 const phoneField = (page: Page) => page.getByPlaceholder('Enter your phone number');
 
@@ -23,7 +23,7 @@ const proveNumber = async (page: Page) => {
     await phoneStep(page).getByRole('button', { name: 'Confirm' }).click();
 };
 
-test('A1 A15: a phone invite is accepted after the invited number is proved, then offers sign-in in the room', async ({
+test('A1 A15 S7: a phone invite is accepted after the invited number is proved, then offers sign-in in the room', async ({
     page,
     shell,
     backend,
@@ -33,6 +33,7 @@ test('A1 A15: a phone invite is accepted after the invited number is proved, the
 
     await openInvite(page, shell);
     await expect(page.getByText('Accepting checks your phone number once')).toBeVisible();
+    await expect(page.getByText('Sign in and accept to see this chat on your other devices too')).toBeVisible();
     await acceptButton(page).click();
 
     await expect(phoneStep(page)).toBeVisible();
