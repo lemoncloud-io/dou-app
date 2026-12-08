@@ -11,6 +11,8 @@
         "allow-studio-layout",
         "allow-studio-set-expanded",
         "allow-studio-app-menu",
+        "allow-studio-profile",
+        "allow-studio-profile-rename",
         "allow-studio-get",
         "allow-studio-set",
         "allow-studio-events",

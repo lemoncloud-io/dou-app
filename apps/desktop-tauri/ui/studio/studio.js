@@ -29,6 +29,8 @@ const TEXT = {
         panel: `Studio 패널 (${shortcut})`,
         close: 'Studio 닫기',
         switchApp: '앱 바꾸기',
+        profileName: '프로필 이름',
+        profileHint: '비우면 기본 이름으로 돌아가요. Enter로 저장, Esc로 취소.',
         web: '웹',
         offline: '오프라인',
         custom: '직접 입력',
@@ -66,6 +68,8 @@ const TEXT = {
         panel: `Studio panel (${shortcut})`,
         close: 'Close Studio',
         switchApp: 'Switch app',
+        profileName: 'Profile name',
+        profileHint: 'Leave it empty for the default name. Enter saves, Esc cancels.',
         web: 'Web',
         offline: 'Offline',
         custom: 'Custom',
@@ -111,6 +115,7 @@ const S = {
     expanded: false,
     tab: 'agent',
     settingsOpen: false,
+    profile: { name: '', custom: false, shown: false },
 };
 try {
     const saved = localStorage.getItem(TAB_KEY);
@@ -129,7 +134,10 @@ const labelChrome = () => {
     $('panel-close').setAttribute('aria-label', T.close);
     $('settings-button').setAttribute('aria-label', T.settings);
     $('settings-button').dataset.tip = T.settings;
-    $('app-switch').setAttribute('aria-label', T.switchApp);
+    $('app-switch').setAttribute('aria-label', S.profile.shown ? `${T.switchApp} (${S.profile.name})` : T.switchApp);
+    $('profile-name').setAttribute('aria-label', T.profileName);
+    $('profile-name').placeholder = T.profileName;
+    $('profile-name').dataset.tip = T.profileHint;
     const nav = $('studio-nav');
     nav.replaceChildren(
         ...TABS.map(id =>
@@ -361,6 +369,49 @@ function closeSettings(focusButton = false) {
     if (focusButton) $('settings-button').focus();
 }
 
+const paintProfile = profile => {
+    S.profile = profile || S.profile;
+    const label = $('app-profile');
+    label.textContent = S.profile.name;
+    label.hidden = !S.profile.shown;
+    labelChrome();
+};
+
+const refreshProfile = () =>
+    invoke('studio_profile')
+        .then(paintProfile)
+        .catch(() => null);
+
+const endRename = () => {
+    $('profile-name').hidden = true;
+    $('app-switch').hidden = false;
+};
+
+const startRename = () => {
+    const input = $('profile-name');
+    input.value = S.profile.name;
+    $('app-switch').hidden = true;
+    input.hidden = false;
+    input.focus();
+    input.select();
+};
+
+$('profile-name').addEventListener('keydown', event => {
+    if (event.isComposing) return;
+    if (event.key === 'Escape') {
+        event.preventDefault();
+        endRename();
+        $('app-switch').focus();
+    } else if (event.key === 'Enter') {
+        event.preventDefault();
+        invoke('studio_profile_rename', { name: $('profile-name').value })
+            .then(paintProfile)
+            .catch(agent.fail)
+            .finally(endRename);
+    }
+});
+$('profile-name').addEventListener('blur', () => setTimeout(endRename, 0));
+
 const applyLanguage = ({ choice, lang }) => {
     S.choice = choice || 'auto';
     S.lang = TEXT[lang] ? lang : S.lang;
@@ -368,6 +419,7 @@ const applyLanguage = ({ choice, lang }) => {
     paintNet();
     agent.setLanguage(S.lang);
     if (S.settingsOpen) paintSettings();
+    refreshProfile();
 };
 
 const setLanguage = choice =>
@@ -402,6 +454,9 @@ theme.onChange(() => S.settingsOpen && paintSettings());
 labelChrome();
 listen('studio-layout', event => applyLayout(event.payload)).catch(agent.fail);
 listen('studio-changed', studioChanged).catch(agent.fail);
+listen('studio-profile', event => paintProfile(event.payload)).catch(agent.fail);
+listen('studio-profile-rename', startRename).catch(agent.fail);
+refreshProfile();
 invoke('studio_get')
     .then(paintNet)
     .catch(() => null);

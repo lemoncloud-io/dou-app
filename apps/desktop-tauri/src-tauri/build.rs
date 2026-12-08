@@ -28,6 +28,8 @@ fn main() {
         "studio_layout",
         "studio_set_expanded",
         "studio_app_menu",
+        "studio_profile",
+        "studio_profile_rename",
         "start_state",
         "start_retry",
         "studio_get",
