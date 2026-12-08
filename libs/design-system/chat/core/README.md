@@ -34,19 +34,19 @@ reader. It has no i18n of its own either — see [Labels](#labels).
 
 ## What is in it
 
-| File                     | Holds                                                                                                                                                                                                                                              |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `blockKit.ts`            | The block types (`section`, `header`, `divider`, `context`, and `unknown`), `parseBlocks` and `toBlocks`, `hasDrawableBlocks`, `decodeSlackEntities`, the mark grammar (`SLACK_MARKS`, `markPattern`)                                              |
-| `resolveChatBlocks.ts`   | The read priority for one chat: `blocks$` from the server, then a parse of `content`, then plain text                                                                                                                                              |
-| `BlockKitMessage.tsx`    | The card: one component per block type, heading levels, the type badge, the source link on the last line                                                                                                                                           |
-| `renderMrkdwn.tsx`       | Slack's mrkdwn as React nodes — bold, italic, strike, links, mentions, inline code chips, fenced blocks                                                                                                                                            |
-| `CollapsibleCode.tsx`    | A fenced block that folds to three lines when folding saves at least two                                                                                                                                                                           |
-| `blocksToPlainText.ts`   | `blocksToPlainText` and `mrkdwnToPlainText`, for sidebar previews, notifications, search and the clipboard                                                                                                                                         |
-| `sourceLink.ts`          | `takeSourceLink`: finds the message's "full report" link (`source$.url`, else the server's fixed-label context element) and takes that element off the last line, so the card does not show it twice; `isWebUrl`; `isBlockKitBuilderUrl`           |
-| `messageClasses.ts`      | The `MSG_*` Tailwind classes message bodies are drawn with, shared with desktop-web's composer                                                                                                                                                     |
-| `blockKitLabels.ts`      | The few words the renderer itself shows, and the context a caller fills them through                                                                                                                                                               |
-| `composer/`              | The composer's markdown, shared by desktop-web's composer and apps/web's `RichMessageInput` (ADR-0406): `COMPOSER_TRANSFORMERS`, `COMPOSER_BASE_NODES`, `COMPOSER_THEME`, the wire import and export, and the caret counted in the markdown string |
-| `sampleWebhookBlocks.ts` | One reference webhook message — the send body and the `blocks$` the server derives from it — for specs                                                                                                                                             |
+| File                     | Holds                                                                                                                                                                                                                                                          |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `blockKit.ts`            | The block types (`section`, `header`, `divider`, `context`, and `unknown`), `parseBlocks` and `toBlocks`, `hasDrawableBlocks`, `decodeSlackEntities`, the mark grammar (`SLACK_MARKS`, `markPattern`)                                                          |
+| `resolveChatBlocks.ts`   | The read priority for one chat: `blocks$` from the server, then a parse of `content`, then plain text                                                                                                                                                          |
+| `BlockKitMessage.tsx`    | The card: one component per block type, heading levels, the type badge, the source link on the last line                                                                                                                                                       |
+| `renderMrkdwn.tsx`       | Slack's mrkdwn as React nodes — bold, italic, strike, links, mentions, inline code chips, fenced blocks                                                                                                                                                        |
+| `CollapsibleCode.tsx`    | A fenced block that folds to three lines when folding saves at least two                                                                                                                                                                                       |
+| `blocksToPlainText.ts`   | `blocksToPlainText` and `mrkdwnToPlainText`, for sidebar previews, notifications, search and the clipboard                                                                                                                                                     |
+| `sourceLink.ts`          | `takeSourceLink`: finds the message's "full report" link (`source$.url`, else the server's fixed-label context element) and takes that element off the last line, so the card does not show it twice; `isWebUrl`; `isBlockKitBuilderUrl`; `blockKitBuilderUrl` |
+| `messageClasses.ts`      | The `MSG_*` Tailwind classes message bodies are drawn with, shared with desktop-web's composer                                                                                                                                                                 |
+| `blockKitLabels.ts`      | The few words the renderer itself shows, and the context a caller fills them through                                                                                                                                                                           |
+| `composer/`              | The composer's markdown, shared by desktop-web's composer and apps/web's `RichMessageInput` (ADR-0406): `COMPOSER_TRANSFORMERS`, `COMPOSER_BASE_NODES`, `COMPOSER_THEME`, the wire import and export, and the caret counted in the markdown string             |
+| `sampleWebhookBlocks.ts` | One reference webhook message — the send body and the `blocks$` the server derives from it — for specs                                                                                                                                                         |
 
 ## Rules
 
@@ -76,7 +76,10 @@ reader. It has no i18n of its own either — see [Labels](#labels).
    caller hands that link to the OS browser. A link to the sender's own Block Kit Builder page
    (`isBlockKitBuilderUrl`: `https`, host `block-kit.chatic.io`, a `template` and a `#card`) is not a
    report, so it is drawn as a builder line, a hint followed by an "Open in builder" link, instead of
-   "View source".
+   "View source". A caller may also pass `builderUrl` (from `blockKitBuilderUrl`, which writes the
+   drawn card back into the builder's `#card` fields, and gives nothing for a card the builder would
+   not open or an address over 2,000 characters) to put a builder line under any card; it is ignored
+   when the source already is a builder page, so the line shows once.
 
 ## Why it works this way
 

@@ -175,6 +175,7 @@ interface BlockKitMessageProps {
     onLinkClick?: (url: string) => void;
     scale?: BlockKitScale;
     sourceUrl?: string;
+    builderUrl?: string;
     source?: { key?: unknown; color?: unknown } | null;
 }
 
@@ -186,9 +187,14 @@ export const BlockKitMessage = ({
     onLinkClick,
     scale = 'phone',
     sourceUrl,
+    builderUrl,
     source,
 }: BlockKitMessageProps): ReactNode => {
     const link = isWebUrl(sourceUrl) ? <SourceLink key="source" url={sourceUrl.trim()} /> : null;
+    const builderLink =
+        isBlockKitBuilderUrl(builderUrl) && !isBlockKitBuilderUrl(sourceUrl) ? (
+            <SourceLink key="builder" url={builderUrl.trim()} />
+        ) : null;
     const drawable = hasDrawableBlocks(blocks);
     const fallback = (
         <p className={cn('select-text break-words text-body text-foreground', TEXT_FLOW)}>
@@ -213,6 +219,7 @@ export const BlockKitMessage = ({
                         {badge && <Badge text={badge} accented={!!accent} />}
                         {drawable ? blocks.map((block, i) => drawBlock(block, i, classes)) : fallback}
                         {link}
+                        {builderLink}
                     </div>
                 </BlockKitLinkContext.Provider>
             </BlockKitScaleContext.Provider>

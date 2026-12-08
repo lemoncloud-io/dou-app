@@ -96,6 +96,16 @@ carries `source$: null`, which reads as none. Messages the server stored before 
   from the sender's fields by one fixed rule and keeps no per-sender template, so an edit made in the
   builder does not reach the next card. `isBlockKitBuilderUrl` decides: `https`, host `block-kit.chatic.io` exactly, and a
   non-empty `template` and a non-empty `#card`; any other address stays "View source".
+- **Every card opens in the builder.** A card whose source is not a builder page gets the same builder
+  line under its "View source" link (or alone, when it has no source). `blockKitBuilderUrl` writes the
+  drawn card back into the fields the builder reads from `#card` (the first heading as `title`, every
+  section's text as `text`, fields as `fields` with a `mrkdwn` `*Label*\nvalue` split into its caption,
+  the context line as `footer`, plus `channel` and `color` from `source$`) and names the page after
+  `source$.key`, or `webhook` when there is none. That shape is the server's own card, so a server card
+  opens as drawn; a sender's own Block Kit with several headings or dividers opens as an approximation.
+  No builder line is drawn for a card with neither a heading nor section text (the builder would not
+  open it) or one whose address passes 2,000 characters (a long stack trace), which the OS may refuse to
+  open. The link only shows the card in the builder; as above, nothing made there reaches the next card.
 
 `content` is not the card: for a message with `blocks$` it is the server's plain-text summary, and it
 is what Copy, Save, the delete confirmation and the link unfurl use. Folding the blocks back into text
