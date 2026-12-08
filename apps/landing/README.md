@@ -883,18 +883,12 @@ dependencies. Everything resolves from the workspace root.
 
 ### Build and deploy
 
-CI is [`.github/workflows/deploy-dev.yml`](../../.github/workflows/deploy-dev.yml) and its prod twin.
-A push touching `apps/landing/src/**`, `public/**`, `prerender/**`, `index.html`, `vite.config.mts`, the
-tsconfigs, the Tailwind/PostCSS configs, `scripts/deploy-landing.sh` or `scripts/noindex-dev-build.mjs`
-sets the `landing` filter output, which:
-
-1. bumps `apps/landing/package.json` version,
-2. adds `landing` to the build-and-deploy matrix with prefix `WEB`, so the web app's `WEB_DEV_*`
-   secrets are written to `apps/landing/.env` (the `LANDING_*` secrets are only its bucket and
-   distribution),
-3. runs `yarn landing:deploy:dev`,
-4. uploads the build's source maps as a CI artifact (the S3 sync excludes `*.map`),
-5. announces the deploy to Slack with the new version.
+Landing no longer deploys from this repository: it moved to its own repository, which owns its CI.
+[`.github/workflows/deploy-dev.yml`](../../.github/workflows/deploy-dev.yml) and its prod twin pin the
+`landing` output to `false`, so a push here never bumps its version or deploys it. A one-off deploy
+from here is still possible by hand with
+[`.github/workflows/force-deploy.yml`](../../.github/workflows/force-deploy.yml) or
+`yarn landing:deploy:dev`.
 
 A local `yarn landing:build:dev` (or `:prod`) builds with `--configuration=dev` (`prod`), which this app
 declares in its `package.json` so that Nx loads `apps/landing/.env.dev`, then `apps/landing/.env`, then
