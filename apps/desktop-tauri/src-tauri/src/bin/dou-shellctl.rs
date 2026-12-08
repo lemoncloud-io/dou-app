@@ -12,7 +12,7 @@ const USAGE: &str = "usage: dou-shellctl --profile <dir> <command>
   mini-app open <folder|url>
   mini-app list
   mini-app close [<viewId>]
-  screenshot <out.png>
+  screenshot <out.png> [window|page]   (window: the whole window as seen; page: the DoU page only)
   logs [shell|webview|node] [lines]
   studio get
   studio set <key> <value>        (value is JSON, or text when it does not parse)
@@ -123,7 +123,8 @@ fn run(args: &[String]) -> Result<String, String> {
         },
         "screenshot" => {
             let out = rest.get(1).ok_or("screenshot needs an output file")?;
-            let reply = call(&paths, "screenshot", json!({}))?;
+            let scope = rest.get(2).map_or("window", String::as_str);
+            let reply = call(&paths, "screenshot", json!({ "scope": scope }))?;
             let png = base64::engine::general_purpose::STANDARD
                 .decode(reply["base64"].as_str().ok_or("no image in the reply")?)
                 .map_err(|e| e.to_string())?;

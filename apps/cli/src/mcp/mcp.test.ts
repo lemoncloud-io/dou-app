@@ -148,10 +148,15 @@ posix('dou MCP server', () => {
         await rpc(handler, 'tools/call', { name: 'logs_tail', arguments: { file: 'node', lines: 5 } });
         await rpc(handler, 'tools/call', { name: 'mini_app_open', arguments: { source: './dist' } });
         expect(shellCalls.map(call => call.method)).toEqual(['screenshot', 'logs_tail', 'mini_app_open']);
+        expect(shellCalls[0].params).toEqual({ scope: 'window' });
         expect(shellCalls[1].params).toEqual({ file: 'node', lines: 5 });
         expect(shellCalls[2].params).toEqual({ source: './dist' });
         const bad = await rpc(handler, 'tools/call', { name: 'logs_tail', arguments: { file: '../etc' } });
         expect(JSON.parse(bad.result.content[0].text).code).toBe('bad_params');
+        await rpc(handler, 'tools/call', { name: 'screenshot', arguments: { scope: 'page' } });
+        expect(shellCalls[3]).toMatchObject({ method: 'screenshot', params: { scope: 'page' } });
+        const wrongScope = await rpc(handler, 'tools/call', { name: 'screenshot', arguments: { scope: 'studio' } });
+        expect(JSON.parse(wrongScope.result.content[0].text).code).toBe('bad_params');
     });
 
     it('keeps DoU tools working and returns a tool error when the shell is absent', async () => {

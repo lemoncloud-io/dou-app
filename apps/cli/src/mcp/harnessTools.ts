@@ -25,6 +25,7 @@ export const HARNESS_WRITE_TOOLS = [
 ] as const;
 
 const LOG_FILES = ['webview', 'node', 'shell'];
+const SHOT_SCOPES = ['window', 'page'];
 const DEFAULT_LOG_LINES = 100;
 const MAX_LOG_LINES = 1000;
 
@@ -42,6 +43,7 @@ const STUDIO_KEYS = [
     'theme.preset (none|light|dark|a saved name), theme.token.<--name> (a CSS value, null removes), theme.tokens ({"--name": value} or null), theme.reset (any value, clears the preset and tokens), theme.save (a name), theme.remove (a saved name); every key needs a value, so an action key like theme.reset takes any value;',
     'app.<config key> (ui.theme, ui.language, debug.*, log.* and the other shell-writable settings; null clears; the page reloads);',
     'env.source (a folder, a URL or default; the shell restarts);',
+    'panel.expanded (boolean) opens or closes the Studio panel, so screen changes show in a window screenshot; not in a batch;',
     'perms.<area> false narrows the table (never true);',
     'batch ([{key, value}, …] up to 64, applied all or nothing with one reload).',
 ].join(' ');
@@ -128,11 +130,16 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
         {
             name: 'screenshot',
             annotations: READ_ONLY,
-            description: 'Capture the main DoU window as a PNG image.',
-            inputSchema: object(),
-            async handler() {
+            description:
+                'Capture the DoU desktop window as a PNG image. scope "window" (the default) is the whole window as the person sees it, with the Studio panel when it is open; "page" is the DoU page alone.',
+            inputSchema: object({ scope: { type: 'string', enum: SHOT_SCOPES } }),
+            async handler(params) {
                 allow(false);
-                const shot = asParams(await call('screenshot', {}));
+                const { scope } = asParams(params);
+                if (scope !== undefined && (typeof scope !== 'string' || !SHOT_SCOPES.includes(scope))) {
+                    throw new AgentToolError('bad_params', `scope must be one of ${SHOT_SCOPES.join(', ')}`);
+                }
+                const shot = asParams(await call('screenshot', { scope: scope ?? 'window' }));
                 if (typeof shot.base64 !== 'string') {
                     throw new AgentToolError('shell_error', 'The shell sent no image.');
                 }
@@ -181,7 +188,7 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
         {
             name: 'studio_get',
             annotations: READ_ONLY,
-            description: `Read the desktop Studio state: { state (screen, net, notify, checkout, theme, perms), app (the app settings), source, devices, sandboxAllowed, cursor, keys }. The Studio changes the environment the DoU web runs in. ${STUDIO_PERMS}`,
+            description: `Read the desktop Studio state: { state (screen, net, notify, checkout, theme, perms), panel (expanded or not), app (the app settings), source, devices, sandboxAllowed, cursor, keys }. The Studio changes the environment the DoU web runs in. ${STUDIO_PERMS}`,
             inputSchema: object(),
             handler: forward('studio.get', false),
         },

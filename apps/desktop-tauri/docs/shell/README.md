@@ -80,29 +80,29 @@ The init script hooks `console.*`, `error` and `unhandledrejection` on the web o
 
 A Unix socket (mode 0600, in the 0700 profile folder) or, on Windows, a named pipe with a random name that rejects remote clients. Newline-delimited JSON-RPC 2.0, one request per line.
 
-| Method            | Params                               | Result                                                                                   |
-| ----------------- | ------------------------------------ | ---------------------------------------------------------------------------------------- |
-| `reload`          | none                                 | `{ reloaded }`                                                                           |
-| `app_source`      | `{ set? }`                           | the current source, or `{ restarting, source }`                                          |
-| `screenshot`      | none                                 | `{ format: "png", base64 }` of the main webview                                          |
-| `logs_tail`       | `{ file?, lines? }`                  | `{ file, lines }` (`shell`, `webview`; 100 lines)                                        |
-| `mini_app_open`   | `{ source }`                         | the opened view: `{ viewId, url, origin, trust, title, dev }` (folder or URL, not saved) |
-| `mini_app_list`   | none                                 | `{ views }`, none or one                                                                 |
-| `mini_app_close`  | `{ viewId? }`                        | `{ closed, viewId }`; without `viewId` the open one closes                               |
-| `focus`           | none                                 | `{ focused }`                                                                            |
-| `second_instance` | `{ argv }`                           | `{ accepted }`                                                                           |
-| `push_token`      | `{ token }`                          | `{ accepted }`; `null` means push is off in the sidecar ([Push](#push))                  |
-| `push_message`    | `{ title?, body?, deeplink?, data }` | `{ accepted }` ([Push](#push))                                                           |
-| `studio.get`      | none                                 | the Studio state, app settings, source and devices ([studio](./studio.md#surfaces))      |
-| `studio.set`      | `{ key, value }`                     | `{ key, rev, applied }`; refused outside the agent's areas ([studio](./studio.md))       |
-| `studio.events`   | `{ cursor?, timeoutMs? }`            | `{ cursor, events, dropped, reset }`, waiting up to 30 s ([studio](./studio.md#events))  |
-| `studio.push`     | `{ title, body?, roomId? }`          | `{ delivered }`: `inapp`, `os` or `off` ([studio](./studio.md#notify-and-test-push))     |
+| Method            | Params                                     | Result                                                                                   |
+| ----------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `reload`          | none                                       | `{ reloaded }`                                                                           |
+| `app_source`      | `{ set? }`                                 | the current source, or `{ restarting, source }`                                          |
+| `screenshot`      | `{ scope? }`: `window` (default) or `page` | `{ format: "png", base64 }` of the whole window, or of the DoU page alone                |
+| `logs_tail`       | `{ file?, lines? }`                        | `{ file, lines }` (`shell`, `webview`; 100 lines)                                        |
+| `mini_app_open`   | `{ source }`                               | the opened view: `{ viewId, url, origin, trust, title, dev }` (folder or URL, not saved) |
+| `mini_app_list`   | none                                       | `{ views }`, none or one                                                                 |
+| `mini_app_close`  | `{ viewId? }`                              | `{ closed, viewId }`; without `viewId` the open one closes                               |
+| `focus`           | none                                       | `{ focused }`                                                                            |
+| `second_instance` | `{ argv }`                                 | `{ accepted }`                                                                           |
+| `push_token`      | `{ token }`                                | `{ accepted }`; `null` means push is off in the sidecar ([Push](#push))                  |
+| `push_message`    | `{ title?, body?, deeplink?, data }`       | `{ accepted }` ([Push](#push))                                                           |
+| `studio.get`      | none                                       | the Studio state, app settings, source and devices ([studio](./studio.md#surfaces))      |
+| `studio.set`      | `{ key, value }`                           | `{ key, rev, applied }`; refused outside the agent's areas ([studio](./studio.md))       |
+| `studio.events`   | `{ cursor?, timeoutMs? }`                  | `{ cursor, events, dropped, reset }`, waiting up to 30 s ([studio](./studio.md#events))  |
+| `studio.push`     | `{ title, body?, roomId? }`                | `{ delivered }`: `inapp`, `os` or `off` ([studio](./studio.md#notify-and-test-push))     |
 
 Callers of `shell.sock` count as an agent for the [Studio permission table](./studio.md#permissions): `screenshot` needs the `shot` area and `logs_tail` the `logs` area, both allowed by default, and `app_source` with `set` needs the `env` area, off by default; a refusal names the area.
 
-The screenshot is taken by the webview (`takeSnapshot` on WKWebView, `CapturePreview` on WebView2) in `crates/capture`, so it needs no screen recording permission and has no window chrome.
+The screenshot is taken by the webviews (`takeSnapshot` on WKWebView, `CapturePreview` on WebView2) in `crates/capture`, so it needs no screen recording permission and has no native window chrome. The `window` scope takes the Studio webview, which draws the title bar and the panel across the whole window, and lays the DoU page over it at the page's place in the [layout](../studio/README.md), scaled to the snapshot's pixel ratio; with the panel open, the panel is filled with a solid colour unless the agent may read both `logs` and `events` ([permissions](./studio.md#permissions)). `page` is the DoU webview alone.
 
-`dou-shellctl --profile <dir> <reload|focus|app-source [value]|mini-app <open <folder|url>|list|close [viewId]>|screenshot <out.png>|logs [name] [lines]|studio <get|set <key> <value>|events [cursor] [timeoutMs]|push <title> [body] [roomId]>>` is a small client for it.
+`dou-shellctl --profile <dir> <reload|focus|app-source [value]|mini-app <open <folder|url>|list|close [viewId]>|screenshot <out.png> [window|page]|logs [name] [lines]|studio <get|set <key> <value>|events [cursor] [timeoutMs]|push <title> [body] [roomId]>>` is a small client for it.
 
 ## Node sidecar
 
