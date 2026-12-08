@@ -1,3 +1,4 @@
+import { GuestSignInButtons } from '../../components/GuestSignInButtons';
 import { InviteAcceptFailureDialog, isDialogFailure } from './InviteAcceptFailureDialog';
 import { InviteAcceptScreen, type InviteAcceptScreenProps } from './InviteAcceptScreen';
 import { InvitePhoneVerifyScreen } from './InvitePhoneVerifyScreen';
@@ -8,7 +9,7 @@ import type { InviteInfo } from '../types';
 interface VerifiedInviteAcceptScreenProps {
     info: InviteInfo;
     invite: ReturnType<typeof useInviteAccept>;
-    screen: Omit<InviteAcceptScreenProps, 'onAccept' | 'overlay' | 'phoneCheckNote'>;
+    screen: Omit<InviteAcceptScreenProps, 'onAccept' | 'overlay' | 'phoneCheckNote' | 'signIn'>;
     onLeave: () => void;
 }
 
@@ -41,6 +42,16 @@ export const VerifiedInviteAcceptScreen = ({ info, invite, screen, onLeave }: Ve
     ) : undefined;
 
     return (
-        <InviteAcceptScreen {...screen} phoneCheckNote={verify.needsPhone} onAccept={verify.accept} overlay={overlay} />
+        <InviteAcceptScreen
+            {...screen}
+            phoneCheckNote={verify.needsPhone}
+            onAccept={verify.accept}
+            overlay={overlay}
+            signIn={
+                verify.signInFirst ? (
+                    <GuestSignInButtons onStart={() => undefined} onSignedIn={verify.onSignedIn} />
+                ) : undefined
+            }
+        />
     );
 };

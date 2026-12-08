@@ -18,6 +18,8 @@ Both are off by default and on in LOCAL and DEV. With a flag off, the screens it
 ```mermaid
 flowchart LR
     confirm["Invite confirm<br/>Decline · Accept"] -->|phone invite| phone["Phone step<br/>Accept invite · 2 / 3"]
+    confirm -->|sign in first| signin["Sign-in<br/>Google · Apple · phone"]
+    signin -->|signed in| phone
     confirm -->|email invite| enter
     phone --> enter["Enter the room"]
     enter -->|not signed in| card["Sign-in card<br/>Google · Apple · phone"]
@@ -27,7 +29,16 @@ flowchart LR
 
 - **Invite confirm** names who invited, the room, the cloud and the time left. One body line says the
   phone number will be checked once, with an ⓘ for why. The buttons are Decline and Accept; there is no
-  "sign in and accept" and no "accept on this device only".
+  "accept on this device only".
+- **Sign in first.** When the person is not signed in and saving is on, invite confirm puts a line
+  ("sign in and accept to see this chat on your other devices too") and the Google, Apple and phone
+  sign-in buttons above the buttons, which become Decline and "Accept without signing in", both outlined.
+  A cloud saved after entry belongs to whichever account signs in then, and a phone account cannot hand
+  it to the same person's Google account later, so the account is offered before the accept. Once the
+  sign-in lands, the accept carries on by itself: it waits for the account and its joined list, then
+  either enters a cloud the account already joined or runs the signed-in accept with its phone step. The
+  phone button fills no number, because the preview only names the last four digits, so a phone sign-in
+  texts twice. A cancelled or failed sign-in leaves invite confirm as it was.
 - **The phone step** reuses the phone verification screen (`PhoneVerifyScreen`) with a progress bar and
   the header "Accept invite · 2 / 3". It shows the last four digits of the invited number, the number
   field (filled from the account when signed in), the code field with its timer, and Resend. It has no

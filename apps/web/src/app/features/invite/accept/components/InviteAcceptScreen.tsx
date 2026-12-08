@@ -27,6 +27,7 @@ export interface InviteAcceptScreenProps {
     onDecline?: () => void;
     overlay?: ReactNode;
     phoneCheckNote?: boolean;
+    signIn?: ReactNode;
 }
 
 export const InviteAcceptScreen = ({
@@ -45,6 +46,7 @@ export const InviteAcceptScreen = ({
     onDecline,
     overlay,
     phoneCheckNote = false,
+    signIn,
 }: InviteAcceptScreenProps) => {
     const { t } = useTranslation();
 
@@ -117,12 +119,26 @@ export const InviteAcceptScreen = ({
             </div>
 
             <div className="relative z-10 shrink-0 rounded-t-[16px] bg-white/55 px-4 pb-[calc(var(--safe-bottom,0px)+1rem)] pt-5 shadow-[0px_-10px_40px_0px_rgba(0,0,0,0.12)] dark:bg-white/5">
+                {signIn && (
+                    <div className="mb-4 flex flex-col gap-3" data-testid="invite-sign-in-first">
+                        <Text className="break-keep text-center text-[14px] font-semibold leading-[1.45] text-brand-ink dark:text-foreground">
+                            {t('inviteAccept.signInFirst.title')}
+                        </Text>
+                        {signIn}
+                    </div>
+                )}
                 <div className="flex gap-1.5">
                     <Button variant="outline" fullWidth size="lg" onClick={onDecline ?? onClose} disabled={isAccepting}>
                         {t('inviteAccept.decline')}
                     </Button>
-                    <Button fullWidth size="lg" loading={isAccepting} onClick={onAccept}>
-                        {t('inviteAccept.accept')}
+                    <Button
+                        variant={signIn ? 'outline' : undefined}
+                        fullWidth
+                        size="lg"
+                        loading={isAccepting}
+                        onClick={onAccept}
+                    >
+                        {t(signIn ? 'inviteAccept.acceptWithoutSignIn' : 'inviteAccept.accept')}
                     </Button>
                 </div>
             </div>
