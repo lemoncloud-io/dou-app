@@ -2,6 +2,18 @@
 
 ## [2026-12-08] - No version updates
 
+### Bug Fixes
+
+- (auth) send a prefilled sheet's first code as a dry run in dev builds
+
+## [2026-12-08] - No version updates
+
+### Other
+
+- build: (deps) bump chatic-sockets-lib to 0.10.0 for a longer idle cap
+
+## [2026-12-08] - No version updates
+
 ### Other
 
 - ci: (deploy) drop admin from the manual force-deploy workflow
