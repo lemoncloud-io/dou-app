@@ -9,8 +9,32 @@ import type { ISecretStorageMigration, SecretStorageBoot, SecretStorageOutcome }
 
 const RELAY_TOKEN_KEY: SessionKey = 'chatic-relay-token';
 
+const PLAIN_MOVES_AFTER: ReadonlySet<SecretStorageOutcome> = new Set(['vault', 'migrated', 'replaced', 'empty']);
+
 class SecretStorageMigration implements ISecretStorageMigration {
-    async prepare({ vault, plain, web, tab, afterLogout }: SecretStorageBoot): Promise<SecretStorageOutcome> {
+    async prepare(boot: SecretStorageBoot): Promise<SecretStorageOutcome> {
+        const outcome = await this.prepareTokens(boot);
+        if (boot.plainSession && outcome === 'logout-finished') boot.plainSession.forget();
+        if (boot.plainSession && PLAIN_MOVES_AFTER.has(outcome)) {
+            const settled = await boot.plainSession.settle();
+            logger.info(
+                'session.plain_vault_settled',
+                'the session keys in the plain store and the vault were settled',
+                {
+                    data: { outcome, settled },
+                }
+            );
+        }
+        return outcome;
+    }
+
+    private async prepareTokens({
+        vault,
+        plain,
+        web,
+        tab,
+        afterLogout,
+    }: SecretStorageBoot): Promise<SecretStorageOutcome> {
         if (afterLogout || plain.get(SECRET_LOGOUT_PENDING_KEY) !== null) {
             vault.clear();
             const emptied = await vault.flush().then(

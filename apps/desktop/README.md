@@ -168,7 +168,9 @@ The preload (`src/preload/index.ts`) sets these on `window` before the page runs
   `CHATIC_APP_CURRENT_LANGUAGE`, `CHATIC_APP_SHOULD_UPDATE` — the same keys the phone shell injects.
 - `CHATIC_APP_STORAGE_MEDIA` — `['nativeSecure']`: the storage media the shell keeps. The web picks
   its storage from this list alone, synchronously at boot.
-- `CHATIC_APP_CAPABILITIES` — `{ version: 1, checkout: [] }`: the desktop app sells no subscription.
+- `CHATIC_APP_CAPABILITIES` — `{ version: 1, checkout: [], sessionVault: true }`: the desktop app sells no
+  subscription, and the page keeps the session's plain keys in the device vault as well, so a process the
+  shell starts can hold the same session ([desktop-web storage](../desktop-web/docs/storage/README.md)).
   Without it the web's rule for an app that declares nothing would read the bridge as a phone's and
   pick Google's store; `desktop-web` publishes no checkout either way.
 - `ChaticMessageHandler.postMessage` — the bridge's web → app path. The sub view's page gets none

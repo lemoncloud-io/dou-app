@@ -64,6 +64,13 @@ export type { PageLocation } from './auth';
 export { webForegroundPorts } from './foreground';
 export type { VisibilitySource } from './foreground';
 export { localStorageStores, pageStorageAreas, tabStorageStores, vaultStorageStores } from './storage/storeSets';
+export { isSessionPlainStore, sessionPlainVault } from './storage/sessionPlainVault';
+export type {
+    SessionPlainSettle,
+    SessionPlainStore,
+    SessionPlainVaultOptions,
+    SessionVault,
+} from './storage/sessionPlainVault';
 export type { StorageStores, VaultStorageOptions, WebStorageAreas } from './storage/storeSets';
 export {
     browserCachePorts,

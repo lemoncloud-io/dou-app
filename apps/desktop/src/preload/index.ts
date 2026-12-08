@@ -36,7 +36,7 @@ const deviceInfo = {
     CHATIC_APP_LATEST_VERSION: appVersion,
     CHATIC_APP_SHOULD_UPDATE: 'false',
     CHATIC_APP_STORAGE_MEDIA: DESKTOP_STORAGE_MEDIA,
-    CHATIC_APP_CAPABILITIES: { version: 1, checkout: [] },
+    CHATIC_APP_CAPABILITIES: { version: 1, checkout: [], sessionVault: true },
 } as const;
 
 contextBridge.exposeInMainWorld('ChaticMessageHandler', {

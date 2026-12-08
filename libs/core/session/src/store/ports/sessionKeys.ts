@@ -6,6 +6,10 @@ export const SECRET_LOGOUT_PENDING_KEY = 'chatic-secret-logout-pending';
 
 export const DELEGATOR_ID_KEY = 'chatic-delegator-id';
 
+export const PLAIN_SESSION_IN_VAULT_KEY = 'chatic-plain-session-in-vault';
+
+export const PLAIN_SESSION_SYNCED_KEY = 'chatic-plain-session-synced';
+
 export const SESSION_KEYS = {
     secret: ['chatic-relay-token', 'chatic-cloud-delegation-token', 'chatic-cloud-token', 'chatic-cloud-token-cache'],
     plain: [

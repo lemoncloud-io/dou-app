@@ -8,6 +8,8 @@ export {
     isSessionKey,
     pairedCloudNamesSlot,
     pairedCloudsSlot,
+    PLAIN_SESSION_IN_VAULT_KEY,
+    PLAIN_SESSION_SYNCED_KEY,
     SECRET_LOGOUT_PENDING_KEY,
     SESSION_KEYS,
     sessionStores,

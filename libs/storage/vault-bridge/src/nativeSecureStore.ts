@@ -102,6 +102,21 @@ export class NativeSecureStore implements NativeStore {
         return run.catch(() => false);
     }
 
+    tryWrite(set: Record<string, string>, remove: readonly string[]): Promise<boolean> {
+        const run = this.chain.then(async () => {
+            if (this.unavailable || this.pendingClear) return false;
+            if (!(await this.ask(this.channel.save(set, [...remove])))) return false;
+            for (const [key, value] of Object.entries(set)) this.values.set(key, value);
+            remove.forEach(key => this.values.remove(key));
+            return true;
+        });
+        this.chain = run.then(
+            () => undefined,
+            () => undefined
+        );
+        return run.catch(() => false);
+    }
+
     private queue(key: string, value: string | null): void {
         this.pending.set(key, value);
         this.schedule();
