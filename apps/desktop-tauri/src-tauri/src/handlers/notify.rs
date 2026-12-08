@@ -13,8 +13,7 @@ pub fn present(host: &ProfileHost, title: &str, body: &str, path: Option<&str>) 
     if title.trim().is_empty() {
         return false;
     }
-    if !host.is_selected() {
-        host.log("a notification was not shown: this profile is hidden in the window");
+    if crate::studio::switcher::count_hidden(host) {
         return false;
     }
     let mut builder = host

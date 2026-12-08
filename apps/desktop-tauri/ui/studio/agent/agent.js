@@ -1,5 +1,19 @@
 (() => {
-    const invoke = (command, args) => window.__TAURI_INTERNALS__.invoke(command, args);
+    const SHELL_COMMANDS = new Set([
+        'agent_language',
+        'agent_set_language',
+        'studio_app_menu',
+        'studio_layout',
+        'studio_profile',
+        'studio_profile_rename',
+        'studio_profile_select',
+        'studio_profiles',
+        'studio_set_expanded',
+    ]);
+    let profile = null;
+    const scoped = (command, args) =>
+        profile && !command.startsWith('plugin:') && !SHELL_COMMANDS.has(command) ? { ...args, profile } : args;
+    const invoke = (command, args) => window.__TAURI_INTERNALS__.invoke(command, scoped(command, args));
     const $ = id => document.getElementById(id);
 
     const TEXT = {
@@ -547,7 +561,10 @@
     let roomsCache = [];
     const loadRooms = async state => {
         if (state.engine.kind !== 'running') return [];
-        roomsCache = await invoke('agent_rooms').catch(() => roomsCache);
+        const asked = profile;
+        const rooms = await invoke('agent_rooms').catch(() => roomsCache);
+        if (asked !== profile) return roomsCache;
+        roomsCache = rooms;
         return roomsCache;
     };
     const roomTitle = id => roomsCache.find(room => room.id === id)?.title || t.aRoom;
@@ -636,9 +653,13 @@
             accountActions.engineLogout = false;
             return Promise.resolve(false);
         }
+        const asked = profile;
         logoutProbe ??= invoke('agent_logout_available')
             .catch(() => false)
-            .then(known => (accountActions.engineLogout = known === true));
+            .then(known => {
+                if (asked === profile) accountActions.engineLogout = known === true;
+                return accountActions.engineLogout;
+            });
         return logoutProbe;
     };
 
@@ -1390,6 +1411,15 @@
         },
         lang: () => lang,
         current: () => current,
+        profile: () => profile,
+        setProfile: id => {
+            const next = id || null;
+            if (next === profile) return false;
+            profile = next;
+            roomsCache = [];
+            logoutProbe = null;
+            return true;
+        },
     };
 
     listen('agent-state', () => {

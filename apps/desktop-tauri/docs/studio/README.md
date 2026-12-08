@@ -43,6 +43,14 @@ The panel has eight tabs: Screen, Theme, App settings, Environment, Notification
 
 The Agent tab (`ui/studio/agent/`) is the old Agent window's pages: Connection, Permissions, Controls and Activity, with the account and the cloud and place menu at the top. It calls the same `agent_*` commands ([agent](../agent/README.md)). `agent_push` emits `agent-state` to `studio` only while the panel is expanded and the window is visible and not minimised.
 
+## Profiles
+
+When the shell hosts more than one profile, a list under the panel head shows each one: its name, a mark on the selected one and an unread count (99+ above 99). `studio_profiles` (`src-tauri/src/studio/switcher.rs`) returns `[{ id, name, selected, unread }]` from the [profile registry](../shell/README.md), and the `studio-profiles` event carries the same array whenever a selection or a count changes. Clicking a row calls `studio_profile_select { id }`, which shows the profile through `profiles::show` and returns the list. However a profile comes to be shown (this list, the app menu, a notification click, `profile_open`), `show` selects it in the registry, clears its count and sends `studio-profiles` first, then shows its DoU view and hides the others, applies the layout, sets the title and sends `studio-changed` and `studio-profile`. Names come from one read of the profile folders per list. With one profile, or on a shell that does not serve `studio_profiles`, the list stays hidden and nothing else changes.
+
+The tabs act on the selected profile. `douAgent.invoke` (`ui/studio/agent/agent.js`) adds `profile: <id>` to every command except the window-wide ones (`plugin:*`, `agent_language`, `agent_set_language`, `studio_app_menu`, `studio_layout`, `studio_set_expanded` and the `studio_profile*` commands), and `studio.js` and the tabs go through it. The `Host` and `Scoped<T>` command arguments take that `profile` only from the `studio` webview; a `main:<id>` or mini app view always gets its own profile, and a `studio` call without `profile` gets the selected one. When the selection changes, the Agent tab forgets its room names and logout probe and drops answers that arrive for the previous profile, the title bar reads `studio_profile` again and the open tab paints again. A rename or a language change reads the list again.
+
+A push or a `ShowNotification` for a profile that is not selected raises no OS notification ([hidden profiles](../shell/README.md#profile-registry)); it adds one to that profile's unread count, writes a `shell.log` line and sends `studio-profiles`.
+
 ## Logs
 
 `studio_logs { file, lines? }` tails `webview`, `shell` or `node` from the profile's `logs/`, at most 500 lines, through the same function as `shell.sock` `logs_tail`.

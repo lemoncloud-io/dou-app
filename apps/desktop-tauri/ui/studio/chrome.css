@@ -186,6 +186,82 @@ body {
     stroke: currentColor;
     stroke-width: 1.4;
 }
+.profiles {
+    flex: none;
+    padding: 8px 8px 6px;
+    border-bottom: 1px solid var(--line);
+}
+.profiles-title {
+    margin: 0 0 4px;
+    padding: 0 8px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+.profile-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: 136px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+.profile-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 30px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--label);
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+.profile-row:hover {
+    background: var(--hover);
+}
+.profile-row[aria-current='true'] {
+    background: var(--nav-on);
+    color: var(--text);
+    font-weight: 700;
+}
+.profile-mark {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 50%;
+}
+.profile-row[aria-current='true'] .profile-mark {
+    border-color: var(--accent);
+    background: var(--accent);
+}
+.profile-row-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.profile-unread {
+    flex: none;
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--accent-bg);
+    color: var(--accent-text);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+    text-align: center;
+}
 .panel-body {
     flex: 1;
     display: flex;
