@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -168,7 +168,137 @@ export const phoneMiniAppRequests = read =>
         ...keysOf(read('apps/mobile/src/app/subWebView/subWebViewRuntimeBridge.ts'), /^ {8}(Runtime\w+): async/gm),
     ]);
 
-export const checkContract = ({ read, complete }) => {
+const TAURI_SOURCES = ['apps/desktop-tauri/src-tauri/src', 'apps/desktop-tauri/crates'];
+const APP_MESSAGE_TYPES = 'libs/foundation/bridge-messages/src/types/app-message';
+const MAIN_LISTENERS = ['apps/web/src', 'libs'];
+const MINI_APP_LISTENERS = ['libs/mini-app/sdk/src'];
+const NOT_LISTENERS = [
+    /\.(test|spec|stories)\.tsx?$/,
+    /\.d\.ts$/,
+    /\/mock\.ts$/,
+    /^libs\/foundation\/bridge-messages\//,
+    /^libs\/host\/desktop\//,
+];
+const NOT_MAIN_LISTENERS = [/^libs\/mini-app\//];
+const SKIPPED_FOLDERS = new Set(['target', 'node_modules', 'dist', 'out-tsc', 'coverage']);
+const MINI_APP_PUSHES = 'apps/desktop-tauri/src-tauri/src/handlers/subview.rs';
+const FORWARDED_PUSHES = {
+    'apps/desktop-tauri/src-tauri/src/bridge.rs': { call: 'bridge.host.push_event(event_type, data)', types: () => [] },
+    'apps/desktop-tauri/src-tauri/src/runtime_link.rs': {
+        call: 'crate::bridge::push_event(&pushes, kind, data)',
+        types: source => {
+            const block = source.match(/PUSHED_TYPES: &\[&str\] = &\[([^\]]*)\]/);
+            if (!block) throw new Error('PUSHED_TYPES not found in src-tauri/src/runtime_link.rs');
+            return keysOf(block[1], /"(\w+)"/g);
+        },
+    },
+};
+
+const walk = (directory, keep) =>
+    readdirSync(join(root, directory), { withFileTypes: true }).flatMap(entry => {
+        if (SKIPPED_FOLDERS.has(entry.name) || entry.name.startsWith('.')) return [];
+        const path = `${directory}/${entry.name}`;
+        if (entry.isDirectory()) return walk(path, keep);
+        return keep(path) ? [path] : [];
+    });
+const isListener = extra => path =>
+    /\.tsx?$/.test(path) && ![...NOT_LISTENERS, ...extra].some(pattern => pattern.test(path));
+export const listFiles = () => ({
+    rust: TAURI_SOURCES.flatMap(directory => walk(directory, path => path.endsWith('.rs'))),
+    appMessages: walk(APP_MESSAGE_TYPES, path => path.endsWith('.ts')),
+    mainListeners: MAIN_LISTENERS.flatMap(directory => walk(directory, isListener(NOT_MAIN_LISTENERS))),
+    miniAppListeners: MINI_APP_LISTENERS.flatMap(directory => walk(directory, isListener([]))),
+});
+
+const closingOf = (source, open) => {
+    let depth = 0;
+    for (let at = open; at < source.length; at += 1) {
+        const char = source[at];
+        if (char === '"') {
+            at += 1;
+            while (at < source.length && source[at] !== '"') at += source[at] === '\\' ? 2 : 1;
+        } else if ('([{'.includes(char)) {
+            depth += 1;
+        } else if (')]}'.includes(char)) {
+            depth -= 1;
+            if (depth === 0) return at;
+        }
+    }
+    throw new Error(`unbalanced brackets after offset ${open}`);
+};
+const splitArguments = text => {
+    const parts = [];
+    let depth = 0;
+    let from = 0;
+    for (let at = 0; at < text.length; at += 1) {
+        const char = text[at];
+        if (char === '"') {
+            at += 1;
+            while (at < text.length && text[at] !== '"') at += text[at] === '\\' ? 2 : 1;
+        } else if ('([{'.includes(char)) {
+            depth += 1;
+        } else if (')]}'.includes(char)) {
+            depth -= 1;
+        } else if (char === ',' && depth === 0) {
+            parts.push(text.slice(from, at).trim());
+            from = at + 1;
+        }
+    }
+    parts.push(text.slice(from).trim());
+    return parts;
+};
+const withoutTestModules = source => {
+    const found = source.match(/#\[cfg\(test\)\]\s*mod \w+\s*\{/);
+    return found ? source.slice(0, found.index) : source;
+};
+export const pushCalls = source => {
+    const code = withoutTestModules(source);
+    return [...code.matchAll(/(\.)?\bpush_event\(/g)]
+        .filter(match => !/\bfn\s+$/.test(code.slice(0, match.index)))
+        .map(match => {
+            const open = match.index + match[0].length - 1;
+            const close = closingOf(code, open);
+            const args = splitArguments(code.slice(open + 1, close));
+            const method = match[1] === '.';
+            const start = code.slice(0, match.index).search(/[\w.:&]*$/);
+            return {
+                text: code.slice(start, close + 1).replace(/\s+/g, ' '),
+                method,
+                type: method ? args[0] : args[1],
+            };
+        });
+};
+
+export const tauriPushes = (read, files) => {
+    const pushed = new Map();
+    const problems = [];
+    const add = (type, file, to) => {
+        const entry = pushed.get(type) ?? { files: new Set(), to: new Set() };
+        entry.files.add(file);
+        entry.to.add(to);
+        pushed.set(type, entry);
+    };
+    for (const file of files) {
+        const source = read(file);
+        for (const call of pushCalls(source)) {
+            const to = call.method && file === MINI_APP_PUSHES ? 'mini-app' : 'main';
+            const literal = call.type?.match(/^"(\w+)"$/);
+            if (literal) {
+                add(literal[1], file, to);
+                continue;
+            }
+            const forwarded = FORWARDED_PUSHES[file];
+            if (forwarded?.call !== call.text) {
+                problems.push(`${file} pushes an event whose type is ${call.type}, not a string the check can read`);
+                continue;
+            }
+            for (const type of forwarded.types(source)) add(type, file, to);
+        }
+    }
+    return { pushed, problems };
+};
+
+export const checkContract = ({ read, complete, files = listFiles() }) => {
     const problems = [];
     const electron = new Set([
         ...BUILT_IN,
@@ -258,11 +388,31 @@ export const checkContract = ({ read, complete }) => {
         if (!tsResponses.has(request)) problems.push(`Rust response table has ${request}, which TS does not`);
     }
 
+    const { pushed, problems: unreadable } = tauriPushes(read, files.rust);
+    problems.push(...unreadable);
+    const appMessageTypes = new Set(files.appMessages.flatMap(file => keysOf(read(file), /^ {4}(\w+): /gm)));
+    const listeners = {
+        main: { label: 'the main web', sources: files.mainListeners.map(read) },
+        'mini-app': { label: 'the mini-app SDK', sources: files.miniAppListeners.map(read) },
+    };
+    for (const [type, { files: from, to }] of pushed) {
+        const where = [...from].join(', ');
+        if (!appMessageTypes.has(type)) {
+            problems.push(`Tauri pushes ${type} (${where}), which is not an AppMessageType`);
+            continue;
+        }
+        for (const page of to) {
+            if (!listeners[page].sources.some(source => source.includes(`'${type}'`))) {
+                problems.push(`Tauri pushes ${type} (${where}), which nothing in ${listeners[page].label} listens for`);
+            }
+        }
+    }
+
     const summary =
         `bridge contract ok: phone ${phone.size} (like the phone ${ANSWERED_LIKE_THE_PHONE.length}, ` +
         `desktop way ${ANSWERED_THE_DESKTOP_WAY.length}, not answered ${Object.keys(NOT_ANSWERED).length}, ` +
         `built in ${BUILT_IN.length}), mini-app ${phoneMiniApp.size}, Electron ${electron.size}, ` +
-        `Tauri lists ${tauri.size}${complete ? ' (complete)' : ''}`;
+        `Tauri lists ${tauri.size}${complete ? ' (complete)' : ''}, Tauri pushes ${pushed.size}`;
     return { problems, summary };
 };
 
