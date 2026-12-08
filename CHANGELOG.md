@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026-12-08] - root@0.181.2, @chatic/web@0.105.2
+
+### Bug Fixes
+
+- (web) offer the dev code bypass on the invite-accept phone check
+
 ## [2026-12-08] - No version updates
 
 ### Features
