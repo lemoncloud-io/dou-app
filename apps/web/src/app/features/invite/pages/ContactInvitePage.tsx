@@ -37,10 +37,12 @@ import { PlaceProfileCreateDialog } from '../../../ui/components/PlaceProfileCre
 import { useSetMyPlaceProfile } from '../../../hooks';
 import { InviterVerifyPrompt } from '../components/InviterVerifyPrompt';
 import { ReinviteDialog } from '../components/ReinviteDialog';
+import { useQuickInvite, useQuickInviteEnabled } from '../hooks/useQuickInvite';
 import { useRetireInvite, type RetireOutcome } from '../hooks/useRetireInvite';
 import { resolveReinviteVariant, type ReinviteVariant } from '../utils/inviteStatus';
 import { composeInviteSmsBody } from '../utils/inviteMessageCopy';
 import { sendInviteMessage } from '../utils/sendInviteMessage';
+import { copyMessageToClipboard } from '../../channels/utils/copyMessageToClipboard';
 
 const NAME_MAX = 20;
 const PHONE_INPUT_MAX = 20;
@@ -92,6 +94,8 @@ export const ContactInvitePage = () => {
     const { invites } = useRelayInvites();
     const { createInvite } = useRelayInviteMutations();
     const { retire } = useRetireInvite();
+    const { isEnabled: isQuickInviteEnabled } = useQuickInviteEnabled();
+    const quickInvite = useQuickInvite();
     const { record, findByPhone } = useSentInviteLog();
     const { profile: myProfile } = useMyProfile();
     const { absent: isProfileAbsent, markPresent } = usePlaceProfileAbsent();
@@ -126,6 +130,17 @@ export const ContactInvitePage = () => {
         return { country, e164: toE164(phoneInput, country) };
     };
 
+    const reportIssueError = (error: unknown) => {
+        if (getSocketErrorCode(error) === 403 && !verifyOfferedRef.current) {
+            verifyOfferedRef.current = true;
+            setVerifyMode('login');
+        } else if (getSocketErrorCode(error) === 403) {
+            toast({ title: t('contactInvite.issueForbidden'), variant: 'destructive' });
+        } else {
+            toast({ title: t('contactInvite.issueFailed'), variant: 'destructive' });
+        }
+    };
+
     const finishIssue = async (target: IssueTarget, recipientName: string) => {
         setIsSubmitting(true);
         try {
@@ -155,14 +170,7 @@ export const ContactInvitePage = () => {
             });
         } catch (error) {
             logger.error('INVITE', '[ContactInvitePage] send failed', { error });
-            if (getSocketErrorCode(error) === 403 && !verifyOfferedRef.current) {
-                verifyOfferedRef.current = true;
-                setVerifyMode('login');
-            } else if (getSocketErrorCode(error) === 403) {
-                toast({ title: t('contactInvite.issueForbidden'), variant: 'destructive' });
-            } else {
-                toast({ title: t('contactInvite.issueFailed'), variant: 'destructive' });
-            }
+            reportIssueError(error);
         } finally {
             setIsSubmitting(false);
         }
@@ -225,6 +233,25 @@ export const ContactInvitePage = () => {
         }
 
         void finishIssue(target, trimmedName);
+    };
+
+    const handleQuickIssue = async () => {
+        if (isSubmitting) return;
+        setIsSubmitting(true);
+        try {
+            const { invite, nationalPhone } = await quickInvite.issueRelay();
+            const copied = await copyMessageToClipboard(invite.deeplink ?? '').catch(() => false);
+            toast({
+                title: t('contactInvite.quickIssueToast', { phone: nationalPhone }),
+                description: copied ? t('contactInvite.quickIssueCopied') : undefined,
+            });
+            navigate(ROUTES.invite.waiting(invite.id ?? ''), { replace: true });
+        } catch (error) {
+            logger.error('invite.quick_issue_failed', 'quick invite to a fictional number failed', { error });
+            reportIssueError(error);
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     const handleReissue = async () => {
@@ -301,6 +328,17 @@ export const ContactInvitePage = () => {
                             description={t('contactInvite.phoneHint')}
                             leading={<CountrySelect value={country} onChange={handleCountryChange} />}
                         />
+
+                        {isQuickInviteEnabled && !reinviteEntry && (
+                            <button
+                                type="button"
+                                disabled={isSubmitting}
+                                onClick={() => void handleQuickIssue()}
+                                className="mx-4 rounded-xl border border-dashed border-border px-4 py-3 text-[14px] font-medium text-description disabled:opacity-50"
+                            >
+                                {t('contactInvite.quickIssue')}
+                            </button>
+                        )}
                     </div>
                 </>
             )}

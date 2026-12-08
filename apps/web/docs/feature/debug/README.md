@@ -1,6 +1,6 @@
 # debug — the developer overlay and the gate in front of it
 
-`apps/web/src/app/features/debug` is the app's only developer surface: a floating panel of **26
+`apps/web/src/app/features/debug` is the app's only developer surface: a floating panel of **27
 screens** that inspect runtime state, drive native bridge commands and read cached rows directly,
 plus the hidden gate that decides whether that panel exists at all. There is no `/debug` route —
 the panel is an overlay mounted beside the router, and the only way in is the gate.
@@ -22,7 +22,7 @@ Things that sound like they are here and are not:
 
 ## Responsibilities
 
-**In** — the unlock gate and its dialog; the panel's navigation, sizing and chrome; the 26 screens
+**In** — the unlock gate and its dialog; the panel's navigation, sizing and chrome; the 27 screens
 and their copy; the runtime metric collectors.
 
 **Out** —
@@ -396,6 +396,30 @@ What the individual screens do:
 - **Sub WebView** opens a sub web view by hand and shows the whole round trip, including the
   `OnSubWebViewClosed` event with its reason and `result`, which the Bridge screen would not show.
   Every close is logged, not only the views this screen opened.
+- **Quick invite** issues a real invite to a fictional number (`+1 202-555-0100`–`0199`) with one
+  tap, behind `feature.invite.quickIssue` (local and development builds only; on a PROD build the
+  switch is disabled whatever the stored value). The switch on the screen writes that key, and the same
+  key adds a one-tap 1:1 button to the contact invite screen
+  ([relay-invite-sender.md](../invite/relay-invite-sender.md#quick-invite-a-developer-shortcut)).
+  Two kinds:
+    - **DoU Home 1:1** — a relay invite (`invite.create`). The server issues it only to a main user with
+      a verified number, so a guest or an account with no number is offered the verification sheet next
+      to the issue button, and so is anyone a `403` came back for, in `login` mode. The sheet's mode is
+      chosen when it opens and kept, not derived on each render.
+    - **Cloud** — `user.invite` on the open cloud's session, into the place with no room or into a
+      group room of the session's place, picked from the active cloud's channels (read through the
+      observation mirror) with the home list's own rule, `isInPlaceList` and a group kind. It is
+      disabled while DoU Home is open, and a `403` says only the place owner can invite. The
+      [place invite](../invite/place-invite.md#what-goes-on-the-wire) describes what the server does
+      with it: each issue makes the number a member of the place at once, and that member cannot be
+      removed, which the screen says under the target. Before sending, the session's committed place
+      must be the one on screen, as on the place invite page; during a switch or a credential renewal
+      nothing is sent. These numbers come from the same range, avoiding only the ones this screen issued
+      in this visit: the server lists cloud invites nowhere the client can read.
+
+    Each result lists the kind, where it invites into, the number to verify on the accepting device,
+    the code and the link, each copyable. The screen skips the place-profile gate the invite screen
+    has: its reason, the SMS signature, does not apply when no text is sent.
 
 ## Usage
 

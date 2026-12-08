@@ -79,6 +79,17 @@ export const featureModule: ConfigRegistryModule = {
         writableBy: ['local', 'server'],
         persist: 'session',
     },
+    'feature.invite.quickIssue': {
+        title: 'Quick invite issue',
+        description:
+            'Issues a relay invite to a fictional number in one tap, from the debug panel and the invite screen, without the SMS composer.',
+        type: 'boolean',
+        defaultValue: false,
+        surface: 'dev',
+        writableBy: ['local'],
+        persist: 'local',
+        appliesAt: 'live',
+    },
     'feature.miniApp.tab': {
         title: 'Mini app tab',
         description:

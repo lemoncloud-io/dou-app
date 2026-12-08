@@ -150,6 +150,12 @@ export const DEBUG_SCREENS = [
         load: () => import('./screens/IapScreen').then(m => ({ default: m.IapScreen })),
     },
     {
+        key: 'QuickInvite',
+        icon: 'MailPlus',
+        section: 'tools',
+        load: () => import('./screens/QuickInviteScreen').then(m => ({ default: m.QuickInviteScreen })),
+    },
+    {
         key: 'InviteRedirect',
         icon: 'Link2',
         section: 'tools',

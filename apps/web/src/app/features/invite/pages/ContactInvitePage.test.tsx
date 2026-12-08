@@ -17,6 +17,9 @@ const markPresent = jest.fn(() => {
     mockProfileAbsent = false;
 });
 let mockRouteState: unknown = null;
+let mockQuickInviteEnabled = false;
+const quickIssue = jest.fn();
+const copyToClipboard = jest.fn();
 
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'ko' } }),
@@ -57,6 +60,13 @@ jest.mock('../../../ui/components/PlaceProfileCreateDialog', () => ({
     ),
 }));
 jest.mock('../hooks/useRetireInvite', () => ({ useRetireInvite: () => ({ retire }) }));
+jest.mock('../../channels/utils/copyMessageToClipboard', () => ({
+    copyMessageToClipboard: (...args: unknown[]) => copyToClipboard(...args),
+}));
+jest.mock('../hooks/useQuickInvite', () => ({
+    useQuickInvite: () => ({ issueRelay: quickIssue, issueCloud: jest.fn() }),
+    useQuickInviteEnabled: () => ({ isAvailable: true, isEnabled: mockQuickInviteEnabled, setEnabled: jest.fn() }),
+}));
 jest.mock('../utils/sendInviteMessage', () => ({
     sendInviteMessage: (...args: unknown[]) => sendInviteMessage(...args),
 }));
@@ -99,6 +109,7 @@ describe('ContactInvitePage', () => {
         mockLinkedPhone = 'linked';
         mockProfileAbsent = false;
         mockRouteState = null;
+        mockQuickInviteEnabled = false;
         findByPhone.mockReturnValue(undefined);
         sendInviteMessage.mockResolvedValue('sms');
         retire.mockResolvedValue('canceled');
@@ -649,5 +660,56 @@ describe('ContactInvitePage — 재초대 모드 (ADR-0068)', () => {
         await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'contactInvite.reinviteAlreadyAccepted' }));
         expect(createInvite).not.toHaveBeenCalled();
         expect(navigate).toHaveBeenCalledWith('/channels/ch-1/room', { replace: true });
+    });
+    describe('quick invite (dev toggle)', () => {
+        it('shows no quick-issue button while the toggle is off', () => {
+            render(<ContactInvitePage />);
+
+            expect(screen.queryByText('contactInvite.quickIssue')).not.toBeInTheDocument();
+        });
+
+        it('issues to a fictional number and opens the waiting screen without the SMS composer', async () => {
+            mockQuickInviteEnabled = true;
+            quickIssue.mockResolvedValue({
+                invite: { id: 'inv-q', deeplink: 'https://dev.example/s?code=q' },
+                phone: '+12025550142',
+                nationalPhone: '2025550142',
+                name: 'Debug 42',
+            });
+            copyToClipboard.mockResolvedValue(true);
+            render(<ContactInvitePage />);
+
+            fireEvent.click(screen.getByText('contactInvite.quickIssue'));
+
+            await waitFor(() =>
+                expect(navigate).toHaveBeenCalledWith(expect.stringContaining('inv-q'), { replace: true })
+            );
+            expect(sendInviteMessage).not.toHaveBeenCalled();
+            expect(createInvite).not.toHaveBeenCalled();
+            expect(copyToClipboard).toHaveBeenCalledWith('https://dev.example/s?code=q');
+            expect(toast).toHaveBeenCalledWith({
+                title: 'contactInvite.quickIssueToast',
+                description: 'contactInvite.quickIssueCopied',
+            });
+        });
+
+        it('opens the login sheet when a quick issue is refused with 403', async () => {
+            mockQuickInviteEnabled = true;
+            quickIssue.mockRejectedValue(new Error('403 FORBIDDEN - not a main user'));
+            render(<ContactInvitePage />);
+
+            fireEvent.click(screen.getByText('contactInvite.quickIssue'));
+
+            expect(await screen.findByText('verify-sheet:login')).toBeInTheDocument();
+            expect(navigate).not.toHaveBeenCalled();
+        });
+
+        it('hides the quick-issue button on a re-invite into an existing room', () => {
+            mockQuickInviteEnabled = true;
+            mockRouteState = { reinvite: { channelId: 'ch-1', name: '친구', phone: '+821012345678' } };
+            render(<ContactInvitePage />);
+
+            expect(screen.queryByText('contactInvite.quickIssue')).not.toBeInTheDocument();
+        });
     });
 });

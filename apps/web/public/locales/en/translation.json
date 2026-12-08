@@ -2283,6 +2283,9 @@
             "deliveryFailed": "Invite sent — please try sharing the link again"
         },
         "issueFailed": "Couldn't send the invite. Please try again in a moment",
+        "quickIssue": "[DEV] Issue to a fictional number",
+        "quickIssueToast": "Invite issued to fictional number {{phone}}",
+        "quickIssueCopied": "The link is copied to the clipboard",
         "reinvite": {
             "pending": {
                 "title": "You already sent an invite",
