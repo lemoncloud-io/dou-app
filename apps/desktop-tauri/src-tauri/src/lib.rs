@@ -59,21 +59,13 @@ fn pass_to(
     if let Some(profile) = profile {
         params["profile"] = serde_json::json!(profile);
     }
-    let deadline = std::time::Instant::now() + Duration::from_secs(10);
-    loop {
-        match shell_client::call_within(
-            &Paths::new(sock_root),
-            "second_instance",
-            params.clone(),
-            Duration::from_secs(10),
-        ) {
-            Ok(_) => return Ok(()),
-            Err(_) if std::time::Instant::now() < deadline => {
-                std::thread::sleep(Duration::from_millis(200));
-            }
-            Err(error) => return Err(error),
-        }
-    }
+    shell_client::call_until(
+        &Paths::new(sock_root),
+        "second_instance",
+        params,
+        std::time::Instant::now() + Duration::from_secs(10),
+    )
+    .map(|_| ())
 }
 
 fn hand_over(paths: &Paths, cli: &Cli) -> ! {

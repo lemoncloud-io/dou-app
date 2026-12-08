@@ -16,6 +16,7 @@ const MAX_DELAY: Duration = Duration::from_secs(30);
 const ATTACHED_CHECK: Duration = Duration::from_secs(2);
 
 pub type Served = Box<dyn Fn() -> bool + Send + Sync>;
+pub type Log = Box<dyn Fn(&str) + Send + Sync>;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Spec {
@@ -99,7 +100,7 @@ pub enum Status {
 struct Shared {
     spec: Spec,
     sink: Arc<Sink>,
-    shell: Arc<Sink>,
+    log: Log,
     served: Served,
     stop: AtomicBool,
     reset: AtomicBool,
@@ -183,19 +184,14 @@ fn supervise(shared: Arc<Shared>) {
             backoff.reset();
         }
         if (shared.served)() {
-            shared.shell.stamped(
-                "shell",
-                "another dou already serves this profile; attaching to it",
-            );
+            (shared.log)("another dou already serves this profile; attaching to it");
             shared.set(Status::Attached);
             backoff.reset();
             while !shared.halted() && (shared.served)() {
                 sleep_unless_halted(&shared, ATTACHED_CHECK);
             }
             if !shared.halted() {
-                shared
-                    .shell
-                    .stamped("shell", "the attached dou stopped; starting our own");
+                (shared.log)("the attached dou stopped; starting our own");
             }
             continue;
         }
@@ -213,23 +209,17 @@ fn supervise(shared: Arc<Shared>) {
                     match child.try_wait() {
                         Ok(None) => std::thread::sleep(POLL),
                         Ok(Some(status)) => {
-                            shared
-                                .shell
-                                .stamped("shell", &format!("dou exited: {status}"));
+                            (shared.log)(&format!("dou exited: {status}"));
                             break;
                         }
                         Err(error) => {
-                            shared
-                                .shell
-                                .stamped("shell", &format!("dou wait failed: {error}"));
+                            (shared.log)(&format!("dou wait failed: {error}"));
                             break;
                         }
                     }
                 }
             }
-            Err(error) => shared
-                .shell
-                .stamped("shell", &format!("dou did not start: {error}")),
+            Err(error) => (shared.log)(&format!("dou did not start: {error}")),
         }
         if shared.halted() {
             continue;
@@ -241,7 +231,7 @@ fn supervise(shared: Arc<Shared>) {
             }
             None => {
                 let message = "dou keeps stopping; see logs/node.log".to_string();
-                shared.shell.stamped("shell", &message);
+                (shared.log)(&message);
                 shared.set(Status::Failed(message));
                 while !shared.halted() && !shared.reset.load(Ordering::SeqCst) {
                     std::thread::sleep(POLL);
@@ -253,11 +243,11 @@ fn supervise(shared: Arc<Shared>) {
 }
 
 impl Sidecar {
-    pub fn start(spec: Spec, sink: Arc<Sink>, shell: Arc<Sink>, served: Served) -> Self {
+    pub fn start(spec: Spec, sink: Arc<Sink>, log: Log, served: Served) -> Self {
         let shared = Arc::new(Shared {
             spec,
             sink,
-            shell,
+            log,
             served,
             stop: AtomicBool::new(false),
             reset: AtomicBool::new(false),
@@ -367,7 +357,7 @@ mod tests {
         let (_dir, paths) = paths();
         let marker = paths.root().join("starts");
         let spec = script(&format!("echo x >> {}; sleep 30", marker.display()));
-        let sidecar = Sidecar::start(spec, sink(&paths), sink(&paths), Box::new(|| false));
+        let sidecar = Sidecar::start(spec, sink(&paths), Box::new(|_| {}), Box::new(|| false));
         let end = Instant::now() + Duration::from_secs(5);
         while !marker.exists() && Instant::now() < end {
             std::thread::sleep(POLL);
@@ -389,7 +379,7 @@ mod tests {
         let sidecar = Sidecar::start(
             spec,
             sink(&paths),
-            sink(&paths),
+            Box::new(|_| {}),
             Box::new(move || seen.load(Ordering::SeqCst)),
         );
         let end = Instant::now() + Duration::from_secs(5);

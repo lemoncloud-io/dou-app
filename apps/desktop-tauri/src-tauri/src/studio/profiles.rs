@@ -473,7 +473,9 @@ pub fn rename(app: &AppHandle, name: &str) -> Result<Value, String> {
     apply_title(app);
     let value = view(app);
     let _ = app.emit_to(crate::window::STUDIO, CHANGED_EVENT, value.clone());
-    crate::logs::shell(&format!("renamed profile {}", current.display()));
+    if let Some(host) = crate::profile_host::selected(app) {
+        host.log(&format!("renamed profile {}", current.display()));
+    }
     Ok(value)
 }
 
@@ -568,11 +570,11 @@ fn report(outcome: Result<(), String>, target: &Path, place: &str) {
 
 fn bring_forward(target: PathBuf) {
     std::thread::spawn(move || {
-        let outcome = crate::shell_client::call_within(
+        let outcome = crate::shell_client::call_until(
             &Paths::new(&target),
             "second_instance",
             json!({ "argv": [] }),
-            std::time::Duration::from_secs(10),
+            std::time::Instant::now() + std::time::Duration::from_secs(10),
         )
         .map(|_| ());
         report(outcome, &target, "in the process that holds it");
