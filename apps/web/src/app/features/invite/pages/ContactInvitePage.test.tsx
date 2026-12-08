@@ -65,7 +65,7 @@ jest.mock('../../channels/utils/copyMessageToClipboard', () => ({
 }));
 jest.mock('../hooks/useQuickInvite', () => ({
     useQuickInvite: () => ({ issueRelay: quickIssue, issueCloud: jest.fn() }),
-    useQuickInviteEnabled: () => ({ isAvailable: true, isEnabled: mockQuickInviteEnabled, setEnabled: jest.fn() }),
+    useQuickInviteEnabled: () => ({ canToggle: true, isEnabled: mockQuickInviteEnabled, setEnabled: jest.fn() }),
 }));
 jest.mock('../utils/sendInviteMessage', () => ({
     sendInviteMessage: (...args: unknown[]) => sendInviteMessage(...args),

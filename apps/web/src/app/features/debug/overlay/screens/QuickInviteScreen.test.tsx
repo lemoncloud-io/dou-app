@@ -9,6 +9,7 @@ const issue = jest.fn();
 const issueCloud = jest.fn();
 const setEnabled = jest.fn();
 let mockEnabled = false;
+let mockCanToggle = true;
 let mockCloudId = 'default';
 let mockChannels: Array<{ id: string; name?: string; stereo?: string; sid?: string }> = [];
 let mockIsGuest = false;
@@ -25,7 +26,7 @@ jest.mock('@chatic/runtime-react', () =>
 jest.mock('../../../invite/hooks/useQuickInvite', () => ({
     ...jest.requireActual('../../../invite/hooks/useQuickInvite'),
     useQuickInvite: () => ({ issueRelay: issue, issueCloud }),
-    useQuickInviteEnabled: () => ({ isAvailable: true, isEnabled: mockEnabled, setEnabled }),
+    useQuickInviteEnabled: () => ({ canToggle: mockCanToggle, isEnabled: mockEnabled, setEnabled }),
 }));
 jest.mock('../sharedObservationStore', () => ({
     useDebugObservation: () => ({
@@ -48,6 +49,7 @@ describe('QuickInviteScreen', () => {
     beforeEach(() => {
         jest.clearAllMocks();
         mockEnabled = false;
+        mockCanToggle = true;
         mockIsGuest = false;
         mockLinkedPhone = 'linked';
         mockCloudId = 'default';
@@ -63,6 +65,17 @@ describe('QuickInviteScreen', () => {
 
         await userEvent.click(screen.getByRole('switch'));
         expect(setEnabled).toHaveBeenCalledWith(true);
+    });
+
+    it('disables the switch while config keeps the key locked on this build', () => {
+        mockCanToggle = false;
+        render(<QuickInviteScreen />);
+
+        expect(screen.getByRole('switch')).toBeDisabled();
+        expect(
+            screen.getByText('Locked on this build. Unlock the config overrides (debug code) to change it.')
+        ).toBeInTheDocument();
+        expect(screen.queryByText('Turn it on to issue invites from here.')).not.toBeInTheDocument();
     });
 
     it('shows the fictional number and link of an issued invite', async () => {

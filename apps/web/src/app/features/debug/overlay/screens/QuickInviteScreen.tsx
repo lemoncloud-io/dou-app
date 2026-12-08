@@ -33,7 +33,7 @@ const formatExpiry = (expiredAt: number | undefined): string =>
 
 export const QuickInviteScreen = () => {
     const strings = useQuickInviteScreenStrings();
-    const { isAvailable, isEnabled, setEnabled } = useQuickInviteEnabled();
+    const { canToggle, isEnabled, setEnabled } = useQuickInviteEnabled();
     const { isGuest } = runtime.session.useRuntimeProfile();
     const { selectedCloudId, selectedSiteId } = runtime.session.useSessionSelection();
     const linked = useLinkedAccounts();
@@ -113,14 +113,14 @@ export const QuickInviteScreen = () => {
                     role="switch"
                     aria-checked={isEnabled}
                     checked={isEnabled}
-                    disabled={!isAvailable}
+                    disabled={!canToggle}
                     onChange={e => setEnabled(e.target.checked)}
                     className="h-5 w-5 shrink-0 accent-primary"
                 />
             </label>
 
-            {!isAvailable && <p className="text-[13px] text-muted-foreground">{strings.devOnly}</p>}
-            {isAvailable && !isEnabled && <p className="text-[13px] text-muted-foreground">{strings.offNotice}</p>}
+            {!canToggle && <p className="text-[13px] text-muted-foreground">{strings.locked}</p>}
+            {canToggle && !isEnabled && <p className="text-[13px] text-muted-foreground">{strings.offNotice}</p>}
 
             {isEnabled && (
                 <div role="radiogroup" aria-label={strings.modeLabel} className="grid grid-cols-2 gap-2">

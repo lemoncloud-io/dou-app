@@ -397,9 +397,11 @@ What the individual screens do:
   `OnSubWebViewClosed` event with its reason and `result`, which the Bridge screen would not show.
   Every close is logged, not only the views this screen opened.
 - **Quick invite** issues a real invite to a fictional number (`+1 202-555-0100`–`0199`) with one
-  tap, behind `feature.invite.quickIssue` (local and development builds only; on a PROD build the
-  switch is disabled whatever the stored value). The switch on the screen writes that key, and the same
-  key adds a one-tap 1:1 button to the contact invite screen
+  tap, behind `feature.invite.quickIssue`. Where it may be on is the config registry's rule, not this
+  screen's: a `dev` key, so on a PROD build its local value counts only after the override unlock,
+  and until then it resolves to its default, off. The switch follows the key's `canWrite` and shows
+  why it is disabled. On PROD it issues real invites on the production servers. The switch on the
+  screen writes that key, and the same key adds a one-tap 1:1 button to the contact invite screen
   ([relay-invite-sender.md](../invite/relay-invite-sender.md#quick-invite-a-developer-shortcut)).
   Two kinds:
     - **DoU Home 1:1** — a relay invite (`invite.create`). The server issues it only to a main user with

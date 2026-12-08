@@ -7,7 +7,7 @@ const en = {
     toggleLabel: 'Quick invite',
     toggleHint: 'Also adds a one-tap 1:1 button to the contact invite screen.',
     offNotice: 'Turn it on to issue invites from here.',
-    devOnly: 'Available on local and development builds only.',
+    locked: 'Locked on this build. Unlock the config overrides (debug code) to change it.',
     modeLabel: 'Invite kind',
     modes: {
         relay: { label: 'DoU Home 1:1', hint: 'Relay invite, opens a 1:1 room' },
@@ -49,7 +49,7 @@ const ko: typeof en = {
     toggleLabel: '초대장 바로 만들기',
     toggleHint: '켜면 연락처 초대 화면에도 1:1 바로 발급 버튼이 생깁니다.',
     offNotice: '켜야 여기서 발급할 수 있습니다.',
-    devOnly: '로컬·개발 빌드에서만 쓸 수 있습니다.',
+    locked: '이 빌드에서는 잠겨 있습니다. 설정 잠금(디버그 코드)을 풀어야 바꿀 수 있습니다.',
     modeLabel: '초대 종류',
     modes: {
         relay: { label: '두유홈 1:1', hint: '릴레이 초대, 1:1 방이 열림' },

@@ -4,7 +4,6 @@ import { RELAY_CLOUD_ID, runtime } from '@chatic/runtime-react';
 import type { MyInviteView } from '@lemoncloud/chatic-backend-api';
 
 import { INVITE_LIST_LIMIT, useRelayInviteMutations, useSentInviteLog, type RelayInviteRow } from '../../../hooks';
-import { isDevBuild } from '../../../utils/buildEnv';
 
 export const QUICK_INVITE_KEY = 'feature.invite.quickIssue';
 
@@ -85,13 +84,13 @@ export const buildFictionalTakenCheck = (
 export const toNationalFictional = (e164: string): string => e164.replace(/^\+1/, '');
 
 export const useQuickInviteEnabled = () => {
-    const isAvailable = isDevBuild();
-    const isEnabled = runtime.settings.useConfigValue<boolean>(QUICK_INVITE_KEY) === true && isAvailable;
+    const isEnabled = runtime.settings.useConfigValue<boolean>(QUICK_INVITE_KEY) === true;
+    const canToggle = runtime.settings.snapshot(QUICK_INVITE_KEY)?.canWrite.includes('local') ?? false;
     const setEnabled = useCallback(
         (next: boolean) => runtime.settings.set(QUICK_INVITE_KEY, next, { lane: 'local' }),
         []
     );
-    return { isAvailable, isEnabled, setEnabled };
+    return { canToggle, isEnabled, setEnabled };
 };
 
 const nameFor = (phone: string): string => `Debug ${phone.slice(-2)}`;

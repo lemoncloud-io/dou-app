@@ -223,8 +223,8 @@ rather than a reachable case.
 
 ### Quick invite, a developer shortcut
 
-`feature.invite.quickIssue` (dev surface, off by default, and read as off on any build that is not
-local or development) adds a dashed "[DEV] Issue to a fictional number" button under the form,
+`feature.invite.quickIssue` (dev surface, off by default; on a PROD build it stays off until the
+config override unlock, by the registry's own rule for `dev` keys) adds a dashed "[DEV] Issue to a fictional number" button under the form,
 toggled from the debug panel's Quick invite screen. `useQuickInvite().issueRelay` picks a number from
 the fictional `+1 202-555-0100`–`0199` range, names the invitee `Debug NN`, issues through the same
 `createInvite`, records it in `useSentInviteLog`, copies the link, and opens the waiting screen.
