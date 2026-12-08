@@ -180,6 +180,8 @@ pub fn run() {
             studio::studio_app_menu,
             studio::studio_profile,
             studio::studio_profile_rename,
+            studio::switcher::studio_profiles,
+            studio::switcher::studio_profile_select,
             start_page::start_state,
             start_page::start_retry,
             studio::commands::studio_get,

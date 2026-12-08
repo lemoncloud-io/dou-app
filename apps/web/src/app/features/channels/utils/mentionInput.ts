@@ -43,10 +43,11 @@ export const applyMentionPick = (
     label: string
 ): { text: string; caret: number } => {
     const from = Math.max(caret, at.start);
-    const wordEnd = from + (/^[^\s@]*/u.exec(text.slice(from))?.[0].length ?? 0);
-    const after = text.slice(wordEnd);
+    const wordEnd = from + (/^[^\s@*~`]*/u.exec(text.slice(from))?.[0].length ?? 0);
+    const marks = /^[*~`]*/u.exec(text.slice(wordEnd))?.[0] ?? '';
+    const after = text.slice(wordEnd + marks.length);
     const hasSpaceAfter = /^\s/u.test(after);
-    const inserted = `@${label}${hasSpaceAfter ? '' : ' '}`;
+    const inserted = `@${label}${marks}${hasSpaceAfter ? '' : ' '}`;
     const next = text.slice(0, at.start) + inserted + after;
     return { text: next, caret: at.start + inserted.length + (hasSpaceAfter ? 1 : 0) };
 };

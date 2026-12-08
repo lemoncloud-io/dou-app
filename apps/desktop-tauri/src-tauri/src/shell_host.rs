@@ -316,6 +316,7 @@ pub fn deliver_push(host: &ProfileHost, push: Push, test: bool) -> &'static str 
         }
     };
     let route = crate::fcm::for_profile(route, host.is_selected());
+    crate::studio::switcher::count_hidden(host);
     match route {
         Route::InApp => {
             crate::bridge::push_event(

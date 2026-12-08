@@ -6,6 +6,7 @@ pub mod page;
 mod panel;
 pub mod profiles;
 pub mod state;
+pub mod switcher;
 pub mod theme;
 
 pub use panel::*;

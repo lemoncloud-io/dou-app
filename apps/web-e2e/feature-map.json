@@ -8,6 +8,7 @@
             "attachment-picker.spec.ts",
             "audio-files.spec.ts",
             "chat-paging.spec.ts",
+            "composer-lists.spec.ts",
             "room-mute.spec.ts",
             "room-read.spec.ts",
             "chaos/offline-send.spec.ts",

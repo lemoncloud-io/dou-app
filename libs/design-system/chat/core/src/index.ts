@@ -11,3 +11,4 @@ export * from './BlockKitMessage';
 export * from './sourceLink';
 export * from './cardAccent';
 export * from './sampleWebhookBlocks';
+export * from './composer';

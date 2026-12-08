@@ -15,7 +15,7 @@ export const goBack = async (page: Page, shell: FakeShell, platform: ShellPlatfo
     else await page.goBack();
 };
 
-export const composer = (page: Page) => page.getByPlaceholder('Enter a message');
+export const composer = (page: Page) => page.getByRole('textbox', { name: 'Enter a message' });
 
 export const sendToBackground = (shell: FakeShell): void =>
     shell.push('OnBackgroundStatusChanged', { status: 'background', isBackground: true, isForeground: false });

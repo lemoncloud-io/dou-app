@@ -290,6 +290,23 @@ fn current_root(app: &AppHandle) -> Option<PathBuf> {
     crate::profile_host::selected(app).map(|host| host.paths.root().to_path_buf())
 }
 
+pub fn names_of(app: &AppHandle, roots: &[PathBuf]) -> Vec<Option<String>> {
+    let Some(default_root) = default_root(app) else {
+        return vec![None; roots.len()];
+    };
+    let lang = locale::current(app);
+    let entries = list_with(&default_root, roots);
+    roots
+        .iter()
+        .map(|root| {
+            entries
+                .iter()
+                .find(|entry| same(&entry.root, root))
+                .map(|entry| display_name(lang, entry))
+        })
+        .collect()
+}
+
 fn current_entry(app: &AppHandle) -> Option<Entry> {
     let (default_root, current) = (default_root(app)?, current_root(app)?);
     list(&default_root, &current)
@@ -416,6 +433,7 @@ pub fn show(host: &Arc<ProfileHost>) {
     if !changed {
         return;
     }
+    super::switcher::shown(host);
     super::forget_insets();
     if let Some(window) = crate::window::main_window(app) {
         if let Err(error) = crate::window::recreate_main(app) {

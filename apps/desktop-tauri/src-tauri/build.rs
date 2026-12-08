@@ -30,6 +30,8 @@ fn main() {
         "studio_app_menu",
         "studio_profile",
         "studio_profile_rename",
+        "studio_profiles",
+        "studio_profile_select",
         "start_state",
         "start_retry",
         "studio_get",

@@ -56,6 +56,15 @@ describe('applyMentionPick', () => {
             caret: 4,
         });
     });
+
+    it.each([
+        ['**hi @q**', 7, '**hi @Minsu** ', 14],
+        ['**hi @qu**x', 7, '**hi @Minsu** x', 14],
+        ['~~@q~~ there', 4, '~~@Minsu~~ there', 11],
+    ])('keeps the closing format marks of %j after the name', (text, caret, next, nextCaret) => {
+        const at = { start: text.indexOf('@'), query: text.slice(text.indexOf('@') + 1, caret) };
+        expect(applyMentionPick(text, at, caret, 'Minsu')).toEqual({ text: next, caret: nextCaret });
+    });
 });
 
 describe('mentionedLabels', () => {

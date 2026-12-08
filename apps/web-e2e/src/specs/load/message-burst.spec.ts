@@ -43,6 +43,6 @@ test(
         const sorted = [...burstRows].sort((a, b) => a - b);
         expect(sorted).toEqual(Array.from({ length: sorted.length }, (_, i) => BURST + 1 - sorted.length + 1 + i));
         await composer(page).fill('still typing after the burst');
-        await expect(composer(page)).toHaveValue('still typing after the burst');
+        await expect(composer(page)).toHaveText('still typing after the burst');
     }
 );

@@ -13,6 +13,8 @@
         "allow-studio-app-menu",
         "allow-studio-profile",
         "allow-studio-profile-rename",
+        "allow-studio-profiles",
+        "allow-studio-profile-select",
         "allow-studio-get",
         "allow-studio-set",
         "allow-studio-events",

@@ -445,8 +445,10 @@ one of them breaks it:
 
 1. An idle send button is `aria-disabled`, never really `disabled` — a disabled form control
    receives no pointer events at all, so step 2 would never run.
-2. Both `pointerdown` and `mousedown` have their default prevented, on the whole bottom bar. iOS
-   WKWebView moves focus on `mousedown`, so cancelling `pointerdown` alone leaks. `touchstart` is
+2. Both `pointerdown` and `mousedown` have their default prevented, on the whole bottom bar except
+   inside the field itself. iOS WKWebView moves focus on `mousedown`, so cancelling `pointerdown`
+   alone leaks. "Inside" is a `contains` check, not an equality: a tap on the rich field lands on a
+   line inside it, and cancelling that would keep the field from taking focus. `touchstart` is
    left alone: cancelling it would kill the send `click` too.
 3. `touch-manipulation` on the composer, so rapid taps are not read as a double-tap gesture.
 
@@ -462,6 +464,34 @@ The composer is disabled outright when the DM peer is gone — see
 [dm-and-self-chat.md](./dm-and-self-chat.md) — and while I have locked its input
 ([the input lock](#the-input-lock-a-lab-experiment)) — not while it is editing a message, which sends
 nothing new (see Editing).
+
+### The rich composer
+
+The room and the thread use
+[`RichMessageInput`](../../../src/app/features/channels/components/RichMessageInput.tsx) in place of
+`MessageInput` (ADR-0406), for everyone. It is a Lexical field that draws the message dialect as it is typed.
+
+- **The rules are the desktop's.** `COMPOSER_TRANSFORMERS` in `@chatic/design-system-chat-core`:
+  `- `, `* ` or `1. ` at the start of a line makes a list at once, `**bold**`, `*italic*`,
+  `~~strike~~` and `` `code` `` show when closed, and `> ` quotes. `+ a` and `2026. a` stay text, as
+  readers draw them.
+- **The value is still the markdown string.** Drafts, sending and editing are the same code.
+- **Enter.** The page decides first, with `isSendKey`, through `onEnterKey`. Where Enter does not send,
+  it continues a list, and Enter on an empty item leaves it. Shift+Enter in a list item starts the
+  next item.
+- **An empty line starts plain.** A new list item, or the field after a send, does not carry the style
+  of the line before it.
+- **The field answers the textarea reads.** `value`, `selectionStart` and `setSelectionRange` on the
+  field's root count the caret in the markdown string, so the mention picker and the edit bar work
+  unchanged. A caret at the end of a styled run reads inside its closing marks, so a pick there writes
+  `**hi @name** `, the name still bold and the space after the marks; a pick keeps any closing marks
+  it meets (`applyMentionPick`). Until a value the page sets has reached the editor, the field answers
+  with that value and a caret at its end, so the edit bar's move to the end lands there.
+- **The page's own changes are not undone.** A send that empties the field, an edit that fills it and a
+  pick each clear the undo history, so undo never brings back a sent message.
+- **No menu formatting.** The OS text-selection menu is left as it is; styles come from typing only.
+- **Not yet.** An `@` right after an opening mark (`**@`) opens no list, as in the plain field; a
+  pasted link keeps only its label, because the phone has no link rule yet.
 
 ### Mentions
 

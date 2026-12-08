@@ -25,7 +25,7 @@ const chooseFromFiles = async (page: Page): Promise<void> => {
 const openSelfChat = async (page: Page): Promise<void> => {
     await page.goto('/');
     await page.getByText(GUEST_NICK).first().click();
-    await expect(page.getByPlaceholder('Enter a message')).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Enter a message' })).toBeVisible();
 };
 
 const filesTray = (page: Page) => page.getByRole('group', { name: 'Files to send' });
