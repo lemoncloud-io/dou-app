@@ -938,8 +938,8 @@
             "inputPlaceholder": "Enter a message",
             "attachment": {
                 "openSource": "View source",
-                "openBuilder": "Set up",
-                "builderHint": "You can set up how this card looks in Block Kit Builder."
+                "openBuilder": "Open in builder",
+                "builderHint": "You can view this card in Block Kit Builder."
             },
             "unknown": "Unknown",
             "am": "AM",

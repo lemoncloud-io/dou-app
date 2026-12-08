@@ -223,7 +223,7 @@ describe('MessageList', () => {
         expect(screen.getAllByRole('link', { name: 'View source' })).toHaveLength(1);
     });
 
-    it('offers to set up a webhook card whose source is its Block Kit Builder page', () => {
+    it('offers to open a webhook card in Block Kit Builder when its source is the builder page', () => {
         const builder = 'https://block-kit.chatic.io/?template=lemoment.daily#card=eyJ0aXRsZSI6IngifQ';
         const webhook = {
             ...message(1, 'ada', WEBHOOK_SEND_DEPLOYMENT.content),
@@ -236,8 +236,8 @@ describe('MessageList', () => {
             wrapper,
         });
 
-        expect(screen.getByRole('link', { name: 'Set up' }).getAttribute('href')).toBe(builder);
-        expect(screen.getByText(/set up how this card looks in Block Kit Builder/)).toBeDefined();
+        expect(screen.getByRole('link', { name: 'Open in builder' }).getAttribute('href')).toBe(builder);
+        expect(screen.getByText(/view this card in Block Kit Builder/)).toBeDefined();
         expect(screen.queryByRole('link', { name: 'View source' })).toBeNull();
     });
 

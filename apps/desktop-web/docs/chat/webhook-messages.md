@@ -88,11 +88,13 @@ carries `source$: null`, which reads as none. Messages the server stored before 
   address becomes a link. When nothing drawable is left once that element is off — it was the card's only drawable line — the
   card shows the message's own text with the link under it.
   The move is drawing only: what Copy and Save read (below) is unchanged.
-- **Set-up line.** A sender can point its source at its own page in Block Kit Builder
+- **Builder line.** A sender can point its source at its own page in Block Kit Builder
   (`https://block-kit.chatic.io/?template=<id>#card=<card>`; lemoment does this for every card). Such a
   link is not a report, so instead of "View source" the foot of the card reads a hint
-  (`chat.webhook.builderHint`) followed by a "Set up" link (`chat.webhook.openBuilder`) that opens the
-  builder on this card. `isBlockKitBuilderUrl` decides: `https`, host `block-kit.chatic.io` exactly, and a
+  (`chat.webhook.builderHint`) followed by an "Open in builder" link (`chat.webhook.openBuilder`) that opens
+  the builder on this card. The words say "open", not "set up": the server builds every webhook card
+  from the sender's fields by one fixed rule and keeps no per-sender template, so an edit made in the
+  builder does not reach the next card. `isBlockKitBuilderUrl` decides: `https`, host `block-kit.chatic.io` exactly, and a
   non-empty `template` and a non-empty `#card`; any other address stays "View source".
 
 `content` is not the card: for a message with `blocks$` it is the server's plain-text summary, and it

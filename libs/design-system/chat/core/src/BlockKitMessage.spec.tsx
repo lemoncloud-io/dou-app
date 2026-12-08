@@ -186,7 +186,7 @@ describe('BlockKitMessage', () => {
             expect(notPrevented).toBe(false);
         });
 
-        it('turns a Block Kit Builder link into a set-up line under the card', () => {
+        it('turns a Block Kit Builder link into a builder line under the card', () => {
             const builder = 'https://block-kit.chatic.io/?template=lemoment.daily#card=eyJ0aXRsZSI6IngifQ';
             const onLinkClick = vi.fn();
             render(
@@ -195,12 +195,12 @@ describe('BlockKitMessage', () => {
                     raw=""
                     sourceUrl={builder}
                     onLinkClick={onLinkClick}
-                    labels={{ openBuilder: '설정하기', builderHint: '블록킷 빌더에서 설정할 수 있어요.' }}
+                    labels={{ openBuilder: '빌더에서 열기', builderHint: '블록킷 빌더에서 이 카드를 볼 수 있어요.' }}
                 />
             );
-            const link = screen.getByRole('link', { name: '설정하기' });
+            const link = screen.getByRole('link', { name: '빌더에서 열기' });
             expect(link.getAttribute('href')).toBe(builder);
-            expect(link.parentElement?.textContent).toBe('블록킷 빌더에서 설정할 수 있어요. 설정하기');
+            expect(link.parentElement?.textContent).toBe('블록킷 빌더에서 이 카드를 볼 수 있어요. 빌더에서 열기');
             expect(link.parentElement?.nextElementSibling).toBeNull();
             expect(screen.queryByRole('link', { name: 'View source' })).toBeNull();
             fireEvent.click(link);

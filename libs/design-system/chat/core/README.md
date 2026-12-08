@@ -75,7 +75,8 @@ reader. It has no i18n of its own either — see [Labels](#labels).
    stores without reading; `isWebUrl` lets `http` and `https` through and nothing else, because a
    caller hands that link to the OS browser. A link to the sender's own Block Kit Builder page
    (`isBlockKitBuilderUrl`: `https`, host `block-kit.chatic.io`, a `template` and a `#card`) is not a
-   report, so it is drawn as a set-up line, a hint followed by a "Set up" link, instead of "View source".
+   report, so it is drawn as a builder line, a hint followed by an "Open in builder" link, instead of
+   "View source".
 
 ## Why it works this way
 
@@ -163,7 +164,7 @@ if (blocks) {
 ## Labels
 
 The renderer shows five labels of its own: expand and collapse on a folded code block, the accessible
-name of the source link, and the hint and link text of the set-up line a builder link gets. Each
+name of the source link, and the hint and link text of the builder line a builder link gets. Each
 caller already translates differently (`web` fetches its locales, `desktop-web` bundles typed tables,
 the builder has none), so this lib does not grow an i18n of its own: a caller passes `labels` to
 `BlockKitMessage`, and anything left out reads in English, which is what the builder's preview wants.

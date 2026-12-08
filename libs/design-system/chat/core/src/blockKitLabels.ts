@@ -12,8 +12,8 @@ export const DEFAULT_BLOCK_KIT_LABELS: BlockKitLabels = {
     expandCode: hiddenLines => `View more (${hiddenLines} lines)`,
     collapseCode: 'View less',
     openSource: 'View source',
-    openBuilder: 'Set up',
-    builderHint: 'You can set up how this card looks in Block Kit Builder.',
+    openBuilder: 'Open in builder',
+    builderHint: 'You can view this card in Block Kit Builder.',
 };
 
 export const BlockKitLabelsContext = createContext<BlockKitLabels>(DEFAULT_BLOCK_KIT_LABELS);

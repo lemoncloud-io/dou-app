@@ -753,7 +753,7 @@ describe('ChannelMessageRow', () => {
                 expect(links[0]).toHaveAttribute('href', 'https://example.com/actions/runs/1');
             });
 
-            it('turns a Block Kit Builder source into a set-up line', () => {
+            it('turns a Block Kit Builder source into a builder line', () => {
                 const builder = 'https://block-kit.chatic.io/?template=lemoment.daily#card=e30';
                 render(
                     <ChannelMessageRow
