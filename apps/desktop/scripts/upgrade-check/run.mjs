@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createConnection } from 'node:net';
 import { createRequire } from 'node:module';
 import { homedir, tmpdir } from 'node:os';
@@ -133,12 +133,12 @@ const buildShell = (work, name, origin, engineSession, presetFile) => {
     return appDir;
 };
 
-const launch = async (appDir, home) => {
+const launch = async (appDir, home, inspectPort = null) => {
     const port = await freePort();
     const child = track(
-        spawn(electronBin, [appDir, `--remote-debugging-port=${port}`], {
+        spawn(electronBin, [appDir, `--remote-debugging-port=${port}`, ...(inspectPort ? [`--inspect=${inspectPort}`] : [])], {
             env: childEnv({ CFFIXED_USER_HOME: home }),
-            stdio: 'ignore',
+            stdio: ['ignore', ...Array(2).fill(openSync(`${home}-shell.log`, 'a'))],
         })
     );
     const isolated = join(home, 'Library', 'Application Support', USER_DATA_NAME);
@@ -292,6 +292,97 @@ const listTools = socketPath =>
         });
     });
 
+const closeWindowsInMain = async inspectPort => {
+    const [target] = await (await fetch(`http://127.0.0.1:${inspectPort}/json/list`)).json();
+    const socket = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((done, fail) => {
+        socket.onopen = done;
+        socket.onerror = () => fail(new Error('the main process inspector did not open'));
+    });
+    const answered = new Promise(done => {
+        socket.onmessage = event => {
+            const message = JSON.parse(String(event.data));
+            if (message.id === 1) done(message.result?.exceptionDetails ? JSON.stringify(message.result.exceptionDetails.exception?.description ?? message.result.exceptionDetails.text) : message.result?.result?.value);
+        };
+    });
+    socket.send(
+        JSON.stringify({
+            id: 1,
+            method: 'Runtime.evaluate',
+            params: {
+                expression:
+                    "(() => { const { BrowserWindow } = require('electron'); BrowserWindow.getAllWindows().forEach(win => win.close()); return BrowserWindow.getAllWindows().filter(win => win.isVisible()).length; })()",
+                returnByValue: true,
+                includeCommandLineAPI: true,
+            },
+        })
+    );
+    const visible = await answered;
+    socket.close();
+    if (visible !== 0) throw new Error(`closing the windows left ${visible} visible`);
+};
+
+const registeredArgv = socketPath =>
+    new Promise((done, fail) => {
+        const socket = createConnection(socketPath);
+        let buffer = '';
+        const timer = setTimeout(() => {
+            socket.destroy();
+            fail(new Error('the engine did not answer dou/register/list'));
+        }, 20_000);
+        socket.on('connect', () => socket.write(`${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'dou/register/list', params: {} })}\n`));
+        socket.on('data', chunk => {
+            buffer += chunk.toString('utf8');
+            for (const line of buffer.split('\n').slice(0, -1)) {
+                const message = JSON.parse(line);
+                if (message.id !== 1) continue;
+                clearTimeout(timer);
+                socket.end();
+                if (Array.isArray(message.result?.argv)) done(message.result.argv);
+                else fail(new Error(`dou/register/list answered no argv: ${JSON.stringify(message.error ?? message.result)}`));
+            }
+            buffer = buffer.slice(buffer.lastIndexOf('\n') + 1);
+        });
+        socket.on('error', error => {
+            clearTimeout(timer);
+            fail(error);
+        });
+    });
+
+const listToolsThroughPipe = argv =>
+    new Promise((done, fail) => {
+        const [command, ...args] = argv;
+        const child = spawn(command, args, {
+            env: childEnv({}),
+            stdio: ['pipe', 'pipe', 'pipe'],
+        });
+        let buffer = '';
+        let errors = '';
+        const timer = setTimeout(() => {
+            child.kill();
+            fail(new Error(`the Claude pipe did not answer tools/list: ${errors.trim()}`));
+        }, 30_000);
+        const send = message => child.stdin.write(`${JSON.stringify(message)}\n`);
+        child.stderr.on('data', chunk => {
+            errors += chunk.toString('utf8');
+        });
+        child.stdout.on('data', chunk => {
+            buffer += chunk.toString('utf8');
+            for (const line of buffer.split('\n').slice(0, -1)) {
+                const message = JSON.parse(line);
+                if (message.id === 2) {
+                    clearTimeout(timer);
+                    child.stdin.end();
+                    done(message.result?.tools ?? []);
+                }
+            }
+            buffer = buffer.slice(buffer.lastIndexOf('\n') + 1);
+        });
+        send({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'upgrade-check', version: '0' } } });
+        send({ jsonrpc: '2.0', method: 'notifications/initialized' });
+        send({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
+    });
+
 const compare = (reasons, label, before, after) => {
     if (JSON.stringify(before) !== JSON.stringify(after)) reasons.push(`${label} changed: ${JSON.stringify(before)} → ${JSON.stringify(after)}`);
 };
@@ -316,7 +407,8 @@ const runPersona = async (work, persona, origin, oldApp, newApp, engineScenario)
 
         const secondHome = sabotage === 'fresh-home' ? join(work, `home-${persona}-fresh`) : home;
         mkdirSync(secondHome, { recursive: true });
-        const second = await launch(newApp, secondHome);
+        const inspectPort = scenario === 'mcp-tools' ? await freePort() : null;
+        const second = await launch(newApp, secondHome, inspectPort);
         const secondPage = await mainPage(second.browser, origin);
         const consoleLines = [];
         secondPage.on('console', message => {
@@ -349,6 +441,29 @@ const runPersona = async (work, persona, origin, oldApp, newApp, engineScenario)
                 });
                 log(`MCP tools: ${tools.length}`);
                 if (tools.length === 0) reasons.push('the MCP socket listed no tools');
+                const argv = await registeredArgv(socketPath).catch(error => {
+                    reasons.push(String(error.message ?? error));
+                    return [];
+                });
+                log(`registered Claude command: ${argv.map(part => (part.includes(work) ? part.replace(work, '<work>') : part)).join(' ')}`);
+                const expected = ['/usr/bin/env', 'ELECTRON_RUN_AS_NODE=1'];
+                if (argv[0] !== expected[0] || argv[1] !== expected[1] || !String(argv[3] ?? '').endsWith('/engine/main.mjs')) {
+                    reasons.push(`the engine registers ${JSON.stringify(argv[0])} … instead of the app binary run as Node with engine/main.mjs`);
+                }
+                const pipedOpen = await listToolsThroughPipe(argv).catch(error => {
+                    reasons.push(String(error.message ?? error));
+                    return [];
+                });
+                log(`MCP tools through the Claude pipe: ${pipedOpen.length}`);
+                await closeWindowsInMain(inspectPort).catch(error => reasons.push(String(error.message ?? error)));
+                await wait(2_000);
+                log(`after closing the window: shell exit ${second.child.exitCode}, socket ${existsSync(socketPath)}`);
+                const piped = await listToolsThroughPipe(argv).catch(error => {
+                    reasons.push(String(error.message ?? error));
+                    return [];
+                });
+                log(`MCP tools through the Claude pipe with the window closed: ${piped.length}`);
+                if (piped.length === 0) reasons.push('the Claude pipe listed no tools with the window closed');
             }
         }
         await quit(second);

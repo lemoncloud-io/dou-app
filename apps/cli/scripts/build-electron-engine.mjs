@@ -15,13 +15,19 @@ if (!define['process.env.DOU_BUILD_PRESETS']) {
     );
 }
 
-await build(
-    cliBuild(root, {
-        entryPoints: [join(root, 'apps/cli/src/electronEngineMain.ts')],
-        format: 'esm',
-        target: 'node20',
-        define,
-        banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
-        outfile,
-    })
-);
+const bundle = (entry, file) =>
+    build(
+        cliBuild(root, {
+            entryPoints: [join(root, 'apps/cli/src', entry)],
+            format: 'esm',
+            target: 'node20',
+            define,
+            banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
+            outfile: file,
+        })
+    );
+
+await Promise.all([
+    bundle('electronEngineMain.ts', outfile),
+    bundle('electronMcpMain.ts', join(dirname(outfile), 'main.mjs')),
+]);

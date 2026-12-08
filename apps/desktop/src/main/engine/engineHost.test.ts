@@ -33,7 +33,10 @@ afterEach(() => {
     engines.splice(0).forEach(engine => engine.emit('exit', 0));
 });
 
-const host = (vault: EngineVault = vaultOf(), options: { readyTimeoutMs?: number; stopGraceMs?: number } = {}) => {
+const host = (
+    vault: EngineVault = vaultOf(),
+    options: { readyTimeoutMs?: number; stopGraceMs?: number; mcpProgram?: readonly string[] } = {}
+) => {
     const engine = new FakeEngine();
     engines.push(engine);
     const fork = jest.fn<ReturnType<EngineFork>, Parameters<EngineFork>>(() => engine);
@@ -55,6 +58,17 @@ describe('createEngineHost', () => {
         const { fork, host: created } = host();
         void created.start();
         expect(fork).toHaveBeenCalledWith('/app/engine/engine.mjs', ['dev', '/data/engine']);
+    });
+
+    it('passes the program Claude runs for this engine after the stage and the profile', () => {
+        const { fork, host: created } = host(vaultOf(), { mcpProgram: ['/usr/bin/env', 'ELECTRON_RUN_AS_NODE=1'] });
+        void created.start();
+        expect(fork).toHaveBeenCalledWith('/app/engine/engine.mjs', [
+            'dev',
+            '/data/engine',
+            '/usr/bin/env',
+            'ELECTRON_RUN_AS_NODE=1',
+        ]);
     });
 
     it('hands a second start the engine already starting instead of forking another', async () => {

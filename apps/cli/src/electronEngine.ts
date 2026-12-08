@@ -46,6 +46,7 @@ export interface ElectronEngineOptions {
     readAccount?: (vault: KeyValueStore) => EngineAccount;
     run?: (argv: string[], io: CliIo, options: RunMainOptions) => Promise<number>;
     secretStore?: (channel: NativeStorageChannel) => NativeStore;
+    mcpProgram?: readonly string[];
 }
 
 const vaultStore = (channel: NativeStorageChannel): NativeStore =>
@@ -112,6 +113,7 @@ export const runElectronEngine = async ({
     readAccount = runtimeAccount,
     run = runMain,
     secretStore = vaultStore,
+    mcpProgram,
 }: ElectronEngineOptions): Promise<number> => {
     const report = (status: EngineStatus): void => port.postMessage(status);
     const decline = (reason: EngineDecline): number => {
@@ -148,6 +150,7 @@ export const runElectronEngine = async ({
                 }),
                 signal: controller.signal,
                 push: false,
+                ...(mcpProgram ? { mcpProgram } : {}),
             }
         );
     } finally {

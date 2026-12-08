@@ -12,11 +12,11 @@ UPGRADE_CHECK_UID=<dev debug-login email> UPGRADE_CHECK_PWD=<password> \
 The account must be able to use the debug sign-in (`/auth/debug`) on the dev stage. The web's `VITE_*` endpoints are
 read from the deployed dev web (`https://dou-dev.chatic.io`), or from the file named by `UPGRADE_CHECK_WEB_ENV`.
 
-| Scenario          | Old launch                           | New launch                                       | Passes when                                                                                         |
-| ----------------- | ------------------------------------ | ------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| `page-relaunch`   | the page holds the session, signs in | the same build                                   | still signed in; vault user, clouds, device id, selected cloud and joined clouds unchanged          |
-| `engine-takeover` | engine switch off, signs in          | engine switch on (`MAIN_VITE_ENGINE_SESSION=on`) | the above, a reload of the page is still signed in, and the shell offered the engine's held session |
-| `mcp-tools`       | as `engine-takeover`                 | as `engine-takeover`                             | the above, and the engine's MCP socket lists tools                                                  |
+| Scenario          | Old launch                           | New launch                                       | Passes when                                                                                                                                                                            |
+| ----------------- | ------------------------------------ | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `page-relaunch`   | the page holds the session, signs in | the same build                                   | still signed in; vault user, clouds, device id, selected cloud and joined clouds unchanged                                                                                             |
+| `engine-takeover` | engine switch off, signs in          | engine switch on (`MAIN_VITE_ENGINE_SESSION=on`) | the above, a reload of the page is still signed in, and the shell offered the engine's held session                                                                                    |
+| `mcp-tools`       | as `engine-takeover`                 | as `engine-takeover`                             | the above, and the engine's MCP socket lists tools, and so does the registered Claude pipe (`main.mjs` run by Electron as Node), before and after the main process closes every window |
 
 `--sabotage fresh-home` starts the second launch on an empty home, so the signed-in, vault user, device id and vault clouds checks must fail; run it after changing
 the harness to see that its checks still fire. The harness is macOS-only (`CFFIXED_USER_HOME`, `Library/Application Support`),
@@ -25,4 +25,4 @@ shell does not use the throwaway `userData`. The "old" launch is the current sou
 earlier release.
 
 It prints `upgrade-check: pass` or `upgrade-check: fail — <reasons>`, exits 0 or 1, and writes the reasons to
-`<tmpdir>/upgrade-check-last.json`. `--keep` keeps the throwaway folder for a look afterwards, with a screenshot and the page's console errors and warnings of a relaunch or reload that is not signed in (`<persona>-relaunch.png`, `<persona>-reload.console.txt`).
+`<tmpdir>/upgrade-check-last.json`. `--keep` keeps the throwaway folder for a look afterwards, with each launch's shell output (`home-<persona>-shell.log`), a screenshot and the page's console errors and warnings of a relaunch or reload that is not signed in (`<persona>-relaunch.png`, `<persona>-reload.console.txt`).

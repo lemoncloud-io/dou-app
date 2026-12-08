@@ -1,13 +1,14 @@
 import { createConnection } from 'node:net';
 import { join } from 'node:path';
 
-import { app, ipcMain, utilityProcess } from 'electron';
+import { app, clipboard, dialog, ipcMain, utilityProcess, type MenuItemConstructorOptions } from 'electron';
 import type { ISecureStorage } from '@chatic/storage-safe-storage';
 
 import { IS_DEV_CHANNEL } from '../appChannel';
 import { fromTrustedFrame } from '../ipcSenderGate';
 import { createEngineHost, type EngineProcess } from './engineHost';
 import { createEngineSession, type EngineConnectOptions, type EngineSession } from './engineSession';
+import { claudeTrayItems, engineMcpProgram } from './mcp';
 import { createRuntimeLink, type RuntimeLink } from './runtimeLink';
 import { backupVaultOnce, clearingBackup } from './vaultBackup';
 
@@ -22,8 +23,10 @@ const ENGINE_READY_TIMEOUT_MS = 20_000;
 const CONNECT_TRIES = 20;
 const CONNECT_EVERY_MS = 250;
 
-const engineModulePath = (): string =>
-    app.isPackaged ? join(process.resourcesPath, 'engine', 'engine.mjs') : join(__dirname, '../engine/engine.mjs');
+const engineFile = (name: string): string =>
+    app.isPackaged ? join(process.resourcesPath, 'engine', name) : join(__dirname, '../engine', name);
+
+const engineProfile = (): string => join(app.getPath('userData'), 'engine');
 
 const connectOnce = (path: string, options: EngineConnectOptions): Promise<RuntimeLink | null> =>
     new Promise(resolve => {
@@ -51,7 +54,7 @@ export interface DesktopEngineOptions {
 
 export const createDesktopEngineSession = ({ vault, reloadPage }: DesktopEngineOptions): EngineSession => {
     const userData = app.getPath('userData');
-    const profile = join(userData, 'engine');
+    const profile = engineProfile();
     const host = createEngineHost({
         fork: (modulePath, args) =>
             utilityProcess.fork(modulePath, args, {
@@ -59,10 +62,11 @@ export const createDesktopEngineSession = ({ vault, reloadPage }: DesktopEngineO
                 stdio: 'inherit',
             }) as unknown as EngineProcess,
         vault: clearingBackup(vault, userData),
-        modulePath: engineModulePath(),
+        modulePath: engineFile('engine.mjs'),
         profile,
         stage: IS_DEV_CHANNEL ? 'dev' : 'prod',
         readyTimeoutMs: ENGINE_READY_TIMEOUT_MS,
+        mcpProgram: engineMcpProgram(process.execPath, engineFile('main.mjs')),
     });
     return createEngineSession({
         host,
@@ -73,6 +77,16 @@ export const createDesktopEngineSession = ({ vault, reloadPage }: DesktopEngineO
         log: (event, data) => console.info(`[engine] ${event}`, data ?? ''),
     });
 };
+
+export const engineClaudeTrayItems = (): MenuItemConstructorOptions[] =>
+    claudeTrayItems({
+        socketPath: join(engineProfile(), 'mcp.sock'),
+        ask: async (message, detail) =>
+            (await dialog.showMessageBox({ type: 'question', message, detail, buttons: ['Replace', 'Cancel'] }))
+                .response === 0,
+        tell: (message, detail) => void dialog.showMessageBox({ type: 'info', message, detail }),
+        copy: text => clipboard.writeText(text),
+    });
 
 export const pageVault = <V extends Pick<ISecureStorage, 'get' | 'save' | 'clear'>>(vault: V) =>
     clearingBackup(vault, app.getPath('userData'));

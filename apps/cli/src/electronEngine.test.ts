@@ -119,6 +119,22 @@ describe('runElectronEngine', () => {
         expect(main.statuses()).toEqual([{ kind: 'status', status: 'serving', userId: 'u1', deviceId: 'd-page' }]);
     });
 
+    it('hands serve the program that registers this engine with Claude', async () => {
+        const main = fakeMain(moved);
+        const seen: (readonly string[] | undefined)[] = [];
+        const mcpProgram = ['/usr/bin/env', 'ELECTRON_RUN_AS_NODE=1', '/A/DoU', '/A/engine/main.mjs'];
+        const { options } = engine(main.port, {
+            mcpProgram,
+            run: async (_argv, io, runOptions) => {
+                seen.push(runOptions.mcpProgram);
+                io.out(SERVING_LINE);
+                return 0;
+            },
+        });
+        await runElectronEngine(options);
+        expect(seen).toEqual([mcpProgram]);
+    });
+
     it('declines a vault that was reset', async () => {
         const main = fakeMain(moved);
         const { options, calls } = engine(main.port);

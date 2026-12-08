@@ -9,13 +9,14 @@ import { bindDeeplinkEvents, openColdDeeplink, registerProtocolClient } from './
 import { createDeviceVault } from './deviceVault';
 import {
     createDesktopEngineSession,
+    engineClaudeTrayItems,
     engineSessionEnabled,
     pageVault,
     registerEngineOffer,
 } from './engine/desktopEngine';
 import { bindDownloads } from './downloadsIpc';
 import { createWindow, type MainWindowDeps } from './mainWindow';
-import { buildAppMenu } from './menus';
+import { buildAppMenu, setEngineTrayItems } from './menus';
 import { registerMacNotifications } from './osNotifications';
 import { shellState } from './shellState';
 import { DesktopSubWebViewService } from './subWebView/DesktopSubWebViewService';
@@ -76,6 +77,7 @@ if (!singleInstanceLock) {
         registerEngineOffer(engine);
 
         Menu.setApplicationMenu(buildAppMenu());
+        if (engine) setEngineTrayItems(engineClaudeTrayItems());
         mainWindow = createWindow(windowDeps);
 
         registerMacNotifications();

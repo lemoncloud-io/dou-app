@@ -159,6 +159,40 @@ describe('register methods', () => {
         expect(await prod['dou/register/list']({})).toMatchObject({ claudeCode: 'different', registeredAs: [] });
     });
 
+    it('registers the program it was given instead of the one running it, and finds it again', async () => {
+        const { env, calls } = fakeEnv(home, true);
+        const program = [
+            '/usr/bin/env',
+            'ELECTRON_RUN_AS_NODE=1',
+            '/A/DoU.app/Contents/MacOS/DoU',
+            '/A/engine/main.mjs',
+        ];
+        const methods = registerMethods({ profile: '/p/prod', stage: 'prod', env, host, program });
+        expect(await methods['dou/register/list']({})).toMatchObject({
+            argv: [...program, 'mcp', '--profile', '/p/prod'],
+        });
+        await methods['dou/register/add']({ target: 'claude-code' });
+        expect(calls).toContainEqual([
+            'claude',
+            'mcp',
+            'add',
+            '--scope',
+            'user',
+            expect.any(String),
+            '--',
+            ...program,
+            'mcp',
+            '--profile',
+            '/p/prod',
+        ]);
+        const [command, ...rest] = program;
+        writeFileSync(
+            join(home, '.claude.json'),
+            JSON.stringify({ mcpServers: { dou: { command, args: [...rest, 'mcp', '--profile', '/p/prod'] } } })
+        );
+        expect(await methods['dou/register/list']({})).toMatchObject({ claudeCode: 'registered' });
+    });
+
     it('refuses an unknown target', async () => {
         const { env } = fakeEnv(home, true);
         const methods = registerMethods({ profile: '/p/prod', stage: 'prod', env, host });

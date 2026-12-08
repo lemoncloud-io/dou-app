@@ -5,7 +5,7 @@ import type { ParentPortLike } from './electronEngine';
 const EXIT_DRAIN_MS = 500;
 
 const port = (process as unknown as { parentPort?: ParentPortLike }).parentPort;
-const [stage, profile] = process.argv.slice(2);
+const [stage, profile, ...mcpProgram] = process.argv.slice(2);
 
 const run =
     port && (stage === 'dev' || stage === 'prod') && profile
@@ -13,6 +13,7 @@ const run =
               port,
               stage,
               profile,
+              ...(mcpProgram.length > 0 ? { mcpProgram } : {}),
               io: {
                   out: line => process.stdout.write(`${line}\n`),
                   err: line => process.stderr.write(`${line}\n`),

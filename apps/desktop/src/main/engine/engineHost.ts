@@ -33,6 +33,7 @@ export interface EngineHostOptions {
     stage: 'dev' | 'prod';
     readyTimeoutMs?: number;
     stopGraceMs?: number;
+    mcpProgram?: readonly string[];
 }
 
 export interface EngineHost {
@@ -98,6 +99,7 @@ export const createEngineHost = ({
     stage,
     readyTimeoutMs = 60_000,
     stopGraceMs = 3_000,
+    mcpProgram = [],
 }: EngineHostOptions): EngineHost => {
     let child: EngineProcess | null = null;
     let starting: Promise<EngineOutcome> | null = null;
@@ -116,7 +118,7 @@ export const createEngineHost = ({
                 };
                 let engine: EngineProcess;
                 try {
-                    engine = fork(modulePath, [stage, profile]);
+                    engine = fork(modulePath, [stage, profile, ...mcpProgram]);
                 } catch {
                     starting = null;
                     resolve({ status: 'failed', reason: 'exited' });
