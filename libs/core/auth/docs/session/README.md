@@ -278,6 +278,13 @@ vault refused):
 - **After the move the vault is read first.** Writes go to both stores; the vault's goes as `tryWrite`, so a
   refusal never switches the run (tokens included) to the tab, as a refused `set` would. A refused write makes
   the store read the plain copy for the rest of the run, and the next settle carries it over.
+- **A sign-out somewhere else keeps the device.** An engine that held the session signs out by clearing the
+  vault and putting back `SIGN_OUT_KEEPS` (`chatic-device-id`) and the moved mark, so the next settle
+  reconciles and its removals reach the plain copies; the guest id goes, as `clearRelaySession` removes it
+  from both stores at every sign-out. A page that mirrored that engine calls
+  `forgetSignedOutSession(store)` when it hears the sign-out: it removes its plain copies of every other
+  `SESSION_KEYS.plain` key and drops the synced record, so a sign-in through the engine after it is taken
+  from the vault rather than undone by the page's empty copies.
 
 lemon-web-core's old bundle (`@<project>.*`, its language key kept) goes with the web copy, and
 `createRuntime` drops it from the plain store on every boot (`dropLemonLeftovers`). Requests are

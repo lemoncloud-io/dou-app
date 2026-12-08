@@ -1,5 +1,6 @@
 import { MemoryStore } from '@chatic/storage-memory';
-import { NativeSecureStore, type NativeStore } from '@chatic/storage-vault-bridge';
+import { storageShellVault } from '@chatic/runtime-node';
+import { isNativeStore, NativeSecureStore, type NativeStore } from '@chatic/storage-vault-bridge';
 
 import { SERVING_LINE } from './commands/serve';
 import {
@@ -257,5 +258,36 @@ describe('runElectronEngine', () => {
         });
         await runElectronEngine(options);
         expect(signal?.aborted).toBe(true);
+    });
+});
+
+describe("the engine's sign-out over the shell vault", () => {
+    it('sends the shell a clear, then saves the device id and the moved mark back', async () => {
+        const calls: unknown[] = [];
+        const channel = {
+            read: async () => ({
+                status: 'available' as const,
+                values: { [MOVED]: '1', [RELAY]: 'r', [DEVICE]: 'd1', 'chatic-delegator-id': 'g1' },
+            }),
+            save: async (set: Record<string, string>, remove: string[]) => {
+                calls.push({ save: set, remove });
+                return true;
+            },
+            clear: async () => {
+                calls.push('clear');
+                return true;
+            },
+        };
+        const vault = new NativeSecureStore({ channel, fallback: new MemoryStore() });
+        await vault.hydrate();
+        const ports = await storageShellVault(vault, '/nonexistent').create({} as never);
+        expect(isNativeStore(ports.secret)).toBe(true);
+        expect((ports.secret as NativeStore).status).toBe('available');
+
+        ports.secret.clear();
+        await (ports.secret as NativeStore).flush();
+
+        expect(calls).toEqual(['clear', { save: { [MOVED]: '1', [DEVICE]: 'd1' }, remove: [] }]);
+        expect(ports.secret.get('chatic-delegator-id')).toBeNull();
     });
 });

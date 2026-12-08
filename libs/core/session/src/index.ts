@@ -5,6 +5,7 @@ export type { CachedCloudTokens } from './store/cloudStore';
 export { configureSessionStore } from './store/configure';
 export {
     DELEGATOR_ID_KEY,
+    DEVICE_ID_KEY,
     isSessionKey,
     pairedCloudNamesSlot,
     pairedCloudsSlot,
@@ -13,6 +14,7 @@ export {
     SECRET_LOGOUT_PENDING_KEY,
     SESSION_KEYS,
     sessionStores,
+    SIGN_OUT_KEEPS,
 } from './store/ports';
 export type { IRawSlot, ISessionStores, SessionKey, SessionStoragePorts } from './store/ports';
 export type { StorageLike } from './store/jsonSlot';

@@ -1,5 +1,5 @@
 import { logger } from '@chatic/logger';
-import { PLAIN_SESSION_IN_VAULT_KEY, PLAIN_SESSION_SYNCED_KEY, SESSION_KEYS } from '@chatic/session';
+import { PLAIN_SESSION_IN_VAULT_KEY, PLAIN_SESSION_SYNCED_KEY, SESSION_KEYS, SIGN_OUT_KEEPS } from '@chatic/session';
 
 import type { KeyValueStore } from '@chatic/storage-compose';
 
@@ -22,6 +22,7 @@ export interface SessionPlainStore extends KeyValueStore {
 
 const PLAIN_SESSION_KEYS: readonly string[] = SESSION_KEYS.plain;
 const IS_SESSION: ReadonlySet<string> = new Set(PLAIN_SESSION_KEYS);
+const KEPT_AT_SIGN_OUT: ReadonlySet<string> = new Set(SIGN_OUT_KEEPS);
 
 const digest = (value: string | null): string | null => {
     if (value === null) return null;
@@ -52,6 +53,11 @@ const readSynced = (plain: KeyValueStore): Record<string, string | null> | null 
 
 export const isSessionPlainStore = (store: KeyValueStore): store is SessionPlainStore =>
     typeof (store as Partial<SessionPlainStore>).settle === 'function';
+
+export const forgetSignedOutSession = (store: SessionPlainStore): void => {
+    PLAIN_SESSION_KEYS.filter(key => !KEPT_AT_SIGN_OUT.has(key)).forEach(key => store.remove(key));
+    store.forget();
+};
 
 export const sessionPlainVault = ({ vault, plain }: SessionPlainVaultOptions): SessionPlainStore => {
     const pending = new Map<string, string | null>();

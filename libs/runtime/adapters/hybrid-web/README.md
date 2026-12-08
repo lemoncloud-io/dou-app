@@ -74,9 +74,9 @@ hands out the stores without loading the vault.
 ### The engine
 
 `engineCandidates(id, [engineShell(options?), engineLocal])` is the engine's candidate list;
-`engineMirror(options?)` is that list under the id `engine.mirror`, which apps/web declares. `engineShell`
+`engineMirror(options?)` is that list under the id `engine.mirror`, which apps/web and apps/desktop-web declare. `engineShell`
 settles who owns the session (`settleSessionOwner`, with the offer from the facts and `options` —
-`disabled` is the page's own switch, apps/web's `VITE_SESSION_MIRROR_DISABLED`) before any port is built;
+`disabled` is the page's own switch, `VITE_SESSION_MIRROR_DISABLED` in both apps) before any port is built;
 `engineLocal` runs the core over the declared ports. A candidate either takes the launch or passes it to
 the next with a reason, and the settle it heard travels on as the owner:
 

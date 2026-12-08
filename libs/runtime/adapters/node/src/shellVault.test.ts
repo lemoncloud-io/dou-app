@@ -2,7 +2,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { PLAIN_SESSION_IN_VAULT_KEY } from '@chatic/session';
+import { DELEGATOR_ID_KEY, PLAIN_SESSION_IN_VAULT_KEY } from '@chatic/session';
 import { MemoryStore } from '@chatic/storage-memory';
 
 import { judgeShellVault, readShellVaultDeviceId, storageShellVault, vaultSessionPlain } from './shellVault';
@@ -53,8 +53,40 @@ describe('storageShellVault', () => {
         const vault = new MemoryStore();
         vault.set(DEVICE, 'd-page');
         const ports = await storageShellVault(vault, mkdtempSync(join(tmpdir(), 'shell-vault-'))).create({} as never);
-        expect(ports.secret).toBe(vault);
+        expect(ports.secret.get(DEVICE)).toBe('d-page');
         expect(ports.plain.get(DEVICE)).toBe('d-page');
         expect(readShellVaultDeviceId(vault)).toBe('d-page');
+    });
+
+    it('signs out by clearing the vault and putting back the moved mark and the device id', async () => {
+        const vault = new MemoryStore();
+        const clear = jest.spyOn(vault, 'clear');
+        const set = jest.spyOn(vault, 'set');
+        const seed = {
+            ...moved,
+            [DEVICE]: 'd1',
+            [DELEGATOR_ID_KEY]: 'g1',
+            [SELECTED]: 'c1',
+            'chatic-cloud-token': 't',
+        };
+        Object.entries(seed).forEach(([key, value]) => vault.set(key, value));
+        const ports = await storageShellVault(vault, mkdtempSync(join(tmpdir(), 'shell-vault-'))).create({} as never);
+        set.mockClear();
+        ports.secret.clear();
+        expect(clear).toHaveBeenCalledTimes(1);
+        expect(Math.min(...set.mock.invocationCallOrder)).toBeGreaterThan(clear.mock.invocationCallOrder[0]);
+        expect(Object.fromEntries(vault.keys().map(key => [key, vault.get(key)]))).toEqual({
+            [PLAIN_SESSION_IN_VAULT_KEY]: '1',
+            [DEVICE]: 'd1',
+        });
+        expect(ports.plain.get(DEVICE)).toBe('d1');
+    });
+
+    it('keeps the rest of the vault store reachable through its secret store', async () => {
+        const vault = Object.assign(new MemoryStore(), { flush: jest.fn(async () => undefined) });
+        const ports = await storageShellVault(vault, mkdtempSync(join(tmpdir(), 'shell-vault-'))).create({} as never);
+        await (ports.secret as typeof vault).flush();
+        expect(vault.flush).toHaveBeenCalledTimes(1);
+        expect(vault.flush.mock.contexts[0]).toBe(vault);
     });
 });

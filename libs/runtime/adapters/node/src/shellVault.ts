@@ -1,6 +1,12 @@
 import { join } from 'node:path';
 
-import { PLAIN_SESSION_IN_VAULT_KEY, SESSION_KEYS, type SessionKey } from '@chatic/session';
+import {
+    DEVICE_ID_KEY,
+    PLAIN_SESSION_IN_VAULT_KEY,
+    SESSION_KEYS,
+    SIGN_OUT_KEEPS,
+    type SessionKey,
+} from '@chatic/session';
 import type { KeyValueStore } from '@chatic/storage-compose';
 import { FILE_STORE_NAMES, fileStore } from '@chatic/storage-file';
 import { memoryStore } from '@chatic/storage-memory';
@@ -16,9 +22,9 @@ export interface ShellVaultRead {
 }
 
 const RELAY_TOKEN_KEY: SessionKey = 'chatic-relay-token';
-const DEVICE_ID_KEY: SessionKey = 'chatic-device-id';
 const PLAIN_SESSION_KEYS: readonly string[] = SESSION_KEYS.plain;
 const IS_SESSION_PLAIN: ReadonlySet<string> = new Set(PLAIN_SESSION_KEYS);
+const KEPT_AT_SIGN_OUT: ReadonlySet<string> = new Set([PLAIN_SESSION_IN_VAULT_KEY, ...SIGN_OUT_KEEPS]);
 
 export const judgeShellVault = (read: ShellVaultRead): ShellVaultDecline | null => {
     if (read.status !== 'available') return 'vault-unavailable';
@@ -44,13 +50,34 @@ export const vaultSessionPlain = (vault: KeyValueStore, rest: KeyValueStore): Ke
     };
 };
 
-export const storageShellVault = (vault: KeyValueStore, directory: string): NodeAdapter<'storage'> => ({
-    id: 'storage.shell-vault',
-    port: 'storage',
-    create: () => ({
-        secret: vault,
-        plain: vaultSessionPlain(vault, fileStore(join(directory, FILE_STORE_NAMES.plain))),
-        device: fileStore(join(directory, FILE_STORE_NAMES.device)),
-        tab: memoryStore(),
-    }),
-});
+export const vaultKeepingDevice = <S extends KeyValueStore>(vault: S): S => {
+    const clear = (): void => {
+        const kept = [...KEPT_AT_SIGN_OUT].flatMap(key => {
+            const value = vault.get(key);
+            return value === null ? [] : [[key, value] as const];
+        });
+        vault.clear();
+        kept.forEach(([key, value]) => vault.set(key, value));
+    };
+    return new Proxy(vault, {
+        get: (target, property) => {
+            if (property === 'clear') return clear;
+            const value: unknown = Reflect.get(target, property, target);
+            return typeof value === 'function' ? value.bind(target) : value;
+        },
+    });
+};
+
+export const storageShellVault = (vault: KeyValueStore, directory: string): NodeAdapter<'storage'> => {
+    const secret = vaultKeepingDevice(vault);
+    return {
+        id: 'storage.shell-vault',
+        port: 'storage',
+        create: () => ({
+            secret,
+            plain: vaultSessionPlain(secret, fileStore(join(directory, FILE_STORE_NAMES.plain))),
+            device: fileStore(join(directory, FILE_STORE_NAMES.device)),
+            tab: memoryStore(),
+        }),
+    };
+};

@@ -1,9 +1,15 @@
 import fc from 'fast-check';
 
-import { PLAIN_SESSION_IN_VAULT_KEY, PLAIN_SESSION_SYNCED_KEY, SESSION_KEYS } from '@chatic/session';
+import {
+    DELEGATOR_ID_KEY,
+    PLAIN_SESSION_IN_VAULT_KEY,
+    PLAIN_SESSION_SYNCED_KEY,
+    SESSION_KEYS,
+    SIGN_OUT_KEEPS,
+} from '@chatic/session';
 import { MemoryStore } from '@chatic/storage-memory';
 
-import { sessionPlainVault, type SessionVault } from './sessionPlainVault';
+import { forgetSignedOutSession, sessionPlainVault, type SessionVault } from './sessionPlainVault';
 
 const SELECTED = 'chatic-selected-cloud-id';
 const DEVICE = 'chatic-device-id';
@@ -29,6 +35,61 @@ const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 const boot = (vault: FakeVault, plain: MemoryStore) => sessionPlainVault({ vault, plain });
 
 describe('sessionPlainVault', () => {
+    const signOutInEngine = (vault: FakeVault): void => {
+        const kept = new Set<string>([PLAIN_SESSION_IN_VAULT_KEY, ...SIGN_OUT_KEEPS]);
+        [...vault.values.keys()].filter(key => !kept.has(key)).forEach(key => vault.values.delete(key));
+    };
+
+    const signedInPlain = (): MemoryStore => {
+        const plain = new MemoryStore();
+        plain.set(SELECTED, 'c1');
+        plain.set(PAIRED, '["p1"]');
+        plain.set(DEVICE, 'd1');
+        plain.set(DELEGATOR_ID_KEY, 'g1');
+        return plain;
+    };
+
+    it('adopts the device id an engine made for an account the page never gave one, minting none', async () => {
+        const vault = new FakeVault();
+        const plain = new MemoryStore();
+        plain.set(SELECTED, 'c1');
+        await boot(vault, plain).settle();
+        vault.values.set(DEVICE, 'd-engine');
+        const next = boot(vault, plain);
+        await next.settle();
+        expect(next.get(DEVICE)).toBe('d-engine');
+        expect(plain.get(DEVICE)).toBe('d-engine');
+    });
+
+    it('does not bring back a session the engine signed out of, and keeps the device id', async () => {
+        const vault = new FakeVault();
+        const plain = signedInPlain();
+        await boot(vault, plain).settle();
+        signOutInEngine(vault);
+        await boot(vault, plain).settle();
+        expect(plain.get(SELECTED)).toBeNull();
+        expect(plain.get(PAIRED)).toBeNull();
+        expect(plain.get(DEVICE)).toBe('d1');
+        expect(plain.get(DELEGATOR_ID_KEY)).toBeNull();
+    });
+
+    it('forgets a sign-out the page mirrored, so the next sign-in through the engine is not undone', async () => {
+        const vault = new FakeVault();
+        const plain = signedInPlain();
+        await boot(vault, plain).settle();
+        const mirrored = boot(vault, plain);
+        signOutInEngine(vault);
+        forgetSignedOutSession(mirrored);
+        expect(plain.get(SELECTED)).toBeNull();
+        expect(plain.get(PLAIN_SESSION_SYNCED_KEY)).toBeNull();
+        expect(plain.get(DEVICE)).toBe('d1');
+        expect(plain.get(DELEGATOR_ID_KEY)).toBeNull();
+        vault.values.set(SELECTED, 'c9');
+        await boot(vault, plain).settle();
+        expect(vault.get(SELECTED)).toBe('c9');
+        expect(plain.get(SELECTED)).toBe('c9');
+    });
+
     it('reads the session keys from the plain store before they are moved', () => {
         const vault = new FakeVault();
         const plain = new MemoryStore();

@@ -318,8 +318,26 @@ const runPersona = async (work, persona, origin, oldApp, newApp, engineScenario)
         mkdirSync(secondHome, { recursive: true });
         const second = await launch(newApp, secondHome);
         const secondPage = await mainPage(second.browser, origin);
+        const consoleLines = [];
+        secondPage.on('console', message => {
+            if (message.type() === 'error' || message.type() === 'warning') consoleLines.push(`${message.type()}: ${message.text()}`);
+        });
         const stillSignedIn = await signedIn(secondPage);
-        const after = await pageSnapshot(secondPage);
+        const keepEvidence = async label => {
+            if (!keep) return;
+            await secondPage.screenshot({ path: join(work, `${persona}-${label}.png`) }).catch(() => undefined);
+            writeFileSync(join(work, `${persona}-${label}.console.txt`), consoleLines.join('\n'));
+        };
+        if (!stillSignedIn) await keepEvidence('relaunch');
+        let after = await pageSnapshot(secondPage);
+        if (engineScenario) {
+            await secondPage.reload();
+            if (!(await signedIn(secondPage))) {
+                await keepEvidence('reload');
+                reasons.push(`a reload is not signed in (path ${new URL(secondPage.url()).pathname})`);
+            }
+            after = await pageSnapshot(secondPage);
+        }
         if (scenario === 'mcp-tools') {
             const socketPath = join(userData, 'engine', 'mcp.sock');
             if (Buffer.byteLength(socketPath) > SOCKET_PATH_LIMIT) reasons.push(`the MCP socket path is ${Buffer.byteLength(socketPath)} bytes, over the unix limit`);

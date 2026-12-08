@@ -75,6 +75,8 @@ A Node process that a desktop shell starts can hold the session the shell's page
 
 `judgeShellVault(read)` tells, from the vault's first read, whether the process may take that session: `vault-unavailable` when the vault could not be read, `vault-reset` when it was emptied because it did not decrypt, `not-moved` when the page has not moved its plain session keys into it yet (no `chatic-plain-session-in-vault`), `no-session` when there is no relay token; `null` takes it. `readShellVaultDeviceId(vault)` reads the device id the vault holds without making one.
 
+A sign-out in that process keeps `SIGN_OUT_KEEPS` (the device id) and `chatic-plain-session-in-vault`: `storageShellVault` hands the runtime `vaultKeepingDevice(vault)`, whose `clear()` clears `vault` — so the shell sees a clear and drops its backup — and sets those keys back, and which passes everything else to `vault`. A sign-out the page makes keeps the device id in its plain store, so the device stays the same device after the engine's; and the kept mark makes the page's next settle reconcile, so the removals reach the page instead of its stale copies being moved back into the vault.
+
 This package may name `@chatic/session` (its `eslint.config.mjs` opens it, as runtime-web's does) for the session key names only.
 
 ## Holding the session for a page
