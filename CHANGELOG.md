@@ -1,5 +1,18 @@
 # Changelog
 
+## [2026-12-08] - root@0.182.0, @chatic/web@0.106.0
+
+### Features
+
+- (web,config) show the rich composer to everyone, without a lab switch (ADR-0406)
+- (web) draw lists and styles in the composer behind a lab switch (ADR-0406)
+- (config) register the feature.richComposer lab switch
+- (design-system,desktop-web) share the composer markdown rules from chat-core
+
+### Other
+
+- test: (web-e2e) take the composer's placeholder shift into the android room baselines
+
 ## [2026-12-08] - No version updates
 
 ### Bug Fixes
