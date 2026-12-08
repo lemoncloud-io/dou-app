@@ -3,12 +3,13 @@
 The screens of two flows whose decisions live in `libs/core/auth`
 ([its invite doc](../../../../../libs/core/auth/docs/invite/README.md)): accepting a cloud invite after the
 invited number is proved, and saving a cloud this device joined without signing in to the account. The
-reasoning is [ADR-0401](../../../../../docs/adr/0401-cloud-invites-check-the-phone-and-clouds-joined-without-sign-in-save-to-the-account.md).
+reasoning is [ADR-0401](../../../../../docs/adr/0401-cloud-invites-check-the-phone-and-clouds-joined-without-sign-in-save-to-the-account.md),
+and sign-in before the accept is [ADR-0407](../../../../../docs/adr/0407-the-cloud-invite-offers-sign-in-before-the-accept.md).
 
-| Flag                                   | Screens it turns on                                                     |
-| -------------------------------------- | ----------------------------------------------------------------------- |
-| `feature.auth.inviteAcceptPhoneVerify` | Invite confirm with the phone step, its error dialogs, the sign-in card |
-| `feature.auth.guestCloudSave`          | The save screen, the Save button on list rows, the My page save row     |
+| Flag                                   | Screens it turns on                                                                                                              |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `feature.auth.inviteAcceptPhoneVerify` | Invite confirm with the phone step, its error dialogs, the sign-in card                                                          |
+| `feature.auth.guestCloudSave`          | The save screen, the Save button on list rows, the My page save row, sign-in first on invite confirm (with the phone-check flag) |
 
 Both are off by default and on in LOCAL and DEV. With a flag off, the screens it gates are the ones
 [the cloud accept pipeline](./README.md#accepting-a-cloud-invite) describes.
@@ -30,15 +31,23 @@ flowchart LR
 - **Invite confirm** names who invited, the room, the cloud and the time left. One body line says the
   phone number will be checked once, with an ⓘ for why. The buttons are Decline and Accept; there is no
   "accept on this device only".
-- **Sign in first.** When the person is not signed in and saving is on, invite confirm puts a line
+- **Sign in first.** When the person is not signed in and both flags are on, invite confirm puts a line
   ("sign in and accept to see this chat on your other devices too") and the Google, Apple and phone
   sign-in buttons above the buttons, which become Decline and "Accept without signing in", both outlined.
   A cloud saved after entry belongs to whichever account signs in then, and a phone account cannot hand
   it to the same person's Google account later, so the account is offered before the accept. Once the
-  sign-in lands, the accept carries on by itself: it waits for the account and its joined list, then
-  either enters a cloud the account already joined or runs the signed-in accept with its phone step. The
-  phone button fills no number, because the preview only names the last four digits, so a phone sign-in
-  texts twice. A cancelled or failed sign-in leaves invite confirm as it was.
+  sign-in lands, the accept carries on by itself, with the Accept button busy: it waits for the account
+  and its joined list (or for the list to fail), then either enters a cloud the account already joined or
+  runs the signed-in accept with its phone step. The save screen that the sign-in opens waits until the
+  person leaves invite confirm, so it never covers the phone step. The
+  phone button fills no number: the preview carries the whole invited number (the screen shows only its
+  last four digits), and the app does not write that number out on a screen that anyone holding the link
+  can open. So a phone sign-in texts twice. A cancelled or failed sign-in leaves invite confirm as it was.
+- **A paired session** (signed in through another device, the whole account or one cloud) cannot accept
+  an invite: the server answers 403. Invite confirm shows no sign-in, says "You're signed in through
+  another device. Log out first to accept this invite." above the buttons, and swaps Accept for Log out,
+  which logs out and keeps the invite link. A cloud the paired account already joined is entered as
+  before.
 - **The phone step** reuses the phone verification screen (`PhoneVerifyScreen`) with a progress bar and
   the header "Accept invite · 2 / 3". It shows the last four digits of the invited number, the number
   field (filled from the account when signed in), the code field with its timer, and Resend. It has no

@@ -1,17 +1,20 @@
 import { act, renderHook } from '@testing-library/react';
 
 let mockAccountId: string | null = null;
-let mockJoined: { id: string }[] | undefined = [];
+let mockJoined: { id: string }[] | undefined;
+let mockJoinedFailed = false;
+let mockPaired = false;
+const mockHoldSheet = jest.fn();
 const mockStart = jest.fn().mockResolvedValue(undefined);
 
 jest.mock('@chatic/logger', () => ({ logger: { info: jest.fn() } }));
 jest.mock('@chatic/runtime-react', () => ({
-    runtime: { session: { needsInvitePhoneVerify: () => true } },
+    runtime: { session: { needsInvitePhoneVerify: () => true, useIsPairedSession: () => mockPaired } },
 }));
 jest.mock('../../../../hooks/useCloudAccess', () => ({
     useGuestCloudSaveEnabled: () => true,
     useInviteAcceptPhoneVerifyEnabled: () => true,
-    useJoinedCloudList: () => ({ data: mockJoined }),
+    useJoinedCloudList: () => ({ data: mockJoined, isError: mockJoinedFailed }),
     useSignedInAccountId: () => mockAccountId,
 }));
 jest.mock('./useInviteAcceptVerify', () => ({
@@ -20,7 +23,7 @@ jest.mock('./useInviteAcceptVerify', () => ({
 jest.mock('./useEnterInvitedCloud', () => ({ useEnterInvitedCloud: () => ({ enterCloud: jest.fn() }) }));
 jest.mock('../../stores/useGuestCloudStore', () => ({
     useGuestCloudStore: (pick: (s: Record<string, unknown>) => unknown) =>
-        pick({ showCard: jest.fn(), rememberLinkable: jest.fn() }),
+        pick({ showCard: jest.fn(), rememberLinkable: jest.fn(), holdSheet: mockHoldSheet }),
 }));
 
 import { useCloudInviteVerify } from './useCloudInviteVerify';
@@ -33,11 +36,15 @@ const setup = (enterJoined = jest.fn()) => {
     return renderHook(() => useCloudInviteVerify(INFO, invite));
 };
 
+const signIn = (result: { current: ReturnType<typeof useCloudInviteVerify> }) => act(() => result.current.onSignedIn());
+
 describe('useCloudInviteVerify — sign in first (S7)', () => {
     beforeEach(() => {
         jest.clearAllMocks();
         mockAccountId = null;
-        mockJoined = [];
+        mockJoined = undefined;
+        mockJoinedFailed = false;
+        mockPaired = false;
     });
 
     it('offers sign-in first while signed out', () => {
@@ -48,7 +55,7 @@ describe('useCloudInviteVerify — sign in first (S7)', () => {
 
     it('resumes the accept through the number check once the sign-in lands', () => {
         const { result, rerender } = setup();
-        act(() => result.current.onSignedIn());
+        signIn(result);
         expect(mockStart).not.toHaveBeenCalled();
         expect(result.current.signInFirst).toBe(false);
 
@@ -84,5 +91,78 @@ describe('useCloudInviteVerify — sign in first (S7)', () => {
         const { result } = setup();
 
         expect(result.current.signInFirst).toBe(false);
+    });
+
+    it('shows the accept as busy while it waits for the account, and holds the save sheet', () => {
+        const { result, unmount } = setup();
+        expect(mockHoldSheet).toHaveBeenLastCalledWith(true);
+        signIn(result);
+
+        expect(result.current.resuming).toBe(true);
+        unmount();
+        expect(mockHoldSheet).toHaveBeenLastCalledWith(false);
+    });
+
+    it('goes on with the accept when the joined list cannot be read', () => {
+        const { result, rerender } = setup();
+        signIn(result);
+
+        mockAccountId = 'acc-1';
+        mockJoinedFailed = true;
+        rerender();
+
+        expect(mockStart).toHaveBeenCalledTimes(1);
+        expect(result.current.resuming).toBe(false);
+    });
+
+    it('does not accept twice when the person taps Accept before the list lands', () => {
+        const { result, rerender } = setup();
+        signIn(result);
+        mockAccountId = 'acc-1';
+        rerender();
+
+        act(() => result.current.accept());
+        mockJoined = [];
+        rerender();
+
+        expect(mockStart).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('useCloudInviteVerify — paired session', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+        mockAccountId = null;
+        mockJoined = undefined;
+        mockJoinedFailed = false;
+        mockPaired = true;
+    });
+
+    it('offers no sign-in, asks to log out and never starts the accept', () => {
+        const { result } = setup();
+
+        expect(result.current.signInFirst).toBe(false);
+        expect(result.current.pairedBlocked).toBe(true);
+        act(() => result.current.accept());
+        expect(mockStart).not.toHaveBeenCalled();
+    });
+
+    it('blocks an account-wide pairing the same way', () => {
+        mockAccountId = 'approver';
+        mockJoined = [];
+        const { result } = setup();
+
+        expect(result.current.pairedBlocked).toBe(true);
+    });
+
+    it('enters a cloud the paired account already joined', () => {
+        mockAccountId = 'approver';
+        mockJoined = [{ id: 'c1' }];
+        const enterJoined = jest.fn();
+        const { result } = setup(enterJoined);
+
+        expect(result.current.pairedBlocked).toBe(false);
+        act(() => result.current.accept());
+        expect(enterJoined).toHaveBeenCalledTimes(1);
     });
 });

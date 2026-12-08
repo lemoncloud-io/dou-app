@@ -28,6 +28,7 @@ interface GuestCloudState {
     linkable: Record<string, boolean>;
     pendingSave: PendingGuestSave | null;
     sheetOpen: boolean;
+    sheetHeld: boolean;
     hiddenPrompt: HiddenCloudPrompt | null;
     showCard: (channelId: string, card: GuestSignInCard) => void;
     dismissCard: (channelId: string) => void;
@@ -36,6 +37,7 @@ interface GuestCloudState {
     rememberLinkable: (cloudId: string, linkable: boolean | undefined) => void;
     setPendingSave: (pending: PendingGuestSave | null) => void;
     setSheetOpen: (open: boolean) => void;
+    holdSheet: (held: boolean) => void;
     setHiddenPrompt: (prompt: HiddenCloudPrompt | null) => void;
 }
 
@@ -47,6 +49,7 @@ export const useGuestCloudStore = create<GuestCloudState>()(
             linkable: {},
             pendingSave: null,
             sheetOpen: false,
+            sheetHeld: false,
             hiddenPrompt: null,
             showCard: (channelId, card) => set(state => ({ cards: { ...state.cards, [channelId]: card } })),
             dismissCard: channelId =>
@@ -68,6 +71,7 @@ export const useGuestCloudStore = create<GuestCloudState>()(
                 ),
             setPendingSave: pendingSave => set({ pendingSave }),
             setSheetOpen: sheetOpen => set({ sheetOpen }),
+            holdSheet: sheetHeld => set({ sheetHeld }),
             setHiddenPrompt: hiddenPrompt => set({ hiddenPrompt }),
         }),
         {

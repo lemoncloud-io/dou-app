@@ -17,6 +17,9 @@ jest.mock('react-i18next', () => ({
                 'inviteAccept.accept': '수락',
                 'inviteAccept.acceptWithoutSignIn': '로그인 없이 수락',
                 'inviteAccept.signInFirst.title': '로그인하고 수락하면 다른 기기에서도 이 대화방이 보여요',
+                'inviteAccept.pairedSession.title':
+                    '다른 기기로 로그인 중이에요. 이 초대를 받으려면 먼저 로그아웃해 주세요',
+                'auth.logout': '로그아웃',
                 'inviteAccept.close': '닫기',
                 'inviteAccept.expiry.label': '초대 링크 유효시간',
             };
@@ -204,5 +207,20 @@ describe('InviteAcceptScreen — sign in first (S7)', () => {
 
         expect(screen.queryByTestId('invite-sign-in-first')).toBeNull();
         expect(screen.getByText('수락')).toBeTruthy();
+    });
+});
+
+describe('InviteAcceptScreen — paired session', () => {
+    it('replaces the accept with a log-out and says why', async () => {
+        const onAccept = jest.fn();
+        const onPairedLogout = jest.fn();
+        setup({ onAccept, onPairedLogout, signIn: <button type="button">Google로 로그인</button> });
+
+        expect(screen.getByText('다른 기기로 로그인 중이에요. 이 초대를 받으려면 먼저 로그아웃해 주세요')).toBeTruthy();
+        expect(screen.queryByText('Google로 로그인')).toBeNull();
+        expect(screen.queryByText('수락')).toBeNull();
+        await userEvent.click(screen.getByText('로그아웃'));
+        expect(onPairedLogout).toHaveBeenCalled();
+        expect(onAccept).not.toHaveBeenCalled();
     });
 });
