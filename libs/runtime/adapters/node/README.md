@@ -58,15 +58,24 @@ environment.
 
 ### The adapters
 
-| Export                    | Id                | Builds                                                                                           |
-| ------------------------- | ----------------- | ------------------------------------------------------------------------------------------------ |
-| `transportNode(options?)` | `transport.node`  | `nodeTransportPorts`, the user agent from the facts                                              |
-| `foregroundNode`          | `foreground.node` | `nodeForegroundPorts()`                                                                          |
-| `authNode(options?)`      | `auth.node`       | `nodeAuthPorts(options)`                                                                         |
-| `storageFile(directory)`  | `storage.file`    | [`@chatic/storage-file`](../../../storage/file/README.md): one JSON file per role in `directory` |
-| `storageMemory`           | `storage.memory`  | [`@chatic/storage-memory`](../../../storage/memory/README.md): gone when the process ends        |
-| `cacheMemory`             | `db.memory`       | [`@chatic/db-memory`](../../../db/memory/README.md): the db port, gone when the process ends     |
-| `hostNode(options?)`      | `<port>.node`     | the eight host ports from [`@chatic/host-node`](../../../host/node/README.md)                    |
+| Export                                | Id                    | Builds                                                                                           |
+| ------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------ |
+| `transportNode(options?)`             | `transport.node`      | `nodeTransportPorts`, the user agent from the facts                                              |
+| `foregroundNode`                      | `foreground.node`     | `nodeForegroundPorts()`                                                                          |
+| `authNode(options?)`                  | `auth.node`           | `nodeAuthPorts(options)`                                                                         |
+| `storageFile(directory)`              | `storage.file`        | [`@chatic/storage-file`](../../../storage/file/README.md): one JSON file per role in `directory` |
+| `storageMemory`                       | `storage.memory`      | [`@chatic/storage-memory`](../../../storage/memory/README.md): gone when the process ends        |
+| `storageShellVault(vault, directory)` | `storage.shell-vault` | a session kept in a shell's device vault: see below                                              |
+| `cacheMemory`                         | `db.memory`           | [`@chatic/db-memory`](../../../db/memory/README.md): the db port, gone when the process ends     |
+| `hostNode(options?)`                  | `<port>.node`         | the eight host ports from [`@chatic/host-node`](../../../host/node/README.md)                    |
+
+## A session in a shell's vault
+
+A Node process that a desktop shell starts can hold the session the shell's page kept, instead of a session of its own (`apps/cli`'s Electron engine). `storageShellVault(vault, directory)` makes `vault`, a store over the shell's device vault, the secret store, and the plain store a split one (`vaultSessionPlain(vault, rest)`): the `SESSION_KEYS.plain` keys (device id, selected cloud, the guest id and the rest) are read from and written to the vault, every other key to `plain.json` in `directory`. The device store is `device.json` there and the tab store is memory.
+
+`judgeShellVault(read)` tells, from the vault's first read, whether the process may take that session: `vault-unavailable` when the vault could not be read, `vault-reset` when it was emptied because it did not decrypt, `not-moved` when the page has not moved its plain session keys into it yet (no `chatic-plain-session-in-vault`), `no-session` when there is no relay token; `null` takes it. `readShellVaultDeviceId(vault)` reads the device id the vault holds without making one.
+
+This package may name `@chatic/session` (its `eslint.config.mjs` opens it, as runtime-web's does) for the session key names only.
 
 ## Holding the session for a page
 

@@ -113,10 +113,14 @@ const startWeb = async env => {
     return origin;
 };
 
-const buildShell = (work, name, origin, engineSession) => {
+const buildShell = (work, name, origin, engineSession, presetFile) => {
     const result = spawnSync('npx', ['electron-vite', 'build', '--mode', 'dev'], {
         cwd: desktop,
-        env: childEnv({ MAIN_VITE_DESKTOP_WEB_URL: origin, MAIN_VITE_ENGINE_SESSION: engineSession ? 'on' : 'off' }),
+        env: childEnv({
+            MAIN_VITE_DESKTOP_WEB_URL: origin,
+            MAIN_VITE_ENGINE_SESSION: engineSession ? 'on' : 'off',
+            DOU_PRESET_DEV_ENV_FILE: presetFile,
+        }),
         encoding: 'utf8',
     });
     if (result.status !== 0) throw new Error(`electron-vite build failed for ${name}: ${result.stderr.slice(-800)}`);
@@ -357,9 +361,11 @@ const run = async () => {
         log(`web env keys: ${Object.keys(env).length}`);
         const origin = await startWeb(env);
         log(`desktop-web at ${origin}`);
+        const presetFile = join(work, 'dev-preset.env');
+        writeFileSync(presetFile, Object.entries(env).map(([key, value]) => `${key}=${value}\n`).join(''));
         const engineScenario = scenario !== 'page-relaunch';
-        const oldApp = buildShell(work, 'old', origin, false);
-        const newApp = engineScenario ? buildShell(work, 'new', origin, true) : oldApp;
+        const oldApp = buildShell(work, 'old', origin, false, presetFile);
+        const newApp = engineScenario ? buildShell(work, 'new', origin, true, presetFile) : oldApp;
         for (const persona of ['guest', 'account']) {
             reasons.push(...(await runPersona(work, persona, origin, oldApp, newApp, engineScenario)));
         }

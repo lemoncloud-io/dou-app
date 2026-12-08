@@ -206,6 +206,12 @@ electron's `safeStorage`, the `userData` folder and the platform. One JSON `Reco
 A request for a medium other than `nativeSecure`, or a `StorageSave` whose `set` is not a string
 record or whose `remove` is not a string list, is answered with error code `INVALID`.
 
+## Engine
+
+`src/main/engine/engineHost.ts` starts the DoU engine ([`apps/cli` Electron engine](../cli/README.md#electron-engine)) in an Electron utility process and lets it hold the session the page kept in the device vault, without a copy: `createEngineHost({ fork, vault, modulePath, profile, stage })` forks the module with `[stage, profile]` and answers the engine's `vault` requests (`read`, `save`, `clear`) from the same `SecureStorage` the page's `nativeSecure` requests reach. A read that fails answers `unavailable`, never an empty vault, and a malformed save is refused without touching it. `start()` resolves with the engine's first report: `serving` (user id, device id), `declined` (the reason the engine gave), or `failed` when the module cannot be started, exits before it reports, or reports nothing within 60 s (it is then killed). A second `start()` while one runs gets the same answer. `stop()` asks it to stop and kills it 3 s later if it has not.
+
+The electron-vite main build runs `apps/cli/scripts/build-electron-engine.mjs` after it closes, into `out/engine/engine.mjs`; packaging copies `out/engine` to `Resources/engine` (outside `app.asar`). When the page never made a device id (an account sign-in), the engine's runtime makes one in the vault, and the page reads it at its next boot.
+
 ## Why it works this way
 
 Constraints behind choices that look arbitrary.

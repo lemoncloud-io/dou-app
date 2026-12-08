@@ -1,4 +1,5 @@
 import { bootNode } from './boot';
+import type { Boot } from './boot';
 import { deviceTokenBox, startPushRegistration } from './connection';
 import { runCli } from './cli';
 import type { CliIo } from './cli';
@@ -12,17 +13,28 @@ import { isInteractive, ttyPrompter } from './tty/prompt';
 
 export const VERSION = process.env.DOU_BUILD_VERSION || '0.0.0-dev';
 
-export const runMain = (argv: string[], io: CliIo): Promise<number> => {
+export interface RunMainOptions {
+    boot?: Boot;
+    signal?: AbortSignal;
+    push?: boolean;
+}
+
+export const runMain = (
+    argv: string[],
+    io: CliIo,
+    { boot = bootNode, signal, push = true }: RunMainOptions = {}
+): Promise<number> => {
     if (argv.length === 1 && (argv[0] === '--version' || argv[0] === 'version')) {
         io.out(VERSION);
         return Promise.resolve(0);
     }
     const controller = new AbortController();
+    signal?.addEventListener('abort', () => controller.abort(), { once: true });
     process.once('SIGINT', () => controller.abort());
     process.once('SIGTERM', () => controller.abort());
     if (argv.includes(PARENT_PIPE_FLAG)) watchParentPipe(process.stdin, () => controller.abort());
     return runCli(argv, {
-        boot: bootNode,
+        boot,
         io,
         prompter: () => (isInteractive() ? ttyPrompter() : undefined),
         signal: controller.signal,
@@ -38,6 +50,12 @@ export const runMain = (argv: string[], io: CliIo): Promise<number> => {
                     booted.net
                 );
                 const dropPid = logFileArgument(argv) === undefined ? () => undefined : writeServicePid(profile);
+                if (!push) {
+                    return async () => {
+                        await stopMcp();
+                        dropPid();
+                    };
+                }
                 const tokens = deviceTokenBox();
                 let stopRegistration = (): void => undefined;
                 try {
