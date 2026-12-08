@@ -8,7 +8,9 @@ const hasWideColumnHost = (): boolean =>
     typeof document !== 'undefined' && document.documentElement.hasAttribute(WIDE_COLUMN_ATTRIBUTE);
 
 const matchesWideQuery = (): boolean =>
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(WIDE_COLUMN_QUERY).matches;
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia(WIDE_COLUMN_QUERY).matches;
 
 export const isWideColumn = (): boolean => hasWideColumnHost() && matchesWideQuery();
 

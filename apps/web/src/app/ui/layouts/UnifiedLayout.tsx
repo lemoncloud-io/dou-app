@@ -17,6 +17,7 @@ import { ROUTES } from '../../routes/paths';
 import { useBottomNavSuppression } from '../../stores/useBottomNavSuppression';
 import { hasUnreadInScope } from '../../utils/notifications';
 import { BottomNavigation } from '../components';
+import { HiddenCloudPromptHost } from '../../features/invite/components/HiddenCloudPromptHost';
 
 const MAIN_VARIANT_PATHS = ['/'];
 
@@ -55,6 +56,7 @@ export const UnifiedLayout = (): JSX.Element => {
             style={{ colorScheme: 'light' }}
         >
             <Outlet />
+            <HiddenCloudPromptHost />
             {showBottomNav && (
                 <BottomNavigation unreadTotal={unreadTotal} hasUnreadNotifications={hasUnreadNotifications} />
             )}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildMembershipListParams, patchMembershipRow } from './membershipsQuery';
 
-import type { ListResult } from '@lemoncloud/chatic-backend-api/dist/cores/types';
+import type { ListResult } from '@lemoncloud/chatic-backend-api/dist/types/core-types';
 import type { MembershipView } from '@lemoncloud/chatic-backend-api';
 
 describe('buildMembershipListParams', () => {

@@ -7,6 +7,8 @@ import { runtime } from '@chatic/runtime-react';
 
 import { AuthCard } from '../components';
 import { useInviteLogin } from '../hooks/useInviteLogin';
+import { needsInvitePhoneCheck, useInvitePhoneCheckEnabled } from '../hooks/useInvitePhoneCheck';
+import { InvitePhoneCheck } from '../components/InvitePhoneCheck';
 import { useSignOutGuest } from '../hooks/useSignOutGuest';
 import { useInviteLoginPageStore } from '../stores';
 import { inviteLoginErrorText } from '../utils';
@@ -17,7 +19,8 @@ export const InviteLoginPage = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const { isAuthenticated } = runtime.session.useSessionAuth();
-    const { preview: lookUp, enter } = useInviteLogin();
+    const { preview: lookUp, enter, enterVerified } = useInviteLogin();
+    const phoneCheckEnabled = useInvitePhoneCheckEnabled();
     const signOutGuest = useSignOutGuest();
     const {
         code,
@@ -135,9 +138,19 @@ export const InviteLoginPage = () => {
                             )}
                         </div>
                         {errorBlock}
-                        <Button size="lg" onClick={handleJoin} disabled={isSubmitting}>
-                            {step === 'entering' ? t('auth.invite.preview.joining') : t('auth.invite.preview.join')}
-                        </Button>
+                        {preview && needsInvitePhoneCheck(preview, phoneCheckEnabled) ? (
+                            <InvitePhoneCheck
+                                preview={preview}
+                                enterVerified={async (previewed, acceptToken) => {
+                                    await enterVerified(previewed, acceptToken);
+                                    finish(null);
+                                }}
+                            />
+                        ) : (
+                            <Button size="lg" onClick={handleJoin} disabled={isSubmitting}>
+                                {step === 'entering' ? t('auth.invite.preview.joining') : t('auth.invite.preview.join')}
+                            </Button>
+                        )}
                     </>
                 )}
             </div>

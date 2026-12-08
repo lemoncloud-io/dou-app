@@ -25,7 +25,7 @@ export type CacheModelMap = {
 
 export type CacheModelOf<TType extends CacheType> = CacheModelMap[TType];
 
-export type CacheCloudView = CloudView &
+export type CacheCloudView = Omit<CloudView, 'isOwner' | 'miniAppUrl'> &
     CacheViewBase & {
         id: string;
         name?: string;
@@ -34,6 +34,7 @@ export type CacheCloudView = CloudView &
         cid: string;
         cloudType?: 'invited' | 'owner';
         acceptedBy?: string[];
+        linkedAccount?: { state: 'account'; uid: string } | { state: 'other' };
     };
 
 export type CacheChannelView = ChannelView &

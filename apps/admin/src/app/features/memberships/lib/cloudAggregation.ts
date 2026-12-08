@@ -1,4 +1,4 @@
-import type { AggrResult } from '@lemoncloud/chatic-backend-api/dist/cores/types';
+import type { AggrResult } from '@lemoncloud/chatic-backend-api/dist/types/core-types';
 
 export const readAggrBuckets = (aggr: AggrResult | AggrResult[] | undefined): Array<[string, number]> => {
     const results = (Array.isArray(aggr) ? aggr : [aggr]).filter(Boolean) as AggrResult[];

@@ -13,7 +13,7 @@ import { AlertDialog, InfoField, ListRow } from '@chatic/design-system-patterns-
 import { IconSpinner } from '@chatic/design-system-assets/icons';
 
 import type { CloudView } from '@lemoncloud/chatic-backend-api';
-import type { ListResult } from '@lemoncloud/chatic-backend-api/dist/cores/types';
+import type { ListResult } from '@lemoncloud/chatic-backend-api/dist/types/core-types';
 
 import { ROUTES } from '../../../routes/paths';
 import { useEmailBindRequest } from '../../../stores/useEmailBindRequest';

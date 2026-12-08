@@ -153,6 +153,112 @@ describe('createOAuthHttpGateway', () => {
         });
     });
 
+    it('loginInvite — carries the invite accept token only when one is given', async () => {
+        executeRelayRequest.mockResolvedValue({});
+        const gateway = createOAuthHttpGateway(exec);
+
+        await gateway.loginInvite({ code: 'invt:1:abc', delegatorId: 'u1', acceptToken: 'accept-jwt' });
+        expect(executeRelayRequest).toHaveBeenCalledWith(
+            expect.objectContaining({ body: { code: 'invt:1:abc', delegatorId: 'u1', acceptToken: 'accept-jwt' } })
+        );
+
+        await gateway.loginInvite({ code: 'invt:1:abc', delegatorId: 'u1', acceptToken: '' });
+        expect(executeRelayRequest).toHaveBeenLastCalledWith(
+            expect.objectContaining({ body: { code: 'invt:1:abc', delegatorId: 'u1' } })
+        );
+    });
+
+    it('sendInviteAcceptCode — signed link-account in invite-accept mode, send switches as query', async () => {
+        executeSignedRelayRequest.mockResolvedValue({ step: 'send', sent: true, expiredAt: 9 });
+        const gateway = createOAuthHttpGateway(exec);
+
+        await gateway.sendInviteAcceptCode({ phone: '010-1234-5678', countryCode: 'KR' });
+        expect(executeSignedRelayRequest).toHaveBeenLastCalledWith({
+            method: 'POST',
+            baseURL: 'https://relay.test/users/0/link-account',
+            params: undefined,
+            body: { type: 'phone', mode: 'invite-accept', step: 'send', phone: '010-1234-5678', countryCode: 'KR' },
+        });
+
+        await gateway.sendInviteAcceptCode({
+            phone: '01012345678',
+            resend: true,
+            dryRun: true,
+            sms: false,
+            slack: true,
+        });
+        expect(executeSignedRelayRequest).toHaveBeenLastCalledWith({
+            method: 'POST',
+            baseURL: 'https://relay.test/users/0/link-account',
+            params: { dryRun: 1, sms: 0, slack: 1 },
+            body: { type: 'phone', mode: 'invite-accept', step: 'resend', phone: '01012345678' },
+        });
+    });
+
+    it('issueInviteAcceptToken — signed delegate-cloud with purpose invite-accept and no query', async () => {
+        executeSignedRelayRequest.mockResolvedValue({ acceptToken: 't', expiredAt: 1, cloudId: 'c1' });
+        const gateway = createOAuthHttpGateway(exec);
+
+        const view = await gateway.issueInviteAcceptToken({
+            target: 'c1',
+            phone: '010-1234-5678',
+            countryCode: 'KR',
+            otp: '123456',
+        });
+
+        expect(view).toEqual({ acceptToken: 't', expiredAt: 1, cloudId: 'c1' });
+        expect(executeSignedRelayRequest).toHaveBeenCalledWith({
+            method: 'POST',
+            baseURL: 'https://relay.test/users/0/delegate-cloud',
+            body: { target: 'c1', phone: '010-1234-5678', countryCode: 'KR', otp: '123456', purpose: 'invite-accept' },
+        });
+    });
+
+    it('issueInviteAcceptToken — refuses an AWS account-no target before making a request', async () => {
+        const gateway = createOAuthHttpGateway(exec);
+
+        await expect(
+            gateway.issueInviteAcceptToken({ target: '123456789012', phone: '01012345678', otp: '1' })
+        ).rejects.toThrow('AWS account-no');
+        expect(executeSignedRelayRequest).not.toHaveBeenCalled();
+    });
+
+    it('issueInviteAcceptToken — passes a server refusal through unchanged', async () => {
+        const refusal = Object.assign(new Error('403 otp mis-matched'), { status: 403 });
+        executeSignedRelayRequest.mockRejectedValue(refusal);
+        const gateway = createOAuthHttpGateway(exec);
+
+        await expect(gateway.issueInviteAcceptToken({ target: 'c1', phone: '01012345678', otp: '0' })).rejects.toBe(
+            refusal
+        );
+    });
+
+    it('linkGuest — signed POST with only the cloud id in the body', async () => {
+        executeSignedRelayRequest.mockResolvedValue({ id: 'm1' });
+        const gateway = createOAuthHttpGateway(exec);
+
+        await gateway.linkGuest('c1');
+
+        expect(executeSignedRelayRequest).toHaveBeenCalledWith({
+            method: 'POST',
+            baseURL: 'https://relay.test/users/0/link-guest',
+            body: { target: 'c1' },
+        });
+    });
+
+    it('listJoinedClouds — signed GET of my clouds with joined=1', async () => {
+        executeSignedRelayRequest.mockResolvedValue({ list: [], total: 0 });
+        const gateway = createOAuthHttpGateway(exec);
+
+        await gateway.listJoinedClouds();
+
+        expect(executeSignedRelayRequest).toHaveBeenCalledWith({
+            method: 'GET',
+            baseURL: 'https://relay.test/clouds/0/list',
+            params: { view: 'mine', joined: 1 },
+        });
+    });
+
     it('inviteInfo — signed GET against the caller-supplied backend', async () => {
         executeSignedRelayRequest.mockResolvedValue({});
         const gateway = createOAuthHttpGateway(exec);

@@ -14,6 +14,7 @@ interface InviteCloudItemProps {
     isDisabled: boolean;
     hasUnread?: boolean;
     onSelectCloud: (cloudId: string) => void;
+    tag?: string;
 }
 
 export const InviteCloudItem = ({
@@ -22,6 +23,7 @@ export const InviteCloudItem = ({
     isDisabled,
     hasUnread,
     onSelectCloud,
+    tag,
 }: InviteCloudItemProps) => {
     const { t } = useTranslation();
     const ownerName = inviteCloud.owner$?.name;
@@ -52,6 +54,11 @@ export const InviteCloudItem = ({
                         {displayName}
                     </span>
                     {hasUnread && <CloudUnreadBadge />}
+                    {tag && (
+                        <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-description">
+                            {tag}
+                        </span>
+                    )}
                 </div>
                 {subtitle && (
                     <span className="truncate text-left text-[14px] font-normal leading-[1.19] tracking-[-0.01em] text-description">

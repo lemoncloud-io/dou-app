@@ -1,4 +1,4 @@
-import type { ListResult } from '@lemoncloud/chatic-backend-api/dist/cores/types';
+import type { ListResult } from '@lemoncloud/chatic-backend-api/dist/types/core-types';
 import type { RegisterDeviceTokenBody, UserProfile$, UserView } from '@lemoncloud/chatic-backend-api';
 import type { RegisterDeviceResult } from '@lemoncloud/chatic-pushes-api';
 import type { AdminEndpointOptions } from './subscriptions';

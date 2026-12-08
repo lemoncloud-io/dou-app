@@ -1,6 +1,14 @@
+import type { ListResult } from '@lemoncloud/chatic-backend-api/dist/types/core-types';
 import type {
     CloudDelegationTokenView,
     CloudExchangeTokenBody,
+    CloudInviteAcceptBody,
+    CloudInviteAcceptTokenView,
+    CloudLinkGuestBody,
+    CloudMemberView,
+    CloudView,
+    LinkPhoneSendBody,
+    LinkSentView,
     LoginUserBody,
     MyInviteView,
     RegisterUserV2Body,
@@ -34,6 +42,30 @@ export interface VerifyOAuthCodeBody {
     code: string;
 }
 
+export interface LoginInviteInput {
+    code: string;
+    delegatorId: string;
+    backend?: string;
+    acceptToken?: string;
+}
+
+export interface InviteAcceptCodeInput {
+    phone: string;
+    countryCode?: LinkPhoneSendBody['countryCode'];
+    resend?: boolean;
+    dryRun?: boolean;
+    sms?: boolean;
+    slack?: boolean;
+}
+
+const sendSwitches = ({ dryRun, sms, slack }: InviteAcceptCodeInput): Record<string, 0 | 1> | undefined => {
+    const params: Record<string, 0 | 1> = {};
+    if (dryRun) params.dryRun = 1;
+    if (sms !== undefined) params.sms = sms ? 1 : 0;
+    if (slack !== undefined) params.slack = slack ? 1 : 0;
+    return Object.keys(params).length ? params : undefined;
+};
+
 export const isAwsAccountNo = (value: string): boolean => /^\d{12}$/.test(value);
 
 export interface OAuthHttpGateway {
@@ -44,8 +76,12 @@ export interface OAuthHttpGateway {
     exchangeToken(input: { baseURL: string; body: CloudExchangeTokenBody }): Promise<UserTokenView>;
     findAlias(body: FindAliasBody): Promise<FindAliasView>;
     verifyAlias(body: VerifyAliasBody): Promise<VerifyAliasView>;
-    loginInvite(input: { code: string; delegatorId: string; backend?: string }): Promise<UserTokenView>;
+    loginInvite(input: LoginInviteInput): Promise<UserTokenView>;
     delegateCloud(target: string): Promise<CloudDelegationTokenView>;
+    sendInviteAcceptCode(input: InviteAcceptCodeInput): Promise<LinkSentView>;
+    issueInviteAcceptToken(body: Omit<CloudInviteAcceptBody, 'purpose'>): Promise<CloudInviteAcceptTokenView>;
+    linkGuest(target: string): Promise<CloudMemberView>;
+    listJoinedClouds(): Promise<ListResult<CloudView>>;
     verifyNativeToken(body: VerifyNativeTokenBody): Promise<UserTokenView>;
     exchangeCode(input: { provider: string; code: string }): Promise<UserTokenView>;
     verifyOAuthCode(body: VerifyOAuthCodeBody): Promise<UserTokenView>;
@@ -108,11 +144,11 @@ export const createOAuthHttpGateway = (exec: HttpGatewayExecutor): OAuthHttpGate
                 body,
             }),
 
-        loginInvite: ({ code, delegatorId, backend }) =>
-            exec.executeRelayRequest<UserTokenView, { code: string; delegatorId: string }>({
+        loginInvite: ({ code, delegatorId, backend, acceptToken }) =>
+            exec.executeRelayRequest<UserTokenView, { code: string; delegatorId: string; acceptToken?: string }>({
                 method: 'POST',
                 baseURL: `${backend ?? relay()}/oauth/login-invite`,
-                body: { code, delegatorId },
+                body: acceptToken ? { code, delegatorId, acceptToken } : { code, delegatorId },
             }),
 
         delegateCloud: async target => {
@@ -126,6 +162,45 @@ export const createOAuthHttpGateway = (exec: HttpGatewayExecutor): OAuthHttpGate
                 params: { legacy: false },
             });
         },
+
+        sendInviteAcceptCode: input =>
+            exec.executeSignedRelayRequest<LinkSentView, LinkPhoneSendBody, Record<string, 0 | 1> | undefined>({
+                method: 'POST',
+                baseURL: `${relay()}/users/0/link-account`,
+                params: sendSwitches(input),
+                body: {
+                    type: 'phone',
+                    mode: 'invite-accept',
+                    step: input.resend ? 'resend' : 'send',
+                    phone: input.phone,
+                    ...(input.countryCode ? { countryCode: input.countryCode } : {}),
+                },
+            }),
+
+        issueInviteAcceptToken: async body => {
+            if (isAwsAccountNo(body.target)) {
+                throw new Error(`issueInviteAcceptToken: refusing AWS account-no as cloud target: ${body.target}`);
+            }
+            return exec.executeSignedRelayRequest<CloudInviteAcceptTokenView, CloudInviteAcceptBody>({
+                method: 'POST',
+                baseURL: `${relay()}/users/0/delegate-cloud`,
+                body: { ...body, purpose: 'invite-accept' },
+            });
+        },
+
+        linkGuest: target =>
+            exec.executeSignedRelayRequest<CloudMemberView, CloudLinkGuestBody>({
+                method: 'POST',
+                baseURL: `${relay()}/users/0/link-guest`,
+                body: { target },
+            }),
+
+        listJoinedClouds: () =>
+            exec.executeSignedRelayRequest<ListResult<CloudView>, never, { view: 'mine'; joined: 1 }>({
+                method: 'GET',
+                baseURL: `${relay()}/clouds/0/list`,
+                params: { view: 'mine', joined: 1 },
+            }),
 
         exchangeCode: ({ provider, code }) =>
             exec.executeSignedRelayRequest<UserTokenView, { code: string }>({

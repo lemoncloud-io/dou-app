@@ -12,9 +12,17 @@ interface PairedCloudItemProps {
     isSelected: boolean;
     isDisabled: boolean;
     onSelectCloud: (cloudId: string) => void;
+    label?: string;
 }
 
-export const PairedCloudItem = ({ cloudId, name, isSelected, isDisabled, onSelectCloud }: PairedCloudItemProps) => {
+export const PairedCloudItem = ({
+    cloudId,
+    name,
+    isSelected,
+    isDisabled,
+    onSelectCloud,
+    label,
+}: PairedCloudItemProps) => {
     const { t } = useTranslation();
     const displayName = name?.trim() || t('pairing.cloud.unnamed', { id: cloudId.slice(-6) });
     const disabled = isDisabled || isSelected;
@@ -36,7 +44,7 @@ export const PairedCloudItem = ({ cloudId, name, isSelected, isDisabled, onSelec
                     {displayName}
                 </span>
                 <span className="truncate text-[14px] leading-[1.19] tracking-[-0.01em] text-description">
-                    {t('pairing.cloud.pairedLabel')}
+                    {label ?? t('pairing.cloud.pairedLabel')}
                 </span>
             </div>
             {isSelected && <IconCheckCircleSolid size={28} className="shrink-0 text-primary" />}

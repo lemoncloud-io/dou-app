@@ -5,7 +5,7 @@ import { useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 
 import type { CloudView } from '@lemoncloud/chatic-backend-api';
-import type { ListResult } from '@lemoncloud/chatic-backend-api/dist/cores/types';
+import type { ListResult } from '@lemoncloud/chatic-backend-api/dist/types/core-types';
 
 import { logger } from '@chatic/logger';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';

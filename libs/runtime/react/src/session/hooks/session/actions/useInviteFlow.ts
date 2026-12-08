@@ -6,6 +6,7 @@ import { inviteFlowMutation } from '@chatic/runtime/api/session';
 interface InviteFlowArgs {
     code: string;
     backend?: string;
+    acceptToken?: string;
 }
 
 export const useInviteFlow = () => {

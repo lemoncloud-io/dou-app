@@ -11,12 +11,16 @@ jest.mock('../../../navigation/usePageTransition', () => ({
     useNavigateWithTransition: () => jest.fn(),
 }));
 const mockOpenStore = jest.fn();
+let mockProfileGuest = false;
+let mockAccountGuest = false;
+let mockGuestCloudSave = false;
+let mockDeviceOnlyCount = 0;
 let mockStoreUpdate = false;
 jest.mock('@chatic/runtime-react', () => {
     const { browserAppShell, fakeRuntimeModule } = require('@chatic/runtime-react/testing');
     return fakeRuntimeModule({
         session: {
-            useRuntimeProfile: () => ({ isGuest: false }),
+            useRuntimeProfile: () => ({ isGuest: mockProfileGuest }),
             usePairingAwareLogout: () => ({ start: jest.fn() }),
         },
         get appShell() {
@@ -51,7 +55,10 @@ jest.mock('../../../hooks/useDeviceInfo', () => ({
     useDeviceInfo: () => ({ deviceInfo: mockPlatform ? { platform: mockPlatform } : undefined }),
 }));
 jest.mock('../../../hooks/useDevicePairingEnabled', () => ({ useDevicePairingEnabled: () => false }));
+jest.mock('../../../hooks/useCloudAccess', () => ({ useGuestCloudSaveEnabled: () => mockGuestCloudSave }));
+jest.mock('../../invite/hooks/useJoinedCloudRows', () => ({ useDeviceOnlyCloudCount: () => mockDeviceOnlyCount }));
 jest.mock('../../../hooks', () => ({
+    useIsAccountGuest: () => mockAccountGuest,
     useOnboarding: () => ({ resetOnboarding: jest.fn() }),
     useTheme: () => ({ setTheme, isDarkTheme: false }),
 }));
@@ -68,7 +75,8 @@ jest.mock('../components', () => ({
     AppIconSelectSheet: () => null,
     LanguageSelectSheet: () => null,
     PairingLogoutDialog: () => null,
-    LogoutDialog: ({ isOpen }: { isOpen: boolean }) => (isOpen ? <div role="dialog" /> : null),
+    LogoutDialog: ({ isOpen, description }: { isOpen: boolean; description?: string }) =>
+        isOpen ? <div role="dialog">{description}</div> : null,
 }));
 
 beforeEach(() => {
@@ -77,6 +85,48 @@ beforeEach(() => {
     mockPlatform = undefined;
     mockUpdateAvailable = false;
     mockIconSupported = false;
+    mockProfileGuest = false;
+    mockAccountGuest = false;
+    mockGuestCloudSave = false;
+    mockDeviceOnlyCount = 0;
+});
+
+describe('SettingsPage — logout and the account session', () => {
+    it('K2: has no logout when no account is signed in, even inside an invited cloud', () => {
+        mockGuestCloudSave = true;
+        mockAccountGuest = true;
+        render(<SettingsPage />);
+
+        expect(screen.queryByText('mypage.logout')).toBeNull();
+    });
+
+    it('K3: has a logout when an account is signed in, whatever the cloud user is', () => {
+        mockGuestCloudSave = true;
+        mockProfileGuest = true;
+        render(<SettingsPage />);
+
+        expect(screen.getByText('mypage.logout')).toBeTruthy();
+    });
+
+    it('K4: the confirm says the clouds joined without sign-in stay usable', () => {
+        mockGuestCloudSave = true;
+        mockDeviceOnlyCount = 1;
+        render(<SettingsPage />);
+
+        fireEvent.click(screen.getByText('mypage.logout'));
+
+        expect(screen.getByRole('dialog').textContent).toBe('guestCloud.logoutKeeps');
+    });
+
+    it('H1: keeps the logout rule and the plain confirm with the flag off', () => {
+        mockAccountGuest = true;
+        mockDeviceOnlyCount = 1;
+        render(<SettingsPage />);
+
+        fireEvent.click(screen.getByText('mypage.logout'));
+
+        expect(screen.getByRole('dialog').textContent).toBe('');
+    });
 });
 
 describe('SettingsPage — haptics', () => {

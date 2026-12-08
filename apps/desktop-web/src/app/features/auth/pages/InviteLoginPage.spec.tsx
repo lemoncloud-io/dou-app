@@ -7,6 +7,8 @@ const state = vi.hoisted(() => ({
     preview: vi.fn(),
     enter: vi.fn(),
     signOutGuest: vi.fn(),
+    enterVerified: vi.fn(),
+    phoneCheck: false,
 }));
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => state.navigate }));
@@ -16,7 +18,15 @@ vi.mock('@chatic/runtime-react', async () =>
     })
 );
 vi.mock('../hooks/useInviteLogin', () => ({
-    useInviteLogin: () => ({ preview: state.preview, enter: state.enter }),
+    useInviteLogin: () => ({ preview: state.preview, enter: state.enter, enterVerified: state.enterVerified }),
+}));
+vi.mock('../hooks/useInvitePhoneCheck', () => ({
+    useInvitePhoneCheckEnabled: () => state.phoneCheck,
+    needsInvitePhoneCheck: (preview: { info?: { last4?: string; cloudId?: string } | null } | null, enabled: boolean) =>
+        enabled && !!preview?.info?.last4 && !!preview?.info?.cloudId,
+}));
+vi.mock('../components/InvitePhoneCheck', () => ({
+    InvitePhoneCheck: () => <div data-testid="invite-phone-check" />,
 }));
 vi.mock('../hooks/useSignOutGuest', () => ({ useSignOutGuest: () => state.signOutGuest }));
 vi.mock('../components', () => ({
@@ -68,6 +78,8 @@ describe('InviteLoginPage', () => {
         state.preview = vi.fn();
         state.enter = vi.fn();
         state.signOutGuest = vi.fn().mockResolvedValue(undefined);
+        state.enterVerified = vi.fn();
+        state.phoneCheck = false;
     });
 
     afterEach(cleanup);
@@ -197,5 +209,40 @@ describe('InviteLoginPage', () => {
 
         expect(await screen.findByText(i18n.t('auth.invite.preview.noDetails'))).toBeTruthy();
         expect(screen.getByRole('button', { name: i18n.t('auth.invite.preview.join') })).toBeTruthy();
+    });
+    describe('phone check before joining', () => {
+        const phoneInvite = { ...previewed, info: { cloudId: 'c1', last4: '5678' } };
+
+        it('G1 H1: keeps the join button when the phone check is off', async () => {
+            state.preview.mockResolvedValue({ preview: phoneInvite });
+            render(<InviteLoginPage />);
+
+            paste();
+
+            expect(await screen.findByRole('button', { name: i18n.t('auth.invite.preview.join') })).toBeTruthy();
+            expect(screen.queryByTestId('invite-phone-check')).toBeNull();
+        });
+
+        it('G1: asks for the invited phone in place of the join button when it is on', async () => {
+            state.phoneCheck = true;
+            state.preview.mockResolvedValue({ preview: phoneInvite });
+            render(<InviteLoginPage />);
+
+            paste();
+
+            expect(await screen.findByTestId('invite-phone-check')).toBeTruthy();
+            expect(screen.queryByRole('button', { name: i18n.t('auth.invite.preview.join') })).toBeNull();
+        });
+
+        it('G1 A2: joins directly when the invite names no phone', async () => {
+            state.phoneCheck = true;
+            state.preview.mockResolvedValue({ preview: previewed });
+            render(<InviteLoginPage />);
+
+            paste();
+
+            expect(await screen.findByRole('button', { name: i18n.t('auth.invite.preview.join') })).toBeTruthy();
+            expect(screen.queryByTestId('invite-phone-check')).toBeNull();
+        });
     });
 });

@@ -12,6 +12,7 @@ import { beginInviteAcceptTrace } from '../../../../runtime/perf';
 import { useCloudSessionCatalog } from '../../../../hooks/useCloudCatalog';
 import { withAcceptor } from '../../../../utils/invitedCloudAcceptance';
 import { isPlaceProfileAbsent } from '../../../../utils/placeProfile';
+import { signedInAccountId } from '../../../../hooks/useCloudAccess';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 const toError = (e: unknown): Error => (e instanceof Error ? e : new Error(String(e)));
@@ -94,108 +95,121 @@ export const useInviteAccept = ({ params, info }: InviteContext) => {
         }
     }, [info, channel]);
 
-    const accept = useCallback(async () => {
-        const { code, backend, relay } = params;
-        if (!code || runningRef.current) return;
-        if (!info) {
-            logger.warn('INVITE', 'cloud invite accept pressed before the invite was read; ignored');
-            return;
-        }
-        if (!backend && !relay) {
-            logger.warn('INVITE', 'invite entry missing server info', { hasBackend: !!backend, relay: !!relay });
-            toast({ title: t('inviteAccept.missingServerInfo'), variant: 'destructive' });
-            return;
-        }
-
-        let step: InviteAcceptStep = 'login-invite';
-        runningRef.current = true;
-        setIsRunning(true);
-        const trace = beginInviteAcceptTrace('cloud');
-        let inviteLogin: runtime.session.InviteLogin | null = null;
-        try {
-            inviteLogin = await runInviteFlow({ code, backend });
-            trace.mark('login');
-
-            step = 'enter-cloud';
-            const ownsInvitedCloud = !!info?.cloudId && ownedCloudsRef.current.some(owned => owned.id === info.cloudId);
-            if (ownsInvitedCloud) {
-                runtime.session.forgetInviteLogin(inviteLogin.handle);
-                await enterCloud(info);
-            } else {
-                await enterCloud(info, inviteLogin);
-            }
-            trace.mark('cloud');
-
-            if (info?.cloudId) {
-                step = 'cache-cloud';
-                const existing = await cloud.cacheRead(info.cloudId);
-                await cloud.cacheWrite({
-                    id: info.cloudId,
-                    cid: info.cloudId,
-                    name: info.cloudName,
-                    ownerId: info.inviter$?.id,
-                    owner$: info.inviter$ ? { id: info.inviter$.id, name: info.inviter$.name } : undefined,
-                    backend: info.$envs?.backend,
-                    wss: info.$envs?.wss,
-                    cloudType: 'invited',
-                    acceptedBy: withAcceptor(existing?.acceptedBy, delegatorId),
-                });
-            }
-
-            step = 'enter-site';
-            const siteId = await resolveInvitedSiteId();
-            if (siteId) {
-                await enterSite(siteId);
-                trace.mark('site');
-            } else {
-                logger.warn('INVITE', 'cloud invite names no place; entering without the place profile step', {
-                    data: { cloudId: info?.cloudId, channelId: info?.channelId },
-                });
-            }
-            step = 'check-profile';
-            const needsProfile = !!siteId && (await isPlaceProfileAbsent(profile));
-            if (siteId) trace.mark('profile_check');
-            if (needsProfile) {
-                trace.end('profile');
-                setProfilePending(true);
+    const run = useCallback(
+        async (verified?: { acceptToken?: string; skipLogin?: boolean }) => {
+            const { code, backend, relay } = params;
+            if (!code || runningRef.current) return;
+            if (!info) {
+                logger.warn('INVITE', 'cloud invite accept pressed before the invite was read; ignored');
                 return;
             }
-            step = 'enter-channel';
-            trace.end('ok');
-            enterChannel(info);
-            logger.info('INVITE', 'cloud invite accepted; entering channel', { cloudId: info?.cloudId });
-        } catch (error) {
-            if (inviteLogin) runtime.session.forgetInviteLogin(inviteLogin.handle);
-            const err = toError(error);
-            trace.end('error', { step });
-            logger.error('AUTH', `[useInviteAccept] accept failed at step=${step}`, { error: err, data: { step } });
-
-            if (err.message.includes('delegatorId')) {
-                setMissingDelegator(true);
+            if (!backend && !relay) {
+                logger.warn('INVITE', 'invite entry missing server info', { hasBackend: !!backend, relay: !!relay });
+                toast({ title: t('inviteAccept.missingServerInfo'), variant: 'destructive' });
                 return;
             }
 
-            const key = resolveInviteErrorKey(step, err);
-            toast({ title: t(key), variant: 'destructive' });
-            setErrorKey(key);
-        } finally {
-            runningRef.current = false;
-            setIsRunning(false);
-        }
-    }, [
-        params,
-        info,
-        runInviteFlow,
-        enterCloud,
-        enterSite,
-        enterChannel,
-        cloud,
-        delegatorId,
-        profile,
-        resolveInvitedSiteId,
-        toast,
-        t,
-    ]);
+            let step: InviteAcceptStep = 'login-invite';
+            runningRef.current = true;
+            setIsRunning(true);
+            const trace = beginInviteAcceptTrace('cloud');
+            let inviteLogin: runtime.session.InviteLogin | null = null;
+            try {
+                inviteLogin = verified?.skipLogin
+                    ? null
+                    : await runInviteFlow({ code, backend, acceptToken: verified?.acceptToken });
+                trace.mark('login');
+
+                step = 'enter-cloud';
+                const ownsInvitedCloud =
+                    !!info?.cloudId && ownedCloudsRef.current.some(owned => owned.id === info.cloudId);
+                if (ownsInvitedCloud || !inviteLogin) {
+                    if (inviteLogin) runtime.session.forgetInviteLogin(inviteLogin.handle);
+                    await enterCloud(info);
+                } else {
+                    await enterCloud(info, inviteLogin);
+                }
+                trace.mark('cloud');
+
+                if (info?.cloudId) {
+                    step = 'cache-cloud';
+                    const existing = await cloud.cacheRead(info.cloudId);
+                    const accountId = verified?.acceptToken ? signedInAccountId() : null;
+                    await cloud.cacheWrite({
+                        id: info.cloudId,
+                        cid: info.cloudId,
+                        name: info.cloudName,
+                        ownerId: info.inviter$?.id,
+                        owner$: info.inviter$ ? { id: info.inviter$.id, name: info.inviter$.name } : undefined,
+                        backend: info.$envs?.backend,
+                        wss: info.$envs?.wss,
+                        cloudType: 'invited',
+                        acceptedBy: withAcceptor(existing?.acceptedBy, delegatorId),
+                        linkedAccount: accountId ? { state: 'account', uid: accountId } : existing?.linkedAccount,
+                    });
+                }
+
+                step = 'enter-site';
+                const siteId = await resolveInvitedSiteId();
+                if (siteId) {
+                    await enterSite(siteId);
+                    trace.mark('site');
+                } else {
+                    logger.warn('INVITE', 'cloud invite names no place; entering without the place profile step', {
+                        data: { cloudId: info?.cloudId, channelId: info?.channelId },
+                    });
+                }
+                step = 'check-profile';
+                const needsProfile = !!siteId && (await isPlaceProfileAbsent(profile));
+                if (siteId) trace.mark('profile_check');
+                if (needsProfile) {
+                    trace.end('profile');
+                    setProfilePending(true);
+                    return;
+                }
+                step = 'enter-channel';
+                trace.end('ok');
+                enterChannel(info);
+                logger.info('INVITE', 'cloud invite accepted; entering channel', { cloudId: info?.cloudId });
+            } catch (error) {
+                if (inviteLogin) runtime.session.forgetInviteLogin(inviteLogin.handle);
+                const err = toError(error);
+                trace.end('error', { step });
+                if (verified && step === 'login-invite') throw error;
+                logger.error('AUTH', `[useInviteAccept] accept failed at step=${step}`, { error: err, data: { step } });
+
+                if (err.message.includes('delegatorId')) {
+                    setMissingDelegator(true);
+                    return;
+                }
+
+                const key = resolveInviteErrorKey(step, err);
+                toast({ title: t(key), variant: 'destructive' });
+                setErrorKey(key);
+            } finally {
+                runningRef.current = false;
+                setIsRunning(false);
+            }
+        },
+        [
+            params,
+            info,
+            runInviteFlow,
+            enterCloud,
+            enterSite,
+            enterChannel,
+            cloud,
+            delegatorId,
+            profile,
+            resolveInvitedSiteId,
+            toast,
+            t,
+        ]
+    );
+
+    const accept = useCallback(() => run(), [run]);
+    const acceptVerified = useCallback((acceptToken?: string) => run({ acceptToken }), [run]);
+    const enterJoined = useCallback(() => run({ skipLogin: true }), [run]);
 
     const finishProfile = useCallback(() => {
         setProfilePending(false);
@@ -204,6 +218,8 @@ export const useInviteAccept = ({ params, info }: InviteContext) => {
 
     return {
         accept,
+        acceptVerified,
+        enterJoined,
         isAccepting: isRunning || isInviting || isEnteringCloud || isEnteringSite,
         missingDelegator,
         errorKey,

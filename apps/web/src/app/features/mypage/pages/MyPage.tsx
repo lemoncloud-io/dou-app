@@ -13,6 +13,7 @@ import { useIsAccountGuest, useMyUser, useScrollChrome } from '../../../hooks';
 import { ROUTES } from '../../../routes/paths';
 import { useNavigateToLogin } from '../../auth/hooks';
 import { useDevicePairingEnabled } from '../../../hooks/useDevicePairingEnabled';
+import { GuestCloudSaveRow } from '../../invite/components/GuestCloudSaveRow';
 
 const Chevron = () => <IconChevronRight className="size-[18px] text-description" />;
 
@@ -108,6 +109,8 @@ export const MyPage = () => {
                         />
                     </MenuCard>
                 )}
+
+                <GuestCloudSaveRow />
 
                 {pairingEnabled && sessionScope === 'device' && isPairedSession && (
                     <p

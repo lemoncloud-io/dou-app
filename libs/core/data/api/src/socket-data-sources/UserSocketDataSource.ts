@@ -1,5 +1,5 @@
 import type { ChannelUsersSyncView, UserView } from '@lemoncloud/chatic-socials-api';
-import type { ListResult } from '@lemoncloud/chatic-backend-api/dist/cores/types';
+import type { ListResult } from '@lemoncloud/chatic-backend-api/dist/types/core-types';
 import type { MyInviteView, MySiteView, UserProfile$ } from '@lemoncloud/chatic-backend-api';
 import type { PlaceListUserResult } from '@lemoncloud/chatic-sockets-api/dist/lib/place/types';
 import type { UserListDeviceView, UserUnlinkDeviceView } from '@lemoncloud/chatic-sockets-lib';

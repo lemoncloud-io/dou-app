@@ -27,6 +27,8 @@ what both obey.
   the accept screen's `place` target kind.
 - The cloud acceptance pipeline: the invite login, entering the cloud with its answer, caching the
   cloud and who accepted it, and the place, place-profile and room entry after it.
+- Behind two flags, the phone step before a cloud invite is accepted, the sign-in card after entry,
+  and saving clouds joined without sign-in to the account — [cloud-invite-and-save.md](./cloud-invite-and-save.md).
 
 **Out**
 
@@ -115,6 +117,10 @@ state also puts into re-invite mode), the waiting screen (`/invite/:inviteId/wai
 invite with its link screen (`/invite/place/:placeId`, `…/link`).
 
 ## Accepting a cloud invite
+
+With `feature.auth.inviteAcceptPhoneVerify` on, the invitee proves the invited number before this
+pipeline runs, and the invite login carries the accept token that proof earns; see
+[cloud-invite-and-save.md](./cloud-invite-and-save.md). What follows is the pipeline either way.
 
 `useInviteAccept` runs one pipeline, in order: log in with the code (`runtime.session.useInviteFlow`),
 enter the cloud, cache it, enter the place, ask for a place profile if there is none, leave for the
@@ -334,11 +340,12 @@ then a full page load, which would take an in-memory id with it.
 
 ## The documents
 
-| Document                                           | What it covers                                                                                                         |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| [relay-invite-sender.md](./relay-invite-sender.md) | The issue form and its three gates, SMS hand-off, re-invite detection, the retire rules, the waiting screen, list rows |
-| [relay-invite-accept.md](./relay-invite-accept.md) | The accept state machine, the notice mapping, the profile precondition, decline, and the room hunt with its push       |
-| [place-invite.md](./place-invite.md)               | The cloud place invite: the session-site rule and its gate, what the server does with no room, and what it leaves open |
+| Document                                               | What it covers                                                                                                         |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| [relay-invite-sender.md](./relay-invite-sender.md)     | The issue form and its three gates, SMS hand-off, re-invite detection, the retire rules, the waiting screen, list rows |
+| [relay-invite-accept.md](./relay-invite-accept.md)     | The accept state machine, the notice mapping, the profile precondition, decline, and the room hunt with its push       |
+| [place-invite.md](./place-invite.md)                   | The cloud place invite: the session-site rule and its gate, what the server does with no room, and what it leaves open |
+| [cloud-invite-and-save.md](./cloud-invite-and-save.md) | The cloud invite's phone step, the sign-in card after entry, the save screen and the merged cloud list, behind flags   |
 
 ## Where the backend still has gaps
 

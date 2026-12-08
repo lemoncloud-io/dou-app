@@ -64,12 +64,12 @@ export const loginRelaySocialMutation: SessionMutation<
 
 export const inviteFlowMutation = (
     delegatorId: string | null | undefined
-): SessionMutation<InviteLogin, { code: string; backend?: string }> => ({
-    mutationFn: async ({ code, backend }) => {
+): SessionMutation<InviteLogin, { code: string; backend?: string; acceptToken?: string }> => ({
+    mutationFn: async ({ code, backend, acceptToken }) => {
         if (!delegatorId) {
             throw new Error('No delegatorId for invite flow');
         }
-        return registerUserWithInviteCode(code, delegatorId, backend);
+        return registerUserWithInviteCode(code, delegatorId, backend, acceptToken);
     },
     invalidates: [],
 });

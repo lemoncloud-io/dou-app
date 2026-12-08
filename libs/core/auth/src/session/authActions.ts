@@ -18,8 +18,14 @@ export const verifyAlias = (...args: Parameters<IAuthRepository['verifyAlias']>)
 export const registerUserWithInviteCode = async (
     code: string,
     delegatorId: string,
-    backend?: string
-): Promise<InviteLogin> => keepInviteLogin(await auth().loginWithInviteCode({ code, delegatorId, backend }));
+    backend?: string,
+    acceptToken?: string
+): Promise<InviteLogin> =>
+    keepInviteLogin(
+        await auth().loginWithInviteCode(
+            acceptToken ? { code, delegatorId, backend, acceptToken } : { code, delegatorId, backend }
+        )
+    );
 
 export const fetchInviteInfoWithCode = (code: string, backend: string) => auth().fetchInviteInfo({ code, backend });
 

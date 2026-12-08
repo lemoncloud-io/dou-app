@@ -1,5 +1,10 @@
 import type {
     CloudDelegationTokenView,
+    CloudInviteAcceptBody,
+    CloudInviteAcceptTokenView,
+    CloudMemberView,
+    CloudView,
+    LinkSentView,
     LoginUserBody,
     MyInviteView,
     RegisterUserV2Body,
@@ -7,7 +12,15 @@ import type {
     UserTokenView,
 } from '@lemoncloud/chatic-backend-api';
 import type { VerifyNativeTokenBody } from '@lemoncloud/chatic-backend-api/dist/modules/auth/oauth2/oauth2-types';
-import type { FindAliasBody, FindAliasView, VerifyAliasBody, VerifyAliasView, VerifyOAuthCodeBody } from '@chatic/http';
+import type {
+    FindAliasBody,
+    FindAliasView,
+    InviteAcceptCodeInput,
+    LoginInviteInput,
+    VerifyAliasBody,
+    VerifyAliasView,
+    VerifyOAuthCodeBody,
+} from '@chatic/http';
 import type { DomainUser } from '@chatic/data-model';
 import type { DataContext } from '@chatic/data-model';
 import type { AuthHttpDomainGateway } from '../gateways';
@@ -24,7 +37,7 @@ export interface IAuthHttpDataSource {
     ): Promise<DomainUser>;
     findAlias(body: FindAliasBody): Promise<FindAliasView>;
     verifyAlias(body: VerifyAliasBody): Promise<VerifyAliasView>;
-    loginWithInviteCode(input: { code: string; delegatorId: string; backend?: string }): Promise<UserTokenView>;
+    loginWithInviteCode(input: LoginInviteInput): Promise<UserTokenView>;
     fetchInviteInfo(input: { code: string; backend: string }): Promise<MyInviteView>;
 
     registerDevice(deviceId: string): Promise<UserTokenView>;
@@ -33,6 +46,10 @@ export interface IAuthHttpDataSource {
     exchangeCode(input: { provider: string; code: string }): Promise<UserTokenView>;
     verifyOAuthCode(body: VerifyOAuthCodeBody): Promise<UserTokenView>;
     delegateCloud(target: string): Promise<CloudDelegationTokenView>;
+    sendInviteAcceptCode(input: InviteAcceptCodeInput): Promise<LinkSentView>;
+    issueInviteAcceptToken(body: Omit<CloudInviteAcceptBody, 'purpose'>): Promise<CloudInviteAcceptTokenView>;
+    linkGuest(target: string): Promise<CloudMemberView>;
+    listJoinedClouds(): Promise<CloudView[]>;
     exchangeToken(input: {
         baseURL: string;
         body: Parameters<AuthHttpDomainGateway['exchangeToken']>[0]['body'];
@@ -65,7 +82,7 @@ export class AuthHttpDataSource implements IAuthHttpDataSource {
         return this.gateway.verifyAlias(body);
     }
 
-    loginWithInviteCode(input: { code: string; delegatorId: string; backend?: string }): Promise<UserTokenView> {
+    loginWithInviteCode(input: LoginInviteInput): Promise<UserTokenView> {
         return this.gateway.loginInvite(input);
     }
 
@@ -95,6 +112,23 @@ export class AuthHttpDataSource implements IAuthHttpDataSource {
 
     delegateCloud(target: string): Promise<CloudDelegationTokenView> {
         return this.gateway.delegateCloud(target);
+    }
+
+    sendInviteAcceptCode(input: InviteAcceptCodeInput): Promise<LinkSentView> {
+        return this.gateway.sendInviteAcceptCode(input);
+    }
+
+    issueInviteAcceptToken(body: Omit<CloudInviteAcceptBody, 'purpose'>): Promise<CloudInviteAcceptTokenView> {
+        return this.gateway.issueInviteAcceptToken(body);
+    }
+
+    linkGuest(target: string): Promise<CloudMemberView> {
+        return this.gateway.linkGuest(target);
+    }
+
+    async listJoinedClouds(): Promise<CloudView[]> {
+        const result = await this.gateway.listJoinedClouds();
+        return result?.list ?? [];
     }
 
     exchangeToken(input: {

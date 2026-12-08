@@ -129,10 +129,13 @@ describe('the session mutations', () => {
             handle: 'h',
             cloudId: 'c',
         });
-        expect(loginWithInviteCode).toHaveBeenCalledWith('INVITE', 'delegator-1', 'b');
+        expect(loginWithInviteCode).toHaveBeenCalledWith('INVITE', 'delegator-1', 'b', undefined);
+
+        await inviteFlowMutation('delegator-1').mutationFn({ code: 'INVITE', backend: 'b', acceptToken: 'accept-jwt' });
+        expect(loginWithInviteCode).toHaveBeenLastCalledWith('INVITE', 'delegator-1', 'b', 'accept-jwt');
 
         await expect(inviteFlowMutation(null).mutationFn({ code: 'INVITE' })).rejects.toThrow('No delegatorId');
-        expect(loginWithInviteCode).toHaveBeenCalledTimes(1);
+        expect(loginWithInviteCode).toHaveBeenCalledTimes(2);
     });
 });
 

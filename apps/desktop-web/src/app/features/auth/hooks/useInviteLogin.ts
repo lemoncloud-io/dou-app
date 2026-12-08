@@ -76,9 +76,17 @@ export const useInviteLogin = () => {
     }, [deviceId, loginGuest]);
 
     const exchange = useCallback(
-        async (code: string, backend: string | undefined, info: MyInviteView | null, delegatorId: string) => {
+        async (
+            code: string,
+            backend: string | undefined,
+            info: MyInviteView | null,
+            delegatorId: string,
+            acceptToken?: string
+        ) => {
             const acceptorId = runtime.data.getAcceptorId();
-            const inviteLogin = await runtime.session.registerUserWithInviteCode(code, delegatorId, backend);
+            const inviteLogin = acceptToken
+                ? await runtime.session.registerUserWithInviteCode(code, delegatorId, backend, acceptToken)
+                : await runtime.session.registerUserWithInviteCode(code, delegatorId, backend);
             runtime.session.forgetInviteLogin(inviteLogin.handle);
 
             const cloudId = info?.cloudId ?? inviteLogin.cloudId;
@@ -209,7 +217,16 @@ export const useInviteLogin = () => {
         [ensureGuest, exchange, serverFailure]
     );
 
+    const enterVerified = useCallback(
+        async (previewed: InvitePreview, acceptToken?: string): Promise<void> => {
+            const guest = await ensureGuest();
+            if ('kind' in guest) throw Object.assign(new Error(`invite refused: ${guest.kind}`), { kind: guest.kind });
+            await exchange(previewed.code, previewed.backend, previewed.info, guest.delegatorId, acceptToken);
+        },
+        [ensureGuest, exchange]
+    );
+
     const clearError = useCallback(() => setError(null), []);
 
-    return { login, preview, enter, isSubmitting, error, clearError };
+    return { login, preview, enter, enterVerified, isSubmitting, error, clearError };
 };

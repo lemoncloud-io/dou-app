@@ -206,6 +206,31 @@ The join entry reads the role from the relay token (`isRelayGuest`), not from `u
 inside a cloud the active session is that cloud's user, and its role says nothing about the account.
 No relay user counts as a guest, as on the account hub.
 
+## Cloud invites: the phone check and saving to the account
+
+Behind `feature.auth.inviteAcceptPhoneVerify` and `feature.auth.guestCloudSave` (off by default, on in
+LOCAL and DEV), desktop follows the same rules as apps/web, and takes the decisions from the same flows in
+[libs/core/auth docs/invite](../../../../libs/core/auth/docs/invite/README.md). The reasoning is
+[ADR-0401](../../../../docs/adr/0401-cloud-invites-check-the-phone-and-clouds-joined-without-sign-in-save-to-the-account.md).
+
+- **A cloud invite sent to a phone number is accepted after the number is proved**, with one Accept
+  button whether or not the person is signed in. The join flow's preview leads to the phone step, and
+  the invite exchange sends the accept token the code earned. An email invite skips the step.
+- **Desktop has no sign-in card, no save screen and no hidden-cloud prompt yet.** A cloud joined here
+  without signing in stays this computer's until those screens arrive; the web and mobile apps cannot
+  save it, because the membership belongs to this computer's device user.
+- **The rail's joined clouds are the server's joined list merged with the joined-clouds store**
+  (`JoinedCloudListRunner` reads the list into `useServerJoinedCloudsStore`; signed out it holds an
+  empty list so the merge still runs). A cloud only the device holds is labelled "로그인 없이 참여"
+  (en `joined without signing in`), and a cloud this computer opened by QR is labelled "이것만 열림".
+- **A saved cloud belongs to its account.** The record's owner, which the invited cache row and the
+  joined-clouds entry already carry ([above](#invites-and-logout-for-a-signed-in-account)), now means
+  "saved to this account": the cloud is hidden after logout and from any other account. A cloud never
+  saved belongs to no account and is listed in every sign-in state as a save candidate. With
+  `feature.auth.guestCloudSave` off, the attribution above is unchanged.
+- A desktop tab signed in by pairing never offers the save screen: `link-guest` refuses a paired
+  session.
+
 ## Joining with an invite link
 
 A signed-out person who installed the app without a link lands on Welcome, where "I have an invite

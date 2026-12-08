@@ -43,8 +43,14 @@ export const createCredentialsByProvider = (
     options?: OAuthCodeLoginOptions
 ): Promise<SessionAccountView> => sessionCommands().loginByOAuthCode(provider, code, options);
 
-export const registerUserWithInviteCode = (code: string, delegatorId: string, backend?: string): Promise<InviteLogin> =>
-    sessionCommands().loginWithInviteCode(code, delegatorId, backend);
+export const registerUserWithInviteCode = (
+    code: string,
+    delegatorId: string,
+    backend?: string,
+    acceptToken?: string
+): Promise<InviteLogin> => sessionCommands().loginWithInviteCode(code, delegatorId, backend, acceptToken);
+
+export const refreshCloudTokens = (cloudId: string): Promise<void> => sessionCommands().refreshCloudTokens(cloudId);
 
 export const forgetInviteLogin = (handle: string): void =>
     fireAndLog('forgetInviteLogin', sessionCommands().forgetInviteLogin(handle));

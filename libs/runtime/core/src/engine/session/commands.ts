@@ -15,6 +15,7 @@ import {
     logoutSession,
     pairedCloudSessions,
     registerUserWithInviteCode,
+    reissueCloudTokens,
     relaySession,
     retryPhoneLogin,
     switchCloudSession,
@@ -42,8 +43,14 @@ export interface SessionCommands {
     confirmPhoneLogin(phone: string, code: string, options?: { countryCode?: string }): Promise<PhoneLoginResult>;
     retryPhoneLogin(): Promise<PhoneLoginResult>;
     cancelPhoneLogin(): Promise<void>;
-    loginWithInviteCode(code: string, delegatorId: string, backend?: string): Promise<InviteLogin>;
+    loginWithInviteCode(
+        code: string,
+        delegatorId: string,
+        backend?: string,
+        acceptToken?: string
+    ): Promise<InviteLogin>;
     forgetInviteLogin(handle: string): Promise<void>;
+    refreshCloudTokens(cloudId: string): Promise<void>;
 
     switchCloud(cloudId: string, options?: { inviteLogin?: InviteLogin }): Promise<void>;
     switchSite(siteId: string): Promise<void>;
@@ -78,8 +85,12 @@ export const createCoreSessionCommands = (): SessionCommands => ({
     confirmPhoneLogin: (phone, code, options) => confirmPhoneLogin(phone, code, given(options)),
     retryPhoneLogin: () => retryPhoneLogin(),
     cancelPhoneLogin: async () => cancelPhoneLogin(),
-    loginWithInviteCode: (code, delegatorId, backend) => registerUserWithInviteCode(code, delegatorId, given(backend)),
+    loginWithInviteCode: (code, delegatorId, backend, acceptToken) =>
+        registerUserWithInviteCode(code, delegatorId, given(backend), given(acceptToken)),
     forgetInviteLogin: async handle => forgetInviteLogin(handle),
+    refreshCloudTokens: async cloudId => {
+        await reissueCloudTokens(cloudId);
+    },
 
     switchCloud: (cloudId, options) => switchCloudSession(cloudId, given(options)),
     switchSite: siteId => switchSite(siteId),

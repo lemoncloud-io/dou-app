@@ -30,6 +30,7 @@ import {
     type MessageInputProps,
 } from '@chatic/design-system-components-mobile';
 import { ChatRoomHeader } from '@chatic/design-system-patterns-mobile';
+import { GuestSignInCard } from '../../invite/components/GuestSignInCard';
 import {
     DateDivider,
     FloatingDateChip,
@@ -1095,6 +1096,7 @@ export const ChannelRoomPage = () => {
                     moreLabel={t('chat.room.openSettings')}
                     className="border-b border-border"
                 />
+                <GuestSignInCard channelId={channelId} />
             </div>
 
             <div className="relative min-h-0 flex-1">

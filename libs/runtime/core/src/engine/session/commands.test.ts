@@ -12,6 +12,7 @@ const mockAuth = {
     cancelPhoneLogin: jest.fn(),
     registerUserWithInviteCode: jest.fn(),
     forgetInviteLogin: jest.fn(),
+    reissueCloudTokens: jest.fn(),
     switchCloudSession: jest.fn(),
     switchSite: jest.fn(),
     clearSiteSelection: jest.fn(),
@@ -108,8 +109,34 @@ describe('the core session commands', () => {
             await expect(commands.loginWithInviteCode('code-1', 'delegator-1', 'https://cloud')).resolves.toBe(login);
             await expect(commands.forgetInviteLogin('invite-login-1')).resolves.toBeUndefined();
 
-            expect(mockAuth.registerUserWithInviteCode).toHaveBeenCalledWith('code-1', 'delegator-1', 'https://cloud');
+            expect(mockAuth.registerUserWithInviteCode).toHaveBeenCalledWith(
+                'code-1',
+                'delegator-1',
+                'https://cloud',
+                undefined
+            );
             expect(mockAuth.forgetInviteLogin).toHaveBeenCalledWith('invite-login-1');
+        });
+
+        it('carries an invite accept token to the invite login', async () => {
+            mockAuth.registerUserWithInviteCode.mockResolvedValue({ handle: 'h', cloudId: null });
+
+            await commands.loginWithInviteCode('code-1', 'delegator-1', 'https://cloud', 'accept-jwt');
+
+            expect(mockAuth.registerUserWithInviteCode).toHaveBeenCalledWith(
+                'code-1',
+                'delegator-1',
+                'https://cloud',
+                'accept-jwt'
+            );
+        });
+
+        it("re-issues a cloud's tokens and answers with nothing", async () => {
+            mockAuth.reissueCloudTokens.mockResolvedValue({ delegationToken: {}, cloudToken: {} });
+
+            await expect(commands.refreshCloudTokens('cloud-1')).resolves.toBeUndefined();
+
+            expect(mockAuth.reissueCloudTokens).toHaveBeenCalledWith('cloud-1');
         });
     });
 
@@ -163,7 +190,12 @@ describe('the core session commands', () => {
 
             expect(mockAuth.switchCloudSession).toHaveBeenCalledWith('cloud-1', undefined);
             expect(mockAuth.confirmPhoneLogin).toHaveBeenCalledWith('+14155550142', '0000', undefined);
-            expect(mockAuth.registerUserWithInviteCode).toHaveBeenCalledWith('code-1', 'delegator-1', undefined);
+            expect(mockAuth.registerUserWithInviteCode).toHaveBeenCalledWith(
+                'code-1',
+                'delegator-1',
+                undefined,
+                undefined
+            );
             expect(mockAuth.relaySession.loginByOAuthCode).toHaveBeenCalledWith('google', 'code-1', undefined);
             expect(mockAuth.relaySession.loginUser).toHaveBeenCalledWith({ body: {}, email: undefined });
             expect(mockAuth.logoutSession).toHaveBeenCalledWith(undefined);

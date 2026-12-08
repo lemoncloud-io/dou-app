@@ -1,7 +1,7 @@
 import type { PlaceSocketDomainGateway } from '../gateways';
 import type { UserMySiteInput } from '@lemoncloud/chatic-sockets-api';
 import type { MySiteView } from '@lemoncloud/chatic-backend-api';
-import type { ListResult } from '@lemoncloud/chatic-backend-api/dist/cores/types';
+import type { ListResult } from '@lemoncloud/chatic-backend-api/dist/types/core-types';
 import type { PlaceLeaveResult } from '@lemoncloud/chatic-sockets-api/dist/lib/place/types';
 import type { DomainListResult, DomainPlace } from '@chatic/data-model';
 import { createDomainListResult, toDomainPlace } from '@chatic/data-model';

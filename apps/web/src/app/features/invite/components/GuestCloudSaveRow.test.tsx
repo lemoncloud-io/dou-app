@@ -1,0 +1,88 @@
+import '@testing-library/jest-dom';
+
+import { fireEvent, render, screen } from '@testing-library/react';
+
+const state = {
+    enabled: true,
+    accountId: null as string | null,
+    paired: false,
+    invited: [] as { id: string; name?: string; linkedAccount?: unknown }[],
+    candidates: [] as { id: string }[],
+};
+const setSheetOpen = jest.fn();
+
+jest.mock('react-i18next', () => ({
+    useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k} ${o.count}` : k) }),
+}));
+jest.mock('@chatic/runtime-react', () => ({
+    runtime: { session: { useIsPairedSession: () => state.paired } },
+}));
+jest.mock('@chatic/design-system-patterns-mobile', () => ({
+    MenuCard: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    ListRow: ({ title, onClick }: { title: string; onClick: () => void }) => <button onClick={onClick}>{title}</button>,
+}));
+jest.mock('@chatic/design-system-assets/icons', () => ({ IconChevronRight: () => null }));
+jest.mock('../../../hooks/useInvitedClouds', () => ({ useInvitedClouds: () => ({ invitedClouds: state.invited }) }));
+jest.mock('../../../hooks/useCloudAccess', () => ({
+    useGuestCloudSaveEnabled: () => state.enabled,
+    useSignedInAccountId: () => state.accountId,
+}));
+jest.mock('../hooks/useGuestCloudSave', () => ({
+    useGuestCloudSave: () => ({ enabled: true, candidates: state.candidates }),
+}));
+jest.mock('../stores/useGuestCloudStore', () => ({
+    useGuestCloudStore: (pick: (s: { setSheetOpen: typeof setSheetOpen }) => unknown) => pick({ setSheetOpen }),
+}));
+jest.mock('./GuestCloudRowActions', () => ({
+    GuestCloudRowActions: ({ cloudId }: { cloudId: string }) => <button>save {cloudId}</button>,
+}));
+
+import { GuestCloudSaveRow } from './GuestCloudSaveRow';
+
+describe('GuestCloudSaveRow', () => {
+    beforeEach(() => {
+        Object.assign(state, { enabled: true, accountId: null, paired: false, invited: [], candidates: [] });
+        setSheetOpen.mockClear();
+    });
+
+    it('K1: signed out, lists the clouds joined without sign-in with a save button on each', () => {
+        state.invited = [{ id: 'c1', name: 'Cloud One' }];
+        render(<GuestCloudSaveRow />);
+
+        expect(screen.getByText('guestCloud.myPageSignedOut 1')).toBeInTheDocument();
+        expect(screen.getByText('Cloud One')).toBeInTheDocument();
+        expect(screen.getByText('save c1')).toBeInTheDocument();
+    });
+
+    it('K6: signed out, shows nothing when the only cloud was saved to an account', () => {
+        state.invited = [{ id: 'c1', name: 'Saved', linkedAccount: { state: 'account', uid: 'A' } }];
+        const { container } = render(<GuestCloudSaveRow />);
+
+        expect(container).toBeEmptyDOMElement();
+    });
+
+    it('D3: signed in, one row counts the candidates and reopens the save screen', () => {
+        state.accountId = 'A';
+        state.candidates = [{ id: 'c1' }, { id: 'c2' }];
+        render(<GuestCloudSaveRow />);
+
+        fireEvent.click(screen.getByText('guestCloud.myPageRow 2'));
+        expect(setSheetOpen).toHaveBeenCalledWith(true);
+    });
+
+    it('K7: a session opened by QR shows no save row', () => {
+        state.paired = true;
+        state.invited = [{ id: 'c1', name: 'Cloud One' }];
+        const { container } = render(<GuestCloudSaveRow />);
+
+        expect(container).toBeEmptyDOMElement();
+    });
+
+    it('H1: shows nothing with the flag off', () => {
+        state.enabled = false;
+        state.invited = [{ id: 'c1', name: 'Cloud One' }];
+        const { container } = render(<GuestCloudSaveRow />);
+
+        expect(container).toBeEmptyDOMElement();
+    });
+});

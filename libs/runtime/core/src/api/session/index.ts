@@ -23,7 +23,7 @@ export { INVITE_LOGIN_UNKNOWN } from '@chatic/auth';
 export { forgetInviteLogin } from './sessionCommands';
 export { createCredentialsByProvider } from './sessionCommands';
 export { registerSessionLogoutCallback } from './logoutCallbacks';
-export { registerUserWithInviteCode } from './sessionCommands';
+export { refreshCloudTokens, registerUserWithInviteCode } from './sessionCommands';
 export { fetchInviteInfoWithCode } from './authLookups';
 export { clearSiteSelection } from './sessionCommands';
 export { patchRelaySessionUser } from './sessionCommands';
@@ -56,3 +56,30 @@ export {
     traceCloudSwitch,
 } from './sessionQueries';
 export type { LoginVariables, SessionMutation, SessionQuery } from './sessionQueries';
+export {
+    INVITE_ACCEPT_MAX_OTP_MISSES,
+    adoptJoinedDeviceClouds,
+    createInviteAcceptFlow,
+    guestSaveCandidates,
+    guestSaveConflictOf,
+    hiddenCloudAccess,
+    isOtpFailure,
+    linkedAccountAfterSave,
+    mergeJoinedClouds,
+    needsInvitePhoneVerify,
+    saveGuestClouds,
+    summarizeGuestSave,
+} from '@chatic/auth';
+export type {
+    CloudLinkedAccount,
+    DeviceCloudRecord,
+    GuestSaveCandidate,
+    GuestSaveConflict,
+    GuestSaveOutcome,
+    HiddenCloudAccess,
+    GuestSaveResult,
+    InviteAcceptFailure,
+    InviteAcceptFlow,
+    InviteAcceptState,
+    JoinedCloudRow,
+} from '@chatic/auth';

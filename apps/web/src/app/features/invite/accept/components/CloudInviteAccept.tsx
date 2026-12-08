@@ -7,6 +7,8 @@ import { AlertDialog } from '@chatic/design-system-patterns-mobile';
 
 import { InviteAcceptLoading } from './InviteAcceptLoading';
 import { InviteAcceptScreen } from './InviteAcceptScreen';
+import { VerifiedInviteAcceptScreen } from './VerifiedInviteAcceptScreen';
+import { useInviteAcceptPhoneVerifyEnabled } from '../../../../hooks/useCloudAccess';
 import { PlaceProfileCreateDialog } from '../../../../ui/components/PlaceProfileCreateDialog';
 import { useActivePlaceName, useSetMyPlaceProfile } from '../../../../hooks';
 import { useSessionLogout } from '../../../../runtime/useSessionLogout';
@@ -38,10 +40,9 @@ export const CloudInviteAccept = ({ params }: CloudInviteAcceptProps): JSX.Eleme
 
     const { data, error: infoError, fetchStatus } = runtime.session.useInviteInfo(params.code, params.backend);
     const info: InviteInfo | undefined = data;
-    const { accept, isAccepting, missingDelegator, errorKey, profilePending, finishProfile } = useInviteAccept({
-        params,
-        info,
-    });
+    const invite = useInviteAccept({ params, info });
+    const { accept, isAccepting, missingDelegator, errorKey, profilePending, finishProfile } = invite;
+    const verifyEnabled = useInviteAcceptPhoneVerifyEnabled();
     const setMyPlaceProfile = useSetMyPlaceProfile();
     const activePlaceName = useActivePlaceName();
     const [profileSaveFailed, setProfileSaveFailed] = useState(false);
@@ -114,20 +115,22 @@ export const CloudInviteAccept = ({ params }: CloudInviteAcceptProps): JSX.Eleme
 
     if (!info) return <InviteAcceptLoading />;
 
-    return (
-        <InviteAcceptScreen
-            inviterName={info.inviter$?.nick?.trim() || undefined}
-            inviterImage={info?.inviter$?.image}
-            placeName={resolvePlaceDisplayName(info.site$, { isDefaultCloud: false }, t) || undefined}
-            placeIntro={info?.site$?.intro}
-            placeThumbnail={info?.site$?.thumbnail}
-            memberCount={info?.memberCount}
-            targetKind={resolveCloudInviteTargetKind(info)}
-            targetName={info.channelName?.trim() || undefined}
-            countdown={countdown}
-            isAccepting={isAccepting}
-            onAccept={accept}
-            onClose={requestClose}
-        />
-    );
+    const screen = {
+        inviterName: info.inviter$?.nick?.trim() || undefined,
+        inviterImage: info?.inviter$?.image,
+        placeName: resolvePlaceDisplayName(info.site$, { isDefaultCloud: false }, t) || undefined,
+        placeIntro: info?.site$?.intro,
+        placeThumbnail: info?.site$?.thumbnail,
+        memberCount: info?.memberCount,
+        targetKind: resolveCloudInviteTargetKind(info),
+        targetName: info.channelName?.trim() || undefined,
+        countdown,
+        isAccepting,
+        onClose: requestClose,
+    };
+
+    if (verifyEnabled) {
+        return <VerifiedInviteAcceptScreen info={info} invite={invite} screen={screen} onLeave={goHome} />;
+    }
+    return <InviteAcceptScreen {...screen} onAccept={accept} />;
 };
