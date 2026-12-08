@@ -2,6 +2,12 @@
 
 ## [2026-12-08] - No version updates
 
+### Bug Fixes
+
+- (invite) resume the accept safely after sign-in and stop paired sessions
+
+## [2026-12-08] - No version updates
+
 ### Features
 
 - (invite) offer sign-in first on the cloud invite confirm

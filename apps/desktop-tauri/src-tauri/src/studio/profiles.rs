@@ -56,7 +56,7 @@ fn order(kind: &Kind) -> (u8, u32) {
     }
 }
 
-fn same(a: &Path, b: &Path) -> bool {
+pub fn same(a: &Path, b: &Path) -> bool {
     a == b || matches!((a.canonicalize(), b.canonicalize()), (Ok(x), Ok(y)) if x == y)
 }
 
@@ -415,7 +415,8 @@ fn spawn(root: &Path, default_root: &Path) -> Result<(), String> {
     let mut command = std::process::Command::new(exe);
     command
         .args(launch_args(root, default_root))
-        .env_remove(crate::RESTART_ENV);
+        .env_remove(crate::RESTART_ENV)
+        .env(crate::OWN_PROCESS_ENV, "1");
     #[cfg(unix)]
     std::os::unix::process::CommandExt::process_group(&mut command, 0);
     let mut child = command.spawn().map_err(|e| e.to_string())?;

@@ -57,8 +57,8 @@ export const CloudInviteAccept = ({ params }: CloudInviteAcceptProps): JSX.Eleme
     const countdown = useInviteCountdown(info?.expiredAt, { tick: 'minuteUntilImminent' });
 
     const goHome = () => enterStack('deeplink', ROUTES.home);
-    const doLogout = () => {
-        logger.info('AUTH', '[CloudInviteAccept] logout from invite missing-delegator dialog');
+    const doLogout = (reason = 'missing-delegator dialog') => {
+        logger.info('AUTH', `[CloudInviteAccept] logout from invite ${reason}`);
         return logout({ preserveUrl: true });
     };
     const requestClose = () => {
@@ -69,11 +69,11 @@ export const CloudInviteAccept = ({ params }: CloudInviteAcceptProps): JSX.Eleme
         return (
             <AlertDialog
                 open
-                onOpenChange={next => !next && doLogout()}
+                onOpenChange={next => !next && void doLogout()}
                 title={t('inviteAccept.dialog.missingDelegator.title')}
                 description={t('inviteAccept.dialog.missingDelegator.description')}
                 confirmLabel={t('auth.logout')}
-                onConfirm={doLogout}
+                onConfirm={() => void doLogout()}
             />
         );
     }
@@ -130,7 +130,15 @@ export const CloudInviteAccept = ({ params }: CloudInviteAcceptProps): JSX.Eleme
     };
 
     if (verifyEnabled) {
-        return <VerifiedInviteAcceptScreen info={info} invite={invite} screen={screen} onLeave={goHome} />;
+        return (
+            <VerifiedInviteAcceptScreen
+                info={info}
+                invite={invite}
+                screen={screen}
+                onLeave={goHome}
+                onLogout={() => void doLogout('paired-session notice')}
+            />
+        );
     }
     return <InviteAcceptScreen {...screen} onAccept={accept} />;
 };

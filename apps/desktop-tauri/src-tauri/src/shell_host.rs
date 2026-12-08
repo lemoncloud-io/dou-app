@@ -206,17 +206,39 @@ impl Host for ShellHost {
         Ok(json!({ "opening": dir }))
     }
 
-    fn second_instance(&self, argv: Vec<String>) {
-        self.focus();
+    fn second_instance(&self, argv: Vec<String>, profile: Option<&str>) {
         let links: Vec<url::Url> = argv
             .iter()
             .filter(|arg| is_deep_link(arg))
             .filter_map(|arg| url::Url::parse(arg).ok())
             .collect();
-        self.log(&format!("second instance with {} link(s)", links.len()));
-        if !links.is_empty() {
-            crate::handlers::deliver_links(&self.app, links);
-        }
+        let target = profile.map(PathBuf::from).filter(|dir| {
+            !self
+                .host
+                .upgrade()
+                .is_some_and(|host| crate::studio::profiles::same(host.paths.root(), dir))
+        });
+        let Some(dir) = target else {
+            self.focus();
+            self.log(&format!("second instance with {} link(s)", links.len()));
+            if !links.is_empty() {
+                crate::handlers::deliver_links(&self.app, links);
+            }
+            return;
+        };
+        self.log(&format!(
+            "second instance for profile {} with {} link(s)",
+            dir.display(),
+            links.len()
+        ));
+        let app = self.app.clone();
+        let id = crate::studio::profiles::id_for(&dir);
+        let _ = self.app.run_on_main_thread(move || {
+            crate::studio::profiles::on_menu(&app, &id);
+            if !links.is_empty() {
+                crate::handlers::deliver_links(&app, links);
+            }
+        });
     }
 
     fn sign_in_link(&self, url: &str) -> bool {

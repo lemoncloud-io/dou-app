@@ -41,9 +41,9 @@ const subscribeFocus = (listener: () => void) => {
 export const useFocusTick = (): number => useSyncExternalStore(subscribeFocus, () => focus.tick);
 
 export const useSignedInAccountId = (): string | null => {
-    const session = runtime.session.useGlobalSession();
+    const relayUser = runtime.session.useRelaySessionUser();
     const focusTick = useFocusTick();
-    return useMemo(() => signedInAccountId(), [session, focusTick]);
+    return useMemo(() => signedInAccountId(), [relayUser, focusTick]);
 };
 
 export const joinedCloudsKey = (accountId: string | null) => ['clouds', 'joined', accountId ?? 'none'] as const;

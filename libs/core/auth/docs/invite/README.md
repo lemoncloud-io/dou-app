@@ -75,7 +75,10 @@ decides that, since the server has no "already accepted" answer.
 ### After entry, when the person is not signed in
 
 Accepting and signing in are separate on the server. The flow joins them after entry, and `link-guest`
-is the link between them:
+is the link between them. On mobile and web, invite confirm also offers sign-in before the accept, next to
+"Accept without signing in", and a sign-in there carries on with the signed-in accept
+([ADR-0407](../../../../../docs/adr/0407-the-cloud-invite-offers-sign-in-before-the-accept.md)); a paired
+session is asked to log out instead, since the server refuses its accept and `link-guest` with 403:
 
 ```mermaid
 sequenceDiagram

@@ -9,11 +9,18 @@ import type { InviteInfo } from '../types';
 interface VerifiedInviteAcceptScreenProps {
     info: InviteInfo;
     invite: ReturnType<typeof useInviteAccept>;
-    screen: Omit<InviteAcceptScreenProps, 'onAccept' | 'overlay' | 'phoneCheckNote' | 'signIn'>;
+    screen: Omit<InviteAcceptScreenProps, 'onAccept' | 'overlay' | 'phoneCheckNote' | 'signIn' | 'onPairedLogout'>;
     onLeave: () => void;
+    onLogout: () => void;
 }
 
-export const VerifiedInviteAcceptScreen = ({ info, invite, screen, onLeave }: VerifiedInviteAcceptScreenProps) => {
+export const VerifiedInviteAcceptScreen = ({
+    info,
+    invite,
+    screen,
+    onLeave,
+    onLogout,
+}: VerifiedInviteAcceptScreenProps) => {
     const verify = useCloudInviteVerify(info, invite);
     const { flow } = verify;
     const failure = flow.state.failure;
@@ -44,6 +51,8 @@ export const VerifiedInviteAcceptScreen = ({ info, invite, screen, onLeave }: Ve
     return (
         <InviteAcceptScreen
             {...screen}
+            isAccepting={screen.isAccepting || verify.resuming}
+            onPairedLogout={verify.pairedBlocked ? onLogout : undefined}
             phoneCheckNote={verify.needsPhone}
             onAccept={verify.accept}
             overlay={overlay}

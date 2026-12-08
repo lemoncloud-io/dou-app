@@ -4,6 +4,7 @@ export * from './actions/useSessionLogout';
 export * from './actions/useSiteSwitch';
 export * from './actions/useSwitchCloudSession';
 export * from './readers/useGlobalSession';
+export * from './readers/useRelaySessionUser';
 export * from './readers/useSessionAuth';
 export * from './readers/useSessionIdentity';
 export * from './readers/useSessionSelection';
