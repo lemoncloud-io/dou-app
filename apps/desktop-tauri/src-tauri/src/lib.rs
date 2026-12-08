@@ -24,6 +24,7 @@ pub mod sidecar;
 mod snapshot;
 mod start_page;
 mod studio;
+mod user_path;
 mod window;
 
 use std::time::Duration;
@@ -284,9 +285,8 @@ pub fn run() {
             tauri::RunEvent::Exit => {
                 handlers::flush_data(app);
                 for host in profile_host::all(app) {
-                    if let Some(agent) = host.get::<agent::Agent>() {
-                        agent.shutdown();
-                    }
+                    host.log("shell exit");
+                    host.close();
                 }
             }
             _ => {}
