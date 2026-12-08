@@ -103,3 +103,37 @@ test('K1 E1: after joining without sign-in, My page lists the cloud with a Save 
     await expect(list.getByText(CLOUD.name)).toBeVisible();
     await expect(list.getByRole('button', { name: 'Save' })).toBeVisible();
 });
+
+test('E1 S6 S19: after joining without sign-in, the cloud list tags the cloud under Joined and Move asks to sign in', async ({
+    page,
+    shell,
+    backend,
+}) => {
+    installCloud(backend, { profileInPlace: true });
+    const access = installCloudAccess(backend);
+
+    await openInvite(page, shell);
+    await acceptButton(page).click();
+    await proveNumber(page);
+    await expect.poll(() => currentPath(page)).toBe(`/channels/${CLOUD_ROOM.id}/room`);
+
+    shell.push('OnNavigate', { path: '/', replace: false });
+    await page.getByRole('banner').getByRole('button', { name: 'Switch Cloud', exact: true }).click();
+    const sheet = page.getByRole('dialog', { name: 'Clouds' });
+    await expect(sheet.getByText('Default', { exact: true })).toBeVisible();
+    await expect(sheet.getByText('Made by you', { exact: true })).toBeVisible();
+    await expect(sheet.getByText('Joined', { exact: true })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: /Create a cloud/ })).toBeVisible();
+
+    const row = sheet.getByTestId(`joined-cloud-${CLOUD.id}`);
+    await expect(row.getByText(CLOUD.name)).toBeVisible();
+    await row.getByRole('button', { name: 'About Joined without signing in' }).click();
+    await expect(page.getByTestId('cloud-kind-tooltip')).toHaveText(
+        'You were invited without signing in, so it only shows on this phone. Move it to your account to see it on other devices.'
+    );
+    await page.keyboard.press('Escape');
+
+    await row.getByRole('button', { name: 'Move', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Sign in with phone number' })).toBeVisible();
+    expect(access.linkGuests).toEqual([]);
+});

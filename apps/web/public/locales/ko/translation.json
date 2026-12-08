@@ -2732,9 +2732,14 @@
             "mineInfo": "내가 만든 클라우드예요. 여기로 다른 사람을 초대할 수 있어요.",
             "joinedInfo": "초대받은 클라우드예요. 어떤 기기든 로그인만 하면 바로 보여요.",
             "deviceOnly": "로그인 없이 참여",
-            "deviceOnlyInfo": "로그인하지 않고 초대받아서 이 휴대폰에서만 보여요. 계정에 저장해 두면 다른 기기에서도 볼 수 있어요.",
+            "deviceOnlyInfo": "로그인하지 않고 초대받아서 이 휴대폰에서만 보여요. 계정으로 옮겨 두면 다른 기기에서도 볼 수 있어요.",
             "blockedInfo": "내 계정으로 이미 들어가 있는 곳이라 옮길 수 없어요. 이 휴대폰에서는 지금처럼 쓰면 돼요.",
-            "pairedOnly": "이것만 열림"
+            "pairedOnly": "이것만 열림",
+            "mine": "내가 만든 곳",
+            "joined": "참여 중",
+            "blocked": "옮길 수 없음",
+            "pairedOnlyInfo": "휴대폰에서 이 클라우드만 열어 줬어요. 다른 곳도 보려면 휴대폰으로 QR을 한 번 더 찍어 주세요.",
+            "infoAbout": "{{kind}} 설명"
         },
         "loginSheet": {
             "title": "{{name}} 클라우드를 계정에 저장할까요?",
@@ -2756,8 +2761,18 @@
         },
         "list": {
             "save": "저장",
-            "hiddenSaved_one": "계정에 저장한 클라우드 {{count}}곳은 로그인하면 다시 보여요",
-            "hiddenSaved_other": "계정에 저장한 클라우드 {{count}}곳은 로그인하면 다시 보여요"
+            "hiddenSaved_one": "계정으로 옮긴 클라우드 {{count}}곳은 로그인하면 다시 보여요.",
+            "hiddenSaved_other": "계정으로 옮긴 클라우드 {{count}}곳은 로그인하면 다시 보여요.",
+            "title": "클라우드",
+            "sectionHome": "기본",
+            "create": "클라우드 만들기",
+            "move": "옮기기",
+            "moved": "계정으로 옮겼어요",
+            "moveBlocked": "이 클라우드는 옮길 수 없어요. 이 휴대폰에서는 지금처럼 쓰면 돼요.",
+            "moveFailed": "계정으로 옮기지 못했어요. 잠시 뒤 다시 옮겨 주세요.",
+            "emptyJoined": "참여 중인 클라우드가 없어요",
+            "emptyJoinedDescription": "초대를 받으면 여기에 보여요",
+            "moveUnavailable": "지금은 이 클라우드를 옮길 수 없어요."
         },
         "myPageRow_one": "이 휴대폰에만 있는 클라우드 {{count}}곳 · 계정에 저장하기",
         "myPageRow_other": "이 휴대폰에만 있는 클라우드 {{count}}곳 · 계정에 저장하기",

@@ -38,7 +38,7 @@ const expectRelayHome = async (page: Page): Promise<void> => {
 
 const openSwitcher = async (page: Page) => {
     await switcher(page).click();
-    return page.getByRole('dialog', { name: 'Switch Cloud' });
+    return page.getByRole('dialog', { name: 'Clouds' });
 };
 
 const cachedRoomIds = (shell: FakeShell, cid: string, uid: string): string[] =>

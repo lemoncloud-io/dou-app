@@ -75,6 +75,19 @@ jest.mock('../../../hooks', () => ({
     useInvitedClouds: () => ({ invitedClouds: invited }),
     useIsAccountGuest: () => accountGuest,
 }));
+let guestSave = false;
+let signedInAccount: string | null = null;
+let joinedRows: unknown = null;
+jest.mock('../../../hooks/useCloudAccess', () => ({
+    useGuestCloudSaveEnabled: () => guestSave,
+    useSignedInAccountId: () => signedInAccount,
+    useJoinedCloudList: () => ({ isFetched: true, isError: false, refetch: jest.fn() }),
+}));
+jest.mock('../../invite/hooks/useJoinedCloudRows', () => ({ useJoinedCloudRows: () => joinedRows }));
+jest.mock('../../invite/hooks/useGuestCloudSave', () => ({
+    useGuestCloudSave: () => ({ enabled: true, save: jest.fn(), candidates: [], joinedFetched: true }),
+}));
+jest.mock('../../invite/components/GuestCloudLoginSheet', () => ({ GuestCloudLoginSheet: () => null }));
 jest.mock('../hooks/useCloudPromo', () => ({
     useCloudPromo: () => ({ isVisible: promoVisible, dismiss: jest.fn() }),
 }));
@@ -105,6 +118,9 @@ beforeEach(() => {
     pairedCloudIds = [];
     pairedCloudNames = {};
     pairingEnabled = false;
+    guestSave = false;
+    signedInAccount = null;
+    joinedRows = null;
 });
 
 describe('CloudSessionSheet — section layout', () => {
@@ -463,5 +479,71 @@ describe('CloudSessionSheet — clouds a guest entered through a pairing', () =>
         renderSheet();
 
         expect(screen.queryByText('pairing.cloud.section')).toBeNull();
+    });
+});
+
+describe('CloudSessionSheet — cloud kinds (guest cloud save on)', () => {
+    const sectionTitles = (baseElement: HTMLElement) =>
+        Array.from(baseElement.querySelectorAll('section')).map(s => s.querySelector('span')?.textContent);
+
+    beforeEach(() => {
+        guestSave = true;
+    });
+
+    it('S6: titles the sheet "clouds" and the sections default, made by me and joined, each kind with its ⓘ', () => {
+        catalog.clouds = [activeCloud('c1')];
+        joinedRows = { hiddenSavedCount: 0, rows: [] };
+
+        const { baseElement } = renderSheet();
+
+        expect(screen.getByRole('dialog', { name: 'guestCloud.list.title' })).toBeInTheDocument();
+        expect(sectionTitles(baseElement)).toEqual([
+            'guestCloud.list.sectionHome',
+            'guestCloud.kind.mine',
+            'guestCloud.kind.joined',
+        ]);
+        expect(screen.getByTestId('cloud-kind-info-owned')).toBeInTheDocument();
+        expect(screen.getByTestId('cloud-kind-info-joined')).toBeInTheDocument();
+        expect(screen.queryByText('cloudSessionSheet.myCloudsDescription')).toBeNull();
+    });
+
+    it('D7: puts "create a cloud" under the whole list', () => {
+        catalog.clouds = [activeCloud('c1')];
+        joinedRows = { hiddenSavedCount: 0, rows: [] };
+
+        const { baseElement } = renderSheet();
+
+        const create = screen.getByRole('button', { name: /guestCloud\.list\.create/ });
+        const sections = baseElement.querySelectorAll('section');
+        expect(sections[sections.length - 1].compareDocumentPosition(create)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        fireEvent.click(create);
+        expect(onAddCloud).toHaveBeenCalledTimes(1);
+    });
+
+    it('S6: a device-only cloud carries the "joined without signing in" tag and Move', () => {
+        joinedRows = {
+            hiddenSavedCount: 0,
+            rows: [{ cloud: { id: 'd1', cid: 'd1', name: 'Device Cloud' }, deviceOnly: true }],
+        };
+
+        renderSheet();
+
+        expect(screen.getByTestId('cloud-kind-tag-withoutLogin')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'guestCloud.list.move' })).toBeInTheDocument();
+    });
+
+    it('S19 QR: folds the clouds opened by QR into joined, tagged, with no section of their own', () => {
+        accountGuest = true;
+        pairingEnabled = true;
+        pairedCloudIds = ['1000002'];
+        joinedRows = { hiddenSavedCount: 0, rows: [] };
+
+        renderSheet();
+
+        expect(screen.queryByText('pairing.cloud.section')).toBeNull();
+        expect(screen.getByTestId('paired-cloud-1000002')).toBeInTheDocument();
+        expect(screen.getByTestId('cloud-kind-tag-qrOpened')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'guestCloud.list.move' })).toBeNull();
+        expect(screen.getByTestId('paired-cloud-add')).toBeInTheDocument();
     });
 });

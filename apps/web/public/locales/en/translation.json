@@ -2732,9 +2732,14 @@
             "mineInfo": "A cloud you made. You can invite other people here.",
             "joinedInfo": "A cloud you were invited to. It shows up on any device once you sign in.",
             "deviceOnly": "Joined without signing in",
-            "deviceOnlyInfo": "You were invited without signing in, so it only shows on this phone. Save it to your account to see it on other devices.",
+            "deviceOnlyInfo": "You were invited without signing in, so it only shows on this phone. Move it to your account to see it on other devices.",
             "blockedInfo": "Your account is already in this cloud, so it can't be moved. You can keep using it on this phone as before.",
-            "pairedOnly": "Only this one is open"
+            "pairedOnly": "Only this one is open",
+            "mine": "Made by you",
+            "joined": "Joined",
+            "blocked": "Can't move",
+            "pairedOnlyInfo": "Your phone opened only this cloud here. To see the others too, scan the QR with your phone again.",
+            "infoAbout": "About {{kind}}"
         },
         "loginSheet": {
             "title": "Save {{name}} to your account?",
@@ -2756,8 +2761,18 @@
         },
         "list": {
             "save": "Save",
-            "hiddenSaved_one": "{{count}} cloud saved to an account shows again when you sign in",
-            "hiddenSaved_other": "{{count}} clouds saved to an account show again when you sign in"
+            "hiddenSaved_one": "{{count}} cloud moved to an account shows again when you sign in.",
+            "hiddenSaved_other": "{{count}} clouds moved to an account show again when you sign in.",
+            "title": "Clouds",
+            "sectionHome": "Default",
+            "create": "Create a cloud",
+            "move": "Move",
+            "moved": "Moved to your account",
+            "moveBlocked": "This cloud can't be moved. You can keep using it on this phone as before.",
+            "moveFailed": "We couldn't move it to your account. Try again in a moment.",
+            "emptyJoined": "You haven't joined any clouds",
+            "emptyJoinedDescription": "Clouds you are invited to show up here",
+            "moveUnavailable": "This cloud can't be moved right now."
         },
         "myPageRow_one": "{{count}} cloud only on this phone · Save to account",
         "myPageRow_other": "{{count}} clouds only on this phone · Save to account",
