@@ -96,6 +96,7 @@ const GROUPS: Record<string, readonly string[]> = {
         'usePairingAwareLogout',
         'usePairingRequest',
         'useRegisterUserV2',
+        'useRelaySessionUser',
         'useRuntimeProfile',
         'useSessionAuth',
         'useSessionIdentity',

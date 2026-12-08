@@ -21,15 +21,18 @@ export const useCloudInviteVerify = (info: InviteInfo | undefined, invite: Invit
     const verifyEnabled = useInviteAcceptPhoneVerifyEnabled();
     const saveEnabled = useGuestCloudSaveEnabled();
     const accountId = useSignedInAccountId();
-    const { data: joined } = useJoinedCloudList();
+    const { data: joined, isError: joinedFailed } = useJoinedCloudList();
+    const paired = runtime.session.useIsPairedSession();
     const { enterCloud } = useEnterInvitedCloud();
     const showCard = useGuestCloudStore(state => state.showCard);
     const rememberLinkable = useGuestCloudStore(state => state.rememberLinkable);
+    const holdSheet = useGuestCloudStore(state => state.holdSheet);
     const [active, setActive] = useState(false);
     const [acceptAfterSignIn, setAcceptAfterSignIn] = useState(false);
 
     const needsPhone = runtime.session.needsInvitePhoneVerify(info, verifyEnabled);
     const alreadyJoined = !!info?.cloudId && !!joined?.some(cloud => cloud.id === info.cloudId);
+    const pairedBlocked = paired && !alreadyJoined;
 
     const flow = useInviteAcceptVerify({
         cloudId: info?.cloudId,
@@ -47,6 +50,8 @@ export const useCloudInviteVerify = (info: InviteInfo | undefined, invite: Invit
     });
 
     const accept = useCallback(() => {
+        setAcceptAfterSignIn(false);
+        if (pairedBlocked) return;
         if (!verifyEnabled) return void invite.accept();
         if (alreadyJoined) {
             logger.info('invite.already_joined', 'entering a cloud the account already joined', {
@@ -56,19 +61,26 @@ export const useCloudInviteVerify = (info: InviteInfo | undefined, invite: Invit
         }
         setActive(true);
         void flow.start();
-    }, [verifyEnabled, alreadyJoined, invite, flow, info?.cloudId]);
+    }, [pairedBlocked, verifyEnabled, alreadyJoined, invite, flow, info?.cloudId]);
 
     // ratchet-allow useEffect -- a sign-in from the invite screen resumes the accept once the account and its joined list land
     useEffect(() => {
-        if (!acceptAfterSignIn || !accountId || joined === undefined) return;
-        setAcceptAfterSignIn(false);
+        if (!acceptAfterSignIn || !accountId || (joined === undefined && !joinedFailed)) return;
         accept();
-    }, [acceptAfterSignIn, accountId, joined, accept]);
+    }, [acceptAfterSignIn, accountId, joined, joinedFailed, accept]);
+
+    // ratchet-allow useEffect -- the save sheet a sign-in opens waits until the person leaves the invite screen
+    useEffect(() => {
+        holdSheet(true);
+        return () => holdSheet(false);
+    }, [holdSheet]);
 
     return {
         active,
         needsPhone,
-        signInFirst: !accountId && saveEnabled && !acceptAfterSignIn,
+        signInFirst: !accountId && saveEnabled && !paired && !acceptAfterSignIn,
+        resuming: acceptAfterSignIn,
+        pairedBlocked,
         onSignedIn: () => setAcceptAfterSignIn(true),
         flow,
         accept,

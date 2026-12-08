@@ -30,13 +30,18 @@ jest.mock('./InviteAcceptScreen', () => ({
         return (
             <div>
                 accept-screen
+                {props.signIn as React.ReactNode}
                 {props.overlay as React.ReactNode}
             </div>
         );
     },
 }));
 jest.mock('../../components/GuestSignInButtons', () => ({
-    GuestSignInButtons: () => <div>sign-in-buttons</div>,
+    GuestSignInButtons: ({ onSignedIn }: { onSignedIn: () => void }) => (
+        <button type="button" onClick={onSignedIn}>
+            sign-in-buttons
+        </button>
+    ),
 }));
 jest.mock('./InvitePhoneVerifyScreen', () => ({
     InvitePhoneVerifyScreen: ({ last4 }: { last4?: string }) => <div>verify-screen {last4}</div>,
@@ -53,6 +58,8 @@ const flowOf = (state: Record<string, unknown>) => ({
     retryAccept: jest.fn(),
 });
 
+const onLogout = jest.fn();
+
 const renderScreen = () =>
     render(
         <VerifiedInviteAcceptScreen
@@ -60,6 +67,7 @@ const renderScreen = () =>
             invite={{} as never}
             screen={{ countdown: null, isAccepting: false, onClose: jest.fn() }}
             onLeave={jest.fn()}
+            onLogout={onLogout}
         />
     );
 
@@ -141,7 +149,30 @@ describe('VerifiedInviteAcceptScreen', () => {
         verify.onSignedIn = jest.fn();
         renderScreen();
 
-        expect(screenProps.signIn).toBeDefined();
+        fireEvent.click(screen.getByText('sign-in-buttons'));
+        expect(verify.onSignedIn).toHaveBeenCalled();
+    });
+
+    it('S7: shows the accept as busy while the sign-in is being picked up', () => {
+        verify.resuming = true;
+        renderScreen();
+
+        expect(screenProps.isAccepting).toBe(true);
+    });
+
+    it('asks a paired session to log out instead of accepting', () => {
+        verify.pairedBlocked = true;
+        renderScreen();
+
+        expect(screenProps.signIn).toBeUndefined();
+        (screenProps.onPairedLogout as () => void)();
+        expect(onLogout).toHaveBeenCalled();
+    });
+
+    it('keeps the accept for a session that is not paired', () => {
+        renderScreen();
+
+        expect(screenProps.onPairedLogout).toBeUndefined();
     });
 
     it('S7: keeps the plain accept once signed in', () => {

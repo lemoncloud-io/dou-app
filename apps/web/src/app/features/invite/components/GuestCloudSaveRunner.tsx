@@ -19,6 +19,7 @@ const GuestCloudSaveRunnerBody = () => {
     const dismissCard = useGuestCloudStore(state => state.dismissCard);
     const sheetOpen = useGuestCloudStore(state => state.sheetOpen);
     const setSheetOpen = useGuestCloudStore(state => state.setSheetOpen);
+    const sheetHeld = useGuestCloudStore(state => state.sheetHeld);
     const signedInBefore = useRef(accountId);
     const armed = useRef(false);
 
@@ -45,7 +46,7 @@ const GuestCloudSaveRunnerBody = () => {
         })();
     }, [accountId, enabled, joinedFetched]);
 
-    if (!enabled || !accountId || !sheetOpen || candidates.length === 0) return null;
+    if (!enabled || !accountId || !sheetOpen || sheetHeld || candidates.length === 0) return null;
     return <GuestCloudSaveSheet candidates={candidates} save={save} onClose={() => setSheetOpen(false)} />;
 };
 

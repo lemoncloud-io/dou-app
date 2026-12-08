@@ -5,7 +5,7 @@ let mockRelayUser: { id?: string; userRole?: string } | null = { id: 'A', userRo
 jest.mock('@chatic/runtime-react', () => ({
     runtime: {
         session: {
-            useGlobalSession: () => ({}),
+            useRelaySessionUser: () => null,
             getRelaySessionUser: () => mockRelayUser,
         },
     },

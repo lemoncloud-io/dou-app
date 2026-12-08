@@ -14,6 +14,7 @@ export {
     useGlobalSession,
     useInviteFlow,
     useLogoutCloudSession,
+    useRelaySessionUser,
     useSessionAuth,
     useSessionIdentity,
     useSessionLogout,

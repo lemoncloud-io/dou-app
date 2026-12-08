@@ -1993,6 +1993,9 @@
         "signInFirst": {
             "title": "로그인하고 수락하면 다른 기기에서도 이 대화방이 보여요"
         },
+        "pairedSession": {
+            "title": "다른 기기로 로그인 중이에요. 이 초대를 받으려면 먼저 로그아웃해 주세요"
+        },
         "decline": "거절",
         "confirm": "확인",
         "close": "닫기",

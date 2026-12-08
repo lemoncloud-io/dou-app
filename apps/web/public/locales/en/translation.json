@@ -1993,6 +1993,9 @@
         "signInFirst": {
             "title": "Sign in and accept to see this chat on your other devices too"
         },
+        "pairedSession": {
+            "title": "You're signed in through another device. Log out first to accept this invite."
+        },
         "decline": "Decline",
         "confirm": "OK",
         "close": "Close",

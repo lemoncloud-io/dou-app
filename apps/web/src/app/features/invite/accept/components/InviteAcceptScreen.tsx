@@ -28,6 +28,7 @@ export interface InviteAcceptScreenProps {
     overlay?: ReactNode;
     phoneCheckNote?: boolean;
     signIn?: ReactNode;
+    onPairedLogout?: () => void;
 }
 
 export const InviteAcceptScreen = ({
@@ -47,6 +48,7 @@ export const InviteAcceptScreen = ({
     overlay,
     phoneCheckNote = false,
     signIn,
+    onPairedLogout,
 }: InviteAcceptScreenProps) => {
     const { t } = useTranslation();
 
@@ -119,7 +121,15 @@ export const InviteAcceptScreen = ({
             </div>
 
             <div className="relative z-10 shrink-0 rounded-t-[16px] bg-white/55 px-4 pb-[calc(var(--safe-bottom,0px)+1rem)] pt-5 shadow-[0px_-10px_40px_0px_rgba(0,0,0,0.12)] dark:bg-white/5">
-                {signIn && (
+                {onPairedLogout && (
+                    <Text
+                        className="mb-4 break-keep text-center text-[14px] font-semibold leading-[1.45] text-brand-ink dark:text-foreground"
+                        data-testid="invite-paired-session"
+                    >
+                        {t('inviteAccept.pairedSession.title')}
+                    </Text>
+                )}
+                {signIn && !onPairedLogout && (
                     <div className="mb-4 flex flex-col gap-3" data-testid="invite-sign-in-first">
                         <Text className="break-keep text-center text-[14px] font-semibold leading-[1.45] text-brand-ink dark:text-foreground">
                             {t('inviteAccept.signInFirst.title')}
@@ -131,15 +141,21 @@ export const InviteAcceptScreen = ({
                     <Button variant="outline" fullWidth size="lg" onClick={onDecline ?? onClose} disabled={isAccepting}>
                         {t('inviteAccept.decline')}
                     </Button>
-                    <Button
-                        variant={signIn ? 'outline' : undefined}
-                        fullWidth
-                        size="lg"
-                        loading={isAccepting}
-                        onClick={onAccept}
-                    >
-                        {t(signIn ? 'inviteAccept.acceptWithoutSignIn' : 'inviteAccept.accept')}
-                    </Button>
+                    {onPairedLogout ? (
+                        <Button fullWidth size="lg" onClick={onPairedLogout}>
+                            {t('auth.logout')}
+                        </Button>
+                    ) : (
+                        <Button
+                            variant={signIn ? 'outline' : undefined}
+                            fullWidth
+                            size="lg"
+                            loading={isAccepting}
+                            onClick={onAccept}
+                        >
+                            {t(signIn ? 'inviteAccept.acceptWithoutSignIn' : 'inviteAccept.accept')}
+                        </Button>
+                    )}
                 </div>
             </div>
 
