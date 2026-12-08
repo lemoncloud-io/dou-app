@@ -247,7 +247,7 @@ grep -n "libs/" .github/workflows/deploy-prod.yml
 
 Two ways round it, both deliberate acts: land the policy change together with a change inside the
 consuming app, or run the `force-deploy` workflow, whose `workflow_dispatch` inputs include
-`deploy_web_dev` / `deploy_web_prod` and `deploy_landing_dev` / `deploy_landing_prod`. **Verify the
+`deploy_web_dev` / `deploy_web_prod`. Landing deploys from its own repository. **Verify the
 published page after a policy change.** A green CI run here does not mean anyone can read it.
 
 ### 3. The same string rendered two ways

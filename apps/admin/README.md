@@ -134,11 +134,8 @@ stages. Each service's base on each stage is its own env key, read through
   (`VITE_ENV=PROD`), `d1` in any other (`src/app/config/stageEndpoints.ts`, `openingStage`). A
   development build that opened on production would put an operator's first write there.
 - **The same ten values go into every `.env` of this app.** Where each stage lives does not depend on
-  the build. In the deploy workflows, relay, archive and socket come from the web app's
-  own secrets (`WEB_DEV_*` for `d1`, `WEB_PROD_*` for `v1`), because they are the same servers the web
-  app uses; goods and presence, which the web app does not call, come from
-  `ADMIN_<STAGE>_<SERVICE>_ENDPOINT`. Reusing them also keeps the repository under GitHub's
-  100-secret limit, and moves the admin console with the web app when a stage changes domain.
+  the build. No workflow in this repository builds this app: it deploys from its own repository,
+  which supplies these values.
 - **An unset key leaves that stage unconfigured.** The screen shows "(not configured)", the queries
   stay off, and a call that would otherwise fall back somewhere throws with the missing key's name —
   never the session's own relay standing in for the other stage.
