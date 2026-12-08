@@ -71,7 +71,9 @@ from the session that is allowed it.
 
 In `AuthHttpDataSource`, only `registerUser` and `registerUserV2` map to `DomainUser`. The rest **pass
 through untouched**, because mapping drops `Token` and `cloudId` and those two are exactly what the
-caller came for. `loginWithInviteCode` is the clearest case.
+caller came for. `loginWithInviteCode` is the clearest case. One exception: `fetchInviteInfo` fills
+`last4` from `phone` when the view has none. A cloud's invite lookup returns the full `phone` and no
+`last4`, and the phone check before an accept starts only when `last4` is there.
 
 Wire-level flag encoding is this layer's monopoly. `makeCloud`'s `dryRun`, `releaseCloud`'s `cascade`
 and `updateMembershipByAdmin`'s `auto` all work this way. The caller says `{ dryRun: true }` and never

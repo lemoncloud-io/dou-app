@@ -1,6 +1,7 @@
 import { AuthHttpDataSource } from './AuthHttpDataSource';
 import type { AuthHttpDomainGateway } from '../gateways';
 import type { DataContext } from '@chatic/data-model';
+import type { MyInviteView } from '@lemoncloud/chatic-backend-api';
 
 describe('AuthHttpDataSource', () => {
     const context: DataContext = { cid: 'cloud-a', uid: 'me' };
@@ -82,6 +83,34 @@ describe('AuthHttpDataSource', () => {
 
         expect(gateway.inviteInfo).toHaveBeenCalledWith({ code: 'invt:1:abc', backend: 'https://target.test' });
         expect(result).toEqual({ id: 'invite-1' });
+    });
+
+    it('fetchInviteInfo — fills last4 from the phone when a cloud invite view has no last4', async () => {
+        gateway.inviteInfo.mockResolvedValue({
+            id: 'invite-1',
+            phone: '+82 10-9999-0001',
+            cloudId: 'c1',
+        } as MyInviteView);
+
+        const result = await dataSource.fetchInviteInfo({ code: 'invt:1:abc', backend: 'https://target.test' });
+
+        expect(result.last4).toBe('0001');
+    });
+
+    it('fetchInviteInfo — keeps the server last4 when there is one', async () => {
+        gateway.inviteInfo.mockResolvedValue({ id: 'invite-1', phone: '01099990001', last4: '1234' } as MyInviteView);
+
+        const result = await dataSource.fetchInviteInfo({ code: 'invt:1:abc', backend: 'https://target.test' });
+
+        expect(result.last4).toBe('1234');
+    });
+
+    it('fetchInviteInfo — leaves last4 empty when the phone has fewer than four digits', async () => {
+        gateway.inviteInfo.mockResolvedValue({ id: 'invite-1', phone: '12' } as MyInviteView);
+
+        const result = await dataSource.fetchInviteInfo({ code: 'invt:1:abc', backend: 'https://target.test' });
+
+        expect(result.last4).toBeUndefined();
     });
 
     it('loginWithInviteCode — carries the invite accept token to the gateway', async () => {
