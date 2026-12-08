@@ -13,6 +13,9 @@ pub fn present(host: &ProfileHost, title: &str, body: &str, path: Option<&str>) 
     if title.trim().is_empty() {
         return false;
     }
+    if crate::studio::switcher::count_hidden(host) {
+        return true;
+    }
     let mut builder = host
         .app()
         .notification()

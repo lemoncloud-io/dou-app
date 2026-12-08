@@ -6,6 +6,7 @@ pub mod page;
 mod panel;
 pub mod profiles;
 pub mod state;
+pub mod switcher;
 pub mod theme;
 
 pub use panel::*;
@@ -298,7 +299,7 @@ pub fn view(host: &ProfileHost) -> Value {
     })
 }
 
-fn emit_changed(host: &ProfileHost) {
+pub fn emit_changed(host: &ProfileHost) {
     if host.is_selected() {
         let _ = host
             .app()

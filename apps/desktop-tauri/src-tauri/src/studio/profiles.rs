@@ -241,6 +241,13 @@ fn current_root(app: &AppHandle) -> Option<PathBuf> {
     crate::profile_host::selected(app).map(|host| host.paths.root().to_path_buf())
 }
 
+pub fn name_of(app: &AppHandle, root: &Path) -> Option<String> {
+    let entry = list(&default_root(app)?, root)
+        .into_iter()
+        .find(|entry| same(&entry.root, root))?;
+    Some(display_name(locale::current(app), &entry))
+}
+
 fn current_entry(app: &AppHandle) -> Option<Entry> {
     let (default_root, current) = (default_root(app)?, current_root(app)?);
     list(&default_root, &current)

@@ -3,9 +3,10 @@ use std::collections::HashMap;
 use std::fmt;
 use std::ops::Deref;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, RwLock, Weak};
 
-use tauri::ipc::{CommandArg, CommandItem, InvokeError};
+use tauri::ipc::{CommandArg, CommandItem, InvokeBody, InvokeError};
 use tauri::{AppHandle, Manager, Webview};
 
 use crate::profile::Paths;
@@ -191,10 +192,25 @@ impl<H> Registry<H> {
     }
 
     pub fn for_label(&self, label: &str) -> Option<Arc<H>> {
-        match ViewAddress::parse(label) {
-            Some(address) => self.get(&address.profile),
-            None => self.selected(),
+        self.for_call(label, None)
+    }
+
+    pub fn for_call(&self, label: &str, asked: Option<&str>) -> Option<Arc<H>> {
+        match (ViewAddress::parse(label), asked) {
+            (Some(address), _) => self.get(&address.profile),
+            (None, Some(asked)) => self.get(&ProfileId::parse(asked)?),
+            (None, None) => self.selected(),
         }
+    }
+
+    pub fn select(&self, id: &ProfileId) -> Option<bool> {
+        self.get(id)?;
+        let mut selected = self.selected.write().unwrap_or_else(|e| e.into_inner());
+        if selected.as_ref() == Some(id) {
+            return Some(false);
+        }
+        *selected = Some(id.clone());
+        Some(true)
     }
 }
 
@@ -204,6 +220,7 @@ pub struct ProfileHost {
     pub custom: bool,
     app: AppHandle,
     slots: Slots,
+    unread: AtomicU32,
 }
 
 impl ProfileHost {
@@ -214,7 +231,20 @@ impl ProfileHost {
             custom,
             app,
             slots: Slots::default(),
+            unread: AtomicU32::new(0),
         }
+    }
+
+    pub fn unread(&self) -> u32 {
+        self.unread.load(Ordering::SeqCst)
+    }
+
+    pub fn count_unread(&self) -> u32 {
+        self.unread.fetch_add(1, Ordering::SeqCst).saturating_add(1)
+    }
+
+    pub fn clear_unread(&self) -> bool {
+        self.unread.swap(0, Ordering::SeqCst) != 0
     }
 
     pub fn app(&self) -> &AppHandle {
@@ -287,6 +317,15 @@ pub fn of_webview(webview: &Webview) -> Option<Arc<ProfileHost>> {
     of_label(webview.app_handle(), webview.label())
 }
 
+fn of_command(command: &CommandItem<'_, tauri::Wry>) -> Option<Arc<ProfileHost>> {
+    let webview = command.message.webview_ref();
+    let asked = match command.message.payload() {
+        InvokeBody::Json(body) => body.get("profile").and_then(|value| value.as_str()),
+        InvokeBody::Raw(_) => None,
+    };
+    profiles(webview.app_handle())?.for_call(webview.label(), asked)
+}
+
 pub fn all(app: &AppHandle) -> Vec<Arc<ProfileHost>> {
     profiles(app).map(|all| all.all()).unwrap_or_default()
 }
@@ -346,7 +385,7 @@ impl<T> Deref for Scoped<T> {
 
 impl<'de, T: Send + Sync + 'static> CommandArg<'de, tauri::Wry> for Scoped<T> {
     fn from_command(command: CommandItem<'de, tauri::Wry>) -> Result<Self, InvokeError> {
-        of_webview(command.message.webview_ref())
+        of_command(&command)
             .and_then(|host| host.get::<T>())
             .map(Scoped)
             .ok_or_else(|| {
@@ -370,7 +409,7 @@ impl Deref for Host {
 
 impl<'de> CommandArg<'de, tauri::Wry> for Host {
     fn from_command(command: CommandItem<'de, tauri::Wry>) -> Result<Self, InvokeError> {
-        of_webview(command.message.webview_ref())
+        of_command(&command)
             .map(Host)
             .ok_or_else(|| InvokeError::from("this view belongs to no open profile".to_string()))
     }
@@ -481,6 +520,37 @@ mod tests {
         assert_eq!(of("studio"), Some(a.clone()));
         assert_eq!(of("main"), Some(a.clone()));
         assert_eq!(of("main:gone"), None);
+    }
+
+    #[test]
+    fn a_panel_call_may_name_its_profile_but_a_view_keeps_its_own() {
+        let registry = Registry::<Fake>::default();
+        let a = insert(&registry, "/h/prod");
+        let b = insert(&registry, "/h/prod-2");
+        let host = |id: &ProfileId| registry.get(id).expect("hosted");
+        let same = |found: Option<Arc<Fake>>, id: &ProfileId| {
+            found.is_some_and(|found| Arc::ptr_eq(&found, &host(id)))
+        };
+        assert!(same(registry.for_call("studio", Some("prod-2")), &b));
+        assert!(same(registry.for_call("studio", None), &a));
+        assert!(same(registry.for_call("main:prod", Some("prod-2")), &a));
+        assert!(registry.for_call("studio", Some("gone")).is_none());
+        assert!(registry.for_call("studio", Some("a b")).is_none());
+    }
+
+    #[test]
+    fn selecting_moves_the_default_and_refuses_an_unknown_profile() {
+        let registry = Registry::<Fake>::default();
+        let a = insert(&registry, "/h/prod");
+        let b = insert(&registry, "/h/prod-2");
+        assert_eq!(registry.select(&b), Some(true));
+        assert_eq!(registry.select(&b), Some(false));
+        assert_eq!(registry.selected_id(), Some(b.clone()));
+        assert!(registry.for_label("studio").is_some());
+        let gone = ProfileId::parse("gone").expect("id");
+        assert_eq!(registry.select(&gone), None);
+        assert_eq!(registry.selected_id(), Some(b));
+        assert_eq!(registry.select(&a), Some(true));
     }
 
     #[test]
