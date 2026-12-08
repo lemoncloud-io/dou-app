@@ -102,27 +102,25 @@ Calls from the Studio view may change anything, the table included. Calls from `
 
 A ring of the last 500 entries, each `{ cursor, at, kind, data }`, with a cursor that only grows:
 
-| Kind         | Data                                                                                      |
-| ------------ | ----------------------------------------------------------------------------------------- |
-| `changed`    | `{ key, value, origin }`, `origin` `person` or `agent`                                    |
-| `error`      | `{ key, origin, error: { code, message, area } }`: a refused change or a failed apply     |
-| `push`       | `{ test, route }`, plus `title` and `origin` for a test push; a real push carries no text |
-| `page`       | `{ event: "finished", path }`                                                             |
-| `engine-net` | the engine's answer to a `dou/net/set` the Studio view sent (`studio_engine_net`)         |
+| Kind      | Data                                                                                      |
+| --------- | ----------------------------------------------------------------------------------------- |
+| `changed` | `{ key, value, origin }`, `origin` `person` or `agent`                                    |
+| `error`   | `{ key, origin, error: { code, message, area } }`: a refused change or a failed apply     |
+| `push`    | `{ test, route }`, plus `title` and `origin` for a test push; a real push carries no text |
+| `page`    | `{ event: "finished", path }`                                                             |
 
 `studio.events { cursor, timeoutMs }` answers the entries after `cursor`, or waits up to `timeoutMs` (at most 30 s) for one. `dropped` counts entries that fell out of the ring since `cursor`; `reset` is true when `cursor` came from an earlier run, and the whole ring comes back.
 
 ## Surfaces
 
-| Tauri command       | Params                                  | shell.sock                                        |
-| ------------------- | --------------------------------------- | ------------------------------------------------- |
-| `studio_get`        | none                                    | `studio.get`                                      |
-| `studio_set`        | `{ key, value }`                        | `studio.set`                                      |
-| `studio_events`     | `{ cursor, timeoutMs? }`                | `studio.events`                                   |
-| `studio_push`       | `{ title, body?, roomId?, cid?, sid? }` | `studio.push`                                     |
-| `studio_perms_set`  | `{ area, allowed }`                     | `studio.set` with `perms.<area>` (narrowing only) |
-| `studio_engine_net` | `{ patch? }`                            | none; the engine's own `dou/net/*` on `mcp.sock`  |
-| `studio_logs`       | `{ file, lines? }`                      | `logs_tail`                                       |
+| Tauri command      | Params                                  | shell.sock                                        |
+| ------------------ | --------------------------------------- | ------------------------------------------------- |
+| `studio_get`       | none                                    | `studio.get`                                      |
+| `studio_set`       | `{ key, value }`                        | `studio.set`                                      |
+| `studio_events`    | `{ cursor, timeoutMs? }`                | `studio.events`                                   |
+| `studio_push`      | `{ title, body?, roomId?, cid?, sid? }` | `studio.push`                                     |
+| `studio_perms_set` | `{ area, allowed }`                     | `studio.set` with `perms.<area>` (narrowing only) |
+| `studio_logs`      | `{ file, lines? }`                      | `logs_tail`                                       |
 
 The commands are granted to the webview labelled `studio` only (`capabilities/studio.json`, with the panel and Agent tab commands). Over `shell.sock` a Studio error is JSON-RPC code `-32010`, with the message `<code>: <text>` and `error.data` `{ code, message, area }`.
 

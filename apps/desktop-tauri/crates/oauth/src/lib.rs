@@ -124,17 +124,18 @@ pub struct Accepted {
 
 pub fn judge(start: Option<&Start>, link: &Deeplink, now_ms: u64) -> Result<(), Rejection> {
     let start = start.ok_or(Rejection::NoStart)?;
-    if now_ms < start.started_at_ms || now_ms - start.started_at_ms >= START_TTL_MS {
-        return Err(Rejection::Expired);
-    }
     if start.provider != link.provider {
         return Err(Rejection::ProviderMismatch);
     }
     match &link.nonce {
-        None => Err(Rejection::NonceMissing),
-        Some(nonce) if *nonce != start.nonce => Err(Rejection::NonceMismatch),
-        Some(_) => Ok(()),
+        None => return Err(Rejection::NonceMissing),
+        Some(nonce) if *nonce != start.nonce => return Err(Rejection::NonceMismatch),
+        Some(_) => {}
     }
+    if now_ms < start.started_at_ms || now_ms - start.started_at_ms >= START_TTL_MS {
+        return Err(Rejection::Expired);
+    }
+    Ok(())
 }
 
 impl Rejection {
@@ -391,6 +392,25 @@ mod tests {
             Err(Rejection::Expired)
         );
         assert_eq!(pending.accept(&ok, 2_000), Err(Rejection::Used));
+    }
+
+    #[test]
+    fn an_expired_start_does_not_answer_for_another_nonce() {
+        let pending = Pending::default();
+        pending.begin(start());
+        let later = 1_000 + START_TTL_MS;
+        assert_eq!(
+            pending.accept(&link(Provider::Google, Some("other")), later),
+            Err(Rejection::NonceMismatch)
+        );
+        assert_eq!(
+            pending.accept(&link(Provider::Apple, Some("other")), later),
+            Err(Rejection::ProviderMismatch)
+        );
+        assert_eq!(
+            pending.accept(&link(Provider::Google, Some("abc123")), later),
+            Err(Rejection::Expired)
+        );
     }
 
     #[test]

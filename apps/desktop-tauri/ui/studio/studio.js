@@ -29,16 +29,18 @@ const TEXT = {
         panel: `Studio 패널 (${shortcut})`,
         close: 'Studio 닫기',
         switchApp: '앱 바꾸기',
+        profileName: '프로필 이름',
+        profileHint: '비우면 기본 이름으로 돌아간다. Enter로 저장, Esc로 취소.',
         web: '웹',
         offline: '오프라인',
         custom: '직접 입력',
         settings: 'Studio 설정',
-        settingsLead: 'Studio 패널과 창 테두리에만 적용돼요. DoU 앱의 테마와 언어는 앱 설정에서 바꿔요.',
+        settingsLead: 'Studio 패널과 창 테두리에만 적용된다. DoU 앱의 테마와 언어는 앱 설정에서 바꾼다.',
         palette: '팔레트',
         mode: '화면 모드',
         modes: { light: '라이트', dark: '다크', auto: '시스템' },
         language: 'Studio 언어',
-        languageHelp: '메뉴 막대와 트레이 메뉴도 같은 언어를 써요.',
+        languageHelp: '메뉴 막대와 트레이 메뉴도 같은 언어를 쓴다.',
         languages: { auto: '시스템', ko: '한국어', en: 'English' },
         palettes: {
             default: '기본',
@@ -66,6 +68,8 @@ const TEXT = {
         panel: `Studio panel (${shortcut})`,
         close: 'Close Studio',
         switchApp: 'Switch app',
+        profileName: 'Profile name',
+        profileHint: 'Leave it empty for the default name. Enter saves, Esc cancels.',
         web: 'Web',
         offline: 'Offline',
         custom: 'Custom',
@@ -111,6 +115,7 @@ const S = {
     expanded: false,
     tab: 'agent',
     settingsOpen: false,
+    profile: { name: '', custom: false, shown: false },
 };
 try {
     const saved = localStorage.getItem(TAB_KEY);
@@ -121,6 +126,11 @@ try {
 const t = () => TEXT[S.lang] || TEXT.en;
 const context = { lang: () => S.lang, el, invoke, notice: agent.notice, fail: agent.fail };
 
+const labelSwitch = () => {
+    const { switchApp } = t();
+    $('app-switch').setAttribute('aria-label', S.profile.shown ? `${switchApp} (${S.profile.name})` : switchApp);
+};
+
 const labelChrome = () => {
     const T = t();
     document.documentElement.lang = S.lang;
@@ -129,7 +139,10 @@ const labelChrome = () => {
     $('panel-close').setAttribute('aria-label', T.close);
     $('settings-button').setAttribute('aria-label', T.settings);
     $('settings-button').dataset.tip = T.settings;
-    $('app-switch').setAttribute('aria-label', T.switchApp);
+    labelSwitch();
+    $('profile-name').setAttribute('aria-label', T.profileName);
+    $('profile-name').placeholder = T.profileName;
+    $('profile-name').dataset.tip = T.profileHint;
     const nav = $('studio-nav');
     nav.replaceChildren(
         ...TABS.map(id =>
@@ -361,6 +374,52 @@ function closeSettings(focusButton = false) {
     if (focusButton) $('settings-button').focus();
 }
 
+const paintProfile = profile => {
+    S.profile = profile || S.profile;
+    const label = $('app-profile');
+    label.textContent = S.profile.name;
+    label.hidden = !S.profile.shown;
+    labelSwitch();
+};
+
+const refreshProfile = () =>
+    invoke('studio_profile')
+        .then(paintProfile)
+        .catch(() => null);
+
+const endRename = () => {
+    $('profile-name').hidden = true;
+    $('app-switch').hidden = false;
+};
+
+const startRename = () => {
+    const input = $('profile-name');
+    input.value = S.profile.name;
+    $('app-switch').hidden = true;
+    input.hidden = false;
+    input.focus();
+    input.select();
+};
+
+$('profile-name').addEventListener('keydown', event => {
+    if (event.isComposing || event.keyCode === 229) return;
+    if (event.key === 'Escape') {
+        event.preventDefault();
+        endRename();
+        $('app-switch').focus();
+    } else if (event.key === 'Enter') {
+        event.preventDefault();
+        invoke('studio_profile_rename', { name: $('profile-name').value })
+            .then(paintProfile)
+            .catch(agent.fail)
+            .finally(() => {
+                endRename();
+                $('app-switch').focus();
+            });
+    }
+});
+$('profile-name').addEventListener('blur', () => setTimeout(endRename, 0));
+
 const applyLanguage = ({ choice, lang }) => {
     S.choice = choice || 'auto';
     S.lang = TEXT[lang] ? lang : S.lang;
@@ -368,6 +427,7 @@ const applyLanguage = ({ choice, lang }) => {
     paintNet();
     agent.setLanguage(S.lang);
     if (S.settingsOpen) paintSettings();
+    refreshProfile();
 };
 
 const setLanguage = choice =>
@@ -402,6 +462,9 @@ theme.onChange(() => S.settingsOpen && paintSettings());
 labelChrome();
 listen('studio-layout', event => applyLayout(event.payload)).catch(agent.fail);
 listen('studio-changed', studioChanged).catch(agent.fail);
+listen('studio-profile', event => paintProfile(event.payload)).catch(agent.fail);
+listen('studio-profile-rename', startRename).catch(agent.fail);
+refreshProfile();
 invoke('studio_get')
     .then(paintNet)
     .catch(() => null);

@@ -1,4 +1,5 @@
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use ::oauth::{Pending, Provider, Rejection, Start, authorize_url, parse_deeplink};
 use bridge_host::BridgeHost;
@@ -13,6 +14,7 @@ use crate::bridge::{push_event, push_failure};
 const DEFAULT_RELAY: &str = "https://oauth2.eureka.codes";
 const PROD_HANDOFF: &str = "https://desktop.dou.chatic.io";
 const DEV_HANDOFF: &str = "https://desktop.dou-dev.chatic.io";
+const OFFER_WAIT: Duration = Duration::from_secs(2);
 
 pub struct Endpoints {
     pub relay: String,
@@ -118,15 +120,82 @@ pub fn refusal(reason: Rejection) -> Option<Received> {
     Some(Received::Refused { code, message })
 }
 
-pub fn receive(pending: &Pending, raw: &str, os: &str, now_ms: u64) -> Option<Received> {
-    let link = parse_deeplink(raw)?;
+#[derive(Debug, PartialEq)]
+pub enum Taken {
+    Here(Received),
+    Quiet,
+    Elsewhere(Option<Received>),
+}
+
+pub fn offered_elsewhere(reason: Rejection) -> bool {
+    matches!(
+        reason,
+        Rejection::NoStart | Rejection::ProviderMismatch | Rejection::NonceMismatch
+    )
+}
+
+pub fn take(pending: &Pending, raw: &str, os: &str, now_ms: u64) -> Taken {
+    let Some(link) = parse_deeplink(raw) else {
+        return Taken::Quiet;
+    };
     match pending.accept(&link, now_ms) {
-        Ok(accepted) => Some(Received::SignedIn(login_event(&accepted, os))),
+        Ok(accepted) => Taken::Here(Received::SignedIn(login_event(&accepted, os))),
         Err(reason) => {
             crate::logs::shell(&format!("sign-in link refused: {reason:?}"));
-            refusal(reason)
+            if offered_elsewhere(reason) {
+                Taken::Elsewhere(refusal(reason))
+            } else {
+                refusal(reason).map_or(Taken::Quiet, Taken::Here)
+            }
         }
     }
+}
+
+pub fn claims(taken: &Taken) -> bool {
+    !matches!(taken, Taken::Elsewhere(_))
+}
+
+pub fn first_taker(roots: &[PathBuf], mut ask: impl FnMut(&Path) -> bool) -> Option<&Path> {
+    roots.iter().map(PathBuf::as_path).find(|root| ask(root))
+}
+
+fn deliver(app: &AppHandle, received: Received) {
+    match received {
+        Received::SignedIn(data) => push_event(app, "OnOAuthLogin", data),
+        Received::Refused { code, message } => push_failure(app, "OnOAuthLogin", code, message),
+    }
+    crate::shell_ui::show_main(app);
+}
+
+fn ask_profile(root: &Path, raw: &str) -> bool {
+    let paths = crate::profile::Paths::new(root);
+    match crate::shell_client::call_within(
+        &paths,
+        "sign_in_link",
+        json!({ "url": raw }),
+        OFFER_WAIT,
+    ) {
+        Ok(reply) => reply["accepted"].as_bool().unwrap_or(false),
+        Err(_) => false,
+    }
+}
+
+fn offer_to_other_profiles(app: &AppHandle, raw: String, fallback: Option<Received>) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let roots = crate::studio::profiles::other_roots(&app);
+        match first_taker(&roots, |root| ask_profile(root, &raw)) {
+            Some(root) => crate::logs::shell(&format!(
+                "sign-in link handed to the profile at {}",
+                root.display()
+            )),
+            None => {
+                if let Some(received) = fallback {
+                    deliver(&app, received);
+                }
+            }
+        }
+    });
 }
 
 pub fn take_links(app: &AppHandle, urls: impl IntoIterator<Item = url::Url>) {
@@ -134,15 +203,24 @@ pub fn take_links(app: &AppHandle, urls: impl IntoIterator<Item = url::Url>) {
         return;
     };
     for url in urls {
-        match receive(&pending, url.as_str(), std::env::consts::OS, now_ms()) {
-            Some(Received::SignedIn(data)) => push_event(app, "OnOAuthLogin", data),
-            Some(Received::Refused { code, message }) => {
-                push_failure(app, "OnOAuthLogin", code, message)
-            }
-            None => continue,
+        match take(&pending, url.as_str(), std::env::consts::OS, now_ms()) {
+            Taken::Here(received) => deliver(app, received),
+            Taken::Quiet => {}
+            Taken::Elsewhere(fallback) => offer_to_other_profiles(app, url.to_string(), fallback),
         }
-        crate::shell_ui::show_main(app);
     }
+}
+
+pub fn take_offered(app: &AppHandle, raw: &str) -> bool {
+    let Some(pending) = app.try_state::<Pending>() else {
+        return false;
+    };
+    let taken = take(&pending, raw, std::env::consts::OS, now_ms());
+    let claimed = claims(&taken);
+    if let Taken::Here(received) = taken {
+        deliver(app, received);
+    }
+    claimed
 }
 
 fn schemes_in(deep_link: &Value) -> Vec<String> {
@@ -214,6 +292,14 @@ pub fn register(host: &mut BridgeHost, context: &Context) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn receive(pending: &Pending, raw: &str, os: &str, now_ms: u64) -> Option<Received> {
+        match take(pending, raw, os, now_ms) {
+            Taken::Here(received) => Some(received),
+            Taken::Quiet => None,
+            Taken::Elsewhere(fallback) => fallback,
+        }
+    }
 
     #[test]
     fn each_config_registers_the_scheme_of_its_stage() {
@@ -414,6 +500,102 @@ mod tests {
         ] {
             assert_eq!(refusal(silent), None, "{silent:?}");
         }
+    }
+
+    #[test]
+    fn a_link_with_no_start_here_goes_to_the_other_profiles_first() {
+        let link = "dou-tauri://oauth?provider=google&code=c&nonce=n0nce";
+        match take(&Pending::default(), link, "macos", 2_000) {
+            Taken::Elsewhere(Some(Received::Refused { code, .. })) => {
+                assert_eq!(code, "NOT_STARTED")
+            }
+            other => panic!("{other:?}"),
+        }
+        for stray in [
+            "dou-tauri://oauth?provider=apple&code=c&nonce=n0nce",
+            "dou-tauri://oauth?provider=google&code=c&nonce=other",
+        ] {
+            let (pending, _) = started("google");
+            assert_eq!(
+                take(&pending, stray, "macos", 2_000),
+                Taken::Elsewhere(None),
+                "{stray}"
+            );
+        }
+    }
+
+    #[test]
+    fn only_a_link_of_no_start_or_another_start_is_offered_elsewhere() {
+        for reason in [
+            Rejection::NoStart,
+            Rejection::ProviderMismatch,
+            Rejection::NonceMismatch,
+        ] {
+            assert!(offered_elsewhere(reason), "{reason:?}");
+        }
+        for reason in [Rejection::Used, Rejection::Expired, Rejection::NonceMissing] {
+            assert!(!offered_elsewhere(reason), "{reason:?}");
+        }
+    }
+
+    #[test]
+    fn an_offered_link_is_claimed_by_the_profile_that_started_it_and_never_passed_on() {
+        let link = "dou-tauri://oauth?provider=google&code=c&nonce=n0nce";
+        let elsewhere = take(&Pending::default(), link, "macos", 2_000);
+        assert!(!claims(&elsewhere));
+        let (pending, _) = started("google");
+        let here = take(&pending, link, "macos", 2_000);
+        assert!(matches!(here, Taken::Here(Received::SignedIn(_))));
+        assert!(claims(&here));
+        let again = take(&pending, link, "macos", 2_000);
+        assert_eq!(again, Taken::Quiet);
+        assert!(claims(&again));
+        let (late, _) = started("google");
+        let expired = take(&late, link, "macos", 1_000 + 10 * 60 * 1000);
+        assert!(matches!(
+            expired,
+            Taken::Here(Received::Refused {
+                code: "EXPIRED",
+                ..
+            })
+        ));
+        assert!(claims(&expired));
+    }
+
+    #[test]
+    fn an_expired_start_here_passes_on_a_link_of_another_start() {
+        let (stale, _) = started("google");
+        let theirs = "dou-tauri://oauth?provider=google&code=c&nonce=other";
+        let taken = take(&stale, theirs, "macos", 1_000 + 10 * 60 * 1000);
+        assert_eq!(taken, Taken::Elsewhere(None));
+        assert!(!claims(&taken));
+        let ours = "dou-tauri://oauth?provider=google&code=c&nonce=n0nce";
+        let expired = take(&stale, ours, "macos", 1_000 + 10 * 60 * 1000);
+        assert!(matches!(
+            expired,
+            Taken::Here(Received::Refused {
+                code: "EXPIRED",
+                ..
+            })
+        ));
+        assert!(claims(&expired));
+    }
+
+    #[test]
+    fn the_first_profile_that_takes_the_link_stops_the_search() {
+        let roots: Vec<PathBuf> = ["/p/prod", "/p/prod-2", "/p/prod-3"]
+            .iter()
+            .map(PathBuf::from)
+            .collect();
+        let mut asked = Vec::new();
+        let taker = first_taker(&roots, |root| {
+            asked.push(root.to_path_buf());
+            root.ends_with("prod-2")
+        });
+        assert_eq!(taker, Some(Path::new("/p/prod-2")));
+        assert_eq!(asked, roots[..2]);
+        assert_eq!(first_taker(&roots, |_| false), None);
+        assert_eq!(first_taker(&[], |_| true), None);
     }
 
     #[test]

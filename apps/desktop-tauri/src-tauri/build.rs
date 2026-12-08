@@ -28,6 +28,8 @@ fn main() {
         "studio_layout",
         "studio_set_expanded",
         "studio_app_menu",
+        "studio_profile",
+        "studio_profile_rename",
         "start_state",
         "start_retry",
         "studio_get",
@@ -35,7 +37,6 @@ fn main() {
         "studio_events",
         "studio_push",
         "studio_perms_set",
-        "studio_engine_net",
         "studio_logs",
     ]);
     let mut attributes = tauri_build::Attributes::new().app_manifest(manifest);

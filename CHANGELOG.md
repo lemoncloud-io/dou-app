@@ -4,6 +4,12 @@
 
 ### Other
 
+- build: (deps) bump chatic-sockets-lib to 0.10.0 for a longer idle cap
+
+## [2026-12-08] - No version updates
+
+### Other
+
 - ci: (deploy) drop admin from the manual force-deploy workflow
 - ci: (deploy) drop landing from the manual force-deploy workflow
 

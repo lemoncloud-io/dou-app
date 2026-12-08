@@ -156,6 +156,15 @@ impl Host for ShellHost {
         }
     }
 
+    fn sign_in_link(&self, url: &str) -> bool {
+        let claimed = crate::handlers::take_offered_sign_in(&self.app, url);
+        logs::shell(&format!(
+            "sign-in link offered by another profile: {}",
+            if claimed { "taken" } else { "not ours" }
+        ));
+        claimed
+    }
+
     fn push_token(&self, token: Option<String>) {
         logs::shell(&match &token {
             Some(token) => format!("push token from the sidecar ({} chars)", token.len()),
