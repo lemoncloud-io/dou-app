@@ -3,11 +3,12 @@ use std::sync::Arc;
 
 use bridge_host::{BRIDGE_VERSION, BridgeHost, Config};
 use tauri::ipc::CapabilityBuilder;
-use tauri::{App, AppHandle, Manager, State, Webview};
+use tauri::{Manager, Webview};
 use url::Url;
 
 use crate::globals::{ShellInfo, init_script, language_subtag};
 use crate::profile::Paths;
+use crate::profile_host::{ProfileHost, Scoped};
 
 pub struct Bridge {
     host: Arc<BridgeHost>,
@@ -75,26 +76,30 @@ pub(crate) fn device_id(path: &Path) -> String {
     id
 }
 
-pub fn push_event(app: &AppHandle, event_type: &str, data: serde_json::Value) {
-    if let Some(bridge) = app.try_state::<Bridge>() {
+pub fn push_event(host: &ProfileHost, event_type: &str, data: serde_json::Value) {
+    if let Some(bridge) = host.get::<Bridge>() {
         bridge.host.push_event(event_type, data);
     }
 }
 
-pub fn push_failure(app: &AppHandle, event_type: &str, code: &str, message: &str) {
-    if let Some(bridge) = app.try_state::<Bridge>() {
+pub fn push_failure(host: &ProfileHost, event_type: &str, code: &str, message: &str) {
+    if let Some(bridge) = host.get::<Bridge>() {
         bridge.host.push_failure(event_type, code, message);
     }
 }
 
-pub fn reset_ready(app: &AppHandle) {
-    if let Some(bridge) = app.try_state::<Bridge>() {
+pub fn reset_ready(host: &ProfileHost) {
+    if let Some(bridge) = host.get::<Bridge>() {
         bridge.host.reset_ready();
     }
 }
 
-fn push_to_web(app: &AppHandle, origin: &str, message: &str) {
-    let Some(window) = crate::window::main_webview(app) else {
+pub fn origin(host: &ProfileHost) -> Option<String> {
+    host.get::<Bridge>().map(|bridge| bridge.origin.clone())
+}
+
+fn push_to_web(host: &ProfileHost, origin: &str, message: &str) {
+    let Some(window) = host.main_webview() else {
         return;
     };
     let literal = serde_json::Value::String(message.to_string());
@@ -118,11 +123,12 @@ pub fn build_stage() -> &'static str {
 }
 
 pub fn install(
-    app: &mut App,
+    host: &Arc<ProfileHost>,
     web_url: &str,
-    paths: &Paths,
     key_account: &str,
 ) -> Result<Installed, String> {
+    let app = host.app();
+    let paths = &host.paths;
     let origin =
         origin_of(web_url).ok_or_else(|| format!("not a usable web address: {web_url}"))?;
     let stage = build_stage().to_string();
@@ -133,17 +139,22 @@ pub fn install(
         language: language_subtag(sys_locale::get_locale().as_deref()),
         model: std::env::consts::OS.to_string(),
     };
+    let studio = host.get::<crate::studio::Studio>();
     let script = format!(
         "{}\n{}",
-        init_script(&info, &origin),
+        init_script(&info, &origin, studio.as_deref()),
         crate::handlers::back::input_script(&origin)
     );
 
-    let handle = app.handle().clone();
+    let sender = host.weak();
     let reply_origin = origin.clone();
-    let mut host = BridgeHost::new(Config {
+    let mut bridge = BridgeHost::new(Config {
         version: BRIDGE_VERSION.to_string(),
-        send_to_web: Arc::new(move |message| push_to_web(&handle, &reply_origin, &message)),
+        send_to_web: Arc::new(move |message| {
+            if let Some(host) = sender.upgrade() {
+                push_to_web(&host, &reply_origin, &message);
+            }
+        }),
         sub_webview_open_scope: Some("reviewed".to_string()),
         sub_webview_context: None,
         max_message_length: None,
@@ -160,9 +171,10 @@ pub fn install(
         };
     let vault = Arc::new(vault::Vault::open(paths.secrets(), keys));
     crate::handlers::register_all(
-        &mut host,
+        &mut bridge,
         &crate::handlers::Context {
-            app: app.handle().clone(),
+            app: app.clone(),
+            host: host.weak(),
             vault,
             stage: stage.clone(),
             data_dir: crate::handlers::data::data_dir(paths.root()),
@@ -171,20 +183,20 @@ pub fn install(
     );
 
     app.add_capability(
-        CapabilityBuilder::new("web-bridge")
+        CapabilityBuilder::new(format!("web-bridge-{}", host.id))
             .remote(format!("{origin}/*"))
-            .webview(crate::window::MAIN)
+            .webview(host.main_label())
             .permission("allow-bridge-request")
             .permission("allow-log-event")
             .permission("allow-back-pressed"),
     )
     .map_err(|e| e.to_string())?;
 
-    app.manage(Bridge {
-        host: Arc::new(host),
+    host.put(Arc::new(Bridge {
+        host: Arc::new(bridge),
         origin,
         limits: crate::handlers::limits::Limits::default(),
-    });
+    }));
     Ok(Installed {
         init_script: script,
     })
@@ -193,7 +205,7 @@ pub fn install(
 #[tauri::command]
 pub async fn bridge_request(
     webview: Webview,
-    bridge: State<'_, Bridge>,
+    bridge: Scoped<Bridge>,
     message: String,
 ) -> Result<(), String> {
     let url = webview.url().map_err(|e| e.to_string())?;
@@ -207,7 +219,9 @@ pub async fn bridge_request(
         .unwrap_or_default();
     if let Err(refusal) = bridge.limits.admit(kind, message.len()) {
         let reply = crate::handlers::limits::refusal_reply(refusal, request.as_ref());
-        push_to_web(webview.app_handle(), &bridge.origin, &reply);
+        if let Some(host) = crate::profile_host::of_webview(&webview) {
+            push_to_web(&host, &bridge.origin, &reply);
+        }
         return Ok(());
     }
     #[cfg(debug_assertions)]
@@ -227,8 +241,8 @@ fn caller_is_web(url: &Url, origin: &str) -> Result<(), String> {
 #[tauri::command]
 pub fn log_event(
     webview: Webview,
-    bridge: State<'_, Bridge>,
-    logs: State<'_, Arc<crate::logs::Logs>>,
+    bridge: Scoped<Bridge>,
+    logs: Scoped<crate::logs::Logs>,
     level: String,
     message: String,
 ) -> Result<(), String> {

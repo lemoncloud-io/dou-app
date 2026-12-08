@@ -10,10 +10,10 @@ use tauri::{
 use url::Url;
 
 use crate::profile::Paths;
+use crate::profile_host::ProfileHost;
 use crate::studio;
 
 pub const WINDOW: &str = "main";
-pub const MAIN: &str = "main";
 pub const STUDIO: &str = "studio";
 
 pub fn main_window(app: &AppHandle) -> Option<Window> {
@@ -21,7 +21,7 @@ pub fn main_window(app: &AppHandle) -> Option<Window> {
 }
 
 pub fn main_webview(app: &AppHandle) -> Option<Webview> {
-    app.get_webview(MAIN)
+    crate::profile_host::selected(app)?.main_webview()
 }
 
 pub fn reveal(app: &AppHandle) -> tauri::Result<()> {
@@ -65,13 +65,11 @@ pub fn web_url() -> String {
 }
 
 static STARTED: OnceLock<Instant> = OnceLock::new();
-struct MainWindow {
+
+pub struct MainView {
     web: String,
     init_script: String,
-    profile: Option<Paths>,
 }
-
-static OPENED: OnceLock<MainWindow> = OnceLock::new();
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(3);
 const LOAD_DEADLINE: Duration = Duration::from_secs(15);
@@ -124,10 +122,10 @@ impl Watchdog {
     }
 }
 
-fn show_offline(app: &AppHandle, web: &str) {
+fn show_offline(host: &ProfileHost, web: &str) {
     #[cfg(debug_assertions)]
     eprintln!("the web is unreachable; showing the offline page");
-    if let (Some(view), Some(url)) = (main_webview(app), offline_url(web)) {
+    if let (Some(view), Some(url)) = (host.main_webview(), offline_url(web)) {
         let _ = view.navigate(url);
     }
 }
@@ -140,11 +138,13 @@ async fn reachable(host: String, port: u16) -> bool {
 }
 
 pub fn recreate_main(app: &AppHandle) -> tauri::Result<()> {
-    crate::bridge::reset_ready(app);
-    match OPENED.get() {
-        Some(main) => open_main(app, &main.web, &main.init_script, main.profile.as_ref()),
-        None => Ok(()),
+    for host in crate::profile_host::all(app) {
+        crate::bridge::reset_ready(&host);
+        if let Some(main) = host.get::<MainView>() {
+            open_main(&host, &main.web, &main.init_script)?;
+        }
     }
+    Ok(())
 }
 
 fn build_window(app: &AppHandle) -> tauri::Result<Window> {
@@ -179,22 +179,17 @@ fn build_window(app: &AppHandle) -> tauri::Result<Window> {
     Ok(window)
 }
 
-pub fn open_main(
-    app: &AppHandle,
-    web: &str,
-    init_script: &str,
-    profile: Option<&Paths>,
-) -> tauri::Result<()> {
+pub fn open_main(host: &Arc<ProfileHost>, web: &str, init_script: &str) -> tauri::Result<()> {
+    let app = host.app();
     let _ = STARTED.set(Instant::now());
-    let _ = OPENED.set(MainWindow {
+    host.put(Arc::new(MainView {
         web: web.to_string(),
         init_script: init_script.to_string(),
-        profile: profile.cloned(),
-    });
+    }));
     let address: Url = web
         .parse()
         .map_err(|_| tauri::Error::InvalidUrl(url::ParseError::RelativeUrlWithoutBase))?;
-    if main_webview(app).is_some() {
+    if host.main_webview().is_some() {
         return Ok(());
     }
     let window = match main_window(app) {
@@ -205,24 +200,30 @@ pub fn open_main(
     let watchdog = Arc::new(Watchdog::default());
     let hook_watchdog = Arc::clone(&watchdog);
     let hook_web = web.to_string();
-    let mut builder = WebviewBuilder::new(MAIN, WebviewUrl::External(address))
+    let hook_host = host.weak();
+    let mut builder = WebviewBuilder::new(host.main_label(), WebviewUrl::External(address))
         .initialization_script(init_script)
         .disable_drag_drop_handler()
         .on_page_load(move |webview, payload| {
             if payload.url().origin() != origin {
                 return;
             }
-            crate::studio::on_page_load(&webview, &payload);
+            let Some(host) = hook_host.upgrade() else {
+                return;
+            };
+            crate::studio::on_page_load(&host, &webview, &payload);
             match payload.event() {
                 PageLoadEvent::Started => {
                     let armed = hook_watchdog.arm();
                     let watchdog = Arc::clone(&hook_watchdog);
-                    let app = webview.app_handle().clone();
+                    let host = Arc::downgrade(&host);
                     let web = hook_web.clone();
                     tauri::async_runtime::spawn(async move {
                         tokio::time::sleep(LOAD_DEADLINE).await;
-                        if watchdog.should_fall_back(armed) {
-                            show_offline(&app, &web);
+                        if watchdog.should_fall_back(armed)
+                            && let Some(host) = host.upgrade()
+                        {
+                            show_offline(&host, &web);
                         }
                     });
                 }
@@ -238,8 +239,8 @@ pub fn open_main(
                 }
             }
         });
-    if let Some(paths) = profile {
-        builder = isolate_storage(builder, paths);
+    if host.custom {
+        builder = isolate_storage(builder, &host.paths);
     }
     let rect = studio::current_layout(&window, studio::is_expanded(app)).main;
     window.add_child(
@@ -249,12 +250,15 @@ pub fn open_main(
     )?;
     studio::apply(&window);
 
-    if let Some((host, port)) = probe_target(web) {
-        let app = app.clone();
+    if let Some((target, port)) = probe_target(web) {
+        let host = host.weak();
         let web = web.to_string();
         tauri::async_runtime::spawn(async move {
-            if !reachable(host, port).await && watchdog.unfinished() {
-                show_offline(&app, &web);
+            if !reachable(target, port).await
+                && watchdog.unfinished()
+                && let Some(host) = host.upgrade()
+            {
+                show_offline(&host, &web);
             }
         });
     }

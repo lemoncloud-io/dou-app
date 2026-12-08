@@ -1,4 +1,3 @@
-use std::sync::Arc;
 use std::time::Duration;
 
 use serde_json::Value;
@@ -36,10 +35,13 @@ pub fn start(app: &AppHandle) {
                 last = None;
                 continue;
             }
-            let Some(agent) = app.try_state::<Arc<Agent>>().map(|a| Arc::clone(&a)) else {
+            let Some(host) = crate::profile_host::selected(&app) else {
                 continue;
             };
-            let web_url = bridge_origin(&app);
+            let Some(agent) = host.get::<Agent>() else {
+                continue;
+            };
+            let web_url = bridge_origin(&host);
             let Ok(value) =
                 tauri::async_runtime::spawn_blocking(move || current_state(&agent, &web_url)).await
             else {

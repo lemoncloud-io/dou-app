@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use tauri::{AppHandle, State, Webview};
+use tauri::{AppHandle, Webview};
 
 use super::Agent;
 use super::commands::from_studio;
@@ -67,7 +67,7 @@ async fn engine(agent: &Arc<Agent>, method: &'static str, params: Value) -> Resu
 #[tauri::command]
 pub async fn agent_connectors(
     webview: Webview,
-    agent: State<'_, Arc<Agent>>,
+    agent: crate::profile_host::Scoped<Agent>,
 ) -> Result<Value, String> {
     from_studio(&webview)?;
     Ok(connectors_value(
@@ -79,7 +79,7 @@ pub async fn agent_connectors(
 pub async fn agent_connect(
     webview: Webview,
     app: AppHandle,
-    agent: State<'_, Arc<Agent>>,
+    agent: crate::profile_host::Scoped<Agent>,
     target: String,
 ) -> Result<String, String> {
     from_studio(&webview)?;
@@ -92,7 +92,7 @@ pub async fn agent_connect(
 pub async fn agent_disconnect(
     webview: Webview,
     app: AppHandle,
-    agent: State<'_, Arc<Agent>>,
+    agent: crate::profile_host::Scoped<Agent>,
     target: String,
 ) -> Result<String, String> {
     from_studio(&webview)?;

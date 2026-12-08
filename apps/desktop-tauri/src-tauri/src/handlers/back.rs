@@ -3,10 +3,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use bridge_host::BridgeHost;
 use serde_json::{Value, json};
-use tauri::{Manager, State, Webview};
+use tauri::Webview;
 
 use super::{Context, fail, sync};
 use crate::bridge::{Bridge, push_event};
+use crate::profile_host::Scoped;
 
 /// Whether the page has a step to go back, as it last said with `SetCanGoBack`.
 #[derive(Default)]
@@ -65,19 +66,23 @@ pub fn input_script(origin: &str) -> String {
 #[tauri::command]
 pub fn back_pressed(
     webview: Webview,
-    bridge: State<'_, Bridge>,
-    state: State<'_, Arc<CanGoBack>>,
+    bridge: Scoped<Bridge>,
+    state: Scoped<CanGoBack>,
 ) -> Result<(), String> {
     bridge.admit(&webview, "BackPressed")?;
-    if sends_back(&state) {
-        push_event(webview.app_handle(), "OnBackPressed", json!({}));
+    if sends_back(&state)
+        && let Some(host) = crate::profile_host::of_webview(&webview)
+    {
+        push_event(&host, "OnBackPressed", json!({}));
     }
     Ok(())
 }
 
 pub fn register(host: &mut BridgeHost, context: &Context) {
     let state = Arc::new(CanGoBack::default());
-    context.app.manage(Arc::clone(&state));
+    if let Some(profile) = context.host.upgrade() {
+        profile.put(Arc::clone(&state));
+    }
     host.register(
         "SetCanGoBack",
         sync(move |message| set_can_go_back(&state, &message)),

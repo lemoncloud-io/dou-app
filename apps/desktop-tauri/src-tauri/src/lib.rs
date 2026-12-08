@@ -13,6 +13,7 @@ mod login_item;
 mod logs;
 pub mod mcp_pipe;
 pub mod profile;
+mod profile_host;
 mod runtime_link;
 pub mod shell_client;
 mod shell_host;
@@ -31,6 +32,7 @@ use tauri::Manager;
 
 use crate::app_source::{AppConfig, AppSource};
 use crate::profile::{Cli, Lock, LockError, Paths};
+use crate::profile_host::{ProfileHost, Profiles, ViewAddress};
 
 pub const RESTART_ENV: &str = "DOU_SHELL_RESTART";
 
@@ -103,17 +105,20 @@ pub fn run() {
             if matches!(payload.event(), tauri::webview::PageLoadEvent::Started) {
                 shell_ui::show_in_dock(webview.app_handle());
             }
-            if webview.label() != "main" {
+            if !ViewAddress::parse(webview.label()).is_some_and(|address| address.is_main()) {
                 return;
             }
+            let Some(host) = profile_host::of_label(webview.app_handle(), webview.label()) else {
+                return;
+            };
             match payload.event() {
                 tauri::webview::PageLoadEvent::Started => {
-                    runtime_link::keep_on_start_page(webview.app_handle(), payload.url());
-                    bridge::reset_ready(webview.app_handle());
-                    handlers::reset_for_new_host(webview.app_handle());
+                    runtime_link::keep_on_start_page(&host, payload.url());
+                    bridge::reset_ready(&host);
+                    handlers::reset_for_new_host(&host);
                 }
                 tauri::webview::PageLoadEvent::Finished => {
-                    handlers::open_pending_mini(webview.app_handle(), payload.url());
+                    handlers::open_pending_mini(&host, payload.url());
                 }
             }
         })
@@ -166,6 +171,7 @@ pub fn run() {
             studio::engine::studio_logs
         ])
         .setup(move |app| {
+            app.manage(Profiles::default());
             let root = match &cli.profile {
                 Some(dir) => dir.clone(),
                 None => profile::default_root(
@@ -184,11 +190,19 @@ pub fn run() {
                 Err(LockError::Held) => hand_over(&paths, &cli),
                 Err(LockError::Io(e)) => stop(&format!("profile lock: {e}")),
             };
-            app.manage(lock);
+            let handle = app.handle().clone();
+            let host = app
+                .state::<Profiles>()
+                .insert(paths.root(), |id| {
+                    Arc::new(ProfileHost::new(id, paths.clone(), custom_profile, handle))
+                })
+                .map_err(|_| "the profile is already open".to_string())?;
+            host.put(Arc::new(lock));
 
-            logs::install_shell(&paths.logs_dir());
-            app.manage(Arc::new(logs::Logs::open(&paths.logs_dir())));
-            logs::shell(&format!("shell start, profile {}", paths.root().display()));
+            let logs = Arc::new(logs::Logs::open(&paths.logs_dir()));
+            logs::install_shell(&logs);
+            host.put(logs);
+            host.log(&format!("shell start, profile {}", paths.root().display()));
 
             let config_path = paths.app_json();
             let mut config = AppConfig::load(&config_path);
@@ -222,18 +236,17 @@ pub fn run() {
             if cli.app.is_some() || cli.mini_app.is_some() || config.port.is_some() {
                 let _ = config.save(&config_path);
             }
-            logs::shell(&format!("web {}", resolved.web_url));
-            app.manage(handlers::PendingMini::new(
+            host.log(&format!("web {}", resolved.web_url));
+            host.put(Arc::new(handlers::PendingMini::new(
                 config.mini_app.clone(),
                 config.mini_port,
                 config_path.clone(),
-            ));
+            )));
 
-            studio::install(app.handle(), &paths);
+            studio::install(&host);
             let installed = bridge::install(
-                app,
+                &host,
                 &resolved.web_url,
-                &paths,
                 &vault_account(custom_profile, &paths),
             )?;
             let exe_dir = std::env::current_exe()
@@ -263,27 +276,17 @@ pub fn run() {
                 ))
             });
             if node.is_none() {
-                logs::shell("dou sidecar not found; MCP and the engine are off");
+                host.log("dou sidecar not found; MCP and the engine are off");
             }
             let engine_expected = node.is_some() || mcp_pipe::is_served(&paths);
-            runtime_link::install(
-                app.handle(),
-                &paths,
-                resolved.web_url.clone(),
-                engine_expected,
-            );
-            app.manage(Arc::new(fcm::TokenSlot::new(node.is_some())));
-            app.manage(Arc::new(agent::Agent::new(paths.clone(), node)));
+            runtime_link::install(&host, resolved.web_url.clone(), engine_expected);
+            host.put(Arc::new(fcm::TokenSlot::new(node.is_some())));
+            host.put(Arc::new(agent::Agent::new(paths.clone(), node)));
             app.manage(locale::Locale::load(paths.root().join("app-language.json")));
             app.manage(studio::Panel::default());
             handlers::listen_for_sign_in(app.handle());
             handlers::listen_for_taps(app.handle());
-            window::open_main(
-                app.handle(),
-                &resolved.web_url,
-                &installed.init_script,
-                custom_profile.then_some(&paths),
-            )?;
+            window::open_main(&host, &resolved.web_url, &installed.init_script)?;
             window::install_menu(app.handle())?;
             agent_push::start(app.handle());
             app.manage(login_item::LoginItem::new(
@@ -297,15 +300,13 @@ pub fn run() {
                 studio::set_expanded(app.handle(), true)?;
             }
 
-            let host = Arc::new(shell_host::ShellHost {
-                app: app.handle().clone(),
-            });
-            app.manage(Arc::new(shell_host::Running {
+            host.put(Arc::new(shell_host::Running {
                 paths: paths.clone(),
                 source: resolved.source,
                 web_url: resolved.web_url,
             }));
-            shell_sock::start(&paths, host).map_err(|e| format!("shell.sock: {e}"))?;
+            shell_sock::start(&paths, Arc::new(shell_host::ShellHost::for_host(&host)))
+                .map_err(|e| format!("shell.sock: {e}"))?;
             let links: Vec<url::Url> = cli
                 .deep_links
                 .iter()
@@ -335,8 +336,10 @@ pub fn run() {
             } => shell_ui::leave_dock_when_last_closes(app, &label),
             tauri::RunEvent::Exit => {
                 handlers::flush_data(app);
-                if let Some(agent) = app.try_state::<Arc<agent::Agent>>() {
-                    agent.shutdown();
+                for host in profile_host::all(app) {
+                    if let Some(agent) = host.get::<agent::Agent>() {
+                        agent.shutdown();
+                    }
                 }
             }
             _ => {}

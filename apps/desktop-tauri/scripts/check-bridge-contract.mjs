@@ -185,7 +185,7 @@ const MINI_APP_PUSHES = 'apps/desktop-tauri/src-tauri/src/handlers/subview.rs';
 const FORWARDED_PUSHES = {
     'apps/desktop-tauri/src-tauri/src/bridge.rs': { call: 'bridge.host.push_event(event_type, data)', types: () => [] },
     'apps/desktop-tauri/src-tauri/src/runtime_link.rs': {
-        call: 'crate::bridge::push_event(&pushes, kind, data)',
+        call: 'crate::bridge::push_event(&host, kind, data)',
         types: source => {
             const block = source.match(/PUSHED_TYPES: &\[&str\] = &\[([^\]]*)\]/);
             if (!block) throw new Error('PUSHED_TYPES not found in src-tauri/src/runtime_link.rs');

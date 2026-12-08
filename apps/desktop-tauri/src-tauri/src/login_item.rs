@@ -190,7 +190,7 @@ pub fn watch_first_sign_in(app: &AppHandle) {
     if !turns_on_by_itself(item.choice(), !cfg!(debug_assertions)) {
         return;
     }
-    let Some(agent) = app.try_state::<Arc<Agent>>().map(|a| Arc::clone(&a)) else {
+    let Some(agent) = crate::profile_host::slot::<Agent>(app) else {
         return;
     };
     if agent.sidecar().is_none() {
