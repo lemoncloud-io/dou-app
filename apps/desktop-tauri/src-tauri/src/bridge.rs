@@ -81,6 +81,12 @@ pub fn push_event(app: &AppHandle, event_type: &str, data: serde_json::Value) {
     }
 }
 
+pub fn push_failure(app: &AppHandle, event_type: &str, code: &str, message: &str) {
+    if let Some(bridge) = app.try_state::<Bridge>() {
+        bridge.host.push_failure(event_type, code, message);
+    }
+}
+
 pub fn reset_ready(app: &AppHandle) {
     if let Some(bridge) = app.try_state::<Bridge>() {
         bridge.host.reset_ready();
