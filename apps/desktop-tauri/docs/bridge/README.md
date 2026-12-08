@@ -6,7 +6,7 @@ How the page and the shell talk, and what the shell answers.
 
 The web posts a JSON string to `window.ChaticMessageHandler.postMessage`. The shell's initialization script defines that function, and it exists only when the page's origin is the configured web origin. It calls the app command `bridge_request`, which refuses any caller whose webview address is not on that origin, then hands the string to `bridge_host::BridgeHost`. Answers and pushed events go back as a `message` event on `window`, the way the phone and Electron shells deliver them.
 
-The capability `web-bridge` (added at start-up for the baked origin) is the only one that lets a remote page invoke anything, and it allows `bridge_request`, `log_event` and `back_pressed` (the [back keys](#voice-back-and-video)). No plugin command is reachable from the page.
+The capability `web-bridge` (added at start-up for the baked origin) is the only one that lets a remote page invoke anything, and it allows `bridge_request`, `log_event` and `back_pressed` (the [back keys](#voice-back-and-video)). No plugin command is reachable from the page. The notification plugin still puts its `window.Notification` stand-in into every webview. On macOS its permission probe is refused there and `Notification.permission` stays `default`; the page log drops that one refusal, in both its debug and its release wording. On Windows the stand-in sends no probe and reports `granted`, but `new Notification()` is refused like any plugin command. The page sends notifications through `ShowNotification`.
 
 ## Envelope
 
