@@ -4,6 +4,7 @@ import {
     defaultConnectEnv,
     findRegistrations,
     grantClaudeCodePermissions,
+    sameProfile,
     serverName,
 } from '../connect/claude';
 import type { Registration } from '../connect/claude';
@@ -11,9 +12,9 @@ import { defaultServiceHost } from '../service/host';
 import type { ServiceHost } from '../service/host';
 import { stableProgram } from '../service/launchd';
 
-const listed = (registration: Registration): string =>
+const listed = (registration: Registration, mine: boolean): string =>
     `  ${registration.where} ${registration.name} → ${registration.profile ?? '(no profile)'}${
-        registration.legacy ? ' (dou-mcp from the DoU app)' : ''
+        registration.legacy ? ' (dou-mcp from the DoU app)' : mine ? ' (this profile, older name)' : ''
     }`;
 
 export const connectCommand = async (
@@ -35,7 +36,7 @@ export const connectCommand = async (
     }
     let result = await connectClaude(env, { stage, profile, program, replace: false });
     if ('conflict' in result) {
-        const name = serverName(stage);
+        const name = serverName(stage, profile, env.home, env.platform);
         if (!prompter) {
             io.out(JSON.stringify({ conflict: result.conflict }));
             io.err(`${name} already points to another profile. Run dou connect claude in a terminal to replace it.`);
@@ -55,13 +56,11 @@ export const connectCommand = async (
     if ('conflict' in result) return 1;
     const connected = result;
     const others = findRegistrations(env).filter(
-        registration =>
-            (registration.profile !== profile || registration.legacy) &&
-            !(registration.where === connected.connected && registration.name === connected.name)
+        registration => !(registration.where === connected.connected && registration.name === connected.name)
     );
     if (others.length > 0) {
         io.err('Other DoU registrations on this computer:');
-        others.forEach(other => io.err(listed(other)));
+        others.forEach(other => io.err(listed(other, sameProfile(other.profile, profile, env.platform))));
     }
     let permissions: { added: string[] } | { failed: string } | null = null;
     if (result.connected === 'claude-code') {

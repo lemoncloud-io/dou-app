@@ -54,9 +54,11 @@ with `+` carries its country; otherwise add `--country KR` or similar). It print
 If you cannot run a command in the background, ask the person to run `dou setup` in Terminal, which shows the code as a
 QR.
 
-On a conflict: when its `profile` is not under `~/.dou/`, the person is most likely connected through the DoU app, so
-stop and say so, because replacing it would cut that connection. Otherwise tell them to run `dou connect claude` in
-their own terminal, where it asks before replacing.
+Each profile has its own registration: `dou` for `~/.dou/prod`, `dou-<folder>` for any other profile folder
+(`dou-prod-2`). A conflict means a registration with this profile's name points at another folder, most often an
+older `dou` made from a second profile. When its `profile` is not under `~/.dou/`, the person is most likely connected
+through the DoU app, so stop and say so, because replacing it would cut that connection. Otherwise tell them to run
+`dou connect claude` in their own terminal, where it asks before replacing.
 
 ## 3. Finish
 

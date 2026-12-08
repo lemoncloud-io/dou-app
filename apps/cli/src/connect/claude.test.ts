@@ -1,19 +1,22 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
     claudeSettingsPath,
+    conflicts,
     connectClaude,
     desktopConfigPath,
+    disconnectProfile,
     findRegistrations,
     grantClaudeCodePermissions,
     mcpCommandLine,
     programFor,
+    sameProfile,
     serverName,
 } from './claude';
-import type { ConnectEnv } from './claude';
+import type { ConnectEnv, Registration } from './claude';
 
 const fakeEnv = (home: string, claudeInstalled = true) => {
     const calls: string[][] = [];
@@ -37,9 +40,51 @@ describe('connecting Claude', () => {
     });
     afterEach(() => rmSync(home, { recursive: true, force: true }));
 
-    it('names the server by stage', () => {
-        expect(serverName('prod')).toBe('dou');
-        expect(serverName('dev')).toBe('dou-dev');
+    it('keeps dou for the default profile and names every other profile after its folder', () => {
+        const dou = (name: string) => join('/home/a', '.dou', name);
+        expect(serverName('prod', dou('prod'), '/home/a')).toBe('dou');
+        expect(serverName('prod', `${dou('prod')}/`, '/home/a')).toBe('dou');
+        expect(serverName('dev', dou('dev'), '/home/a')).toBe('dou-dev');
+        expect(serverName('prod', dou('prod-2'), '/home/a')).toBe('dou-prod-2');
+        expect(serverName('dev', dou('dev-3'), '/home/a')).toBe('dou-dev-3');
+        expect(serverName('prod', dou('dev'), '/home/a')).toBe('dou-dev');
+        expect(serverName('dev', dou('prod'), '/home/a')).toBe('dou-prod');
+        expect(serverName('prod', '/work/Second Account', '/home/a')).toBe('dou-second-account');
+        expect(serverName('prod', '/work/한글.프로필!', '/home/a')).toBe('dou-profile');
+        expect(serverName('prod', `/work/${'x'.repeat(40)}`, '/home/a')).toBe(`dou-${'x'.repeat(32)}`);
+    });
+
+    it('reads a Windows verbatim path and a symlinked profile as the same folder', () => {
+        expect(serverName('prod', '\\\\?\\C:\\Users\\A\\.dou\\prod', 'C:\\Users\\a', 'win32')).toBe('dou');
+        expect(serverName('prod', '\\\\?\\C:\\Users\\A\\.dou\\Prod-2', 'C:\\Users\\a', 'win32')).toBe('dou-prod-2');
+        expect(sameProfile('C:\\Users\\a\\.dou\\prod', '\\\\?\\C:\\Users\\A\\.dou\\prod', 'win32')).toBe(true);
+        const real = join(home, 'real');
+        mkdirSync(join(real, 'prod'), { recursive: true });
+        symlinkSync(real, join(home, '.dou'));
+        const linked = join(home, '.dou', 'prod');
+        expect(serverName('prod', join(real, 'prod'), home)).toBe('dou');
+        expect(sameProfile(linked, join(real, 'prod'))).toBe(true);
+    });
+
+    it('calls a registration under the same name a conflict only when it points at another profile', () => {
+        const row = (name: string, profile: string | null, where: Registration['where'] = 'claude-code') => ({
+            where,
+            name,
+            command: '/bin/dou',
+            profile,
+            legacy: false,
+        });
+        const rows = [
+            row('dou', '/h/.dou/prod'),
+            row('dou-prod-2', '/h/.dou/prod-2/'),
+            row('dou-prod-2', '/h/.dou/prod-2', 'claude-desktop'),
+            row('dou-work', null),
+        ];
+        expect(conflicts(rows, 'claude-code', 'dou-prod-2', '/h/.dou/prod-2')).toEqual([]);
+        expect(conflicts(rows, 'claude-code', 'dou-prod-3', '/h/.dou/prod-3')).toEqual([]);
+        expect(conflicts(rows, 'claude-code', 'dou', '/h/.dou/prod-2')).toEqual([rows[0]]);
+        expect(conflicts(rows, 'claude-desktop', 'dou-prod-2', '/x/prod-2')).toEqual([rows[2]]);
+        expect(conflicts(rows, 'claude-code', 'dou-work', '/w/work')).toEqual([rows[3]]);
     });
 
     it('finds dou mcp and legacy dou-mcp registrations in Claude Code user and project scopes and in Claude Desktop', () => {
@@ -118,7 +163,8 @@ describe('connecting Claude', () => {
             JSON.stringify({ mcpServers: { dou: { command: '/old/dou-mcp', args: ['--profile', '/old'] } } })
         );
         const { env, calls } = fakeEnv(home);
-        const request = { stage: 'prod' as const, profile: '/p/prod', program: ['/bin/dou'], replace: false };
+        const profile = join(home, '.dou', 'prod');
+        const request = { stage: 'prod' as const, profile, program: ['/bin/dou'], replace: false };
         expect(await connectClaude(env, request)).toEqual({ conflict: [expect.objectContaining({ profile: '/old' })] });
         expect(calls).toEqual([['claude', '--version']]);
         await connectClaude(env, { ...request, replace: true });
@@ -132,21 +178,26 @@ describe('connecting Claude', () => {
             desktopConfigPath(env),
             JSON.stringify({ theme: 'dark', mcpServers: { other: { command: 'x' } } })
         );
-        const result = await connectClaude(env, {
-            stage: 'prod',
-            profile: '/p/prod',
-            program: ['/bin/dou'],
-            replace: false,
-        });
-        expect(result).toEqual({ connected: 'claude-desktop', name: 'dou' });
+        const prod = join(home, '.dou', 'prod');
+        const second = join(home, '.dou', 'prod-2');
+        const connect = (profile: string) =>
+            connectClaude(env, { stage: 'prod', profile, program: ['/bin/dou'], replace: false });
+        expect(await connect(prod)).toEqual({ connected: 'claude-desktop', name: 'dou' });
+        expect(await connect(second)).toEqual({ connected: 'claude-desktop', name: 'dou-prod-2' });
         const config = JSON.parse(readFileSync(desktopConfigPath(env), 'utf8'));
         expect(config).toEqual({
             theme: 'dark',
             mcpServers: {
                 other: { command: 'x' },
-                dou: { command: '/bin/dou', args: ['mcp', '--profile', '/p/prod'] },
+                dou: { command: '/bin/dou', args: ['mcp', '--profile', prod] },
+                'dou-prod-2': { command: '/bin/dou', args: ['mcp', '--profile', second] },
             },
         });
+        expect(await disconnectProfile(env, second, 'claude-desktop')).toEqual(['claude-desktop:dou-prod-2']);
+        expect(Object.keys(JSON.parse(readFileSync(desktopConfigPath(env), 'utf8')).mcpServers)).toEqual([
+            'other',
+            'dou',
+        ]);
         expect(existsSync(`${desktopConfigPath(env)}.dou-backup`)).toBe(true);
     });
 
