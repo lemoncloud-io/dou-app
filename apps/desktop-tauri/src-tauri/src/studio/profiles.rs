@@ -432,6 +432,7 @@ pub fn show(host: &Arc<ProfileHost>) {
     if !changed {
         return;
     }
+    super::switcher::shown(host);
     super::forget_insets();
     if let Some(window) = crate::window::main_window(app) {
         if let Err(error) = crate::window::recreate_main(app) {

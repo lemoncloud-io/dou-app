@@ -52,21 +52,24 @@ pub fn count_hidden(host: &ProfileHost) -> bool {
     true
 }
 
+pub fn shown(host: &ProfileHost) {
+    host.clear_unread();
+    emit(host.app());
+}
+
 pub fn select(app: &AppHandle, id: &str) -> Result<Value, String> {
     let id = ProfileId::parse(id).ok_or("not a profile id")?;
     let host: Arc<ProfileHost> =
         profile_host::find(app, &id).ok_or_else(|| format!("profile {id} is not open"))?;
-    let was = profile_host::profiles(app).and_then(|all| all.selected_id());
-    let cleared = host.clear_unread();
-    let rows = rows_with(app, Some(&id));
-    if cleared || was.as_ref() != Some(&id) {
-        let _ = app.emit_to(crate::window::STUDIO, CHANGED_EVENT, rows.clone());
-    }
-    if was.as_ref() != Some(&id) {
+    if host.is_selected() {
+        if host.clear_unread() {
+            emit(app);
+        }
+    } else {
         host.log("selected in the Studio");
         super::profiles::show(&host);
     }
-    Ok(rows)
+    Ok(rows(app))
 }
 
 #[tauri::command]
