@@ -101,6 +101,7 @@
     const load = async () => {
         P.loading = true;
         paint();
+        const asked = A.profile?.();
         try {
             const [clouds, sites] = await Promise.all([
                 invoke('agent_clouds'),
@@ -108,6 +109,10 @@
                     /update_needed/.test(String(error)) ? Promise.reject(error) : null
                 ),
             ]);
+            if (asked !== A.profile?.()) {
+                P.loading = false;
+                return;
+            }
             P.clouds = clouds.clouds || [];
             P.active = clouds.active ?? P.clouds.find(cloud => cloud.kind === 'relay')?.id ?? null;
             P.sites = sites && (sites.cloudId == null || sites.cloudId === P.active) ? sites : null;

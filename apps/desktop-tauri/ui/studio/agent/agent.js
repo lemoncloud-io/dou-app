@@ -561,7 +561,10 @@
     let roomsCache = [];
     const loadRooms = async state => {
         if (state.engine.kind !== 'running') return [];
-        roomsCache = await invoke('agent_rooms').catch(() => roomsCache);
+        const asked = profile;
+        const rooms = await invoke('agent_rooms').catch(() => roomsCache);
+        if (asked !== profile) return roomsCache;
+        roomsCache = rooms;
         return roomsCache;
     };
     const roomTitle = id => roomsCache.find(room => room.id === id)?.title || t.aRoom;
@@ -650,9 +653,13 @@
             accountActions.engineLogout = false;
             return Promise.resolve(false);
         }
+        const asked = profile;
         logoutProbe ??= invoke('agent_logout_available')
             .catch(() => false)
-            .then(known => (accountActions.engineLogout = known === true));
+            .then(known => {
+                if (asked === profile) accountActions.engineLogout = known === true;
+                return accountActions.engineLogout;
+            });
         return logoutProbe;
     };
 

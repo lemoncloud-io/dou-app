@@ -392,6 +392,7 @@ const profileLabel = row => {
 const paintProfiles = () => {
     const T = t();
     const rows = S.profiles;
+    const focused = document.activeElement?.closest?.('#profile-list [data-id]')?.dataset.id;
     $('profiles').hidden = rows.length < 2;
     $('profiles-title').textContent = T.profiles;
     $('profile-list').replaceChildren(
@@ -404,6 +405,7 @@ const paintProfiles = () => {
                     {
                         type: 'button',
                         class: 'profile-row',
+                        'data-id': row.id,
                         'aria-current': row.selected ? 'true' : 'false',
                         'aria-label': profileLabel(row),
                         onclick: () => selectProfile(row.id),
@@ -421,6 +423,11 @@ const paintProfiles = () => {
             )
         )
     );
+    if (focused) {
+        for (const button of $('profile-list').querySelectorAll('[data-id]')) {
+            if (button.dataset.id === focused) button.focus();
+        }
+    }
 };
 
 const applyProfiles = list => {
@@ -510,6 +517,7 @@ const applyLanguage = ({ choice, lang }) => {
     if (S.settingsOpen) paintSettings();
     paintProfiles();
     refreshProfile();
+    refreshProfiles();
 };
 
 const setLanguage = choice =>
@@ -544,7 +552,10 @@ theme.onChange(() => S.settingsOpen && paintSettings());
 labelChrome();
 listen('studio-layout', event => applyLayout(event.payload)).catch(agent.fail);
 listen('studio-changed', studioChanged).catch(agent.fail);
-listen('studio-profile', event => paintProfile(event.payload)).catch(agent.fail);
+listen('studio-profile', event => {
+    paintProfile(event.payload);
+    refreshProfiles();
+}).catch(agent.fail);
 listen('studio-profile-rename', startRename).catch(agent.fail);
 listen('studio-profiles', event => applyProfiles(event.payload)).catch(agent.fail);
 refreshProfile();
