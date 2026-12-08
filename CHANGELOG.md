@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026-12-08] - No version updates
+
+### Bug Fixes
+
+- (data) fill the invite last4 from the phone for cloud invites
+
 ## [2026-12-08] - root@0.181.0, @chatic/web@0.105.0, @chatic/landing@0.20.2, @chatic/desktop-web@0.64.0
 
 ### Features
