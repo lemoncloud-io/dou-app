@@ -67,6 +67,7 @@ vi.mock('../../../shared/hooks/useChannelReadCounts', () => ({
 
 import '../../../../i18n';
 
+import { useThreadStore } from '../stores';
 import { ThreadPanel } from './ThreadPanel';
 
 Element.prototype.scrollIntoView = vi.fn();
@@ -97,71 +98,95 @@ const THREAD: DomainChat[] = [
     chat(12, { content: 'second reply', ownerId: 'ada', parentId: 'C1:10' }),
 ];
 
+const EVERYONE_COUNTED = new Map<number, ReadCount>([
+    [10, { readIds: ['m0'], unreadIds: ['m1', 'm2'] }],
+    [11, { readIds: ['m1'], unreadIds: ['m2'] }],
+    [12, { readIds: ['m2'], unreadIds: [] }],
+]);
+
 const rowOf = (text: string): HTMLElement => {
     const row = screen.getByText(text).closest<HTMLElement>('[data-chat-no]');
     if (!row) throw new Error(`no row holds "${text}"`);
     return row;
 };
-const pillIn = (text: string) => within(rowOf(text)).queryByRole('button', { name: /Seen/ });
+const markerIn = (text: string) => within(rowOf(text)).queryByRole('button', { name: /Seen/ });
+const isAbove = (upper: HTMLElement, lower: HTMLElement) =>
+    (upper.compareDocumentPosition(lower) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
-describe('ThreadPanel read pills', () => {
+const openThread = (readNo: number) =>
+    useThreadStore.setState({ openRootId: '10', openChannelId: 'C1', openReadNo: readNo });
+const renderPanel = () => render(<ThreadPanel channel={CHANNEL} rootId="10" members={[]} />, { wrapper });
+
+describe('ThreadPanel read positions', () => {
     beforeEach(() => {
         messages = THREAD;
         readCounts.cursors = [];
-        readCounts.byChatNo = new Map();
+        readCounts.byChatNo = EVERYONE_COUNTED;
         readCounts.channelsAsked.length = 0;
+        useThreadStore.setState({ openRootId: null, openChannelId: null, openReadNo: 0 });
     });
 
-    it('gives each author’s message its own pill with its counts written out', () => {
-        readCounts.byChatNo = new Map([
-            [10, { readIds: ['m0', 'm1'], unreadIds: ['m2'] }],
-            [11, { readIds: ['m0'], unreadIds: ['m1', 'm2'] }],
-            [12, { readIds: ['m0', 'm1', 'm2'], unreadIds: [] }],
-        ]);
-        render(<ThreadPanel channel={CHANNEL} rootId="10" members={[]} />, { wrapper });
+    it('puts each member’s face on the message they stopped at', () => {
+        readCounts.cursors = [at('m0', 10), at('m1', 11), at('m2', 90)];
+        renderPanel();
 
-        expect(pillIn('root')?.textContent).toContain('Seen 2 · Not seen 1');
-        expect(pillIn('first reply')?.textContent).toContain('Seen 1 · Not seen 2');
-        expect(pillIn('second reply')?.textContent).toContain('Seen 3');
+        expect(markerIn('root')).not.toBeNull();
+        expect(markerIn('first reply')).not.toBeNull();
+        expect(markerIn('second reply')).not.toBeNull();
     });
 
-    it('draws the pill whether or not anyone stopped reading at that message', () => {
+    it('leaves a message nobody stopped at without a marker', () => {
         readCounts.cursors = [at('m0', 90), at('m1', 90)];
-        readCounts.byChatNo = new Map([
-            [10, { readIds: ['m0', 'm1'], unreadIds: [] }],
-            [11, { readIds: ['m0', 'm1'], unreadIds: [] }],
-            [12, { readIds: ['m0', 'm1'], unreadIds: [] }],
-        ]);
-        render(<ThreadPanel channel={CHANNEL} rootId="10" members={[]} />, { wrapper });
+        renderPanel();
 
-        expect(pillIn('root')).not.toBeNull();
-        expect(pillIn('first reply')).not.toBeNull();
-        expect(pillIn('second reply')).not.toBeNull();
+        expect(markerIn('root')).toBeNull();
+        expect(markerIn('first reply')).toBeNull();
+        expect(markerIn('second reply')).not.toBeNull();
     });
 
-    it('gives replies sent back to back by one author a single pill, on the last of them', () => {
-        messages = [...THREAD, chat(13, { content: 'third reply', ownerId: 'ada', parentId: 'C1:10' })];
-        readCounts.byChatNo = new Map([
-            [12, { readIds: ['m0'], unreadIds: ['m1'] }],
-            [13, { readIds: ['m0'], unreadIds: ['m1'] }],
-        ]);
-        render(<ThreadPanel channel={CHANNEL} rootId="10" members={[]} />, { wrapper });
+    it('draws faces only and keeps the counts as the marker’s name', () => {
+        readCounts.cursors = [at('m0', 10)];
+        renderPanel();
 
-        expect(screen.getAllByText(/^Seen 1/)).toHaveLength(1);
-        expect(pillIn('third reply')).not.toBeNull();
+        const marker = markerIn('root');
+        expect(marker?.getAttribute('aria-label')).toBe('Seen 1 · Not seen 2');
+        expect(marker?.textContent).not.toContain('Seen');
     });
 
-    it('leaves a message the room has no count for without a pill', () => {
-        readCounts.byChatNo = new Map([[10, { readIds: ['m0'], unreadIds: [] }]]);
-        render(<ThreadPanel channel={CHANNEL} rootId="10" members={[]} />, { wrapper });
+    it('marks where I stopped reading with the new messages divider', () => {
+        openThread(11);
+        renderPanel();
 
-        expect(pillIn('root')).not.toBeNull();
-        expect(pillIn('first reply')).toBeNull();
-        expect(pillIn('second reply')).toBeNull();
+        const divider = screen.getByText('New messages');
+        expect(isAbove(rowOf('first reply'), divider)).toBe(true);
+        expect(isAbove(divider, rowOf('second reply'))).toBe(true);
+    });
+
+    it('draws no divider when I have read past every reply', () => {
+        openThread(12);
+        renderPanel();
+
+        expect(screen.queryByText('New messages')).toBeNull();
+    });
+
+    it('draws no divider when the thread opened with no read position', () => {
+        openThread(0);
+        renderPanel();
+
+        expect(screen.queryByText('New messages')).toBeNull();
+    });
+
+    it('never puts the divider above the root, whose replies are what the footer counted', () => {
+        openThread(9);
+        renderPanel();
+
+        const divider = screen.getByText('New messages');
+        expect(isAbove(rowOf('root'), divider)).toBe(true);
+        expect(isAbove(divider, rowOf('first reply'))).toBe(true);
     });
 
     it('asks for the read counts of the channel the thread belongs to', () => {
-        render(<ThreadPanel channel={CHANNEL} rootId="10" members={[]} />, { wrapper });
+        renderPanel();
 
         expect(readCounts.channelsAsked).toContain(CHANNEL);
     });

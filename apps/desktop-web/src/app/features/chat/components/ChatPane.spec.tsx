@@ -34,6 +34,10 @@ vi.mock('../../search', () => ({
 const composerSend = vi.fn();
 const useComposerSend = vi.fn((_target: unknown) => ({ send: composerSend }));
 const clearTray = vi.fn();
+let replyRule: { readNo: number; seenByRoot?: ReadonlyMap<string, number>; isMine: () => boolean } = {
+    readNo: 0,
+    isMine: () => false,
+};
 vi.mock('../hooks', () => ({
     useMentionables: () => [],
     useMessageViewer: () => ({ uid: 'me', name: 'Me', cloudUid: 'me-cloud' }),
@@ -45,7 +49,7 @@ vi.mock('../hooks', () => ({
     }),
     useFileDrop: () => ({ isDragging: false, dropHandlers: {} }),
     useComposerSend: (target: unknown) => useComposerSend(target),
-    useNewReplyRule: () => ({ readNo: 0, isMine: () => false }),
+    useNewReplyRule: () => replyRule,
 }));
 vi.mock('./DesktopLayout', () => ({ useShellSidebar: () => ({ isDrawer: false, open: vi.fn() }) }));
 vi.mock('./MessageList', () => ({ MessageList: () => null }));
@@ -63,6 +67,7 @@ vi.mock('./Composer', () => ({
 import '../../../../i18n';
 import i18next from 'i18next';
 import { useComposerFocusStore } from '../../../shared';
+import { useThreadStore } from '../stores';
 import { ChatPane } from './ChatPane';
 
 const wrapper = ({ children }: { children: ReactNode }) => <TooltipProvider>{children}</TooltipProvider>;
@@ -72,6 +77,8 @@ beforeEach(() => {
     composerOnSend = undefined;
     composerAutoFocus.length = 0;
     useComposerFocusStore.setState({ removedId: null });
+    replyRule = { readNo: 0, isMine: () => false };
+    useThreadStore.setState({ openRootId: null, openChannelId: null, openReadNo: 0, readFloor: null });
 });
 
 const room = (id: string) => ({ id, name: id, cid: 'cloud-a' }) as DomainChannel;
@@ -178,5 +185,55 @@ describe('ChatPane empty state', () => {
             wrapper,
         });
         expect(pointer()).toBeNull();
+    });
+});
+describe('ChatPane thread read floor', () => {
+    it('hands a thread the floor its footer counted new replies from', () => {
+        replyRule = { readNo: 5, seenByRoot: new Map([['10', 8]]), isMine: () => false };
+        render(<ChatPane channel={room('C1')} members={[]} />, { wrapper });
+
+        useThreadStore.getState().open('10', 'C1');
+        expect(useThreadStore.getState().openReadNo).toBe(8);
+        useThreadStore.getState().open('11', 'C1');
+        expect(useThreadStore.getState().openReadNo).toBe(5);
+    });
+
+    it('finds the floor of a thread opened by its parent id, as notifications and search open it', () => {
+        replyRule = { readNo: 5, seenByRoot: new Map([['10', 8]]), isMine: () => false };
+        render(<ChatPane channel={room('C1')} members={[]} />, { wrapper });
+
+        useThreadStore.getState().open('C1:10', 'C1');
+        expect(useThreadStore.getState().openReadNo).toBe(8);
+    });
+
+    it('hands the floor of the channel the pane switched to', () => {
+        replyRule = { readNo: 5, isMine: () => false };
+        const { rerender } = render(<ChatPane channel={room('C1')} members={[]} />, { wrapper });
+        replyRule = { readNo: 7, isMine: () => false };
+        rerender(<ChatPane channel={room('C2')} members={[]} />);
+
+        useThreadStore.getState().open('10', 'C1');
+        expect(useThreadStore.getState().openReadNo).toBe(0);
+        useThreadStore.getState().open('10', 'C2');
+        expect(useThreadStore.getState().openReadNo).toBe(7);
+    });
+
+    it('hands no floor while the channel has no read position, as its footers count nothing', () => {
+        replyRule = { readNo: 0, seenByRoot: new Map([['10', 8]]), isMine: () => false };
+        render(<ChatPane channel={room('C1')} members={[]} />, { wrapper });
+
+        useThreadStore.getState().open('10', 'C1');
+        expect(useThreadStore.getState().openReadNo).toBe(0);
+    });
+
+    it('hands no floor to a thread of another channel, nor once the pane is gone', () => {
+        replyRule = { readNo: 5, isMine: () => false };
+        const { unmount } = render(<ChatPane channel={room('C1')} members={[]} />, { wrapper });
+
+        useThreadStore.getState().open('10', 'C2');
+        expect(useThreadStore.getState().openReadNo).toBe(0);
+        unmount();
+        useThreadStore.getState().open('10', 'C1');
+        expect(useThreadStore.getState().openReadNo).toBe(0);
     });
 });
