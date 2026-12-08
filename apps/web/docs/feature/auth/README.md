@@ -109,7 +109,11 @@ desktop app does:
 posts to `verify-oauth-code` signed with the guest session already on the device, so the backend links
 that guest to the account exactly as the native login does. The rest — the log line, leaving for
 `returnTo`, the failure toast — is the same for both. The exchange needs a device session; without one
-the relay answers 403 and the screen shows its usual failure toast.
+the relay answers 403 and the screen shows its usual failure toast. A shell that refuses a returning link because its start is gone answers `success: false` with code
+`EXPIRED` or `NOT_STARTED` (the desktop app does, after ten minutes or a restart); the toast then says
+the sign-in expired instead of asking to check an email or password. `signInFailureDescriptionKey` in
+`hooks/useProviderSignIn.ts` is the one place that picks the description, for the login screen and
+the invite prompt alike.
 
 ## Scenarios
 

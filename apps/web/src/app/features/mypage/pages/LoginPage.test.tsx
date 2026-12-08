@@ -28,8 +28,9 @@ jest.mock('../../../navigation/usePageTransition', () => ({
     ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
 }));
+const mockToast = jest.fn();
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
-    useToast: () => ({ toast: jest.fn() }),
+    useToast: () => ({ toast: mockToast }),
 }));
 
 const loginRelaySocial = jest.fn();
@@ -233,6 +234,33 @@ describe('LoginPage — relay code from the virtual shell', () => {
         );
         expect(navigate).not.toHaveBeenCalled();
         expect((screen.getByTestId('login-google') as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it.each(['EXPIRED', 'NOT_STARTED'])(
+        'says the sign-in went stale when the shell refuses a link with %s',
+        async code => {
+            render(<LoginPage />);
+
+            tapGoogle();
+            await nativeAnswers({ success: false, error: { code } });
+
+            expect(mockToast).toHaveBeenCalledWith(
+                expect.objectContaining({ description: 'mypageLogin.oauthStale', variant: 'destructive' })
+            );
+            expect((screen.getByTestId('login-google') as HTMLButtonElement).disabled).toBe(false);
+            expect(navigate).not.toHaveBeenCalled();
+        }
+    );
+
+    it('keeps the generic description for any other failure', async () => {
+        render(<LoginPage />);
+
+        tapGoogle();
+        await nativeAnswers({ success: false, error: { code: 'OPEN_FAILED' } });
+
+        expect(mockToast).toHaveBeenCalledWith(
+            expect.objectContaining({ description: 'mypageLogin.errorDescription' })
+        );
     });
 
     it('keeps the buttons disabled while the code is being exchanged', async () => {

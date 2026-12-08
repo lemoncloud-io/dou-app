@@ -15,6 +15,7 @@ import type { AppMessageData, OAuthCodeResult, OAuthLoginResult } from '@chatic/
 import { PageHeader } from '../../../ui/components';
 import { PhoneVerifySheet } from '../../auth/components/PhoneVerifySheet';
 import type { LoginLocationState } from '../../auth/hooks/useNavigateToLogin';
+import { signInFailureDescriptionKey } from '../../auth/hooks/useProviderSignIn';
 import { canGoBackInApp, readHistoryIndex } from '../../../navigation';
 import { ROUTES } from '../../../routes/paths';
 import { AppleIcon, GoogleIcon } from '../components';
@@ -61,7 +62,7 @@ export const LoginPage = () => {
         logger.error('AUTH', '[LoginPage] OAuth login failed', { error });
         toast({
             title: t('mypageLogin.error'),
-            description: t('mypageLogin.errorDescription'),
+            description: t(signInFailureDescriptionKey(error)),
             variant: 'destructive',
         });
     };
