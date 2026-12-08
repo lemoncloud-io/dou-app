@@ -48,6 +48,16 @@ fn success(id: &Value, result: Value) -> Value {
     json!({ "jsonrpc": "2.0", "id": id, "result": result })
 }
 
+fn same_build(exe: Option<&Value>) -> bool {
+    match exe {
+        None | Some(Value::Null) => true,
+        Some(Value::String(exe)) => std::env::current_exe()
+            .and_then(|own| own.canonicalize())
+            .is_ok_and(|own| std::path::Path::new(exe) == own),
+        Some(_) => false,
+    }
+}
+
 pub fn dispatch(host: &dyn Host, line: &str) -> Value {
     let Ok(request) = serde_json::from_str::<Value>(line) else {
         return failure(&Value::Null, -32700, "parse error");
@@ -127,6 +137,10 @@ pub fn dispatch(host: &dyn Host, line: &str) -> Value {
                 .map(|v| v.as_str().map(str::to_string))
                 .collect::<Option<Vec<_>>>()
         }) {
+            Some(Some(_)) if !same_build(params.get("exe")) => Err((
+                -32000,
+                "another build of the app is running here; it does not take this start".to_string(),
+            )),
             Some(Some(argv)) => match params.get("profile") {
                 None | Some(Value::Null) => {
                     host.second_instance(argv, None);
@@ -579,15 +593,30 @@ mod tests {
     #[test]
     fn a_second_instance_can_name_the_profile_it_was_started_for() {
         let host = Fake::default();
+        let dir = std::env::temp_dir().join("prod-3");
+        let dir = dir.to_str().expect("utf-8");
         let reply = ask(
             &host,
-            json!({ "id": 1, "method": "second_instance", "params": { "argv": [], "profile": "/h/.dou/prod-3" } }),
+            json!({ "id": 1, "method": "second_instance", "params": { "argv": [], "profile": dir } }),
         );
         assert_eq!(reply["result"]["accepted"], true);
         assert_eq!(
             host.calls.lock().expect("lock").as_slice(),
-            ["second:@/h/.dou/prod-3"]
+            [format!("second:@{dir}")]
         );
+        let other = ask(
+            &host,
+            json!({ "id": 3, "method": "second_instance", "params": { "argv": [], "profile": dir, "exe": "/nowhere/dou-tauri" } }),
+        );
+        assert_eq!(other["error"]["code"], -32000);
+        let own = std::env::current_exe()
+            .and_then(|exe| exe.canonicalize())
+            .expect("exe");
+        let same = ask(
+            &host,
+            json!({ "id": 4, "method": "second_instance", "params": { "argv": [], "profile": dir, "exe": own } }),
+        );
+        assert_eq!(same["result"]["accepted"], true);
         for profile in [json!("relative/prod-3"), json!(3)] {
             let bad = ask(
                 &host,

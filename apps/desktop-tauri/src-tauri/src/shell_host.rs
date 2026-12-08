@@ -236,7 +236,10 @@ impl Host for ShellHost {
         let _ = self.app.run_on_main_thread(move || {
             crate::studio::profiles::on_menu(&app, &id);
             if !links.is_empty() {
-                crate::handlers::deliver_links(&app, links);
+                let handle = app.clone();
+                let _ = app.run_on_main_thread(move || {
+                    crate::handlers::deliver_links(&handle, links);
+                });
             }
         });
     }

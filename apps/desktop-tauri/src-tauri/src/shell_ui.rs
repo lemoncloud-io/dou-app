@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
+
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-
 use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
@@ -125,19 +125,17 @@ fn refresh_tray_now(app: &AppHandle) {
         return;
     };
     let profiles = hosted_profiles(app);
-    {
-        let mut listed = items.listed.lock().unwrap_or_else(|e| e.into_inner());
-        if *listed == profiles {
-            return;
-        }
-        *listed = profiles.clone();
+    if *items.listed.lock().unwrap_or_else(|e| e.into_inner()) == profiles {
+        return;
     }
     let Some(tray) = app.tray_by_id(TRAY_ID) else {
         return;
     };
     match build_menu(app, &items, &profiles) {
         Ok(menu) => {
-            let _ = tray.set_menu(Some(menu));
+            if tray.set_menu(Some(menu)).is_ok() {
+                *items.listed.lock().unwrap_or_else(|e| e.into_inner()) = profiles;
+            }
         }
         Err(error) => eprintln!("the tray menu could not be rebuilt: {error}"),
     }
@@ -148,6 +146,13 @@ fn pick_profile(app: &AppHandle, item: &str) {
     else {
         return;
     };
+    if let Some(items) = app.try_state::<TrayItems>() {
+        items
+            .listed
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clear();
+    }
     show_profile(&host);
 }
 
