@@ -84,20 +84,48 @@ fn joins_a_running_shell(
     !restarting && !own_process && cli.app.is_none() && cli.mini_app.is_none() && !one_profile
 }
 
-fn join(peer: &std::path::Path, root: &std::path::Path, cli: &Cli) {
-    let reply = shell_client::call_within(
-        &Paths::new(peer),
-        "second_instance",
-        serde_json::json!({ "argv": cli.deep_links, "profile": root }),
-        Duration::from_secs(10),
-    );
-    match reply {
-        Ok(_) => std::process::exit(0),
-        Err(error) => eprintln!(
-            "the DoU shell of {} did not take {}; opening it here: {error}",
-            peer.display(),
-            root.display()
-        ),
+fn join_request(root: &std::path::Path, cli: &Cli) -> Option<serde_json::Value> {
+    let exe = std::env::current_exe().ok()?.canonicalize().ok()?;
+    let profile = match (&cli.profile, cli.deep_links.is_empty()) {
+        (None, false) => serde_json::Value::Null,
+        _ => serde_json::Value::from(root.to_str()?),
+    };
+    Some(serde_json::json!({
+        "argv": cli.deep_links,
+        "profile": profile,
+        "exe": exe.to_str()?,
+    }))
+}
+
+fn join(peers: &[std::path::PathBuf], root: &std::path::Path, cli: &Cli) {
+    let Some(request) = join_request(root, cli) else {
+        return;
+    };
+    for peer in peers {
+        let deadline = std::time::Instant::now() + Duration::from_secs(1);
+        let reply = loop {
+            let reply = shell_client::call_within(
+                &Paths::new(peer),
+                "second_instance",
+                request.clone(),
+                Duration::from_secs(10),
+            );
+            match reply {
+                Err(error) if error.contains("231") && std::time::Instant::now() < deadline => {
+                    std::thread::sleep(Duration::from_millis(100));
+                }
+                other => break other,
+            }
+        };
+        match reply {
+            Ok(_) => std::process::exit(0),
+            Err(error) if error.starts_with("cannot ") => {}
+            Err(error) => eprintln!(
+                "the DoU shell of {} did not take {}: {error}",
+                peer.display(),
+                root.display()
+            ),
+        }
     }
 }
 
@@ -194,17 +222,15 @@ pub fn run() {
             );
             let root = cli.profile.clone().unwrap_or_else(|| default_root.clone());
             let own_process = std::env::var_os(OWN_PROCESS_ENV).is_some();
+            let explicit_default = custom_profile && studio::profiles::same(&root, &default_root);
             if joins_a_running_shell(
                 restarting,
-                own_process,
+                own_process || explicit_default,
                 &cli,
                 studio::profiles::hosts_one_profile(),
-            ) && let Some(peer) = profile_open::peer_to_join(
-                &root,
-                &studio::profiles::others(&default_root, &root),
-                studio::profiles::running,
-            ) {
-                join(&peer, &root, &cli);
+            ) && !studio::profiles::running(&root)
+            {
+                join(&studio::profiles::others(&default_root, &root), &root, &cli);
             }
             app.manage(locale::Locale::load(root.join("app-language.json")));
             app.manage(studio::Panel::default());
