@@ -18,6 +18,7 @@ import { VERIFICATION_CODE_LENGTH } from '../../../../utils';
 import { isDevBuild } from '../../../../utils/buildEnv';
 
 const PHONE_INPUT_MAX = 20;
+const DEV_BYPASS_CODE = '#';
 
 type WireCountry = Parameters<runtime.data.PageRepositories['auth']['issueInviteAcceptToken']>[0]['countryCode'];
 const RESEND_LIMIT = 5;
@@ -177,6 +178,14 @@ export const useInviteAcceptVerify = (options: InviteAcceptVerifyOptions): Invit
         await run(() => flow.confirmCode(otp), 'verifying');
     };
 
+    const isLockedOut = state.failure === 'otpLocked' || state.failure === 'tokenExpired';
+
+    const handleDevBypass = async () => {
+        if (!isDevBuild() || !codeSent || isBusy || isLockedOut) return;
+        setOtp('');
+        await run(() => flow.confirmCode(DEV_BYPASS_CODE), 'verifying');
+    };
+
     const codeErrorKey = state.failure ? OTP_ERROR_KEYS[state.failure] : undefined;
     const codeError = codeErrorKey
         ? t(codeErrorKey, { count: RESEND_LIMIT })
@@ -223,8 +232,8 @@ export const useInviteAcceptVerify = (options: InviteAcceptVerifyOptions): Invit
             limit,
             onDismissLimit: () => setLimit(null),
             showDevSwitches: isDevBuild(),
-            canDevBypass: false,
-            onDevBypass: () => undefined,
+            canDevBypass: isDevBuild() && codeSent && !isBusy && !isExpired && !isLockedOut,
+            onDevBypass: () => void handleDevBypass(),
             devDryRun,
             onDevDryRunChange: setDevDryRun,
             devSlack,
@@ -236,8 +245,7 @@ export const useInviteAcceptVerify = (options: InviteAcceptVerifyOptions): Invit
                 otp.length !== VERIFICATION_CODE_LENGTH ||
                 isBusy ||
                 isExpired ||
-                state.failure === 'otpLocked' ||
-                state.failure === 'tokenExpired',
+                isLockedOut,
             loading: busy === 'verifying' || state.step === 'accepting',
             onSubmit: () => void handleConfirm(),
         },

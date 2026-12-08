@@ -183,6 +183,9 @@ commit to the CTA, so a person who taps before the auto-submit lands still gets 
 instead of a bare 409 or 403. The development bypass code follows the same two-step shape and is
 written into the field so the screen shows what was submitted; it needs a code to have been requested
 first, because the server proves against an outstanding verification, not against nothing.
+The invite-accept phone check offers the same button under the same conditions. There it sends the
+code as the accept token's code, so a refused bypass counts as one of the five misses like any other
+wrong code.
 
 ### The full-screen shell's layout constraints
 
