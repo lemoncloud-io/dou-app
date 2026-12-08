@@ -91,6 +91,21 @@ pub fn list(default_root: &Path, current: &Path) -> Vec<Entry> {
     entries
 }
 
+pub fn others(default_root: &Path, current: &Path) -> Vec<PathBuf> {
+    list(default_root, current)
+        .into_iter()
+        .filter(|entry| !same(&entry.root, current))
+        .map(|entry| entry.root)
+        .collect()
+}
+
+pub fn other_roots(app: &AppHandle) -> Vec<PathBuf> {
+    match (default_root(app), current_root(app)) {
+        (Some(default_root), Some(current)) => others(&default_root, &current),
+        _ => Vec::new(),
+    }
+}
+
 pub fn next_root(default_root: &Path, entries: &[Entry]) -> PathBuf {
     let stage_dir = default_root
         .file_name()
@@ -260,6 +275,26 @@ mod tests {
             ]
         );
         assert_eq!(next_root(&base.join("prod"), &entries), base.join("prod-5"));
+    }
+
+    #[test]
+    fn the_other_profiles_are_the_stage_siblings_without_the_running_one() {
+        let home = tempfile::tempdir().expect("dir");
+        let base = home.path().join(".dou");
+        for name in ["prod", "prod-2", "prod-3", "dev"] {
+            std::fs::create_dir_all(base.join(name)).expect("mkdir");
+        }
+        assert_eq!(
+            others(&base.join("prod"), &base.join("prod-2")),
+            vec![base.join("prod"), base.join("prod-3")]
+        );
+        assert_eq!(
+            others(&base.join("prod"), &base.join("prod")),
+            vec![base.join("prod-2"), base.join("prod-3")]
+        );
+        let elsewhere = home.path().join("work");
+        std::fs::create_dir_all(&elsewhere).expect("mkdir");
+        assert_eq!(others(&base.join("prod"), &elsewhere).len(), 3);
     }
 
     #[test]

@@ -64,7 +64,7 @@ The app switcher (`DoU ▾` in the title bar) lists the profiles under `Profiles
 Limits that come with more than one profile at a time:
 
 - On macOS before 14 every profile shares one WebKit store (see above), so two profiles running at once share web storage.
-- A social sign-in's return link (`dou-tauri://oauth`) reaches only one running instance: the default profile on Windows, one chosen by the OS on macOS. Sign other profiles in with pairing or a phone code, or close the others first.
+- A social sign-in's return link (`dou-tauri://oauth`) reaches only one running instance: the default profile on Windows, one chosen by the OS on macOS. When that instance did not start the sign-in (no start waiting, or a start for another provider or nonce), it offers the link over `shell.sock` (`sign_in_link`, 2 s per profile, off the UI thread) to the stage's other profiles in menu order, and the one whose start it is signs in and comes to the front; only when none takes it does the receiving instance show `NOT_STARTED` as before ([Bridge](../bridge/README.md#social-sign-in)). A profile running from a folder outside `~/.dou` is not in that list, so a sign-in started there can still be lost while another profile runs.
 - Each profile that signs in to an account turns on its own Open at Login in a release build, as the default one does; turn it off in that profile's tray menu.
 
 ## App source
@@ -101,6 +101,7 @@ A Unix socket (mode 0600, in the 0700 profile folder) or, on Windows, a named pi
 | `mini_app_close`  | `{ viewId? }`                              | `{ closed, viewId }`; without `viewId` the open one closes                               |
 | `focus`           | none                                       | `{ focused }`                                                                            |
 | `second_instance` | `{ argv }`                                 | `{ accepted }`                                                                           |
+| `sign_in_link`    | `{ url }`                                  | `{ accepted }`: whether this profile's sign-in owns the link; it is never passed on      |
 | `push_token`      | `{ token }`                                | `{ accepted }`; `null` means push is off in the sidecar ([Push](#push))                  |
 | `push_message`    | `{ title?, body?, deeplink?, data }`       | `{ accepted }` ([Push](#push))                                                           |
 | `studio.get`      | none                                       | the Studio state, app settings, source and devices ([studio](./studio.md#surfaces))      |
