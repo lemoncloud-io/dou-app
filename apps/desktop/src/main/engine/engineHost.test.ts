@@ -111,6 +111,21 @@ describe('createEngineHost', () => {
         ]);
     });
 
+    it('drops a vault answer for an engine that exited while it was read', async () => {
+        let finish: (read: { status: 'available'; values: Record<string, string> }) => void = () => undefined;
+        const slow = { ...vaultOf(), get: () => new Promise<never>(resolve => (finish = resolve as never)) };
+        const { engine, host: created } = host(slow as unknown as EngineVault);
+        void created.start();
+        const post = jest.spyOn(engine, 'postMessage').mockImplementation(() => {
+            throw new Error('the engine is gone');
+        });
+        engine.emit('message', { kind: 'vault', id: 1, op: 'read' });
+        engine.emit('exit', 1);
+        finish({ status: 'available', values: {} });
+        await flush();
+        expect(post).not.toHaveBeenCalled();
+    });
+
     it('refuses a malformed save without touching the vault', async () => {
         const vault = vaultOf();
         const { engine, host: created } = host(vault);

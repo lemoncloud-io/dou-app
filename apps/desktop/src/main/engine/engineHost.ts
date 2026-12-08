@@ -134,9 +134,11 @@ export const createEngineHost = ({
                     if (message['kind'] === 'vault' && typeof message['id'] === 'number') {
                         if (child !== engine) return;
                         const id = message['id'];
-                        void answerVault(vault, message).then(result =>
-                            engine.postMessage({ kind: 'vault', id, result })
-                        );
+                        void answerVault(vault, message)
+                            .then(result => {
+                                if (child === engine) engine.postMessage({ kind: 'vault', id, result });
+                            })
+                            .catch(() => undefined);
                         return;
                     }
                     if (message['kind'] !== 'status') return;
