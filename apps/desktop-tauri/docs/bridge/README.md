@@ -15,7 +15,7 @@ The capability `web-bridge` (added at start-up for the baked origin) is the only
 - `WebAppReady` answers `OnWebAppReady` with the shell version, the request's protocol version, the request types it handles, their response types and `subWebViewOpenScope: 'anyHttps'`.
 - `Ping` answers `Pong` with the payload.
 - A request type with no handler answers `ERROR` / `NOT_FOUND` (recoverable); a handler that fails answers `ERROR` with its code (not recoverable). Both echo `refId`, `version` and `nonce`.
-- Pushed events wait until the page's first request that is not a log, storage or runtime one, then go out before that request's answer. Each new page load in the main window (a reload, or the window opened again) waits again, so an event pushed while the page loads reaches the new page.
+- Pushed events carry `success: true`, like the phone shell's, because the page reads a missing one as a failure (an `OnOAuthLogin` without it made every Google sign-in fail before the code exchange). They wait until the page's first request that is not a log, storage or runtime one, then go out before that request's answer. Each new page load in the main window (a reload, or the window opened again) waits again, so an event pushed while the page loads reaches the new page.
 - A message that is not a JSON object with a string `type` is dropped without an answer.
 
 ## Injected globals
