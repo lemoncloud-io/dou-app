@@ -1,0 +1,294 @@
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
+use tauri::{AppHandle, Manager, Wry};
+
+use crate::locale::{self, Lang, Text};
+use crate::profile::Paths;
+
+pub const ID_PREFIX: &str = "studio-profile:";
+pub const NEW_ID: &str = "studio-profile-new";
+const HEADER_ID: &str = "studio-profiles";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Kind {
+    Default,
+    Numbered(u32),
+    Other(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Entry {
+    pub root: PathBuf,
+    pub kind: Kind,
+}
+
+pub fn kind_of(name: &str, stage_dir: &str) -> Option<Kind> {
+    if name == stage_dir {
+        return Some(Kind::Default);
+    }
+    let digits = name.strip_prefix(stage_dir)?.strip_prefix('-')?;
+    if digits.is_empty() || digits.starts_with('0') || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    digits
+        .parse::<u32>()
+        .ok()
+        .filter(|number| *number >= 2)
+        .map(Kind::Numbered)
+}
+
+fn order(kind: &Kind) -> (u8, u32) {
+    match kind {
+        Kind::Default => (0, 0),
+        Kind::Numbered(number) => (1, *number),
+        Kind::Other(_) => (2, 0),
+    }
+}
+
+fn same(a: &Path, b: &Path) -> bool {
+    a == b || matches!((a.canonicalize(), b.canonicalize()), (Ok(x), Ok(y)) if x == y)
+}
+
+pub fn list(default_root: &Path, current: &Path) -> Vec<Entry> {
+    let stage_dir = default_root
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let mut entries: Vec<Entry> = default_root
+        .parent()
+        .and_then(|parent| std::fs::read_dir(parent).ok())
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|item| item.path().is_dir())
+        .filter_map(|item| {
+            let kind = kind_of(&item.file_name().to_string_lossy(), &stage_dir)?;
+            Some(Entry {
+                root: item.path(),
+                kind,
+            })
+        })
+        .collect();
+    if !entries.iter().any(|entry| entry.kind == Kind::Default) {
+        entries.push(Entry {
+            root: default_root.to_path_buf(),
+            kind: Kind::Default,
+        });
+    }
+    if !entries.iter().any(|entry| same(&entry.root, current)) {
+        let name = current
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_else(|| current.display().to_string());
+        entries.push(Entry {
+            root: current.to_path_buf(),
+            kind: Kind::Other(name),
+        });
+    }
+    entries.sort_by_key(|entry| order(&entry.kind));
+    entries
+}
+
+pub fn next_root(default_root: &Path, entries: &[Entry]) -> PathBuf {
+    let stage_dir = default_root
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let mut next = entries
+        .iter()
+        .filter_map(|entry| match entry.kind {
+            Kind::Numbered(number) => Some(number),
+            _ => None,
+        })
+        .max()
+        .map_or(2, |number| number + 1);
+    loop {
+        let candidate = default_root.with_file_name(format!("{stage_dir}-{next}"));
+        if candidate.symlink_metadata().is_err() {
+            return candidate;
+        }
+        next += 1;
+    }
+}
+
+pub fn label(lang: Lang, kind: &Kind) -> String {
+    match kind {
+        Kind::Default => locale::text(lang, Text::DefaultProfile).to_string(),
+        Kind::Numbered(number) => format!("{} {number}", locale::text(lang, Text::ProfileNumbered)),
+        Kind::Other(name) => name.chars().take(60).collect(),
+    }
+}
+
+pub fn id_for(root: &Path) -> String {
+    format!("{ID_PREFIX}{}", root.display())
+}
+
+fn default_root(app: &AppHandle) -> Option<PathBuf> {
+    let home = app.path().home_dir().ok()?;
+    Some(crate::profile::default_root(
+        &home,
+        crate::bridge::build_stage(),
+    ))
+}
+
+fn current_root(app: &AppHandle) -> Option<PathBuf> {
+    app.try_state::<Arc<crate::agent::Agent>>()
+        .map(|agent| agent.paths().root().to_path_buf())
+}
+
+pub fn append(app: &AppHandle, menu: &Menu<Wry>) -> tauri::Result<()> {
+    let (Some(default_root), Some(current)) = (default_root(app), current_root(app)) else {
+        return Ok(());
+    };
+    let lang = locale::current(app);
+    menu.append(&PredefinedMenuItem::separator(app)?)?;
+    menu.append(&MenuItem::with_id(
+        app,
+        HEADER_ID,
+        locale::text(lang, Text::Profiles),
+        false,
+        None::<&str>,
+    )?)?;
+    for entry in list(&default_root, &current) {
+        let checked = same(&entry.root, &current);
+        menu.append(&CheckMenuItem::with_id(
+            app,
+            id_for(&entry.root),
+            label(lang, &entry.kind),
+            true,
+            checked,
+            None::<&str>,
+        )?)?;
+    }
+    menu.append(&MenuItem::with_id(
+        app,
+        NEW_ID,
+        locale::text(lang, Text::NewProfile),
+        true,
+        None::<&str>,
+    )?)?;
+    Ok(())
+}
+
+pub fn launch_args(root: &Path, default_root: &Path) -> Vec<std::ffi::OsString> {
+    if same(root, default_root) {
+        Vec::new()
+    } else {
+        vec!["--profile".into(), root.as_os_str().to_owned()]
+    }
+}
+
+fn open(root: &Path, default_root: &Path) -> Result<(), String> {
+    Paths::prepare(root).map_err(|e| format!("profile folder: {e}"))?;
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let mut command = std::process::Command::new(exe);
+    command
+        .args(launch_args(root, default_root))
+        .env_remove(crate::RESTART_ENV);
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+    let mut child = command.spawn().map_err(|e| e.to_string())?;
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(())
+}
+
+pub fn on_menu(app: &AppHandle, id: &str) {
+    let (Some(default_root), Some(current)) = (default_root(app), current_root(app)) else {
+        return;
+    };
+    let target = if id == NEW_ID {
+        next_root(&default_root, &list(&default_root, &current))
+    } else if let Some(path) = id.strip_prefix(ID_PREFIX) {
+        PathBuf::from(path)
+    } else {
+        return;
+    };
+    if same(&target, &current) {
+        if let Some(window) = crate::window::main_window(app) {
+            let _ = window.set_focus();
+        }
+        return;
+    }
+    match open(&target, &default_root) {
+        Ok(()) => crate::logs::shell(&format!("opened profile {}", target.display())),
+        Err(error) => crate::logs::shell(&format!(
+            "opening profile {} failed: {error}",
+            target.display()
+        )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_stage_folder_and_its_numbered_siblings_are_profiles() {
+        assert_eq!(kind_of("prod", "prod"), Some(Kind::Default));
+        assert_eq!(kind_of("prod-2", "prod"), Some(Kind::Numbered(2)));
+        assert_eq!(kind_of("prod-12", "prod"), Some(Kind::Numbered(12)));
+        for name in [
+            "prod-1", "prod-02", "prod-", "prod-x", "prodx", "dev", "dev-2", "prod-2a",
+        ] {
+            assert_eq!(kind_of(name, "prod"), None, "{name}");
+        }
+    }
+
+    #[test]
+    fn the_list_puts_the_default_first_and_adds_a_profile_from_elsewhere() {
+        let home = tempfile::tempdir().expect("dir");
+        let base = home.path().join(".dou");
+        for name in ["prod", "prod-3", "prod-2", "dev-2", "notes"] {
+            std::fs::create_dir_all(base.join(name)).expect("mkdir");
+        }
+        std::fs::write(base.join("prod-4"), b"file").expect("file");
+        let elsewhere = home.path().join("work");
+        std::fs::create_dir_all(&elsewhere).expect("mkdir");
+        let entries = list(&base.join("prod"), &elsewhere);
+        let kinds: Vec<Kind> = entries.iter().map(|entry| entry.kind.clone()).collect();
+        assert_eq!(
+            kinds,
+            vec![
+                Kind::Default,
+                Kind::Numbered(2),
+                Kind::Numbered(3),
+                Kind::Other("work".into())
+            ]
+        );
+        assert_eq!(next_root(&base.join("prod"), &entries), base.join("prod-5"));
+    }
+
+    #[test]
+    fn a_missing_default_is_still_listed_and_the_first_new_one_is_two() {
+        let home = tempfile::tempdir().expect("dir");
+        let default_root = home.path().join(".dou").join("dev");
+        let entries = list(&default_root, &default_root);
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].kind, Kind::Default);
+        assert_eq!(
+            next_root(&default_root, &entries),
+            home.path().join(".dou").join("dev-2")
+        );
+    }
+
+    #[test]
+    fn labels_follow_the_language_and_menu_ids_carry_the_folder() {
+        assert_eq!(label(Lang::En, &Kind::Numbered(3)), "Profile 3");
+        assert_eq!(label(Lang::Ko, &Kind::Numbered(3)), "프로필 3");
+        assert_eq!(label(Lang::En, &Kind::Default), "Default profile");
+        let root = Path::new("/u/.dou/prod-2");
+        assert_eq!(id_for(root).strip_prefix(ID_PREFIX), Some("/u/.dou/prod-2"));
+        assert!(launch_args(Path::new("/u/.dou/prod"), Path::new("/u/.dou/prod")).is_empty());
+        assert_eq!(
+            launch_args(root, Path::new("/u/.dou/prod")),
+            vec![
+                std::ffi::OsString::from("--profile"),
+                root.as_os_str().to_owned()
+            ]
+        );
+    }
+}

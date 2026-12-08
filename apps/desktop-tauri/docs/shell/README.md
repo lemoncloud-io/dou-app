@@ -57,6 +57,16 @@ The folder is created with mode 0700; a folder that already holds a profile (or 
 
 Storage is isolated per profile when `--profile` is given: on macOS 14 and later through a WKWebView data store identified by a UUID derived from the profile path, on Windows through a WebView2 user data folder inside the profile. Earlier macOS versions share one store. The keychain entry of the vault key is per profile as well.
 
+### Profiles from the menu
+
+The app switcher (`DoU ▾` in the title bar) lists the profiles under `Profiles` (`studio/profiles.rs`): the stage's default folder (`~/.dou/prod` or `~/.dou/dev`), its numbered siblings (`prod-2`, `prod-3`, …, folders only), and the running profile when it lives elsewhere. The running one is checked. Choosing another starts this executable again with `--profile <dir>`, or with no argument for the default folder so that profile keeps its own login item; when that profile already runs, the second start hands over and its window comes to the front. `Open a New Profile` creates the next free numbered folder and starts it as a new device guest. The list is read from the folders each time the menu opens, so a folder removed by hand disappears. A profile started from the menu runs in its own process group and without the restart variable, like a restart from `shell.sock` ([Open at Login](#open-at-login)), so quitting the profile that opened it leaves it running.
+
+Limits that come with more than one profile at a time:
+
+- On macOS before 14 every profile shares one WebKit store (see above), so two profiles running at once share web storage.
+- A social sign-in's return link (`dou-tauri://oauth`) reaches only one running instance: the default profile on Windows, one chosen by the OS on macOS. Sign other profiles in with pairing or a phone code, or close the others first.
+- Each profile that signs in to an account turns on its own Open at Login in a release build, as the default one does; turn it off in that profile's tray menu.
+
 ## App source
 
 `--app <folder|URL>` chooses what the main window loads and is saved in `app.json`; without it the saved value is used, and without that the default web.
@@ -140,7 +150,7 @@ Closing a window closes it, but closing the last one does not quit: the app and 
 - **Default:** a release build turns it on by itself the first time the engine reports a signed-in account, not the device guest the app starts as (`dou/status` on `mcp.sock` with `signedIn` and no `guest`, asked every 10 seconds until then and only while a sidecar exists). A debug build never turns it on by itself, so a development binary is not left starting at login.
 - **A person's choice wins:** turning it on or off in the tray, or the automatic turn-on, writes `login-item.json` (`{ "decided": true }`) in the profile; after that the app never turns it on or off by itself. The automatic turn-on reads the file again after the status answer, so a toggle made while it waited wins.
 - **A stable path only:** the registration names the executable inside the app bundle. An app started from an App Translocation path or from a mounted disk image (`/Volumes/…`) is not registered; the check stays off, the log says why, and the automatic turn-on tries again on a later start. While it is on, every start from a stable path rewrites the registration, so moving the app keeps it working. A profile path holding `&`, `<`, `>` or `"` is not registered either.
-- **Restarts:** a restart from `shell.sock` (`app_source` with `set`) starts the new shell in its own process group, because launchd ends every process left in a login item's group when the old shell exits.
+- **Restarts:** a restart from `shell.sock` (`app_source` with `set`) starts the new shell in its own process group, as does a profile opened from the menu, because launchd ends every process left in a login item's group when the old shell exits.
 - The webview capabilities grant none of the plugin's commands; only the tray changes it.
 
 ## Updater and build values

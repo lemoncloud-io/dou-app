@@ -409,6 +409,7 @@ pub fn studio_app_menu(webview: Webview, app: AppHandle, x: f64, y: f64) -> Resu
             menu.append(&item).map_err(failed)?;
         }
     }
+    super::profiles::append(&app, &menu).map_err(failed)?;
     window
         .popup_menu_at(&menu, LogicalPosition::new(x.max(0.0), y.max(0.0)))
         .map_err(failed)

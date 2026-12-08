@@ -4,6 +4,7 @@ pub mod engine;
 pub mod events;
 pub mod page;
 mod panel;
+pub mod profiles;
 pub mod state;
 pub mod theme;
 

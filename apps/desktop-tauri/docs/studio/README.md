@@ -13,7 +13,7 @@ The Tauri app opens one window. It holds two child webviews: `studio` (`ui/studi
 
 On macOS the title bar is the overlay style with a hidden title, so the traffic lights sit over the studio title bar. The title bar and its empty space carry `data-tauri-drag-region`.
 
-`studio` draws a frame behind the view (a phone bezel in the device layout, a browser edge in the web layout), the frame's name, size and shown percentage in the title bar, and a badge there while the webview is offline or slowed. Anything that would cover the DoU webview (dialogs, the notice, the logout layer) stays inside the panel column, because `main` is above `studio`. The app switcher opens a native menu (`studio_app_menu`) for the same reason: "DoU", checked, and the mini apps open now, disabled.
+`studio` draws a frame behind the view (a phone bezel in the device layout, a browser edge in the web layout), the frame's name, size and shown percentage in the title bar, and a badge there while the webview is offline or slowed. Anything that would cover the DoU webview (dialogs, the notice, the logout layer) stays inside the panel column, because `main` is above `studio`. The app switcher opens a native menu (`studio_app_menu`) for the same reason: "DoU", checked, the mini apps open now (disabled), and the [profiles](../shell/README.md#profiles-from-the-menu).
 
 ## Opening it
 
