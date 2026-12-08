@@ -1,9 +1,9 @@
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-const LOGIN_SHELL_WAIT: Duration = Duration::from_secs(3);
+const LOGIN_SHELL_WAIT: Duration = Duration::from_secs(5);
 const MARKER: &str = "__DOU_PATH__";
 
 pub fn first_dirs(home: &Path) -> Vec<PathBuf> {
@@ -49,38 +49,47 @@ pub fn path_from_output(output: &str) -> Option<String> {
         .filter(|path| !path.is_empty())
 }
 
-#[cfg(unix)]
-fn login_shell_path() -> Option<OsString> {
-    use std::io::Read;
+pub fn login_shell_path(shell: &OsStr, wait: Duration) -> Result<OsString, &'static str> {
+    use std::io::{BufRead, BufReader};
+    use std::os::unix::process::CommandExt;
     use std::process::{Command, Stdio};
-    let shell = std::env::var_os("SHELL").unwrap_or_else(|| "/bin/zsh".into());
     let mut child = Command::new(shell)
         .args(["-ilc", &format!("printf '\\n{MARKER}%s\\n' \"$PATH\"")])
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
+        .process_group(0)
         .spawn()
-        .ok()?;
-    let deadline = Instant::now() + LOGIN_SHELL_WAIT;
-    loop {
-        match child.try_wait() {
-            Ok(Some(_)) => break,
-            Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(50)),
-            _ => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return None;
+        .map_err(|_| "did not start")?;
+    let stdout = child.stdout.take().ok_or("did not start")?;
+    let (found, receive) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        for line in BufReader::new(stdout).lines() {
+            let Ok(line) = line else { return };
+            if let Some(path) = path_from_output(&line) {
+                let _ = found.send(path);
+                return;
             }
         }
+    });
+    match receive.recv_timeout(wait) {
+        Ok(path) => {
+            std::thread::spawn(move || child.wait());
+            Ok(OsString::from(path))
+        }
+        Err(reason) => {
+            let _ = Command::new("/bin/kill")
+                .args(["-KILL", &format!("-{}", child.id())])
+                .stderr(Stdio::null())
+                .status();
+            let _ = child.kill();
+            let _ = child.wait();
+            Err(match reason {
+                std::sync::mpsc::RecvTimeoutError::Timeout => "timed out",
+                std::sync::mpsc::RecvTimeoutError::Disconnected => "printed no PATH",
+            })
+        }
     }
-    let mut output = String::new();
-    child.stdout.take()?.read_to_string(&mut output).ok()?;
-    path_from_output(&output).map(OsString::from)
-}
-
-#[cfg(not(unix))]
-fn login_shell_path() -> Option<OsString> {
-    None
 }
 
 pub fn for_children() -> &'static OsStr {
@@ -90,10 +99,17 @@ pub fn for_children() -> &'static OsStr {
             .map(PathBuf::from)
             .unwrap_or_default();
         let inherited = std::env::var_os("PATH");
-        if cfg!(windows) {
-            return inherited.unwrap_or_default();
+        let shell = std::env::var_os("SHELL").unwrap_or_else(|| "/bin/zsh".into());
+        let login = login_shell_path(&shell, LOGIN_SHELL_WAIT);
+        match &login {
+            Ok(_) => {
+                crate::logs::shell("dou PATH: the login shell's PATH and the known install folders")
+            }
+            Err(reason) => crate::logs::shell_warn(&format!(
+                "dou PATH: the login shell {reason}; using the known install folders"
+            )),
         }
-        search_path(&home, login_shell_path().as_deref(), inherited.as_deref())
+        search_path(&home, login.ok().as_deref(), inherited.as_deref())
     })
 }
 
@@ -154,5 +170,41 @@ mod tests {
         );
         assert_eq!(path_from_output("no marker"), None);
         assert_eq!(path_from_output("__DOU_PATH__\n"), None);
+    }
+
+    fn fake_shell(dir: &Path, body: &str) -> PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let path = dir.join("shell");
+        std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).expect("write");
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+        path
+    }
+
+    #[test]
+    fn a_background_job_holding_the_output_does_not_hold_the_read() {
+        let dir = tempfile::tempdir().expect("dir");
+        let shell = fake_shell(
+            dir.path(),
+            "echo hello\nsleep 30 &\nprintf '\\n__DOU_PATH__/x/bin\\n'",
+        );
+        let started = std::time::Instant::now();
+        let path = login_shell_path(shell.as_os_str(), Duration::from_secs(5));
+        assert_eq!(path, Ok(OsString::from("/x/bin")));
+        assert!(started.elapsed() < Duration::from_secs(3));
+    }
+
+    #[test]
+    fn a_shell_that_never_prints_is_given_up_on_at_the_deadline() {
+        let dir = tempfile::tempdir().expect("dir");
+        let shell = fake_shell(dir.path(), "sleep 30");
+        let started = std::time::Instant::now();
+        let path = login_shell_path(shell.as_os_str(), Duration::from_millis(500));
+        assert_eq!(path, Err("timed out"));
+        assert!(started.elapsed() < Duration::from_secs(3));
+        let silent = fake_shell(dir.path(), "echo nothing");
+        assert_eq!(
+            login_shell_path(silent.as_os_str(), Duration::from_secs(5)),
+            Err("printed no PATH")
+        );
     }
 }

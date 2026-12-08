@@ -85,19 +85,20 @@ impl ProfileHost {
         if let Err(error) = start(&host, &opening) {
             host.warn(&format!("the profile did not start: {error}"));
             profiles.remove(&host.id);
-            host.close();
             if let Some(view) = host.main_webview() {
                 let _ = view.close();
             }
             if let Some(logs) = host.get::<logs::Logs>() {
                 logs::remove_shell(&logs);
             }
+            host.close();
             return Err(OpenError::Failed(error));
         }
         Ok(host)
     }
 
     pub fn close(&self) {
+        let _ = std::fs::remove_file(shell_sock::endpoint_file(&self.paths));
         let engine_served_here = self
             .get::<agent::Agent>()
             .is_some_and(|agent| agent.shutdown());
