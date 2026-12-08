@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026-12-08] - No version updates
+
+### Bug Fixes
+
+- (mobile,desktop,mini-app-host) keep an external site's sub view on the https sites it reaches
+
 ## [2026-12-08] - root@0.182.0, @chatic/web@0.106.0
 
 ### Features
