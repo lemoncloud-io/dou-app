@@ -130,6 +130,7 @@ pub enum Text {
     ThisWindowProfile,
     ProfileRunning,
     RenameProfile,
+    OpenInNewWindow,
 }
 
 pub fn text(lang: Lang, key: Text) -> &'static str {
@@ -165,6 +166,7 @@ pub fn text(lang: Lang, key: Text) -> &'static str {
         (Lang::Ko, ThisWindowProfile) => "이 창",
         (Lang::Ko, ProfileRunning) => "실행 중",
         (Lang::Ko, RenameProfile) => "이 창의 프로필 이름 바꾸기…",
+        (Lang::Ko, OpenInNewWindow) => "새 창에서 열기",
         (Lang::En, SignedIn) => "Signed in",
         (Lang::En, SignedInShared) => "Signed in · shared with the dou command",
         (Lang::En, Guest) => "Using DoU as a guest",
@@ -195,6 +197,7 @@ pub fn text(lang: Lang, key: Text) -> &'static str {
         (Lang::En, ThisWindowProfile) => "This window",
         (Lang::En, ProfileRunning) => "running",
         (Lang::En, RenameProfile) => "Rename This Window's Profile…",
+        (Lang::En, OpenInNewWindow) => "Open in a New Window",
     }
 }
 

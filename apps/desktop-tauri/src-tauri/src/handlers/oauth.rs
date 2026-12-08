@@ -160,7 +160,7 @@ pub fn first_taker(roots: &[PathBuf], mut ask: impl FnMut(&Path) -> bool) -> Opt
     roots.iter().map(PathBuf::as_path).find(|root| ask(root))
 }
 
-fn deliver(host: &ProfileHost, received: Received) {
+fn deliver(host: &std::sync::Arc<ProfileHost>, received: Received) {
     match received {
         Received::SignedIn(data) => push_event(host, "OnOAuthLogin", data),
         Received::Refused { code, message } => push_failure(host, "OnOAuthLogin", code, message),
@@ -252,7 +252,7 @@ pub fn take_links(app: &AppHandle, urls: impl IntoIterator<Item = url::Url>) {
     }
 }
 
-pub fn take_offered(host: &ProfileHost, raw: &str) -> bool {
+pub fn take_offered(host: &std::sync::Arc<ProfileHost>, raw: &str) -> bool {
     let Some(pending) = host.get::<Pending>() else {
         return false;
     };

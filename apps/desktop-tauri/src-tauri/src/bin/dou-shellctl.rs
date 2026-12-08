@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 const USAGE: &str = "usage: dou-shellctl --profile <dir> <command>
   reload
   focus
+  profile-open <folder>           (host that profile in this window and show it)
   app-source [<folder|url|default>]
   mini-app open <folder|url>
   mini-app list
@@ -96,6 +97,15 @@ fn run(args: &[String]) -> Result<String, String> {
     let show = |value: Value| serde_json::to_string_pretty(&value).map_err(|e| e.to_string());
     match command {
         "reload" | "focus" => show(call(&paths, command, json!({}))?),
+        "profile-open" => {
+            let dir = rest.get(1).ok_or("profile-open needs a folder")?;
+            let dir = std::path::absolute(dir).map_err(|e| e.to_string())?;
+            show(call(
+                &paths,
+                "profile_open",
+                json!({ "dir": dir.display().to_string() }),
+            )?)
+        }
         "app-source" => {
             let params = match rest.get(1) {
                 Some(text) => json!({ "set": absolute(text) }),

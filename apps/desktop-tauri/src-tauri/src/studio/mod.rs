@@ -196,6 +196,10 @@ pub fn show_insets(app: &AppHandle, expanded: bool) {
     }
 }
 
+pub fn forget_insets() {
+    *INSETS_SENT.lock().unwrap_or_else(|e| e.into_inner()) = [u32::MAX, u32::MAX];
+}
+
 fn insets_changed(sent: &Mutex<[u32; 2]>, wanted: [u32; 2]) -> bool {
     let mut sent = sent.lock().unwrap_or_else(|e| e.into_inner());
     if *sent == wanted {

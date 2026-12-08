@@ -194,6 +194,10 @@ pub fn install_shell(logs: &Logs) {
     guard(&PROCESS).push(Arc::clone(&logs.shell));
 }
 
+pub fn remove_shell(logs: &Logs) {
+    guard(&PROCESS).retain(|sink| !Arc::ptr_eq(sink, &logs.shell));
+}
+
 pub fn shell(message: &str) {
     shell_at("shell", message);
 }

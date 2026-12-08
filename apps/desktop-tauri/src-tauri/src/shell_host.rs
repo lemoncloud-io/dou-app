@@ -128,6 +128,9 @@ impl Host for ShellHost {
     }
 
     fn set_app_source(&self, text: &str) -> Result<Value, String> {
+        if crate::profile_host::all(&self.app).len() > 1 {
+            return Err("the app source changes with a restart, which would close the other profiles in this window; open this profile in its own window first".to_string());
+        }
         let running = running(self)?;
         let wanted = text.trim();
         let (source, saved) = if wanted.is_empty() || wanted == "default" {
@@ -188,6 +191,19 @@ impl Host for ShellHost {
             Some(host) => crate::shell_ui::show_profile(&host),
             None => crate::shell_ui::show_main(&self.app),
         }
+    }
+
+    fn profile_open(&self, dir: &str) -> Result<Value, String> {
+        let root = std::path::PathBuf::from(dir);
+        if !root.is_absolute() {
+            return Err("the folder must be an absolute path".to_string());
+        }
+        let app = self.app.clone();
+        let id = crate::studio::profiles::id_for(&root);
+        self.app
+            .run_on_main_thread(move || crate::studio::profiles::on_menu(&app, &id))
+            .map_err(|e| e.to_string())?;
+        Ok(json!({ "opening": dir }))
     }
 
     fn second_instance(&self, argv: Vec<String>) {
@@ -277,6 +293,7 @@ pub fn deliver_push(host: &ProfileHost, push: Push, test: bool) -> &'static str 
             return "off";
         }
     };
+    let route = crate::fcm::for_profile(route, host.is_selected());
     match route {
         Route::InApp => {
             crate::bridge::push_event(
