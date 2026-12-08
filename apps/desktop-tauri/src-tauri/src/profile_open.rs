@@ -113,6 +113,7 @@ impl ProfileHost {
 fn start(host: &Arc<ProfileHost>, opening: &Opening) -> Result<(), String> {
     let paths = host.paths.clone();
     let logs = Arc::new(logs::Logs::open(&paths.logs_dir()));
+    let shell_sink = Arc::clone(&logs.shell);
     logs::install_shell(&logs);
     host.put(logs);
     host.log(&format!("shell start, profile {}", paths.root().display()));
@@ -181,6 +182,7 @@ fn start(host: &Arc<ProfileHost>, opening: &Opening) -> Result<(), String> {
         Arc::new(sidecar::Sidecar::start(
             spec,
             node_sink,
+            shell_sink,
             Box::new(move || mcp_pipe::is_served(&served_paths)),
         ))
     });

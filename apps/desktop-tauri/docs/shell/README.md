@@ -65,6 +65,21 @@ The process keeps a registry of the profiles it hosts (`src-tauri/src/profile_ho
 
 A profile's id is its folder name made safe for a webview label (letters, digits, `-` and `_`; anything else becomes `-`; the folder part cut to 40 characters), with `_2`, `_3`, … added when two hosted folders share a name. A view is addressed by profile id and view id: the DoU webview is `main:<id>` and a mini-app window `subview-<viewId>:<id>`. A bridge request, a start page command or a mini-app request finds its profile from the label of the webview that sent it. The Studio panel and what has no webview (the tray, the menus, the global shortcut, an OS notification without a profile) act on the selected profile. A `shell.log` line about one profile goes to that profile's log; a line about the process goes to the log of every hosted profile.
 
+### Memory with several profiles
+
+Measured 2026-12-08 on a debug build (macOS, Apple silicon) against `dou-dev.chatic.io`, guest profiles in scratch folders opened into one shell with `dou-shellctl profile-open`, the engine `~/.local/bin/dou`, read about a minute after the last open. RSS in MB; macOS compresses idle pages, so RSS drifts down over time, and the footprint column (`footprint -p`) is the steadier number.
+
+| Process                                     | 1 profile | 2 profiles   | 3 profiles   | 3 profiles, footprint |
+| ------------------------------------------- | --------- | ------------ | ------------ | --------------------- |
+| Shell (`dou-tauri`), one for all            | 151       | 161          | 130          | 59                    |
+| Engine (`dou serve`), per profile           | 102       | 94, 102      | 86, 84, 70   | 48, 49, 48            |
+| DoU page WebContent, per profile            | 172       | 172, 168     | 106, 98, 106 | 92, 93, 93            |
+| Two small WebContent processes, per profile | 28 + 17   | 28 + 17 each | 21 + 12 each | 13 + 8 each           |
+| Studio panel WebContent, one for all        | 34        | 35           | 29           | 17                    |
+| WebKit GPU and Networking, one for all      | 39 + 27   | 61 + 41      | 32 + 16      | 21 + 13               |
+
+Before ADR-0405 each profile ran its own shell at 95 to 140 MB RSS with its own Studio, GPU and Networking processes. Now the shell and those shared processes are paid once, and each further profile adds its engine and its WebKit web processes (about 150 to 250 MB RSS together, about 160 MB footprint).
+
 ### Profiles from the menu
 
 The app switcher (`DoU ▾` in the title bar) lists the profiles (`studio/profiles.rs`) under a header that names this window's profile (`This window: Profile 2`): the stage's default folder (`~/.dou/prod` or `~/.dou/dev`), its numbered siblings (`prod-2`, `prod-3`, …, folders only), and this window's profile when it lives elsewhere. This window's profile is checked; another profile whose shell answers on its `shell.sock` (on Windows, whose pipe named in `shell.pipe` opens or reports busy; the probe never touches another profile's `shell.lock`, so it cannot race a profile that is starting) is marked `running`.

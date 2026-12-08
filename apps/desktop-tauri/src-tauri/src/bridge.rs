@@ -225,7 +225,9 @@ pub async fn bridge_request(
         return Ok(());
     }
     #[cfg(debug_assertions)]
-    crate::logs::shell(&format!("bridge <- {}", request_type_of(&message)));
+    if let Some(host) = crate::profile_host::of_webview(&webview) {
+        host.log(&format!("bridge <- {}", request_type_of(&message)));
+    }
     bridge.host.handle_message(&message).await;
     Ok(())
 }
