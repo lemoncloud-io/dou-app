@@ -10,10 +10,10 @@ jobs:
         runs-on: ubuntu-latest
         outputs:
             web: ${{ steps.filter.outputs.web == 'true' && 'true' || 'false' }}
-            # admin is not supported yet — force-skip its build/deploy (shared-lib break in
-            # libs/socket → web-core fails admin:build). Downstream jobs read this output.
+            # admin and landing moved to their own repository and deploy from there —
+            # force-skip both here. Downstream jobs read these outputs.
             admin: 'false'
-            landing: ${{ steps.filter.outputs.landing == 'true' && 'true' || 'false' }}
+            landing: 'false'
             desktopweb: ${{ steps.filter.outputs.desktopweb == 'true' && 'true' || 'false' }}
             blockkitbuilder: ${{ steps.filter.outputs.blockkitbuilder == 'true' && 'true' || 'false' }}
             projects: ${{ steps.filter.outputs.changes }}
@@ -147,9 +147,6 @@ jobs:
               run: |
                   PROJECTS=()
                   [[ "${{ steps.filter.outputs.web }}" == "true" ]] && PROJECTS+=('"web"')
-                  # admin not supported yet — never add it to the deploy matrix.
-                  # [[ "${{ steps.filter.outputs.admin }}" == "true" ]] && PROJECTS+=('"admin"')
-                  [[ "${{ steps.filter.outputs.landing }}" == "true" ]] && PROJECTS+=('"landing"')
                   [[ "${{ steps.filter.outputs.desktopweb }}" == "true" ]] && PROJECTS+=('"desktop-web"')
                   [[ "${{ steps.filter.outputs.blockkitbuilder }}" == "true" ]] && PROJECTS+=('"block-kit-builder"')
 
