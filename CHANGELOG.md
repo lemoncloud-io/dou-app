@@ -1,5 +1,12 @@
 # Changelog
 
+## [2026-12-08] - root@0.181.1, @chatic/web@0.105.1
+
+### Bug Fixes
+
+- (web) say the sign-in expired when the shell reports a stale start
+- (desktop-tauri) tell the page when a returning sign-in link finds its start gone
+
 ## [2026-12-08] - No version updates
 
 ### Bug Fixes
