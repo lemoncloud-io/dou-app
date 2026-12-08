@@ -89,27 +89,26 @@ export class NativeSecureStore implements NativeStore {
     offer(key: string, value: string): Promise<boolean> {
         const isFree = () =>
             !this.unavailable && !this.pendingClear && !this.pending.has(key) && this.values.get(key) === null;
-        const run = this.chain.then(async () => {
+        return this.inTurn(async () => {
             if (!isFree()) return false;
             if (!(await this.ask(this.channel.save({ [key]: value }, [])))) return false;
             if (isFree()) this.values.set(key, value);
             return true;
         });
-        this.chain = run.then(
-            () => undefined,
-            () => undefined
-        );
-        return run.catch(() => false);
     }
 
     tryWrite(set: Record<string, string>, remove: readonly string[]): Promise<boolean> {
-        const run = this.chain.then(async () => {
+        return this.inTurn(async () => {
             if (this.unavailable || this.pendingClear) return false;
             if (!(await this.ask(this.channel.save(set, [...remove])))) return false;
             for (const [key, value] of Object.entries(set)) this.values.set(key, value);
             remove.forEach(key => this.values.remove(key));
             return true;
         });
+    }
+
+    private inTurn(task: () => Promise<boolean>): Promise<boolean> {
+        const run = this.chain.then(task);
         this.chain = run.then(
             () => undefined,
             () => undefined

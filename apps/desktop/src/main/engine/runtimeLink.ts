@@ -39,6 +39,12 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const GONE: LinkOutcome = { ok: false, code: 'RUNTIME_STARTING', message: 'The dou engine is starting.' };
 
+const TOO_LARGE: LinkOutcome = {
+    ok: false,
+    code: 'RUNTIME_FAILED',
+    message: 'The request is too large for the dou engine.',
+};
+
 export const createRuntimeLink = (
     stream: LinkStream,
     { onPush, onClose, timeoutMs = 30_000 }: RuntimeLinkOptions
@@ -49,9 +55,12 @@ export const createRuntimeLink = (
     const decoder = new StringDecoder('utf8');
     const pending = new Map<number, (outcome: LinkOutcome) => void>();
 
-    const send = (id: number, params: unknown): boolean => {
+    const lineOf = (id: number, params: unknown): string =>
+        `${JSON.stringify({ jsonrpc: '2.0', id, method: RUNTIME_METHOD, params })}\n`;
+
+    const send = (line: string): boolean => {
         if (!open || stream.destroyed) return false;
-        stream.write(`${JSON.stringify({ jsonrpc: '2.0', id, method: RUNTIME_METHOD, params })}\n`);
+        stream.write(line);
         return true;
     };
 
@@ -107,13 +116,15 @@ export const createRuntimeLink = (
     });
     stream.on('close', end);
     stream.on('error', end);
-    send(WATCH_ID, { watch: true });
+    send(lineOf(WATCH_ID, { watch: true }));
 
     return {
-        forward: (type, data) =>
-            new Promise<LinkOutcome>(resolve => {
-                const id = next;
-                next += 1;
+        forward: (type, data) => {
+            const id = next;
+            next += 1;
+            const line = lineOf(id, { type, data: data ?? {} });
+            if (Buffer.byteLength(line) > MAX_REQUEST_BYTES) return Promise.resolve(TOO_LARGE);
+            return new Promise<LinkOutcome>(resolve => {
                 const timer = setTimeout(() => {
                     if (!pending.delete(id)) return;
                     resolve({ ok: false, code: 'TIMEOUT', message: 'The dou engine did not answer in time.' });
@@ -122,23 +133,13 @@ export const createRuntimeLink = (
                     clearTimeout(timer);
                     resolve(outcome);
                 });
-                const params = { type, data: data ?? {} };
-                if (Buffer.byteLength(JSON.stringify(params)) > MAX_REQUEST_BYTES - 1024) {
-                    pending.delete(id);
-                    clearTimeout(timer);
-                    resolve({
-                        ok: false,
-                        code: 'RUNTIME_FAILED',
-                        message: 'The request is too large for the dou engine.',
-                    });
-                    return;
-                }
-                if (!send(id, params)) {
+                if (!send(line)) {
                     pending.delete(id);
                     clearTimeout(timer);
                     resolve(GONE);
                 }
-            }),
+            });
+        },
         close: () => {
             end();
             stream.destroy();

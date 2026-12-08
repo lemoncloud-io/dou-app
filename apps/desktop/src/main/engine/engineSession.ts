@@ -23,7 +23,7 @@ export interface EngineSessionDeps {
     restartDelaysMs?: readonly number[];
     restartBudget?: { count: number; windowMs: number };
     helloWaitMs?: number;
-    wait?: (ms: number) => Promise<void>;
+    wait?: (ms: number, signal?: AbortSignal) => Promise<void>;
     now?: () => number;
     log?: (event: string, data?: Record<string, unknown>) => void;
 }
@@ -43,7 +43,14 @@ export interface EngineSession {
 const PAGE_OWNS: LinkOutcome = { ok: false, code: 'NOT_FOUND', message: 'The shell left the session to the page.' };
 const RESTARTING: LinkOutcome = { ok: false, code: 'RUNTIME_STARTING', message: 'The dou engine is starting.' };
 
-const defaultWait = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
+const defaultWait = (ms: number, signal?: AbortSignal): Promise<void> =>
+    new Promise(resolve => {
+        const timer = setTimeout(resolve, ms);
+        signal?.addEventListener('abort', () => {
+            clearTimeout(timer);
+            resolve();
+        });
+    });
 
 export const createEngineSession = ({
     host,
@@ -193,7 +200,11 @@ export const createEngineSession = ({
             if (type === 'RuntimeHello') {
                 helloThisLoad = true;
                 const decided = decide().then(() => true);
-                const waited = await Promise.race([decided, wait(helloWaitMs).then(() => false)]);
+                const stopWaiting = new AbortController();
+                const waited = await Promise.race([
+                    decided,
+                    wait(helloWaitMs, stopWaiting.signal).then(() => false),
+                ]).finally(() => stopWaiting.abort());
                 if (!waited) return RESTARTING;
             } else if (decision === 'starting') {
                 await deciding;

@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
-import { createConnection } from 'node:net';
+import { createConnection, createServer } from 'node:net';
 import { createRequire } from 'node:module';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -46,7 +46,7 @@ const wait = ms => new Promise(done => setTimeout(done, ms));
 
 const freePort = () =>
     new Promise((done, fail) => {
-        const server = requireFromRoot('node:net').createServer();
+        const server = createServer();
         server.listen(0, () => {
             const { port } = server.address();
             server.close(() => done(port));
