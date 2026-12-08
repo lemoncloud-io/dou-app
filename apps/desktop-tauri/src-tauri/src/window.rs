@@ -139,6 +139,9 @@ async fn reachable(host: String, port: u16) -> bool {
 
 pub fn recreate_main(app: &AppHandle) -> tauri::Result<()> {
     for host in crate::profile_host::all(app) {
+        if host.main_webview().is_some() {
+            continue;
+        }
         crate::bridge::reset_ready(&host);
         if let Some(main) = host.get::<MainView>() {
             open_main(&host, &main.web, &main.init_script)?;
@@ -297,6 +300,7 @@ pub fn install_menu(app: &AppHandle) -> tauri::Result<()> {
         } else if id == studio::profiles::NEW_ID
             || id == studio::profiles::RENAME_ID
             || id.starts_with(studio::profiles::ID_PREFIX)
+            || id.starts_with(studio::profiles::WINDOW_PREFIX)
         {
             studio::profiles::on_menu(app, id);
         }

@@ -1,15 +1,19 @@
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
-use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Emitter, Manager, Wry};
 
 use crate::locale::{self, Lang, Text};
+use std::sync::Arc;
+
 use crate::profile::Paths;
+use crate::profile_host::ProfileHost;
 
 pub const ID_PREFIX: &str = "studio-profile:";
 pub const NEW_ID: &str = "studio-profile-new";
 pub const RENAME_ID: &str = "studio-profile-rename";
+pub const WINDOW_PREFIX: &str = "studio-profile-window:";
 pub const RENAME_EVENT: &str = "studio-profile-rename";
 pub const CHANGED_EVENT: &str = "studio-profile";
 const HEADER_ID: &str = "studio-profiles";
@@ -57,6 +61,10 @@ fn same(a: &Path, b: &Path) -> bool {
 }
 
 pub fn list(default_root: &Path, current: &Path) -> Vec<Entry> {
+    list_with(default_root, &[current.to_path_buf()])
+}
+
+pub fn list_with(default_root: &Path, kept: &[PathBuf]) -> Vec<Entry> {
     let stage_dir = default_root
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
@@ -82,13 +90,16 @@ pub fn list(default_root: &Path, current: &Path) -> Vec<Entry> {
             kind: Kind::Default,
         });
     }
-    if !entries.iter().any(|entry| same(&entry.root, current)) {
-        let name = current
+    for root in kept {
+        if entries.iter().any(|entry| same(&entry.root, root)) {
+            continue;
+        }
+        let name = root
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_else(|| current.display().to_string());
+            .unwrap_or_else(|| root.display().to_string());
         entries.push(Entry {
-            root: current.to_path_buf(),
+            root: root.clone(),
             kind: Kind::Other(name),
         });
     }
@@ -105,10 +116,7 @@ pub fn others(default_root: &Path, current: &Path) -> Vec<PathBuf> {
 }
 
 pub fn other_roots(app: &AppHandle) -> Vec<PathBuf> {
-    let hosted: Vec<PathBuf> = crate::profile_host::all(app)
-        .iter()
-        .map(|host| host.paths.root().to_path_buf())
-        .collect();
+    let hosted = hosted_roots(app);
     match (default_root(app), current_root(app)) {
         (Some(default_root), Some(current)) => others(&default_root, &current)
             .into_iter()
@@ -229,6 +237,47 @@ pub fn id_for(root: &Path) -> String {
     format!("{ID_PREFIX}{}", root.display())
 }
 
+pub fn window_id_for(root: &Path) -> String {
+    format!("{WINDOW_PREFIX}{}", root.display())
+}
+
+fn hosted_roots(app: &AppHandle) -> Vec<PathBuf> {
+    crate::profile_host::all(app)
+        .iter()
+        .map(|host| host.paths.root().to_path_buf())
+        .collect()
+}
+
+pub fn shares_a_window(major: Option<u32>) -> bool {
+    major.is_none_or(|major| major >= 14)
+}
+
+#[cfg(target_os = "macos")]
+fn macos_major() -> Option<u32> {
+    static MAJOR: std::sync::OnceLock<Option<u32>> = std::sync::OnceLock::new();
+    *MAJOR.get_or_init(|| {
+        let output = std::process::Command::new("sw_vers")
+            .arg("-productVersion")
+            .output()
+            .ok()?;
+        String::from_utf8_lossy(&output.stdout)
+            .trim()
+            .split('.')
+            .next()?
+            .parse()
+            .ok()
+    })
+}
+
+#[cfg(not(target_os = "macos"))]
+fn macos_major() -> Option<u32> {
+    None
+}
+
+pub fn hosts_one_profile() -> bool {
+    !shares_a_window(macos_major())
+}
+
 fn default_root(app: &AppHandle) -> Option<PathBuf> {
     let home = app.path().home_dir().ok()?;
     Some(crate::profile::default_root(
@@ -272,7 +321,8 @@ pub fn append(app: &AppHandle, menu: &Menu<Wry>) -> tauri::Result<()> {
         return Ok(());
     };
     let lang = locale::current(app);
-    let entries = list(&default_root, &current);
+    let hosted = hosted_roots(app);
+    let entries = list_with(&default_root, &hosted);
     let here = entries
         .iter()
         .find(|entry| same(&entry.root, &current))
@@ -288,7 +338,8 @@ pub fn append(app: &AppHandle, menu: &Menu<Wry>) -> tauri::Result<()> {
     )?)?;
     for entry in &entries {
         let checked = same(&entry.root, &current);
-        let running = !checked && running(&entry.root);
+        let elsewhere = !hosted.iter().any(|own| same(own, &entry.root));
+        let running = elsewhere && running(&entry.root);
         menu.append(&CheckMenuItem::with_id(
             app,
             id_for(&entry.root),
@@ -297,6 +348,23 @@ pub fn append(app: &AppHandle, menu: &Menu<Wry>) -> tauri::Result<()> {
             checked,
             None::<&str>,
         )?)?;
+    }
+    let apart: Vec<&Entry> = entries
+        .iter()
+        .filter(|entry| !hosted.iter().any(|own| same(own, &entry.root)))
+        .collect();
+    if !hosts_one_profile() && !apart.is_empty() {
+        let window = Submenu::new(app, locale::text(lang, Text::OpenInNewWindow), true)?;
+        for entry in apart {
+            window.append(&MenuItem::with_id(
+                app,
+                window_id_for(&entry.root),
+                item_label(lang, entry, false, running(&entry.root)),
+                true,
+                None::<&str>,
+            )?)?;
+        }
+        menu.append(&window)?;
     }
     menu.append(&PredefinedMenuItem::separator(app)?)?;
     menu.append(&MenuItem::with_id(
@@ -324,7 +392,7 @@ pub fn launch_args(root: &Path, default_root: &Path) -> Vec<std::ffi::OsString> 
     }
 }
 
-fn open(root: &Path, default_root: &Path) -> Result<(), String> {
+fn spawn(root: &Path, default_root: &Path) -> Result<(), String> {
     Paths::prepare(root).map_err(|e| format!("profile folder: {e}"))?;
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let mut command = std::process::Command::new(exe);
@@ -338,6 +406,46 @@ fn open(root: &Path, default_root: &Path) -> Result<(), String> {
         let _ = child.wait();
     });
     Ok(())
+}
+
+pub fn show(host: &Arc<ProfileHost>) {
+    let app = host.app();
+    let changed = crate::profile_host::profiles(app)
+        .is_some_and(|all| all.selected_id().as_ref() != Some(&host.id) && all.select(&host.id));
+    if !changed {
+        return;
+    }
+    super::forget_insets();
+    if let Some(window) = crate::window::main_window(app) {
+        if let Err(error) = crate::window::recreate_main(app) {
+            host.warn(&format!(
+                "a profile's DoU view could not be added again: {error}"
+            ));
+        }
+        super::panel::apply(&window);
+    }
+    for (label, view) in app.webview_windows() {
+        match crate::profile_host::ViewAddress::parse(&label) {
+            Some(address) if address.profile == host.id => {
+                let _ = view.show();
+            }
+            Some(_) => {
+                let _ = view.hide();
+            }
+            None => {}
+        }
+    }
+    if let Some(view) = host.main_webview() {
+        let _ = view.set_focus();
+    }
+    let _ = app.emit_to(
+        crate::window::STUDIO,
+        super::CHANGED_EVENT,
+        super::view(host),
+    );
+    apply_title(app);
+    let _ = app.emit_to(crate::window::STUDIO, CHANGED_EVENT, view(app));
+    host.log("this profile is now shown in the window");
 }
 
 pub fn rename(app: &AppHandle, name: &str) -> Result<Value, String> {
@@ -358,28 +466,99 @@ pub fn on_menu(app: &AppHandle, id: &str) {
         let _ = app.emit_to(crate::window::STUDIO, RENAME_EVENT, ());
         return;
     }
-    let (Some(default_root), Some(current)) = (default_root(app), current_root(app)) else {
+    let Some(default_root) = default_root(app) else {
         return;
     };
+    if let Some(path) = id.strip_prefix(WINDOW_PREFIX) {
+        let target = PathBuf::from(path);
+        report(spawn(&target, &default_root), &target, "in a new window");
+        return;
+    }
     let target = if id == NEW_ID {
-        next_root(&default_root, &list(&default_root, &current))
+        next_root(&default_root, &list_with(&default_root, &hosted_roots(app)))
     } else if let Some(path) = id.strip_prefix(ID_PREFIX) {
         PathBuf::from(path)
     } else {
         return;
     };
-    if same(&target, &current) {
-        if let Some(window) = crate::window::main_window(app) {
-            let _ = window.set_focus();
+    let hosted = crate::profile_host::all(app)
+        .into_iter()
+        .find(|host| same(host.paths.root(), &target));
+    match choose(hosted.is_some(), running(&target), hosts_one_profile()) {
+        Choice::Show => {
+            if let Some(host) = hosted {
+                crate::shell_ui::show_profile(&host);
+            }
+            return;
         }
-        return;
+        Choice::HandOver => {
+            report(spawn(&target, &default_root), &target, "in its own window");
+            return;
+        }
+        Choice::Replace => {
+            replace(app, &target, &default_root);
+            return;
+        }
+        Choice::OpenHere => {}
     }
-    match open(&target, &default_root) {
-        Ok(()) => crate::logs::shell(&format!("opened profile {}", target.display())),
+    let opening = crate::profile_open::Opening {
+        custom: !same(&target, &default_root),
+        root: target.clone(),
+        ..Default::default()
+    };
+    match ProfileHost::open(app, opening) {
+        Ok(host) => {
+            crate::shell_ui::show_profile(&host);
+            crate::logs::shell(&format!("opened profile {} here", target.display()));
+        }
+        Err(crate::profile_open::OpenError::Held(_)) => {
+            report(spawn(&target, &default_root), &target, "in its own window");
+        }
+        Err(crate::profile_open::OpenError::Hosted(host)) => crate::shell_ui::show_profile(&host),
+        Err(error) => report(Err(error.to_string()), &target, "here"),
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Choice {
+    Show,
+    HandOver,
+    Replace,
+    OpenHere,
+}
+
+pub fn choose(hosted: bool, running_elsewhere: bool, one_per_window: bool) -> Choice {
+    if hosted {
+        Choice::Show
+    } else if running_elsewhere {
+        Choice::HandOver
+    } else if one_per_window {
+        Choice::Replace
+    } else {
+        Choice::OpenHere
+    }
+}
+
+fn report(outcome: Result<(), String>, target: &Path, place: &str) {
+    match outcome {
+        Ok(()) => crate::logs::shell(&format!("opened profile {} {place}", target.display())),
         Err(error) => crate::logs::shell(&format!(
-            "opening profile {} failed: {error}",
+            "opening profile {} {place} failed: {error}",
             target.display()
         )),
+    }
+}
+
+fn replace(app: &AppHandle, target: &Path, default_root: &Path) {
+    match spawn(target, default_root) {
+        Ok(()) => {
+            crate::logs::shell(&format!(
+                "this macOS hosts one profile per window; {} replaces this one",
+                target.display()
+            ));
+            app.exit(0);
+        }
+        Err(error) => report(Err(error), target, "in place of this one"),
     }
 }
 
@@ -517,12 +696,46 @@ mod tests {
     }
 
     #[test]
+    fn a_chosen_profile_is_shown_handed_over_replaced_or_opened_here() {
+        assert_eq!(choose(true, true, true), Choice::Show);
+        assert_eq!(choose(true, false, false), Choice::Show);
+        assert_eq!(choose(false, true, true), Choice::HandOver);
+        assert_eq!(choose(false, true, false), Choice::HandOver);
+        assert_eq!(choose(false, false, true), Choice::Replace);
+        assert_eq!(choose(false, false, false), Choice::OpenHere);
+    }
+
+    #[test]
+    fn every_hosted_folder_outside_the_stage_stays_listed() {
+        let home = tempfile::tempdir().expect("dir");
+        let base = home.path().join(".dou");
+        std::fs::create_dir_all(base.join("dev")).expect("mkdir");
+        let (x, y) = (home.path().join("x"), home.path().join("y"));
+        let entries = list_with(&base.join("dev"), &[x.clone(), y.clone(), base.join("dev")]);
+        let roots: Vec<PathBuf> = entries.into_iter().map(|entry| entry.root).collect();
+        assert_eq!(roots, vec![base.join("dev"), x, y]);
+    }
+
+    #[test]
+    fn macos_before_14_hosts_one_profile_and_everything_else_shares_the_window() {
+        assert!(shares_a_window(None));
+        assert!(shares_a_window(Some(14)));
+        assert!(shares_a_window(Some(26)));
+        assert!(!shares_a_window(Some(13)));
+        assert!(!shares_a_window(Some(12)));
+    }
+
+    #[test]
     fn labels_follow_the_language_and_menu_ids_carry_the_folder() {
         assert_eq!(label(Lang::En, &Kind::Numbered(3)), "Profile 3");
         assert_eq!(label(Lang::Ko, &Kind::Numbered(3)), "프로필 3");
         assert_eq!(label(Lang::En, &Kind::Default), "Default profile");
         let root = Path::new("/u/.dou/prod-2");
         assert_eq!(id_for(root).strip_prefix(ID_PREFIX), Some("/u/.dou/prod-2"));
+        assert_eq!(
+            window_id_for(root).strip_prefix(WINDOW_PREFIX),
+            Some("/u/.dou/prod-2")
+        );
         assert!(launch_args(Path::new("/u/.dou/prod"), Path::new("/u/.dou/prod")).is_empty());
         assert_eq!(
             launch_args(root, Path::new("/u/.dou/prod")),

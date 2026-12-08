@@ -16,6 +16,7 @@ pub trait Host: Send + Sync + 'static {
     fn screenshot(&self, scope: &str) -> Result<Vec<u8>, String>;
     fn logs_tail(&self, file: &str, lines: usize) -> Result<Vec<String>, String>;
     fn focus(&self);
+    fn profile_open(&self, dir: &str) -> Result<Value, String>;
     fn mini_app_open(&self, source: &str) -> Result<Value, String>;
     fn mini_app_list(&self) -> Value;
     fn mini_app_close(&self, view_id: Option<&str>) -> Result<Value, String>;
@@ -117,6 +118,10 @@ pub fn dispatch(host: &dyn Host, line: &str) -> Value {
             host.focus();
             Ok(json!({ "focused": true }))
         }
+        "profile_open" => match params["dir"].as_str() {
+            Some(dir) if !dir.is_empty() => host.profile_open(dir).map_err(|e| (-32000, e)),
+            _ => Err((-32602, "dir must be a folder".to_string())),
+        },
         "second_instance" => match params["argv"].as_array().map(|a| {
             a.iter()
                 .map(|v| v.as_str().map(str::to_string))
@@ -268,6 +273,13 @@ mod tests {
         }
         fn focus(&self) {
             self.calls.lock().expect("lock").push("focus".into());
+        }
+        fn profile_open(&self, dir: &str) -> Result<Value, String> {
+            self.calls
+                .lock()
+                .expect("lock")
+                .push(format!("profile:{dir}"));
+            Ok(json!({ "opening": dir }))
         }
         fn mini_app_open(&self, source: &str) -> Result<Value, String> {
             if source == "bad" {
@@ -427,6 +439,22 @@ mod tests {
             json!({ "id": 1, "method": "app_source", "params": { "set": "bad" } }),
         );
         assert_eq!(refused["error"]["message"], "refused");
+    }
+
+    #[test]
+    fn profile_open_takes_a_folder() {
+        let host = Fake::default();
+        let opened = ask(
+            &host,
+            json!({ "id": 1, "method": "profile_open", "params": { "dir": "/h/dev-2" } }),
+        );
+        assert_eq!(opened["result"]["opening"], "/h/dev-2");
+        let missing = ask(&host, json!({ "id": 2, "method": "profile_open" }));
+        assert_eq!(missing["error"]["code"], -32602);
+        assert_eq!(
+            host.calls.lock().expect("lock").as_slice(),
+            ["profile:/h/dev-2"]
+        );
     }
 
     #[test]

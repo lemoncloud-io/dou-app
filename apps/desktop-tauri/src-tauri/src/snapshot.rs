@@ -38,6 +38,9 @@ fn png_width(png: &[u8]) -> Option<u32> {
 pub fn whole_window_png(host: &ProfileHost) -> Result<Vec<u8>, String> {
     let app = host.app();
     let page = main_window_png(host)?;
+    if !host.is_selected() {
+        return Ok(page);
+    }
     let Some(studio) = app.get_webview(crate::window::STUDIO) else {
         return Ok(page);
     };

@@ -11,6 +11,7 @@ use tauri::{AppHandle, Manager, Webview};
 use crate::profile::Paths;
 
 pub const MAIN_VIEW: &str = "main";
+pub const STUDIO_VIEW: &str = "studio";
 const ID_MAX: usize = 40;
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -193,8 +194,37 @@ impl<H> Registry<H> {
     pub fn for_label(&self, label: &str) -> Option<Arc<H>> {
         match ViewAddress::parse(label) {
             Some(address) => self.get(&address.profile),
-            None => self.selected(),
+            None if label == STUDIO_VIEW => self.selected(),
+            None => None,
         }
+    }
+
+    pub fn remove(&self, id: &ProfileId) -> Option<Arc<H>> {
+        let mut entries = self.entries.write().unwrap_or_else(|e| e.into_inner());
+        let at = entries.iter().position(|entry| &entry.id == id)?;
+        let removed = entries.remove(at);
+        let next = entries.first().map(|entry| entry.id.clone());
+        drop(entries);
+        let mut selected = self.selected.write().unwrap_or_else(|e| e.into_inner());
+        if selected.as_ref() == Some(id) {
+            *selected = next;
+        }
+        Some(removed.host)
+    }
+
+    pub fn by_root(&self, root: &Path) -> Option<Arc<H>> {
+        self.read()
+            .iter()
+            .find(|entry| entry.root == root)
+            .map(|entry| Arc::clone(&entry.host))
+    }
+
+    pub fn select(&self, id: &ProfileId) -> bool {
+        if self.get(id).is_none() {
+            return false;
+        }
+        *self.selected.write().unwrap_or_else(|e| e.into_inner()) = Some(id.clone());
+        true
     }
 }
 
@@ -444,8 +474,20 @@ mod tests {
         assert!(registry.selected().is_none());
         let a = insert(&registry, "/h/prod");
         insert(&registry, "/h/prod-2");
-        assert_eq!(registry.selected_id(), Some(a));
+        assert_eq!(registry.selected_id(), Some(a.clone()));
         assert_eq!(registry.all().len(), 2);
+        let b = registry
+            .selected_id()
+            .map(|_| ProfileId::parse("prod-2").expect("id"));
+        assert!(registry.select(b.as_ref().expect("b")));
+        assert_eq!(registry.selected_id(), b);
+        assert!(!registry.select(&ProfileId::parse("gone").expect("id")));
+        assert_eq!(registry.selected_id(), b);
+        assert!(registry.by_root(Path::new("/h/prod")).is_some());
+        assert!(registry.by_root(Path::new("/h/prod-3")).is_none());
+        assert!(registry.remove(b.as_ref().expect("b")).is_some());
+        assert_eq!(registry.selected_id(), Some(a));
+        assert_eq!(registry.all().len(), 1);
     }
 
     #[test]
@@ -465,7 +507,7 @@ mod tests {
     }
 
     #[test]
-    fn a_label_routes_to_its_profile_and_any_other_to_the_selected_one() {
+    fn a_label_routes_to_its_profile_and_only_the_studio_to_the_selected_one() {
         let registry = Registry::<Fake>::default();
         let a = insert(&registry, "/h/prod");
         let b = insert(&registry, "/h/prod-2");
@@ -479,7 +521,8 @@ mod tests {
         assert_eq!(of("main:prod-2"), Some(b.clone()));
         assert_eq!(of("subview-sub-1:prod"), Some(a.clone()));
         assert_eq!(of("studio"), Some(a.clone()));
-        assert_eq!(of("main"), Some(a.clone()));
+        assert_eq!(of("main"), None);
+        assert_eq!(of("tray"), None);
         assert_eq!(of("main:gone"), None);
     }
 

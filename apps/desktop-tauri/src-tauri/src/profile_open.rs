@@ -1,0 +1,193 @@
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::Duration;
+
+use tauri::{AppHandle, Manager};
+
+use crate::app_source::{AppConfig, AppSource};
+use crate::profile::{Lock, LockError, Paths};
+use crate::profile_host::{ProfileHost, Profiles};
+use crate::{agent, bridge, fcm, handlers, logs, mcp_pipe, runtime_link, shell_host, shell_sock};
+use crate::{sidecar, studio, window};
+
+#[derive(Default)]
+pub struct Opening {
+    pub root: PathBuf,
+    pub custom: bool,
+    pub restarting: bool,
+    pub app: Option<String>,
+    pub mini_app: Option<String>,
+}
+
+pub enum OpenError {
+    Held(Paths),
+    Hosted(Arc<ProfileHost>),
+    Failed(String),
+}
+
+impl std::fmt::Display for OpenError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Held(paths) => write!(f, "{} is open in another process", paths.root().display()),
+            Self::Hosted(host) => write!(f, "{} is already open here", host.paths.root().display()),
+            Self::Failed(message) => f.write_str(message),
+        }
+    }
+}
+
+impl From<String> for OpenError {
+    fn from(message: String) -> Self {
+        Self::Failed(message)
+    }
+}
+
+pub fn vault_account(custom: bool, paths: &Paths) -> String {
+    if custom {
+        let id = paths.store_identifier();
+        format!(
+            "vault-key-{}",
+            id.iter().map(|b| format!("{b:02x}")).collect::<String>()
+        )
+    } else {
+        "vault-key".to_string()
+    }
+}
+
+impl ProfileHost {
+    pub fn open(app: &AppHandle, opening: Opening) -> Result<Arc<ProfileHost>, OpenError> {
+        let paths = Paths::prepare(&opening.root).map_err(|e| format!("profile folder: {e}"))?;
+        let root = paths.root().to_path_buf();
+        let profiles = app
+            .try_state::<Profiles>()
+            .ok_or_else(|| "no profile registry".to_string())?;
+        if let Some(host) = profiles.by_root(&root) {
+            return Err(OpenError::Hosted(host));
+        }
+        let lock = if opening.restarting {
+            Lock::acquire_within(&paths, Duration::from_secs(10))
+        } else {
+            Lock::acquire(&paths)
+        };
+        let lock = match lock {
+            Ok(lock) => lock,
+            Err(LockError::Held) => return Err(OpenError::Held(paths)),
+            Err(LockError::Io(e)) => return Err(OpenError::Failed(format!("profile lock: {e}"))),
+        };
+        let handle = app.clone();
+        let custom = opening.custom;
+        let host = profiles
+            .insert(&root, |id| {
+                Arc::new(ProfileHost::new(id, paths.clone(), custom, handle))
+            })
+            .map_err(OpenError::Hosted)?;
+        host.put(Arc::new(lock));
+        if let Err(error) = start(&host, &opening) {
+            host.warn(&format!("the profile did not start: {error}"));
+            profiles.remove(&host.id);
+            if let Some(agent) = host.get::<agent::Agent>() {
+                agent.shutdown();
+            }
+            if let Some(view) = host.main_webview() {
+                let _ = view.close();
+            }
+            if let Some(logs) = host.get::<logs::Logs>() {
+                logs::remove_shell(&logs);
+            }
+            return Err(OpenError::Failed(error));
+        }
+        Ok(host)
+    }
+}
+
+fn start(host: &Arc<ProfileHost>, opening: &Opening) -> Result<(), String> {
+    let paths = host.paths.clone();
+    let logs = Arc::new(logs::Logs::open(&paths.logs_dir()));
+    logs::install_shell(&logs);
+    host.put(logs);
+    host.log(&format!("shell start, profile {}", paths.root().display()));
+
+    let config_path = paths.app_json();
+    let mut config = AppConfig::load(&config_path);
+    if let Some(wanted) = &opening.app {
+        let source = AppSource::parse_main(wanted, "--app", "the start stops")?;
+        config.app = Some(match &source {
+            AppSource::Folder(folder) => folder.display().to_string(),
+            _ => wanted.clone(),
+        });
+    }
+    let resolved = crate::app_source::resolve_source(
+        AppSource::from_config(&config),
+        &window::web_url(),
+        config.port,
+    )?;
+    if resolved.port.is_some() && resolved.port != config.port {
+        config.port = resolved.port;
+    }
+    if let Some(wanted) = &opening.mini_app {
+        if wanted == "none" {
+            config.mini_app = None;
+            config.mini_port = None;
+        } else {
+            let source = AppSource::parse(wanted).map_err(|e| e.to_string())?;
+            config.mini_app = Some(match &source {
+                AppSource::Folder(folder) => folder.display().to_string(),
+                _ => wanted.clone(),
+            });
+        }
+    }
+    if opening.app.is_some() || opening.mini_app.is_some() || config.port.is_some() {
+        let _ = config.save(&config_path);
+    }
+    host.log(&format!("web {}", resolved.web_url));
+    host.put(Arc::new(handlers::PendingMini::new(
+        config.mini_app.clone(),
+        config.mini_port,
+        config_path.clone(),
+    )));
+
+    studio::install(host);
+    let installed = bridge::install(host, &resolved.web_url, &vault_account(host.custom, &paths))?;
+    let exe_dir = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(Path::to_path_buf));
+    let env = |name: &str| {
+        cfg!(debug_assertions)
+            .then(|| std::env::var(name).ok())
+            .flatten()
+    };
+    let locate = |command: &str| {
+        exe_dir
+            .as_deref()
+            .and_then(|dir| sidecar::locate(&paths, dir, &env, command))
+    };
+    let node_sink = Arc::new(logs::Sink::new(
+        paths.logs_dir().join("node.log"),
+        logs::MAX_BYTES,
+        logs::KEEP,
+    ));
+    let served_paths = paths.clone();
+    let node = locate("serve").map(|spec| {
+        Arc::new(sidecar::Sidecar::start(
+            spec,
+            node_sink,
+            Box::new(move || mcp_pipe::is_served(&served_paths)),
+        ))
+    });
+    if node.is_none() {
+        host.log("dou sidecar not found; MCP and the engine are off");
+    }
+    let engine_expected = node.is_some() || mcp_pipe::is_served(&paths);
+    runtime_link::install(host, resolved.web_url.clone(), engine_expected);
+    host.put(Arc::new(fcm::TokenSlot::new(node.is_some())));
+    host.put(Arc::new(agent::Agent::new(paths.clone(), node)));
+    window::open_main(host, &resolved.web_url, &installed.init_script)
+        .map_err(|e| e.to_string())?;
+    host.put(Arc::new(shell_host::Running {
+        paths: paths.clone(),
+        source: resolved.source,
+        web_url: resolved.web_url,
+    }));
+    shell_sock::start(&paths, Arc::new(shell_host::ShellHost::for_host(host)))
+        .map_err(|e| format!("shell.sock: {e}"))?;
+    Ok(())
+}

@@ -71,6 +71,10 @@ pub enum Route {
     Os,
 }
 
+pub fn for_profile(route: Route, shown: bool) -> Route {
+    if shown { route } else { Route::InApp }
+}
+
 pub fn route(visible: bool, focused: bool, minimized: bool) -> Route {
     if visible && focused && !minimized {
         Route::InApp
@@ -438,5 +442,13 @@ mod tap_tests {
         assert_eq!(path(json!({ "link": long }), None), None);
         assert_eq!(checked_path("/ok").as_deref(), Some("/ok"));
         assert_eq!(checked_path("relative"), None);
+    }
+
+    #[test]
+    fn a_hidden_profile_never_raises_an_os_notification() {
+        assert_eq!(for_profile(Route::Os, true), Route::Os);
+        assert_eq!(for_profile(Route::InApp, true), Route::InApp);
+        assert_eq!(for_profile(Route::Os, false), Route::InApp);
+        assert_eq!(for_profile(Route::InApp, false), Route::InApp);
     }
 }

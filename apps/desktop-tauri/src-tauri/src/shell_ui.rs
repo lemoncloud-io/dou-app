@@ -96,8 +96,15 @@ pub fn toggle_action(visible: bool, minimized: bool, focused: bool) -> Toggle {
     }
 }
 
-pub fn show_profile(host: &crate::profile_host::ProfileHost) {
-    show_main(host.app());
+pub fn show_profile(host: &std::sync::Arc<crate::profile_host::ProfileHost>) {
+    let handle = host.app().clone();
+    let host = std::sync::Arc::clone(host);
+    if let Err(error) = handle.clone().run_on_main_thread(move || {
+        crate::studio::profiles::show(&host);
+        show_main_now(&handle);
+    }) {
+        eprintln!("the main window could not be shown: {error}");
+    }
 }
 
 pub fn show_main(app: &AppHandle) {
