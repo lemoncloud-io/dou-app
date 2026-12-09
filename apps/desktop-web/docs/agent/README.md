@@ -73,8 +73,8 @@ and for everything), and, under **Posting limit**, posts per minute (1–600) an
 
 The tab lists the engine's activity log (`dou/activity`, the latest 200), newest first, read every three seconds while
 the window is visible. Each entry has its time, a kind badge (read, posted, window, asked), a sentence built from the
-tool name and the room's title (from the list the Permissions tab already read; "a room" otherwise, so this tab adds
-nothing to the log it shows), and, for a refused
+tool name and the room's title (from the list the Permissions tab read, while it is still cached after coming here straight from
+that tab; "a room" otherwise, so this tab adds nothing to the log it shows), and, for a refused
 call, the reason. A tool this page does not know reads "Used <tool>".
 
 - The kind buttons filter the list; "All" shows everything.
