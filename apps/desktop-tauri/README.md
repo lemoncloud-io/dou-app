@@ -52,7 +52,7 @@ For a production bundle that sits beside the dev one, add `--config src-tauri/ta
 
 `.github/workflows/build-desktop-tauri.yml` builds the app with the `dou` and `dou-mcp` sidecars inside. It runs only for a release or by hand, like the CLI release, never on a pull request: `desktop-tauri.yml` checks every pull request.
 
-- **Tag push** `dou-studio-dev-v<version>` or `dou-studio-prod-v<version>`: the release below for that stage, built from the tagged commit. `git tag dou-studio-dev-v0.1.0 origin/develop && git push origin dou-studio-dev-v0.1.0` (the runbook below has the steps).
+- **Tag push** `dou-studio-dev-v<version>` or `dou-studio-prod-v<version>`: the release below for that stage, built from the tagged commit (the runbook below has the steps).
 - **Manual run without a version:** a macOS arm64 `.dmg`, a macOS x64 `.dmg` and a Windows NSIS `.exe` as run artifacts for the `stage` you pick (`dev` or `prod`), to try a branch before a release.
 - **Manual run with a version** (`X.Y.Z`): a GitHub Release tagged `dou-studio-<stage>-v<version>`, a pre-release for `dev`. It holds `dou-studio-<stage>-<version>-macos-arm64.dmg`, `-macos-x64.dmg`, `-windows-x64-setup.exe`, the updater archives with their `.sig` files and `latest.json`. The run then uploads that `latest.json` to the stage's feed release, `dou-studio-dev-updates` or `dou-studio-prod-updates`, where installed apps look for updates. Do not delete the feed releases. A release that already exists stops the run, and so does a manual run whose tag exists, so each release needs a higher version.
 
@@ -66,26 +66,29 @@ Signing:
 
 Repository secrets the release reads:
 
-| Secret                                                            | What it holds                                                                                    |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`                            | the Developer ID Application certificate as a base64 `.p12`, and its password                    |
-| `APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`           | the App Store Connect API key (`.p8`, base64), its key ID and its issuer ID, for notarization    |
-| `DESKTOP_TAURI_UPDATER_KEY`, `DESKTOP_TAURI_UPDATER_KEY_PASSWORD` | the private key file from `cargo tauri signer generate` (its text, as written), and its password |
+| Secret                                                      | What it holds                                                                                    |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`                      | the Developer ID Application certificate as a base64 `.p12`, and its password                    |
+| `APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`     | the App Store Connect API key (`.p8`, base64), its key ID and its issuer ID, for notarization    |
+| `DOU_STUDIO_UPDATER_KEY`, `DOU_STUDIO_UPDATER_KEY_PASSWORD` | the private key file from `cargo tauri signer generate` (its text, as written), and its password |
 
 To replace the updater key, generate a new pair, put the new public key in `plugins.updater.pubkey` of `src-tauri/tauri.conf.json` and the private half in the secrets. Apps installed before the change cannot verify updates signed with the new key, so they must be reinstalled by hand.
 
 ### Release runbook
 
-1. **Secrets, once.** Store the updater key pair's private file and its password: `gh secret set DESKTOP_TAURI_UPDATER_KEY < <key file>` and `gh secret set DESKTOP_TAURI_UPDATER_KEY_PASSWORD < <password file>` (or type the password at the prompt). Check its public half equals `plugins.updater.pubkey` first; a mismatch builds and publishes, but every installed app refuses the update. Keep a copy of the private file somewhere safe: without it no installed app can update again.
+1. **Secrets, once.** Store the updater key pair's private file and its password: `gh secret set DOU_STUDIO_UPDATER_KEY < <key file>` and `gh secret set DOU_STUDIO_UPDATER_KEY_PASSWORD < <password file>` (or type the password at the prompt). Check its public half equals `plugins.updater.pubkey` first; a mismatch builds and publishes, but every installed app refuses the update. Keep a copy of the private file somewhere safe: without it no installed app can update again.
 2. **Hand-off page.** The sign-in hand-off page must know `app=studio` before a release reaches anyone: deploy desktop-web to the stage first, then open `https://desktop.dou.chatic.io/auth/oauth-response?app=studio&provider=google` (`desktop.dou-dev.chatic.io` for dev) and check that its open-the-app link is `dou-studio://open` (`dou-studio-dev://open` on dev). Without it Google and Apple sign-in open the Electron app instead.
 3. **Try the commit.** Run the workflow by hand without a version for each stage you release (`gh workflow run build-desktop-tauri.yml --ref develop -f stage=prod`), and open the run artifacts.
-4. **Tag the merged commit**, from `origin/develop`, never a local branch, with a version higher than the stage's last one:
+4. **Tag the merged commit**, from `origin/develop`, never a local branch, with a version higher than the stage's last one. Tag the newest commit whose message has no `[skip ci]`: the tip of `develop` is often the root version bump, which carries `[skip ci]`, and GitHub then starts no run for the tag push either.
 
     ```bash
     git fetch origin develop
-    git tag dou-studio-dev-v0.1.0 origin/develop && git push origin dou-studio-dev-v0.1.0
-    git tag dou-studio-prod-v0.1.0 origin/develop && git push origin dou-studio-prod-v0.1.0
+    c=$(git log origin/develop --format='%H %s' | grep -v -m1 '\[skip ci\]' | cut -d' ' -f1)
+    git tag dou-studio-dev-v0.1.0 "$c" && git push origin dou-studio-dev-v0.1.0
+    git tag dou-studio-prod-v0.1.0 "$c" && git push origin dou-studio-prod-v0.1.0
     ```
+
+    No run under Actions a minute after the push means the tag sits on a `[skip ci]` commit: delete it (`git push origin :refs/tags/<tag> && git tag -d <tag>`) and tag again.
 
     Dev and prod keep separate version lines and feeds. Each tag gives one GitHub Release (dev a pre-release, neither marked Latest, so the Electron release stays Latest) holding the two disk images, the Windows installer, the updater archives with their `.sig` files and `latest.json`, and copies that `latest.json` to `dou-studio-<stage>-updates`.
 

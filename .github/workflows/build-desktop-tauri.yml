@@ -64,7 +64,7 @@ jobs:
                   INPUT_VERSION: ${{ inputs.version }}
                   HAS_MAC_CERT: ${{ secrets.MAC_CSC_LINK != '' && secrets.MAC_CSC_KEY_PASSWORD != '' }}
                   HAS_NOTARY: ${{ secrets.APPLE_API_KEY != '' && secrets.APPLE_API_KEY_ID != '' && secrets.APPLE_API_ISSUER != '' }}
-                  HAS_UPDATER_KEY: ${{ secrets.DESKTOP_TAURI_UPDATER_KEY != '' && secrets.DESKTOP_TAURI_UPDATER_KEY_PASSWORD != '' }}
+                  HAS_UPDATER_KEY: ${{ secrets.DOU_STUDIO_UPDATER_KEY != '' && secrets.DOU_STUDIO_UPDATER_KEY_PASSWORD != '' }}
               run: |
                   arm='{"os":"macos-latest","platform":"macos-arm64"}'
                   x64='{"os":"macos-15-intel","platform":"macos-x64"}'
@@ -97,7 +97,7 @@ jobs:
                   missing=()
                   [ "$HAS_MAC_CERT" = true ] || missing+=('MAC_CSC_LINK and MAC_CSC_KEY_PASSWORD (macOS signing)')
                   [ "$HAS_NOTARY" = true ] || missing+=('APPLE_API_KEY, APPLE_API_KEY_ID and APPLE_API_ISSUER (notarization)')
-                  [ "$HAS_UPDATER_KEY" = true ] || missing+=('DESKTOP_TAURI_UPDATER_KEY and DESKTOP_TAURI_UPDATER_KEY_PASSWORD (update signing)')
+                  [ "$HAS_UPDATER_KEY" = true ] || missing+=('DOU_STUDIO_UPDATER_KEY and DOU_STUDIO_UPDATER_KEY_PASSWORD (update signing)')
                   for item in "${missing[@]}"; do
                       if [ "$BUILD_STAGE" = prod ]; then
                           echo "::error::a prod release needs the secrets $item"
@@ -275,7 +275,7 @@ jobs:
               if: env.RELEASE == 'true'
               shell: bash
               env:
-                  HAS_UPDATER_KEY: ${{ secrets.DESKTOP_TAURI_UPDATER_KEY != '' && secrets.DESKTOP_TAURI_UPDATER_KEY_PASSWORD != '' }}
+                  HAS_UPDATER_KEY: ${{ secrets.DOU_STUDIO_UPDATER_KEY != '' && secrets.DOU_STUDIO_UPDATER_KEY_PASSWORD != '' }}
               working-directory: apps/desktop-tauri/src-tauri
               run: |
                   node - <<'EOF' >> "$GITHUB_ENV"
@@ -303,8 +303,8 @@ jobs:
               shell: bash
               working-directory: apps/desktop-tauri/src-tauri
               env:
-                  TAURI_SIGNING_PRIVATE_KEY: ${{ env.RELEASE == 'true' && secrets.DESKTOP_TAURI_UPDATER_KEY || '' }}
-                  TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ env.RELEASE == 'true' && secrets.DESKTOP_TAURI_UPDATER_KEY_PASSWORD || '' }}
+                  TAURI_SIGNING_PRIVATE_KEY: ${{ env.RELEASE == 'true' && secrets.DOU_STUDIO_UPDATER_KEY || '' }}
+                  TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ env.RELEASE == 'true' && secrets.DOU_STUDIO_UPDATER_KEY_PASSWORD || '' }}
               run: |
                   bundles=nsis
                   if [ "$RUNNER_OS" = macOS ]; then bundles=app,dmg; fi
