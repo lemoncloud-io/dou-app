@@ -1144,7 +1144,8 @@
             },
             "openProfile": "View {{name}}'s profile",
             "openMembers": "View members",
-            "openSettings": "Room settings"
+            "openSettings": "Room settings",
+            "openSearch": "Search this room"
         },
         "settings": {
             "title": "Room Settings",
@@ -1599,7 +1600,13 @@
         "searching": "Searching",
         "scopeNotice": "Only this cloud is searched",
         "scopeNoticeNamed": "Only '{{cloud}}' is searched",
-        "unknownSender": "Unknown user"
+        "unknownSender": "Unknown user",
+        "roomPlaceholder": "Search this room",
+        "roomScope": "Searching '{{room}}'",
+        "roomScopeUnnamed": "Searching this room",
+        "roomScopeHint": "Only messages saved on this device are searched.",
+        "searchEverywhere": "Search all chats",
+        "threadReply": "Thread reply"
     },
     "placeSettings": {
         "title": "Place Settings",

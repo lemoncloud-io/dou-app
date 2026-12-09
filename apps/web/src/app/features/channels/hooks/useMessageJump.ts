@@ -10,7 +10,11 @@ import type { ClientChatView } from '../types';
 import type { LoadMoreOptions } from './useRoomChats';
 
 const MAX_JUMP_PAGES = 8;
-const HIGHLIGHT_MS = 2000;
+const HIGHLIGHT_FADE_IN_MS = 150;
+const HIGHLIGHT_HOLD_MS = 1400;
+const HIGHLIGHT_FADE_OUT_MS = 600;
+const HIGHLIGHT_MS = HIGHLIGHT_FADE_IN_MS + HIGHLIGHT_HOLD_MS + HIGHLIGHT_FADE_OUT_MS;
+const SMOOTH_SCROLL_SCREENS = 2;
 const HIGHLIGHT_CLASSNAMES = [
     'relative',
     'isolate',
@@ -25,15 +29,64 @@ const HIGHLIGHT_CLASSNAMES = [
 ];
 
 const added = new WeakMap<HTMLElement, string[]>();
+const pendingDrops = new Map<string, ReturnType<typeof setTimeout>>();
+const fades = new WeakMap<HTMLElement, Animation>();
+
+const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+const fadeHighlight = (node: HTMLElement) => {
+    if (prefersReducedMotion() || typeof node.animate !== 'function') return;
+    try {
+        fades.set(
+            node,
+            node.animate(
+                [
+                    { opacity: 0, offset: 0, easing: 'ease-out' },
+                    { opacity: 1, offset: HIGHLIGHT_FADE_IN_MS / HIGHLIGHT_MS },
+                    { opacity: 1, offset: (HIGHLIGHT_FADE_IN_MS + HIGHLIGHT_HOLD_MS) / HIGHLIGHT_MS, easing: 'ease-in' },
+                    { opacity: 0, offset: 1 },
+                ],
+                { duration: HIGHLIGHT_MS, fill: 'forwards', pseudoElement: '::before' }
+            )
+        );
+    } catch {
+        fades.delete(node);
+    }
+};
+
+const scrollBehaviorFor = (container: HTMLElement, node: HTMLElement, firstLook: boolean): ScrollBehavior => {
+    if (!firstLook || prefersReducedMotion() || container.clientHeight === 0) return 'auto';
+    const view = container.getBoundingClientRect();
+    const box = node.getBoundingClientRect();
+    const distance = Math.abs(box.top + box.height / 2 - (view.top + view.height / 2));
+    return distance <= container.clientHeight * SMOOTH_SCROLL_SCREENS ? 'smooth' : 'auto';
+};
+
+const releases = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
 
 const highlight = (node: HTMLElement, on: boolean) => {
+    clearTimeout(releases.get(node));
+    releases.delete(node);
     if (on) {
         const names = HIGHLIGHT_CLASSNAMES.filter(name => !node.classList.contains(name));
         node.classList.add(...names);
         added.set(node, [...(added.get(node) ?? []), ...names]);
+        fades.get(node)?.cancel();
+        fadeHighlight(node);
+        if (fades.has(node)) {
+            releases.set(
+                node,
+                setTimeout(() => {
+                    releases.delete(node);
+                    node.removeAttribute('data-highlight');
+                }, HIGHLIGHT_FADE_IN_MS + HIGHLIGHT_HOLD_MS)
+            );
+        }
     } else {
         node.classList.remove(...(added.get(node) ?? []));
         added.delete(node);
+        fades.get(node)?.cancel();
+        fades.delete(node);
     }
     node.toggleAttribute('data-highlight', on);
 };
@@ -72,7 +125,13 @@ export const useMessageJump = ({
     const target = useMessageJumpStore(s => s.target);
     const clear = useMessageJumpStore(s => s.clear);
     const { t } = useTranslation();
-    const progressRef = useRef<{ nonce: number; pages: number; done: boolean; askedOwnPage?: boolean } | null>(null);
+    const progressRef = useRef<{
+        nonce: number;
+        pages: number;
+        done: boolean;
+        askedOwnPage?: boolean;
+        firstLook?: boolean;
+    } | null>(null);
     const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const onGiveUpRef = useRef(onGiveUp);
     onGiveUpRef.current = onGiveUp;
@@ -83,8 +142,10 @@ export const useMessageJump = ({
         if (!container) return;
 
         if (progressRef.current?.nonce !== target.nonce) {
-            progressRef.current = { nonce: target.nonce, pages: 0, done: false };
+            progressRef.current = { nonce: target.nonce, pages: 0, done: false, firstLook: true };
         }
+        const firstLook = progressRef.current.firstLook === true;
+        progressRef.current.firstLook = false;
         if (progressRef.current.done) return;
 
         if (!isInJoinWindow({ chatNo: target.chatNo }, joinedNo)) {
@@ -97,7 +158,10 @@ export const useMessageJump = ({
 
         const node = container.querySelector<HTMLElement>(`[data-chat-no="${target.chatNo}"]`);
         if (node) {
-            node.scrollIntoView({ block: target.block ?? 'center' });
+            const behavior = scrollBehaviorFor(container, node, firstLook);
+            node.scrollIntoView(
+                behavior === 'smooth' ? { block: target.block ?? 'center', behavior } : { block: target.block ?? 'center' }
+            );
             if (target.highlight !== false) {
                 highlight(node, true);
                 if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
@@ -153,12 +217,20 @@ export const useMessageJump = ({
         fetchThrough,
     ]);
 
-    useEffect(
-        () => () => {
-            if (isJumpTargetFor(useMessageJumpStore.getState().target, channelId, threadRootNo)) clear();
-        },
-        [channelId, threadRootNo, clear]
-    );
+    useEffect(() => {
+        const surface = `${channelId}#${threadRootNo ?? ''}`;
+        clearTimeout(pendingDrops.get(surface));
+        pendingDrops.delete(surface);
+        return () => {
+            pendingDrops.set(
+                surface,
+                setTimeout(() => {
+                    pendingDrops.delete(surface);
+                    if (isJumpTargetFor(useMessageJumpStore.getState().target, channelId, threadRootNo)) clear();
+                }, 0)
+            );
+        };
+    }, [channelId, threadRootNo, clear]);
 
     useEffect(
         () => () => {

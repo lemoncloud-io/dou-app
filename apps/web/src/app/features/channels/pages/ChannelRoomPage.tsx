@@ -106,6 +106,7 @@ import { isSendKey } from '../utils/composerEnter';
 import { mentionViewerOf } from '../utils/mentionHighlight';
 import { buildMentionCandidates } from '../utils/mentionInput';
 import { isJumpTargetFor, useMessageJumpStore } from '../../../stores/useMessageJumpStore';
+import { roomSearchPath } from '../../../stores/useRoomSearchStore';
 import { unreadEntryOf } from '../utils/unreadEntry';
 import { buildThreadIndex, unseenReplies } from '../utils/buildThread';
 import { foldReactions, hasMyReaction } from '../utils/foldReactions';
@@ -1068,6 +1069,10 @@ export const ChannelRoomPage = () => {
     );
 
     const openSettings = () => navigate(ROUTES.channels.settings(stableChannelId), { state: { roomDistance: 1 } });
+    const openSearch = () =>
+        navigate(roomSearchPath(ROUTES.search.root, { channelId: stableChannelId, cid: roomCid, uid: userId }), {
+            state: { roomName: roomTitle },
+        });
 
     return (
         <div
@@ -1093,6 +1098,8 @@ export const ChannelRoomPage = () => {
                     metaLabel={isGroupChat ? t('chat.room.openMembers') : undefined}
                     onMore={openSettings}
                     moreLabel={t('chat.room.openSettings')}
+                    onSearch={openSearch}
+                    searchLabel={t('chat.room.openSearch')}
                     className="border-b border-border"
                 />
                 <GuestSignInCard channelId={channelId} />

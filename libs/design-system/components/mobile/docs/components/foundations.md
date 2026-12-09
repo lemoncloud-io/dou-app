@@ -89,7 +89,8 @@ import it from `@chatic/design-system-assets/icons`.
 
 - `MessageBubble`: the root is the named group `group/bubble` with `data-variant` (`mine` is navy in both themes).
   Content such as `CodeBlock` reads it to pick a tint for its ground. Inside an ancestor marked `data-highlight`
-  (a message jumped to), the light bubble gets the page ground and an inset lime ring, which moves nothing.
+  (a message jumped to), the light bubble gets the page ground and an inset lime ring, which moves nothing. Both
+  ease in over 150 ms and back out over 600 ms, instantly with reduced motion.
   Long tokens wrap with `overflow-wrap: anywhere`, the only value that also shrinks min-content width.
 - `AudioSeekBar`: a native range input lies over the drawing and takes every gesture, so dragging and arrows behave
   as the platform slider does. A drag reports where it is through `onScrub` and seeks once, when it ends. Unknown
