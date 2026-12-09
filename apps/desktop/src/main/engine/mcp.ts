@@ -25,6 +25,22 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 
 export type EngineRequest = (socketPath: string, method: string, params: unknown) => Promise<unknown>;
 
+const failure = (message: string, code: string | undefined): Error => Object.assign(new Error(message), { code });
+
+const errorCode = (error: Record<string, unknown>): string | undefined => {
+    const data = error['data'];
+    if (isRecord(data) && typeof data['code'] === 'string') return data['code'];
+    return error['code'] === -32601 ? 'unknown_method' : undefined;
+};
+
+let registering: Promise<unknown> = Promise.resolve();
+
+export const serially = <T>(task: () => Promise<T>): Promise<T> => {
+    const run = registering.then(task, task);
+    registering = run.catch(() => undefined);
+    return run;
+};
+
 export const engineRequest = (
     socketPath: string,
     method: string,
@@ -50,11 +66,9 @@ export const engineRequest = (
         socket.once('error', (error: NodeJS.ErrnoException) =>
             settle(() =>
                 reject(
-                    new Error(
-                        NOT_RUNNING.has(error.code ?? '')
-                            ? 'The DoU engine is not running. Open DoU and sign in first.'
-                            : `The DoU engine could not be reached (${error.code ?? error.message}).`
-                    )
+                    NOT_RUNNING.has(error.code ?? '')
+                        ? failure('The DoU engine is not running. Open DoU and sign in first.', 'not_running')
+                        : failure(`The DoU engine could not be reached (${error.code ?? error.message}).`, undefined)
                 )
             )
         );
@@ -78,13 +92,13 @@ export const engineRequest = (
                 const error = message['error'];
                 if (isRecord(error)) {
                     const text = typeof error['message'] === 'string' ? error['message'] : 'The DoU engine refused.';
-                    settle(() => reject(new Error(text)));
+                    settle(() => reject(failure(text, errorCode(error))));
                 } else settle(() => resolve(message['result']));
                 return;
             }
         });
         socket.once('close', () =>
-            settle(() => reject(new Error('The DoU engine closed the connection before it answered.')))
+            settle(() => reject(failure('The DoU engine closed the connection before it answered.', 'not_running')))
         );
     });
 
@@ -100,7 +114,8 @@ const textOf = (error: unknown): string => (error instanceof Error ? error.messa
 
 const connectClaudeCode = async ({ socketPath, request = engineRequest, ask, tell }: ClaudeTrayDeps) => {
     try {
-        const add = (replace: boolean) => request(socketPath, 'dou/register/add', { target: 'claude-code', replace });
+        const add = (replace: boolean) =>
+            serially(() => request(socketPath, 'dou/register/add', { target: 'claude-code', replace }));
         let result = await add(false);
         if (isRecord(result) && Array.isArray(result['conflict'])) {
             const others = result['conflict'].map(String).join('\n');

@@ -128,4 +128,34 @@ describe('engine MCP for Claude', () => {
         expect(request).not.toHaveBeenCalledWith('/s', 'dou/register/add', { target: 'claude-code', replace: true });
         expect(told).toEqual([]);
     });
+    it("keeps the engine's error code for the caller", async () => {
+        const path = await serve(request =>
+            request.method === 'dou/settings/set'
+                ? {
+                      error: {
+                          code: -32000,
+                          message: 'tier must be one of off, read, write, full',
+                          data: { code: 'bad_params' },
+                      },
+                  }
+                : { error: { code: -32601, message: `unknown method ${request.method}` } }
+        );
+        await expect(engineRequest(path, 'dou/settings/set', {})).rejects.toMatchObject({
+            code: 'bad_params',
+            message: 'tier must be one of off, read, write, full',
+        });
+        await expect(engineRequest(path, 'dou/nope', {})).rejects.toMatchObject({ code: 'unknown_method' });
+        await expect(engineRequest(join(dir, 'missing.sock'), 'dou/status', {})).rejects.toMatchObject({
+            code: 'not_running',
+        });
+    });
+
+    it('reports an engine that closed before it answered as not running', async () => {
+        const path = await new Promise<string>(resolve => {
+            const socketPath = join(dir, 'close.sock');
+            server = createServer(socket => socket.on('data', () => socket.end()));
+            server.listen(socketPath, () => resolve(socketPath));
+        });
+        await expect(engineRequest(path, 'dou/status', {})).rejects.toMatchObject({ code: 'not_running' });
+    });
 });

@@ -4,8 +4,21 @@ export { desktopShellDiagnostics } from './diagnostics';
 export { desktopShellLinks } from './links';
 export { desktopMedia } from './media';
 export { desktopShellNotificationFeed } from './notificationFeed';
-export { getCustomUiApi, getDownloadsApi, getLoginItemApi, getShellApp } from './preload';
+export { getAgentApi, getCustomUiApi, getDownloadsApi, getLoginItemApi, getShellApp } from './preload';
 export type {
+    AgentActivityEntry,
+    AgentApi,
+    AgentClientStatus,
+    AgentConnectors,
+    AgentConnectResult,
+    AgentEngineState,
+    AgentRequest,
+    AgentResult,
+    AgentRoom,
+    AgentSettings,
+    AgentSettingsChange,
+    AgentTarget,
+    AgentTier,
     CustomUiApi,
     CustomUiStatus,
     DownloadDone,
