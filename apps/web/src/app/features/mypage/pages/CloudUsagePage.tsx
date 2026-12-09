@@ -30,7 +30,6 @@ import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpace
 import { cloudDisplayName } from '../../../utils';
 import { useCloudUsage } from '../hooks/useCloudUsage';
 import { useOwnedCloud } from '../hooks/useOwnedCloud';
-import { CLOUD_USAGE_DEMO_NAME, isCloudUsageDemo } from '../lib/cloudUsageDemo';
 import {
     addDays,
     amountTotal,
@@ -182,9 +181,8 @@ export const CloudUsagePage = () => {
     const navigate = useNavigateWithTransition();
     const { cloudId } = useParams<{ cloudId: string }>();
     const { cloud, isResolved } = useOwnedCloud(cloudId);
-    const demo = isCloudUsageDemo();
-    const usageCloudId = cloud?.id ?? (demo ? cloudId : undefined);
-    const name = cloud ? cloudDisplayName(cloud) : demo ? CLOUD_USAGE_DEMO_NAME : (cloudId ?? '');
+    const usageCloudId = cloud?.id;
+    const name = cloud ? cloudDisplayName(cloud) : (cloudId ?? '');
     const locale = i18n.language;
     const today = todayKst();
     const earliest = addDays(today, -(HISTORY_DAYS - 1));
@@ -201,10 +199,10 @@ export const CloudUsagePage = () => {
 
     // ratchet-allow useEffect -- leave for the cloud list when the cloud is gone, same as CloudHubPage
     useEffect(() => {
-        if ((!demo && isResolved && !cloud) || errorKind === 'gone') {
+        if ((isResolved && !cloud) || errorKind === 'gone') {
             navigate(ROUTES.mypage.cloud.manage, { replace: true });
         }
-    }, [demo, isResolved, cloud, errorKind, navigate]);
+    }, [isResolved, cloud, errorKind, navigate]);
 
     const showDay = (date: string) => {
         setHourDate(date);

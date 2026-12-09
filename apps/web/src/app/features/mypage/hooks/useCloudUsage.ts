@@ -4,7 +4,6 @@ import { runtime } from '@chatic/runtime-react';
 
 import { cloudUsageKeys } from '../../../hooks/queryKeys';
 import type { CloudUsageView, UsagePeriod } from '../lib/cloudUsage';
-import { fetchCloudUsageDemo, isCloudUsageDemo } from '../lib/cloudUsageDemo';
 
 const usageParams = (period: UsagePeriod): Record<string, unknown> => ({
     from: period.from,
@@ -15,12 +14,10 @@ const usageParams = (period: UsagePeriod): Record<string, unknown> => ({
 
 export const useCloudUsage = (cloudId: string | undefined, period: UsagePeriod) => {
     const { cloud } = runtime.data.useRuntimeRepositories();
+    const params = usageParams(period);
     return useQuery({
-        queryKey: cloudUsageKeys.list({ cloudId, from: period.from, to: period.to, grain: period.grain ?? 'day' }),
-        queryFn: () =>
-            isCloudUsageDemo()
-                ? fetchCloudUsageDemo(cloudId as string, period)
-                : cloud.fetchCloudUsage<CloudUsageView>(cloudId as string, usageParams(period)),
+        queryKey: cloudUsageKeys.list({ cloudId, ...params }),
+        queryFn: () => cloud.fetchCloudUsage<CloudUsageView>(cloudId as string, params),
         enabled: !!cloudId,
         staleTime: 0,
         refetchOnWindowFocus: false,

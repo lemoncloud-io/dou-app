@@ -96,6 +96,17 @@ describe('CloudHttpDataSource', () => {
         expect(Object.keys(dataSource)).not.toContain('localDataSource');
         await dataSource.listClouds(undefined, context);
     });
+    it('fetchCloudUsage — passes the cloud and period to the usage route as is', async () => {
+        gateway.usage.mockResolvedValue({ cloudId: 'c1' });
+
+        await expect(
+            dataSource.fetchCloudUsage('c1', { from: '2026-12-09', to: '2026-12-09', hours: 1 })
+        ).resolves.toEqual({
+            cloudId: 'c1',
+        });
+        expect(gateway.usage).toHaveBeenCalledWith('c1', { from: '2026-12-09', to: '2026-12-09', hours: 1 });
+    });
+
     it('fetchMiniAppUrl — reads the mini app link off the relay cloud view', async () => {
         gateway.get.mockResolvedValue({ id: 'c1', name: 'A', miniAppUrl: 'https://shop.example/' } as any);
 
