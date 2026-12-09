@@ -53,7 +53,6 @@ export const MoveCloudButton = ({ cloudId, cloudName }: MoveCloudButtonProps) =>
         <>
             <Button
                 variant="outline"
-                tone="black"
                 size="sm"
                 loading={moving}
                 disabled={!!accountId && !joinedFetched}
