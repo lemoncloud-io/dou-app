@@ -140,13 +140,28 @@ describe('CloudUsagePage', () => {
         expect(screen.getByText(`${K}.unavailable`)).toBeInTheDocument();
     });
 
-    it('offers a retry when the usage could not be read', () => {
+    it('keeps the hourly section and the period pickers when only the period read fails', () => {
         periodState = { error: { status: 500 } };
 
         render(<CloudUsagePage />);
 
-        expect(screen.getByText(`${K}.failed`)).toBeInTheDocument();
-        expect(screen.getAllByText(`${K}.refresh`).length).toBeGreaterThan(0);
+        expect(screen.getByText(`${K}.todaySoFar`)).toBeInTheDocument();
+        expect(screen.getByText(`${K}.grain.day`)).toBeInTheDocument();
+        expect(screen.getAllByText(`${K}.failed`).length).toBeGreaterThan(0);
+        expect(screen.getByText(`${K}.refresh`)).toBeInTheDocument();
+    });
+
+    it('offers the last 7 days back when the server refuses the chosen range', () => {
+        periodState = { error: { status: 400 } };
+
+        render(<CloudUsagePage />);
+        fireEvent.click(screen.getByText(`${K}.grain.month`));
+        usageCalls.length = 0;
+        fireEvent.click(screen.getByText(`${K}.resetRange`));
+
+        const last = usageCalls[usageCalls.length - 1].period;
+        expect(screen.getByText(`${K}.invalidRange`)).toBeInTheDocument();
+        expect(last).toMatchObject({ grain: 'day', from: addDays(today, -6), to: today });
     });
 
     it('marks a calibration factor that hit its limit', () => {

@@ -39,6 +39,7 @@ import {
     formatUsd,
     HISTORY_DAYS,
     lineGroups,
+    lineId,
     MAX_PERIOD_DAYS,
     MAX_PERIOD_MONTHS,
     monthCount,
@@ -63,6 +64,7 @@ import {
     type SpendGroupKey,
     type UsageGrain,
     type UsagePeriod,
+    type UsageErrorKind,
     type UsageTrendDay,
 } from '../lib/cloudUsage';
 
@@ -149,6 +151,29 @@ const Notice = ({ text, tone = 'muted' }: { text: string; tone?: 'muted' | 'erro
     </div>
 );
 
+const SectionError = ({
+    kind,
+    onRetry,
+    onReset,
+}: {
+    kind: UsageErrorKind;
+    onRetry: () => void;
+    onReset: () => void;
+}) => {
+    const { t } = useTranslation();
+    const invalid = kind === 'invalid';
+    return (
+        <div className="flex flex-col items-start gap-3 rounded-xl bg-control-surface px-4 py-4">
+            <Text variant="callout" className="text-destructive">
+                {t(invalid ? `${KEY}.invalidRange` : `${KEY}.failed`)}
+            </Text>
+            <Button variant="outline" onClick={invalid ? onReset : onRetry}>
+                {t(invalid ? `${KEY}.resetRange` : `${KEY}.refresh`)}
+            </Button>
+        </div>
+    );
+};
+
 const Spinner = () => (
     <div className="flex justify-center py-10">
         <IconSpinner className="size-6 animate-spin text-muted-foreground" />
@@ -192,10 +217,13 @@ export const CloudUsagePage = () => {
     const [monthRange, setMonthRange] = useState<MonthRange>({ from: monthOf(today, -5), to: monthOf(today) });
     const [fix, setFix] = useState<PeriodFix>('none');
     const hourlyRef = useRef<HTMLElement>(null);
-    const period: UsagePeriod = grain === 'day' ? { ...dayRange, grain: 'day' } : monthRangePeriod(monthRange, today);
+    const period: UsagePeriod =
+        grain === 'day' ? { ...dayRange, grain: 'day' } : monthRangePeriod(monthRange, today, earliest);
     const hourQuery = useCloudUsage(usageCloudId, { from: hourDate, to: hourDate, grain: 'day' });
     const periodQuery = useCloudUsage(usageCloudId, period);
-    const errorKind = [hourQuery.error, periodQuery.error].map(e => (e ? usageErrorKind(e) : undefined)).find(Boolean);
+    const hourError = hourQuery.error ? usageErrorKind(hourQuery.error) : undefined;
+    const periodError = periodQuery.error ? usageErrorKind(periodQuery.error) : undefined;
+    const errorKind = [hourError, periodError].find(kind => kind === 'gone' || kind === 'notReady');
 
     // ratchet-allow useEffect -- leave for the cloud list when the cloud is gone, same as CloudHubPage
     useEffect(() => {
@@ -211,7 +239,7 @@ export const CloudUsagePage = () => {
     const openMonth = (month: string) => {
         const range = monthPeriod(month);
         setGrain('day');
-        setDayRange({ from: range.from, to: range.to > today ? today : range.to });
+        setDayRange({ from: range.from < earliest ? earliest : range.from, to: range.to > today ? today : range.to });
         setFix('none');
     };
     const refetch = () => {
@@ -254,16 +282,11 @@ export const CloudUsagePage = () => {
                 <Text variant="heading" className="truncate px-4">
                     {name}
                 </Text>
-                {errorKind && errorKind !== 'gone' ? (
+                {errorKind === 'notReady' ? (
                     <div className="flex flex-col items-center gap-4 px-4 pt-10 text-center">
                         <Text variant="callout" className="text-description">
-                            {t(errorKind === 'notReady' ? `${KEY}.notReady` : `${KEY}.failed`)}
+                            {t(`${KEY}.notReady`)}
                         </Text>
-                        {errorKind !== 'notReady' && (
-                            <Button variant="outline" onClick={refetch}>
-                                {t(`${KEY}.refresh`)}
-                            </Button>
-                        )}
                     </div>
                 ) : (
                     <>
@@ -272,6 +295,8 @@ export const CloudUsagePage = () => {
                                 key={hourDate}
                                 usage={hourQuery.data}
                                 pending={hourQuery.isPending}
+                                error={hourError}
+                                onRetry={() => void hourQuery.refetch()}
                                 date={hourDate}
                                 today={today}
                                 earliest={earliest}
@@ -283,6 +308,13 @@ export const CloudUsagePage = () => {
                         <PeriodSection
                             usage={periodQuery.data}
                             pending={periodQuery.isPending}
+                            error={periodError}
+                            onRetry={() => void periodQuery.refetch()}
+                            onReset={() => {
+                                setGrain('day');
+                                setDayRange(weekPeriod(today));
+                                setFix('none');
+                            }}
                             grain={grain}
                             dayRange={dayRange}
                             monthRange={monthRange}
@@ -311,10 +343,11 @@ export const CloudUsagePage = () => {
                             periodUsage={periodQuery.data}
                             dayUsage={hourQuery.data}
                             hourDate={hourDate}
+                            failed={!!hourError || !!periodError}
                             locale={locale}
                         />
                         <Divider variant="block" />
-                        <TodaySection usage={hourQuery.data} locale={locale} />
+                        <TodaySection usage={hourQuery.data} failed={!!hourError} locale={locale} />
                         <Text variant="caption" className="px-4 text-placeholder">
                             {t(`${KEY}.scopeNote`)}
                         </Text>
@@ -329,6 +362,8 @@ export const CloudUsagePage = () => {
 interface HourlySectionProps {
     usage?: CloudUsageView;
     pending: boolean;
+    error?: UsageErrorKind;
+    onRetry: () => void;
     date: string;
     today: string;
     earliest: string;
@@ -336,7 +371,17 @@ interface HourlySectionProps {
     onDate: (date: string) => void;
 }
 
-const HourlySection = ({ usage, pending, date, today, earliest, locale, onDate }: HourlySectionProps) => {
+const HourlySection = ({
+    usage,
+    pending,
+    error,
+    onRetry,
+    date,
+    today,
+    earliest,
+    locale,
+    onDate,
+}: HourlySectionProps) => {
     const { t } = useTranslation();
     const nameOf = useNameOf();
     const f = formatters(locale);
@@ -388,7 +433,9 @@ const HourlySection = ({ usage, pending, date, today, earliest, locale, onDate }
                 />
             </div>
             <div className="mt-3 flex flex-col gap-3 px-4">
-                {pending ? (
+                {error ? (
+                    <SectionError kind={error} onRetry={onRetry} onReset={() => onDate(today)} />
+                ) : pending ? (
                     <Spinner />
                 ) : !day ? (
                     <Notice text={t(`${KEY}.dayEmpty`)} />
@@ -501,6 +548,9 @@ const HourlySection = ({ usage, pending, date, today, earliest, locale, onDate }
 interface PeriodSectionProps {
     usage?: CloudUsageView;
     pending: boolean;
+    error?: UsageErrorKind;
+    onRetry: () => void;
+    onReset: () => void;
     grain: UsageGrain;
     dayRange: UsagePeriod;
     monthRange: MonthRange;
@@ -639,8 +689,11 @@ const PeriodSection = (props: PeriodSectionProps) => {
                         disabled={grain === 'day' ? dayRange.from <= earliest : monthRange.from <= earliestMonth}
                         onClick={() =>
                             grain === 'day'
-                                ? props.onDayRange(shiftPeriod(dayRange, -1, today), 'none')
-                                : props.onMonthRange(shiftMonthRange(monthRange, -1, currentMonth), 'none')
+                                ? props.onDayRange(shiftPeriod(dayRange, -1, today, earliest), 'none')
+                                : props.onMonthRange(
+                                      shiftMonthRange(monthRange, -1, currentMonth, earliestMonth),
+                                      'none'
+                                  )
                         }
                     />
                     <Text variant="callout" className="text-description">
@@ -679,7 +732,9 @@ const PeriodSection = (props: PeriodSectionProps) => {
                 )}
             </div>
             <div className="mt-3 flex flex-col gap-3 px-4">
-                {pending ? (
+                {props.error ? (
+                    <SectionError kind={props.error} onRetry={props.onRetry} onReset={props.onReset} />
+                ) : pending ? (
                     <Spinner />
                 ) : !units.length ? (
                     <Notice
@@ -778,10 +833,11 @@ interface WhereSectionProps {
     periodUsage?: CloudUsageView;
     dayUsage?: CloudUsageView;
     hourDate: string;
+    failed: boolean;
     locale: string;
 }
 
-const WhereSection = ({ periodUsage, dayUsage, hourDate, locale }: WhereSectionProps) => {
+const WhereSection = ({ periodUsage, dayUsage, hourDate, failed, locale }: WhereSectionProps) => {
     const { t } = useTranslation();
     const f = formatters(locale);
     const [scope, setScope] = useState<'period' | 'day'>('period');
@@ -820,14 +876,17 @@ const WhereSection = ({ periodUsage, dayUsage, hourDate, locale }: WhereSectionP
                         />
                     ))
                 ) : (
-                    <Notice text={t(`${KEY}.periodEmpty`)} />
+                    <Notice
+                        text={t(failed ? `${KEY}.failed` : `${KEY}.periodEmpty`)}
+                        tone={failed ? 'error' : 'muted'}
+                    />
                 )}
             </div>
         </section>
     );
 };
 
-const TodaySection = ({ usage, locale }: { usage?: CloudUsageView; locale: string }) => {
+const TodaySection = ({ usage, failed, locale }: { usage?: CloudUsageView; failed: boolean; locale: string }) => {
     const { t } = useTranslation();
     const metric = usage?.metric$;
     const time = metric?.fetchedAt
@@ -840,7 +899,9 @@ const TodaySection = ({ usage, locale }: { usage?: CloudUsageView; locale: strin
                 {t(`${KEY}.todayHint`)}
             </Text>
             <div className="mt-2 flex flex-col gap-2 px-4">
-                {!metric ? (
+                {failed ? (
+                    <Notice text={t(`${KEY}.failed`)} tone="error" />
+                ) : !metric ? (
                     <Spinner />
                 ) : metric.status === 'unavailable' ? (
                     <Notice text={t(`${KEY}.metricUnavailable`)} />
@@ -926,7 +987,7 @@ const GroupRow = ({ group, total, usd, pct, color }: GroupRowProps) => {
             {open && (
                 <div className="flex flex-col gap-2 rounded-lg bg-control-surface px-3 py-2.5">
                     {lines.map(line => (
-                        <div key={line.useType} className="flex flex-col">
+                        <div key={lineId(line)} className="flex flex-col">
                             <div className="flex items-center justify-between gap-3">
                                 <Text variant="caption" className="text-foreground">
                                     {t(`${KEY}.line.${line.key}`, { defaultValue: line.key })}

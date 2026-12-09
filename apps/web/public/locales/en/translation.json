@@ -692,6 +692,8 @@
                 "saveFailed": "Could not save. Try again."
             },
             "usage": {
+                "invalidRange": "This range can't be shown. Go back to the last 7 days.",
+                "resetRange": "Show the last 7 days",
                 "title": "Usage",
                 "refresh": "Reload",
                 "topSpend": "Biggest cost: {{name}} {{amount}} ({{share}})",

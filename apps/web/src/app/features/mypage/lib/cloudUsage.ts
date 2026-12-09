@@ -265,13 +265,19 @@ export const rankAmounts = (amounts: SpendAmounts): Array<[SpendGroupKey, number
 
 export const dayAmounts = (day: UsageTrendDay): SpendAmounts => day.group$;
 
+export const lineId = (line: UsageLine): string => line.key || line.useType;
+
 export const lineGroups = (lines: UsageLine[]): SpendGroup[] => {
     const merged = lines.reduce<Map<string, UsageLine>>((acc, line) => {
-        const prev = acc.get(line.key);
-        const price = priceValue(line.price$) + (prev ? priceValue(prev.price$) : 0);
-        return acc.set(line.key, {
+        const id = lineId(line);
+        const prev = acc.get(id);
+        if (!prev) return acc.set(id, line);
+        return acc.set(id, {
             ...line,
-            price$: usdPrice(price),
+            services: [...new Set([...prev.services, ...line.services])],
+            ...(prev.mixed || line.mixed ? { mixed: 1 as const } : {}),
+            quantity: prev.quantity + line.quantity,
+            price$: usdPrice(priceValue(prev.price$) + priceValue(line.price$)),
         });
     }, new Map());
     return spendGroups({
@@ -322,11 +328,14 @@ export const fixPeriod = (
     };
 };
 
-export const shiftPeriod = (period: UsagePeriod, direction: -1 | 1, today: string): UsagePeriod => {
+export const shiftPeriod = (period: UsagePeriod, direction: -1 | 1, today: string, earliest = ''): UsagePeriod => {
     const span = periodDays(period);
     const to = addDays(period.to, direction * span);
     const capped = to > today ? today : to;
-    return { from: addDays(capped, -(span - 1)), to: capped };
+    const from = addDays(capped, -(span - 1));
+    if (!earliest || from >= earliest) return { from, to: capped };
+    const end = addDays(earliest, span - 1);
+    return { from: earliest, to: end > today ? today : end };
 };
 
 export const HISTORY_DAYS = 366;
@@ -371,14 +380,23 @@ export const fixMonthRange = (
     };
 };
 
-export const shiftMonthRange = (range: MonthRange, direction: -1 | 1, current: string): MonthRange => {
+export const shiftMonthRange = (
+    range: MonthRange,
+    direction: -1 | 1,
+    current: string,
+    earliestMonth = ''
+): MonthRange => {
     const span = monthCount(range);
     const to = monthOf(`${range.to}-01`, direction * span);
     const capped = to > current ? current : to;
-    return { from: monthOf(`${capped}-01`, -(span - 1)), to: capped };
+    const from = monthOf(`${capped}-01`, -(span - 1));
+    if (!earliestMonth || from >= earliestMonth) return { from, to: capped };
+    const end = monthOf(`${earliestMonth}-01`, span - 1);
+    return { from: earliestMonth, to: end > current ? current : end };
 };
 
-export const monthRangePeriod = (range: MonthRange, today: string): UsagePeriod => {
+export const monthRangePeriod = (range: MonthRange, today: string, earliest = ''): UsagePeriod => {
     const end = monthPeriod(range.to).to;
-    return { from: `${range.from}-01`, to: end > today ? today : end, grain: 'month' };
+    const from = `${range.from}-01`;
+    return { from: earliest && from < earliest ? earliest : from, to: end > today ? today : end, grain: 'month' };
 };

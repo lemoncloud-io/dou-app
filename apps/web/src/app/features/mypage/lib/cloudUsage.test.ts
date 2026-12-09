@@ -1,5 +1,6 @@
 import {
     fixMonthRange,
+    lineGroups,
     fixPeriod,
     monthCount,
     monthOf,
@@ -126,5 +127,61 @@ describe('month ranges', () => {
             to: '2026-12-02',
             grain: 'month',
         });
+    });
+});
+
+describe('the history floor', () => {
+    const today = '2026-12-09';
+    const earliest = '2025-12-09';
+
+    it('stops a day range from stepping before the floor and keeps its length', () => {
+        expect(shiftPeriod({ from: '2025-12-10', to: '2025-12-16' }, -1, today, earliest)).toEqual({
+            from: '2025-12-09',
+            to: '2025-12-15',
+        });
+    });
+
+    it('stops a month range from stepping before the floor month', () => {
+        expect(shiftMonthRange({ from: '2026-01', to: '2026-06' }, -1, '2026-12', '2025-12')).toEqual({
+            from: '2025-12',
+            to: '2026-05',
+        });
+    });
+
+    it('starts a month period no earlier than the floor day', () => {
+        expect(monthRangePeriod({ from: '2025-12', to: '2026-05' }, today, earliest)).toEqual({
+            from: '2025-12-09',
+            to: '2026-05-31',
+            grain: 'month',
+        });
+    });
+});
+
+describe('lineGroups', () => {
+    const price = (double: number) => ({ currency: 'USD', millis: Math.round(double * 1000), double });
+
+    it('merges the same line across days, keeping every service and the mixed flag', () => {
+        const groups = lineGroups([
+            { key: 'queue.requests', useType: 'R', services: ['sqs'], quantity: 10, price$: price(0.01) },
+            { key: 'queue.requests', useType: 'R', services: ['sns'], mixed: 1, quantity: 5, price$: price(0.02) },
+        ]);
+        const line = groups.flatMap(g => g.lines).find(l => l.key === 'queue.requests');
+
+        expect(line).toMatchObject({ services: ['sqs', 'sns'], mixed: 1, quantity: 15 });
+        expect(line?.price$.double).toBeCloseTo(0.03);
+    });
+
+    it('keeps lines without a key apart by their use type', () => {
+        const groups = lineGroups([
+            { key: '', useType: 'A', services: [], quantity: 1, price$: price(0.01) },
+            { key: '', useType: 'B', services: [], quantity: 1, price$: price(0.02) },
+        ]);
+
+        expect(
+            groups
+                .flatMap(g => g.lines)
+                .map(l => l.useType)
+                .sort()
+        ).toEqual(['A', 'B']);
     });
 });
