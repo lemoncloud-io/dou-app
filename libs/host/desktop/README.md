@@ -133,7 +133,7 @@ loads no `electron-updater` (whose `autoUpdater` builds the platform updater on 
 
 `AGENT_CHANNEL` (`chatic-agent`) carries one request at a time from the settings page's Claude page to the shell, which
 answers from the dou engine's `mcp.sock`. `AgentRequest` names the action: `state`, `connectors`, `copyCommand`,
-`connect` / `disconnect` (`claude-code` or `claude-desktop`), `settings` / `saveSettings`, `rooms`, `activity` /
+`connect` / `disconnect` (`claude-code`, `claude-desktop` or `codex`), `settings` / `saveSettings`, `rooms`, `activity` /
 `deleteActivity`. Every answer is an `AgentResult`: `{ ok: true, value }` or `{ ok: false, code, message }`, the code
 one of `untrusted`, `bad_request`, `unavailable` (no engine in this build, or it does not hold the session this run),
 `not_running`, `update_needed`, `bad_params`, `register_failed`, `not_allowed` (the person declined the shell's

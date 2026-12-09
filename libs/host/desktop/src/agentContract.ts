@@ -1,6 +1,6 @@
 export const AGENT_CHANNEL = 'chatic-agent';
 
-export type AgentTarget = 'claude-code' | 'claude-desktop';
+export type AgentTarget = 'claude-code' | 'claude-desktop' | 'codex';
 
 export type AgentTier = 'off' | 'read' | 'write' | 'full';
 
@@ -18,6 +18,7 @@ export interface AgentConnectors {
     name: string;
     claudeCode: AgentClientStatus;
     claudeDesktop: AgentClientStatus;
+    codex: AgentClientStatus;
 }
 
 export type AgentConnectResult = { connected: true; name: string; permissionsFailed?: true } | { conflict: true };
