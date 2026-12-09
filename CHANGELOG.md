@@ -1,5 +1,31 @@
 # Changelog
 
+## [2026-12-09] - root@0.184.0, @chatic/desktop-web@0.66.0
+
+### Features
+
+- (desktop) keep the session plain keys in the device vault
+- (desktop) start the dou engine on the device vault session
+- (desktop) hand the session to the engine on the first hello
+- (desktop-web) mirror the engine session the shell offers
+- (desktop) register the engine MCP server with Claude Code
+
+### Bug Fixes
+
+- (desktop) drop a vault answer for an engine that exited
+
+### Documentation
+
+- (adr) record the Electron engine session decision
+
+### Refactor
+
+- (desktop) send each engine request line once
+
+### Other
+
+- test: (desktop) add an upgrade check on a throwaway home
+
 ## [2026-12-09] - No version updates
 
 ### Features
