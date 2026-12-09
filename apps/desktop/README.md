@@ -223,6 +223,15 @@ record or whose `remove` is not a string list, is answered with error code `INVA
 
 The electron-vite main build runs `apps/cli/scripts/build-electron-engine.mjs` after it closes, into `out/engine/engine.mjs` and the Claude pipe `out/engine/main.mjs`; packaging copies `out/engine` to `Resources/engine` (outside `app.asar`). When the page never made a device id (an account sign-in), the engine's runtime makes one in the vault, and the page reads it at its next boot.
 
+The release workflow (`.github/workflows/build-desktop.yml`) writes the stage's endpoint preset before packaging the
+mac build, from the same `WEB_DEV_*` / `WEB_PROD_*` secrets the web deploys use, and passes it as
+`DOU_PRESET_DEV_ENV_FILE` or `DOU_PRESET_PROD_ENV_FILE`; without it the engine of a released build declines with
+`no-server` and Claude has nothing to connect to. Each stage reads only its own secrets, so an empty prod secret never falls back to the dev
+value. A dev build fails when `VITE_ENV`, `VITE_HOST`, `VITE_OAUTH_ENDPOINT` or `VITE_DOU_ENDPOINT` is missing. A prod
+build with a missing key, or a preset that is not `VITE_ENV=PROD`, is packaged without a preset and a warning, because
+`.env.production` keeps the engine off and a release must not stop on a value it does not use yet. The file is removed
+after packaging whatever the outcome. Windows gets no preset because it never runs the engine.
+
 ## Why it works this way
 
 Constraints behind choices that look arbitrary.

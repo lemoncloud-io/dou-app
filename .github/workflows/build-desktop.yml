@@ -119,6 +119,65 @@ jobs:
                   rm -f "$RUNNER_TEMP/cert.p12"
                   security find-identity -v -p codesigning "$KC"
 
+            - name: Write the engine server preset
+              if: ${{ matrix.platform == 'mac' }}
+              shell: bash
+              env:
+                  PROD_VITE_ENV: ${{ secrets.WEB_PROD_ENV }}
+                  DEV_VITE_ENV: ${{ secrets.WEB_DEV_ENV }}
+                  PROD_VITE_PROJECT: ${{ secrets.WEB_PROD_PROJECT }}
+                  DEV_VITE_PROJECT: ${{ secrets.WEB_DEV_PROJECT }}
+                  PROD_VITE_HOST: ${{ secrets.WEB_PROD_HOST }}
+                  DEV_VITE_HOST: ${{ secrets.WEB_DEV_HOST }}
+                  PROD_VITE_OAUTH_ENDPOINT: ${{ secrets.WEB_PROD_OAUTH_ENDPOINT }}
+                  DEV_VITE_OAUTH_ENDPOINT: ${{ secrets.WEB_DEV_OAUTH_ENDPOINT }}
+                  PROD_VITE_SOCIAL_OAUTH_ENDPOINT: ${{ secrets.WEB_PROD_SOCIAL_OAUTH_ENDPOINT }}
+                  DEV_VITE_SOCIAL_OAUTH_ENDPOINT: ${{ secrets.WEB_DEV_SOCIAL_OAUTH_ENDPOINT }}
+                  PROD_VITE_BACKEND_ENDPOINT: ${{ secrets.WEB_PROD_BACKEND_ENDPOINT }}
+                  DEV_VITE_BACKEND_ENDPOINT: ${{ secrets.WEB_DEV_BACKEND_ENDPOINT }}
+                  PROD_VITE_WS_ENDPOINT: ${{ secrets.WEB_PROD_WS_ENDPOINT }}
+                  DEV_VITE_WS_ENDPOINT: ${{ secrets.WEB_DEV_WS_ENDPOINT }}
+                  PROD_VITE_DOU_ENDPOINT: ${{ secrets.WEB_PROD_DOU_ENDPOINT }}
+                  DEV_VITE_DOU_ENDPOINT: ${{ secrets.WEB_DEV_DOU_ENDPOINT }}
+                  PROD_VITE_ARCHIVE_ENDPOINT: ${{ secrets.WEB_PROD_ARCHIVE_ENDPOINT }}
+                  DEV_VITE_ARCHIVE_ENDPOINT: ${{ secrets.WEB_DEV_ARCHIVE_ENDPOINT }}
+                  PROD_VITE_IAP_ENDPOINT: ${{ secrets.WEB_PROD_IAP_ENDPOINT }}
+                  DEV_VITE_IAP_ENDPOINT: ${{ secrets.WEB_DEV_IAP_ENDPOINT }}
+              run: |
+                  FILE="$RUNNER_TEMP/dou-preset-$BUILD_ENV.env"
+                  STAGE=DEV
+                  if [ "$BUILD_ENV" = prod ]; then STAGE=PROD; fi
+                  : > "$FILE"
+                  for key in VITE_ENV VITE_PROJECT VITE_HOST VITE_OAUTH_ENDPOINT VITE_SOCIAL_OAUTH_ENDPOINT \
+                             VITE_BACKEND_ENDPOINT VITE_WS_ENDPOINT VITE_DOU_ENDPOINT VITE_ARCHIVE_ENDPOINT VITE_IAP_ENDPOINT; do
+                      value="$(printenv "${STAGE}_$key" || true)"
+                      [ -n "$value" ] && printf '%s=%s\n' "$key" "$value" >> "$FILE"
+                  done
+                  missing=()
+                  for key in VITE_ENV VITE_HOST VITE_OAUTH_ENDPOINT VITE_DOU_ENDPOINT; do
+                      grep -q "^$key=" "$FILE" || missing+=("$key")
+                  done
+                  problem=""
+                  if [ ${#missing[@]} -gt 0 ]; then
+                      problem="the $BUILD_ENV engine preset has no ${missing[*]}"
+                  elif [ "$BUILD_ENV" = prod ] && ! grep -qx 'VITE_ENV=PROD' "$FILE"; then
+                      problem="the prod engine preset is not VITE_ENV=PROD"
+                  fi
+                  if [ -n "$problem" ] && [ "$BUILD_ENV" = prod ]; then
+                      echo "::warning::$problem; the prod build keeps the engine off, so it is packaged without a preset"
+                      rm -f "$FILE"
+                      exit 0
+                  fi
+                  if [ -n "$problem" ]; then
+                      echo "::error::$problem"
+                      exit 1
+                  fi
+                  if [ "$BUILD_ENV" = prod ]; then
+                      echo "DOU_PRESET_PROD_ENV_FILE=$FILE" >> "$GITHUB_ENV"
+                  else
+                      echo "DOU_PRESET_DEV_ENV_FILE=$FILE" >> "$GITHUB_ENV"
+                  fi
+
             # electron-builder auto-discovers the Developer ID from the keychain above (no CSC_LINK).
             # Windows/dev or missing cert → unsigned. Notarization runs when the API key is present.
             - name: Package ${{ matrix.platform }} installer
@@ -162,6 +221,11 @@ jobs:
                     echo "macOS prod: Developer ID signing + notarization enabled"
                   fi
                   yarn workspace @chatic/desktop package:${{ matrix.platform }}:${{ env.BUILD_ENV }} $EXTRA
+
+            - name: Remove the engine server preset
+              if: ${{ always() && matrix.platform == 'mac' }}
+              shell: bash
+              run: rm -f "$RUNNER_TEMP/dou-preset-$BUILD_ENV.env"
 
             # Artifact is the transport to the release job below (and a fallback download).
             - name: Upload installer artifact
