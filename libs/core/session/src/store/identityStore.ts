@@ -1,8 +1,6 @@
 import { type StorageLike } from './jsonSlot';
-import { DELEGATOR_ID_KEY, plainPort, secretPort } from './ports';
+import { DELEGATOR_ID_KEY, DEVICE_ID_KEY, plainPort, secretPort } from './ports';
 import { sessionSignal, type ISessionSignal } from './signal';
-
-const DEVICE_ID_KEY = 'chatic-device-id';
 
 export interface IIdentityStore {
     getDelegatorId(): string | null;

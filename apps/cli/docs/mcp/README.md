@@ -54,6 +54,8 @@ Windows' `\\?\` prefix (the Tauri shell passes a canonical path), case-insensiti
 | still no socket                                                          | exits 1 with `DoU is not running for <dir>. Run: dou start`                                                                                                                                                                    |
 | socket still refusing                                                    | exits 1 with `cannot reach the DoU MCP server of <dir>: <error>. Run: dou start`                                                                                                                                               |
 
+The Electron desktop app registers its own pipe, `main.mjs` beside its engine run by the app binary as Node ([Electron engine](../../README.md#electron-engine)). It copies bytes the same way, but only waits up to 15 s for the socket and starts nothing: the app owns the engine, so with the app not running it exits 1 with `DoU is not serving MCP at <socket> (…). Open the DoU app and sign in, then try again.`
+
 ## Transport
 
 - Newline-delimited JSON-RPC 2.0, the MCP stdio framing, over a Unix socket (mode `0600`, removed on exit). A socket left by a dead process is replaced; a live one makes `serve` fail with `another dou already serves …`.

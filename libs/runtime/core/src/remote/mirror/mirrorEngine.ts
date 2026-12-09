@@ -153,9 +153,7 @@ export const createMirrorEngine = ({ port, hello }: MirrorEngineOptions): Mirror
         requestOnSlot: () => Promise.reject(notInMirror('connection.requestOnSlot')),
         onServerEvent: (type, listener, options) =>
             talk.listen(CONNECTION_TARGET, 'onServerEvent', [type, listener, options], 1, listener),
-        onServerMessage: () => {
-            throw notInMirror('connection.onServerMessage');
-        },
+        onServerMessage: listener => talk.listen(CONNECTION_TARGET, 'onServerMessage', [listener], 0, listener),
         observeRequests: observer => talk.listen(CONNECTION_TARGET, 'observeRequests', [observer], 0, observer),
         slotStatuses: () => talk.call(CONNECTION_TARGET, 'slotStatuses'),
         reconnect: () => talk.call(CONNECTION_TARGET, 'reconnect'),

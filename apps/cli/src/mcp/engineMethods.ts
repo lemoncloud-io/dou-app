@@ -22,7 +22,7 @@ import {
 import type { ConnectEnv, Registration } from '../connect/claude';
 import { defaultServiceHost } from '../service/host';
 import type { ServiceHost } from '../service/host';
-import { stableProgram } from '../service/launchd';
+import { programToRun } from '../service/launchd';
 import { readRawSettings, sessionPlace, widens, writeSettingsFile } from '../settings/settingsFile';
 import type { Stage } from '../stage/presets';
 import type { RpcMethod } from './server';
@@ -98,6 +98,7 @@ export interface RegisterMethodOptions {
     stage: Stage;
     env?: ConnectEnv;
     host?: ServiceHost;
+    program?: readonly string[];
 }
 
 const targetOf = (input: unknown): RegisterTarget => {
@@ -108,9 +109,9 @@ const targetOf = (input: unknown): RegisterTarget => {
     return target;
 };
 
-const programOf = (host: ServiceHost): string[] => {
+const programOf = (host: ServiceHost, given: readonly string[] | undefined): string[] => {
     try {
-        return stableProgram(host.execPath, host.argv1, host.platform);
+        return programToRun(given, host.execPath, host.argv1, host.platform);
     } catch (error) {
         throw new AgentToolError('register_failed', error instanceof Error ? error.message : String(error));
     }
@@ -141,14 +142,16 @@ export const registerMethods = ({
     stage,
     env = defaultConnectEnv(),
     host = defaultServiceHost(),
+    program: given,
 }: RegisterMethodOptions): Record<string, RpcMethod> => {
     const name = serverName(stage, profile, env.home, env.platform);
+    const registered = (): string[] => programOf(host, given);
     return {
         'dou/register/list': async () => {
             const registrations = findRegistrations(env);
             const claude = (await env.exec('claude', ['--version'])).code === 0;
             const desktopInstalled = env.exists(dirname(desktopConfigPath(env)));
-            const line = mcpCommandLine(programOf(host), profile, stage);
+            const line = mcpCommandLine(registered(), profile, stage);
             return {
                 name,
                 profile,
@@ -161,12 +164,13 @@ export const registerMethods = ({
                 registeredAs: namesOf(registrations, profile, env.platform),
                 desktopConfig: desktopConfigPath(env),
                 command: [line.command, ...line.args].join(' '),
+                argv: [line.command, ...line.args],
             };
         },
         'dou/register/add': async input => {
             const target = targetOf(input);
             const replace = isRecord(input) && input.replace === true;
-            const program = programOf(host);
+            const program = registered();
             const result = await connectClaude(env, { stage, profile, program, replace, target });
             if ('failed' in result) throw new AgentToolError('register_failed', result.failed);
             if ('conflict' in result) return { conflict: result.conflict.map(row => row.profile) };

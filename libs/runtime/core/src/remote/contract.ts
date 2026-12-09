@@ -101,7 +101,7 @@ const connectionMembers: { [Member in keyof RuntimeConnection]: CheckedCrossing<
         waitUntilVerified: 'call',
         requestOnSlot: 'local',
         onServerEvent: 'stream',
-        onServerMessage: 'local',
+        onServerMessage: 'stream',
         observeRequests: 'stream',
         slotStatuses: 'call',
         reconnect: 'call',

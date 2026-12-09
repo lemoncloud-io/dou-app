@@ -571,7 +571,7 @@ describe('createRuntimeBridgeHost — subscriptions', () => {
             host.subscribe({
                 subscriptionId: 'x',
                 target: 'connection',
-                topic: 'onServerMessage',
+                topic: 'requestOnSlot',
                 args: [RUNTIME_LISTENER_MARKER],
             })
         ).resolves.toMatchObject({ failure: { code: RUNTIME_NOT_AVAILABLE_CODE } });
