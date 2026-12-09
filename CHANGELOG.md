@@ -1,5 +1,32 @@
 # Changelog
 
+## [2026-12-09] - root@0.186.0, @chatic/desktop-web@0.67.0
+
+### Features
+
+- (desktop) connect Claude from the Electron settings
+- (desktop) answer the Claude page from the dou engine
+- (desktop-web) connect Claude apps from settings
+- (desktop-web) edit what Claude may read and post
+- (desktop-web) show and delete what Claude did
+
+### Bug Fixes
+
+- (desktop) rebuild engine settings from checked fields
+
+### Documentation
+
+- (desktop-web) say when activity can name a room
+- (adr) record the Electron Claude page decision
+
+### Refactor
+
+- (desktop) share the Claude page action and notice
+
+### Other
+
+- ci: (desktop) bake the engine server preset into mac builds
+
 ## [2026-12-09] - root@0.185.0, @chatic/web@0.107.0
 
 ### Features
