@@ -417,7 +417,7 @@ jobs:
                       if (!fs.existsSync(sig)) throw new Error(`${sig} is missing`);
                       platforms[platform] = { signature: fs.readFileSync(sig, 'utf8').trim(), url: `${base}/${file}` };
                   }
-                  const manifest = { version, notes: `DoU desktop ${version} (${stage})`, pub_date: new Date().toISOString(), platforms };
+                  const manifest = { version, notes: `DoU Studio ${version} (${stage})`, pub_date: new Date().toISOString(), platforms };
                   fs.writeFileSync('dist/latest.json', `${JSON.stringify(manifest, null, 2)}\n`);
                   console.log(fs.readFileSync('dist/latest.json', 'utf8'));
                   EOF
@@ -439,11 +439,11 @@ jobs:
                       update_note='It carries no update signature, so installed apps do not update to it.'
                   fi
                   notes="$(printf '%s\n\n- %s\n- %s\n- %s\n\nBuild %s, commit %s.' \
-                      "DoU desktop app for the $BUILD_STAGE stage." "$mac_note" "$windows_note" "$update_note" \
+                      "DoU Studio for the $BUILD_STAGE stage." "$mac_note" "$windows_note" "$update_note" \
                       "$GITHUB_RUN_NUMBER" "${GITHUB_SHA:0:7}")"
                   gh release create "$TAG" "${files[@]}" -R "$GITHUB_REPOSITORY" \
                       --target "$GITHUB_SHA" --latest=false "${pre[@]}" \
-                      --title "DoU Desktop ($BUILD_STAGE) v$RELEASE_VERSION" --notes "$notes"
+                      --title "DoU Studio ($BUILD_STAGE) v$RELEASE_VERSION" --notes "$notes"
                   gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json url -q .url
 
             - name: point the update feed at the release
@@ -455,7 +455,7 @@ jobs:
                       pre=()
                       if [ "$BUILD_STAGE" = dev ]; then pre=(--prerelease); fi
                       gh release create "$FEED_TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false "${pre[@]}" \
-                          --title "DoU Desktop ($BUILD_STAGE) update feed" \
+                          --title "DoU Studio ($BUILD_STAGE) update feed" \
                           --notes "Holds latest.json, the update feed of installed $BUILD_STAGE apps. It points at the newest desktop-tauri-$BUILD_STAGE-v* release. Do not delete it."
                   fi
                   gh release upload "$FEED_TAG" dist/latest.json --clobber -R "$GITHUB_REPOSITORY"
