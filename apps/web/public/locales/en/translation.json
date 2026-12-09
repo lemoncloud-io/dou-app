@@ -2816,7 +2816,7 @@
                 "cards": {
                     "account": {
                         "title": "DoU account",
-                        "body": "Where your chats and clouds are kept. Any sign-in method added to your account gets you into the same account."
+                        "body": "Where your chats and clouds are kept. Any sign-in method linked to your account gets you into the same account."
                     },
                     "cloud": {
                         "title": "Cloud",
@@ -2830,15 +2830,15 @@
             },
             "signIn": {
                 "title": "Ways to sign in",
-                "summary": "Google · Apple · phone number, adding a method",
+                "summary": "Google · Apple · phone number, linking another method",
                 "cards": {
                     "methods": {
                         "title": "Ways you can sign in",
                         "body": "Sign in with Google, Apple or a phone number. A method you've never used makes a new account."
                     },
                     "addMethod": {
-                        "title": "Add a method",
-                        "body": "Add one under MY › Sign-in methods. Any method you added signs in to the same account."
+                        "title": "Link another method",
+                        "body": "Link one under MY › Sign-in methods. Any linked method signs in to the same account."
                     }
                 }
             },
@@ -2894,11 +2894,11 @@
             },
             "splitAccounts": {
                 "q": "My account is split in two",
-                "a": "Accounts can't be merged. Sign in with a method added to the account that has your chats and clouds."
+                "a": "Accounts can't be merged. Sign in with a method linked to the account that has your chats and clouds."
             },
             "removeMethod": {
-                "q": "How do I remove a method I added?",
-                "a": "A method can't be removed once it's added."
+                "q": "How do I unlink a method?",
+                "a": "A method can't be unlinked once it's linked."
             },
             "qrNotScanning": {
                 "q": "The QR won't scan",
@@ -2907,6 +2907,10 @@
             "linkNotOpening": {
                 "q": "The invite link won't open",
                 "a": "Invite links expire after a while. Ask the person who invited you for a new invite."
+            },
+            "noPhone": {
+                "q": "What if I don't have a phone?",
+                "a": "A signed-in desktop app can approve too. In the desktop app, open Settings › Approve web sign-in and enter the 8-digit number shown on screen."
             }
         }
     }

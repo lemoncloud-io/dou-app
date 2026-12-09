@@ -71,7 +71,7 @@ test('S9: help lists its topics and each opens its own page', async ({ page }) =
 
     const topics = [
         ['Accounts and clouds', 'DoU account'],
-        ['Ways to sign in', 'Add a method'],
+        ['Ways to sign in', 'Link another method'],
         ['Sign in on another device', 'Signed-in devices'],
         ["Clouds you're invited to", "Clouds that can't be moved"],
     ] as const;

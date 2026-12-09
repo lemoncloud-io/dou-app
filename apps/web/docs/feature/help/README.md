@@ -8,7 +8,7 @@ reachable without signing in.
 | Topic                     | Path                 | Cards                                                  |
 | ------------------------- | -------------------- | ------------------------------------------------------ |
 | Accounts and clouds       | `/help/account`      | DoU account, cloud, this device                        |
-| Ways to sign in           | `/help/sign-in`      | ways you can sign in, adding a method                  |
+| Ways to sign in           | `/help/sign-in`      | ways you can sign in, linking a method                 |
 | Sign in on another device | `/help/other-device` | QR sign-in in three steps, signed-in devices           |
 | Clouds you're invited to  | `/help/invited`      | accepting an invite, moving it, clouds that can't move |
 
@@ -23,8 +23,8 @@ reachable without signing in.
 - `routes/` — mounted under `/help/*` from the app's common routes, next to `/auth/*`.
 
 Questions live in a shared `help.faq` pool, so the same question can sit under two topics with one copy.
-A question stays only where the app's behaviour gives it a true answer; there is no leaving a cloud and
-no way to sign a computer in without a phone, so neither is asked.
+A question stays only where the app's behaviour gives it a true answer; there is no leaving a cloud, so
+that is not asked. Without a phone, a signed-in desktop app approves the code instead.
 
 ## Entry points
 

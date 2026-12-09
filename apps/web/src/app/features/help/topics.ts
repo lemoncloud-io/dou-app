@@ -32,7 +32,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
         id: 'otherDevice',
         slug: 'other-device',
         cards: [{ key: 'qr', steps: 3 }, { key: 'devices' }],
-        questions: ['qrNotScanning'],
+        questions: ['noPhone', 'qrNotScanning'],
     },
     {
         id: 'invited',
