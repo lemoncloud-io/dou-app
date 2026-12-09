@@ -309,8 +309,8 @@ mod tests {
         let prod = config(include_str!("../tauri.prod.conf.json"));
         assert_ne!(base["identifier"], prod["identifier"]);
         assert_ne!(base["productName"], prod["productName"]);
-        assert_eq!(prod["productName"], "DoU Tauri");
-        assert_eq!(base["productName"], "DoU Tauri Dev");
+        assert_eq!(prod["productName"], "DoU Studio");
+        assert_eq!(base["productName"], "DoU Studio Dev");
     }
 
     #[test]
