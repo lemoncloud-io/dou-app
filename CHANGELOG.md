@@ -1,5 +1,20 @@
 # Changelog
 
+## [2026-12-09] - root@0.185.0, @chatic/web@0.107.0
+
+### Features
+
+- (web) cloud access key screens
+
+### Bug Fixes
+
+- (web) add ko plural keys to match en
+- (web) keep saved app access when editing a cloud key
+
+### Refactor
+
+- (web) keep only the access choices the backend can serve
+
 ## [2026-12-09] - root@0.184.1, @chatic/web@0.106.1
 
 ### Bug Fixes
