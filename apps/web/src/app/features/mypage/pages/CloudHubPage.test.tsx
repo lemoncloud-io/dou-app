@@ -65,9 +65,10 @@ describe('CloudHubPage', () => {
 
             render(<CloudHubPage />);
 
-            expect(screen.getAllByText(`${K}.notEnterable`)).toHaveLength(2);
+            expect(screen.getAllByText(`${K}.notEnterable`)).toHaveLength(3);
             fireEvent.click(screen.getByText(`${K}.profile`));
             fireEvent.click(screen.getByText(`${K}.places`));
+            fireEvent.click(screen.getByText(`${K}.keys`));
             expect(navigate).not.toHaveBeenCalled();
             fireEvent.click(screen.getByText(`${K}.detail`));
             expect(navigate).toHaveBeenCalledWith('/mypage/cloud-manage/CL1/detail');
