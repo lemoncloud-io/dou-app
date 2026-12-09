@@ -10,7 +10,7 @@ const openCodeScreen = async (page: Page): Promise<void> => {
     await page.goto('/');
     await myTab(page).click();
     await page.getByText('Sign in required').click();
-    await page.getByRole('button', { name: 'Sign in with another device' }).click();
+    await page.getByTestId('login-pairing').click();
 };
 
 test('a code the app approves signs this device in as that account and returns to MY', async ({
