@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Loader2, X } from 'lucide-react';
 
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
-import { runtime } from '@chatic/runtime-react';
+import { runtime, isRelayCloud } from '@chatic/runtime-react';
 import { cn } from '@chatic/design-system-primitives';
 import { useCloudSessionCatalog } from '../../../hooks/useCloudCatalog';
 import { useJoinedCloudIds } from '../../../hooks/useJoinedCloudIds';
@@ -89,7 +89,7 @@ export const HomePage = () => {
     const permissions = useUserPermissions();
     const { invitedClouds } = useInvitedClouds();
     const { selectedCloudId, selectedSiteId } = runtime.session.useSessionSelection();
-    const isDefaultCloud = selectedCloudId === 'default';
+    const isDefaultCloud = isRelayCloud(selectedCloudId);
     const { channels: cloudSelfChannels, isLoading: isCloudSelfLoading } = useCloudSelfChannels();
     const isInvitedCloud = !isDefaultCloud && invitedClouds.some(cloud => cloud.id === selectedCloudId);
     const isCloudOwner = !isDefaultCloud && !isInvitedCloud;

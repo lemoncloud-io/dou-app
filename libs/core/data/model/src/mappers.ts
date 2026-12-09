@@ -19,7 +19,7 @@ import type {
     DomainProfile,
     DomainUser,
 } from './models';
-import { dmPlaceOf, isCloudDm } from './channelScope';
+import { dmPlaceOf, isCloudDm, RELAY_CLOUD_ID } from './channelScope';
 
 type ApiInput<TView, TDomain> = TView & Partial<TDomain>;
 
@@ -68,7 +68,7 @@ const normalizeJoinId = (id: unknown, channelId: unknown, userId: unknown): stri
 };
 
 export const toDomainChannel = (api: ApiInput<ChannelView, DomainChannel>, context: DataContext): DomainChannel => {
-    const cid = context.cid || 'default';
+    const cid = context.cid || RELAY_CLOUD_ID;
     const id = toStringSafe(api.id);
     const sid = isCloudDm({ stereo: api.stereo, cid })
         ? dmPlaceOf({ id, sid: api.sid, $: api.$ })
@@ -86,7 +86,7 @@ export const toDomainChannel = (api: ApiInput<ChannelView, DomainChannel>, conte
 export const toDomainChat = (api: ApiInput<ChatView, DomainChat>, context: DataContext): DomainChat => {
     const createdAtMs = toEpochMs(api.createdAt);
     const updatedAtMs = toEpochMs(api.updatedAt);
-    const cid = context.cid || 'default';
+    const cid = context.cid || RELAY_CLOUD_ID;
 
     return {
         ...api,
@@ -103,7 +103,7 @@ export const toDomainChat = (api: ApiInput<ChatView, DomainChat>, context: DataC
 };
 
 export const toDomainJoin = (api: ApiInput<JoinView, DomainJoin>, context: DataContext): DomainJoin => {
-    const cid = context.cid || 'default';
+    const cid = context.cid || RELAY_CLOUD_ID;
     const channelId = toStringSafe(api.channelId);
     const userId = toStringSafe(api.userId);
 
@@ -145,7 +145,7 @@ export const toDomainUser = (
     const channelId = toStringSafe(api.channelId);
     const joinedChannelId = toStringSafe(api.$join?.channelId);
     const channelIds = [channelId, joinedChannelId].filter(Boolean);
-    const cid = context.cid || 'default';
+    const cid = context.cid || RELAY_CLOUD_ID;
 
     const { $join: _join, ...rest } = api;
     return {
@@ -157,7 +157,7 @@ export const toDomainUser = (
 };
 
 export const toDomainPlaceMember = (view: PlaceUserView, context: DataContext): DomainPlaceMember => {
-    const member: DomainPlaceMember = { id: toStringSafe(view.id), cid: context.cid || 'default' };
+    const member: DomainPlaceMember = { id: toStringSafe(view.id), cid: context.cid || RELAY_CLOUD_ID };
     if (view.name) member.name = view.name;
     if (view.nick) member.nick = view.nick;
     if (view.photo) member.thumbnail = view.photo;
@@ -168,7 +168,7 @@ export const toDomainPlaceMember = (view: PlaceUserView, context: DataContext): 
 export const toDomainPlace = (api: ApiInput<MySiteView, DomainPlace>, context: DataContext): DomainPlace => {
     const rawType = api.type;
     const normalizedType = rawType === 'site' || rawType === 'user' ? rawType : undefined;
-    const cid = context.cid || 'default';
+    const cid = context.cid || RELAY_CLOUD_ID;
 
     return {
         ...api,
@@ -189,7 +189,7 @@ export const toDomainProfile = (
     const uid = toStringSafe(api.uid || api.userId) || parsedId.uid || context.uid || '';
     const updatedAtMs = toEpochMs(api.updatedAt);
     const id = sid && uid ? `${sid}@${uid}` : toStringSafe(api.id);
-    const cid = context.cid || 'default';
+    const cid = context.cid || RELAY_CLOUD_ID;
 
     return {
         ...api,
@@ -203,7 +203,7 @@ export const toDomainProfile = (
 };
 
 export const toDomainCloud = (api: ApiInput<CloudView, DomainCloud>, context: DataContext): DomainCloud => {
-    const cid = context.cid || 'default';
+    const cid = context.cid || RELAY_CLOUD_ID;
 
     return {
         ...api,

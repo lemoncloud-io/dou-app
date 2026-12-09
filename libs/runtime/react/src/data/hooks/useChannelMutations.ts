@@ -15,6 +15,7 @@ import type { JoinNotify } from '@lemoncloud/chatic-socials-api';
 import { useSessionSelection } from '../../session';
 import { useRuntimeRepositories } from './useRuntimeRepositories';
 import { useSwitchGuard } from './useSwitchGuard';
+import { RELAY_CLOUD_ID } from '@chatic/data-model';
 
 export type ChannelMutationKey = 'start' | 'update' | 'delete' | 'leave' | 'invite' | 'notify';
 
@@ -73,7 +74,7 @@ export const createChannelMutationsHook = (sourcesOf: () => ChannelMutationsSour
                 return run('start', async () => {
                     await switchesSettled();
                     const now = liveSelection();
-                    if ((now.cloudId ?? 'default') !== startedAt.cloudId || now.placeId !== startedAt.placeId) {
+                    if ((now.cloudId ?? RELAY_CLOUD_ID) !== startedAt.cloudId || now.placeId !== startedAt.placeId) {
                         throw new Error('[createChannel] the place changed before the channel was created');
                     }
                     return channelRepository.createChannel(payload, startedAt.placeId ?? '');

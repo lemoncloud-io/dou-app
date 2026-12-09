@@ -1,5 +1,5 @@
 import type { DomainJoin, DomainJoinListPayload, DomainListResult } from '@chatic/data-model';
-import { createDomainListResult } from '@chatic/data-model';
+import { createDomainListResult, RELAY_CLOUD_ID } from '@chatic/data-model';
 import type { DataContextProvider } from '@chatic/data-model';
 import type { ScopedCacheStorage } from '../ports';
 import {
@@ -100,7 +100,7 @@ export class JoinLocalDataSource extends BaseLocalDataSource<'join'> implements 
 
         const storage = this.storage(scope);
         const existing = await storage.load(id);
-        const cid = scope.cid || 'default';
+        const cid = scope.cid || RELAY_CLOUD_ID;
         const merged = mergeJoin(existing, item, id, cid);
 
         await storage.save(id, merged);
@@ -121,7 +121,7 @@ export class JoinLocalDataSource extends BaseLocalDataSource<'join'> implements 
             .filter(item => !!item.id);
         if (validItems.length === 0) return;
 
-        const cid = scope.cid || 'default';
+        const cid = scope.cid || RELAY_CLOUD_ID;
         const storage = this.storage(scope);
         const existingById = this.indexById(await storage.loadMany(validItems.map(item => item.id!)));
 

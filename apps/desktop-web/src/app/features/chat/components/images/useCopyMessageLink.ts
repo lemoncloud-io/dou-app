@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { runtime } from '@chatic/runtime-react';
+import { runtime, RELAY_CLOUD_ID } from '@chatic/runtime-react';
 import type { DomainChat } from '@chatic/runtime-react';
 import { toast } from '@chatic/design-system-primitives';
 
@@ -17,7 +17,7 @@ export const useCopyMessageLink = ({
     return () => {
         const { cloud } = runtime.session.getGlobalSessionContext();
         const link = buildMessageLink({
-            cloudId: cloud.cloudId || 'default',
+            cloudId: cloud.cloudId || RELAY_CLOUD_ID,
             placeId: cloud.siteId ?? '',
             channelId,
             chatNo,

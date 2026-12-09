@@ -10,6 +10,8 @@ import { useBackgroundSync } from './useBackgroundSync';
 
 jest.mock('@tanstack/react-query', () => ({ useIsMutating: jest.fn() }));
 jest.mock('@chatic/runtime-react', () => ({
+    RELAY_CLOUD_ID: 'default',
+    isRelayCloud: (id: string | null | undefined) => id === 'default',
     runtime: {
         session: {
             SWITCH_SITE_MUTATION_KEY: ['session', 'switch-site'],

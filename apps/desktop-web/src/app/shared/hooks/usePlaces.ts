@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import type { DomainPlace } from '@chatic/runtime-react';
-import { runtime } from '@chatic/runtime-react';
+import { runtime, RELAY_CLOUD_ID } from '@chatic/runtime-react';
 
 export const usePlaces = () => {
     const { place: placeRepository } = runtime.data.useRuntimeRepositories();
     const session = runtime.session.useGlobalSession();
-    const cid = session.activeServer.kind === 'cloud' ? session.activeServer.cloudId : 'default';
+    const cid = session.activeServer.kind === 'cloud' ? session.activeServer.cloudId : RELAY_CLOUD_ID;
     const uid = session.identity.userId;
     const [places, setPlaces] = useState<DomainPlace[]>([]);
     const [isLoading, setIsLoading] = useState(true);

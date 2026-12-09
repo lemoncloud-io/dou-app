@@ -8,7 +8,7 @@ import type {
     DomainLastChat,
     DomainListResult,
 } from '@chatic/data-model';
-import { channelIdOfChatId, toMentionBody, toMentionRecord } from '@chatic/data-model';
+import { channelIdOfChatId, toMentionBody, toMentionRecord, RELAY_CLOUD_ID } from '@chatic/data-model';
 import type { IChatLocalDataSource, ListRoomMediaInput, RoomMediaCounts, RoomMediaPage } from '@chatic/data-local';
 import type {
     ChatDeleteInput,
@@ -521,7 +521,7 @@ export class ChatRepository extends BaseRepository implements IChatRepository {
         const provisional: DomainChat = {
             id: provisionalId,
             tempId: provisionalId,
-            cid: normalizedContext.cid ?? 'default',
+            cid: normalizedContext.cid ?? RELAY_CLOUD_ID,
             channelId: channelIdOfChatId(chatId),
             chatNo: 0,
             stereo: 'system',
@@ -579,7 +579,7 @@ export class ChatRepository extends BaseRepository implements IChatRepository {
         return {
             id,
             tempId: id,
-            cid: normalizedContext.cid ?? 'default',
+            cid: normalizedContext.cid ?? RELAY_CLOUD_ID,
             channelId: payload.channelId || '',
             chatNo: 0,
             content: payload.content,

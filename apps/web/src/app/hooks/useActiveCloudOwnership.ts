@@ -1,4 +1,4 @@
-import { runtime } from '@chatic/runtime-react';
+import { runtime, isRelayCloud } from '@chatic/runtime-react';
 import { useCloudSessionCatalog } from './useCloudCatalog';
 
 import type { CloudView } from '@lemoncloud/chatic-backend-api';
@@ -15,7 +15,7 @@ export const useActiveCloudOwnership = (): ActiveCloudOwnership => {
     const { isCloudActive } = runtime.session.useRuntimeProfile();
     const { clouds, isPendingClouds } = useCloudSessionCatalog();
 
-    const isDefaultCloud = !selectedCloudId || selectedCloudId === 'default';
+    const isDefaultCloud = !selectedCloudId || isRelayCloud(selectedCloudId);
     const isCloudSessionReady = !isDefaultCloud && isCloudActive;
     const activeCloud = isCloudSessionReady ? clouds.find(cloud => cloud.id === selectedCloudId) : undefined;
 

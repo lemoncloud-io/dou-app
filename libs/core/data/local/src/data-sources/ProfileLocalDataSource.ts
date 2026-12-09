@@ -1,5 +1,5 @@
 import type { DomainListResult, DomainProfile, DomainProfileListPayload } from '@chatic/data-model';
-import { createDomainListResult } from '@chatic/data-model';
+import { createDomainListResult, RELAY_CLOUD_ID } from '@chatic/data-model';
 import type { DataContextProvider } from '@chatic/data-model';
 import type { ScopedCacheStorage } from '../ports';
 import {
@@ -177,7 +177,7 @@ export class ProfileLocalDataSource extends BaseLocalDataSource<'profile'> imple
             ...(existing ?? ({} as DomainProfile)),
             ...item,
             id: this.buildCanonicalProfileId(sid, uid),
-            cid: item.cid || existing?.cid || context.cid || 'default',
+            cid: item.cid || existing?.cid || context.cid || RELAY_CLOUD_ID,
             sid,
             siteId: sid,
             uid,

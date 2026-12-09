@@ -78,6 +78,6 @@ export const enterSite = async (siteId: string, signal?: AbortSignal): Promise<v
     await connectedCloud(signal);
     await untilAbort(sessionCommands().switchSite(siteId), signal);
     if (!(await untilAbort(waitForCommittedSite(siteId, SITE_COMMIT_TIMEOUT_MS), signal))) {
-        throw new Error(`the session stayed on place ${committedSiteId() ?? 'default'}`);
+        throw new Error(`the session stayed on place ${committedSiteId() ?? 'none'}`);
     }
 };

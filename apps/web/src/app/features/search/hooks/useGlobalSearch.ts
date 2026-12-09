@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { runtime } from '@chatic/runtime-react';
+import { runtime, RELAY_CLOUD_ID } from '@chatic/runtime-react';
 import { useCloudSessionCatalog } from '../../../hooks/useCloudCatalog';
 import { logger } from '@chatic/logger';
 import type { CacheChannelView, CacheChatView, CacheSiteView } from '@chatic/bridge-messages';
@@ -46,7 +46,7 @@ export const useGlobalSearch = (query: string) => {
     const debounced = useDebounce(trimmed, DEBOUNCE_MS);
     const { search } = runtime.data.useGlobalCacheSearch();
     const { selectedCloudId } = runtime.session.useSessionSelection();
-    const activeCid = selectedCloudId ?? 'default';
+    const activeCid = selectedCloudId ?? RELAY_CLOUD_ID;
     const { clouds: ownedClouds } = useCloudSessionCatalog();
     const { invitedClouds } = useInvitedClouds();
     const cachedCloudNames = useCachedCloudNames();

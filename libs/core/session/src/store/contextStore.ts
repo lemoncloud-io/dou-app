@@ -1,6 +1,6 @@
 import type { UserTokenView } from '@lemoncloud/chatic-backend-api';
 
-import { RELAY_CLOUD_ID } from '@chatic/data-model';
+import { RELAY_CLOUD_ID, isRelayCloud } from '@chatic/data-model';
 
 import { cloudStore, identityStore, relayStore } from './stores';
 import type {
@@ -37,7 +37,7 @@ const buildCloudContext = (): CloudContext => {
         identityToken,
         delegationToken: cloudStore.getDelegationToken(),
         cloudToken: cloudStore.getCloudToken(),
-        isActive: Boolean(cloudId && cloudId !== 'default' && backend && wss && identityToken),
+        isActive: Boolean(cloudId && !isRelayCloud(cloudId) && backend && wss && identityToken),
     };
 };
 
@@ -214,15 +214,15 @@ export const getSessionAuthSnapshot = () => {
     return cachedSessionAuthSnapshot;
 };
 
-export const getSelectedCloudId = (): string => cloudStore.getSelectedCloudId() || 'default';
+export const getSelectedCloudId = (): string => cloudStore.getSelectedCloudId() || RELAY_CLOUD_ID;
 
 export const getSelectedSiteId = (): string | null =>
-    getSelectedCloudId() === 'default' ? relayStore.getSelectedSiteId() : cloudStore.getSelectedSiteId();
+    isRelayCloud(getSelectedCloudId()) ? relayStore.getSelectedSiteId() : cloudStore.getSelectedSiteId();
 
 export const setSelectedSiteId = (siteId: string | null): void => {
     const selectedCloudId = getSelectedCloudId();
     if (siteId) {
-        if (selectedCloudId === 'default') {
+        if (isRelayCloud(selectedCloudId)) {
             relayStore.saveSelectedSiteId(siteId);
         } else {
             cloudStore.saveSelectedSiteId(siteId);
@@ -230,7 +230,7 @@ export const setSelectedSiteId = (siteId: string | null): void => {
         return;
     }
 
-    if (selectedCloudId === 'default') {
+    if (isRelayCloud(selectedCloudId)) {
         relayStore.clearSelectedSite();
     } else {
         cloudStore.clearSelectedSite();

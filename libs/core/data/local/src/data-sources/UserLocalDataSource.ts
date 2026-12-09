@@ -1,6 +1,6 @@
 import type { ChatUsersInput } from '@lemoncloud/chatic-sockets-api';
 import type { DomainListResult, DomainUser } from '@chatic/data-model';
-import { createDomainListResult } from '@chatic/data-model';
+import { createDomainListResult, RELAY_CLOUD_ID } from '@chatic/data-model';
 import type { DataContextProvider } from '@chatic/data-model';
 import type { ScopedCacheStorage } from '../ports';
 import {
@@ -85,7 +85,7 @@ export class UserLocalDataSource extends BaseLocalDataSource<'user'> implements 
             ...(existing ?? ({} as DomainUser)),
             ...item,
             id,
-            cid: item.cid || existing?.cid || scope.cid || 'default',
+            cid: item.cid || existing?.cid || scope.cid || RELAY_CLOUD_ID,
             channelIds,
         };
 
@@ -114,7 +114,7 @@ export class UserLocalDataSource extends BaseLocalDataSource<'user'> implements 
                 ...(existing ?? ({} as DomainUser)),
                 ...item,
                 id: item.id!,
-                cid: item.cid || existing?.cid || scope.cid || 'default',
+                cid: item.cid || existing?.cid || scope.cid || RELAY_CLOUD_ID,
                 channelIds,
             } as DomainUser;
         });

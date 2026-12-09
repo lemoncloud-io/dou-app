@@ -10,6 +10,7 @@ import {
 import type { CloudSessionSnapshot } from '@chatic/session';
 import { issueCloudTokens, type IssuedCloudTokens } from './cloudTokens';
 import { recordCloudIdentity } from './cloudIdentity';
+import { RELAY_CLOUD_ID } from '@chatic/data-model';
 
 export interface SwitchCloudOptions {
     hasLiveSlot?: boolean;
@@ -71,7 +72,7 @@ class CloudSession implements ICloudSession {
             return getCloudSessionSnapshot() ?? buildSnapshotFallback(cloudId, cloudStore.getSelectedSiteId());
         } catch (error) {
             if (isCloudChange) {
-                cloudStore.saveSelectedCloudId(previousCloudId ?? 'default');
+                cloudStore.saveSelectedCloudId(previousCloudId ?? RELAY_CLOUD_ID);
                 if (previousSiteId) {
                     cloudStore.saveSelectedSiteId(previousSiteId);
                 } else {

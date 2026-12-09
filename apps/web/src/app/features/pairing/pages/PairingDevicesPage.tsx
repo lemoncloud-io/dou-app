@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
 
-import { runtime } from '@chatic/runtime-react';
+import { runtime, isRelayCloud } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { MenuCard } from '@chatic/design-system-patterns-mobile';
@@ -15,8 +15,6 @@ import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpace
 import { ConfirmDialog } from '../../channels/components/ConfirmDialog';
 import { useApprovedPairings, useMyDevices, useRevokePairing, useUnlinkDevice } from '../hooks';
 import { approvedPairingRows, deviceKindKey } from '../lib/deviceRows';
-
-const RELAY_SELECTION = 'default';
 
 export const PairingDevicesPage = () => {
     const enabled = useDevicePairingEnabled();
@@ -36,7 +34,7 @@ const PairingDevicesScreen = () => {
     const isGuest = useIsAccountGuest();
     const showApprovals = runtime.signIn.approvesPairing && !isGuest && !isPaired;
     const { selectedCloudId } = runtime.session.useSessionSelection();
-    const onCloud = !!selectedCloudId && selectedCloudId !== RELAY_SELECTION;
+    const onCloud = !!selectedCloudId && !isRelayCloud(selectedCloudId);
     const cloudName = useCloudName();
 
     const devices = useMyDevices();
