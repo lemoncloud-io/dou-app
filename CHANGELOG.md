@@ -1,5 +1,92 @@
 # Changelog
 
+## [2026-12-09] - root@0.186.0, @chatic/desktop-web@0.67.0
+
+### Features
+
+- (desktop) connect Claude from the Electron settings
+- (desktop) answer the Claude page from the dou engine
+- (desktop-web) connect Claude apps from settings
+- (desktop-web) edit what Claude may read and post
+- (desktop-web) show and delete what Claude did
+
+### Bug Fixes
+
+- (desktop) rebuild engine settings from checked fields
+
+### Documentation
+
+- (desktop-web) say when activity can name a room
+- (adr) record the Electron Claude page decision
+
+### Refactor
+
+- (desktop) share the Claude page action and notice
+
+### Other
+
+- ci: (desktop) bake the engine server preset into mac builds
+
+## [2026-12-09] - root@0.185.0, @chatic/web@0.107.0
+
+### Features
+
+- (web) cloud access key screens
+
+### Bug Fixes
+
+- (web) add ko plural keys to match en
+- (web) keep saved app access when editing a cloud key
+
+### Refactor
+
+- (web) keep only the access choices the backend can serve
+
+## [2026-12-09] - root@0.184.1, @chatic/web@0.106.1
+
+### Bug Fixes
+
+- (web) draw the room files audio cell in the same neutral tile as the others
+
+## [2026-12-09] - No version updates
+
+### Bug Fixes
+
+- (web/navigation) stop the room and thread back arrows from stepping out of the app
+- (web/channels) bring a room back to the row the reader left, not a bare offset
+
+## [2026-12-09] - root@0.184.0, @chatic/desktop-web@0.66.0
+
+### Features
+
+- (desktop) keep the session plain keys in the device vault
+- (desktop) start the dou engine on the device vault session
+- (desktop) hand the session to the engine on the first hello
+- (desktop-web) mirror the engine session the shell offers
+- (desktop) register the engine MCP server with Claude Code
+
+### Bug Fixes
+
+- (desktop) drop a vault answer for an engine that exited
+
+### Documentation
+
+- (adr) record the Electron engine session decision
+
+### Refactor
+
+- (desktop) send each engine request line once
+
+### Other
+
+- test: (desktop) add an upgrade check on a throwaway home
+
+## [2026-12-09] - No version updates
+
+### Features
+
+- (desktop-web,config) open dou studio from the sign-in hand-off
+
 ## [2026-12-08] - No version updates
 
 ### Features

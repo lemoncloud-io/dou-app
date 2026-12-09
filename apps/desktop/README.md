@@ -168,12 +168,14 @@ The preload (`src/preload/index.ts`) sets these on `window` before the page runs
   `CHATIC_APP_CURRENT_LANGUAGE`, `CHATIC_APP_SHOULD_UPDATE` — the same keys the phone shell injects.
 - `CHATIC_APP_STORAGE_MEDIA` — `['nativeSecure']`: the storage media the shell keeps. The web picks
   its storage from this list alone, synchronously at boot.
-- `CHATIC_APP_CAPABILITIES` — `{ version: 1, checkout: [] }`: the desktop app sells no subscription.
+- `CHATIC_APP_CAPABILITIES` — `{ version: 1, checkout: [], sessionVault: true }`: the desktop app sells no
+  subscription, and the page keeps the session's plain keys in the device vault as well, so a process the
+  shell starts can hold the same session ([desktop-web storage](../desktop-web/docs/storage/README.md)).
   Without it the web's rule for an app that declares nothing would read the bridge as a phone's and
   pick Google's store; `desktop-web` publishes no checkout either way.
 - `ChaticMessageHandler.postMessage` — the bridge's web → app path. The sub view's page gets none
   of these; it has a preload of its own (Sub view above).
-- `electronAPI` — app version, platform, the dev-channel custom UI controls and launch-at-login.
+- `electronAPI` — app version, platform, the dev-channel custom UI controls, launch-at-login and the Claude connection (`agent.request`).
   Desktop-only, so kept off the shared bridge vocabulary.
 
 ## Device vault (`nativeSecure`)
@@ -203,6 +205,32 @@ electron's `safeStorage`, the `userData` folder and the platform. One JSON `Reco
 
 A request for a medium other than `nativeSecure`, or a `StorageSave` whose `set` is not a string
 record or whose `remove` is not a string list, is answered with error code `INVALID`.
+
+## Engine
+
+`src/main/engine/engineHost.ts` starts the DoU engine ([`apps/cli` Electron engine](../cli/README.md#electron-engine)) in an Electron utility process and lets it hold the session the page kept in the device vault, without a copy: `createEngineHost({ fork, vault, modulePath, profile, stage })` forks the module with `[stage, profile]` and answers the engine's `vault` requests (`read`, `save`, `clear`) from the same `SecureStorage` the page's `nativeSecure` requests reach. A read that fails answers `unavailable`, never an empty vault, and a malformed save is refused without touching it. `start()` resolves with the engine's first report: `serving` (user id, device id), `declined` (the reason the engine gave), or `failed` when the module cannot be started, exits before it reports, or reports nothing within 60 s (it is then killed). A second `start()` while one runs gets the same answer. `stop()` asks it to stop and kills it 3 s later if it has not.
+
+`src/main/engine/engineSession.ts` decides, once per launch, who owns the session ([ADR-0411](../../docs/adr/0411-the-electron-desktop-hands-its-session-to-an-engine-it-starts.md)), the way the phone app and the Tauri app do ([`libs/runtime/core` remote](../../libs/runtime/core/docs/remote/README.md)):
+
+- **The switch.** `MAIN_VITE_ENGINE_SESSION=on` (`.env.dev`) turns it on; `.env.production` has `off`, and Windows never runs it. Off, nothing below happens and the page owns the session as before.
+- **The offer.** The preload asks the main process synchronously (`chatic-engine:offer`) and sets `CHATIC_APP_RUNTIME = { sessionOwner: 'native', contracts, held }`; `held` is true once the engine holds the session in this launch. `ENGINE_RUNTIME_CONTRACTS` is pinned by a test to the runtime's `RUNTIME_CONTRACTS`.
+- **The engine starts on the first `RuntimeHello`**, so a page that ignores the offer (a deployed web from before the mirror) never starts it. Before it starts, `userData/secrets.bin` is copied to `secrets.engine-backup.bin` once (through a `.partial` file renamed into place, never overwritten, and removed when the page or the engine clears the vault, in every build of this shell whether the switch is on or off, so a sign-out leaves no session behind); a failed copy leaves the session to the page. A `serving` engine the shell reaches on `userData/engine/mcp.sock` owns the session; a declined, failed or unreachable one leaves it to the page, and every later hello of the launch gets the same answer. A hello that has waited 5 s for the takeover is answered `RUNTIME_STARTING` so the page asks again; the engine gets 20 s to report and 5 s to be reached, inside the 30 s the page keeps asking (`NOT_FOUND`, so the page runs its own runtime).
+- **While the engine owns the session**, `RuntimeHello`, `RuntimeCall`, `RuntimeSubscribe`, `RuntimeUnsubscribe`, `FetchSessionOwner`, `SetSessionOwner` and `SetDefaultSessionOwner` go to the engine over the socket (`dou/runtime`, `src/main/engine/runtimeLink.ts`), its `OnRuntimeEvent` and `OnRuntimeSessionChanged` come back as app events, and the page's `nativeSecure` `StorageSave` and `StorageClear` answer `ok: false` and its `StorageGet` answers `unavailable`, so the session keys never reach a page that does not own them. A page load that reads the vault without having said hello on that load is a page that runs its own runtime: the engine is stopped (it flushes the vault first) and the session is the page's for the rest of the launch, so there is never a second owner.
+- **A crash.** An engine that exits, or whose socket drops, while it owns the session is stopped and started again after 1, 2 and 4 s, and the page is reloaded so it says hello again. When no start serves, or a fourth loss comes within 60 s, the session is the page's and the page is reloaded once more.
+- **MCP for Claude.** The engine serves MCP on `userData/engine/mcp.sock` for as long as the app runs, window closed or not (closing the window hides it; only Quit stops the engine). The tray's **Connect Claude Code** asks the engine to register itself (`dou/register/add`, the same code as `dou connect claude`, which also adds DoU's permission rules), asking before it replaces another profile of the same name; **Copy Claude Code command** copies the `claude mcp add` line, every argument shell-quoted. The registered command is `/usr/bin/env ELECTRON_RUN_AS_NODE=1 <the app binary> <Resources/engine/main.mjs> mcp --profile <userData/engine>` (`src/main/engine/mcp.ts`): the app's own binary runs as Node and pipes stdio to the socket, so nothing else has to be installed; with the app not running it exits 1 and says to open DoU. An app opened from a temporary copy (macOS App Translocation, before it was moved to Applications) is not registered: the engine answers `Move the app to Applications and open it again`, which the tray shows. One action runs at a time.
+- **The Claude page.** `src/main/engine/agentIpc.ts` answers the settings page's Claude page on `chatic-agent` ([contract](../../libs/host/desktop/README.md#claude-connection)) from a trusted frame only. `state` says whether this build has an engine and why the page kept the session when the engine does not hold it (`engineState.ts` records the engine's first report and the session's `lost`, `restarted`, `gave_up`, `unreachable`, `backup_failed`, `released_to_page` and `takeover_failed` events, so the session code stays untouched); every other request answers `unavailable` unless the engine serves. Connecting, disconnecting and saving go through the same one-at-a-time queue as the tray. Saving first asks the engine with `dryRun` and saves nothing when the engine does not preview the change. When the preview is wider (tier, read rooms, post rooms or posting limits), when a connect would replace another DoU profile, and before deleting any activity, the main process shows a warning dialog over the page's window (`src/main/locales/agentDialog.ts`, English or Korean as the page asks; one dialog at a time, Cancel by default) and goes on only on its first button, so a page cannot do these on its own. Rooms come from the `rooms_list` tool, their titles taken out of the untrusted-content wrapper. The page never receives a path: the Claude Code command is copied to the clipboard by the shell, and the engine's failure text is logged, not returned.
+- **Quitting** waits for the engine to stop, so a token it refreshed reaches the vault. An update restart (`RestartToUpdate`) first hands the session to the page (the engine stops and flushes) and then installs; if the app is still running 15 s later, the install did not quit, and the page is reloaded to run the session itself.
+
+The electron-vite main build runs `apps/cli/scripts/build-electron-engine.mjs` after it closes, into `out/engine/engine.mjs` and the Claude pipe `out/engine/main.mjs`; packaging copies `out/engine` to `Resources/engine` (outside `app.asar`). When the page never made a device id (an account sign-in), the engine's runtime makes one in the vault, and the page reads it at its next boot.
+
+The release workflow (`.github/workflows/build-desktop.yml`) writes the stage's endpoint preset before packaging the
+mac build, from the same `WEB_DEV_*` / `WEB_PROD_*` secrets the web deploys use, and passes it as
+`DOU_PRESET_DEV_ENV_FILE` or `DOU_PRESET_PROD_ENV_FILE`; without it the engine of a released build declines with
+`no-server` and Claude has nothing to connect to. Each stage reads only its own secrets, so an empty prod secret never falls back to the dev
+value. A dev build fails when `VITE_ENV`, `VITE_HOST`, `VITE_OAUTH_ENDPOINT` or `VITE_DOU_ENDPOINT` is missing. A prod
+build with a missing key, or a preset that is not `VITE_ENV=PROD`, is packaged without a preset and a warning, because
+`.env.production` keeps the engine off and a release must not stop on a value it does not use yet. The file is removed
+after packaging whatever the outcome. Windows gets no preset because it never runs the engine.
 
 ## Why it works this way
 

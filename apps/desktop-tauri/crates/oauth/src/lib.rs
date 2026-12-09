@@ -4,17 +4,17 @@ use std::sync::{Mutex, MutexGuard};
 use url::Url;
 
 pub const START_TTL_MS: u64 = 10 * 60 * 1000;
-pub const SCHEMES: [&str; 2] = ["dou-tauri", "dou-tauri-dev"];
+pub const SCHEMES: [&str; 2] = ["dou-studio", "dou-studio-dev"];
 
 pub fn scheme_for(stage: &str) -> &'static str {
     if stage == "prod" {
-        "dou-tauri"
+        "dou-studio"
     } else {
-        "dou-tauri-dev"
+        "dou-studio-dev"
     }
 }
 const HANDOFF_PATH: &str = "/auth/oauth-response";
-pub const HANDOFF_APP: &str = "tauri";
+pub const HANDOFF_APP: &str = "studio";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Provider {
@@ -210,10 +210,10 @@ mod tests {
     }
 
     #[test]
-    fn only_prod_owns_the_dou_tauri_scheme() {
-        assert_eq!(scheme_for("prod"), "dou-tauri");
-        assert_eq!(scheme_for("dev"), "dou-tauri-dev");
-        assert_eq!(scheme_for("local"), "dou-tauri-dev");
+    fn only_prod_owns_the_dou_studio_scheme() {
+        assert_eq!(scheme_for("prod"), "dou-studio");
+        assert_eq!(scheme_for("dev"), "dou-studio-dev");
+        assert_eq!(scheme_for("local"), "dou-studio-dev");
     }
 
     fn start() -> Start {
@@ -266,7 +266,7 @@ mod tests {
             [
                 ("nonce".into(), "abc123".into()),
                 ("provider".into(), "google".into()),
-                ("app".into(), "tauri".into())
+                ("app".into(), "studio".into())
             ]
         );
     }
@@ -281,12 +281,12 @@ mod tests {
     #[test]
     fn a_deeplink_of_either_scheme_parses() {
         let expected = link(Provider::Apple, Some("n1"));
-        for scheme in ["dou-tauri", "dou-tauri-dev"] {
+        for scheme in ["dou-studio", "dou-studio-dev"] {
             let raw = format!("{scheme}://oauth?provider=apple&code=the-code&nonce=n1");
             assert_eq!(parse_deeplink(&raw), Some(expected.clone()), "{raw}");
         }
         assert_eq!(
-            parse_deeplink("dou-tauri://oauth/?provider=google&code=c"),
+            parse_deeplink("dou-studio://oauth/?provider=google&code=c"),
             Some(Deeplink {
                 provider: Provider::Google,
                 code: "c".into(),
@@ -299,13 +299,13 @@ mod tests {
     fn anything_else_does_not_parse() {
         for raw in [
             "https://oauth?provider=google&code=c",
-            "dou-tauri://open?provider=google&code=c",
-            "dou-tauri://oauth/x?provider=google&code=c",
-            "dou-tauri://user@oauth?provider=google&code=c",
-            "dou-tauri://oauth?provider=google",
-            "dou-tauri://oauth?provider=google&code=",
-            "dou-tauri://oauth?provider=kakao&code=c",
-            "dou-tauri://oauth?code=c",
+            "dou-studio://open?provider=google&code=c",
+            "dou-studio://oauth/x?provider=google&code=c",
+            "dou-studio://user@oauth?provider=google&code=c",
+            "dou-studio://oauth?provider=google",
+            "dou-studio://oauth?provider=google&code=",
+            "dou-studio://oauth?provider=kakao&code=c",
+            "dou-studio://oauth?code=c",
             "not a url",
         ] {
             assert_eq!(parse_deeplink(raw), None, "{raw}");
@@ -315,7 +315,7 @@ mod tests {
     #[test]
     fn a_repeated_query_key_does_not_override_the_first() {
         let parsed =
-            parse_deeplink("dou-tauri://oauth?provider=google&code=a&code=b&nonce=x&nonce=y")
+            parse_deeplink("dou-studio://oauth?provider=google&code=a&code=b&nonce=x&nonce=y")
                 .unwrap();
         assert_eq!(
             (parsed.code.as_str(), parsed.nonce.as_deref()),

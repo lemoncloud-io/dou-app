@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
+    programToRun,
     bootout,
     bootstrap,
     findPlistsForProfile,
@@ -71,6 +72,27 @@ posix('launchd', () => {
         });
         expect(plist).toContain('<string>/p&lt;&quot;&apos;&gt;</string>');
         expect(plist).not.toContain('--dev');
+    });
+
+    describe('programToRun', () => {
+        it('runs the program it was given, unless a part of it is a translocated copy', () => {
+            const given = [
+                '/usr/bin/env',
+                'ELECTRON_RUN_AS_NODE=1',
+                '/Applications/DoU.app/Contents/MacOS/DoU',
+                '/x/main.mjs',
+            ];
+            expect(programToRun(given, '/helper', '/x/engine.mjs', 'darwin')).toEqual(given);
+            expect(() =>
+                programToRun(
+                    ['/private/var/folders/x/AppTranslocation/1/d/DoU.app/Contents/MacOS/DoU'],
+                    '/h',
+                    undefined,
+                    'darwin'
+                )
+            ).toThrow(TRANSLOCATED_MESSAGE);
+            expect(programToRun(undefined, '/usr/local/bin/dou', undefined, 'darwin')).toEqual(['/usr/local/bin/dou']);
+        });
     });
 
     describe('stableProgram', () => {

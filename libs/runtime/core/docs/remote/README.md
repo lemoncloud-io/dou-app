@@ -97,12 +97,14 @@ each change, coalesced per turn; a **call** is one `RuntimeCall` (`CONNECTION_CA
 `SYNC_CALL_METHODS`); a **stream** is a `RuntimeSubscribe` whose events the page hears until it
 unsubscribes (`CONNECTION_STREAMS` — a server push type, every frame, request samples; `SYNC_STREAMS` —
 a target registration, which stands while its stream is open); a **local** member does not cross at
-all (`CONNECTION_LOCAL_MEMBERS`). What crosses is a domain result — a socket request of any type and
-every raw frame are not, so `requestOnSlot` and `onServerMessage` are local: they work only where the
-runtime runs in the page's own process. The page does not use the request — the relay account's
-profile is the session commands `fetchAccountProfile` / `updateAccountProfile` — and the frames feed a
-desktop debug log, where the desktop shell never runs the runtime itself
-([docs/connection](../engine/connection.md#the-sockets-as-screens-read-them)).
+all (`CONNECTION_LOCAL_MEMBERS`). What crosses is a domain result — a socket request of any type does not,
+so `requestOnSlot` is local: it works only where the runtime runs in the page's own process. The page
+does not use it — the relay account's profile is the session commands `fetchAccountProfile` /
+`updateAccountProfile`. Every raw frame (`onServerMessage`) does cross, as a stream: the desktop page
+refreshes its room lists and place counts on chat frames and keeps a debug frame log, and the Electron
+shell runs the runtime in its engine
+([docs/connection](../engine/connection.md#the-sockets-as-screens-read-them)). Only a page that
+subscribes pays for it; the phone page never does.
 
 The data is a fourth target, `data` (`DATA_TARGET`). A repository method is named
 `<repository>.<method>` — `chat.sendChat`. For a cloud's graph rather than the live scope's the target
@@ -371,7 +373,7 @@ it.
   method as a stream whose listener is its function argument, and a write receipt's method as its
   receipt stream ([Write receipts](#write-receipts)). `cloudRepositories(cid)` is the same against
   `data@cloud`, one graph per cloud id.
-- **Local members** (`requestOnSlot`, `onServerMessage`, a repository's `local` methods) throw
+- **Local members** (`requestOnSlot`, a repository's `local` methods) throw
   `RUNTIME_NOT_AVAILABLE`.
 - **Lifecycle members do nothing.** The session and connection controllers, the two credential guards
   and push registration run where the runtime runs; the session controller only reports ready once the

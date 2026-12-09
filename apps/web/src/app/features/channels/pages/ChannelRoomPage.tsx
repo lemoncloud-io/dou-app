@@ -16,7 +16,7 @@ import { useLocation, useNavigationType, useParams, useSearchParams } from 'reac
 
 import { logger } from '@chatic/logger';
 
-import { useStackNavigate } from '../../../navigation';
+import { useScreenBack, useStackNavigate } from '../../../navigation';
 import { pushEntryRegistry } from '../../../runtime/logging/pushEntryRegistry';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { runtime, canModifyMessage, isMentioningViewer, type DomainChannel } from '@chatic/runtime-react';
@@ -137,6 +137,7 @@ const readInRoomCloud = (cid: string, input: { channelId: string; chatNo: number
 export const ChannelRoomPage = () => {
     const navigate = useNavigateWithTransition();
     const enterStack = useStackNavigate();
+    const goBack = useScreenBack(ROUTES.root);
     const { t } = useTranslation();
     const { channelId } = useParams<{ channelId: string }>();
     const [searchParams, setSearchParams] = useSearchParams();
@@ -1085,7 +1086,7 @@ export const ChannelRoomPage = () => {
                     avatar={headerAvatar}
                     meta={headerMeta}
                     loading={isChannelLoading}
-                    onBack={() => navigate(-1)}
+                    onBack={goBack}
                     onIdentityClick={dmProfile ? () => openMemberProfile(dmProfile) : undefined}
                     identityLabel={dmProfile ? t('chat.room.openProfile', { name: dmProfile.name }) : undefined}
                     onMetaClick={isGroupChat ? openSettings : undefined}

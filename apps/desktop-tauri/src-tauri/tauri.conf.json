@@ -2,7 +2,7 @@
     "$schema": "https://schema.tauri.app/config/2",
     "productName": "DoU Studio Dev",
     "version": "0.0.1",
-    "identifier": "io.chatic.desktop.tauri",
+    "identifier": "io.chatic.dou.studio.dev",
     "build": {
         "frontendDist": "../ui"
     },
@@ -16,12 +16,12 @@
     },
     "plugins": {
         "deep-link": {
-            "desktop": { "schemes": ["dou-tauri-dev"] }
+            "desktop": { "schemes": ["dou-studio-dev"] }
         },
         "updater": {
             "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDZCM0E5Q0UxQzcyMEE4QUMKUldTc3FDREg0Wnc2YStoYUFISEIydiszdVNnRjdkMmp5Y0pVUnJqS0xFUlhTZTlxNDBhZlpoVXcK",
             "endpoints": [
-                "https://github.com/lemoncloud-io/dou-app/releases/download/desktop-tauri-dev-updates/latest.json"
+                "https://github.com/lemoncloud-io/dou-app/releases/download/dou-studio-dev-updates/latest.json"
             ],
             "requireSignedVersion": true
         }

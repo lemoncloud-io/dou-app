@@ -4,6 +4,7 @@ import type { NativeSecureStore } from '@chatic/storage-vault-bridge';
 import {
     localStorageStores,
     pageStorageAreas,
+    sessionPlainVault,
     tabStorageStores,
     vaultStorageStores,
     type StorageStores,
@@ -16,7 +17,13 @@ export interface StorageEnvironment {
     inShell: boolean;
     shellKeepsVault: boolean;
     lateVaultConfirmed: boolean;
+    shellKeepsSessionInVault?: boolean;
 }
+
+export const shellKeepsSessionInVault = (): boolean => {
+    const { capabilities } = hostProfile();
+    return capabilities.kind === 'declared' && capabilities.values['sessionVault'] === true;
+};
 
 export const LATE_VAULT_MARK = 'chatic-shell-vault-confirmed';
 
@@ -24,6 +31,7 @@ export const readStorageEnvironment = (): StorageEnvironment => ({
     inShell: hostProfile().bridge !== null,
     shellKeepsVault: shellKeepsStorageMedium('nativeSecure'),
     lateVaultConfirmed: WebStore.session().get(LATE_VAULT_MARK) === '1',
+    shellKeepsSessionInVault: shellKeepsSessionInVault(),
 });
 
 export type StorageMedium = 'vault' | 'webLocal' | 'webSession';
@@ -73,12 +81,15 @@ export const resolveStorageStores = (
 
     const areas = pageStorageAreas();
     switch (secret.chosen.id) {
-        case 'vault':
+        case 'vault': {
+            const vault = vaultFactory();
+            const plainArea = plain.chosen.id === 'webLocal' ? areas.webLocal : areas.webSession;
             return vaultStorageStores({
                 ...areas,
-                vault: vaultFactory(),
-                plain: plain.chosen.id === 'webLocal' ? areas.webLocal : areas.webSession,
+                vault,
+                plain: env.shellKeepsSessionInVault ? sessionPlainVault({ vault, plain: plainArea }) : plainArea,
             });
+        }
         case 'webLocal':
             return localStorageStores(areas);
         default:

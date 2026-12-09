@@ -670,6 +670,18 @@ Per-channel offsets are remembered through `useScrollRestoration`: stashed on un
 on the next mount. Restoration beats the bottom pin (the first page arriving otherwise reads as a
 new latest message and overwrites it), and it is consumed exactly once.
 
+The offset is counted from the bottom of a reversed list, so on its own it is only right if nothing
+changed below the reader while they were away. A reader who opens a thread in a busy room comes
+back to rows that arrived meanwhile, and the bare offset put them that many rows' height away from
+where they left — a different thread every time, which read as a random jump. So the hook also
+remembers the row at the centre of the view and how far it sat from the top of the list (the same
+row `captureView` anchors on, kept per channel while the reader is away from the bottom and dropped
+when they return to it). The restore applies the offset, then, if that row is drawn, moves the
+list by however far the row ended up from where it was. A row no longer in the window keeps the
+bare offset. Nothing is remembered before the room has drawn its first rows (`drawnRef`), so the
+empty first render of the revisit cannot erase it, and a pin to the bottom forgets the row along
+with the offset, so a room left right after a send or a jump to the latest comes back at the bottom.
+
 **Where the room opens** (Figma 6170:26376, spec F-13/F-14). Entering from the home list, the room
 works out once, from my read cursor as it stood on entry (`readCursorOf(readPositionOf(...))`, the
 cursor the unread badge counts from), where my unread messages start: the first drawn message from

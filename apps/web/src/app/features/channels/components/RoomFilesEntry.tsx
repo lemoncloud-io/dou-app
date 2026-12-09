@@ -23,7 +23,6 @@ export const RoomFilesEntry = ({ cid, channelId }: { cid: string | undefined; ch
                 key,
                 label: t(`chat.files.tab.${key}`),
                 count: counts ? TAB_KINDS[key].reduce((sum, kind) => sum + (counts[kind] ?? 0), 0) : 0,
-                accent: key === 'audio',
             }))}
             onSelect={key => navigate(ROUTES.channels.files(channelId, key))}
         />

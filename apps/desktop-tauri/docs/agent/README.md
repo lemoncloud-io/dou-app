@@ -46,7 +46,7 @@ The Studio theme and language apply to the tab ([studio](../studio/README.md#the
 
 ## Permissions
 
-The Permissions page reads and writes `settings.json` through dou, so the rules are the ones `dou rooms` and the `settings_update` tool use: the tier (off, read, write, full; off by default), the rooms (`*` is every room, including new ones), and the write rate limit. The shell keeps no copy of these rules.
+The Permissions page reads and writes `settings.json` through dou, so the rules are the ones `dou rooms` and the `settings_update` tool use: the tier (off, read, write, full; a profile with no `settings.json` gets write on every room, `openSettings` in `libs/agent-tools`, and an unreadable file gets off), the rooms (`*` is every room, including new ones), and the write rate limit. The shell keeps no copy of these rules.
 
 Saving first sends `dou/settings/set` with `dryRun: true`. When dou answers `widened: true`, the shell shows an OS dialog with the old and the new access; it sends the change only after Allow. A narrowing is saved without a dialog.
 
