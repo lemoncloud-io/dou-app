@@ -85,6 +85,7 @@ export interface CloudHttpGateway {
     make(body: CloudBody, params?: Record<string, unknown>): Promise<CloudView>;
     release(cloudId: string, params?: Record<string, unknown>): Promise<CloudView>;
     workspace(cloudId: string): Promise<CloudView>;
+    usage<T = unknown>(cloudId: string, params: Record<string, unknown>): Promise<T>;
     verifyEmail(body: CloudVerifyEmailBody, params?: { dryRun?: boolean }): Promise<CloudVerifyEmailView>;
     members(cloudId: string): Promise<ListResult<CloudMemberUserView>>;
     grants(cloudId: string, params?: { mine?: 1 }): Promise<CloudGrantListView>;
@@ -139,6 +140,13 @@ export const createCloudHttpGateway = (exec: HttpGatewayExecutor): CloudHttpGate
                 method: 'POST',
                 baseURL: `${relay()}/clouds/${cloudId}/workspace`,
                 body: {},
+            }),
+
+        usage: <T>(cloudId: string, params: Record<string, unknown>) =>
+            exec.executeSignedRelayRequest<T, never, Record<string, unknown>>({
+                method: 'GET',
+                baseURL: `${relay()}/clouds/${cloudId}/usage`,
+                params,
             }),
 
         verifyEmail: (body, params) =>

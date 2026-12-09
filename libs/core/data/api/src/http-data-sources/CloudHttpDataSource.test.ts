@@ -14,6 +14,7 @@ describe('CloudHttpDataSource', () => {
             make: jest.fn(),
             release: jest.fn(),
             workspace: jest.fn(),
+            usage: jest.fn(),
             verifyEmail: jest.fn(),
             get: jest.fn(),
             members: jest.fn(),

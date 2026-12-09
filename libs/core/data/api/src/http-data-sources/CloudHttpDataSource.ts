@@ -30,6 +30,7 @@ export interface ICloudHttpDataSource {
     makeCloud(body: CloudBody, context: DataContext, opts?: CloudMakeOptions): Promise<DomainCloud>;
     releaseCloud(cloudId: string, context: DataContext, opts?: CloudReleaseOptions): Promise<DomainCloud>;
     retryCloudSetup(cloudId: string, context: DataContext): Promise<DomainCloud>;
+    fetchCloudUsage<T = unknown>(cloudId: string, params: Record<string, unknown>): Promise<T>;
     verifyEmail(body: CloudVerifyEmailBody, opts?: { dryRun?: boolean }): Promise<CloudVerifyEmailView>;
     fetchMiniAppUrl(cloudId: string): Promise<string>;
     saveMiniAppUrl(cloudId: string, url: string): Promise<string>;
@@ -70,6 +71,10 @@ export class CloudHttpDataSource implements ICloudHttpDataSource {
     async retryCloudSetup(cloudId: string, context: DataContext): Promise<DomainCloud> {
         const view = await this.gateway.workspace(cloudId);
         return toDomainCloud(view, context);
+    }
+
+    fetchCloudUsage<T = unknown>(cloudId: string, params: Record<string, unknown>): Promise<T> {
+        return this.gateway.usage<T>(cloudId, params);
     }
 
     verifyEmail(body: CloudVerifyEmailBody, opts?: { dryRun?: boolean }): Promise<CloudVerifyEmailView> {
