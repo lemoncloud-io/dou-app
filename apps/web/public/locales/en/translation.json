@@ -2806,33 +2806,107 @@
             "retry": "Connection lost"
         }
     },
-    "accountHelp": {
-        "title": "Accounts and clouds",
-        "account": {
-            "title": "DoU account",
-            "body": "Where your chats and clouds are kept. Any sign-in method added to your account gets you into it. A method you've never used makes a new account, which can't be merged later."
-        },
-        "cloud": {
-            "title": "Cloud",
-            "body": "A space where people gather to chat. Besides DoU Home, which is there from the start, you can make one or be invited to one."
-        },
-        "device": {
-            "title": "This device",
-            "body": "You can use DoU without signing in. Clouds you're invited to in the meantime only show on this phone."
-        },
+    "help": {
+        "title": "Help",
         "faqTitle": "Common questions",
+        "topics": {
+            "account": {
+                "title": "Accounts and clouds",
+                "summary": "What an account, a cloud and this device are",
+                "cards": {
+                    "account": {
+                        "title": "DoU account",
+                        "body": "Where your chats and clouds are kept. Any sign-in method added to your account gets you into the same account."
+                    },
+                    "cloud": {
+                        "title": "Cloud",
+                        "body": "A space where people gather to chat. Besides DoU Home, which is there from the start, you can make one or be invited to one."
+                    },
+                    "device": {
+                        "title": "This device",
+                        "body": "You can use DoU without signing in. Clouds you're invited to in the meantime only show on this phone."
+                    }
+                }
+            },
+            "signIn": {
+                "title": "Ways to sign in",
+                "summary": "Google · Apple · phone number, adding a method",
+                "cards": {
+                    "methods": {
+                        "title": "Ways you can sign in",
+                        "body": "Sign in with Google, Apple or a phone number. A method you've never used makes a new account."
+                    },
+                    "addMethod": {
+                        "title": "Add a method",
+                        "body": "Add one under MY › Sign-in methods. Any method you added signs in to the same account."
+                    }
+                }
+            },
+            "otherDevice": {
+                "title": "Sign in on another device",
+                "summary": "Sign in with QR, sign a device out",
+                "cards": {
+                    "qr": {
+                        "title": "Sign in with QR",
+                        "steps": {
+                            "1": "Open DoU on the computer and tap \"Sign in with QR\".",
+                            "2": "On your phone, open MY › Sign in on another device.",
+                            "3": "Scan the QR and tap \"Sign in\" to sign the computer in."
+                        }
+                    },
+                    "devices": {
+                        "title": "Signed-in devices",
+                        "body": "See them under MY › Signed-in devices. If you didn't add a device, sign it out."
+                    }
+                }
+            },
+            "invited": {
+                "title": "Clouds you're invited to",
+                "summary": "Accepting an invite, moving to your account",
+                "cards": {
+                    "accept": {
+                        "title": "Accept an invite",
+                        "body": "Accept while signed in and it goes into your account and shows on your other devices. Accept without signing in and it only shows on this phone."
+                    },
+                    "move": {
+                        "title": "Move to your account",
+                        "body": "Clouds accepted without signing in can be moved to your account from MY. After moving, they show on your other devices too."
+                    },
+                    "cannotMove": {
+                        "title": "Clouds that can't be moved",
+                        "body": "A cloud marked \"Can't move\" can only be used on this phone. Keep using it as you do now."
+                    }
+                }
+            }
+        },
         "faq": {
             "newPhone": {
                 "q": "How do I carry on with a new phone?",
                 "a": "Sign in on the new phone the way you did before. The clouds you moved to your account and your chats show as they were."
             },
-            "addSignIn": {
-                "q": "How do I add another way to sign in?",
-                "a": "Add Google, Apple or a phone number under My Info in MY. Once added, it can't be removed."
-            },
             "numberChanged": {
                 "q": "What if the invited number has changed?",
                 "a": "Ask the person who invited you to invite your current number again."
+            },
+            "whyCode": {
+                "q": "Why does a phone number get a code?",
+                "a": "The code is sent by text to check that the number is yours."
+            },
+            "splitAccounts": {
+                "q": "My account is split in two",
+                "a": "Accounts can't be merged. Sign in with a method added to the account that has your chats and clouds."
+            },
+            "removeMethod": {
+                "q": "How do I remove a method I added?",
+                "a": "A method can't be removed once it's added."
+            },
+            "qrNotScanning": {
+                "q": "The QR won't scan",
+                "a": "Enter the 8-digit number shown on the computer into your phone instead. If the camera isn't available, allow it in Settings."
+            },
+            "linkNotOpening": {
+                "q": "The invite link won't open",
+                "a": "Invite links expire after a while. Ask the person who invited you for a new invite."
             }
         }
     }

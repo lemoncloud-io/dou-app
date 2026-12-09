@@ -16,7 +16,7 @@ import { PageHeader } from '../../../ui/components';
 import { PhoneVerifySheet } from '../../auth/components/PhoneVerifySheet';
 import { OneScreenLogin } from '../../auth/components/login/OneScreenLogin';
 import { useLeaveLogin } from '../../auth/hooks/useLeaveLogin';
-import { useOneScreenLoginEnabled } from '../../auth/hooks/useOneScreenLoginEnabled';
+import { useOneScreenLoginEnabled } from '../../../hooks/useOneScreenLoginEnabled';
 import { signInFailureDescriptionKey } from '../../auth/hooks/useProviderSignIn';
 import { ROUTES } from '../../../routes/paths';
 import { AppleIcon, GoogleIcon } from '../components';

@@ -170,7 +170,7 @@ export const OneScreenLogin = () => {
                         data-testid="login-help"
                         className="text-[13px]"
                         withChevron
-                        onClick={() => navigate(ROUTES.auth.help)}
+                        onClick={() => navigate(ROUTES.help.topic('account'))}
                     >
                         {t('oneScreenLogin.help')}
                     </TextLink>

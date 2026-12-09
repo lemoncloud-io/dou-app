@@ -52,14 +52,36 @@ test('S1 S2: the phone sign-in asks about Google and Apple first, then continues
     await expect(page.getByPlaceholder('Enter your phone number')).toBeVisible();
 });
 
-test('S9: the login screen opens the account help, and a question opens in place', async ({ page }) => {
+test('S9: the login screen opens the account topic of help, and a question opens in place', async ({ page }) => {
     await openSignIn(page);
     await page.getByRole('button', { name: 'About accounts and clouds' }).click();
 
+    await expect.poll(() => currentPath(page)).toBe('/help/account');
     await expect(page.getByRole('heading', { name: 'Accounts and clouds' })).toBeVisible();
     await expect(page.getByText('DoU account')).toBeVisible();
     await page.getByText('How do I carry on with a new phone?').click();
     await expect(page.getByText('Sign in on the new phone the way you did before.', { exact: false })).toBeVisible();
+});
+
+test('S9: help lists its topics and each opens its own page', async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(() => window.history.pushState({}, '', '/help'));
+    await page.goto('/help');
+    await expect(page.getByRole('heading', { name: 'Help' })).toBeVisible();
+
+    const topics = [
+        ['Accounts and clouds', 'DoU account'],
+        ['Ways to sign in', 'Add a method'],
+        ['Sign in on another device', 'Signed-in devices'],
+        ["Clouds you're invited to", "Clouds that can't be moved"],
+    ] as const;
+    for (const [title, card] of topics) {
+        await page.getByRole('button', { name: title }).click();
+        await expect(page.getByRole('heading', { name: title })).toBeVisible();
+        await expect(page.getByText(card, { exact: true })).toBeVisible();
+        await page.goBack();
+        await expect(page.getByRole('heading', { name: 'Help' })).toBeVisible();
+    }
 });
 
 const signInToMoveScreen = async (

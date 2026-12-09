@@ -148,7 +148,7 @@ describe('OneScreenLogin', () => {
 
         fireEvent.click(screen.getByTestId('login-help'));
 
-        expect(navigate).toHaveBeenCalledWith(ROUTES.auth.help);
+        expect(navigate).toHaveBeenCalledWith(ROUTES.help.topic('account'));
     });
 
     it('hides QR when device pairing is off', () => {

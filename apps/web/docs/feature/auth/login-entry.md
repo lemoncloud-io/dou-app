@@ -2,15 +2,15 @@
 
 **Signing in is one screen, it asks once before a phone number could split someone's account, and right
 after it the clouds joined on this device can move to the account.** This page covers the one-screen
-login, the question before a phone sign-in, the move screen, and the account help page.
+login, the question before a phone sign-in, the move screen, and the link to [help](../help/README.md).
 
 | Flag                          | Turns on                                                                           |
 | ----------------------------- | ---------------------------------------------------------------------------------- |
-| `feature.auth.oneScreenLogin` | The one-screen login, the question before a phone sign-in, the help page           |
+| `feature.auth.oneScreenLogin` | The one-screen login, the question before a phone sign-in, the help screen         |
 | `feature.auth.guestCloudSave` | The move screen after a sign-in (see [invite](../invite/cloud-invite-and-save.md)) |
 
 Both are off in production and on in LOCAL and DEV. With `oneScreenLogin` off, `/mypage/login` shows the
-earlier login screen and `/auth/help` goes home.
+earlier login screen and `/help` goes home.
 
 ## Flow
 
@@ -24,7 +24,7 @@ flowchart LR
     login -->|Google / Apple| signedIn
     phone --> signedIn
     signedIn -->|device clouds left| move["Move screen"]
-    login -.-> help["/auth/help"]
+    login -.-> help["/help/account"]
 ```
 
 ## One-screen login
@@ -78,12 +78,10 @@ instead of moving the page underneath.
 The app does not know before the call which rows will be blocked, so every row starts checkable and the
 reason appears after the attempt.
 
-## Account help
+## Help
 
-`features/auth/pages/AccountHelpPage.tsx` at `/auth/help`. Three cards explain the DoU account, a cloud
-and this device, and three common questions open in place (`<details>`). The login screen links to it.
-The account card says a method added to the account signs in to it and a new method makes a new account,
-in line with the question before a phone sign-in.
+The login screen's "About accounts and clouds" link opens the accounts-and-clouds topic of the help
+screen at `/help/account`. The help screen is its own feature → [help](../help/README.md).
 
 ## How to verify
 

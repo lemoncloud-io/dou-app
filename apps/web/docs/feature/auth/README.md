@@ -59,8 +59,8 @@ machine and its shells, the account-split banner, and the login entry hook.
 - Email sign-up and password reset — [account](../account/README.md).
 - The relay invite flows, deeplink parsing and cloud entry — [invite](../invite/README.md).
 - The earlier login **screen** — it lives in [mypage](../mypage/README.md). The one-screen login that
-  replaces it behind `feature.auth.oneScreenLogin`, the question before a phone sign-in, the move screen
-  and the account help page live here → [login-entry.md](./login-entry.md).
+  replaces it behind `feature.auth.oneScreenLogin`, the question before a phone sign-in and the move screen
+  live here → [login-entry.md](./login-entry.md). The help screen it links to is [help](../help/README.md).
 
 ## Structure
 
@@ -93,7 +93,7 @@ Open verification by rendering a shell with the `mode` the caller derived (`'log
 [phone-verification.md](./phone-verification.md).
 
 Two of the feature's routes are plumbing: `/auth/login` forwards to the root route, `/auth/logout`
-runs the logout, and anything else falls back to the first. `/auth/help` is the account help page.
+runs the logout, and anything else falls back to the first.
 
 There is no OAuth callback route. Social login on the web goes through the native app — the login
 page calls the sign-in port's `runtime.signIn.providerSignIn.start(provider)` and hears the outcome

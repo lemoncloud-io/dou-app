@@ -29,6 +29,7 @@
             "load/room-list.spec.ts",
             "visual/screens.spec.ts"
         ],
+        "help": ["login-entry.spec.ts"],
         "invite": ["cloud-access.spec.ts", "cloud-invite-entry.spec.ts", "relay-invite-entry.spec.ts"],
         "miniapps": [],
         "mypage": [
