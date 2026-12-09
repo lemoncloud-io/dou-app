@@ -24,7 +24,8 @@
   does not pop in and push search aside; it is ignored once `planTier` is set. `switcherMenu` makes the left cluster
   a dropdown trigger and Radix owns the open state. `switcherDot` is a presence dot for something behind the
   switcher (an unread cross-cloud push). `trailing` is off-design by default.
-- `ChatRoomHeader`: `kind` only picks the fallback avatar glyph (`direct` and `self` share the single-person image;
+- `ChatRoomHeader`: `onSearch` adds a search button just before the more button (`searchLabel` names it); none
+  is drawn without it, so screens that do not search keep the title's full width. `kind` only picks the fallback avatar glyph (`direct` and `self` share the single-person image;
   only `group` differs). `hideAvatar` is for a depth that is a view of a room, such as a thread, where the room's
   face would claim the screen is the channel. `loading` draws placeholders and holds `meta` back: otherwise the
   room opens on an invented "unnamed channel" label and snaps to the real name later, reading as the wrong room.

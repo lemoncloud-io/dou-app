@@ -1312,7 +1312,8 @@
             },
             "openProfile": "{{name}} 프로필 보기",
             "openMembers": "대화 상대 보기",
-            "openSettings": "방 설정"
+            "openSettings": "방 설정",
+            "openSearch": "이 방에서 검색"
         },
         "settings": {
             "title": "방 설정",
@@ -1767,7 +1768,13 @@
         "searching": "검색 중이에요",
         "scopeNotice": "현재 클라우드에서만 검색됩니다",
         "scopeNoticeNamed": "'{{cloud}}'에서만 검색됩니다",
-        "unknownSender": "알 수 없는 사용자"
+        "unknownSender": "알 수 없는 사용자",
+        "roomPlaceholder": "이 방에서 검색",
+        "roomScope": "'{{room}}'에서 검색 중",
+        "roomScopeUnnamed": "이 방에서 검색 중",
+        "roomScopeHint": "이 기기에 저장된 대화만 검색돼요.",
+        "searchEverywhere": "전체 대화에서 찾기",
+        "threadReply": "스레드 답글"
     },
     "placeSettings": {
         "title": "플레이스 설정",

@@ -784,15 +784,27 @@ apply.
 Both play the selection haptic when tapped.
 
 **The highlight.** Every jump — a mention pill, a search hit, a notification, a push — lands the same
-way (`useMessageJump`): the row scrolls to the centre and, for two seconds, sits in a rounded
+way (`useMessageJump`): the row scrolls to the centre and, for a little over two seconds, sits in a rounded
 light-lime box 8px in from either edge, its light bubble turned to the page ground with a lime
 outline (Figma 6002:40741). The box is a pseudo-element behind the row and the outline an inset
 ring, so nothing in the row moves when it comes and goes; the bubble reads the row's
 `data-highlight` attribute for it. Taking the highlight off removes only the classes it added.
 
+The box fades in over 150 ms, holds for 1.4 s and fades out over 600 ms, animated on the
+pseudo-element's opacity alone, so the row's layout never moves. Each stretch carries its own
+easing on its keyframe; one easing over the whole run would bend the 150/1400/600 split. The
+`data-highlight` attribute comes off when the fade-out starts, and the bubble's ground and ring ease
+back over the same 600 ms, so the whole highlight leaves together. A target found within two screens
+of where the reader is, on the first look, is reached with a smooth scroll; anything further, or one
+that needed older pages first, jumps there at once. A long smooth scroll through pages still loading
+kept chasing a target that moved as rows arrived. With reduced motion asked for, the scroll is
+instant and the box and ring simply appear and go.
+
 A target the surface never got to — the reader left while it was still loading — is dropped when the
 surface unmounts. Left in the store, it fired the next time the same room or thread opened and
-flashed a message nobody had asked for that time.
+flashed a message nobody had asked for that time. The drop waits one tick and a remount of the same
+room or thread cancels it: StrictMode mounts every screen twice, and a target set before the room
+opened (a room search going back to its room) was dropped on the first, throwaway mount.
 
 ## What not to do
 
