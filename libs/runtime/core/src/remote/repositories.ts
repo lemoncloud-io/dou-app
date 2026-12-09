@@ -97,6 +97,7 @@ export const REPOSITORY_METHODS = {
         makeCloud: 'call',
         releaseCloud: 'call',
         retryCloudSetup: 'call',
+        fetchCloudUsage: 'call',
         fetchMiniAppUrl: 'call',
         saveMiniAppUrl: 'call',
         fetchCloudMembers: 'call',

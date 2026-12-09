@@ -32,18 +32,27 @@ const runnable = (path: string): boolean => {
     }
 };
 
-export const claudeCandidates = (path = process.env.PATH ?? '', home = homedir()): string[] => [
+const installCandidates = (name: string, path: string, home: string, extra: string[] = []): string[] => [
     ...path
         .split(delimiter)
         .filter(Boolean)
-        .map(dir => join(dir, 'claude')),
-    join(home, '.local', 'bin', 'claude'),
-    join(home, '.claude', 'local', 'claude'),
-    '/opt/homebrew/bin/claude',
-    '/usr/local/bin/claude',
+        .map(dir => join(dir, name)),
+    join(home, '.local', 'bin', name),
+    ...extra,
+    `/opt/homebrew/bin/${name}`,
+    `/usr/local/bin/${name}`,
 ];
 
+export const claudeCandidates = (path = process.env.PATH ?? '', home = homedir()): string[] =>
+    installCandidates('claude', path, home, [join(home, '.claude', 'local', 'claude')]);
+
 export const findClaude = (candidates = claudeCandidates(), canRun = runnable): string | null =>
+    candidates.find(canRun) ?? null;
+
+export const codexCandidates = (path = process.env.PATH ?? '', home = homedir()): string[] =>
+    installCandidates('codex', path, home);
+
+export const findCodex = (candidates = codexCandidates(), canRun = runnable): string | null =>
     candidates.find(canRun) ?? null;
 
 export type Availability = { ok: true; path: string } | { ok: false; reason: 'not_installed' | 'signed_out' };

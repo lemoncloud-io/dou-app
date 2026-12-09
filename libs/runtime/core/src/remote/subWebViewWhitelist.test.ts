@@ -212,6 +212,7 @@ describe('checkSubWebViewRuntimeRequest', () => {
 
     it.each([
         ['cloud.listMiniApps', ['c1'], 'otherCloud'],
+        ['cloud.fetchCloudUsage', ['c1', {}], 'otherCloud'],
         ['cloud.addMiniApp', ['c1', { name: 'n', url: 'https://a.example/' }], 'write'],
         ['cloud.updateMiniApp', ['m1', { enabled: false }], 'write'],
         ['cloud.removeMiniApp', ['m1'], 'write'],

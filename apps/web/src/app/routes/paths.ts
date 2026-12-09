@@ -99,6 +99,7 @@ export const ROUTES = {
             detail: (cloudId: string) => `/mypage/cloud-manage/${cloudId}/detail`,
             places: (cloudId: string) => `/mypage/cloud-manage/${cloudId}/places`,
             keys: (cloudId: string) => `/mypage/cloud-manage/${cloudId}/keys`,
+            usage: (cloudId: string) => `/mypage/cloud-manage/${cloudId}/usage`,
         },
         settings: {
             root: '/mypage/settings',

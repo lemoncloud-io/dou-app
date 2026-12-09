@@ -43,17 +43,19 @@ beforeEach(() => {
 });
 
 describe('CloudHubPage', () => {
-    it('offers all three screens for a live cloud', () => {
+    it('offers all four screens for a live cloud', () => {
         render(<CloudHubPage />);
 
         fireEvent.click(screen.getByText(`${K}.profile`));
         fireEvent.click(screen.getByText(`${K}.detail`));
         fireEvent.click(screen.getByText(`${K}.places`));
+        fireEvent.click(screen.getByText(`${K}.usage`));
 
         expect(navigate.mock.calls.map(call => call[0])).toEqual([
             '/mypage/cloud-manage/CL1/edit',
             '/mypage/cloud-manage/CL1/detail',
             '/mypage/cloud-manage/CL1/places',
+            '/mypage/cloud-manage/CL1/usage',
         ]);
         expect(screen.queryByText(`${K}.notEnterable`)).not.toBeInTheDocument();
     });

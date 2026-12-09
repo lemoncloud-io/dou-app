@@ -17,6 +17,17 @@ describe('ChatRoomHeader', () => {
         expect(onMore).toHaveBeenCalledTimes(1);
     });
 
+    it('shows a search button only when onSearch is given', () => {
+        const onSearch = jest.fn();
+        const { rerender } = render(<ChatRoomHeader title="개발 모임방" />);
+        expect(screen.queryByRole('button', { name: 'Search' })).not.toBeInTheDocument();
+
+        rerender(<ChatRoomHeader title="개발 모임방" onSearch={onSearch} searchLabel="Search this room" />);
+        fireEvent.click(screen.getByRole('button', { name: 'Search this room' }));
+
+        expect(onSearch).toHaveBeenCalledTimes(1);
+    });
+
     it('hides back / more buttons when handlers are omitted', () => {
         render(<ChatRoomHeader title="친구 이름" />);
 
