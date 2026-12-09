@@ -95,8 +95,9 @@ const useApprovedPairingsOnLogout = (open: boolean) => {
         revokeShown: async () => {
             const results = await Promise.allSettled(summary.ids.map(id => pairing.revokePairing(id)));
             const failed = results.filter(result => result.status === 'rejected').length;
-            if (failed > 0)
+            if (failed > 0) {
                 logger.warn('auth.logout_revoke_failed', '[AccountLogoutDialog] revoke failed on logout', { failed });
+            }
         },
     };
 };
