@@ -4,6 +4,8 @@ The Tauri shell that shows `apps/web` on macOS and Windows. Why it loads the dep
 
 Desktop v2 logic runs in TypeScript on `@chatic/runtime` in a Node process the shell starts per profile; this app is the shell and dev harness. The Rust engine that once ran inside it was removed. The decision and its alternatives are in [ADR-0387](../../docs/adr/0387-desktop-v2-runs-the-ts-runtime-in-node-and-rust-is-the-shell.md).
 
+The product is named **DoU Studio** (the dev build **DoU Studio Dev**); before its first release it was DoU Tauri, and accepted ADRs keep that name. The rename changed what people see (the bundle name, the app menu, the GitHub Release titles) and, on Windows, the install folder and the Apps entry, which follow the product name. The bundle identifiers, the `dou-tauri:` and `dou-tauri-dev:` deep-link schemes, the folder and Nx project, the `dou-tauri` crate and binary and the `desktop-tauri-<stage>-v*` and `desktop-tauri-<stage>-updates` tags keep the old name, because the keychain vault entry, the WebKit data store, the data folders, stored OAuth redirects and the update feed are keyed by them.
+
 ## Layout
 
 | Path                 | What it is                                                                                                                                                                                                     |
@@ -74,6 +76,7 @@ To replace the updater key, generate a new pair, put the new public key in `plug
 
 Install:
 
-- **macOS:** open the `.dmg` and drag the app to Applications. A notarized build opens without a warning. For an ad-hoc signed build (a run without a version, or a `dev` release without the Apple secrets), right-click the app, choose **Open**, then **Open** again in the dialog. If macOS still refuses, run `xattr -dr com.apple.quarantine /Applications/"DoU Tauri.app"` once (`"DoU Tauri Dev.app"` for a `dev` build). The app is separate from the Electron DoU desktop app: its own name, identifier and settings.
+- **macOS:** open the `.dmg` and drag the app to Applications. A notarized build opens without a warning. For an ad-hoc signed build (a run without a version, or a `dev` release without the Apple secrets), right-click the app, choose **Open**, then **Open** again in the dialog. If macOS still refuses, run `xattr -dr com.apple.quarantine /Applications/"DoU Studio.app"` once (`"DoU Studio Dev.app"` for a `dev` build). The app is separate from the Electron DoU desktop app: its own name, identifier and settings.
+- **From a DoU Tauri build:** drag `DoU Studio.app` in, quit and delete the old `DoU Tauri.app` (`DoU Studio Dev.app` and `DoU Tauri Dev.app` for a `dev` build), then open DoU Studio once. On Windows, install DoU Studio, then uninstall DoU Tauri with **Delete the application data** left unticked, because that folder is keyed by the identifier both share. The identifier is the same, so the data, the sign-in and the profiles carry over. Opening the app rewrites its open-at-login item to the new path; a profile that runs in its own process (Open in a New Window or `--profile`) has its own item, rewritten the next time it is opened that way.
 - **Windows:** run the `.exe`. At the SmartScreen "Windows protected your PC" screen click **More info**, then **Run anyway**. The installer is per user and needs no administrator rights.
-- **Use:** start the app, open Studio (`CmdOrCtrl+Shift+A`) and its Agent tab, sign in and pair, then register the connector with Claude Code. Check it with `claude -p "list my dou rooms"`.
+- **Use:** start the app, open the Studio panel (`CmdOrCtrl+Shift+A`) and its Agent tab, sign in and pair, then register the connector with Claude Code. Check it with `claude -p "list my dou rooms"`.

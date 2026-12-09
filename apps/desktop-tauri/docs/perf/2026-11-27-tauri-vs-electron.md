@@ -45,7 +45,7 @@ Idle memory by process:
 
 ```sh
 node apps/desktop-tauri/scripts/bench-proxy.mjs &
-bash apps/desktop-tauri/scripts/bench-desktop.sh --tauri-app "<path to DoU Tauri.app>"
+bash apps/desktop-tauri/scripts/bench-desktop.sh --tauri-app "<path to DoU Studio Dev.app>"
 ```
 
 `--runs`, `--settle` and `--idle` change the repeats and waits; `--only tauri|electron` measures one side; `--dry-run` lists the commands.
