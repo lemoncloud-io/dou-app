@@ -1,5 +1,12 @@
 # Changelog
 
+## [2026-12-09] - No version updates
+
+### Bug Fixes
+
+- (web/navigation) stop the room and thread back arrows from stepping out of the app
+- (web/channels) bring a room back to the row the reader left, not a bare offset
+
 ## [2026-12-09] - root@0.184.0, @chatic/desktop-web@0.66.0
 
 ### Features
