@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createConnection, createServer } from 'node:net';
 import { createRequire } from 'node:module';
 import { homedir, tmpdir } from 'node:os';
@@ -355,31 +355,11 @@ const registeredArgv = async socketPath => {
     return result.argv;
 };
 
-const STUB_CLAUDE = `#!${process.execPath}
-const { appendFileSync, existsSync, readFileSync, writeFileSync } = require('node:fs');
-const { join } = require('node:path');
-const home = process.env.HOME;
-const args = process.argv.slice(2);
-appendFileSync(join(home, 'claude-calls.log'), JSON.stringify(args) + '\\n');
-if (args[0] === '--version') { process.stdout.write('0.0.0 (stub)\\n'); process.exit(0); }
-const file = join(home, '.claude.json');
-const config = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
-config.mcpServers = config.mcpServers ?? {};
-if (args[0] === 'mcp' && args[1] === 'add') {
-    const at = args.indexOf('--');
-    config.mcpServers[args[at - 1]] = { type: 'stdio', command: args[at + 1], args: args.slice(at + 2) };
-} else if (args[0] === 'mcp' && args[1] === 'remove') {
-    delete config.mcpServers[args[args.length - 1]];
-} else {
-    process.exit(2);
-}
-writeFileSync(file, JSON.stringify(config, null, 2));
-`;
-
 const claudeHome = home => {
     const bin = join(home, 'stub-bin');
     mkdirSync(bin, { recursive: true });
-    writeFileSync(join(bin, 'claude'), STUB_CLAUDE, { mode: 0o755 });
+    copyFileSync(join(here, 'stub-claude.cjs'), join(bin, 'claude'));
+    chmodSync(join(bin, 'claude'), 0o755);
     mkdirSync(join(home, 'Library', 'Application Support', 'Claude'), { recursive: true });
     const keychains = join(home, 'Library', 'Keychains');
     if (!existsSync(keychains)) symlinkSync(join(homedir(), 'Library', 'Keychains'), keychains);

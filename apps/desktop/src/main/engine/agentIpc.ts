@@ -91,11 +91,11 @@ const unwrap = (text: string): string =>
         : text;
 
 const roomsOf = (result: unknown): AgentRoom[] => {
-    const content = isRecord(result) && Array.isArray(result['content']) ? result['content'][0] : null;
-    const text = isRecord(content) && typeof content['text'] === 'string' ? content['text'] : null;
     if (isRecord(result) && result['isError'] === true) {
         throw Object.assign(new Error('rooms_list refused'), { code: 'not_allowed' });
     }
+    const content = isRecord(result) && Array.isArray(result['content']) ? result['content'][0] : null;
+    const text = isRecord(content) && typeof content['text'] === 'string' ? content['text'] : null;
     if (text === null) throw unexpected();
     let body: unknown;
     try {
@@ -243,7 +243,7 @@ const answer = async <E extends IpcSenderEvent>(deps: AgentDeps<E>, event: E, ra
                 if (!isRecord(result) || !Array.isArray(result['entries'])) throw unexpected();
                 return done(result['entries'].filter(isActivityEntry));
             }
-            default: {
+            case 'deleteActivity': {
                 const all = request['all'] === true;
                 if (!(await deps.confirm(event, deleteText(language, all)).catch(() => false))) {
                     return fail('not_allowed', refusedText(language, 'deleteAll'));
@@ -252,6 +252,8 @@ const answer = async <E extends IpcSenderEvent>(deps: AgentDeps<E>, event: E, ra
                 if (!isRecord(result) || typeof result['deleted'] !== 'number') throw unexpected();
                 return done({ deleted: result['deleted'] });
             }
+            default:
+                return fail('bad_request', `Unknown action ${action}.`);
         }
     } catch (error) {
         console.error('[engine] agent request failed', action, error);

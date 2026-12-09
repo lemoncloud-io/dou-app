@@ -1,60 +1,22 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
 import { Badge, Button, cn } from '@chatic/design-system-primitives';
 import type { AgentActivityEntry, AgentRoom } from '@chatic/host-web-desktop-shell';
 
+import { AgentNotice } from '../components/AgentNotice';
 import { AGENT_POLL_MS, agentKeys } from '../hooks/agentQueries';
+import { useAgentAction } from '../hooks/useAgentAction';
 import { agentErrorText, agentLanguage, askAgent } from '../utils/agentRequest';
 
 type Filter = 'all' | AgentActivityEntry['kind'];
 
 const FILTERS: Filter[] = ['all', 'read', 'post', 'screen', 'other'];
 
-const ROOM_TOOLS = new Set([
-    'messages_read',
-    'thread_read',
-    'room_members',
-    'message_send',
-    'thread_reply',
-    'mention_send',
-    'reaction_set',
-]);
-
-const KNOWN_TOOLS = new Set([
-    ...ROOM_TOOLS,
-    'rooms_list',
-    'clouds_list',
-    'messages_search',
-    'unread_digest',
-    'events_list',
-    'events_wait',
-    'settings_get',
-    'settings_update',
-    'screenshot',
-    'app_reload',
-    'app_source',
-    'logs_tail',
-    'mini_app_open',
-    'mini_app_list',
-    'mini_app_close',
-    'socket_events',
-]);
-
-const KNOWN_BLOCKS = new Set([
-    'not_allowed',
-    'tier_read_only',
-    'rate_limited',
-    'bad_params',
-    'shell_unavailable',
-    'shell_timeout',
-]);
-
 export const AgentActivity = () => {
     const { t, i18n } = useTranslation();
-    const queryClient = useQueryClient();
     const activity = useQuery({
         queryKey: agentKeys.activity,
         queryFn: () => askAgent<AgentActivityEntry[]>({ action: 'activity' }),
@@ -67,8 +29,7 @@ export const AgentActivity = () => {
         enabled: false,
     });
     const [filter, setFilter] = useState<Filter>('all');
-    const [busy, setBusy] = useState(false);
-    const [notice, setNotice] = useState<{ failed: boolean; text: string } | null>(null);
+    const { busy, notice, run } = useAgentAction(agentKeys.activity);
     const language = agentLanguage(i18n.language);
 
     if (activity.isError) {
@@ -79,32 +40,26 @@ export const AgentActivity = () => {
     const roomName = (id: string | undefined): string =>
         rooms.data?.find(room => room.id === id)?.title ?? t('agent.aRoom');
     const sentence = (entry: AgentActivityEntry): string =>
-        KNOWN_TOOLS.has(entry.tool)
-            ? t(`agent.tool.${entry.tool}`, { room: ROOM_TOOLS.has(entry.tool) ? roomName(entry.room) : '' })
+        i18n.exists(`agent.tool.${entry.tool}`)
+            ? t(`agent.tool.${entry.tool}`, { room: roomName(entry.room) })
             : t('agent.tool.other', { tool: entry.tool });
     const blocked = (code: string | undefined): string =>
         t('agent.blocked', {
-            reason: code && KNOWN_BLOCKS.has(code) ? t(`agent.blocked.${code}`) : (code ?? t('agent.blocked.unknown')),
+            reason:
+                code && i18n.exists(`agent.blocked.${code}`)
+                    ? t(`agent.blocked.${code}`)
+                    : (code ?? t('agent.blocked.unknown')),
         });
 
     const entries = [...activity.data].sort((a, b) => b.at - a.at);
     const shown = entries.filter(entry => filter === 'all' || entry.kind === filter);
     const deletable = entries.some(entry => entry.id);
 
-    const remove = async (request: { ids: string[] } | { all: true }) => {
-        setBusy(true);
-        setNotice(null);
-        try {
+    const remove = (request: { ids: string[] } | { all: true }) =>
+        run('deleting activity', async () => {
             const { deleted } = await askAgent<{ deleted: number }>({ action: 'deleteActivity', ...request, language });
-            setNotice({ failed: false, text: t(deleted > 0 ? 'agent.activityDeleted' : 'agent.activityGone') });
-        } catch (failure) {
-            console.error('[agent] deleting activity failed', failure);
-            setNotice({ failed: true, text: agentErrorText(t, failure) });
-        } finally {
-            setBusy(false);
-            void queryClient.invalidateQueries({ queryKey: agentKeys.activity });
-        }
-    };
+            return t(deleted > 0 ? 'agent.activityDeleted' : 'agent.activityGone');
+        });
 
     return (
         <div className="flex flex-col gap-4">
@@ -129,14 +84,7 @@ export const AgentActivity = () => {
                     </Button>
                 )}
             </div>
-            {notice && (
-                <p
-                    role={notice.failed ? 'alert' : undefined}
-                    className={notice.failed ? 'text-caption text-destructive' : 'text-caption text-muted-foreground'}
-                >
-                    {notice.text}
-                </p>
-            )}
+            <AgentNotice notice={notice} />
             {shown.length === 0 ? (
                 <p className="text-caption text-muted-foreground">{t('agent.noActivity')}</p>
             ) : (

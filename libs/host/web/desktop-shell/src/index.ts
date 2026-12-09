@@ -11,6 +11,8 @@ export type {
     AgentClientStatus,
     AgentConnectors,
     AgentConnectResult,
+    AgentErrorCode,
+    AgentLanguage,
     AgentEngineState,
     AgentRequest,
     AgentResult,

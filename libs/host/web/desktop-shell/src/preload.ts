@@ -35,6 +35,8 @@ export type AgentTarget = 'claude-code' | 'claude-desktop';
 
 export type AgentTier = 'off' | 'read' | 'write' | 'full';
 
+export type AgentLanguage = 'en' | 'ko';
+
 export type AgentEngineState =
     | { kind: 'absent' }
     | { kind: 'starting' }
@@ -85,16 +87,27 @@ export type AgentRequest =
     | { action: 'state' }
     | { action: 'connectors' }
     | { action: 'copyCommand' }
-    | { action: 'connect'; target: AgentTarget; replace?: boolean; language: 'en' | 'ko' }
+    | { action: 'connect'; target: AgentTarget; replace?: boolean; language: AgentLanguage }
     | { action: 'disconnect'; target: AgentTarget }
     | { action: 'settings' }
-    | { action: 'saveSettings'; settings: AgentSettingsChange; language: 'en' | 'ko' }
+    | { action: 'saveSettings'; settings: AgentSettingsChange; language: AgentLanguage }
     | { action: 'rooms' }
     | { action: 'activity' }
-    | { action: 'deleteActivity'; ids: string[]; language: 'en' | 'ko' }
-    | { action: 'deleteActivity'; all: true; language: 'en' | 'ko' };
+    | { action: 'deleteActivity'; ids: string[]; language: AgentLanguage }
+    | { action: 'deleteActivity'; all: true; language: AgentLanguage };
 
-export type AgentResult<T = unknown> = { ok: true; value: T } | { ok: false; code: string; message: string };
+export type AgentErrorCode =
+    | 'untrusted'
+    | 'bad_request'
+    | 'unavailable'
+    | 'not_running'
+    | 'update_needed'
+    | 'bad_params'
+    | 'register_failed'
+    | 'not_allowed'
+    | 'error';
+
+export type AgentResult<T = unknown> = { ok: true; value: T } | { ok: false; code: AgentErrorCode; message: string };
 
 export interface AgentApi {
     request: (request: AgentRequest) => Promise<AgentResult>;

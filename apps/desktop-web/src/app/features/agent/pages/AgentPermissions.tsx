@@ -6,8 +6,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Input } from '@chatic/design-system-primitives';
 import type { AgentRoom, AgentSettings, AgentTier } from '@chatic/host-web-desktop-shell';
 
+import { AgentNotice } from '../components/AgentNotice';
 import { AgentRoomChecks } from '../components/AgentRoomChecks';
 import { AGENT_POLL_MS, agentKeys } from '../hooks/agentQueries';
+import { useAgentAction } from '../hooks/useAgentAction';
 import { agentErrorText, agentLanguage, askAgent } from '../utils/agentRequest';
 import {
     canRead,
@@ -40,8 +42,7 @@ export const AgentPermissions = () => {
         retry: false,
     });
     const [draft, setDraft] = useState<PermissionDraft | null>(null);
-    const [saving, setSaving] = useState(false);
-    const [notice, setNotice] = useState<{ failed: boolean; text: string } | null>(null);
+    const { busy: saving, notice, clearNotice, run } = useAgentAction();
 
     if (settings.isError && !draft) {
         return <p className="text-caption text-muted-foreground">{agentErrorText(t, settings.error)}</p>;
@@ -50,7 +51,7 @@ export const AgentPermissions = () => {
 
     const form = draft ?? draftOf(settings.data);
     const edit = (patch: Partial<PermissionDraft>) => {
-        setNotice(null);
+        clearNotice();
         setDraft({ ...form, ...patch });
     };
     const problem = limitProblem(form);
@@ -58,10 +59,8 @@ export const AgentPermissions = () => {
     const roomList = rooms.data ?? [];
     const readableRooms = roomList.filter(room => canRead(form, room.id));
 
-    const save = async () => {
-        setSaving(true);
-        setNotice(null);
-        try {
+    const save = () =>
+        run('saving the permissions', async () => {
             const after = await askAgent<AgentSettings>({
                 action: 'saveSettings',
                 settings: changeOf(form),
@@ -69,15 +68,8 @@ export const AgentPermissions = () => {
             });
             queryClient.setQueryData(agentKeys.settings, after);
             setDraft(null);
-            setNotice({ failed: false, text: t('agent.saved') });
-        } catch (failure) {
-            console.error('[agent] saving the permissions failed', failure);
-            setNotice({ failed: true, text: agentErrorText(t, failure) });
-        } finally {
-            setSaving(false);
-            void queryClient.invalidateQueries({ queryKey: agentKeys.all });
-        }
-    };
+            return t('agent.saved');
+        });
 
     const roomsBody = (
         picked: string[],
@@ -191,14 +183,7 @@ export const AgentPermissions = () => {
                     {t(problem === 'order' ? 'agent.limitOrder' : 'agent.limitInvalid')}
                 </p>
             )}
-            {notice && (
-                <p
-                    role={notice.failed ? 'alert' : undefined}
-                    className={notice.failed ? 'text-caption text-destructive' : 'text-caption text-muted-foreground'}
-                >
-                    {notice.text}
-                </p>
-            )}
+            <AgentNotice notice={notice} />
 
             <div className="flex justify-end gap-2">
                 <Button
@@ -206,7 +191,7 @@ export const AgentPermissions = () => {
                     disabled={!draft || saving}
                     onClick={() => {
                         setDraft(null);
-                        setNotice(null);
+                        clearNotice();
                     }}
                 >
                     {t('agent.revert')}
