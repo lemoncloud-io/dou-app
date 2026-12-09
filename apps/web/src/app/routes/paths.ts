@@ -5,6 +5,10 @@ export const ROUTES = {
         login: '/auth/login',
         logout: '/auth/logout',
     },
+    help: {
+        root: '/help',
+        topic: (slug: string) => `/help/${slug}`,
+    },
     account: {
         signup: {
             root: '/account/signup',

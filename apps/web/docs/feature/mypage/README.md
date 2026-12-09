@@ -145,16 +145,18 @@ release someone else's cloud.
 `feature.auth.accountScreens` (off by default, on in LOCAL and DEV) swaps the hub's body for one of three
 groups in `components/MyPageAccountSections.tsx`, picked in this order:
 
-| State                               | What the hub shows                                                                                                                                                             | Where it ends                                    |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
-| Opened by QR (`useIsPairedSession`) | the name, "signed in from another device", one line that logging out there ends this one, subscription, the clouds row                                                         | Settings' logout, this computer only             |
-| No account (`useIsAccountGuest`)    | "not signed in" with two benefits and a Sign in button, the card of clouds joined without signing in with Move on each row, a line on how to leave a cloud                     | no logout; a cloud is left from its own settings |
-| Signed in                           | the profile with the sign-in method, then "my account" (sign-in methods, subscription), "clouds" (made and joined counts, the move row), "other devices" (QR sign-in, devices) | Settings' logout                                 |
+| State                               | What the hub shows                                                                                                                                                                                          | Where it ends                                    |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Opened by QR (`useIsPairedSession`) | the name, "signed in from another device", one line that logging out there ends this one, subscription, the clouds row                                                                                      | Settings' logout, this computer only             |
+| No account (`useIsAccountGuest`)    | "not signed in" with two benefits and a Sign in button, the card of clouds joined without signing in with Link on each row, a line on how to leave a cloud                                                  | no logout; a cloud is left from its own settings |
+| Signed in                           | the profile with the sign-in method, then "my account" (sign-in methods, subscription), "clouds" (made and joined counts, the move row), "other devices" (signing in another device by QR or code, devices) | Settings' logout                                 |
 
-The card and the move row say "옮기기"; the sheets they open (`GuestCloudLoginSheet`, `GuestCloudSaveSheet`)
-and the toasts after signing in still say "저장" for now, as the shared `guestCloud.*` copy does. The card and the move row live in
+Every state ends with a Help row that opens `/help`, the help topics.
+
+The card and the row say "연동" (link to the account), never "옮기기" or "저장"; the sheets they open (`GuestCloudLoginSheet`, `GuestCloudSaveSheet`)
+and the toasts after signing in take their words from the shared `guestCloud.*` copy. The card and the move row live in
 invite's `GuestCloudSaveRow.tsx` beside the old rows, and also need `feature.auth.guestCloudSave`, which
-supplies their data. Signed out, Move opens the sign-in sheet for that cloud; signed in, the row opens
+supplies their data. Signed out, Link opens the sign-in sheet for that cloud; signed in, the row opens
 the move sheet.
 
 The QR view cannot name the kind of device that approved it (phone, tablet, desktop, web): the
@@ -175,7 +177,7 @@ page. With the flag on, the old block in account info is hidden.
 
 **Logout.** `AccountLogoutDialog` replaces the confirm and the separate pairing dialog. It lists what
 stays (chats and clouds after signing back in, the clouds joined without signing in) and how many devices
-signed in by QR log out with this one, counted by device name, with the cloud caveat when a cloud approval
+signed in from this one log out with it, counted by device name, with the cloud caveat when a cloud approval
 is among them. Confirm waits until that list has been read and revokes exactly the approvals it showed; a
 list that could not be read shows no devices and revokes none. The dialog stays open, without a cancel,
 until the revokes settle, then goes to the logout page. A device opened by QR says only it logs out. Without the flag, Settings keeps both old dialogs.

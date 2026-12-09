@@ -632,17 +632,18 @@
                 "clouds": "My clouds · Invited clouds",
                 "cloudCounts": "My clouds {{owned}} · Invited clouds {{joined}}",
                 "cloudOwnedCount": "My clouds {{owned}}",
-                "moveToAccount": "Move to your account",
+                "moveToAccount": "Link to account",
                 "qrSignIn": "Sign in on another device",
-                "qrSignInHint": "Scan the QR on the other device's screen",
-                "devices": "Signed-in devices"
+                "qrSignInHint": "Connect with a QR or a code",
+                "devices": "Signed-in devices",
+                "help": "Help"
             },
             "deviceOnly": {
                 "title_one": "{{count}} cloud joined without signing in",
                 "title_other": "{{count}} clouds joined without signing in",
                 "infoLabel": "About clouds joined without signing in",
-                "info": "You were invited without signing in, so it only lives on this phone. If you lose the phone you can't get back in, so sign in and move it to your account.",
-                "move": "Move",
+                "info": "You were invited without signing in, so it only lives on this phone. If you lose the phone you can't get back in, so sign in and link it to your account.",
+                "move": "Link",
                 "leaveHint": "To leave a cloud, tap \"Leave\" in that cloud's settings."
             },
             "signIns": {
@@ -689,8 +690,8 @@
                 "keepsAccount": "Your chats and clouds are still there when you sign back in.",
                 "keepsDeviceOnly_one": "You can keep using {{count}} cloud joined without signing in after you log out.",
                 "keepsDeviceOnly_other": "You can keep using {{count}} clouds joined without signing in after you log out.",
-                "pairedDevices_one": "{{count}} device you signed in by QR logs out too.",
-                "pairedDevices_other": "{{count}} devices you signed in by QR log out too.",
+                "pairedDevices_one": "{{count}} device you signed in from this one logs out too.",
+                "pairedDevices_other": "{{count}} devices you signed in from this one log out too.",
                 "onlyThisDevice": "Only this device logs out. Your phone stays signed in.",
                 "done": "Logged out",
                 "cloudNote": "A cloud screen already open there may stay until that device checks again."

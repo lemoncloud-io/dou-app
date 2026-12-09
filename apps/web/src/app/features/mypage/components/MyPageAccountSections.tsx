@@ -65,6 +65,22 @@ const DevicesGroup = ({ canApprovePairing, canListDevices }: Omit<MyPageEntries,
     );
 };
 
+const HelpRow = () => {
+    const { t } = useTranslation();
+    const navigate = useNavigateWithTransition();
+
+    return (
+        <MenuCard>
+            <ListRow
+                data-testid="mypage-help"
+                title={t('mypage.accountScreens.row.help')}
+                trailing={<Chevron />}
+                onClick={() => navigate(ROUTES.help.root)}
+            />
+        </MenuCard>
+    );
+};
+
 export const SignedOutSections = ({ entries, onSignIn }: { entries: MyPageEntries; onSignIn: () => void }) => {
     const { t } = useTranslation();
     const navigate = useNavigateWithTransition();
@@ -116,6 +132,8 @@ export const SignedOutSections = ({ entries, onSignIn }: { entries: MyPageEntrie
             )}
 
             <DevicesGroup canApprovePairing={false} canListDevices={entries.canListDevices} />
+
+            <HelpRow />
         </>
     );
 };
@@ -193,6 +211,8 @@ export const SignedInSections = ({ entries }: { entries: MyPageEntries }) => {
             <CloudsGroup />
 
             <DevicesGroup canApprovePairing={entries.canApprovePairing} canListDevices={entries.canListDevices} />
+
+            <HelpRow />
         </>
     );
 };
@@ -231,6 +251,7 @@ export const PairedSections = ({ entries }: { entries: MyPageEntries }) => {
                     onClick={() => navigate(ROUTES.mypage.cloud.manage)}
                 />
             </Group>
+            <HelpRow />
         </>
     );
 };

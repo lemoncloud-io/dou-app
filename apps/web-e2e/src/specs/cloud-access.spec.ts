@@ -106,7 +106,7 @@ test('K1 E1 S11: after joining without sign-in, My page lists the cloud to move 
     await expect(page.getByText('To leave a cloud, tap "Leave" in that cloud\'s settings.')).toBeVisible();
     await evidence.shot('My page, signed out, one cloud to move');
 
-    await card.getByRole('button', { name: 'Move', exact: true }).click();
+    await card.getByRole('button', { name: 'Link', exact: true }).click();
     await expect(page.getByRole('dialog').getByText(`Save ${CLOUD.name} to your account?`).first()).toBeVisible();
     await evidence.shot('Move asks to sign in first');
 

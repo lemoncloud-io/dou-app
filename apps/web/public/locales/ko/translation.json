@@ -632,17 +632,18 @@
                 "clouds": "내 클라우드 · 초대받은 클라우드",
                 "cloudCounts": "내 클라우드 {{owned}} · 초대받은 클라우드 {{joined}}",
                 "cloudOwnedCount": "내 클라우드 {{owned}}",
-                "moveToAccount": "계정으로 옮기기",
+                "moveToAccount": "계정에 연동하기",
                 "qrSignIn": "다른 기기에서 로그인하기",
-                "qrSignInHint": "다른 기기 화면의 QR 찍기",
-                "devices": "로그인된 기기"
+                "qrSignInHint": "QR 또는 코드로 연결",
+                "devices": "로그인된 기기",
+                "help": "도움말"
             },
             "deviceOnly": {
                 "title_one": "로그인 없이 참여한 클라우드 {{count}}곳",
                 "title_other": "로그인 없이 참여한 클라우드 {{count}}곳",
                 "infoLabel": "로그인 없이 참여한 클라우드란",
-                "info": "로그인하지 않고 초대받은 곳이라 이 휴대폰에만 있어요. 휴대폰을 잃어버리면 다시 못 들어가니까 로그인해서 계정으로 옮겨 두세요.",
-                "move": "옮기기",
+                "info": "로그인하지 않고 초대받은 곳이라 이 휴대폰에만 있어요. 휴대폰을 잃어버리면 다시 못 들어가니까 로그인해서 계정에 연동해 두세요.",
+                "move": "연동",
                 "leaveHint": "클라우드에서 빠지려면 그 클라우드의 설정에서 \"나가기\"를 눌러요."
             },
             "signIns": {
@@ -689,8 +690,8 @@
                 "keepsAccount": "대화와 클라우드는 다시 로그인하면 그대로 있어요.",
                 "keepsDeviceOnly_one": "\"로그인 없이 참여\" 클라우드 {{count}}곳은 로그아웃해도 계속 쓸 수 있어요.",
                 "keepsDeviceOnly_other": "\"로그인 없이 참여\" 클라우드 {{count}}곳은 로그아웃해도 계속 쓸 수 있어요.",
-                "pairedDevices_one": "QR로 로그인시킨 기기 {{count}}대도 같이 로그아웃돼요.",
-                "pairedDevices_other": "QR로 로그인시킨 기기 {{count}}대도 같이 로그아웃돼요.",
+                "pairedDevices_one": "다른 기기로 로그인시킨 기기 {{count}}대도 같이 로그아웃돼요.",
+                "pairedDevices_other": "다른 기기로 로그인시킨 기기 {{count}}대도 같이 로그아웃돼요.",
                 "onlyThisDevice": "이 기기만 로그아웃돼요. 휴대폰은 그대로예요.",
                 "done": "로그아웃했어요",
                 "cloudNote": "이미 열린 클라우드 화면은 그 기기가 다시 확인할 때까지 남을 수 있어요."
