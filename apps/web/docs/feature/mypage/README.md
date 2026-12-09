@@ -1,6 +1,6 @@
 # mypage — the account hub and the tree below it
 
-`apps/web/src/app/features/mypage` owns the MY tab and the tree behind it: **17 pages** across four
+`apps/web/src/app/features/mypage` owns the MY tab and the tree behind it: **18 pages** across four
 depths, from the identity card at `/mypage` down to policy text and the Lab (experiments and the debug
 unlock). It is the
 app's settings surface, and it is also where three different kinds of profile meet — which is the
@@ -24,6 +24,7 @@ plus feedback's, whose screen lives in another feature.
 | `LoginPage`                                                     | `/mypage/login`                  | sign-in, reached when a guest taps the hub card                                     |
 | `EmailLoginPage`                                                | `/mypage/login/email`            | email + password sign-in, development stages only (`feature.auth.emailLogin`)       |
 | `AccountInfoPage`                                               | `/mypage/account`                | account hub — edit, social links                                                    |
+| `SignInMethodsPage`                                             | `/mypage/account/sign-ins`       | the sign-in methods and the sheet that attaches one (`feature.auth.accountScreens`) |
 | `ProfileEditPage`                                               | `/mypage/edit`                   | the account (relay) profile: name and photo                                         |
 | `CloudManagePage`                                               | `/mypage/cloud-manage`           | owned clouds under the plan that allows them                                        |
 | `CloudHubPage`                                                  | `/mypage/cloud-manage/:id`       | one cloud's menu — profile, information, places                                     |
@@ -108,7 +109,8 @@ The hub is not its only caller. Anything the relay account does whatever cloud i
 question — the relay invite's phone proof picks `login` or `link` from it, because a guest who has
 joined a cloud reads there as that cloud's member.
 
-`SettingsPage`'s logout row still gates on `useRuntimeProfile().isGuest`. The two can disagree while
+`SettingsPage`'s logout row gates on `useRuntimeProfile().isGuest` when both `feature.auth.guestCloudSave`
+and `feature.auth.accountScreens` are off, and on `useIsAccountGuest` when either is on. The two can disagree while
 a cloud session is active, so that is the hook to look at first if the logout row goes missing for
 someone who is plainly signed in.
 
@@ -137,6 +139,43 @@ user over their allowance after a downgrade, or a lapsed subscriber, both sittin
 
 Invited clouds never appear in it. The list is the relay catalog (`view: 'mine'`), and you cannot
 release someone else's cloud.
+
+### The account screens split My page by sign-in state
+
+`feature.auth.accountScreens` (off by default, on in LOCAL and DEV) swaps the hub's body for one of three
+groups in `components/MyPageAccountSections.tsx`, picked in this order:
+
+| State                               | What the hub shows                                                                                                                                                             | Where it ends                                    |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| Opened by QR (`useIsPairedSession`) | the name, "signed in from your phone", one line that logging out on the phone ends this one, subscription, the clouds row                                                      | Settings' logout, this computer only             |
+| No account (`useIsAccountGuest`)    | "not signed in" with two benefits and a Sign in button, the card of clouds joined without signing in with Move on each row, a line on how to leave a cloud                     | no logout; a cloud is left from its own settings |
+| Signed in                           | the profile with the sign-in method, then "my account" (sign-in methods, subscription), "clouds" (made and joined counts, the move row), "other devices" (QR sign-in, devices) | Settings' logout                                 |
+
+The card and the move row say "옮기기"; the sheets they open (`GuestCloudLoginSheet`, `GuestCloudSaveSheet`)
+and the toasts after signing in still say "저장" for now, as the shared `guestCloud.*` copy does. The card and the move row live in
+invite's `GuestCloudSaveRow.tsx` beside the old rows, and also need `feature.auth.guestCloudSave`, which
+supplies their data. Signed out, Move opens the sign-in sheet for that cloud; signed in, the row opens
+the move sheet.
+
+The method in the profile line is a guess from what is attached, social first, then the phone: the
+server keeps no record of which one this session used.
+
+**Sign-in methods.** `/mypage/account/sign-ins` lists Google, Apple and the phone number, each attached
+or not. Attaching opens `SignInAttachSheet` before anything happens, because an attached method cannot
+be removed; it then shows either what now signs in, or that the method already belongs to another DoU
+account, with "leave it" and a switch that goes through the logout dialog. An account holds one social
+method, so with Google attached the Apple row says so and has no button. A browser cannot sign in with
+Google or Apple, so those rows say the phone app adds them. The phone goes through the code sheet in
+link mode, which shows its own error when the number belongs to another account; the blocked sheet is
+reached by Google and Apple. The page sends anyone without an account, or with the flag off, back to My
+page. With the flag on, the old block in account info is hidden.
+
+**Logout.** `AccountLogoutDialog` replaces the confirm and the separate pairing dialog. It lists what
+stays (chats and clouds after signing back in, the clouds joined without signing in) and how many devices
+signed in by QR log out with this one, counted by device name, with the cloud caveat when a cloud approval
+is among them. Confirm waits until that list has been read and revokes exactly the approvals it showed; a
+list that could not be read shows no devices and revokes none. The dialog stays open, without a cancel,
+until the revokes settle, then goes to the logout page. A device opened by QR says only it logs out. Without the flag, Settings keeps both old dialogs.
 
 ### Cloud management is one list and one tree per cloud
 

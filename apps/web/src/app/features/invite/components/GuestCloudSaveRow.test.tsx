@@ -19,7 +19,24 @@ jest.mock('@chatic/runtime-react', () => ({
 }));
 jest.mock('@chatic/design-system-patterns-mobile', () => ({
     MenuCard: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-    ListRow: ({ title, onClick }: { title: string; onClick: () => void }) => <button onClick={onClick}>{title}</button>,
+    ListRow: ({ title, subtitle, onClick }: { title: string; subtitle?: React.ReactNode; onClick: () => void }) => (
+        <button onClick={onClick}>
+            {title}
+            {subtitle}
+        </button>
+    ),
+}));
+jest.mock('@chatic/design-system-components-mobile', () => ({
+    Badge: ({ children }: { children: React.ReactNode }) => <span>{children}</span>,
+    Button: ({ children, onClick, ...rest }: { children: React.ReactNode; onClick: () => void }) => (
+        <button onClick={onClick} data-testid={(rest as { 'data-testid'?: string })['data-testid']}>
+            {children}
+        </button>
+    ),
+}));
+jest.mock('./InfoHint', () => ({ InfoHint: ({ text }: { text: string }) => <i>{text}</i> }));
+jest.mock('./GuestCloudLoginSheet', () => ({
+    GuestCloudLoginSheet: ({ cloudId }: { cloudId: string }) => <div role="dialog">login for {cloudId}</div>,
 }));
 jest.mock('@chatic/design-system-assets/icons', () => ({ IconChevronRight: () => null }));
 jest.mock('../../../hooks/useInvitedClouds', () => ({ useInvitedClouds: () => ({ invitedClouds: state.invited }) }));
@@ -37,7 +54,7 @@ jest.mock('./GuestCloudRowActions', () => ({
     GuestCloudRowActions: ({ cloudId }: { cloudId: string }) => <button>save {cloudId}</button>,
 }));
 
-import { GuestCloudSaveRow } from './GuestCloudSaveRow';
+import { DeviceOnlyCloudsCard, DeviceOnlyMoveRow, GuestCloudSaveRow } from './GuestCloudSaveRow';
 
 describe('GuestCloudSaveRow', () => {
     beforeEach(() => {
@@ -83,6 +100,61 @@ describe('GuestCloudSaveRow', () => {
         state.invited = [{ id: 'c1', name: 'Cloud One' }];
         const { container } = render(<GuestCloudSaveRow />);
 
+        expect(container).toBeEmptyDOMElement();
+    });
+});
+
+describe('DeviceOnlyCloudsCard', () => {
+    beforeEach(() => {
+        Object.assign(state, { enabled: true, accountId: null, paired: false, invited: [], candidates: [] });
+    });
+
+    it('S11: counts the clouds, explains them, and moves one through sign-in', () => {
+        state.invited = [
+            { id: 'c1', name: 'Cloud One' },
+            { id: 'c2', name: 'Moved', linkedAccount: { state: 'account', uid: 'A' } },
+        ];
+        render(<DeviceOnlyCloudsCard />);
+
+        expect(screen.getByText('mypage.accountScreens.deviceOnly.title 1')).toBeInTheDocument();
+        expect(screen.getByText('mypage.accountScreens.deviceOnly.info')).toBeInTheDocument();
+        expect(screen.getByText('guestCloud.kind.deviceOnly')).toBeInTheDocument();
+        expect(screen.getByText('mypage.accountScreens.deviceOnly.leaveHint')).toBeInTheDocument();
+        expect(screen.queryByText('Moved')).toBeNull();
+
+        fireEvent.click(screen.getByTestId('device-only-move-c1'));
+        expect(screen.getByRole('dialog')).toHaveTextContent('login for c1');
+    });
+
+    it('shows nothing without device-only clouds or with the move flag off', () => {
+        const { container, unmount } = render(<DeviceOnlyCloudsCard />);
+        expect(container).toBeEmptyDOMElement();
+        unmount();
+
+        state.enabled = false;
+        state.invited = [{ id: 'c1' }];
+        const second = render(<DeviceOnlyCloudsCard />);
+        expect(second.container).toBeEmptyDOMElement();
+    });
+});
+
+describe('DeviceOnlyMoveRow', () => {
+    beforeEach(() => {
+        Object.assign(state, { enabled: true, accountId: 'A', paired: false, invited: [], candidates: [] });
+        setSheetOpen.mockClear();
+    });
+
+    it('S12: counts the clouds to move and opens the move sheet', () => {
+        state.candidates = [{ id: 'c1' }];
+        render(<DeviceOnlyMoveRow />);
+
+        expect(screen.getByText('mypage.accountScreens.row.moveToAccount')).toBeInTheDocument();
+        fireEvent.click(screen.getByText('mypage.accountScreens.deviceOnly.title 1'));
+        expect(setSheetOpen).toHaveBeenCalledWith(true);
+    });
+
+    it('is gone when nothing is left to move', () => {
+        const { container } = render(<DeviceOnlyMoveRow />);
         expect(container).toBeEmptyDOMElement();
     });
 });

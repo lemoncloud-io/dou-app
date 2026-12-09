@@ -16,6 +16,7 @@ let mockAccountGuest = false;
 let mockGuestCloudSave = false;
 let mockDeviceOnlyCount = 0;
 let mockStoreUpdate = false;
+let mockAccountScreens = false;
 jest.mock('@chatic/runtime-react', () => {
     const { browserAppShell, fakeRuntimeModule } = require('@chatic/runtime-react/testing');
     return fakeRuntimeModule({
@@ -56,6 +57,7 @@ jest.mock('../../../hooks/useDeviceInfo', () => ({
 }));
 jest.mock('../../../hooks/useDevicePairingEnabled', () => ({ useDevicePairingEnabled: () => false }));
 jest.mock('../../../hooks/useCloudAccess', () => ({ useGuestCloudSaveEnabled: () => mockGuestCloudSave }));
+jest.mock('../../../hooks/useAccountScreensEnabled', () => ({ useAccountScreensEnabled: () => mockAccountScreens }));
 jest.mock('../../invite/hooks/useJoinedCloudRows', () => ({ useDeviceOnlyCloudCount: () => mockDeviceOnlyCount }));
 jest.mock('../../../hooks', () => ({
     useIsAccountGuest: () => mockAccountGuest,
@@ -74,7 +76,8 @@ jest.mock('../hooks', () => ({
 jest.mock('../components', () => ({
     AppIconSelectSheet: () => null,
     LanguageSelectSheet: () => null,
-    PairingLogoutDialog: () => null,
+    PairingLogoutDialog: () => <div data-testid="pairing-logout" />,
+    AccountLogoutDialog: ({ open }: { open: boolean }) => (open ? <div role="alertdialog">account</div> : null),
     LogoutDialog: ({ isOpen, description }: { isOpen: boolean; description?: string }) =>
         isOpen ? <div role="dialog">{description}</div> : null,
 }));
@@ -89,6 +92,7 @@ beforeEach(() => {
     mockAccountGuest = false;
     mockGuestCloudSave = false;
     mockDeviceOnlyCount = 0;
+    mockAccountScreens = false;
 });
 
 describe('SettingsPage — logout and the account session', () => {
@@ -126,6 +130,27 @@ describe('SettingsPage — logout and the account session', () => {
         fireEvent.click(screen.getByText('mypage.logout'));
 
         expect(screen.getByRole('dialog').textContent).toBe('');
+    });
+});
+
+describe('SettingsPage — account screens logout', () => {
+    it('S8: opens the one logout dialog and drops the separate pairing dialog', () => {
+        mockAccountScreens = true;
+        render(<SettingsPage />);
+
+        expect(screen.queryByTestId('pairing-logout')).toBeNull();
+        fireEvent.click(screen.getByText('mypage.logout'));
+
+        expect(screen.getByRole('alertdialog').textContent).toBe('account');
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('S20: no logout when no account is signed in, with only this flag on', () => {
+        mockAccountScreens = true;
+        mockAccountGuest = true;
+        render(<SettingsPage />);
+
+        expect(screen.queryByText('mypage.logout')).toBeNull();
     });
 });
 

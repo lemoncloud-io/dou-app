@@ -32,6 +32,7 @@
         "invite": ["cloud-access.spec.ts", "cloud-invite-entry.spec.ts", "relay-invite-entry.spec.ts"],
         "miniapps": [],
         "mypage": [
+            "account-screens.spec.ts",
             "cloud-access.spec.ts",
             "installed-app-declaration.spec.ts",
             "oauth-login.spec.ts",

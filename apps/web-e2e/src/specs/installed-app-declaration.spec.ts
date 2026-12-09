@@ -24,7 +24,7 @@ test.describe('an installed 0.32.2 app, declaring the old spellings', () => {
 
         await page.goto('/');
         await myTab(page).click();
-        await page.getByText('Sign in required').click();
+        await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 
         const google = page.getByRole('button', { name: 'Continue with Google' });
         await expect(google).toBeEnabled();

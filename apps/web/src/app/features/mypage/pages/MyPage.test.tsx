@@ -9,6 +9,7 @@ let mockNative = true;
 let mockPaired = false;
 let mockPairingEnabled = true;
 let mockGuest = false;
+let mockAccountScreens = false;
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 jest.mock('../../../navigation/usePageTransition', () => ({
@@ -53,6 +54,16 @@ jest.mock('../../../hooks', () => ({
     useScrollChrome: jest.requireActual('../../../hooks/useScrollChrome').useScrollChrome,
 }));
 jest.mock('../../auth/hooks', () => ({ useNavigateToLogin: () => jest.fn() }));
+jest.mock('../../../hooks/useAccountScreensEnabled', () => ({ useAccountScreensEnabled: () => mockAccountScreens }));
+jest.mock('../components/MyPageAccountSections', () => ({
+    SignedOutSections: ({ entries }: { entries: object }) => (
+        <div data-testid="signed-out">{JSON.stringify(entries)}</div>
+    ),
+    SignedInSections: ({ entries }: { entries: object }) => (
+        <div data-testid="signed-in">{JSON.stringify(entries)}</div>
+    ),
+    PairedSections: () => <div data-testid="paired" />,
+}));
 
 beforeEach(() => {
     jest.clearAllMocks();
@@ -60,6 +71,7 @@ beforeEach(() => {
     mockPaired = false;
     mockPairingEnabled = true;
     mockGuest = false;
+    mockAccountScreens = false;
 });
 
 describe('MyPage — web sign-in approval entry', () => {
@@ -163,5 +175,46 @@ describe('MyPage — header as the cards scroll', () => {
         fireEvent.scroll(page);
         expect(title).toHaveAttribute('data-compact', 'false');
         expect(header).toHaveClass('border-transparent');
+    });
+});
+
+describe('MyPage — account screens', () => {
+    beforeEach(() => {
+        mockAccountScreens = true;
+    });
+
+    it('S11: shows the signed-out sections when not signed in to an account', () => {
+        mockGuest = true;
+        render(<MyPage />);
+
+        expect(screen.getByTestId('signed-out')).toBeInTheDocument();
+        expect(screen.queryByText('mypage.loginPrompt')).toBeNull();
+    });
+
+    it('S12: shows the signed-in sections with the entries this host allows', () => {
+        render(<MyPage />);
+
+        expect(JSON.parse(screen.getByTestId('signed-in').textContent ?? '{}')).toEqual({
+            canOpenSubscription: true,
+            canApprovePairing: true,
+            canListDevices: true,
+        });
+    });
+
+    it('S20: a session opened by QR gets its own sections, not the account ones', () => {
+        mockPaired = true;
+        render(<MyPage />);
+
+        expect(screen.getByTestId('paired')).toBeInTheDocument();
+        expect(screen.queryByTestId('signed-in')).toBeNull();
+        expect(screen.queryByTestId('mypage-secondary-device')).toBeNull();
+    });
+
+    it('keeps the old page with the flag off', () => {
+        mockAccountScreens = false;
+        render(<MyPage />);
+
+        expect(screen.queryByTestId('signed-in')).toBeNull();
+        expect(screen.getByText('mypage.cloudManage.hubEntry')).toBeInTheDocument();
     });
 });

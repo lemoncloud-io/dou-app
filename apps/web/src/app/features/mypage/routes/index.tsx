@@ -17,6 +17,7 @@ import {
     PrivacyPage,
     ProfileEditPage,
     SettingsPage,
+    SignInMethodsPage,
     TermsPage,
 } from '../pages';
 import { FeedbackPage } from '../../feedback';
@@ -26,6 +27,7 @@ export const MyPageRoutes = () => {
         <Routes>
             <Route index element={<MyPage />} />
             <Route path="account" element={<AccountInfoPage />} />
+            <Route path="account/sign-ins" element={<SignInMethodsPage />} />
             <Route path="cloud-manage" element={<CloudManagePage />} />
             <Route path="cloud-manage/:cloudId" element={<CloudHubPage />} />
             <Route path="cloud-manage/:cloudId/edit" element={<CloudEditPage />} />

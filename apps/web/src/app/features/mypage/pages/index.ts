@@ -14,4 +14,5 @@ export * from './PolicyListPage';
 export * from './PrivacyPage';
 export * from './ProfileEditPage';
 export * from './SettingsPage';
+export * from './SignInMethodsPage';
 export * from './TermsPage';
