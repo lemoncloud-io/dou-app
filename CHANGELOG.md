@@ -4,6 +4,12 @@
 
 ### Features
 
+- (web/search,web/channels) search one room's messages from its header
+
+## [2026-12-09] - No version updates
+
+### Features
+
 - (mypage) add cloud usage screen for cloud owners
 
 ### Bug Fixes
