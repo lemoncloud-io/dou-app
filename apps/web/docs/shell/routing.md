@@ -159,6 +159,7 @@ carries the rest of this story. Inside:
 | `stackObserver.ts`    | One router subscription feeding the tracker, `utils/routeTrail`, and transition listeners                                | no                 |
 | `useStackNavigate.ts` | Executes the rule table                                                                                                  | **yes**            |
 | `useStackBack.ts`     | Consumes a back press and reports which branch it took                                                                   | **yes**            |
+| `useScreenBack.ts`    | A screen's own back arrow: one guarded step back, or its parent screen in place when nothing is behind                   | **yes**            |
 
 Most rules read only the top of the stack. Two do not. The first: `channels` and `place` are each a GRAPH of
 screens about one instance, and arriving at channel B while standing in channel A's settings rewinds
@@ -174,7 +175,7 @@ replacing the room with home would leave home above home and the first back pres
 visible. Anywhere else, or when the entry underneath is unknown (the first entry, a hole in the
 reconstruction, a destination with a query the pathname-only tracker cannot match), it replaces.
 
-The last column is why this is six files and not one: exactly two may reach for the router, and
+The last column is why this is eight files and not one: exactly three may reach for the router, and
 that line is checkable by grep only while they are separate files.
 
 Depth comes from the index react-router writes into each history entry, **never** from

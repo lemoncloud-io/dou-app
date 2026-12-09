@@ -7,6 +7,7 @@ import {
     claudeSettingsPath,
     conflicts,
     connectClaude,
+    defaultConnectEnv,
     desktopConfigPath,
     disconnectProfile,
     findRegistrations,
@@ -253,6 +254,15 @@ describe('finding claude for the engine', () => {
 
     it('falls back to the bare name when no install folder has claude', () => {
         expect(programFor('claude', () => null)).toBe('claude');
+    });
+
+    it('runs the codex found in an install folder too', () => {
+        expect(programFor('codex', () => '/Users/me/.local/bin/codex')).toBe('/Users/me/.local/bin/codex');
+    });
+
+    it('reads a command that outlives its time as timed out, not as missing', async () => {
+        expect((await defaultConnectEnv().exec('sleep', ['5'], { timeoutMs: 100 })).code).toBe(124);
+        expect((await defaultConnectEnv().exec('/nonexistent/codex', ['--version'])).code).toBe(127);
     });
 
     it('leaves other programs as they are', () => {

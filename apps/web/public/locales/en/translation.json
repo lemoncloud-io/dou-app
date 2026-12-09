@@ -562,7 +562,9 @@
                 "notEnterable": "Available once the cloud can be used",
                 "retry": "Try again",
                 "retrySuccess": "Started creating the cloud again.",
-                "retryFailed": "Couldn't try again. Please try again in a moment."
+                "retryFailed": "Couldn't try again. Please try again in a moment.",
+                "keys": "Access keys",
+                "usage": "Usage"
             },
             "detail": {
                 "title": "Cloud information",
@@ -586,7 +588,276 @@
             },
             "entering": "Connecting to the cloud",
             "enterFailed": "Could not connect to the cloud",
-            "retry": "Retry"
+            "retry": "Retry",
+            "keys": {
+                "create": "New access key",
+                "intro": "People with an access key can deploy apps to this cloud from Claude Code on their own computer. Check which keys each member has, and revoke keys that are no longer needed.",
+                "membersTitle_one": "{{count}} member",
+                "membersTitle_other": "{{count}} members",
+                "count": "{{active}} of {{max}} keys in use",
+                "memberMe": "{{name}} (you)",
+                "formerMember": "Someone who left the cloud",
+                "role": {
+                    "owner": "Owner",
+                    "member": "Member"
+                },
+                "keyCount_one": "{{count}} key",
+                "keyCount_other": "{{count}} keys",
+                "memberNoKey": "No keys in use.",
+                "issueTo": "Issue key",
+                "endedTitle_one": "{{count}} ended key",
+                "endedTitle_other": "{{count}} ended keys",
+                "endedDescription": "These keys expired or were revoked. They can no longer be used to deploy.",
+                "disabled": "Issuing new access keys is turned off for this cloud. You can still revoke existing keys.",
+                "limitReached": "You have reached the maximum number of keys in use. Revoke one to issue a new key.",
+                "status": {
+                    "active": "In use",
+                    "expired": "Expired",
+                    "revoked": "Revoked"
+                },
+                "field": {
+                    "holder": "Recipient",
+                    "remaining": "Time left",
+                    "lastUsed": "Last used",
+                    "endedAt": "Ended on",
+                    "issuedBy": "Issued by",
+                    "createApps": "Create apps",
+                    "apps": "App access"
+                },
+                "value": {
+                    "days_one": "{{count}} day",
+                    "days_other": "{{count}} days",
+                    "hours_one": "{{count}} hour",
+                    "hours_other": "{{count}} hours",
+                    "noExpiry": "No expiry",
+                    "neverUsed": "Not used yet",
+                    "daysAgo_one": "{{count}} day ago",
+                    "daysAgo_other": "{{count}} days ago",
+                    "hoursAgo_one": "{{count}} hour ago",
+                    "hoursAgo_other": "{{count}} hours ago"
+                },
+                "byAdmin": "DoU team",
+                "unnamed": "Unnamed key",
+                "revoke": "Revoke",
+                "revokeAll": "Revoke all keys",
+                "revokeConfirm": "Revoke this key? Its recipient can no longer deploy with it.",
+                "revokeAllConfirm": "Revoke every key for this cloud? No recipient will be able to deploy.",
+                "revoked": "Key revoked",
+                "revokeUnconfirmed": "Couldn't confirm the revoke. Tap again.",
+                "rateLimited": "Too many requests. Try again shortly.",
+                "invalid": "Check what you entered.",
+                "failed": "Could not load. Try again.",
+                "issue": {
+                    "user": "Recipient",
+                    "lifetime": "Valid for",
+                    "days7": "7 days",
+                    "days90": "90 days",
+                    "noExpiryNote": "A key with no expiry stays usable until you revoke it.",
+                    "name": "Key name (optional)",
+                    "namePlaceholder": "Work laptop",
+                    "next": "Next",
+                    "confirmTitle": "Issue this access key?",
+                    "confirmBody": "{{user}} will be able to deploy to this cloud for {{count}} days.",
+                    "confirmBodyNoExpiry": "{{user}} will be able to deploy to this cloud until the key is revoked.",
+                    "submit": "Issue",
+                    "done": "Key issued",
+                    "connectHint": "Let {{user}} know. They run these in Claude Code on their own computer:\ndou login → dou start → dou connect claude"
+                },
+                "access": {
+                    "title": "What this key can do",
+                    "createApps": "Create new apps",
+                    "createAppsHint": "Can create new apps. The key gets read, edit and delete on apps it creates. Names already in use are refused.",
+                    "ownerAll": "The cloud owner has every permission on every app.",
+                    "ownerAllShort": "All apps · all permissions (owner)",
+                    "allApps": "All apps, all permissions",
+                    "allAppsHint": "Read, edit and delete on every app of this cloud, existing and new.",
+                    "allAppsShort": "All apps · all permissions",
+                    "yes": "Allowed",
+                    "no": "Not allowed",
+                    "none": "None",
+                    "everyApp": "All apps",
+                    "existingApps": "Current app access"
+                },
+                "perm": {
+                    "read": "Read",
+                    "edit": "Edit",
+                    "delete": "Delete"
+                },
+                "edit": {
+                    "title": "Change access",
+                    "note": "Changes apply right away. Keys already in use follow the new permissions from their next call.",
+                    "save": "Save",
+                    "saved": "Access updated"
+                },
+                "saveFailed": "Could not save. Try again."
+            },
+            "usage": {
+                "invalidRange": "This range can't be shown. Go back to the last 7 days.",
+                "resetRange": "Show the last 7 days",
+                "title": "Usage",
+                "refresh": "Reload",
+                "topSpend": "Biggest cost: {{name}} {{amount}} ({{share}})",
+                "estimateNote": "Estimated from AWS list prices. Your actual bill may differ.",
+                "whereTitle": "Where the money went",
+                "todayTitle": "How much was used today",
+                "todayHint": "Counts and amounts since midnight, not money. The arrow (→) names the cost item each one feeds, usually about a day later.",
+                "countsToward": "→ {{name}}",
+                "asOfMetric": "As of {{time}}. Updates every hour.",
+                "metricLimited": "Can't refresh again today, so this shows the {{time}} values.",
+                "mixed": "This amount combines {{services}}. AWS bills it as one line, so it can't be split.",
+                "scopeNote": "Totals for the whole cloud account, including what DoU itself uses.",
+                "unavailable": "Couldn't load cost data right now.",
+                "metricUnavailable": "Today's usage isn't available right now.",
+                "failed": "Could not load. Try again.",
+                "notReady": "This cloud is still being set up.",
+                "group": {
+                    "logs": {
+                        "name": "Log collection",
+                        "hint": "Collecting the run records your services write"
+                    },
+                    "dataStorage": {
+                        "name": "Data and file storage",
+                        "hint": "How much is kept in the database and file storage"
+                    },
+                    "dataAccess": {
+                        "name": "Database reads and writes",
+                        "hint": "How many times the app read and wrote data"
+                    },
+                    "functions": {
+                        "name": "Function runs (server functions)",
+                        "hint": "How often and how long server functions ran to handle requests"
+                    },
+                    "messaging": {
+                        "name": "Task handoff (queues and notifications)",
+                        "hint": "Putting work on queues and sending notifications"
+                    },
+                    "fileRequests": {
+                        "name": "File requests",
+                        "hint": "Requests to upload and download files"
+                    },
+                    "realtime": {
+                        "name": "Live connection messages",
+                        "hint": "Messages the app and server exchanged in real time"
+                    },
+                    "other": {
+                        "name": "Unclassified charges",
+                        "hint": "AWS charges not in the items above"
+                    }
+                },
+                "line": {
+                    "log.ingest": "Collecting logs",
+                    "storage.size": "Storage used",
+                    "ddb.backup": "Database backups",
+                    "s3.tags": "File tags",
+                    "ddb.read": "Data reads",
+                    "ddb.write": "Data writes",
+                    "lambda.duration": "Run time",
+                    "lambda.requests": "Runs",
+                    "queue.requests": "Queue requests",
+                    "sns.delivery": "Notifications sent",
+                    "s3.requests": "File requests",
+                    "ws.messages": "Live messages"
+                },
+                "service": {
+                    "s3": "file storage",
+                    "dynamodb": "database",
+                    "logs": "logs",
+                    "lambda": "server functions",
+                    "sqs": "queues",
+                    "sns": "notifications",
+                    "apigateway": "live connections"
+                },
+                "metric": {
+                    "logIngestBytes": {
+                        "label": "Logs collected today",
+                        "value": "{{value}}"
+                    },
+                    "ddbReadUnits": {
+                        "label": "Times data was read",
+                        "value": "{{value}}"
+                    },
+                    "ddbWriteUnits": {
+                        "label": "Times data was written",
+                        "value": "{{value}}"
+                    },
+                    "lambdaInvocations": {
+                        "label": "Server function runs",
+                        "value": "{{value}}"
+                    },
+                    "lambdaDurationMs": {
+                        "label": "Server function time (total)",
+                        "value": "{{value}}"
+                    },
+                    "sqsRequests": {
+                        "label": "Queue requests",
+                        "value": "{{value}}"
+                    },
+                    "wsMessages": {
+                        "label": "Live messages",
+                        "value": "{{value}}"
+                    }
+                },
+                "legend": {
+                    "aws": "Totaled by AWS (solid bar)",
+                    "usage": "Estimated from usage (striped bar)"
+                },
+                "dayAwsPending": "Totaled by AWS. Not final yet, so it may change slightly.",
+                "hourAxis": "{{hour}}:00",
+                "hourRange": "Hour from {{hour}}",
+                "calib": {
+                    "ok": "Adjusted against the AWS total for {{date}}.",
+                    "none": "No AWS total yet, so this uses usage alone. It may be far off.",
+                    "capped": "The AWS total differed a lot, so the adjustment is capped at {{factor}}x. It may be far off."
+                },
+                "peakHour": "Costliest hour: {{when}}, {{amount}} ({{name}} {{part}})",
+                "perDayMax": "Up to {{amount}} a day",
+                "perHourMax": "Up to {{amount}} an hour",
+                "hourSplitAws": "AWS's daily total split by how much was used each hour. Data and file storage is spread evenly over the day.",
+                "hourSplitUsage": "Estimated from hourly usage. Data and file storage is spread evenly over the day.",
+                "restGroup": "Everything else",
+                "periodRange": "{{from}} – {{to}} ({{days}} days)",
+                "periodSpent": "Spent in the chosen period",
+                "periodEmpty": "No data for this period.",
+                "scopePeriod": "Chosen period",
+                "forecast": "Forecast to month end",
+                "forecastHint": "Based on the daily average so far",
+                "noHourly": "No hourly amounts for this day.",
+                "noHourlyHint": "Hourly amounts are kept for the last 14 days (from {{date}}). Here is this day by item.",
+                "totalSplit": "Totaled by AWS {{aws}} + estimated from usage {{usage}}",
+                "totalUsageOnly": "All estimated from usage. No AWS totals have arrived yet.",
+                "periodFrom": "Start",
+                "periodTo": "End",
+                "periodPrev": "Previous period",
+                "periodNext": "Next period",
+                "quick": {
+                    "week": "Last 7 days",
+                    "thisMonth": "This month",
+                    "months": "Last {{count}} months"
+                },
+                "periodFix": {
+                    "reordered": "The end was before the start, so both are set to the same day (month).",
+                    "trimmed": "By day you can view up to {{days}} days at once, because each day's hourly values are read separately. The range was shortened.",
+                    "trimmedMonth": "By month you can view up to {{months}} months at once, because data is kept for one year. The range was shortened.",
+                    "future": "Dates after today can't be picked, so the range ends today."
+                },
+                "periodTitle": "Spend by period",
+                "hourlyTitle": "Spend by hour",
+                "hourDate": "Day to view",
+                "dayPrev": "Previous day",
+                "dayNext": "Next day",
+                "todayChip": "Today",
+                "todaySoFar": "Spent today so far",
+                "daySpent": "Spent on {{date}}",
+                "dayEmpty": "No data for this day.",
+                "grain": {
+                    "day": "By day",
+                    "month": "By month"
+                },
+                "monthRange": "{{from}} – {{to}} ({{count}} months)",
+                "perMonthMax": "Up to {{amount}} a month",
+                "dayBarHint": "Tap a bar to show that day in the hourly chart at the top.",
+                "monthBarHint": "Tap a bar to open that month by day. Months that include estimates are striped."
+            }
         },
         "policy": {
             "title": "Terms & Policies",
@@ -609,6 +880,14 @@
         "clearCache": {
             "title": "Clear cache",
             "failed": "Couldn't clear the whole cache. Please try again."
+        },
+        "myKeys": {
+            "entry": "My access keys",
+            "empty": "You have no access keys.",
+            "emptyDescription": "Ask your cloud admin for an access key.",
+            "howTo": "Use from Claude Code\ndou login → dou start → dou connect claude",
+            "partial": "Some clouds could not be loaded.",
+            "intro": "Access keys you received. The cloud admin issues and revokes them."
         }
     },
     "notifications": {
@@ -1033,7 +1312,8 @@
             },
             "openProfile": "View {{name}}'s profile",
             "openMembers": "View members",
-            "openSettings": "Room settings"
+            "openSettings": "Room settings",
+            "openSearch": "Search this room"
         },
         "settings": {
             "title": "Room Settings",
@@ -1488,7 +1768,13 @@
         "searching": "Searching",
         "scopeNotice": "Only this cloud is searched",
         "scopeNoticeNamed": "Only '{{cloud}}' is searched",
-        "unknownSender": "Unknown user"
+        "unknownSender": "Unknown user",
+        "roomPlaceholder": "Search this room",
+        "roomScope": "Searching '{{room}}'",
+        "roomScopeUnnamed": "Searching this room",
+        "roomScopeHint": "Only messages saved on this device are searched.",
+        "searchEverywhere": "Search all chats",
+        "threadReply": "Thread reply"
     },
     "placeSettings": {
         "title": "Place Settings",

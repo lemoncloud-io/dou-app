@@ -8,6 +8,7 @@ const bridgesAlias = {
     '@chatic/bridge-host': resolve(__dirname, '../../libs/bridge/host/src/index.ts'),
     '@chatic/bridge-messages': resolve(__dirname, '../../libs/foundation/bridge-messages/src/index.ts'),
     '@chatic/logger': resolve(__dirname, '../../libs/foundation/logger/src/index.ts'),
+    '@chatic/host-desktop/agentContract': resolve(__dirname, '../../libs/host/desktop/src/agentContract.ts'),
     '@chatic/host-desktop/downloadsContract': resolve(__dirname, '../../libs/host/desktop/src/downloadsContract.ts'),
     '@chatic/host-desktop/loginItemContract': resolve(__dirname, '../../libs/host/desktop/src/loginItemContract.ts'),
     '@chatic/host-desktop/updater': resolve(__dirname, '../../libs/host/desktop/src/updater.ts'),

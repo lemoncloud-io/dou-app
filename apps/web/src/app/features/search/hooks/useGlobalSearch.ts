@@ -41,12 +41,18 @@ type CacheResults = Pick<GlobalSearchResults, 'places' | 'channels' | 'messages'
 
 const EMPTY_CACHE_RESULTS: CacheResults = { places: [], channels: [], messages: [] };
 
-export const useGlobalSearch = (query: string) => {
+export interface GlobalSearchOptions {
+    channelId?: string;
+    cid?: string;
+}
+
+export const useGlobalSearch = (query: string, options: GlobalSearchOptions = {}) => {
+    const { channelId, cid: scopeCid } = options;
     const trimmed = query.trim();
     const debounced = useDebounce(trimmed, DEBOUNCE_MS);
     const { search } = runtime.data.useGlobalCacheSearch();
     const { selectedCloudId } = runtime.session.useSessionSelection();
-    const activeCid = selectedCloudId ?? RELAY_CLOUD_ID;
+    const activeCid = scopeCid ?? selectedCloudId ?? RELAY_CLOUD_ID;
     const { clouds: ownedClouds } = useCloudSessionCatalog();
     const { invitedClouds } = useInvitedClouds();
     const cachedCloudNames = useCachedCloudNames();
@@ -69,10 +75,11 @@ export const useGlobalSearch = (query: string) => {
             .then(result => {
                 if (cancelled) return;
                 setCacheResults({
-                    places: result.sites.slice(0, MAX_RESULTS_PER_SECTION),
-                    channels: result.channels.slice(0, MAX_RESULTS_PER_SECTION),
+                    places: channelId ? [] : result.sites.slice(0, MAX_RESULTS_PER_SECTION),
+                    channels: channelId ? [] : result.channels.slice(0, MAX_RESULTS_PER_SECTION),
                     messages: result.chats
                         .filter(chat => !chat.hidden && !isEventChat(chat))
+                        .filter(chat => !channelId || chat.channelId === channelId)
                         .slice(0, MAX_MESSAGE_RESULTS),
                 });
             })
@@ -88,7 +95,7 @@ export const useGlobalSearch = (query: string) => {
         return () => {
             cancelled = true;
         };
-    }, [debounced, search, activeCid]);
+    }, [debounced, search, activeCid, channelId]);
 
     const cloudNamesByCid = useMemo(() => {
         const names = new Map<string, string | undefined>();
@@ -100,14 +107,14 @@ export const useGlobalSearch = (query: string) => {
     }, [ownedClouds, invitedClouds, cachedCloudNames]);
 
     const matchedClouds = useMemo<CloudSearchResult[]>(() => {
-        if (debounced.length < MIN_QUERY_LENGTH) return EMPTY_RESULTS.clouds;
+        if (channelId || debounced.length < MIN_QUERY_LENGTH) return EMPTY_RESULTS.clouds;
 
         const keyword = debounced.toLowerCase();
         return [...cloudNamesByCid]
             .filter(([, name]) => (name ?? '').toLowerCase().includes(keyword))
             .slice(0, MAX_RESULTS_PER_SECTION)
             .map(([id, name]) => ({ id, name }));
-    }, [debounced, cloudNamesByCid]);
+    }, [debounced, cloudNamesByCid, channelId]);
 
     const results = useMemo<GlobalSearchResults>(
         () => ({ clouds: matchedClouds, ...cacheResults }),
