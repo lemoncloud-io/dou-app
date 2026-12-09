@@ -20,7 +20,11 @@ jest.mock('../../../hooks/useCloudAccess', () => ({
 jest.mock('../hooks/useGuestCloudSave', () => ({
     useGuestCloudSave: () => ({ enabled: true, candidates, save, joinedFetched: true }),
 }));
-jest.mock('./GuestCloudSaveSheet', () => ({ GuestCloudSaveSheet: () => <div>save-sheet</div> }));
+jest.mock('../../auth/components/LinkCloudsScreen', () => ({
+    LinkCloudsScreen: ({ justSignedIn }: { justSignedIn: boolean }) => (
+        <div>{justSignedIn ? 'save-sheet after sign-in' : 'save-sheet'}</div>
+    ),
+}));
 
 import { GuestCloudSaveRunner } from './GuestCloudSaveRunner';
 import { useGuestCloudStore } from '../stores/useGuestCloudStore';
@@ -64,6 +68,16 @@ describe('GuestCloudSaveRunner', () => {
         const { rerender } = render(<GuestCloudSaveRunner />);
 
         await signIn(rerender);
+
+        expect(screen.getByText('save-sheet after sign-in')).toBeInTheDocument();
+    });
+
+    it('opens the move screen without the signed-in badge when asked from elsewhere later', async () => {
+        accountId = 'A';
+        candidates = [{ id: 'c2', checked: true }];
+        render(<GuestCloudSaveRunner />);
+
+        await act(async () => useGuestCloudStore.setState({ sheetOpen: true }));
 
         expect(screen.getByText('save-sheet')).toBeInTheDocument();
     });

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
@@ -6,7 +6,7 @@ import { useToast } from '@chatic/design-system-primitives/components/ui/use-toa
 import { useGuestCloudSaveEnabled, useSignedInAccountId } from '../../../hooks/useCloudAccess';
 import { useGuestCloudSave } from '../hooks/useGuestCloudSave';
 import { useGuestCloudStore } from '../stores/useGuestCloudStore';
-import { GuestCloudSaveSheet } from './GuestCloudSaveSheet';
+import { LinkCloudsScreen } from '../../auth/components/LinkCloudsScreen';
 
 const GuestCloudSaveRunnerBody = () => {
     const { t } = useTranslation();
@@ -22,6 +22,7 @@ const GuestCloudSaveRunnerBody = () => {
     const sheetHeld = useGuestCloudStore(state => state.sheetHeld);
     const signedInBefore = useRef(accountId);
     const armed = useRef(false);
+    const [openedBySignIn, setOpenedBySignIn] = useState(false);
 
     // ratchet-allow useEffect -- reacts once to a sign-in finishing anywhere in the app
     useEffect(() => {
@@ -42,12 +43,25 @@ const GuestCloudSaveRunnerBody = () => {
                 }
             }
             const others = candidates.filter(c => c.id !== target?.cloudId);
-            if (others.length > 0) setSheetOpen(true);
+            if (others.length > 0) {
+                setOpenedBySignIn(true);
+                setSheetOpen(true);
+            }
         })();
     }, [accountId, enabled, joinedFetched]);
 
     if (!enabled || !accountId || !sheetOpen || sheetHeld || candidates.length === 0) return null;
-    return <GuestCloudSaveSheet candidates={candidates} save={save} onClose={() => setSheetOpen(false)} />;
+    return (
+        <LinkCloudsScreen
+            candidates={candidates}
+            save={save}
+            justSignedIn={openedBySignIn}
+            onClose={() => {
+                setOpenedBySignIn(false);
+                setSheetOpen(false);
+            }}
+        />
+    );
 };
 
 export const GuestCloudSaveRunner = () => (useGuestCloudSaveEnabled() ? <GuestCloudSaveRunnerBody /> : null);

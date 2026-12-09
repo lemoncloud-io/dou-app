@@ -14,9 +14,10 @@ import type { AppMessageData, OAuthCodeResult, OAuthLoginResult } from '@chatic/
 
 import { PageHeader } from '../../../ui/components';
 import { PhoneVerifySheet } from '../../auth/components/PhoneVerifySheet';
-import type { LoginLocationState } from '../../auth/hooks/useNavigateToLogin';
+import { OneScreenLogin } from '../../auth/components/login/OneScreenLogin';
+import { useLeaveLogin } from '../../auth/hooks/useLeaveLogin';
+import { useOneScreenLoginEnabled } from '../../auth/hooks/useOneScreenLoginEnabled';
 import { signInFailureDescriptionKey } from '../../auth/hooks/useProviderSignIn';
-import { canGoBackInApp, readHistoryIndex } from '../../../navigation';
 import { ROUTES } from '../../../routes/paths';
 import { AppleIcon, GoogleIcon } from '../components';
 import { useDevicePairingEnabled } from '../../../hooks/useDevicePairingEnabled';
@@ -24,7 +25,7 @@ import { useDevicePairingEnabled } from '../../../hooks/useDevicePairingEnabled'
 const isRelayCode = (result: OAuthLoginResult): result is OAuthCodeResult =>
     typeof (result as Partial<OAuthCodeResult>).code === 'string';
 
-export const LoginPage = () => {
+const ClassicLoginPage = () => {
     const { t } = useTranslation();
     const { toast } = useToast();
     const location = useLocation();
@@ -42,21 +43,7 @@ export const LoginPage = () => {
     const { mutateAsync: loginRelaySocial, isPending: isLoginRelaySocialPending } =
         runtime.session.useLoginRelaySocial();
 
-    const leaveForReturnTo = () => {
-        const { returnTo } = (location.state ?? {}) as LoginLocationState;
-        const cameFromInsideTheApp = !!returnTo && canGoBackInApp();
-        logger.info('AUTH', `leaving login — ${cameFromInsideTheApp ? 'back to origin' : 'fallback to home'}`, {
-            hadReturnTo: !!returnTo,
-            depth: readHistoryIndex(),
-            wentBack: cameFromInsideTheApp,
-        });
-        const leaving = cameFromInsideTheApp
-            ? navigate(-1)
-            : navigate(ROUTES.home, { replace: true, transition: true, direction: 'back' });
-        void Promise.resolve(leaving).catch(error =>
-            logger.error('AUTH', '[LoginPage] Failed to leave the login screen', { error })
-        );
-    };
+    const leaveForReturnTo = useLeaveLogin();
 
     const reportOAuthFailure = (error: unknown) => {
         logger.error('AUTH', '[LoginPage] OAuth login failed', { error });
@@ -254,3 +241,5 @@ export const LoginPage = () => {
         </div>
     );
 };
+
+export const LoginPage = () => (useOneScreenLoginEnabled() ? <OneScreenLogin /> : <ClassicLoginPage />);

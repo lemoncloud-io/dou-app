@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 
-import { LoginPage, LogoutPage } from '../pages';
+import { AccountHelpPage, LoginPage, LogoutPage } from '../pages';
 import { ROUTES } from '../../../routes/paths';
 
 export const AuthRoutes = () => {
@@ -8,6 +8,7 @@ export const AuthRoutes = () => {
         <Routes>
             <Route path="login" element={<LoginPage />} />
             <Route path="logout" element={<LogoutPage />} />
+            <Route path="help" element={<AccountHelpPage />} />
             <Route path="*" element={<Navigate to={ROUTES.auth.login}></Navigate>} />
         </Routes>
     );

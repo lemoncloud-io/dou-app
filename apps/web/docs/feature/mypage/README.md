@@ -18,22 +18,22 @@ plus feedback's, whose screen lives in another feature.
 
 ### The four depths
 
-| Page                                                            | Route (`ROUTES.mypage.*`)        | What it is                                                                          |
-| --------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------- |
-| `MyPage`                                                        | `/mypage`                        | the tab — identity, subscription, clouds                                            |
-| `LoginPage`                                                     | `/mypage/login`                  | sign-in, reached when a guest taps the hub card                                     |
-| `EmailLoginPage`                                                | `/mypage/login/email`            | email + password sign-in, development stages only (`feature.auth.emailLogin`)       |
-| `AccountInfoPage`                                               | `/mypage/account`                | account hub — edit, social links                                                    |
-| `ProfileEditPage`                                               | `/mypage/edit`                   | the account (relay) profile: name and photo                                         |
-| `CloudManagePage`                                               | `/mypage/cloud-manage`           | owned clouds under the plan that allows them                                        |
-| `CloudHubPage`                                                  | `/mypage/cloud-manage/:id`       | one cloud's menu — profile, information, places                                     |
-| `CloudEditPage`                                                 | `…/:id/edit`                     | the cloud **entity's** name, owner-only                                             |
-| `CloudDetailPage`                                               | `…/:id/detail`                   | the cloud's facts, its recovery email, and where it is released                     |
-| `CloudPlacesPage`                                               | `…/:id/places`                   | the places the cloud holds                                                          |
-| `SettingsPage`                                                  | `/mypage/settings`               | device and app preferences, version, logout                                         |
-| `NotificationSettingsPage`                                      | `/mypage/settings/notifications` | push mute and message preview                                                       |
-| `LabPage`                                                       | `/mypage/settings/lab`           | experiments, the mini app card with DoU's games, debug-only pages, the debug unlock |
-| `PolicyListPage` · `TermsPage` · `PrivacyPage` · `LicensesPage` | `/mypage/policy/*`               | the legal text                                                                      |
+| Page                                                            | Route (`ROUTES.mypage.*`)        | What it is                                                                                                                                      |
+| --------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MyPage`                                                        | `/mypage`                        | the tab — identity, subscription, clouds                                                                                                        |
+| `LoginPage`                                                     | `/mypage/login`                  | sign-in, reached when a guest taps the hub card; the one-screen login when `feature.auth.oneScreenLogin` is on ([auth](../auth/login-entry.md)) |
+| `EmailLoginPage`                                                | `/mypage/login/email`            | email + password sign-in, development stages only (`feature.auth.emailLogin`)                                                                   |
+| `AccountInfoPage`                                               | `/mypage/account`                | account hub — edit, social links                                                                                                                |
+| `ProfileEditPage`                                               | `/mypage/edit`                   | the account (relay) profile: name and photo                                                                                                     |
+| `CloudManagePage`                                               | `/mypage/cloud-manage`           | owned clouds under the plan that allows them                                                                                                    |
+| `CloudHubPage`                                                  | `/mypage/cloud-manage/:id`       | one cloud's menu — profile, information, places                                                                                                 |
+| `CloudEditPage`                                                 | `…/:id/edit`                     | the cloud **entity's** name, owner-only                                                                                                         |
+| `CloudDetailPage`                                               | `…/:id/detail`                   | the cloud's facts, its recovery email, and where it is released                                                                                 |
+| `CloudPlacesPage`                                               | `…/:id/places`                   | the places the cloud holds                                                                                                                      |
+| `SettingsPage`                                                  | `/mypage/settings`               | device and app preferences, version, logout                                                                                                     |
+| `NotificationSettingsPage`                                      | `/mypage/settings/notifications` | push mute and message preview                                                                                                                   |
+| `LabPage`                                                       | `/mypage/settings/lab`           | experiments, the mini app card with DoU's games, debug-only pages, the debug unlock                                                             |
+| `PolicyListPage` · `TermsPage` · `PrivacyPage` · `LicensesPage` | `/mypage/policy/*`               | the legal text                                                                                                                                  |
 
 `/mypage` is the only one of these the floating nav appears on: `UnifiedLayout` matches that path
 exactly, so every depth below it is nav-free without needing its own opt-out.

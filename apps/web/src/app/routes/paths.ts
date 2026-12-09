@@ -4,6 +4,7 @@ export const ROUTES = {
     auth: {
         login: '/auth/login',
         logout: '/auth/logout',
+        help: '/auth/help',
     },
     account: {
         signup: {
