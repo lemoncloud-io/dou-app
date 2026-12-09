@@ -6,7 +6,7 @@ jest.mock('react-i18next', () => ({
     useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k}:${JSON.stringify(o)}` : k) }),
 }));
 jest.mock('../../../hooks', () => ({
-    useCloudName: () => (id?: string) =>
+    usePairingCloudName: () => (id?: string) =>
         (({ '1000002': 'Lemon', '1000009': 'Lime' }) as Record<string, string>)[id ?? ''] ?? id ?? '',
 }));
 jest.mock('../../channels/components/ConfirmDialog', () => ({
@@ -39,7 +39,13 @@ const logout = (pending: unknown[] | null) => ({
 describe('PairingLogoutDialog', () => {
     it('lists each approval with its scope and warns about open cloud screens', () => {
         const value = logout([
-            { pairingId: 'a', client: { name: 'Chrome' }, target: { type: 'relay' }, status: 'approved' },
+            {
+                pairingId: 'a',
+                client: { name: 'Chrome' },
+                target: { type: 'relay' },
+                targets: [{ type: 'relay' }, { type: 'cloud', cloudId: '1000009' }],
+                status: 'approved',
+            },
             { pairingId: 'b', client: {}, target: { type: 'cloud', cloudId: '1000002' }, status: 'approved' },
         ]);
         render(<PairingLogoutDialog logout={value} action="logout" />);
@@ -47,8 +53,8 @@ describe('PairingLogoutDialog', () => {
         expect(screen.getByText('pairing.logout.title:{"count":2}')).not.toBeNull();
         expect(screen.getByTestId('body').textContent).toBe(
             [
-                'Chrome · pairing.scope.relayLabel',
-                'pairing.approve.unknownClient · pairing.scope.cloudLabel:{"cloud":"Lemon"}',
+                'Chrome · pairing.scope.allClouds',
+                'pairing.approve.unknownClient · pairing.scope.cloudOnly:{"cloud":"Lemon"}',
                 'pairing.logout.cloudNote',
             ].join('\n')
         );
@@ -71,10 +77,10 @@ describe('PairingLogoutDialog', () => {
             />
         );
 
-        expect(screen.getByTestId('body').textContent).toContain('Safari · pairing.scope.cloudLabel:{"cloud":"Lime"}');
+        expect(screen.getByTestId('body').textContent).toContain('Safari · pairing.scope.cloudOnly:{"cloud":"Lime"}');
     });
 
-    it('words it as withdrawing, without the cloud caveat for relay approvals only', () => {
+    it('words it as withdrawing, without the cloud caveat for account-only approvals', () => {
         render(
             <PairingLogoutDialog
                 logout={logout([
@@ -85,7 +91,7 @@ describe('PairingLogoutDialog', () => {
         );
 
         expect(screen.getByText('pairing.logout.withdrawTitle:{"count":1}')).not.toBeNull();
-        expect(screen.getByTestId('body').textContent).toBe('Chrome · pairing.scope.relayLabel');
+        expect(screen.getByTestId('body').textContent).toBe('Chrome · pairing.scope.account');
         expect(screen.getByText('pairing.logout.withdrawConfirm')).not.toBeNull();
     });
 

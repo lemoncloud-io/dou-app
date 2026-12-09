@@ -12,20 +12,22 @@ session docs); this feature is the screens around it.
 ```text
 features/pairing/
 ├── pages/
-│   ├── PairingCodePage.tsx     the requesting device's code screen — /mypage/login/pair
+│   ├── PairingCodePage.tsx     the requesting device's QR screen — /mypage/login/pair
 │   ├── PairingApprovePage.tsx  the approving app's screen — /mypage/pairing/approve
-│   └── PairingDevicesPage.tsx  my devices and the sign-ins I approved — /mypage/devices
+│   └── PairingDevicesPage.tsx  one list of signed-in devices — /mypage/devices
 ├── components/
+│   ├── PairingDoneView.tsx     the requesting device's done screen
+│   ├── PairingInfoTip.tsx      a label with an ⓘ that opens one "why" sentence
 │   └── QrScannerSheet.tsx      the full-screen live scanner the approve screen opens
 ├── hooks/                      useNow (a countdown's clock) ·
 │                               usePairingApproval (look up → approve or decline) ·
 │                               usePairingDevices (the two lists and their removals)
 └── lib/
-    ├── pairingCode.ts          0734-4168 formatting, m:ss for the time left
-    ├── pairingTargets.ts       approvable clouds (owned + invited), the options, the default
+    ├── pairingCode.ts          0734-4168 / 0734 4168 formatting, m:ss for the time left
+    ├── pairingTargets.ts       approvable clouds (owned + joined), the account's targets, counts
     ├── liveQrScanner.ts        the camera stream in the page → a code (LiveQrScanner)
     ├── scanPairingQr.ts        the camera bridge's photo → a code, or why there is none
-    ├── deviceRows.ts           kind labels; standing approvals, newest first, unclaimed flagged
+    ├── deviceRows.ts           kind labels; QR sign-ins newest first, unclaimed marked; "3 days ago"
     └── pairingQr.ts            pixels (a photo or a frame) → the eight-digit code, or null
 ```
 
@@ -34,9 +36,12 @@ under `/mypage`, but a static path outranks `mypage/*`, and one feature does not
 same reason the flag hook, `useDevicePairingEnabled`, lives in `src/app/hooks`: every entry — the login
 screen, My page, settings, the home switch sheet and these pages — reads the flag through it.
 
+The scope words a QR sign-in is shown with — "my account", "all clouds", "only Lemon" — come from
+`src/app/utils/pairingScope.ts`, shared by the devices list and My page's sign-out confirm.
+
 ## The code screen
 
-`/mypage/login/pair`, opened from the login screen's "Sign in with another device". The login screen
+`/mypage/login/pair`, "Sign in with QR", opened from the login screen. The login screen
 hands its location state on, so leaving after a sign-in goes back past both screens to wherever the user
 started (`navigate(-2)`), or home when the app has nothing behind them.
 
@@ -47,11 +52,21 @@ started (`navigate(-2)`), or home when the app has nothing behind them.
   screen asks it to sign out of that cloud first and shows the code once it has, because an approval
   of the same cloud would give the browser a second identity in it. DoU Home and a paired cloud are
   fine; "Add a cloud with another device" opens the screen from either.
-- **What it shows per state:** a spinner while requesting or applying; the code (`0734-4168`), its QR, the
-  time left and "check that the app's approval screen shows `<this browser>`" while waiting; the code
-  struck through with "get a new code" once it expired; a retry for declined, lost and failed.
-- **After a sign-in** it says which scope the approval gave: the account's name for a relay approval
-  (the approver's name — it is the same account), "you're in the approved cloud" for a cloud one.
+- **What it shows per state:** a spinner while requesting or applying; the QR, the eight digits for a
+  computer with no camera (`0734 4168`) and "new number in m:ss" while waiting. An expired code is
+  replaced by a new one on its own; after five replacements in a row nobody used, it stops, strikes the
+  code through and offers "get a new QR", so an open tab does not ask the relay for codes forever. A
+  decline on the phone says so with a new QR; lost and failed offer a fresh start. A card at the bottom
+  says the phone decides how much opens, and that signing out there signs this device out too.
+- **After a sign-in** the screen becomes the done screen (`PairingDoneView`): a "signed in" chip, the
+  account's name for an approval that includes the account (the approver's name — it is the same
+  account), DoU Home and the clouds that opened, each marked "created by you" or "joined", an ⓘ saying
+  it signs out with the phone, and "Get started", which leaves the way the toast used to. The clouds are
+  the created ones from the catalog plus the clouds the approval named (the claim answer's `targets`),
+  named through `usePairingCloudName`. "Created by you" and "joined" wait for the catalog to be read, so a
+  created cloud is never marked joined while it loads. A one-cloud approval names that cloud instead and
+  lists it alone, unmarked. A phone signed in this way gets the same screen;
+  it replaces the old "secondary device" toast.
 - Leaving the screen stops the polling. A pending pairing expires on the server after three minutes;
   there is no cancel call.
 
@@ -78,7 +93,7 @@ logout, not only the revoked one.
 
 The same screen opens inside the app for a guest: phone B shows the code, phone A approves it. B then
 holds a pairing session — a **secondary device** of A (`runtime.session.useIsPairedSession`): A signing
-out or revoking the approval signs B out at its next renewal, by design. So B's sign-in toast says so,
+out or revoking the approval signs B out at its next renewal, by design. So B's done screen says so,
 My page carries a one-line "signed in as a secondary device" notice, and B shows neither the approval
 entry nor the approved sign-ins — a secondary device never approves another. B introduces itself to the
 approver as `iPhone` / `Android` (`client.platform` `ios` · `android`), and the approval screen calls it
@@ -86,85 +101,93 @@ a phone. A desktop app has no code screen; it already signs in by phone or Googl
 
 ## The approval screen
 
-`/mypage/pairing/approve`, from My page's "Approve web sign-in". Both the entry and the page require
-the flag, the host's `signIn` port saying this device approves pairings (`approvesPairing`: an app,
-which holds the account), an **account** (not a guest) and a session that is **not** itself a secondary
-device (`runtime.session.useIsPairedSession`). Approving hands on a sign-in, so the approving device has
-to hold one: the server would take an approval from a browser's phone login, and a guest app's approval
-of its invited clouds, as well — keeping approvals in signed-in apps is this screen's rule, not the
-server's.
+`/mypage/pairing/approve`, "Sign in on a computer". Both the entry and the page require the flag, the
+host's `signIn` port saying this device approves pairings (`approvesPairing`: an app, which holds the
+account), an **account** (not a guest) and a session that is **not** itself a secondary device
+(`runtime.session.useIsPairedSession`). Approving hands on a sign-in, so the approving device has to
+hold one: the server would take an approval from a browser's phone login, and a guest app's approval of
+its invited clouds, as well — keeping approvals in signed-in apps is this screen's rule, not the
+server's. The relay refuses a guest's approval of the account in any case.
 
 1. **The code.** One input keeps digits only (a pasted `0734-4168` or spaced code works) and looks the
    code up once it has eight. The same eight digits are not looked up twice in a row — a lookup claims
    the code for this account, so a repeat only earns a 403. "Scan QR" fills the same input
    (below).
-2. **Who asks.** A large card: the requester's name, phone or browser by `client.platform`, the time
-   left, and "approve only if this is the browser you just opened". A developer tool (`purpose:
+2. **The check.** A full screen with a close button: "Sign in this computer?" ("this phone" when the
+   requester's `client.platform` is `ios` or `android`), a card with the requester's name and "the
+   computer that just showed a QR", and what it can use: DoU Home and "N clouds (created · joined)",
+   with a zero count left out. An ⓘ explains "Open one cloud only" for a shared computer. "Don't tap
+   this unless you just showed this QR" sits right above the button. A developer tool (`purpose:
 'debug'`) adds a warning and a checkbox, and approval stays off until it is ticked.
-3. **What it may use.** Two sections, one per kind of approval, each headed by what that kind gives
-   the browser:
-    - **Sign in as my account** — "My whole account" (relay): DoU Home, the clouds the account
-      created, and the account settings. The invited clouds are **not** part of it — the relay's
-      answer is the account's session, and an invited cloud's membership belongs to the device user
-      that accepted the invite, which the account session does not carry. When the account holds an
-      invited cloud, the option says so and points at the section below.
-    - **Use one cloud only** — each cloud the account can switch to, marked "Cloud" and, under its
-      name, whether the account created it or was invited to it. The owned clouds come from the relay
-      catalog, then the invited ones, which live only in this device's cloud cache
-      (`useInvitedClouds`) because the catalog lists owned clouds alone. The relay checks a cloud
-      approval the way it checks the approver's own switch, so an invited cloud the app can enter can
-      be approved too. The browser stays a relay guest with no account settings, and more clouds are
-      added one approval at a time from its "Add a cloud with another device".
-
-    One approval carries one target, so a single radio group spans both sections. The active slot
-    starts selected, an invited cloud included. With nothing to offer the screen says so and shows no
-    approve button. The button repeats the scope ("Approve only the Lemon cloud"), the same words the
-    device management screen and the sign-out confirm use later — all three name a cloud through
-    `useCloudName` (below).
-
-4. **The answer.** Approve or decline, a toast, and back. Errors come from
+3. **Sign in.** The one button approves the account **and every cloud the account is in**, in one
+   `approvePairing` call with an array of targets: the relay first, then the created clouds (relay
+   catalog), then the joined ones — the server's joined list where `feature.auth.guestCloudSave` reads
+   it, otherwise the invited clouds in this device's cache (`useInvitedClouds`). The server list wins
+   because the cache can still hold a cloud the account has left, and one refused target would fail the
+   whole approval. The button and the link stay off, with a spinner on the cloud line, until the
+   catalog, the cache and the joined list have all been read, so an approval never goes out with clouds
+   that were only not loaded yet; a joined list that fails to load is said under the line. The relay
+   takes at most 20 targets: past 19 clouds the line counts the 19 that are sent and says how many are
+   left out. An account session alone does not carry an invited
+   cloud's membership, which belongs to the device user that accepted the invite; naming the cloud in
+   the same approval is what lets the computer in.
+4. **Open one cloud only.** A link under the button, shown when there is a cloud, opens a sheet of the
+   clouds (the active one first — only the sheet is reordered, never the approval); tapping one approves that cloud alone. The computer then stays a
+   relay guest with no account settings, and more clouds are added one approval at a time from its
+   "Add a cloud with another device".
+5. **The answer.** Sign in or decline, a toast, and back. Errors come from
    `runtime.session.classifyPairingError` (404 not found, `400 … pairing expired`, 403 on the code or on
-   the target, 409 already handled), each with its own sentence.
+   the target, 409 already handled), each with its own sentence and what to do next.
 
-## Device management
+**What the server does not do yet.** A cloud the account joins after the approval is not part of it:
+the approval names the clouds of that moment, and there is no call that widens a standing approval.
+The code screen only opens for a guest, so a computer already signed in with the account has to sign
+out and scan again to reach a later cloud.
 
-`/mypage/devices`, from My page's "Devices". A browser guest has no account to list devices for and
-is sent back; everyone else gets the first section, and an approving app the second.
+## Signed-in devices
 
-- **Devices** — `UserRepository.listDevices()` on the active slot, so in a cloud the header reads
-  "Devices in this cloud" and the list is that cloud's. Each row: name (`runtime.session.deviceDisplayName`
-  — phones and the desktop app save no name, so the server keeps their user agent, shown as `iPhone`,
-  `Android`, the OS, or `<browser> · <OS>`), kind (`''` reads as unknown),
-  online or last activity, "this device" on `current`. Every other row can be removed after a confirm;
-  in a cloud the confirm adds that a web sign-in also has to be removed from the approvals, because the
-  pairing would bring it straight back. `closed` only says a close was sent, so the list is re-read
-  rather than trusted. A removal that fails — a device or an approval — says so in a toast; it is a
-  security step, and closing the confirm as if it worked would leave the person believing it did. The
-  list is asked for on every open (`devicesKeys`, per cloud), and a server that does not answer
-  `user.list-device` shows an error with a retry — dev's customer clouds do not yet. An empty list
-  says "No devices connected" rather than leaving an empty card; a cloud may hold none for this
-  account until one of its devices saves itself there.
-- **Approved sign-ins** — inside the app, on an account that is not a secondary device — the devices
-  that can approve. Standing approvals, newest first, each with requester, scope ("my whole account" /
-  "only Lemon", the same words the approval used), approval and sign-in times. A relay approval nobody
-  claimed is a lost session and is flagged for removal; a cloud approval never carries a session, so it
-  never is. Removing one warns per scope: a relay sign-in ends at once, a cloud one cannot come back but
-  an open screen may last until its tokens expire. The header links to the approval screen. With
-  none standing, the section says "No approved sign-ins" in place of the list.
+`/mypage/devices`, "Signed-in devices". A browser guest has no account to list devices for and is sent
+back. Everyone else gets one list, headed "if you don't know a device, tap **Sign out**":
+
+- **Devices** — `UserRepository.listDevices()` on the active slot, so in a cloud the list is that
+  cloud's. This device comes first and is marked "this device"; every other row has "Sign out". Each
+  row: name (`runtime.session.deviceDisplayName` — phones and the desktop app save no name, so the
+  server keeps their user agent, shown as `iPhone`, `Android`, the OS, or `<browser> · <OS>`), kind
+  (`''` reads as unknown) and online or how long ago it was active ("3 days ago", "yesterday",
+  `Intl.RelativeTimeFormat`). In a cloud the confirm adds that a device which signed in with QR can come
+  back until its QR sign-in is signed out too. `closed` only says a close was sent, so the list is
+  re-read rather than trusted. The list is asked for on every open (`devicesKeys`, per cloud), and a
+  server that does not answer `user.list-device` shows an error with a retry — dev's customer clouds do
+  not yet.
+- **QR sign-ins** — inside the app, on an account that is not a secondary device — the devices that
+  can approve. Standing approvals, newest sign-in first, each with requester, "signed in with QR", the
+  scope ("all clouds", "my account" for an older account-only approval, "only Lemon") and how long ago.
+  An account approval no device finished signing in with yet reads "not signed in yet" in place of
+  "signed in with QR", and can be signed out like the rest, so it is never left standing unseen.
+  "Sign out" revokes it, and the confirm warns per scope: an account sign-in ends at once, but cloud
+  screens already open there may stay until that device reloads (the cloud sessions live on the
+  customer cloud, which the relay's revoke does not reach); a one-cloud sign-in cannot come back, but an
+  open screen may last until its tokens expire.
+
+A failed sign-out says so in a toast; it is a security step, and closing the confirm as if it worked
+would leave the person believing it did. With nothing in either list the screen says "No devices are
+signed in".
 
 ## Signing out of an approving app
 
 Settings' logout goes through `runtime.session.usePairingAwareLogout` while the
 flag is on: an approving app with approvals still standing shows `mypage/components/PairingLogoutDialog`
-("the N sign-ins this device approved end too", each with requester and scope, plus a caveat when a
-cloud approval is among them), revokes them all on confirm and then opens `/auth/logout` as before. With
+("the N devices you signed in with QR are signed out too", each with requester and scope, plus a
+caveat about open cloud screens when the approval included a cloud), revokes them all on confirm and then opens `/auth/logout` as before. With
 nothing approved, in a browser, on a secondary device, or when the list cannot be read, the logout
 happens at once.
 
 ## Naming a cloud
 
-The approval screen, the approved sign-ins and the sign-out confirm all name a cloud through
-`useCloudName` (`src/app/hooks`): the cached name, then the relay catalog's, then the id. The cache
+The approval screen names a cloud through `useCloudName` (`src/app/hooks`): the cached name, then the
+relay catalog's, then the id. The devices list, the sign-out confirm and the computer's done screen use
+`usePairingCloudName` (same folder), which looks in the server's joined list and the invited cache
+first, because a joined cloud is in neither the catalog nor the name cache until it is opened. The cache
 comes first because an invited cloud is not in the catalog at all, and because an owned cloud's cached
 name is the fresh one right after a rename. Naming is not narrowed to the clouds this session can
 switch to — an approval made earlier can point at an invited cloud this session no longer lists, and it

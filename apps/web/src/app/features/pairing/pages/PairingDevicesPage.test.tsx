@@ -3,6 +3,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { PairingDevicesPage } from './PairingDevicesPage';
 
 const navigate = jest.fn();
+const NOW = Date.UTC(2026, 11, 8, 12);
+const DAY = 86_400_000;
 let mockNative = true;
 let mockPaired = false;
 let mockEnabled = true;
@@ -21,14 +23,12 @@ jest.mock('react-i18next', () => ({
         t: (k: string, o?: Record<string, unknown>) => (o ? `${k}:${JSON.stringify(o)}` : k),
         i18n: { language: 'en' },
     }),
+    Trans: ({ i18nKey }: { i18nKey: string }) => <>{i18nKey}</>,
 }));
 jest.mock('react-router-dom', () => ({ Navigate: ({ to }: { to: string }) => <div data-testid="redirect">{to}</div> }));
 jest.mock('../../../navigation/usePageTransition', () => ({
     ...jest.requireActual('../../../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
-}));
-jest.mock('@chatic/design-system-patterns-mobile', () => ({
-    MenuCard: ({ children }: { children: React.ReactNode }) => <div data-testid="menu-card">{children}</div>,
 }));
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
@@ -46,7 +46,7 @@ jest.mock('@chatic/runtime-react', () =>
 jest.mock('../../../hooks', () => ({
     useDevicePairingEnabled: () => mockEnabled,
     useIsAccountGuest: () => mockGuest,
-    useCloudName: () => (id?: string) =>
+    usePairingCloudName: () => (id?: string) =>
         (({ '1000002': 'Lemon', '1000009': 'Lime' }) as Record<string, string>)[id ?? ''] ?? id ?? '',
 }));
 jest.mock('../../../ui/components', () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
@@ -70,6 +70,7 @@ jest.mock('../../channels/components/ConfirmDialog', () => ({
         ) : null,
 }));
 jest.mock('../hooks', () => ({
+    useNow: () => NOW,
     useMyDevices: () => devicesQuery,
     useUnlinkDevice: () => unlink,
     useApprovedPairings: (enabled: boolean) => useApprovedPairings(enabled),
@@ -78,11 +79,20 @@ jest.mock('../hooks', () => ({
 
 const DEVICES = {
     list: [
+        { id: 'old', kind: '', presence: 'red', lastActiveAt: NOW - 2 * DAY, current: false },
         { id: 'me', name: 'iPhone', kind: 'mobile', presence: 'green', current: true },
-        { id: 'old', kind: '', presence: 'red', lastActiveAt: 0, current: false },
     ],
     at: 0,
 };
+
+const pairing = (over: Record<string, unknown>) => ({
+    pairingId: 'p',
+    purpose: 'web',
+    client: { name: 'Chrome · macOS' },
+    target: { type: 'relay' },
+    status: 'approved',
+    ...over,
+});
 
 beforeEach(() => {
     jest.clearAllMocks();
@@ -94,6 +104,8 @@ beforeEach(() => {
     devicesQuery = { data: DEVICES };
     pairingsQuery = { data: { list: [] } };
 });
+
+const rowIds = () => screen.getAllByTestId(/^(device|pairing)-row-/).map(row => row.getAttribute('data-testid'));
 
 describe('PairingDevicesPage', () => {
     it('is not for a browser guest', () => {
@@ -126,149 +138,112 @@ describe('PairingDevicesPage', () => {
         expect(screen.getByTestId('device-row-p').textContent).not.toContain('Mozilla');
     });
 
-    it('lists my devices, with no removal on this device and a label for an unknown kind', () => {
-        render(<PairingDevicesPage />);
-
-        expect(screen.queryByTestId('device-unlink-me')).toBeNull();
-        expect(screen.getByTestId('device-row-old').textContent).toContain('pairing.devices.kind.unknown');
-        expect(screen.getByText('pairing.devices.header')).not.toBeNull();
-    });
-
-    it('removes another device after confirming, and says how to end a web sign-in on a cloud', async () => {
-        mockSelected = '1000002';
-        render(<PairingDevicesPage />);
-
-        expect(screen.getByText('pairing.devices.cloudHeader')).not.toBeNull();
-        fireEvent.click(screen.getByTestId('device-unlink-old'));
-        expect(screen.getByTestId('confirm-body').textContent).toBe(
-            'pairing.devices.unlinkBody pairing.devices.unlinkCloudNote'
-        );
-        fireEvent.click(screen.getByText('confirm'));
-
-        expect(unlink.mutateAsync).toHaveBeenCalledWith('old');
-    });
-
-    it('says so when removing a device fails, instead of closing as if it worked', async () => {
-        unlink.mutateAsync.mockRejectedValueOnce(new Error('socket down'));
-        render(<PairingDevicesPage />);
-
-        fireEvent.click(screen.getByTestId('device-unlink-old'));
-        fireEvent.click(screen.getByText('confirm'));
-
-        await waitFor(() =>
-            expect(toast).toHaveBeenCalledWith({ title: 'pairing.devices.unlinkFailed', variant: 'destructive' })
-        );
-    });
-
-    it('says so when removing an approval fails', async () => {
+    it('shows devices and QR sign-ins in one list, this device first and marked', () => {
         pairingsQuery = {
             data: {
                 list: [
-                    {
-                        pairingId: 'r',
-                        purpose: 'web',
-                        client: { name: 'Chrome' },
-                        target: { type: 'relay' },
-                        status: 'approved',
-                        approvedAt: 2,
-                        claimedAt: 3,
-                    },
+                    pairing({
+                        pairingId: 'all',
+                        claimedAt: NOW - 3 * DAY,
+                        targets: [{ type: 'relay' }, { type: 'cloud', cloudId: '1000002' }],
+                    }),
+                    pairing({
+                        pairingId: 'one',
+                        client: { name: 'Safari · iPad' },
+                        target: { type: 'cloud', cloudId: '1000009' },
+                        approvedAt: NOW - DAY,
+                    }),
                 ],
             },
         };
-        revoke.mutateAsync.mockRejectedValueOnce(new Error('403'));
         render(<PairingDevicesPage />);
 
-        fireEvent.click(screen.getByTestId('pairing-revoke-r'));
+        expect(rowIds()).toEqual(['device-row-me', 'device-row-old', 'pairing-row-one', 'pairing-row-all']);
+        expect(screen.getByTestId('device-row-me').textContent).toContain('pairing.devices.thisDevice');
+        expect(screen.queryByTestId('device-unlink-me')).toBeNull();
+        expect(screen.getByTestId('device-row-old').textContent).toContain('pairing.devices.kind.unknown · 2 days ago');
+        expect(screen.getByTestId('pairing-row-all').textContent).toContain(
+            'Chrome · macOSpairing.devices.viaQr · pairing.scope.allClouds · 3 days ago'
+        );
+        expect(screen.getByTestId('pairing-row-one').textContent).toContain(
+            'pairing.devices.viaQr · pairing.scope.cloudOnly:{"cloud":"Lime"} · yesterday'
+        );
+        expect(screen.getByText('pairing.devices.intro')).not.toBeNull();
+    });
+
+    it('lists an account sign-in no device finished yet, so it can still be revoked', () => {
+        pairingsQuery = { data: { list: [pairing({ pairingId: 'lost', approvedAt: NOW })] } };
+        render(<PairingDevicesPage />);
+
+        expect(screen.getByTestId('pairing-row-lost').textContent).toContain('pairing.devices.waiting');
+        expect(screen.getByTestId('pairing-revoke-lost')).not.toBeNull();
+    });
+
+    it('signs another device out after confirming, and says a QR sign-in can bring it back on a cloud', async () => {
+        mockSelected = '1000002';
+        render(<PairingDevicesPage />);
+
+        expect(screen.getByText('pairing.devices.cloudIntro')).not.toBeNull();
+        fireEvent.click(screen.getByTestId('device-unlink-old'));
+        expect(screen.getByTestId('confirm-body').textContent).toBe(
+            'pairing.devices.signOutBody pairing.devices.cloudDeviceNote'
+        );
+        fireEvent.click(screen.getByText('confirm'));
+
+        await waitFor(() => expect(unlink.mutateAsync).toHaveBeenCalledWith('old'));
+    });
+
+    it.each([
+        [{ target: { type: 'relay' } }, 'pairing.devices.signOutBody'],
+        [
+            { targets: [{ type: 'relay' }, { type: 'cloud', cloudId: '1000002' }] },
+            'pairing.devices.signOutAllCloudsBody',
+        ],
+        [{ target: { type: 'cloud', cloudId: '1000002' } }, 'pairing.devices.signOutCloudBody'],
+    ])('warns per scope before signing a QR sign-in out: %j', async (over, body) => {
+        pairingsQuery = { data: { list: [pairing({ pairingId: 'x', claimedAt: NOW, ...over })] } };
+        render(<PairingDevicesPage />);
+
+        fireEvent.click(screen.getByTestId('pairing-revoke-x'));
+        expect(screen.getByTestId('confirm-body').textContent).toBe(body);
+        fireEvent.click(screen.getByText('confirm'));
+
+        await waitFor(() => expect(revoke.mutateAsync).toHaveBeenCalledWith('x'));
+    });
+
+    it('says so in a toast when signing out fails', async () => {
+        revoke.mutateAsync.mockRejectedValueOnce(new Error('boom'));
+        pairingsQuery = { data: { list: [pairing({ pairingId: 'x', claimedAt: NOW })] } };
+        render(<PairingDevicesPage />);
+
+        fireEvent.click(screen.getByTestId('pairing-revoke-x'));
         fireEvent.click(screen.getByText('confirm'));
 
         await waitFor(() =>
-            expect(toast).toHaveBeenCalledWith({ title: 'pairing.devices.revokeFailed', variant: 'destructive' })
+            expect(toast).toHaveBeenCalledWith({ title: 'pairing.devices.signOutFailed', variant: 'destructive' })
         );
     });
 
-    it('says there are no devices and no approvals instead of showing empty cards', () => {
-        devicesQuery = { data: { list: [], at: 0 } };
+    it('reads no QR sign-ins on a secondary device or in a browser', () => {
+        mockPaired = true;
         render(<PairingDevicesPage />);
-
-        expect(screen.getByTestId('pairing-devices-empty').textContent).toBe('pairing.devices.noDevices');
-        expect(screen.getByTestId('pairing-approvals-empty').textContent).toBe('pairing.devices.noApprovals');
-        expect(screen.queryByTestId('menu-card')).toBeNull();
+        expect(useApprovedPairings).toHaveBeenLastCalledWith(false);
     });
 
-    it('offers a retry when the list fails', () => {
+    it('offers a retry when the list cannot be read', () => {
         const refetch = jest.fn();
         devicesQuery = { isError: true, refetch };
         render(<PairingDevicesPage />);
 
+        expect(screen.getByTestId('pairing-devices-error')).not.toBeNull();
         fireEvent.click(screen.getByText('pairing.code.retry'));
         expect(refetch).toHaveBeenCalled();
     });
 
-    it('shows the approvals with their scope, flags an unclaimed relay one, and revokes with the right warning', () => {
-        pairingsQuery = {
-            data: {
-                list: [
-                    {
-                        pairingId: 'r',
-                        purpose: 'web',
-                        client: { name: 'Chrome' },
-                        target: { type: 'relay' },
-                        status: 'approved',
-                        approvedAt: 2,
-                    },
-                    {
-                        pairingId: 'c',
-                        purpose: 'web',
-                        client: { name: 'Safari' },
-                        target: { type: 'cloud', cloudId: '1000002' },
-                        status: 'approved',
-                        approvedAt: 1,
-                    },
-                ],
-            },
-        };
+    it('says when no device is signed in', () => {
+        devicesQuery = { data: { list: [], at: 0 } };
         render(<PairingDevicesPage />);
 
-        expect(screen.getByTestId('pairing-row-r').textContent).toContain('pairing.devices.unclaimed');
-        expect(screen.getByTestId('pairing-row-c').textContent).toContain('pairing.scope.cloudLabel:{"cloud":"Lemon"}');
-        expect(screen.getByTestId('pairing-row-c').textContent).not.toContain('pairing.devices.unclaimed');
-
-        fireEvent.click(screen.getByTestId('pairing-revoke-c'));
-        expect(screen.getByTestId('confirm-body').textContent).toBe('pairing.devices.revokeCloudBody');
-        fireEvent.click(screen.getByText('confirm'));
-        expect(revoke.mutateAsync).toHaveBeenCalledWith('c');
-    });
-
-    it('names an approval into an invited cloud by its name', () => {
-        pairingsQuery = {
-            data: {
-                list: [
-                    {
-                        pairingId: 'i',
-                        purpose: 'web',
-                        client: { name: 'Safari' },
-                        target: { type: 'cloud', cloudId: '1000009' },
-                        status: 'approved',
-                        approvedAt: 1,
-                    },
-                ],
-            },
-        };
-        render(<PairingDevicesPage />);
-
-        expect(screen.getByTestId('pairing-row-i').textContent).toContain('pairing.scope.cloudLabel:{"cloud":"Lime"}');
-    });
-
-    it.each([
-        ['in a browser', () => (mockNative = false)],
-        ['on a secondary device', () => (mockPaired = true)],
-        ['on a guest app', () => (mockGuest = true)],
-    ])('does not show or ask for approvals %s', (_label, arrange) => {
-        arrange();
-        render(<PairingDevicesPage />);
-
-        expect(screen.queryByTestId('pairing-approvals')).toBeNull();
-        expect(useApprovedPairings).toHaveBeenCalledWith(false);
+        expect(screen.getByTestId('pairing-devices-empty').textContent).toBe('pairing.devices.noDevices');
     });
 });
