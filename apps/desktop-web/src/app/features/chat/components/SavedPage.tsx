@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { AudioLines, Bookmark, FileText, Film, Image, Paperclip, type LucideIcon } from 'lucide-react';
 
+import { RELAY_CLOUD_ID } from '@chatic/runtime-react';
 import type { ChatAttachmentKind, DomainChannel, DomainChat, DomainPlace } from '@chatic/runtime-react';
 import { cn, Avatar, AvatarFallback, AvatarImage } from '@chatic/design-system-primitives';
 import { Hint, PANE_HEADER } from '@chatic/design-system-components-desktop';
@@ -313,8 +314,15 @@ interface SavedPageProps {
     places: DomainPlace[];
     currentPlaceId?: string;
     /** Jump to the saved message: select its place + channel, then scroll to it
-     *  (or open the thread panel when it's a reply — 4th arg = root chatNo string). */
-    onSelect: (channelId: string, chatNo?: number, placeId?: string, threadRootId?: string) => void;
+     *  (or open the thread panel when it's a reply — 4th arg = root chatNo string);
+     *  the 5th arg names the cloud and place it was saved in. */
+    onSelect: (
+        channelId: string,
+        chatNo?: number,
+        placeId?: string,
+        threadRootId?: string,
+        item?: Pick<SavedItem, 'cloudId' | 'placeId'>
+    ) => void;
 }
 
 /**
@@ -332,9 +340,15 @@ export const SavedPage = ({ cloudId, channels, places, currentPlaceId, onSelect 
     const sorted = useMemo(() => Object.values(items).sort((a, b) => b.savedAt - a.savedAt), [items]);
     const shown = groupSaved(sorted.filter(item => isInFilter(item, filter)));
     const channelById = useMemo(() => new Map(channels.map(channel => [channel.id ?? '', channel])), [channels]);
-    // Channel ids repeat across places: only a message saved here can be named from this place's list.
+    // Channel ids repeat across clouds and places: only a message saved here can be named or read live
+    // from this place's list. An item from before clouds were recorded counts only with this very place.
+    const savedHere = (item: SavedItem): boolean => {
+        if (!item.cloudId) return !!item.placeId && item.placeId === currentPlaceId;
+        if (item.cloudId !== cloudId) return false;
+        return cloudId === RELAY_CLOUD_ID || !item.placeId || item.placeId === currentPlaceId;
+    };
     const channelOf = (item: SavedItem): DomainChannel | undefined =>
-        !item.placeId || item.placeId === currentPlaceId ? channelById.get(item.channelId) : undefined;
+        savedHere(item) ? channelById.get(item.channelId) : undefined;
 
     const sourceOf = (item: SavedItem): SavedSource => {
         if (item.parentId) return 'thread';
@@ -343,10 +357,11 @@ export const SavedPage = ({ cloudId, channels, places, currentPlaceId, onSelect 
     };
     const whereOf = (item: SavedItem, source: SavedSource): string | undefined => {
         const channelName = source === 'dm' ? undefined : channelOf(item)?.name;
+        const fromThisCloud = !item.cloudId || item.cloudId === cloudId;
         const elsewhere =
-            item.placeId && item.placeId !== currentPlaceId
-                ? (places.find(place => place.id === item.placeId)?.name ?? t('saved.otherPlace'))
-                : undefined;
+            savedHere(item) || !(item.placeId || item.cloudId)
+                ? undefined
+                : (fromThisCloud && places.find(place => place.id === item.placeId)?.name) || t('saved.otherPlace');
         return [channelName && `# ${channelName}`, elsewhere].filter(Boolean).join(' · ') || undefined;
     };
 
@@ -396,7 +411,7 @@ export const SavedPage = ({ cloudId, channels, places, currentPlaceId, onSelect 
                                 markOpened(item.id);
                                 // The host's open closes the page — not here, so a click it
                                 // refuses (a place switch running) leaves the page in place.
-                                onSelect(item.channelId, item.chatNo, item.placeId, item.parentId);
+                                onSelect(item.channelId, item.chatNo, item.placeId, item.parentId, item);
                             };
                             const snapshots = group.items.map(item => {
                                 const source = sourceOf(item);
@@ -416,9 +431,7 @@ export const SavedPage = ({ cloudId, channels, places, currentPlaceId, onSelect 
                                 };
                             });
                             const lead = group.items[0];
-                            // Read live only what was saved in this very place: an item without one may
-                            // come from another cloud, whose channel ids mean other rooms.
-                            const channel = lead.placeId === currentPlaceId ? channelOf(lead) : undefined;
+                            const channel = channelOf(lead);
                             if (!channel) return snapshots.map(snapshot => snapshot.card);
                             const source = group.rootNo ? 'thread' : sourceOf(lead);
                             // The card opens at the message saved last.

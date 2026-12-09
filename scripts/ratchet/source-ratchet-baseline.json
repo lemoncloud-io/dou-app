@@ -54,7 +54,7 @@
     "apps/desktop-web/src/app/features/chat/components/MessageEditor.tsx": {"useEffect":1},
     "apps/desktop-web/src/app/features/chat/components/MessageList.spec.tsx": {"comments":12},
     "apps/desktop-web/src/app/features/chat/components/MessageList.tsx": {"useEffect":9},
-    "apps/desktop-web/src/app/features/chat/components/MessageRow.tsx": {"comments":294,"useEffect":2},
+    "apps/desktop-web/src/app/features/chat/components/MessageRow.tsx": {"comments":290,"useEffect":2},
     "apps/desktop-web/src/app/features/chat/components/NavSidebar.spec.tsx": {"useEffect":1},
     "apps/desktop-web/src/app/features/chat/components/NotificationSnoozeButton.tsx": {"useEffect":2},
     "apps/desktop-web/src/app/features/chat/components/OnboardingDialog.tsx": {"useEffect":3},
