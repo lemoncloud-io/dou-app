@@ -71,8 +71,8 @@ flowchart LR
   with a retry for the rows that lost the connection. "Later" closes it; My page keeps a row that
   counts the clouds only on this phone and reopens the screen.
 - **The cloud list** (`CloudSessionSheet`) is titled "클라우드" (en `Clouds`) and has three sections:
-  "기본" (`Default`, DoU Home), "내가 만든 곳" (`Made by you`) and "참여 중" (`Joined`), with "클라우드 만들기"
-  (`Create a cloud`) under the whole list. Joined is the server's joined list merged with the device records
+  "기본" (`Default`, DoU Home), "내 클라우드" (`My clouds`) and "초대받은 클라우드" (`Invited clouds`), with "클라우드 만들기"
+  (`Create a cloud`) under the whole list. Invited clouds is the server's joined list merged with the device records
   the current sign-in state may see.
 - **Cloud kinds** are defined once, in `home/components/cloud-session/cloudKinds.ts`: made by you, joined,
   joined without signing in, only this one is open, and can't move. Each has one name and one ⓘ text, and
@@ -85,8 +85,8 @@ flowchart LR
   the sign-in lands, then opens the move screen if other candidates remain. A move the server refuses (409)
   turns the row into "옮길 수 없음" (`Can't move`) with no button for that account only (kept per account on the
   device); another account still sees Move. A 403 or 404 only says it can't be moved now. Signed in, Move waits
-  until the joined list has been read, and Joined shows a placeholder, not "nothing joined", while it loads.
-- **A cloud opened by QR** on a computer sits under Joined, tagged "이것만 열림" (`Only this one is open`),
+  until the joined list has been read, and Invited clouds shows a placeholder, not "nothing joined", while it loads.
+- **A cloud opened by QR** on a computer sits under Invited clouds, tagged "이것만 열림" (`Only this one is open`),
   and never offers Move. It no longer has a section of its own while the flag is on. A browser opened by QR
   is not signed in to an account, so these rows only appear in the signed-out column.
 - **What each sign-in state sees.** The device remembers which account each cloud was moved to:
@@ -94,11 +94,11 @@ flowchart LR
     | Record on this device | Signed out                        | Signed in as that account | Another account     |
     | --------------------- | --------------------------------- | ------------------------- | ------------------- |
     | Not moved             | Joined without signing in · Move  | same                      | same                |
-    | Moved to account A    | hidden, counted in the line below | Joined                    | hidden, not counted |
+    | Moved to account A    | hidden, counted in the line below | Invited clouds            | hidden, not counted |
     | Another account's     | hidden                            | hidden                    | hidden              |
     | Opened by QR          | Only this one is open             | (not signed in)           | (not signed in)     |
 
-- **After logout** a moved cloud is hidden, and one line under Joined says
+- **After logout** a moved cloud is hidden, and one line under Invited clouds says
   "계정으로 옮긴 클라우드 N곳은 로그인하면 다시 보여요." A cloud never moved stays listed, tagged.
 - **A link or a notification into a hidden cloud** opens the sign-in sheet when signed out. Signed in as
   another account, it shows "이 계정으로는 열 수 없어요" (en `This account can't open it`) and

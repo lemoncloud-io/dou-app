@@ -2735,8 +2735,8 @@
             "deviceOnlyInfo": "You were invited without signing in, so it only shows on this phone. Move it to your account to see it on other devices.",
             "blockedInfo": "Your account is already in this cloud, so it can't be moved. You can keep using it on this phone as before.",
             "pairedOnly": "Only this one is open",
-            "mine": "Made by you",
-            "joined": "Joined",
+            "mine": "My clouds",
+            "joined": "Invited clouds",
             "blocked": "Can't move",
             "pairedOnlyInfo": "Your phone opened only this cloud here. To see the others too, scan the QR with your phone again.",
             "infoAbout": "About {{kind}}"
@@ -2770,7 +2770,7 @@
             "moved": "Moved to your account",
             "moveBlocked": "This cloud can't be moved. You can keep using it on this phone as before.",
             "moveFailed": "We couldn't move it to your account. Try again in a moment.",
-            "emptyJoined": "You haven't joined any clouds",
+            "emptyJoined": "You have no invited clouds",
             "emptyJoinedDescription": "Clouds you are invited to show up here",
             "moveUnavailable": "This cloud can't be moved right now."
         },

@@ -104,7 +104,7 @@ test('K1 E1: after joining without sign-in, My page lists the cloud with a Save 
     await expect(list.getByRole('button', { name: 'Save' })).toBeVisible();
 });
 
-test('E1 S6 S19: after joining without sign-in, the cloud list tags the cloud under Joined and Move asks to sign in', async ({
+test('E1 S6 S19: after joining without sign-in, the cloud list tags the cloud under Invited clouds and Move asks to sign in', async ({
     page,
     shell,
     backend,
@@ -121,8 +121,8 @@ test('E1 S6 S19: after joining without sign-in, the cloud list tags the cloud un
     await page.getByRole('banner').getByRole('button', { name: 'Switch Cloud', exact: true }).click();
     const sheet = page.getByRole('dialog', { name: 'Clouds' });
     await expect(sheet.getByText('Default', { exact: true })).toBeVisible();
-    await expect(sheet.getByText('Made by you', { exact: true })).toBeVisible();
-    await expect(sheet.getByText('Joined', { exact: true })).toBeVisible();
+    await expect(sheet.getByText('My clouds', { exact: true })).toBeVisible();
+    await expect(sheet.getByText('Invited clouds', { exact: true })).toBeVisible();
     await expect(sheet.getByRole('button', { name: /Create a cloud/ })).toBeVisible();
 
     const row = sheet.getByTestId(`joined-cloud-${CLOUD.id}`);
