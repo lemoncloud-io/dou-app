@@ -2436,7 +2436,7 @@
         },
         "code": {
             "title": "Sign in with QR",
-            "instruction": "On a signed-in phone, open MY › Sign in on a computer and scan this QR.",
+            "instruction": "On a signed-in phone, open MY › Sign in on another device and scan this QR.",
             "inCloud": "You can't sign in with QR while you're in a cloud. Leave the cloud to continue.",
             "inCloudSignOut": "Leave the cloud and continue",
             "requesting": "Making a QR",
@@ -2461,8 +2461,8 @@
             "cloudTitle": "The {{cloud}} cloud is open",
             "cloudBody": "Only the cloud you picked on your phone is here.",
             "home": "DoU Home",
-            "owned": "Created by you",
-            "joined": "Joined",
+            "owned": "My cloud",
+            "joined": "Invited cloud",
             "linkedLabel": "Signs out with your phone",
             "linkedWhy": "Why this signs out with your phone",
             "linkedTip": "Signing out on the phone that scanned the QR signs you out here too. To use this on its own, sign in here directly.",
@@ -2474,7 +2474,7 @@
             "cloudOnly": "{{cloud}} only"
         },
         "approve": {
-            "title": "Sign in on a computer",
+            "title": "Sign in on another device",
             "instruction": "Scan the QR on the computer screen, or enter its 8 digits.",
             "codeLabel": "Sign-in number",
             "scan": "Scan QR",
@@ -2502,11 +2502,11 @@
             },
             "home": "DoU Home",
             "clouds": "Clouds: {{count}} ({{parts}})",
-            "cloudsOwned": "{{count}} created",
-            "cloudsJoined": "{{count}} joined",
+            "cloudsOwned": "{{count}} mine",
+            "cloudsJoined": "{{count}} invited",
             "cloudsLoading": "Loading your clouds",
             "cloudsLeft": "Left out: {{count}} more. Open them one at a time.",
-            "joinedFailed": "Couldn't load the clouds you joined. Only the ones you created will open.",
+            "joinedFailed": "Couldn't load the clouds you were invited to. Only your own clouds will open.",
             "shared": {
                 "computer": "If others use this computer",
                 "phone": "If others use this phone"
@@ -2535,8 +2535,8 @@
         },
         "devices": {
             "title": "Signed-in devices",
-            "intro": "If you don't know a device, tap <b>Sign out</b>.",
-            "cloudIntro": "Devices signed in to this cloud. If you don't know one, tap <b>Sign out</b>.",
+            "intro": "If you didn't add a device yourself, sign it out.",
+            "cloudIntro": "Devices signed in to this cloud. If you didn't add one yourself, sign it out.",
             "footer": "Tapping it signs that device out right away.",
             "thisDevice": "This device",
             "online": "Online",
@@ -2552,9 +2552,10 @@
             "signOutCloudBody": "It can't get back into that cloud. Screens already open may stay for up to 30 days.",
             "signOutFailed": "Couldn't sign it out. Try again.",
             "kind": {
-                "mobile": "Phone",
+                "phone": "Phone",
+                "tablet": "Tablet",
                 "desktop": "Desktop",
-                "web": "Browser",
+                "web": "Web",
                 "cli": "Developer tool",
                 "unknown": "Unknown device"
             }

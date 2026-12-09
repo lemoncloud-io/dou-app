@@ -88,7 +88,7 @@ const DEVICES = {
 const pairing = (over: Record<string, unknown>) => ({
     pairingId: 'p',
     purpose: 'web',
-    client: { name: 'Chrome · macOS' },
+    client: { name: 'Chrome · macOS', platform: 'web' },
     target: { type: 'relay' },
     status: 'approved',
     ...over,
@@ -116,7 +116,7 @@ describe('PairingDevicesPage', () => {
         expect(screen.getByTestId('redirect').textContent).toBe('/mypage');
     });
 
-    it('names a phone by its system rather than the user agent the server stored for it', () => {
+    it('names a device by its kind, never the user agent the server stored for it', () => {
         devicesQuery = {
             data: {
                 list: [
@@ -134,7 +134,7 @@ describe('PairingDevicesPage', () => {
         };
         render(<PairingDevicesPage />);
 
-        expect(screen.getByTestId('device-row-p').textContent).toContain('iPhone');
+        expect(screen.getByTestId('device-row-p').textContent).toContain('pairing.devices.kind.phone');
         expect(screen.getByTestId('device-row-p').textContent).not.toContain('Mozilla');
     });
 
@@ -149,7 +149,7 @@ describe('PairingDevicesPage', () => {
                     }),
                     pairing({
                         pairingId: 'one',
-                        client: { name: 'Safari · iPad' },
+                        client: { name: 'Safari · iPad', platform: 'web' },
                         target: { type: 'cloud', cloudId: '1000009' },
                         approvedAt: NOW - DAY,
                     }),
@@ -161,12 +161,13 @@ describe('PairingDevicesPage', () => {
         expect(rowIds()).toEqual(['device-row-me', 'device-row-old', 'pairing-row-one', 'pairing-row-all']);
         expect(screen.getByTestId('device-row-me').textContent).toContain('pairing.devices.thisDevice');
         expect(screen.queryByTestId('device-unlink-me')).toBeNull();
-        expect(screen.getByTestId('device-row-old').textContent).toContain('pairing.devices.kind.unknown · 2 days ago');
+        expect(screen.getByTestId('device-row-me').textContent).toContain('pairing.devices.kind.phone');
+        expect(screen.getByTestId('device-row-old').textContent).toContain('pairing.devices.kind.unknown2 days ago');
         expect(screen.getByTestId('pairing-row-all').textContent).toContain(
-            'Chrome · macOSpairing.devices.viaQr · pairing.scope.allClouds · 3 days ago'
+            'pairing.devices.kind.webpairing.devices.viaQr · pairing.scope.allClouds · 3 days ago'
         );
         expect(screen.getByTestId('pairing-row-one').textContent).toContain(
-            'pairing.devices.viaQr · pairing.scope.cloudOnly:{"cloud":"Lime"} · yesterday'
+            'pairing.devices.kind.tabletpairing.devices.viaQr · pairing.scope.cloudOnly:{"cloud":"Lime"} · yesterday'
         );
         expect(screen.getByText('pairing.devices.intro')).not.toBeNull();
     });

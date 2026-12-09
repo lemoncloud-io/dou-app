@@ -1,6 +1,6 @@
 import type { PairingListItem } from '@chatic/http';
 
-import { currentDeviceFirst, deviceKindKey, relativeTime, signedInPairingRows } from './deviceRows';
+import { currentDeviceFirst, relativeTime, signedInPairingRows } from './deviceRows';
 
 const item = (over: Partial<PairingListItem>): PairingListItem => ({
     pairingId: 'p',
@@ -9,17 +9,6 @@ const item = (over: Partial<PairingListItem>): PairingListItem => ({
     target: { type: 'relay' },
     status: 'approved',
     ...over,
-});
-
-describe('deviceKindKey', () => {
-    it.each([
-        ['mobile', 'pairing.devices.kind.mobile'],
-        ['web', 'pairing.devices.kind.web'],
-        ['', 'pairing.devices.kind.unknown'],
-        [undefined, 'pairing.devices.kind.unknown'],
-    ])('%j → %s', (kind, key) => {
-        expect(deviceKindKey(kind)).toBe(key);
-    });
 });
 
 describe('signedInPairingRows', () => {

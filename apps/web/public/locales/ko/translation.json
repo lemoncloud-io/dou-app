@@ -2436,7 +2436,7 @@
         },
         "code": {
             "title": "QR로 로그인",
-            "instruction": "로그인된 휴대폰에서 MY › 컴퓨터에서 로그인하기를 열고 이 QR을 찍어 주세요.",
+            "instruction": "로그인된 휴대폰에서 MY › 다른 기기에서 로그인하기를 열고 이 QR을 찍어 주세요.",
             "inCloud": "클라우드에 들어가 있는 동안에는 QR로 로그인할 수 없어요. 클라우드에서 나온 뒤에 계속해 주세요.",
             "inCloudSignOut": "클라우드에서 나오고 계속",
             "requesting": "QR을 만드는 중이에요",
@@ -2461,8 +2461,8 @@
             "cloudTitle": "{{cloud}} 클라우드가 열렸어요",
             "cloudBody": "휴대폰에서 고른 클라우드 하나만 보여요.",
             "home": "DoU Home",
-            "owned": "내가 만든 곳",
-            "joined": "참여 중",
+            "owned": "내 클라우드",
+            "joined": "초대받은 클라우드",
             "linkedLabel": "휴대폰이랑 같이 로그아웃돼요",
             "linkedWhy": "휴대폰과 함께 로그아웃되는 이유",
             "linkedTip": "QR을 찍어 준 휴대폰에서 로그아웃하면 여기도 같이 로그아웃돼요. 따로 쓰고 싶으면 여기서 직접 로그인하세요.",
@@ -2474,7 +2474,7 @@
             "cloudOnly": "{{cloud}}만"
         },
         "approve": {
-            "title": "컴퓨터에서 로그인하기",
+            "title": "다른 기기에서 로그인하기",
             "instruction": "컴퓨터 화면의 QR을 찍거나 번호 8자리를 입력해 주세요.",
             "codeLabel": "로그인 번호",
             "scan": "QR 찍기",
@@ -2502,11 +2502,11 @@
             },
             "home": "DoU Home",
             "clouds": "클라우드 {{count}}곳 ({{parts}})",
-            "cloudsOwned": "만든 곳 {{count}}",
-            "cloudsJoined": "참여 중 {{count}}",
+            "cloudsOwned": "내 클라우드 {{count}}",
+            "cloudsJoined": "초대받은 클라우드 {{count}}",
             "cloudsLoading": "클라우드 목록을 불러오는 중이에요",
             "cloudsLeft": "클라우드 {{count}}곳은 빠져요. 하나씩 따로 열 수 있어요.",
-            "joinedFailed": "참여 중인 클라우드를 못 불러왔어요. 만든 클라우드만 열려요.",
+            "joinedFailed": "초대받은 클라우드를 못 불러왔어요. 내 클라우드만 열려요.",
             "shared": {
                 "computer": "같이 쓰는 컴퓨터라면",
                 "phone": "같이 쓰는 휴대폰이라면"
@@ -2535,14 +2535,14 @@
         },
         "devices": {
             "title": "로그인된 기기",
-            "intro": "모르는 기기는 <b>로그아웃시키기</b>를 누르세요.",
-            "cloudIntro": "이 클라우드에 로그인된 기기예요. 모르는 기기는 <b>로그아웃시키기</b>를 누르세요.",
+            "intro": "내가 등록하지 않은 기기라면 로그아웃해 주세요.",
+            "cloudIntro": "이 클라우드에 로그인된 기기예요. 내가 등록하지 않은 기기라면 로그아웃해 주세요.",
             "footer": "누르면 그 기기는 바로 로그아웃돼요.",
             "thisDevice": "지금 이 기기",
             "online": "접속 중",
             "viaQr": "QR로 로그인",
             "waiting": "아직 로그인 전",
-            "signOut": "로그아웃시키기",
+            "signOut": "로그아웃",
             "loadFailed": "목록을 불러오지 못했어요.",
             "noDevices": "로그인된 기기가 없어요.",
             "confirmTitle": "로그아웃시킬까요?",
@@ -2552,9 +2552,10 @@
             "signOutCloudBody": "그 클라우드에 다시 들어오지 못해요. 이미 열려 있던 화면은 최대 30일까지 남을 수 있어요.",
             "signOutFailed": "로그아웃시키지 못했어요. 다시 해 주세요.",
             "kind": {
-                "mobile": "휴대폰",
+                "phone": "휴대폰",
+                "tablet": "태블릿",
                 "desktop": "데스크톱",
-                "web": "브라우저",
+                "web": "웹",
                 "cli": "개발 도구",
                 "unknown": "알 수 없는 기기"
             }

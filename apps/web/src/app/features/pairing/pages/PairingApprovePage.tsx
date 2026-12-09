@@ -27,6 +27,7 @@ import { PairingInfoTip } from '../components/PairingInfoTip';
 import { QrScannerSheet } from '../components/QrScannerSheet';
 import { usePairingApproval } from '../hooks';
 import { canScanLive, type LiveQrOpenFailure } from '../lib/liveQrScanner';
+import { deviceKindKey } from '../../../utils/deviceKind';
 import { formatPairingCode } from '../lib/pairingCode';
 import {
     accountTargets,
@@ -272,7 +273,7 @@ const ConfirmStep = ({
                             className="truncate text-[16px] font-bold text-foreground"
                             data-testid="pairing-approve-client"
                         >
-                            {check.client.name || t('pairing.approve.unknownClient')}
+                            {t(deviceKindKey({ ...check.client, purpose: check.purpose }))}
                         </span>
                         <span className="text-[13px] text-description">{t(`pairing.approve.justShown.${device}`)}</span>
                     </span>

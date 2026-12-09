@@ -60,10 +60,10 @@ started (`navigate(-2)`), or home when the app has nothing behind them.
   says the phone decides how much opens, and that signing out there signs this device out too.
 - **After a sign-in** the screen becomes the done screen (`PairingDoneView`): a "signed in" chip, the
   account's name for an approval that includes the account (the approver's name — it is the same
-  account), DoU Home and the clouds that opened, each marked "created by you" or "joined", an ⓘ saying
+  account), DoU Home and the clouds that opened, each marked "my cloud" or "invited cloud", an ⓘ saying
   it signs out with the phone, and "Get started", which leaves the way the toast used to. The clouds are
   the created ones from the catalog plus the clouds the approval named (the claim answer's `targets`),
-  named through `usePairingCloudName`. "Created by you" and "joined" wait for the catalog to be read, so a
+  named through `usePairingCloudName`. "My cloud" and "invited cloud" wait for the catalog to be read, so a
   created cloud is never marked joined while it loads. A one-cloud approval names that cloud instead and
   lists it alone, unmarked. A phone signed in this way gets the same screen;
   it replaces the old "secondary device" toast.
@@ -101,7 +101,7 @@ a phone. A desktop app has no code screen; it already signs in by phone or Googl
 
 ## The approval screen
 
-`/mypage/pairing/approve`, "Sign in on a computer". Both the entry and the page require the flag, the
+`/mypage/pairing/approve`, "Sign in on another device". Both the entry and the page require the flag, the
 host's `signIn` port saying this device approves pairings (`approvesPairing`: an app, which holds the
 account), an **account** (not a guest) and a session that is **not** itself a secondary device
 (`runtime.session.useIsPairedSession`). Approving hands on a sign-in, so the approving device has to
@@ -114,7 +114,7 @@ server's. The relay refuses a guest's approval of the account in any case.
    the code for this account, so a repeat only earns a 403. "Scan QR" fills the same input
    (below).
 2. **The check.** A full screen with a close button: "Sign in this computer?" ("this phone" when the
-   requester's `client.platform` is `ios` or `android`), a card with the requester's name and "the
+   requester's `client.platform` is `ios` or `android`), a card with the requester's kind of device and "the
    computer that just showed a QR", and what it can use: DoU Home and "N clouds (created · joined)",
    with a zero count left out. An ⓘ explains "Open one cloud only" for a shared computer. "Don't tap
    this unless you just showed this QR" sits right above the button. A developer tool (`purpose:
@@ -147,20 +147,18 @@ out and scan again to reach a later cloud.
 ## Signed-in devices
 
 `/mypage/devices`, "Signed-in devices". A browser guest has no account to list devices for and is sent
-back. Everyone else gets one list, headed "if you don't know a device, tap **Sign out**":
+back. Everyone else gets one list, headed "if you didn't add a device yourself, sign it out":
 
 - **Devices** — `UserRepository.listDevices()` on the active slot, so in a cloud the list is that
   cloud's. This device comes first and is marked "this device"; every other row has "Sign out". Each
-  row: name (`runtime.session.deviceDisplayName` — phones and the desktop app save no name, so the
-  server keeps their user agent, shown as `iPhone`, `Android`, the OS, or `<browser> · <OS>`), kind
-  (`''` reads as unknown) and online or how long ago it was active ("3 days ago", "yesterday",
+  row: the kind of device and online or how long ago it was active ("3 days ago", "yesterday",
   `Intl.RelativeTimeFormat`). In a cloud the confirm adds that a device which signed in with QR can come
   back until its QR sign-in is signed out too. `closed` only says a close was sent, so the list is
   re-read rather than trusted. The list is asked for on every open (`devicesKeys`, per cloud), and a
   server that does not answer `user.list-device` shows an error with a retry — dev's customer clouds do
   not yet.
 - **QR sign-ins** — inside the app, on an account that is not a secondary device — the devices that
-  can approve. Standing approvals, newest sign-in first, each with requester, "signed in with QR", the
+  can approve. Standing approvals, newest sign-in first, each with the requester's kind of device, "signed in with QR", the
   scope ("all clouds", "my account" for an older account-only approval, "only Lemon") and how long ago.
   An account approval no device finished signing in with yet reads "not signed in yet" in place of
   "signed in with QR", and can be signed out like the rest, so it is never left standing unseen.
@@ -172,6 +170,11 @@ back. Everyone else gets one list, headed "if you don't know a device, tap **Sig
 A failed sign-out says so in a toast; it is a security step, and closing the confirm as if it worked
 would leave the person believing it did. With nothing in either list the screen says "No devices are
 signed in".
+
+A device is always named by its kind — phone, tablet, desktop, web or developer tool
+(`src/app/utils/deviceKind.ts`) — never by a model code, a user agent or a stored name: `kind` and
+`platform` decide it, and an iPad or tablet in the name or user agent makes it a tablet. The approval
+card and the sign-out confirm name the requester the same way.
 
 ## Signing out of an approving app
 

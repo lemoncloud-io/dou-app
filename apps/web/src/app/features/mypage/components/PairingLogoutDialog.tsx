@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { runtime } from '@chatic/runtime-react';
 
+import { deviceKindKey } from '../../../utils/deviceKind';
 import { pairingScope, pairingScopeLabel } from '../../../utils/pairingScope';
 import { ConfirmDialog } from '../../channels/components/ConfirmDialog';
 import { usePairingCloudName } from '../../../hooks';
@@ -17,9 +18,10 @@ export const PairingLogoutDialog = ({ logout, action }: PairingLogoutDialogProps
     const rows = logout.pending ?? [];
     const scopes = rows.map(row => pairingScope(row));
     const lines = rows.map((row, index) =>
-        [row.client.name || t('pairing.approve.unknownClient'), pairingScopeLabel(scopes[index], t, cloudName)].join(
-            ' · '
-        )
+        [
+            t(deviceKindKey({ ...row.client, purpose: row.purpose })),
+            pairingScopeLabel(scopes[index], t, cloudName),
+        ].join(' · ')
     );
     const cloudNote = scopes.some(scope => scope.kind !== 'account') ? t('pairing.logout.cloudNote') : null;
 

@@ -2,20 +2,6 @@ import type { PairingListItem } from '@chatic/http';
 
 import { pairingScope, pairingTargetsOf, type PairingScope } from '../../../utils/pairingScope';
 
-type DeviceKind = 'mobile' | 'desktop' | 'web' | 'cli' | '';
-
-export const deviceKindKey = (kind: DeviceKind | string | undefined): string => {
-    switch (kind) {
-        case 'mobile':
-        case 'desktop':
-        case 'web':
-        case 'cli':
-            return `pairing.devices.kind.${kind}`;
-        default:
-            return 'pairing.devices.kind.unknown';
-    }
-};
-
 export interface SignedInPairingRow extends PairingListItem {
     scope: PairingScope;
     since?: number;

@@ -161,7 +161,7 @@ test('a signed-in app signs a computer in to the account and every cloud it is i
     await page.getByTestId('pairing-approve-input').fill('07344168');
 
     await expect(page.getByRole('heading', { name: 'Sign in this computer?' })).toBeVisible();
-    await expect(page.getByTestId('pairing-approve-client')).toHaveText('Chrome · macOS');
+    await expect(page.getByTestId('pairing-approve-client')).toHaveText('Web');
     await expect(page.getByTestId('pairing-approve-scope')).toContainText('DoU Home');
     await expect(page.getByTestId('pairing-approve-scope')).toContainText('Clouds: 2');
     await expect(page.getByTestId('pairing-approve-one-cloud')).toBeVisible();
@@ -176,7 +176,7 @@ test('a signed-in app signs a computer in to the account and every cloud it is i
 
     await openInApp(page, '/mypage/devices');
     const row = page.getByTestId('pairing-row-e2e-check-1');
-    await expect(row).toContainText('Chrome · macOS');
+    await expect(row).toContainText('Web');
     await expect(row).toContainText('Signed in with QR · All clouds · 3 days ago');
     await expect(row.getByRole('button', { name: 'Sign out' })).toBeVisible();
     await evidence.shot('the signed-in devices list');

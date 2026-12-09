@@ -245,7 +245,7 @@ describe('PairingApprovePage', () => {
         render(<PairingApprovePage />);
 
         expect(screen.getByText('pairing.approve.question.computer')).not.toBeNull();
-        expect(screen.getByTestId('pairing-approve-client').textContent).toBe('Chrome · macOS');
+        expect(screen.getByTestId('pairing-approve-client').textContent).toBe('pairing.devices.kind.web');
         expect(screen.getByText('pairing.approve.justShown.computer')).not.toBeNull();
         expect(screen.getByTestId('pairing-approve-scope').textContent).toBe(
             'pairing.approve.home' +

@@ -1,6 +1,6 @@
 import { Loader2 } from 'lucide-react';
 import { useState } from 'react';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
 
 import { runtime } from '@chatic/runtime-react';
@@ -16,7 +16,8 @@ import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpace
 import { pairingScopeLabel, type PairingScope } from '../../../utils/pairingScope';
 import { ConfirmDialog } from '../../channels/components/ConfirmDialog';
 import { useApprovedPairings, useMyDevices, useNow, useRevokePairing, useUnlinkDevice } from '../hooks';
-import { currentDeviceFirst, deviceKindKey, relativeTime, signedInPairingRows } from '../lib/deviceRows';
+import { deviceKindKey } from '../../../utils/deviceKind';
+import { currentDeviceFirst, relativeTime, signedInPairingRows } from '../lib/deviceRows';
 
 const RELAY_SELECTION = 'default';
 
@@ -95,10 +96,7 @@ const PairingDevicesScreen = () => {
             <PageHeader title={t('pairing.devices.title')} onBack={() => navigate(-1)} />
             <div className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 pt-5 pb-10" data-testid="pairing-devices">
                 <p className="px-1 text-[15px] leading-[1.5] text-foreground">
-                    <Trans
-                        i18nKey={onCloud ? 'pairing.devices.cloudIntro' : 'pairing.devices.intro'}
-                        components={{ b: <b /> }}
-                    />
+                    {t(onCloud ? 'pairing.devices.cloudIntro' : 'pairing.devices.intro')}
                 </p>
 
                 {loading && <Loader2 className="mx-auto animate-spin" size={22} aria-hidden />}
@@ -129,12 +127,8 @@ const PairingDevicesScreen = () => {
                             {deviceList.map(device => (
                                 <li key={device.id} data-testid={`device-row-${device.id}`}>
                                     <ListRow
-                                        title={
-                                            runtime.session.deviceDisplayName(device) ||
-                                            t('pairing.devices.kind.unknown')
-                                        }
+                                        title={t(deviceKindKey(device))}
                                         subtitle={wrapping([
-                                            t(deviceKindKey(device.kind)),
                                             device.presence === 'green'
                                                 ? t('pairing.devices.online')
                                                 : ago(device.lastActiveAt),
@@ -157,11 +151,7 @@ const PairingDevicesScreen = () => {
                             {pairingRows.map(row => (
                                 <li key={row.pairingId} data-testid={`pairing-row-${row.pairingId}`}>
                                     <ListRow
-                                        title={
-                                            row.purpose === 'debug'
-                                                ? `${row.client.name || t('pairing.approve.unknownClient')} · ${t('pairing.devices.kind.cli')}`
-                                                : row.client.name || t('pairing.approve.unknownClient')
-                                        }
+                                        title={t(deviceKindKey({ ...row.client, purpose: row.purpose }))}
                                         subtitle={wrapping([
                                             row.waiting ? t('pairing.devices.waiting') : t('pairing.devices.viaQr'),
                                             pairingScopeLabel(row.scope, t, cloudName),

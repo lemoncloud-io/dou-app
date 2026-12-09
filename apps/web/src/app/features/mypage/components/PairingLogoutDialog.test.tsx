@@ -41,7 +41,7 @@ describe('PairingLogoutDialog', () => {
         const value = logout([
             {
                 pairingId: 'a',
-                client: { name: 'Chrome' },
+                client: { name: 'Chrome · macOS', platform: 'web' },
                 target: { type: 'relay' },
                 targets: [{ type: 'relay' }, { type: 'cloud', cloudId: '1000009' }],
                 status: 'approved',
@@ -53,8 +53,8 @@ describe('PairingLogoutDialog', () => {
         expect(screen.getByText('pairing.logout.title:{"count":2}')).not.toBeNull();
         expect(screen.getByTestId('body').textContent).toBe(
             [
-                'Chrome · pairing.scope.allClouds',
-                'pairing.approve.unknownClient · pairing.scope.cloudOnly:{"cloud":"Lemon"}',
+                'pairing.devices.kind.web · pairing.scope.allClouds',
+                'pairing.devices.kind.unknown · pairing.scope.cloudOnly:{"cloud":"Lemon"}',
                 'pairing.logout.cloudNote',
             ].join('\n')
         );
@@ -68,7 +68,7 @@ describe('PairingLogoutDialog', () => {
                 logout={logout([
                     {
                         pairingId: 'i',
-                        client: { name: 'Safari' },
+                        client: { name: 'Safari · iPad', platform: 'web' },
                         target: { type: 'cloud', cloudId: '1000009' },
                         status: 'approved',
                     },
@@ -77,21 +77,28 @@ describe('PairingLogoutDialog', () => {
             />
         );
 
-        expect(screen.getByTestId('body').textContent).toContain('Safari · pairing.scope.cloudOnly:{"cloud":"Lime"}');
+        expect(screen.getByTestId('body').textContent).toContain(
+            'pairing.devices.kind.tablet · pairing.scope.cloudOnly:{"cloud":"Lime"}'
+        );
     });
 
     it('words it as withdrawing, without the cloud caveat for account-only approvals', () => {
         render(
             <PairingLogoutDialog
                 logout={logout([
-                    { pairingId: 'a', client: { name: 'Chrome' }, target: { type: 'relay' }, status: 'approved' },
+                    {
+                        pairingId: 'a',
+                        client: { name: 'Chrome · macOS', platform: 'web' },
+                        target: { type: 'relay' },
+                        status: 'approved',
+                    },
                 ])}
                 action="withdraw"
             />
         );
 
         expect(screen.getByText('pairing.logout.withdrawTitle:{"count":1}')).not.toBeNull();
-        expect(screen.getByTestId('body').textContent).toBe('Chrome · pairing.scope.account');
+        expect(screen.getByTestId('body').textContent).toBe('pairing.devices.kind.web · pairing.scope.account');
         expect(screen.getByText('pairing.logout.withdrawConfirm')).not.toBeNull();
     });
 
