@@ -25,6 +25,13 @@ const SCROLL_SETTLE_MS = 150;
 
 const ANCHOR_PROBE_OFFSETS_PX = [0, 16, -16, 32];
 
+interface RowAnchor {
+    chatNo: number;
+    offset: number;
+}
+
+const rowAnchors = new Map<string, RowAnchor>();
+
 export const useChatScroll = ({
     messages,
     hasMore,
@@ -74,6 +81,9 @@ export const useChatScroll = ({
         if (readingHistoryRef) readingHistoryRef.current = away;
         setIsAwayFromBottom(away);
         anchorRef.current = null;
+        const key = channelIdRef.current;
+        const remembers = !!key && drawnRef.current;
+        if (remembers && !away) rowAnchors.delete(key);
         if (typeof document.elementFromPoint !== 'function') return;
         const rect = el.getBoundingClientRect();
         const x = rect.left + rect.width / 2;
@@ -81,13 +91,25 @@ export const useChatScroll = ({
             const hit = document.elementFromPoint(x, rect.top + rect.height / 2 + offset);
             const row = hit && hit !== el && el.contains(hit) ? hit.closest('[data-chat-no]') : null;
             if (row && el.contains(row)) {
-                anchorRef.current = { node: row, top: row.getBoundingClientRect().top };
+                const top = row.getBoundingClientRect().top;
+                anchorRef.current = { node: row, top };
                 const chatNo = Number((row as HTMLElement).dataset.chatNo);
+                if (remembers && away && chatNo > 0) rowAnchors.set(key, { chatNo, offset: top - rect.top });
                 if (Math.abs(el.scrollTop) > BOTTOM_PIN_SLACK_PX && chatNo > 0) onReadingRowRef.current?.(chatNo);
                 return;
             }
         }
     }, [containerRef, readingHistoryRef]);
+
+    const putBackRowAnchor = useCallback(() => {
+        const el = containerRef.current;
+        const saved = channelId ? rowAnchors.get(channelId) : undefined;
+        if (!el || !saved) return;
+        const row = el.querySelector(`[data-chat-no="${saved.chatNo}"]`);
+        if (!row) return;
+        const shift = row.getBoundingClientRect().top - el.getBoundingClientRect().top - saved.offset;
+        if (Math.abs(shift) >= 1) el.scrollTop += shift;
+    }, [channelId, containerRef]);
 
     const readerLeftBottom = useCallback(() => {
         const el = containerRef.current;
@@ -99,7 +121,10 @@ export const useChatScroll = ({
             requestAnimationFrame(() => {
                 if (unless?.()) return;
                 if (containerRef.current) {
-                    if (channelId) stashScroll(channelId, 0);
+                    if (channelId) {
+                        stashScroll(channelId, 0);
+                        rowAnchors.delete(channelId);
+                    }
                     lastScrollTopRef.current = 0;
                     assignedTopRef.current = 0;
                     if (readingHistoryRef) readingHistoryRef.current = false;
@@ -138,6 +163,7 @@ export const useChatScroll = ({
         if (messages.length > 0) drawnRef.current = true;
         if (hasPendingRestore()) {
             if (messages.length > 0) {
+                putBackRowAnchor();
                 assignedTopRef.current = containerRef.current?.scrollTop ?? null;
                 consumePendingRestore();
             }
@@ -156,7 +182,7 @@ export const useChatScroll = ({
             return;
         }
         holdView();
-    }, [messages, scrollToBottom, holdView]);
+    }, [messages, scrollToBottom, holdView, putBackRowAnchor]);
 
     useLayoutEffect(() => {
         captureView();

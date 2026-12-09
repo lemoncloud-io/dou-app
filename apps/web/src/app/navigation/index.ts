@@ -7,6 +7,7 @@ export type { FeatureGraphNode } from './featureGraph';
 export { canGoBackInApp, readHistoryIndex } from './stackDepth';
 
 export { backIsTheAppsToSpend, useStackBack } from './useStackBack';
+export { useScreenBack } from './useScreenBack';
 export type { BackInput, BackOutcome } from './useStackBack';
 
 export { observeRouterRoutes, onTransientUiTransition } from './stackObserver';
