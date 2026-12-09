@@ -192,7 +192,7 @@ describe('CloudUsagePage', () => {
         render(<CloudUsagePage />);
 
         const periodBars = screen.getByRole('group', { name: `${K}.periodTitle` });
-        fireEvent.click([...periodBars.querySelectorAll('button')].find(b => !b.disabled)!);
+        fireEvent.click(Array.from(periodBars.querySelectorAll('button')).find(b => !b.disabled)!);
 
         expect(lastHourDate()).toBe(yesterday);
         expect(scrollIntoView).toHaveBeenCalled();
