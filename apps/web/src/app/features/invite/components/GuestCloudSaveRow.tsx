@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { runtime } from '@chatic/runtime-react';
-import { Badge, Button } from '@chatic/design-system-components-mobile';
+import { Button } from '@chatic/design-system-components-mobile';
 import { ListRow, MenuCard } from '@chatic/design-system-patterns-mobile';
 import { IconChevronRight } from '@chatic/design-system-assets/icons';
 
@@ -94,12 +94,8 @@ const DeviceOnlyCloudsCardBody = () => {
                             <span className="min-w-0 flex-1 truncate text-[16px] text-foreground">
                                 {cloud.name || cloud.id}
                             </span>
-                            <Badge tone="muted" className="shrink-0 px-2 py-0.5 text-[12px] font-medium">
-                                {t('guestCloud.kind.deviceOnly')}
-                            </Badge>
                             <Button
                                 variant="outline"
-                                tone="black"
                                 size="sm"
                                 className="shrink-0"
                                 data-testid={`device-only-move-${cloud.id}`}

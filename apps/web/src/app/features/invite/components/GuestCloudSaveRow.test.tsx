@@ -118,7 +118,7 @@ describe('DeviceOnlyCloudsCard', () => {
 
         expect(screen.getByText('mypage.accountScreens.deviceOnly.title 1')).toBeInTheDocument();
         expect(screen.getByText('mypage.accountScreens.deviceOnly.info')).toBeInTheDocument();
-        expect(screen.getByText('guestCloud.kind.deviceOnly')).toBeInTheDocument();
+        expect(screen.queryByText('guestCloud.kind.deviceOnly')).toBeNull();
         expect(screen.getByText('mypage.accountScreens.deviceOnly.leaveHint')).toBeInTheDocument();
         expect(screen.queryByText('Moved')).toBeNull();
 
