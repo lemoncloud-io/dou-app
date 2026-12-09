@@ -34,6 +34,9 @@ export const AgentPermissions = () => {
     const rooms = useQuery({
         queryKey: agentKeys.rooms,
         queryFn: () => askAgent<AgentRoom[]>({ action: 'rooms' }),
+        enabled: settings.data !== undefined && settings.data.tier !== 'off',
+        staleTime: Infinity,
+        refetchOnWindowFocus: false,
         retry: false,
     });
     const [draft, setDraft] = useState<PermissionDraft | null>(null);
@@ -82,7 +85,7 @@ export const AgentPermissions = () => {
         disabled: boolean,
         onToggle: (id: string, on: boolean) => void
     ) => {
-        if (rooms.isError) {
+        if (rooms.isError || (!rooms.data && settings.data?.tier === 'off')) {
             return <p className="pl-6 text-caption text-muted-foreground">{t('agent.roomsUnavailable')}</p>;
         }
         if (!rooms.data) return null;

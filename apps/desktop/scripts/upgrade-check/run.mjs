@@ -446,6 +446,8 @@ const checkConnectors = async (page, home, socketPath) => {
     const saved = await engineCall(socketPath, 'dou/settings/get');
     log(`engine access after "Read only": ${saved?.settings?.tier}`);
     if (saved?.settings?.tier !== 'read') reasons.push(`the engine settings say tier ${saved?.settings?.tier} after saving "Read only"`);
+    await page.getByRole('tab', { name: 'Activity' }).click({ timeout: 30_000 });
+    await page.getByText('Cleared when DoU restarts. Message text is not kept.').waitFor({ state: 'visible', timeout: 30_000 });
     const calls = existsSync(join(home, 'claude-calls.log')) ? readFileSync(join(home, 'claude-calls.log'), 'utf8') : '';
     if (!calls.includes('"add"')) reasons.push('the engine never ran the stub claude, so it may have used a real one');
     return reasons;

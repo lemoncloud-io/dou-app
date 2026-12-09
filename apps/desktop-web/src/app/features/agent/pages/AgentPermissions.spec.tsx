@@ -192,9 +192,17 @@ describe('AgentPermissions', () => {
         expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
     });
 
+    it('does not ask the engine for rooms while access is off, so its log gets no refused call', async () => {
+        shell.answer = engine({ tier: 'off', allowRooms: [] });
+        show();
+
+        expect(await screen.findByText('Allow reading and save to see your rooms.')).toBeTruthy();
+        expect(shell.request.mock.calls.filter(([request]) => request.action === 'rooms')).toHaveLength(0);
+    });
+
     it('says how to see the rooms when the engine will not list them', async () => {
         shell.answer = engine(
-            { tier: 'off', allowRooms: [] },
+            { tier: 'read', allowRooms: ['*'] },
             { rooms: { ok: false, code: 'not_allowed', message: 'rooms_list refused' } }
         );
         show();

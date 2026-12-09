@@ -6,4 +6,5 @@ export const agentKeys = {
     connection: ['agent', 'connection'] as const,
     settings: ['agent', 'settings'] as const,
     rooms: ['agent', 'rooms'] as const,
+    activity: ['agent', 'activity'] as const,
 };

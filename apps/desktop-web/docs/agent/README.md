@@ -64,8 +64,25 @@ and for everything), and, under **Posting limit**, posts per minute (1–600) an
 - Saving sends the whole draft with the page's language. The shell previews it, asks in an OS dialog only when it widens
   access, and answers with the settings it saved, which replace the draft. A refused widening or a setting the engine
   rejects keeps the draft and shows the shell's or the engine's words.
-- The room list comes from the engine's `rooms_list` tool. With access off the engine refuses it, and the tab says to
-  allow reading and save first. Room titles are shown as text only.
+- The room list comes from the engine's `rooms_list` tool, which the engine records in its activity log like any tool
+  call (the Tauri app does the same; the engine has no unrecorded room list). So the tab asks for it once per visit and
+  after a save, and not at all while access is off, when the engine would refuse it and log a blocked call. With access
+  off the tab says to allow reading and save first. Room titles are shown as text only.
+
+## Activity
+
+The tab lists the engine's activity log (`dou/activity`, the latest 200), newest first, read every three seconds while
+the window is visible. Each entry has its time, a kind badge (read, posted, window, asked), a sentence built from the
+tool name and the room's title (from the list the Permissions tab already read; "a room" otherwise, so this tab adds
+nothing to the log it shows), and, for a refused
+call, the reason. A tool this page does not know reads "Used <tool>".
+
+- The kind buttons filter the list; "All" shows everything.
+- **Delete** on an entry and **Delete all** go to the shell, which asks in an OS dialog every time; there is no page
+  dialog, so a page cannot delete without the person. A refusal shows the shell's words and keeps the list. An entry
+  the engine no longer has (it restarted) answers zero deleted, and the page says the entry was already gone.
+- Entries without an id (older engines) have no Delete button. The log lives in the engine's memory and is cleared
+  when it restarts; message text is never in it.
 
 ## Errors
 

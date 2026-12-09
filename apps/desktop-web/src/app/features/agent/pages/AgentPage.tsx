@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@chatic/design-system-
 import { getAgentApi } from '@chatic/host-web-desktop-shell';
 
 import { PageShell } from '../../../shared';
+import { AgentActivity } from './AgentActivity';
 import { AgentConnection } from './AgentConnection';
 import { AgentPermissions } from './AgentPermissions';
 
@@ -20,12 +21,16 @@ export const AgentPage = () => {
                     <TabsList>
                         <TabsTrigger value="connection">{t('agent.tabConnection')}</TabsTrigger>
                         <TabsTrigger value="permissions">{t('agent.tabPermissions')}</TabsTrigger>
+                        <TabsTrigger value="activity">{t('agent.tabActivity')}</TabsTrigger>
                     </TabsList>
                     <TabsContent value="connection" className="mt-4">
                         <AgentConnection onOpenPermissions={() => setTab('permissions')} />
                     </TabsContent>
                     <TabsContent value="permissions" className="mt-4">
                         <AgentPermissions />
+                    </TabsContent>
+                    <TabsContent value="activity" className="mt-4">
+                        <AgentActivity />
                     </TabsContent>
                 </Tabs>
             ) : (
