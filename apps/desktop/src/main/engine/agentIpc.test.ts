@@ -353,6 +353,14 @@ describe('agentIpcHandler', () => {
         await expect(answer(TRUSTED, { action: 'activity' })).resolves.toMatchObject({ ok: false, code: 'error' });
     });
 
+    it('reads only settings whose every field has the shape the page and the dialog use', async () => {
+        const { answer, request } = handler();
+        request.mockResolvedValueOnce({ settings: { ...settings('write'), writeRooms: ['room-1', 3], extra: 'x' } });
+        await expect(answer(TRUSTED, { action: 'settings' })).resolves.toMatchObject({ ok: false, code: 'error' });
+        request.mockResolvedValueOnce({ settings: { ...settings('read'), extra: 'x' } });
+        await expect(answer(TRUSTED, { action: 'settings' })).resolves.toEqual({ ok: true, value: settings('read') });
+    });
+
     it('refuses a request it does not know or limits it does not keep', async () => {
         const { answer, request } = handler();
         await expect(answer(TRUSTED, { action: 'connect', target: 'cursor' })).resolves.toMatchObject({

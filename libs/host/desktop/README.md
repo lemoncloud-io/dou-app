@@ -137,8 +137,8 @@ answers from the dou engine's `mcp.sock`. `AgentRequest` names the action: `stat
 `deleteActivity`. Every answer is an `AgentResult`: `{ ok: true, value }` or `{ ok: false, code, message }`, the code
 one of `untrusted`, `bad_request`, `unavailable` (no engine in this build, or it does not hold the session this run),
 `not_running`, `update_needed`, `bad_params`, `register_failed`, `not_allowed` (the person declined the shell's
-dialog, or the engine refused the rooms) or `error`. `message` carries text only for `bad_request`, `bad_params` and
-`not_allowed`; the engine's own failure text, which can hold home-folder paths, stays in the shell's log. `state`
+dialog, or the engine refused the rooms) or `error`. `message` is the shell's own wording, and the engine's text reaches the page only for `bad_params`;
+the engine's other failure text, which can hold home-folder paths, stays in the shell's log. `state`
 always answers: `absent`, `starting`, `serving` or `page` with the reason the page kept the session. The connectors
 carry no paths: `copyCommand` puts the `claude mcp add` line on the clipboard in the shell. Three actions ask in a
 shell dialog the page cannot word or skip: a `saveSettings` the engine previews as wider, a `connect` with

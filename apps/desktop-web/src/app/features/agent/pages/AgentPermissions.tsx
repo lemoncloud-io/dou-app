@@ -38,6 +38,7 @@ export const AgentPermissions = () => {
         queryFn: () => askAgent<AgentRoom[]>({ action: 'rooms' }),
         enabled: settings.data !== undefined && settings.data.tier !== 'off',
         staleTime: Infinity,
+        gcTime: 0,
         refetchOnWindowFocus: false,
         retry: false,
     });

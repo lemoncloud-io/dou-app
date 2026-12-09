@@ -75,11 +75,20 @@ const settingsChange = (value: unknown): AgentSettingsChange | null => {
 const languageOf = (value: unknown): AgentLanguage => (value === 'ko' ? 'ko' : 'en');
 
 const settingsOf = (value: unknown): AgentSettings | null => {
-    if (!isRecord(value) || typeof value['tier'] !== 'string' || !TIERS.has(value['tier'])) return null;
-    if (!isIdList(value['allowRooms'], Infinity)) return null;
+    if (!isRecord(value)) return null;
+    const tier = value['tier'];
+    const allowRooms = value['allowRooms'];
+    const writeRooms = value['writeRooms'];
     const rate = value['rateLimit'];
+    if (typeof tier !== 'string' || !TIERS.has(tier) || !isIdList(allowRooms, Infinity)) return null;
+    if (writeRooms !== undefined && !isIdList(writeRooms, Infinity)) return null;
     if (!isRecord(rate) || typeof rate['perMinute'] !== 'number' || typeof rate['perHour'] !== 'number') return null;
-    return value as unknown as AgentSettings;
+    return {
+        tier: tier as AgentSettings['tier'],
+        allowRooms,
+        ...(writeRooms === undefined ? {} : { writeRooms }),
+        rateLimit: { perMinute: rate['perMinute'], perHour: rate['perHour'] },
+    };
 };
 
 const statusOf = (value: unknown): AgentClientStatus =>
@@ -217,7 +226,7 @@ const answer = async <E extends IpcSenderEvent>(deps: AgentDeps<E>, event: E, ra
                 const params = settingsChange(request['settings']) as AgentSettingsChange;
                 const preview = await call('dou/settings/set', { ...params, dryRun: true });
                 if (!isRecord(preview) || typeof preview['widened'] !== 'boolean' || preview['saved'] === true) {
-                    return fail('update_needed', 'The DoU engine did not preview the change, so nothing was saved.');
+                    return fail('update_needed', 'The DoU engine did not preview the change.');
                 }
                 if (preview['widened']) {
                     const before = settingsOf(preview['before']);

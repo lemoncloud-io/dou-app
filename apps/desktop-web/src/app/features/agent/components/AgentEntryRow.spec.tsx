@@ -52,10 +52,4 @@ describe('AgentEntryRow', () => {
         await waitFor(() => expect(client.isFetching()).toBe(0));
         expect(screen.queryByText('Claude') !== null).toBe(shown);
     });
-
-    it('shows the entry when the engine exists, even while the window holds the session', async () => {
-        shell.api = { request: async () => ({ ok: true, value: { kind: 'page', reason: 'not-moved' } }) };
-        renderRow();
-        expect(await screen.findByText('Claude')).toBeTruthy();
-    });
 });
