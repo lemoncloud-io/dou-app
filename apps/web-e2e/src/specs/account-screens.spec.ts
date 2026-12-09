@@ -43,7 +43,6 @@ test('S12: signed in, My page groups the account, the clouds and the other devic
     await expect(page.getByRole('button', { name: /My clouds · Invited clouds/ })).toBeVisible();
     await expect(page.getByText('Other devices', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /Sign in on another device/ })).toBeVisible();
-    await expect(page.getByTestId('mypage-help')).toContainText('Help');
     await evidence.shot('My page, signed in');
 
     await page.getByRole('button', { name: /Sign-in methods/ }).click();
@@ -58,6 +57,7 @@ test('S8: logout lists what stays and logs out on confirm', async ({ page, shell
     await openMyPage(page);
 
     shell.push('OnNavigate', { path: '/mypage/settings', replace: false });
+    await expect(page.getByTestId('settings-help')).toContainText('Help');
     await page.getByRole('button', { name: 'Logout', exact: true }).click();
 
     const dialog = page.getByRole('alertdialog');

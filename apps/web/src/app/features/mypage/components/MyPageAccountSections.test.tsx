@@ -151,29 +151,6 @@ describe('PairedSections', () => {
     });
 });
 
-describe('Help row', () => {
-    it.each([
-        ['S11 signed out', () => <SignedOutSections entries={entries} onSignIn={jest.fn()} />],
-        ['S12 signed in', () => <SignedInSections entries={entries} />],
-        ['S20 paired', () => <PairedSections entries={entries} />],
-        [
-            'S20 signed out with no other rows',
-            () => (
-                <SignedOutSections
-                    entries={{ canOpenSubscription: false, canApprovePairing: false, canListDevices: false }}
-                    onSignIn={jest.fn()}
-                />
-            ),
-        ],
-    ])('%s: shows Help and opens /help', (_state, ui) => {
-        render(ui());
-
-        fireEvent.click(screen.getByText('mypage.accountScreens.row.help'));
-
-        expect(navigate).toHaveBeenLastCalledWith('/help');
-    });
-});
-
 describe('My keys row', () => {
     it.each([
         ['S12 signed in', () => <SignedInSections entries={entries} />],

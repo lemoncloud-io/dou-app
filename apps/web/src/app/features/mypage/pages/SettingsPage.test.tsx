@@ -3,12 +3,13 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { SettingsPage } from './SettingsPage';
 
 const mockHaptic = jest.fn();
+const mockNavigate = jest.fn();
 const setTheme = jest.fn();
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 jest.mock('../../../navigation/usePageTransition', () => ({
     ...jest.requireActual('../../../navigation/usePageTransition'),
-    useNavigateWithTransition: () => jest.fn(),
+    useNavigateWithTransition: () => mockNavigate,
 }));
 const mockOpenStore = jest.fn();
 let mockProfileGuest = false;
@@ -36,7 +37,12 @@ jest.mock('@chatic/design-system-components-mobile', () => ({
     ),
 }));
 jest.mock('@chatic/design-system-patterns-mobile', () => ({
-    MenuCard: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    MenuCard: ({ title, children }: { title?: string; children: React.ReactNode }) => (
+        <section>
+            {title}
+            {children}
+        </section>
+    ),
     ListRow: ({ title, trailing, onClick }: { title: string; trailing?: React.ReactNode; onClick?: () => void }) => (
         <div>
             <button type="button" onClick={onClick}>
@@ -209,5 +215,30 @@ describe('SettingsPage — the app icon row', () => {
         render(<SettingsPage />);
 
         expect(screen.queryByText('mypage.appIconSettings')).toBeNull();
+    });
+});
+
+describe('SettingsPage — help', () => {
+    it.each([
+        ['signed in', false],
+        ['signed out', true],
+    ])('%s: Help is the first support item and opens /help', (_state, guest) => {
+        mockAccountScreens = true;
+        mockAccountGuest = guest;
+        render(<SettingsPage />);
+
+        const help = screen.getByText('mypage.settings.help');
+        const feedback = screen.getByText('mypage.feedback');
+        expect(help.compareDocumentPosition(feedback) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(help.closest('section')?.textContent).toContain('mypage.settings.sections.support');
+        fireEvent.click(help);
+
+        expect(mockNavigate).toHaveBeenLastCalledWith('/help');
+    });
+
+    it('is not offered without the account screens flag', () => {
+        render(<SettingsPage />);
+
+        expect(screen.queryByText('mypage.settings.help')).toBeNull();
     });
 });

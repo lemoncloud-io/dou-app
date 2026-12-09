@@ -180,7 +180,8 @@
                 "notification": "알림",
                 "app": "앱 설정",
                 "support": "지원 및 정보"
-            }
+            },
+            "help": "도움말"
         },
         "lab": {
             "title": "실험실",
@@ -914,8 +915,7 @@
                 "moveToAccount": "계정에 연동하기",
                 "qrSignIn": "다른 기기에서 로그인하기",
                 "qrSignInHint": "QR 또는 코드로 연결",
-                "devices": "로그인된 기기",
-                "help": "도움말"
+                "devices": "로그인된 기기"
             },
             "deviceOnly": {
                 "title_one": "로그인 없이 참여한 클라우드 {{count}}곳",

@@ -156,6 +156,14 @@ export const SettingsPage = () => {
                 </MenuCard>
 
                 <MenuCard title={t('mypage.settings.sections.support')}>
+                    {accountScreens && (
+                        <ListRow
+                            data-testid="settings-help"
+                            title={t('mypage.settings.help')}
+                            trailing={<Chevron />}
+                            onClick={() => navigate(ROUTES.help.root)}
+                        />
+                    )}
                     <ListRow
                         title={t('mypage.feedback')}
                         trailing={<Chevron />}

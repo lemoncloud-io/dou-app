@@ -180,7 +180,8 @@
                 "notification": "Notifications",
                 "app": "App Settings",
                 "support": "Support & Info"
-            }
+            },
+            "help": "Help"
         },
         "lab": {
             "title": "Lab",
@@ -914,8 +915,7 @@
                 "moveToAccount": "Link to account",
                 "qrSignIn": "Sign in on another device",
                 "qrSignInHint": "Connect with a QR or a code",
-                "devices": "Signed-in devices",
-                "help": "Help"
+                "devices": "Signed-in devices"
             },
             "deviceOnly": {
                 "title_one": "{{count}} cloud joined without signing in",

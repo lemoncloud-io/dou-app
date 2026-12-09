@@ -113,4 +113,5 @@ test('K1 E1 S11: after joining without sign-in, My page lists the cloud to move 
     shell.push('OnNavigate', { path: '/mypage/settings', replace: false });
     await expect(page.getByText('Clear cache')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Logout', exact: true })).toHaveCount(0);
+    await expect(page.getByTestId('settings-help')).toContainText('Help');
 });
