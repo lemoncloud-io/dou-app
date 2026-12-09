@@ -648,31 +648,28 @@
             "signIns": {
                 "title": "Sign-in methods",
                 "intro": "Whichever of these you sign in with, it's the same account.",
-                "introHint": "Add more than one, so you can still get in if one stops working.",
+                "introHint": "Link more than one, so you can still get in if one stops working.",
                 "method": {
                     "google": "Google",
                     "apple": "Apple",
                     "phone": "Phone number"
                 },
-                "phoneHint": "Ends in {{last4}}",
-                "notAttached": "Not added",
-                "attached": "Added",
-                "attach": "Add",
-                "mobileOnly": "You can add it in the phone app",
-                "otherSocial": "Can't add alongside {{provider}}",
-                "blockedLabel": "If it says it can't be added",
-                "blockedInfoLabel": "Why it can't be added",
-                "blockedInfo": "There's a separate DoU account made with that Google, Apple or number. Accounts can't be merged, so sign in with the one you use more.",
-                "failed": "Couldn't add it. Please try again in a moment."
+                "phoneHint": "{{last4}}",
+                "notAttached": "Not linked",
+                "attached": "Linked",
+                "attach": "Link",
+                "mobileOnly": "You can link it in the phone app",
+                "otherSocial": "Can't link alongside {{provider}}",
+                "failed": "Couldn't link it. Please try again in a moment."
             },
             "attach": {
                 "beforeTitle": {
-                    "google": "Add Google to this account?",
-                    "apple": "Add Apple to this account?",
-                    "phone": "Add a phone number to this account?"
+                    "google": "Link Google to this account?",
+                    "apple": "Link Apple to this account?",
+                    "phone": "Link a phone number to this account?"
                 },
                 "beforeBody": "Signing in with {{method}} brings you to this account too.",
-                "beforeNote": "Once added, it can't be removed.",
+                "beforeNote": "Once linked, it can't be unlinked.",
                 "continue": "Continue with {{method}}",
                 "doneTitle": "You can now sign in with {{method}} too",
                 "doneNote": "Whichever of {{methods}} you use, it's the same account.",

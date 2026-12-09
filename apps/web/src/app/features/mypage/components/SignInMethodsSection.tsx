@@ -8,7 +8,6 @@ import { ListRow, MenuCard } from '@chatic/design-system-patterns-mobile';
 
 import { useLinkedAccounts } from '../../../hooks';
 import { PhoneVerifySheet } from '../../auth/components/PhoneVerifySheet';
-import { InfoHint } from '../../invite/components/InfoHint';
 import { useSocialLinks } from '../hooks';
 import { attachRowState, attachedMethods, type SignInMethod } from '../lib/signInMethods';
 import { AccountLogoutDialog } from './LogoutDialog';
@@ -120,15 +119,6 @@ export const SignInMethodsSection = () => {
             </div>
 
             <MenuCard>{methods.map(rowFor)}</MenuCard>
-
-            <div className="flex items-center gap-1 px-1">
-                <span className="text-[13px] text-description">{t('mypage.accountScreens.signIns.blockedLabel')}</span>
-                <InfoHint
-                    label={t('mypage.accountScreens.signIns.blockedInfoLabel')}
-                    text={t('mypage.accountScreens.signIns.blockedInfo')}
-                    className="size-7"
-                />
-            </div>
 
             {flow && flow.phase !== 'phone' && (
                 <SignInAttachSheet

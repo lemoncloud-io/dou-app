@@ -55,7 +55,6 @@ jest.mock('../../auth/components/PhoneVerifySheet', () => ({
         <button onClick={onVerified}>verify phone</button>
     ),
 }));
-jest.mock('../../invite/components/InfoHint', () => ({ InfoHint: ({ label }: { label: string }) => <i>{label}</i> }));
 jest.mock('./LogoutDialog', () => ({
     AccountLogoutDialog: ({ open }: { open: boolean }) => (open ? <div role="alertdialog" /> : null),
 }));

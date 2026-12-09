@@ -648,31 +648,28 @@
             "signIns": {
                 "title": "로그인 방법",
                 "intro": "아래 방법 중 어느 것으로 로그인해도 같은 계정이에요.",
-                "introHint": "여러 개 붙여 두면 하나가 안 될 때 다른 걸로 들어올 수 있어요.",
+                "introHint": "여러 개 연동해 두면 하나가 안 될 때 다른 걸로 들어올 수 있어요.",
                 "method": {
                     "google": "Google",
                     "apple": "Apple",
                     "phone": "휴대폰 번호"
                 },
-                "phoneHint": "끝자리 {{last4}}",
-                "notAttached": "안 붙임",
-                "attached": "붙어 있음",
-                "attach": "붙이기",
-                "mobileOnly": "휴대폰 앱에서 붙일 수 있어요",
-                "otherSocial": "{{provider}}과 함께 붙일 수 없음",
-                "blockedLabel": "붙일 수 없다고 나올 때",
-                "blockedInfoLabel": "붙일 수 없는 이유",
-                "blockedInfo": "그 Google, Apple이나 번호로 만든 DoU 계정이 따로 있어서 그래요. 계정끼리는 합칠 수 없으니 더 많이 쓰던 쪽으로 로그인하세요.",
-                "failed": "붙이지 못했어요. 잠시 뒤에 다시 해 주세요."
+                "phoneHint": "{{last4}}",
+                "notAttached": "연동 안 됨",
+                "attached": "연동 완료",
+                "attach": "연동",
+                "mobileOnly": "휴대폰 앱에서 연동할 수 있어요",
+                "otherSocial": "{{provider}}과 함께 연동할 수 없음",
+                "failed": "연동하지 못했어요. 잠시 뒤에 다시 해 주세요."
             },
             "attach": {
                 "beforeTitle": {
-                    "google": "Google을 이 계정에 붙일까요?",
-                    "apple": "Apple을 이 계정에 붙일까요?",
-                    "phone": "휴대폰 번호를 이 계정에 붙일까요?"
+                    "google": "Google을 이 계정에 연동할까요?",
+                    "apple": "Apple을 이 계정에 연동할까요?",
+                    "phone": "휴대폰 번호를 이 계정에 연동할까요?"
                 },
                 "beforeBody": "{{method}}로 로그인해도 이 계정으로 들어와요.",
-                "beforeNote": "한 번 붙이면 다시 뗄 수 없어요.",
+                "beforeNote": "한 번 연동하면 해제할 수 없어요.",
                 "continue": "{{method}}로 계속",
                 "doneTitle": "이제 {{method}}로도 들어올 수 있어요",
                 "doneNote": "{{methods}} 어느 걸로 들어와도 같은 계정이에요.",

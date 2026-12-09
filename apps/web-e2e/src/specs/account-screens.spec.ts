@@ -48,8 +48,8 @@ test('S12: signed in, My page groups the account, the clouds and the other devic
     await page.getByRole('button', { name: /Sign-in methods/ }).click();
     await expect.poll(() => currentPath(page)).toBe('/mypage/account/sign-ins');
     await expect(page.getByText("Whichever of these you sign in with, it's the same account.")).toBeVisible();
-    await expect(page.getByTestId('sign-in-row-phone')).toContainText('Ends in 1234');
-    await expect(page.getByTestId('sign-in-row-google')).toContainText('Added');
+    await expect(page.getByTestId('sign-in-row-phone')).toContainText('1234');
+    await expect(page.getByTestId('sign-in-row-google')).toContainText('Linked');
     await evidence.shot('Sign-in methods');
 });
 
