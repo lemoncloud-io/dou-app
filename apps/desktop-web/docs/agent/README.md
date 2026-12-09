@@ -51,6 +51,22 @@ words, shown as they are. The page never sees a file path or the command line: t
 The page reads the state, the connectors and the settings every three seconds through React Query
 (`refetchInterval`), which stops while the window is hidden, and again after every action.
 
+## Permissions
+
+The tab edits the engine's settings file through the shell: the access level (off, read only, read and post,
+everything), the rooms Claude may read (every room, or picked ones), the rooms it may post in (shown for read and post
+and for everything), and, under **Posting limit**, posts per minute (1–600) and per hour (1–10,000, never fewer than per minute).
+
+- The form is a draft over the last answer. The three-second refresh keeps reading, but the form shows the draft until
+  Save or Revert, so a refresh never overwrites what the person is changing.
+- Rooms to post in are offered only from the rooms Claude may read, and a picked room that Claude may no longer read is
+  dropped on save. "Every room it may read" is sent as `*` only when Claude may read every room; with picked read rooms it is sent as that same list, because the engine refuses a post room it may not read.
+- Saving sends the whole draft with the page's language. The shell previews it, asks in an OS dialog only when it widens
+  access, and answers with the settings it saved, which replace the draft. A refused widening or a setting the engine
+  rejects keeps the draft and shows the shell's or the engine's words.
+- The room list comes from the engine's `rooms_list` tool. With access off the engine refuses it, and the tab says to
+  allow reading and save first. Room titles are shown as text only.
+
 ## Errors
 
 The shell answers with a code. `not_allowed` and `bad_params` carry text meant for the person and are shown as

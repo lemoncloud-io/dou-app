@@ -439,6 +439,13 @@ const checkConnectors = async (page, home, socketPath) => {
     log(`engine registrations: code ${listed.claudeCode}, desktop ${listed.claudeDesktop}, name ${listed.name}`);
     if (listed.claudeCode !== 'registered') reasons.push(`the engine reports Claude Code ${listed.claudeCode}`);
     if (listed.claudeDesktop !== 'registered') reasons.push(`the engine reports Claude Desktop ${listed.claudeDesktop}`);
+    await page.getByRole('tab', { name: 'Permissions' }).click({ timeout: 30_000 });
+    await page.getByRole('radio', { name: /^Read only/ }).check({ timeout: 30_000 });
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.getByText('Saved.', { exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
+    const saved = await engineCall(socketPath, 'dou/settings/get');
+    log(`engine access after "Read only": ${saved?.settings?.tier}`);
+    if (saved?.settings?.tier !== 'read') reasons.push(`the engine settings say tier ${saved?.settings?.tier} after saving "Read only"`);
     const calls = existsSync(join(home, 'claude-calls.log')) ? readFileSync(join(home, 'claude-calls.log'), 'utf8') : '';
     if (!calls.includes('"add"')) reasons.push('the engine never ran the stub claude, so it may have used a real one');
     return reasons;

@@ -6,6 +6,7 @@ import { getAgentApi } from '@chatic/host-web-desktop-shell';
 
 import { PageShell } from '../../../shared';
 import { AgentConnection } from './AgentConnection';
+import { AgentPermissions } from './AgentPermissions';
 
 export const AgentPage = () => {
     const { t } = useTranslation();
@@ -18,9 +19,13 @@ export const AgentPage = () => {
                 <Tabs value={tab} onValueChange={setTab}>
                     <TabsList>
                         <TabsTrigger value="connection">{t('agent.tabConnection')}</TabsTrigger>
+                        <TabsTrigger value="permissions">{t('agent.tabPermissions')}</TabsTrigger>
                     </TabsList>
                     <TabsContent value="connection" className="mt-4">
-                        <AgentConnection />
+                        <AgentConnection onOpenPermissions={() => setTab('permissions')} />
+                    </TabsContent>
+                    <TabsContent value="permissions" className="mt-4">
+                        <AgentPermissions />
                     </TabsContent>
                 </Tabs>
             ) : (
