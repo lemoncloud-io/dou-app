@@ -42,6 +42,14 @@ const readyKey = ({ tier, allowRooms, writeRooms }: AgentSettings): string => {
     return `agent.status.ready.${tier}.${postsEvery ? 'every' : 'picked'}`;
 };
 
+const CONNECTED_KEY: Record<AgentTarget, string> = {
+    'claude-code': 'agent.connected',
+    'claude-desktop': 'agent.connectedDesktop',
+    codex: 'agent.connectedCodex',
+};
+
+const CONNECTOR_FIELDS = ['claudeCode', 'claudeDesktop', 'codex'] as const;
+
 interface Status {
     tone: AgentTone;
     title: string;
@@ -73,7 +81,7 @@ export const AgentConnection = ({ onOpenPermissions }: AgentConnectionProps) => 
             }
             if (!('connected' in result)) throw new AgentRequestError('error', 'The engine kept the other profile.');
             if (result.permissionsFailed) return t('agent.permissionsFailed');
-            return t(target === 'claude-desktop' ? 'agent.connectedDesktop' : 'agent.connected', { name: result.name });
+            return t(CONNECTED_KEY[target], { name: result.name });
         });
 
     const disconnect = (target: AgentTarget) =>
@@ -105,7 +113,7 @@ export const AgentConnection = ({ onOpenPermissions }: AgentConnectionProps) => 
         if (state.kind === 'page') {
             return { tone: 'bad', title: t('agent.status.page'), what: t(engineReasonKey(state.reason)) };
         }
-        if (connectors?.claudeCode !== 'registered' && connectors?.claudeDesktop !== 'registered') {
+        if (!connectors || !CONNECTOR_FIELDS.some(field => connectors[field] === 'registered')) {
             return { tone: 'warn', title: t('agent.status.needClaude'), what: t('agent.status.needClaudeWhat') };
         }
         if (!settings || settings.tier === 'off') {
@@ -159,6 +167,15 @@ export const AgentConnection = ({ onOpenPermissions }: AgentConnectionProps) => 
                         busy={busy}
                         onConnect={() => void connect('claude-desktop')}
                         onDisconnect={() => void disconnect('claude-desktop')}
+                    />
+                    <AgentClientCard
+                        target="codex"
+                        title={t('agent.client.codex')}
+                        lead={t('agent.client.codexLead')}
+                        status={connectors.codex}
+                        busy={busy}
+                        onConnect={() => void connect('codex')}
+                        onDisconnect={() => void disconnect('codex')}
                     />
                 </>
             ) : (

@@ -9,7 +9,7 @@ import {
 import { cn } from '@chatic/design-system-primitives';
 
 import { DefaultAvatar } from '@chatic/design-system-components-mobile';
-import { IconBack, IconMore } from '@chatic/design-system-assets/icons';
+import { IconBack, IconMore, IconSearch } from '@chatic/design-system-assets/icons';
 import { HeaderGlass } from './HeaderGlass';
 
 export interface ChatRoomHeaderProps {
@@ -20,6 +20,8 @@ export interface ChatRoomHeaderProps {
     meta?: React.ReactNode;
     onBack?: () => void;
     onMore?: () => void;
+    onSearch?: () => void;
+    searchLabel?: string;
     moreMenu?: React.ReactNode;
     backLabel?: string;
     moreLabel?: string;
@@ -46,6 +48,8 @@ export const ChatRoomHeader = ({
     moreMenu,
     backLabel = 'Back',
     moreLabel = 'More',
+    onSearch,
+    searchLabel = 'Search',
     safeArea = true,
     loading = false,
     onIdentityClick,
@@ -130,6 +134,12 @@ export const ChatRoomHeader = ({
                     </button>
                 ) : (
                     <div className={IDENTITY}>{identity}</div>
+                )}
+
+                {onSearch && (
+                    <button type="button" onClick={onSearch} aria-label={searchLabel} className={SLOT}>
+                        <IconSearch className="size-6 text-foreground" strokeWidth={2} />
+                    </button>
                 )}
 
                 <div className={SLOT}>

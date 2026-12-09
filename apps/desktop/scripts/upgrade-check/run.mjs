@@ -52,10 +52,12 @@ const finish = (passed, reasons = []) => {
 };
 
 if (!SCENARIOS.includes(scenario)) finish(false, [`unknown scenario ${scenario}; one of ${SCENARIOS.join(', ')}`]);
-if (sabotage && !SABOTAGES.includes(sabotage))
-    {finish(false, [`unknown sabotage ${sabotage}; one of ${SABOTAGES.join(', ')}`]);}
-if (!account.uid || !account.pwd)
-    {finish(false, ['UPGRADE_CHECK_UID and UPGRADE_CHECK_PWD must name a dev debug-login account']);}
+if (sabotage && !SABOTAGES.includes(sabotage)) {
+    finish(false, [`unknown sabotage ${sabotage}; one of ${SABOTAGES.join(', ')}`]);
+}
+if (!account.uid || !account.pwd) {
+    finish(false, ['UPGRADE_CHECK_UID and UPGRADE_CHECK_PWD must name a dev debug-login account']);
+}
 
 const wait = ms => new Promise(done => setTimeout(done, ms));
 
@@ -164,8 +166,9 @@ const buildShell = (work, name, origin, engineSession, presetFile) => {
     mkdirSync(appDir, { recursive: true });
     cpSync(join(desktop, 'out'), join(appDir, 'out'), { recursive: true });
     cpSync(join(desktop, 'package.json'), join(appDir, 'package.json'));
-    if (existsSync(join(desktop, 'resources')))
-        {cpSync(join(desktop, 'resources'), join(appDir, 'resources'), { recursive: true });}
+    if (existsSync(join(desktop, 'resources'))) {
+        cpSync(join(desktop, 'resources'), join(appDir, 'resources'), { recursive: true });
+    }
     symlinkSync(join(root, 'node_modules'), join(appDir, 'node_modules'));
     return appDir;
 };
@@ -362,15 +365,16 @@ const closeWindowsInMain = async inspectPort => {
     const answered = new Promise(done => {
         socket.onmessage = event => {
             const message = JSON.parse(String(event.data));
-            if (message.id === 1)
-                {done(
+            if (message.id === 1) {
+                done(
                     message.result?.exceptionDetails
                         ? JSON.stringify(
                               message.result.exceptionDetails.exception?.description ??
                                   message.result.exceptionDetails.text
                           )
                         : message.result?.result?.value
-                );}
+                );
+            }
         };
     });
     socket.send(
@@ -426,8 +430,10 @@ const registeredArgv = async socketPath => {
 const claudeHome = home => {
     const bin = join(home, 'stub-bin');
     mkdirSync(bin, { recursive: true });
-    copyFileSync(join(here, 'stub-claude.cjs'), join(bin, 'claude'));
-    chmodSync(join(bin, 'claude'), 0o755);
+    for (const name of ['claude', 'codex']) {
+        copyFileSync(join(here, `stub-${name}.cjs`), join(bin, name));
+        chmodSync(join(bin, name), 0o755);
+    }
     mkdirSync(join(home, 'Library', 'Application Support', 'Claude'), { recursive: true });
     const keychains = join(home, 'Library', 'Keychains');
     if (!existsSync(keychains)) symlinkSync(join(homedir(), 'Library', 'Keychains'), keychains);
@@ -438,13 +444,14 @@ const realClaudeFiles = [
     join(homedir(), '.claude.json'),
     join(homedir(), '.claude', 'settings.json'),
     join(homedir(), 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json'),
+    join(homedir(), '.codex', 'config.toml'),
 ];
 
 const realClaudeMarks = work =>
     realClaudeFiles.map(path => {
         if (!existsSync(path)) return `${path}: absent`;
         const text = readFileSync(path, 'utf8');
-        const stable = path.endsWith('.claude.json') ? '' : ` ${fingerprint(path)}`;
+        const stable = path.endsWith('.claude.json') || path.endsWith('config.toml') ? '' : ` ${fingerprint(path)}`;
         return `${path}: ${text.includes(work) ? 'names the check' : 'clean'}${stable}`;
     });
 
@@ -487,19 +494,29 @@ const checkConnectors = async (page, home, socketPath) => {
         readJson(join(home, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json'))
     );
     if (!desktop) reasons.push('Connect left no engine server in the temporary Claude Desktop config');
+    await connectClient(page, 'Codex');
+    const codexConfigPath = join(home, '.codex', 'config.toml');
+    const codexConfig = existsSync(codexConfigPath) ? readFileSync(codexConfigPath, 'utf8') : '';
+    if (!codexConfig.includes('/engine/main.mjs'))
+        {reasons.push('Connect left no engine server in the temporary ~/.codex/config.toml');}
     const listed = await engineCall(socketPath, 'dou/register/list');
-    log(`engine registrations: code ${listed.claudeCode}, desktop ${listed.claudeDesktop}, name ${listed.name}`);
+    log(
+        `engine registrations: code ${listed.claudeCode}, desktop ${listed.claudeDesktop}, codex ${listed.codex}, name ${listed.name}`
+    );
+    if (listed.codex !== 'registered') reasons.push(`the engine reports Codex ${listed.codex}`);
     if (listed.claudeCode !== 'registered') reasons.push(`the engine reports Claude Code ${listed.claudeCode}`);
-    if (listed.claudeDesktop !== 'registered')
-        {reasons.push(`the engine reports Claude Desktop ${listed.claudeDesktop}`);}
+    if (listed.claudeDesktop !== 'registered') {
+        reasons.push(`the engine reports Claude Desktop ${listed.claudeDesktop}`);
+    }
     await page.getByRole('tab', { name: 'Permissions' }).click({ timeout: 30_000 });
     await page.getByRole('radio', { name: /^Read only/ }).check({ timeout: 30_000 });
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await page.getByText('Saved.', { exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
     const saved = await engineCall(socketPath, 'dou/settings/get');
     log(`engine access after "Read only": ${saved?.settings?.tier}`);
-    if (saved?.settings?.tier !== 'read')
-        {reasons.push(`the engine settings say tier ${saved?.settings?.tier} after saving "Read only"`);}
+    if (saved?.settings?.tier !== 'read') {
+        reasons.push(`the engine settings say tier ${saved?.settings?.tier} after saving "Read only"`);
+    }
     await page.getByRole('tab', { name: 'Activity' }).click({ timeout: 30_000 });
     await page
         .getByText('Cleared when DoU restarts. Message text is not kept.')
@@ -508,6 +525,10 @@ const checkConnectors = async (page, home, socketPath) => {
         ? readFileSync(join(home, 'claude-calls.log'), 'utf8')
         : '';
     if (!calls.includes('"add"')) reasons.push('the engine never ran the stub claude, so it may have used a real one');
+    const codexCalls = join(home, 'codex-calls.log');
+    if (!(existsSync(codexCalls) && readFileSync(codexCalls, 'utf8').includes('"add"'))) {
+        reasons.push('the engine never ran the stub codex, so it may have used a real one');
+    }
     return reasons;
 };
 
@@ -555,8 +576,9 @@ const listToolsThroughPipe = argv =>
     });
 
 const compare = (reasons, label, before, after) => {
-    if (JSON.stringify(before) !== JSON.stringify(after))
-        {reasons.push(`${label} changed: ${JSON.stringify(before)} → ${JSON.stringify(after)}`);}
+    if (JSON.stringify(before) !== JSON.stringify(after)) {
+        reasons.push(`${label} changed: ${JSON.stringify(before)} → ${JSON.stringify(after)}`);
+    }
 };
 
 const runPersona = async (work, persona, origin, oldApp, newApp, engineScenario) => {
@@ -576,10 +598,12 @@ const runPersona = async (work, persona, origin, oldApp, newApp, engineScenario)
             `${persona} before: user ${vaultBefore.userId}, clouds ${vaultBefore.clouds.length}, device ${before.deviceId ?? 'none'}`
         );
         if (!vaultBefore.userId) reasons.push('the first launch left no signed-in session in the vault');
-        if (persona === 'guest' && !before.deviceId)
-            {reasons.push('the guest launch left no device id, so the check would prove nothing');}
-        if (persona === 'account' && vaultBefore.clouds.length === 0)
-            {reasons.push('the account launch cached no cloud, so the check would prove nothing');}
+        if (persona === 'guest' && !before.deviceId) {
+            reasons.push('the guest launch left no device id, so the check would prove nothing');
+        }
+        if (persona === 'account' && vaultBefore.clouds.length === 0) {
+            reasons.push('the account launch cached no cloud, so the check would prove nothing');
+        }
 
         const secondHome = sabotage === 'fresh-home' ? join(work, `home-${persona}-fresh`) : home;
         mkdirSync(secondHome, { recursive: true });
@@ -593,8 +617,9 @@ const runPersona = async (work, persona, origin, oldApp, newApp, engineScenario)
         const secondPage = await mainPage(second.browser, origin);
         const consoleLines = [];
         secondPage.on('console', message => {
-            if (message.type() === 'error' || message.type() === 'warning')
-                {consoleLines.push(`${message.type()}: ${message.text()}`);}
+            if (message.type() === 'error' || message.type() === 'warning') {
+                consoleLines.push(`${message.type()}: ${message.text()}`);
+            }
         });
         const stillSignedIn = await signedIn(secondPage);
         const keepEvidence = async label => {
@@ -620,9 +645,9 @@ const runPersona = async (work, persona, origin, oldApp, newApp, engineScenario)
         }
         if (scenario === 'mcp-tools') {
             const socketPath = join(userData, 'engine', 'mcp.sock');
-            if (Buffer.byteLength(socketPath) > SOCKET_PATH_LIMIT)
-                {reasons.push(`the MCP socket path is ${Buffer.byteLength(socketPath)} bytes, over the unix limit`);}
-            else if (!existsSync(socketPath)) reasons.push(`no MCP socket at ${socketPath}`);
+            if (Buffer.byteLength(socketPath) > SOCKET_PATH_LIMIT) {
+                reasons.push(`the MCP socket path is ${Buffer.byteLength(socketPath)} bytes, over the unix limit`);
+            } else if (!existsSync(socketPath)) reasons.push(`no MCP socket at ${socketPath}`);
             else {
                 const tools = await listTools(socketPath).catch(error => {
                     reasons.push(String(error.message ?? error));
@@ -721,8 +746,9 @@ const run = async () => {
         reasons.push(String(error?.message ?? error));
     } finally {
         stopAll();
-        if (fingerprint(join(realUserData, 'secrets.bin')) !== realBefore)
-            {reasons.push(`the real userData at ${realUserData} changed`);}
+        if (fingerprint(join(realUserData, 'secrets.bin')) !== realBefore) {
+            reasons.push(`the real userData at ${realUserData} changed`);
+        }
         compare(reasons, 'the real Claude files', claudeBefore, realClaudeMarks(work));
         if (keep) log(`kept ${work}`);
         else rmSync(work, { recursive: true, force: true });

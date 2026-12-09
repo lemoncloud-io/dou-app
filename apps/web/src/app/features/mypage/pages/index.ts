@@ -5,6 +5,7 @@ export * from './CloudHubPage';
 export * from './CloudKeysPage';
 export * from './CloudManagePage';
 export * from './CloudPlacesPage';
+export * from './CloudUsagePage';
 export * from './EmailLoginPage';
 export * from './LicensesPage';
 export * from './LoginPage';

@@ -107,6 +107,19 @@ describe('createCloudHttpGateway', () => {
         });
     });
 
+    it('usage — GET {relay}/clouds/{cloudId}/usage with the period as query', async () => {
+        executeSignedRelayRequest.mockResolvedValue({ cloudId: 'c1' });
+        const gateway = createCloudHttpGateway(exec);
+
+        await gateway.usage('c1', { from: '2026-12-01', to: '2026-12-07', grain: 'day' });
+
+        expect(executeSignedRelayRequest).toHaveBeenCalledWith({
+            method: 'GET',
+            baseURL: 'https://relay.test/clouds/c1/usage',
+            params: { from: '2026-12-01', to: '2026-12-07', grain: 'day' },
+        });
+    });
+
     it('verifyEmail — POST {relay}/clouds/0/verify-email', async () => {
         executeSignedRelayRequest.mockResolvedValue({});
         const gateway = createCloudHttpGateway(exec);

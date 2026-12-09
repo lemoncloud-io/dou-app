@@ -114,6 +114,35 @@ Because the room is never mounted on this path, reading a reply from search does
 read: the thread page only moves the read cursor when a reply is sent. The room's unread count clears
 when the room itself is opened.
 
+### One room, from the room's header
+
+The room header's search button opens this same page as `/search?channel=<id>`, with the room's
+title in the navigation state. The scan is the same one; the hook drops every message from another
+room **before** the per-section cap, so a busy neighbour cannot push this room's hits out of the 30
+rows, and it returns no clouds, places or channels. The scope line names the room and says the
+search covers only what this device has cached, because that is narrower here than anywhere: a room
+is cached only as far back as someone scrolled it. A "search all chats" chip drops `channel` and
+keeps the keyword.
+
+Leaving a result returns to the room the search was opened from instead of stacking another one:
+
+- A top-level message asks the jump store for the hit, then goes back. The room remounts, sees the
+  pending target before it decides where to land, and scrolls there. Pushing `room?chatNo=` instead
+  left two copies of the room under each other and took two backs to leave.
+- A reply replaces the search page with its thread, so the stack is room, thread, and back lands on
+  the room. Unlike the cross-room search above, the reader did open that room.
+- With nothing to go back to (the search page was the first entry: a fresh tab or a deep link), the room opens in
+  place with `?chatNo=`.
+
+The header button passes the room's own cloud (`cid`), and the search scans that cloud rather than
+the selected one, since a room can be open in a cloud other than the selected one. The room's last
+keyword is held in memory per cloud, account and room (`useRoomSearchStore`), so another account on
+the device never sees it, and only a keyword long enough to search is kept. The header button opens
+with it, so returning from one hit and tapping search again shows the same list. It is not
+persisted: a relaunch starts empty, and the recents below stay the only stored keywords. Result rows
+in this mode fade up in turn (30 ms apart, the first eight only) and drop the place and room
+line, which would only repeat the room; a reply also carries a "thread reply" badge.
+
 ### The keyword lives in the URL, the recents in config
 
 `/search?q=` carries the keyword so coming back from a result restores the search that led there;

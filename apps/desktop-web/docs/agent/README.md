@@ -1,6 +1,6 @@
 # agent
 
-The **Claude** page (`src/app/features/agent/`, route `/settings/agent`): it connects Claude Code and Claude Desktop to
+The **Claude** page (`src/app/features/agent/`, route `/settings/agent`): it connects Claude Code, Claude Desktop and Codex to
 the DoU engine the desktop app runs, the same way the Tauri app's Agent panel does. The page talks only to the shell,
 through `window.electronAPI.agent.request` (`getAgentApi()` in `@chatic/host-web-desktop-shell`); the shell answers
 from the engine's socket. The request and answer shapes, and what the shell refuses, are in
@@ -22,7 +22,7 @@ One status line comes first, in this order:
 | request failed (engine restarting or gone) | DoU is off, it restarts shortly                                                    |
 | `starting`                                 | Starting DoU                                                                       |
 | `page` with a reason                       | Claude is not available in this run, and what to do for that reason                |
-| `serving`, no Claude app connected         | Connect a Claude app                                                               |
+| `serving`, no app connected                | Connect an app                                                                     |
 | `serving`, access `off`                    | Claude cannot see anything yet, with a button to Permissions                       |
 | `serving`                                  | Claude can use DoU, and where it may read and post (every room or the picked ones) |
 
@@ -33,7 +33,7 @@ fallback for a reason this page does not know yet.
 A fresh profile has no engine settings file, and the engine then allows **write on every room**. Right after the first
 Connect the status line therefore says Claude reads every room and may post in any of them; Permissions narrows it.
 
-Each Claude app is a card with its status badge and one button:
+Each app (Claude Code, Claude Desktop, Codex) is a card with its status badge and one button:
 
 | Status           | Badge                    | Button                                                    |
 | ---------------- | ------------------------ | --------------------------------------------------------- |
@@ -47,6 +47,10 @@ Each Claude app is a card with its status badge and one button:
 would leave the other DoU in place and change nothing. A Connect that the engine answers with a conflict is sent
 again with `replace`, and the shell's dialog decides; a refusal comes back as `not_allowed` with the shell's own
 words, shown as they are. The page never sees a file path or the command line: the copy happens in the shell.
+
+The Codex card connects through the Codex CLI (`codex mcp add`), which writes `~/.codex/config.toml`; the engine adds no
+tool rules for Codex, so Codex asks under its own approval policy, and a new Codex session picks the server up. The
+page title and the Permissions and Activity wording still say Claude; those settings apply to Codex the same way.
 
 The page reads the state, the connectors and the settings every three seconds through React Query
 (`refetchInterval`), which stops while the window is hidden, and again after every action.

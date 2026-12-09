@@ -41,7 +41,7 @@ const serving =
         extra[request.action] ??
         {
             state: ok({ kind: 'serving' }),
-            connectors: ok({ name: 'dou-engine', claudeCode, claudeDesktop }),
+            connectors: ok({ name: 'dou-engine', claudeCode, claudeDesktop, codex: 'not-registered' }),
             settings: ok({ tier, allowRooms: ['*'], rateLimit: { perMinute: 10, perHour: 100 } }),
         }[request.action] ??
         ok({});
@@ -83,7 +83,7 @@ describe('AgentConnection', () => {
         shell.answer = serving('not-registered', 'not-installed');
         show();
 
-        expect(await screen.findByText('Connect a Claude app')).toBeTruthy();
+        expect(await screen.findByText('Connect an app')).toBeTruthy();
         expect((await card('Claude Code')).getByText('Installed')).toBeTruthy();
         expect((await card('Claude Code')).getByRole('button', { name: 'Connect' })).toBeTruthy();
         expect((await card('Claude Desktop')).getByText('Not on this computer')).toBeTruthy();
@@ -248,5 +248,33 @@ describe('AgentConnection', () => {
             await vi.advanceTimersByTimeAsync(9_000);
         });
         expect(calls('state')).toHaveLength(2);
+    });
+
+    it('connects Codex and says to start a new Codex session', async () => {
+        shell.answer = serving('registered', 'not-installed', 'write', {
+            connect: ok({ connected: true, name: 'dou-engine' }),
+        });
+        show();
+
+        fireEvent.click((await card('Codex')).getByRole('button', { name: 'Connect' }));
+
+        expect(await screen.findByText('Connected as dou-engine. Start a new Codex session to use it.')).toBeTruthy();
+        expect(calls('connect')).toEqual([{ action: 'connect', target: 'codex', language: 'en' }]);
+    });
+
+    it('does not ask to connect an app when only Codex is connected', async () => {
+        shell.answer = serving('not-registered', 'not-installed', 'write', {
+            connectors: ok({
+                name: 'dou-engine',
+                claudeCode: 'not-registered',
+                claudeDesktop: 'not-installed',
+                codex: 'registered',
+            }),
+        });
+        show();
+
+        expect(await screen.findByText('Claude can use DoU')).toBeTruthy();
+        expect(screen.queryByText('Connect an app')).toBeNull();
+        expect((await card('Codex')).getByText('Connected')).toBeTruthy();
     });
 });

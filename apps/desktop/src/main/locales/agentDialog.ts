@@ -1,4 +1,4 @@
-import type { AgentLanguage, AgentSettings } from '@chatic/host-desktop';
+import type { AgentLanguage, AgentSettings, AgentTarget } from '@chatic/host-desktop';
 
 export interface ConfirmText {
     title: string;
@@ -24,7 +24,7 @@ const TEXT = {
         refused: 'Not saved: the wider access was not allowed.',
         replaceTitle: 'Replace the other DoU?',
         replaceMessage: (target: string) => `Another DoU profile is connected to ${target} under the same name.`,
-        replaceDetail: 'Replacing it connects this app instead. The other profile stops working in that Claude app.',
+        replaceDetail: 'Replacing it connects this app instead. The other profile stops working in that app.',
         replace: 'Replace',
         replaceRefused: 'Not connected: the other DoU stays.',
         deleteAllTitle: 'Delete all activity?',
@@ -36,7 +36,7 @@ const TEXT = {
         deleteOneTitle: 'Delete this activity entry?',
         deleteOneMessage: 'This entry of what Claude did in DoU is deleted.',
         roomsChange: 'The rooms in the list change.',
-        targets: { 'claude-code': 'Claude Code', 'claude-desktop': 'Claude Desktop' },
+        targets: { 'claude-code': 'Claude Code', 'claude-desktop': 'Claude Desktop', codex: 'Codex' },
         tiers: { off: 'off', read: 'read only', write: 'read and post', full: 'everything' },
     },
     ko: {
@@ -54,7 +54,7 @@ const TEXT = {
         refused: '더 넓은 권한을 허용하지 않아 저장하지 않았어요.',
         replaceTitle: '다른 DoU 를 바꿀까요?',
         replaceMessage: (target: string) => `같은 이름으로 다른 DoU 프로필이 ${target}에 연결되어 있어요.`,
-        replaceDetail: '바꾸면 이 앱이 대신 연결돼요. 다른 프로필은 그 Claude 앱에서 더 이상 동작하지 않아요.',
+        replaceDetail: '바꾸면 이 앱이 대신 연결돼요. 다른 프로필은 그 앱에서 더 이상 동작하지 않아요.',
         replace: '바꾸기',
         replaceRefused: '연결하지 않았어요. 다른 DoU 는 그대로예요.',
         deleteAllTitle: '활동을 모두 지울까요?',
@@ -66,7 +66,7 @@ const TEXT = {
         deleteOneTitle: '이 활동 기록을 지울까요?',
         deleteOneMessage: 'Claude 가 DoU 에서 한 일의 이 기록이 지워져요.',
         roomsChange: '목록의 방이 바뀌어요.',
-        targets: { 'claude-code': 'Claude Code', 'claude-desktop': 'Claude 데스크톱' },
+        targets: { 'claude-code': 'Claude Code', 'claude-desktop': 'Claude 데스크톱', codex: 'Codex' },
         tiers: { off: '끔', read: '읽기만', write: '읽고 올리기', full: '모두' },
     },
 } as const;
@@ -103,7 +103,7 @@ export const wideningText = (language: AgentLanguage, before: AgentSettings, aft
     };
 };
 
-export const replaceText = (language: AgentLanguage, target: 'claude-code' | 'claude-desktop'): ConfirmText => {
+export const replaceText = (language: AgentLanguage, target: AgentTarget): ConfirmText => {
     const text = TEXT[language];
     return {
         title: text.replaceTitle,
