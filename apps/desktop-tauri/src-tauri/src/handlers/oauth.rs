@@ -416,14 +416,14 @@ mod tests {
         assert_eq!(
             owner_of(
                 &hosts,
-                "dou-tauri-dev://oauth?provider=apple&code=c&nonce=bbb"
+                "dou-studio-dev://oauth?provider=apple&code=c&nonce=bbb"
             ),
             Some("second")
         );
         assert_eq!(
             owner_of(
                 &hosts,
-                "dou-tauri-dev://oauth?provider=google&code=c&nonce=aaa"
+                "dou-studio-dev://oauth?provider=google&code=c&nonce=aaa"
             ),
             Some("first")
         );
@@ -436,7 +436,7 @@ mod tests {
         let hosts = vec![("first", &first), ("idle", &idle)];
         match owner_among(
             hosts,
-            "dou-tauri-dev://oauth?provider=google&code=c&nonce=zzz",
+            "dou-studio-dev://oauth?provider=google&code=c&nonce=zzz",
             "macos",
             2_000,
         ) {
@@ -463,7 +463,7 @@ mod tests {
         let redirect = url.query_pairs().find(|(k, _)| k == "redirect").unwrap().1;
         assert_eq!(
             redirect,
-            "https://desktop.dou.chatic.io/auth/oauth-response?nonce=n0nce&provider=google&app=tauri"
+            "https://desktop.dou.chatic.io/auth/oauth-response?nonce=n0nce&provider=google&app=studio"
         );
     }
 
@@ -498,7 +498,7 @@ mod tests {
         assert_eq!(
             refused_code(receive(
                 &pending,
-                "dou-tauri://oauth?provider=google&code=c&nonce=n",
+                "dou-studio://oauth?provider=google&code=c&nonce=n",
                 "macos",
                 2
             )),
@@ -509,7 +509,7 @@ mod tests {
     #[test]
     fn a_matching_deeplink_answers_the_code_once_and_a_repeat_stays_quiet() {
         let (pending, _) = started("google");
-        let link = "dou-tauri://oauth?provider=google&code=the-code&nonce=n0nce";
+        let link = "dou-studio://oauth?provider=google&code=the-code&nonce=n0nce";
         let event = receive(&pending, link, "macos", 2_000).unwrap();
         assert_eq!(
             event,
@@ -523,13 +523,13 @@ mod tests {
     #[test]
     fn a_stray_deeplink_says_nothing_and_leaves_the_sign_in_running() {
         for link in [
-            "dou-tauri://oauth?provider=apple&code=c&nonce=n0nce",
-            "dou-tauri://oauth?provider=google&code=c",
-            "dou-tauri://oauth?provider=google&code=c&nonce=other",
+            "dou-studio://oauth?provider=apple&code=c&nonce=n0nce",
+            "dou-studio://oauth?provider=google&code=c",
+            "dou-studio://oauth?provider=google&code=c&nonce=other",
         ] {
             let (pending, _) = started("google");
             assert_eq!(receive(&pending, link, "macos", 2_000), None, "{link}");
-            let real = "dou-tauri://oauth?provider=google&code=c&nonce=n0nce";
+            let real = "dou-studio://oauth?provider=google&code=c&nonce=n0nce";
             assert!(
                 matches!(
                     receive(&pending, real, "macos", 2_000),
@@ -543,8 +543,8 @@ mod tests {
     #[test]
     fn an_address_that_is_not_a_sign_in_link_is_ignored() {
         for link in [
-            "dou-tauri://oauth?provider=google&nonce=n0nce",
-            "dou-tauri://open?provider=google&code=c&nonce=n0nce",
+            "dou-studio://oauth?provider=google&nonce=n0nce",
+            "dou-studio://open?provider=google&code=c&nonce=n0nce",
             "https://evil.test/?provider=google&code=c&nonce=n0nce",
         ] {
             assert_eq!(receive(&Pending::default(), link, "macos", 2_000), None);
@@ -555,7 +555,7 @@ mod tests {
 
     #[test]
     fn a_deeplink_after_ten_minutes_tells_the_page_once() {
-        let link = "dou-tauri-dev://oauth?provider=google&code=c&nonce=n0nce";
+        let link = "dou-studio-dev://oauth?provider=google&code=c&nonce=n0nce";
         let (pending, _) = started("google");
         assert_eq!(
             refused_code(receive(&pending, link, "macos", 1_000 + 10 * 60 * 1000)),
@@ -569,7 +569,7 @@ mod tests {
 
     #[test]
     fn a_deeplink_after_a_restart_tells_the_page() {
-        let link = "dou-tauri-dev://oauth?provider=google&code=c&nonce=n0nce";
+        let link = "dou-studio-dev://oauth?provider=google&code=c&nonce=n0nce";
         assert_eq!(
             refused_code(receive(&Pending::default(), link, "macos", 2_000)),
             Some("NOT_STARTED")
@@ -577,7 +577,7 @@ mod tests {
         assert_eq!(
             receive(
                 &Pending::default(),
-                "dou-tauri-dev://oauth?provider=google&code=c",
+                "dou-studio-dev://oauth?provider=google&code=c",
                 "macos",
                 2_000
             ),
@@ -613,7 +613,7 @@ mod tests {
 
     #[test]
     fn a_link_with_no_start_here_goes_to_the_other_profiles_first() {
-        let link = "dou-tauri://oauth?provider=google&code=c&nonce=n0nce";
+        let link = "dou-studio://oauth?provider=google&code=c&nonce=n0nce";
         match take(&Pending::default(), link, "macos", 2_000) {
             Taken::Elsewhere(Some(Received::Refused { code, .. })) => {
                 assert_eq!(code, "NOT_STARTED")
@@ -621,8 +621,8 @@ mod tests {
             other => panic!("{other:?}"),
         }
         for stray in [
-            "dou-tauri://oauth?provider=apple&code=c&nonce=n0nce",
-            "dou-tauri://oauth?provider=google&code=c&nonce=other",
+            "dou-studio://oauth?provider=apple&code=c&nonce=n0nce",
+            "dou-studio://oauth?provider=google&code=c&nonce=other",
         ] {
             let (pending, _) = started("google");
             assert_eq!(
@@ -649,7 +649,7 @@ mod tests {
 
     #[test]
     fn an_offered_link_is_claimed_by_the_profile_that_started_it_and_never_passed_on() {
-        let link = "dou-tauri://oauth?provider=google&code=c&nonce=n0nce";
+        let link = "dou-studio://oauth?provider=google&code=c&nonce=n0nce";
         let elsewhere = take(&Pending::default(), link, "macos", 2_000);
         assert!(!claims(&elsewhere));
         let (pending, _) = started("google");
@@ -674,11 +674,11 @@ mod tests {
     #[test]
     fn an_expired_start_here_passes_on_a_link_of_another_start() {
         let (stale, _) = started("google");
-        let theirs = "dou-tauri://oauth?provider=google&code=c&nonce=other";
+        let theirs = "dou-studio://oauth?provider=google&code=c&nonce=other";
         let taken = take(&stale, theirs, "macos", 1_000 + 10 * 60 * 1000);
         assert_eq!(taken, Taken::Elsewhere(None));
         assert!(!claims(&taken));
-        let ours = "dou-tauri://oauth?provider=google&code=c&nonce=n0nce";
+        let ours = "dou-studio://oauth?provider=google&code=c&nonce=n0nce";
         let expired = take(&stale, ours, "macos", 1_000 + 10 * 60 * 1000);
         assert!(matches!(
             expired,

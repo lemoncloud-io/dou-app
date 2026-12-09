@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use dou_tauri::mcp_pipe::bridge;
-use dou_tauri::profile::Paths;
+use dou_studio::mcp_pipe::bridge;
+use dou_studio::profile::Paths;
 
 const USAGE: &str = "usage: dou-mcp --profile <dir>";
 const WAIT: Duration = Duration::from_secs(15);

@@ -83,7 +83,7 @@ measure() {
         run mkdir -p "$work/home" "$work/tmp"
         run ditto "$app" "$work/App.app"
         if [ "$label" = tauri ]; then
-            run perl -pi -e 's/io\.chatic\.desktop\.tauri/io.chatic.desktop.taurb/g' "$work/App.app/Contents/MacOS/dou-tauri" "$work/App.app/Contents/Info.plist"
+            run perl -pi -e 's/io\.chatic\.dou\.studio/io.chatic.dou.studib/g' "$work/App.app/Contents/MacOS/dou-studio" "$work/App.app/Contents/Info.plist"
             run codesign --force --deep -s - "$work/App.app"
         fi
         if [ "$DRY" = 1 ]; then
@@ -131,7 +131,7 @@ measure() {
     if [ "$DRY" = 0 ] && [ -f "$dir/start_ms.txt" ]; then echo "start_ms_median $(median <"$dir/start_ms.txt") (runs: $(wc -l <"$dir/start_ms.txt" | tr -d ' '))"; fi
 }
 
-handlers() { local s; for s in chatic chatic-dev dou-tauri dou-tauri-dev; do echo "$s=$("$OUT/win" scheme "$s")"; done; }
+handlers() { local s; for s in chatic chatic-dev dou-studio dou-studio-dev; do echo "$s=$("$OUT/win" scheme "$s")"; done; }
 
 run mkdir -p "$OUT"
 if [ "$DRY" = 1 ]; then
@@ -141,7 +141,7 @@ else
     HANDLERS_BEFORE="$(handlers)"
 fi
 
-[ "$ONLY" != electron ] && { [ -n "$TAURI_APP" ] || [ "$DRY" = 1 ] || { echo "set --tauri-app or DOU_BENCH_TAURI_APP" >&2; exit 2; }; measure tauri "${TAURI_APP:-<tauri-app>}" dou-tauri; }
+[ "$ONLY" != electron ] && { [ -n "$TAURI_APP" ] || [ "$DRY" = 1 ] || { echo "set --tauri-app or DOU_BENCH_TAURI_APP" >&2; exit 2; }; measure tauri "${TAURI_APP:-<tauri-app>}" dou-studio; }
 [ "$ONLY" != tauri ] && measure electron "$ELECTRON_APP" "$(basename "$ELECTRON_APP" .app)"
 if [ "$DRY" = 0 ] && [ "$HANDLERS_BEFORE" != "$(handlers)" ]; then
     echo "WARNING: a launched app changed the default handler of a URL scheme (macOS LaunchServices):" >&2
