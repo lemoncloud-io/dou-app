@@ -758,7 +758,7 @@
             what = t.engineOffWhat;
         } else if (
             !info ||
-            ![info.code, info.desktop, info.codex].some(client => client?.status.kind === 'registered')
+            ![info.code, info.desktop, info.codex].some(client => client.status.kind === 'registered')
         ) {
             kind = 'warn';
             title = t.needClaude;
@@ -828,7 +828,7 @@
         const codeRow = clientRow(t.claudeCode, t.codeHelp, 'code', info.code.status, copy);
         codeRow.classList.add('client-main');
         codeRow.querySelector('.grow')?.append(el('span', { class: 'desc' }, t.codeLead));
-        const on = client => client?.status.kind === 'registered' || client?.status.kind === 'different';
+        const on = client => client.status.kind === 'registered' || client.status.kind === 'different';
         const open = otherAppsOpen ?? (on(info.desktop) || on(info.codex));
         const toggle = el(
             'button',
@@ -851,7 +851,7 @@
         toggle.dataset.tip = t.otherAppsTip;
         const desktopRow = clientRow(t.claudeDesktop, t.desktopTip, 'desktop', info.desktop.status, null);
         desktopRow.querySelector('.grow')?.append(el('span', { class: 'desc' }, t.desktopLead));
-        const codexRow = clientRow(t.codex, t.codexTip, 'codex', info.codex?.status ?? { kind: 'unreadable' }, null);
+        const codexRow = clientRow(t.codex, t.codexTip, 'codex', info.codex.status, null);
         codexRow.querySelector('.grow')?.append(el('span', { class: 'desc' }, t.codexLead));
         const list = el(
             'div',

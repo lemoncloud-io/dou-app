@@ -438,8 +438,10 @@ const checkConnectors = async (page, home, socketPath) => {
     await page.getByText('Cleared when DoU restarts. Message text is not kept.').waitFor({ state: 'visible', timeout: 30_000 });
     const calls = existsSync(join(home, 'claude-calls.log')) ? readFileSync(join(home, 'claude-calls.log'), 'utf8') : '';
     if (!calls.includes('"add"')) reasons.push('the engine never ran the stub claude, so it may have used a real one');
-    const codexCalls = existsSync(join(home, 'codex-calls.log')) ? readFileSync(join(home, 'codex-calls.log'), 'utf8') : '';
-    if (!codexCalls.includes('"add"')) reasons.push('the engine never ran the stub codex, so it may have used a real one');
+    const codexCalls = join(home, 'codex-calls.log');
+    if (!(existsSync(codexCalls) && readFileSync(codexCalls, 'utf8').includes('"add"'))) {
+        reasons.push('the engine never ran the stub codex, so it may have used a real one');
+    }
     return reasons;
 };
 

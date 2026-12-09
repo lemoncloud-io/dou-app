@@ -149,12 +149,12 @@ export const registerMethods = ({
     const registered = (): string[] => programOf(host, given);
     return {
         'dou/register/list': async () => {
-            const codex = await readCodex(env);
+            const [codex, claudeVersion] = await Promise.all([readCodex(env), env.exec('claude', ['--version'])]);
             const registrations = [
                 ...findRegistrations(env),
                 ...(codex.installed && codex.servers ? codexRegistrations(codex.servers) : []),
             ];
-            const claude = (await env.exec('claude', ['--version'])).code === 0;
+            const claude = claudeVersion.code === 0;
             const desktopInstalled = env.exists(dirname(desktopConfigPath(env)));
             const line = mcpCommandLine(registered(), profile, stage);
             return {
