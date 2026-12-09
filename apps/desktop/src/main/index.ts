@@ -12,6 +12,7 @@ import {
     engineClaudeTrayItems,
     engineSessionEnabled,
     pageVault,
+    registerEngineAgent,
     registerEngineOffer,
 } from './engine/desktopEngine';
 import { bindDownloads } from './downloadsIpc';
@@ -75,6 +76,7 @@ if (!singleInstanceLock) {
 
         void secureStorage.start();
         registerEngineOffer(engine);
+        registerEngineAgent(engine);
 
         Menu.setApplicationMenu(buildAppMenu());
         if (engine) setEngineTrayItems(engineClaudeTrayItems());

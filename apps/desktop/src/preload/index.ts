@@ -4,6 +4,7 @@ import {
     DOWNLOAD_REVEAL_CHANNEL,
     type DownloadDone,
 } from '@chatic/host-desktop/downloadsContract';
+import { AGENT_CHANNEL, type AgentRequest, type AgentResult } from '@chatic/host-desktop/agentContract';
 import { LOGIN_ITEM_CHANNEL, type LaunchAtLoginState } from '@chatic/host-desktop/loginItemContract';
 
 import { CUSTOM_UI_CHANNEL, type CustomUiStatus } from '../main/customUiContract';
@@ -71,6 +72,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
             return () => ipcRenderer.removeListener(DOWNLOAD_DONE_CHANNEL, handler);
         },
         reveal: (id: string): Promise<boolean> => ipcRenderer.invoke(DOWNLOAD_REVEAL_CHANNEL, id),
+    },
+    agent: {
+        request: (request: AgentRequest): Promise<AgentResult> =>
+            ipcRenderer
+                .invoke(AGENT_CHANNEL, request)
+                .catch((error: unknown): AgentResult => ({ ok: false, code: 'error', message: String(error) })),
     },
 });
 

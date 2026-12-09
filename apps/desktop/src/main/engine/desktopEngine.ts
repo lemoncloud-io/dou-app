@@ -1,14 +1,27 @@
 import { createConnection } from 'node:net';
 import { join } from 'node:path';
 
-import { app, clipboard, dialog, ipcMain, utilityProcess, type MenuItemConstructorOptions } from 'electron';
+import {
+    app,
+    BrowserWindow,
+    clipboard,
+    dialog,
+    ipcMain,
+    utilityProcess,
+    type IpcMainInvokeEvent,
+    type MenuItemConstructorOptions,
+    type MessageBoxOptions,
+} from 'electron';
+import { AGENT_CHANNEL, type AgentEngineState } from '@chatic/host-desktop';
 import type { ISecureStorage } from '@chatic/storage-safe-storage';
 
 import { IS_DEV_CHANNEL } from '../appChannel';
 import { fromTrustedFrame } from '../ipcSenderGate';
+import { agentIpcHandler } from './agentIpc';
 import { createEngineHost, type EngineProcess } from './engineHost';
 import { createEngineSession, type EngineConnectOptions, type EngineSession } from './engineSession';
 import { claudeTrayItems, engineMcpProgram } from './mcp';
+import { trackEngineState } from './engineState';
 import { createRuntimeLink, type RuntimeLink } from './runtimeLink';
 import { backupVaultOnce, clearingBackup } from './vaultBackup';
 
@@ -52,7 +65,9 @@ export interface DesktopEngineOptions {
     reloadPage: () => void;
 }
 
-export const createDesktopEngineSession = ({ vault, reloadPage }: DesktopEngineOptions): EngineSession => {
+export type DesktopEngineSession = EngineSession & { agentState(): AgentEngineState };
+
+export const createDesktopEngineSession = ({ vault, reloadPage }: DesktopEngineOptions): DesktopEngineSession => {
     const userData = app.getPath('userData');
     const profile = engineProfile();
     const host = createEngineHost({
@@ -68,14 +83,19 @@ export const createDesktopEngineSession = ({ vault, reloadPage }: DesktopEngineO
         readyTimeoutMs: ENGINE_READY_TIMEOUT_MS,
         mcpProgram: engineMcpProgram(process.execPath, engineFile('main.mjs')),
     });
-    return createEngineSession({
-        host,
+    const tracker = trackEngineState(host);
+    const session = createEngineSession({
+        host: tracker.host,
         backup: () => backupVaultOnce(userData),
         connect: options => connectEngine(join(profile, 'mcp.sock'), options),
         reloadPage,
         contracts: ENGINE_RUNTIME_CONTRACTS,
-        log: (event, data) => console.info(`[engine] ${event}`, data ?? ''),
+        log: (event, data) => {
+            tracker.log(event);
+            console.info(`[engine] ${event}`, data ?? '');
+        },
     });
+    return { ...session, agentState: () => tracker.state(session.decision()) };
 };
 
 export const engineClaudeTrayItems = (): MenuItemConstructorOptions[] =>
@@ -100,4 +120,38 @@ export const registerEngineOffer = (engine: EngineSession | undefined): void => 
     ipcMain.on(ENGINE_OFFER_CHANNEL, event => {
         event.returnValue = offer(event);
     });
+};
+export const registerEngineAgent = (engine: DesktopEngineSession | undefined): void => {
+    let confirming = false;
+    const handler = agentIpcHandler<IpcMainInvokeEvent>({
+        socketPath: engine ? join(engineProfile(), 'mcp.sock') : null,
+        state: () => engine?.agentState() ?? { kind: 'absent' },
+        copy: text => clipboard.writeText(text),
+        confirm: async (event, text) => {
+            if (confirming) return false;
+            confirming = true;
+            const options: MessageBoxOptions = {
+                type: 'warning',
+                title: text.title,
+                message: text.message,
+                detail: text.detail,
+                buttons: [text.allow, text.cancel],
+                defaultId: 1,
+                cancelId: 1,
+            };
+            try {
+                const owner = BrowserWindow.fromWebContents(event.sender);
+                const { response } = owner
+                    ? await dialog.showMessageBox(owner, options)
+                    : await dialog.showMessageBox(options);
+                return response === 0;
+            } catch {
+                return false;
+            } finally {
+                confirming = false;
+            }
+        },
+    });
+    ipcMain.removeHandler(AGENT_CHANNEL);
+    ipcMain.handle(AGENT_CHANNEL, handler);
 };
