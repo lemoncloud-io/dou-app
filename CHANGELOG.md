@@ -4,6 +4,21 @@
 
 ### Features
 
+- (mypage) add cloud usage screen for cloud owners
+
+### Bug Fixes
+
+- (mypage) keep usage reads inside the history window and errors per section
+
+### Other
+
+- test: (mypage) avoid spreading a NodeList in the usage page test
+- test: (mypage) cover the cloud usage screen and drop its demo route
+
+## [2026-12-09] - No version updates
+
+### Features
+
 - (desktop) connect Codex to the DoU engine
 - (cli) connect the engine to the Codex CLI
 - (desktop) connect Codex from the Claude page
