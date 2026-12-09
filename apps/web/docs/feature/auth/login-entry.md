@@ -24,7 +24,7 @@ flowchart LR
     login -->|Google / Apple| signedIn
     phone --> signedIn
     signedIn -->|device clouds left| move["Move screen"]
-    login -.-> help["/help/account"]
+    login -.-> help["/help"]
 ```
 
 ## One-screen login
@@ -80,8 +80,8 @@ reason appears after the attempt.
 
 ## Help
 
-The login screen's "About accounts and clouds" link opens the accounts-and-clouds topic of the help
-screen at `/help/account`. The help screen is its own feature → [help](../help/README.md).
+The login screen's "Help" link opens the help page at `/help`, at the top. The help page is its own
+feature → [help](../help/README.md).
 
 ## How to verify
 

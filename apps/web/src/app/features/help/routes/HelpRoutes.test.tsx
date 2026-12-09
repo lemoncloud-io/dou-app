@@ -3,8 +3,8 @@ import '@testing-library/jest-dom';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
 let mockEnabled = true;
 
@@ -12,12 +12,14 @@ jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k
 jest.mock('../../../ui/components', () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
 jest.mock('../../../ui/components/SafeAreaBottomSpacer', () => ({ SafeAreaBottomSpacer: () => null }));
 jest.mock('../../../hooks/useOneScreenLoginEnabled', () => ({ useOneScreenLoginEnabled: () => mockEnabled }));
-jest.mock('../../../navigation/usePageTransition', () => ({ useNavigateWithTransition: () => useNavigate() }));
 
-import { HELP_TOPICS, helpCardKeys } from '../topics';
+import { HELP_SECTIONS, helpCardKeys } from '../topics';
 import { HelpRoutes } from './index';
 
-const Where = () => <output data-testid="where">{useLocation().pathname}</output>;
+const Where = () => {
+    const { pathname, hash } = useLocation();
+    return <output data-testid="where">{`${pathname}${hash}`}</output>;
+};
 
 const renderAt = (path: string) =>
     render(
@@ -30,90 +32,130 @@ const renderAt = (path: string) =>
         </MemoryRouter>
     );
 
+let scrolled: string[];
+
 beforeEach(() => {
     mockEnabled = true;
+    scrolled = [];
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+        const section = this.closest('section');
+        const top = this.hasAttribute('data-help-sticky')
+            ? 0
+            : section
+              ? 1000 + Array.from(document.querySelectorAll('section')).indexOf(section) * 1000
+              : 0;
+        const height = this.hasAttribute('data-help-sticky') ? 120 : 0;
+        return {
+            top,
+            height,
+            bottom: top + height,
+            left: 0,
+            right: 0,
+            width: 0,
+            x: 0,
+            y: top,
+            toJSON: () => ({}),
+        } as DOMRect;
+    };
+    Element.prototype.scrollTo = jest.fn(function (this: Element, options?: ScrollToOptions | number) {
+        const top = typeof options === 'object' ? (options.top ?? 0) : 0;
+        const index = (top + 120) / 1000 - 1;
+        scrolled.push(HELP_SECTIONS[index] ? `help-${HELP_SECTIONS[index].slug}` : `top:${top}`);
+    }) as typeof Element.prototype.scrollTo;
 });
 
-describe('help routes', () => {
-    it('/help lists the four topics', () => {
+describe('help', () => {
+    it('/help is one page with a chip and a section for each of the four topics, in order', () => {
         renderAt('/help');
 
-        expect(screen.getByRole('heading', { name: 'help.title' })).toBeInTheDocument();
-        expect(HELP_TOPICS.map(topic => topic.slug)).toEqual(['account', 'sign-in', 'other-device', 'invited']);
-        for (const topic of HELP_TOPICS) {
-            expect(screen.getByTestId(`help-topic-${topic.slug}`)).toHaveTextContent(`help.topics.${topic.id}.title`);
-        }
-    });
-
-    it.each(HELP_TOPICS.map(topic => [topic.slug, topic] as const))(
-        'tapping %s opens its detail with its cards and questions',
-        (slug, topic) => {
-            renderAt('/help');
-
-            fireEvent.click(screen.getByTestId(`help-topic-${slug}`));
-
-            expect(screen.getByTestId('where')).toHaveTextContent(`/help/${slug}`);
-            expect(screen.getByRole('heading', { name: `help.topics.${topic.id}.title` })).toBeInTheDocument();
-            for (const card of topic.cards) {
-                for (const key of helpCardKeys(topic, card)) {
-                    expect(screen.getByText(`help.${key}`)).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 1, name: 'help.title' })).toBeInTheDocument();
+        expect(HELP_SECTIONS.map(section => section.slug)).toEqual(['account', 'sign-in', 'other-device', 'invited']);
+        const chips = within(screen.getByTestId('help-chips')).getAllByRole('button');
+        expect(chips.map(chip => chip.textContent)).toEqual(
+            HELP_SECTIONS.map(section => `help.sections.${section.id}.title`)
+        );
+        for (const section of HELP_SECTIONS) {
+            const block = within(screen.getByTestId(`help-section-${section.slug}`));
+            expect(block.getByRole('heading', { level: 2 })).toHaveTextContent(`help.sections.${section.id}.title`);
+            for (const card of section.cards) {
+                for (const key of helpCardKeys(section, card)) {
+                    expect(block.getByText(`help.${key}`)).toBeInTheDocument();
                 }
             }
-            for (const question of topic.questions) {
-                expect(screen.getByText(`help.faq.${question}.q`)).toBeInTheDocument();
-            }
+            expect(block.getAllByText(/^help\.faq\..*\.q$/).map(node => node.textContent)).toEqual(
+                section.questions.map(question => `help.faq.${question}.q`)
+            );
         }
-    );
+        expect(scrolled).toEqual([]);
+    });
 
-    it('S9: the account topic explains the account, clouds and this device, and opens a question in place', () => {
-        renderAt('/help/account');
+    it.each(HELP_SECTIONS.map(section => [section.slug] as const))('the %s chip scrolls to its section', slug => {
+        renderAt('/help');
+        const chip = within(screen.getByTestId('help-chips')).getAllByRole('button')[
+            HELP_SECTIONS.findIndex(section => section.slug === slug)
+        ];
 
-        for (const key of ['account', 'cloud', 'device']) {
-            expect(screen.getByText(`help.topics.account.cards.${key}.title`)).toBeInTheDocument();
-        }
-        expect(screen.getAllByText(/^help\.faq\..*\.q$/).map(node => node.textContent)).toEqual([
-            'help.faq.newPhone.q',
-            'help.faq.numberChanged.q',
+        fireEvent.click(chip);
+
+        expect(scrolled).toEqual([`help-${slug}`]);
+        expect(chip).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('signing in on another device is three numbered steps', () => {
+        renderAt('/help');
+
+        const steps = within(screen.getByTestId('help-section-other-device'))
+            .getAllByRole('listitem')
+            .map(item => item.textContent);
+        expect(steps).toEqual([
+            '1help.sections.otherDevice.cards.qr.steps.1',
+            '2help.sections.otherDevice.cards.qr.steps.2',
+            '3help.sections.otherDevice.cards.qr.steps.3',
         ]);
+    });
+
+    it('a question opens in place', () => {
+        renderAt('/help');
         const details = screen.getByText('help.faq.newPhone.q').closest('details') as HTMLDetailsElement;
+
         expect(details.open).toBe(false);
         fireEvent.click(screen.getByText('help.faq.newPhone.q'));
         expect(details.open).toBe(true);
     });
 
-    it('signing in on another device is three numbered steps', () => {
-        renderAt('/help/other-device');
+    it.each(HELP_SECTIONS.map(section => [section.slug] as const))(
+        'an old /help/%s link opens /help at that section',
+        slug => {
+            renderAt(`/help/${slug}`);
 
-        const steps = screen.getAllByRole('listitem').map(item => item.textContent);
-        expect(steps).toEqual([
-            '1help.topics.otherDevice.cards.qr.steps.1',
-            '2help.topics.otherDevice.cards.qr.steps.2',
-            '3help.topics.otherDevice.cards.qr.steps.3',
-        ]);
-    });
+            expect(screen.getByTestId('where')).toHaveTextContent(`/help#${slug}`);
+            expect(scrolled).toEqual([`help-${slug}`]);
+            expect(within(screen.getByTestId('help-chips')).getByRole('button', { pressed: true })).toBeInTheDocument();
+        }
+    );
 
-    it('an unknown topic goes back to the list', () => {
+    it('an unknown section goes to the top of /help', () => {
         renderAt('/help/nothing-here');
 
-        expect(screen.getByTestId('where')).toHaveTextContent(/^\/help$/);
-        expect(screen.getByTestId('help-topics')).toBeInTheDocument();
+        expect(screen.getByTestId('where').textContent).toBe('/help');
+        expect(scrolled).toEqual([]);
     });
 
     it('goes home with the flag off', () => {
         mockEnabled = false;
-        renderAt('/help/account');
+        renderAt('/help');
 
         expect(screen.getByText('home')).toBeInTheDocument();
     });
 
-    it.each(['ko', 'en'])('every help key the screens read has %s copy', lang => {
+    it.each(['ko', 'en'])('every help key the page reads has %s copy', lang => {
         const file = join(__dirname, `../../../../../public/locales/${lang}/translation.json`);
         const help = JSON.parse(readFileSync(file, 'utf8')).help;
-        const keys = ['title', 'faqTitle'];
-        for (const topic of HELP_TOPICS) {
-            keys.push(`topics.${topic.id}.title`, `topics.${topic.id}.summary`);
-            for (const card of topic.cards) keys.push(...helpCardKeys(topic, card));
-            for (const question of topic.questions) keys.push(`faq.${question}.q`, `faq.${question}.a`);
+        const keys = ['title', 'sectionsLabel', 'faqTitle'];
+        for (const section of HELP_SECTIONS) {
+            keys.push(`sections.${section.id}.title`);
+            for (const card of section.cards) keys.push(...helpCardKeys(section, card));
+            for (const question of section.questions) keys.push(`faq.${question}.q`, `faq.${question}.a`);
         }
         const missing = keys.filter(key => {
             const value = key

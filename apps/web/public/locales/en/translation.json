@@ -2887,7 +2887,7 @@
         "qr": "Sign in with QR",
         "qrHint": "Scan the QR with a phone that is signed in",
         "newOrReturning": "If it's your first time, a new account is made. If you used this way before, you go back to that account.",
-        "help": "About accounts and clouds"
+        "help": "Help"
     },
     "newAccountCheck": {
         "title": "Have you used DoU with Google or Apple?",
@@ -2919,11 +2919,11 @@
     },
     "help": {
         "title": "Help",
+        "sectionsLabel": "Help topics",
         "faqTitle": "Common questions",
-        "topics": {
+        "sections": {
             "account": {
                 "title": "Accounts and clouds",
-                "summary": "What an account, a cloud and this device are",
                 "cards": {
                     "account": {
                         "title": "DoU account",
@@ -2941,7 +2941,6 @@
             },
             "signIn": {
                 "title": "Ways to sign in",
-                "summary": "Google · Apple · phone number, linking another method",
                 "cards": {
                     "methods": {
                         "title": "Ways you can sign in",
@@ -2955,14 +2954,13 @@
             },
             "otherDevice": {
                 "title": "Sign in on another device",
-                "summary": "Sign in with QR, sign a device out",
                 "cards": {
                     "qr": {
-                        "title": "Sign in with QR",
+                        "title": "Connect with a QR or a code",
                         "steps": {
                             "1": "Open DoU on the computer and tap \"Sign in with QR\".",
                             "2": "On your phone, open MY › Sign in on another device.",
-                            "3": "Scan the QR and tap \"Sign in\" to sign the computer in."
+                            "3": "Scan the QR or enter the code, then tap \"Sign in\" to sign the computer in."
                         }
                     },
                     "devices": {
@@ -2973,15 +2971,14 @@
             },
             "invited": {
                 "title": "Clouds you're invited to",
-                "summary": "Accepting an invite, moving to your account",
                 "cards": {
                     "accept": {
                         "title": "Accept an invite",
                         "body": "Accept while signed in and it goes into your account and shows on your other devices. Accept without signing in and it only shows on this phone."
                     },
                     "move": {
-                        "title": "Move to your account",
-                        "body": "Clouds accepted without signing in can be moved to your account from MY. After moving, they show on your other devices too."
+                        "title": "Link to account",
+                        "body": "Clouds accepted without signing in can be linked to your account from MY › Link to account. Once linked, they show on your other devices too."
                     },
                     "cannotMove": {
                         "title": "Clouds that can't be moved",
@@ -2993,7 +2990,7 @@
         "faq": {
             "newPhone": {
                 "q": "How do I carry on with a new phone?",
-                "a": "Sign in on the new phone the way you did before. The clouds you moved to your account and your chats show as they were."
+                "a": "Sign in on the new phone the way you did before. The clouds linked to your account and your chats show as they were."
             },
             "numberChanged": {
                 "q": "What if the invited number has changed?",

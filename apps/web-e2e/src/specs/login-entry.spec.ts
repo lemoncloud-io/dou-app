@@ -52,35 +52,86 @@ test('S1 S2: the phone sign-in asks about Google and Apple first, then continues
     await expect(page.getByPlaceholder('Enter your phone number')).toBeVisible();
 });
 
-test('S9: the login screen opens the account topic of help, and a question opens in place', async ({ page }) => {
-    await openSignIn(page);
-    await page.getByRole('button', { name: 'About accounts and clouds' }).click();
+const HELP_SECTIONS = [
+    {
+        slug: 'account',
+        title: 'Accounts and clouds',
+        card: 'DoU account',
+        questions: ['How do I carry on with a new phone?', 'What if the invited number has changed?'],
+    },
+    {
+        slug: 'sign-in',
+        title: 'Ways to sign in',
+        card: 'Link another method',
+        questions: ['Why does a phone number get a code?', 'My account is split in two', 'How do I unlink a method?'],
+    },
+    {
+        slug: 'other-device',
+        title: 'Sign in on another device',
+        card: 'Connect with a QR or a code',
+        questions: ["What if I don't have a phone?", "The QR won't scan"],
+    },
+    {
+        slug: 'invited',
+        title: "Clouds you're invited to",
+        card: 'Link to account',
+        questions: ["The invite link won't open"],
+    },
+] as const;
 
-    await expect.poll(() => currentPath(page)).toBe('/help/account');
-    await expect(page.getByRole('heading', { name: 'Accounts and clouds' })).toBeVisible();
-    await expect(page.getByText('DoU account')).toBeVisible();
-    await page.getByText('How do I carry on with a new phone?').click();
-    await expect(page.getByText('Sign in on the new phone the way you did before.', { exact: false })).toBeVisible();
+const helpSection = (page: Page, slug: string) => page.getByTestId(`help-section-${slug}`);
+
+const sectionHeadingAtTop = async (page: Page, slug: string) =>
+    helpSection(page, slug)
+        .getByRole('heading', { level: 2 })
+        .evaluate(heading => {
+            const chips = document.querySelector('[data-testid="help-chips"]') as HTMLElement;
+            const top = heading.getBoundingClientRect().top;
+            const chipsBottom = chips.getBoundingClientRect().bottom;
+            return chipsBottom > 0 && top >= chipsBottom - 1 && top < window.innerHeight / 2;
+        });
+
+test('S9: the login screen opens help at the top', async ({ page }) => {
+    await openSignIn(page);
+    await page.getByRole('button', { name: 'Help', exact: true }).click();
+
+    await expect.poll(() => currentPath(page)).toBe('/help');
+    await expect(page.getByRole('heading', { level: 1, name: 'Help' })).toBeVisible();
+    await expect(helpSection(page, 'account').getByRole('heading', { level: 2 })).toBeInViewport();
 });
 
-test('S9: help lists its topics and each opens its own page', async ({ page }) => {
+test('S9: help is one page; every chip scrolls to its section and every question opens in place', async ({
+    page,
+    shell,
+}) => {
     await page.goto('/');
-    await page.evaluate(() => window.history.pushState({}, '', '/help'));
-    await page.goto('/help');
-    await expect(page.getByRole('heading', { name: 'Help' })).toBeVisible();
+    await expect(page.getByText('E2E Guest')).toBeVisible();
+    shell.push('OnNavigate', { path: '/help', replace: false });
+    await expect(page.getByRole('heading', { level: 1, name: 'Help' })).toBeVisible();
+    const chips = page.getByTestId('help-chips').getByRole('button');
+    await expect(chips).toHaveText(HELP_SECTIONS.map(section => section.title));
 
-    const topics = [
-        ['Accounts and clouds', 'DoU account'],
-        ['Ways to sign in', 'Link another method'],
-        ['Sign in on another device', 'Signed-in devices'],
-        ["Clouds you're invited to", "Clouds that can't be moved"],
-    ] as const;
-    for (const [title, card] of topics) {
-        await page.getByRole('button', { name: title }).click();
-        await expect(page.getByRole('heading', { name: title })).toBeVisible();
-        await expect(page.getByText(card, { exact: true })).toBeVisible();
-        await page.goBack();
-        await expect(page.getByRole('heading', { name: 'Help' })).toBeVisible();
+    for (const section of [...HELP_SECTIONS].reverse()) {
+        await page.getByTestId('help-chips').getByRole('button', { name: section.title }).click();
+        await expect.poll(() => sectionHeadingAtTop(page, section.slug)).toBe(true);
+        await expect(helpSection(page, section.slug).getByText(section.card, { exact: true })).toBeVisible();
+        for (const question of section.questions) {
+            const row = helpSection(page, section.slug).getByText(question, { exact: true });
+            await row.click();
+            await expect(row.locator('xpath=ancestor::details')).toHaveAttribute('open', '');
+        }
+    }
+});
+
+test('S9: an old per-topic help link opens help at that section', async ({ page, shell }) => {
+    await page.goto('/');
+    await expect(page.getByText('E2E Guest')).toBeVisible();
+    for (const section of HELP_SECTIONS) {
+        shell.push('OnNavigate', { path: `/help/${section.slug}`, replace: false });
+        await expect
+            .poll(() => page.evaluate(() => `${location.pathname}${location.hash}`))
+            .toBe(`/help#${section.slug}`);
+        await expect.poll(() => sectionHeadingAtTop(page, section.slug)).toBe(true);
     }
 });
 

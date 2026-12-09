@@ -4,14 +4,14 @@ export interface HelpCard {
     readonly steps?: number;
 }
 
-export interface HelpTopic {
+export interface HelpSection {
     readonly id: string;
     readonly slug: string;
     readonly cards: readonly HelpCard[];
     readonly questions: readonly string[];
 }
 
-export const HELP_TOPICS: readonly HelpTopic[] = [
+export const HELP_SECTIONS: readonly HelpSection[] = [
     {
         id: 'account',
         slug: 'account',
@@ -42,11 +42,11 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     },
 ];
 
-export const helpTopicBySlug = (slug: string | undefined): HelpTopic | undefined =>
-    HELP_TOPICS.find(topic => topic.slug === slug);
+export const helpSectionBySlug = (slug: string | undefined): HelpSection | undefined =>
+    HELP_SECTIONS.find(section => section.slug === slug);
 
-export const helpCardKeys = (topic: HelpTopic, card: HelpCard): string[] => {
-    const base = `topics.${topic.id}.cards.${card.key}`;
+export const helpCardKeys = (section: HelpSection, card: HelpCard): string[] => {
+    const base = `sections.${section.id}.cards.${card.key}`;
     const body = card.steps
         ? Array.from({ length: card.steps }, (_, index) => `${base}.steps.${index + 1}`)
         : [`${base}.body`];
