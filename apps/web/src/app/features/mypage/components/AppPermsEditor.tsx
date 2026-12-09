@@ -2,12 +2,13 @@ import { useTranslation } from 'react-i18next';
 
 import { Switch } from '@chatic/design-system-primitives/components/ui/switch';
 
-import { ALL_ACCESS, type GrantAccess, isAllApps } from '../lib/cloudGrants';
+import { ALL_ACCESS, appAccessLine, EMPTY_ACCESS, type GrantAccess, isAllApps } from '../lib/cloudGrants';
 
 interface AppPermsEditorProps {
     holderIsOwner: boolean;
     value: GrantAccess;
     onChange: (next: GrantAccess) => void;
+    savedAccess?: GrantAccess;
 }
 
 interface SwitchRowProps {
@@ -27,7 +28,7 @@ const SwitchRow = ({ label, hint, checked, onCheckedChange }: SwitchRowProps) =>
     </label>
 );
 
-export const AppPermsEditor = ({ holderIsOwner, value, onChange }: AppPermsEditorProps) => {
+export const AppPermsEditor = ({ holderIsOwner, value, onChange, savedAccess }: AppPermsEditorProps) => {
     const { t } = useTranslation();
 
     if (holderIsOwner) {
@@ -39,13 +40,14 @@ export const AppPermsEditor = ({ holderIsOwner, value, onChange }: AppPermsEdito
     }
 
     const allApps = isAllApps(value.apps);
+    const offAccess = savedAccess && !isAllApps(savedAccess.apps) ? savedAccess : EMPTY_ACCESS;
     return (
         <div className="flex flex-col gap-4">
             <SwitchRow
                 label={t('mypage.cloudManage.keys.access.allApps')}
                 hint={t('mypage.cloudManage.keys.access.allAppsHint')}
                 checked={allApps}
-                onCheckedChange={checked => onChange(checked ? ALL_ACCESS : { canCreateApps: false, apps: [] })}
+                onCheckedChange={checked => onChange(checked ? ALL_ACCESS : offAccess)}
             />
             {!allApps && (
                 <SwitchRow
@@ -55,29 +57,18 @@ export const AppPermsEditor = ({ holderIsOwner, value, onChange }: AppPermsEdito
                     onCheckedChange={checked => onChange({ ...value, canCreateApps: checked })}
                 />
             )}
+            {!allApps && value.apps.length > 0 && (
+                <div className="flex flex-col gap-1 rounded-lg bg-muted px-3 py-3">
+                    <span className="text-xs text-muted-foreground">
+                        {t('mypage.cloudManage.keys.access.existingApps')}
+                    </span>
+                    {value.apps.map(row => (
+                        <span key={row.app} className="break-words text-sm text-foreground">
+                            {appAccessLine(t, row)}
+                        </span>
+                    ))}
+                </div>
+            )}
         </div>
     );
-};
-
-export const accessLines = (
-    t: (key: string, opts?: Record<string, unknown>) => string,
-    holderIsOwner: boolean,
-    access: Partial<GrantAccess>
-): { createText: string; lines: string[] } => {
-    if (holderIsOwner || isAllApps(access.apps)) {
-        const allKey = holderIsOwner ? 'ownerAllShort' : 'allAppsShort';
-        return {
-            createText: t('mypage.cloudManage.keys.access.yes'),
-            lines: [t(`mypage.cloudManage.keys.access.${allKey}`)],
-        };
-    }
-    const lines = (access.apps ?? []).map(
-        row => `${row.app} · ${row.perms.map(perm => t(`mypage.cloudManage.keys.perm.${perm}`)).join(', ')}`
-    );
-    return {
-        createText: t(
-            access.canCreateApps ? 'mypage.cloudManage.keys.access.yes' : 'mypage.cloudManage.keys.access.no'
-        ),
-        lines: lines.length ? lines : [t('mypage.cloudManage.keys.access.none')],
-    };
 };

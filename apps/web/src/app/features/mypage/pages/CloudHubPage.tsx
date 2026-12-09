@@ -79,7 +79,9 @@ export const CloudHubPage = () => {
                             />
                             <ListRow
                                 title={t('mypage.cloudManage.hub.keys')}
+                                subtitle={canEnter ? undefined : t('mypage.cloudManage.hub.notEnterable')}
                                 trailing={chevron}
+                                disabled={!canEnter}
                                 onClick={go(ROUTES.mypage.cloud.keys(cloudId))}
                             />
                         </MenuCard>

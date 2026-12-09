@@ -13,11 +13,9 @@ import {
 } from '@chatic/design-system-primitives/components/ui/sheet';
 
 import { ConfirmDialog } from '../../channels/components/ConfirmDialog';
-import { ALL_ACCESS } from '../lib/cloudGrants';
+import { ALL_ACCESS, EMPTY_ACCESS, hasAccess } from '../lib/cloudGrants';
 import type { CloudGrantBody, CloudMember, GrantAccess, GrantDays } from '../lib/cloudGrants';
 import { AppPermsEditor } from './AppPermsEditor';
-
-const EMPTY_ACCESS: GrantAccess = { canCreateApps: false, apps: [] };
 
 const NAME_MAX = 40;
 const DAY_OPTIONS: { value: GrantDays; labelKey: string }[] = [
@@ -34,6 +32,7 @@ interface IssueGrantSheetProps {
     members: CloudMember[];
     myUserId: string;
     initialUserId?: string;
+    allowedDays: (number | null)[];
     isPending: boolean;
     onIssue: (body: CloudGrantBody) => Promise<boolean>;
 }
@@ -44,12 +43,15 @@ export const IssueGrantSheet = ({
     members,
     myUserId,
     initialUserId,
+    allowedDays,
     isPending,
     onIssue,
 }: IssueGrantSheetProps) => {
     const { t } = useTranslation();
     const [step, setStep] = useState<Step>('pick');
-    const [days, setDays] = useState<GrantDays>(7);
+    const [pickedDays, setDays] = useState<GrantDays>(7);
+    const dayOptions = DAY_OPTIONS.filter(option => allowedDays.includes(option.value));
+    const days = dayOptions.some(option => option.value === pickedDays) ? pickedDays : dayOptions[0]?.value;
     const [name, setName] = useState('');
     const [pickedUserId, setPickedUserId] = useState<string>();
     const [access, setAccess] = useState<GrantAccess>(EMPTY_ACCESS);
@@ -63,7 +65,7 @@ export const IssueGrantSheet = ({
     const userLabel = memberLabel(members.find(member => member.userId === userId));
     const holderIsOwner = members.find(member => member.userId === userId)?.role === 'owner';
     const sentAccess = holderIsOwner ? ALL_ACCESS : access;
-    const canNext = sentAccess.canCreateApps || sentAccess.apps.length > 0;
+    const canNext = hasAccess(sentAccess) && days !== undefined;
 
     const close = () => {
         onClose();
@@ -75,6 +77,7 @@ export const IssueGrantSheet = ({
     };
 
     const issue = async () => {
+        if (days === undefined) return;
         const ok = await onIssue({ userId, days, name: name.trim() || undefined, ...sentAccess });
         setStep(ok ? 'done' : 'pick');
     };
@@ -148,7 +151,7 @@ export const IssueGrantSheet = ({
                                     {t('mypage.cloudManage.keys.issue.lifetime')}
                                 </span>
                                 <div className="grid grid-cols-3 gap-2">
-                                    {DAY_OPTIONS.map(option => (
+                                    {dayOptions.map(option => (
                                         <button
                                             key={String(option.value)}
                                             onClick={() => setDays(option.value)}

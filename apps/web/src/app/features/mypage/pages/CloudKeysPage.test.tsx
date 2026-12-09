@@ -9,6 +9,7 @@ const navigate = jest.fn();
 const toast = jest.fn();
 const issue = jest.fn();
 const revoke = jest.fn();
+const update = jest.fn();
 let owned: { cloud?: { id: string; name: string }; isResolved: boolean };
 let grants: { data?: CloudGrantListView; isLoading: boolean; isError: boolean; refetch: jest.Mock };
 let members: { data?: CloudMember[]; isLoading: boolean; isError: boolean; refetch: jest.Mock };
@@ -27,7 +28,7 @@ jest.mock('../hooks/useCloudGrants', () => ({
     useCloudMembers: () => members,
     useCloudGrantsApi: () => ({ myUserId: 'U1' }),
     useIssueCloudGrant: () => ({ mutateAsync: issue, isPending: false }),
-    useUpdateCloudGrant: () => ({ mutateAsync: jest.fn(), isPending: false }),
+    useUpdateCloudGrant: () => ({ mutateAsync: update, isPending: false }),
     useRevokeCloudGrant: () => ({ mutateAsync: revoke, isPending: false }),
 }));
 
@@ -50,7 +51,7 @@ const key = (patch: Partial<CloudGrantView>): CloudGrantView =>
         ...patch,
     }) as CloudGrantView;
 
-const policy = { enabled: true, maxActive: 5, active: 2 } as CloudGrantListView['policy$'];
+const policy = { enabled: true, maxActive: 5, active: 2, days: [7, 90, null] } as CloudGrantListView['policy$'];
 
 beforeEach(() => {
     jest.clearAllMocks();
@@ -121,6 +122,59 @@ describe('CloudKeysPage', () => {
         fireEvent.click(screen.getAllByText(`${K}.issueTo`)[1]);
 
         expect(await screen.findByText(`${K}.issue.next`)).toBeDisabled();
+    });
+
+    it('keeps the saved app access when "all apps" is turned on and off again', async () => {
+        update.mockResolvedValue(key({ id: 'g2' }));
+        render(<CloudKeysPage />);
+
+        fireEvent.click(screen.getByText(`${K}.edit.title`));
+        const allApps = await screen.findByRole('switch', { name: `${K}.access.allApps` });
+        expect(screen.getAllByText(`shop · ${K}.perm.read`)).toHaveLength(2);
+        fireEvent.click(allApps);
+        fireEvent.click(allApps);
+        fireEvent.click(screen.getByText(`${K}.edit.save`));
+
+        await waitFor(() =>
+            expect(update).toHaveBeenCalledWith({
+                grantId: 'g2',
+                canCreateApps: false,
+                apps: [{ app: 'shop', perms: ['read'] }],
+            })
+        );
+    });
+
+    it('keeps "save" off when the edit leaves the key with nothing', async () => {
+        grants.data = {
+            ...(grants.data as CloudGrantListView),
+            list: [key({ id: 'g2', userId: 'U2', canCreateApps: true, apps: [] })],
+        };
+        render(<CloudKeysPage />);
+
+        fireEvent.click(screen.getByText(`${K}.edit.title`));
+        fireEvent.click(await screen.findByRole('switch', { name: `${K}.access.createApps` }));
+
+        expect(screen.getByText(`${K}.edit.save`)).toBeDisabled();
+    });
+
+    it('offers only the lifetimes the policy allows', async () => {
+        grants.data = { ...(grants.data as CloudGrantListView), policy$: { ...policy, days: [7, 90] } };
+        render(<CloudKeysPage />);
+
+        fireEvent.click(screen.getAllByText(`${K}.issueTo`)[0]);
+
+        expect(await screen.findByText(`${K}.issue.days90`)).toBeInTheDocument();
+        expect(screen.queryByText(`${K}.value.noExpiry`)).not.toBeInTheDocument();
+    });
+
+    it('shows the save-failed message, not the load-failed one, when a write fails', async () => {
+        revoke.mockRejectedValue(new Error('boom'));
+        render(<CloudKeysPage />);
+
+        fireEvent.click(screen.getAllByText(`${K}.revoke`)[1]);
+        fireEvent.click((await screen.findAllByText(`${K}.revoke`)).at(-1) as HTMLElement);
+
+        await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: `${K}.saveFailed`, variant: 'destructive' }));
     });
 
     it('revokes one key after the confirm', async () => {

@@ -20,7 +20,11 @@ import { relayCloudGrantsApi } from '../lib/relayCloudGrants';
 
 export const useCloudGrantsApi = (): CloudGrantsApi => {
     const { cloud } = runtime.data.useRuntimeRepositories();
-    return useMemo(() => relayCloudGrantsApi(cloud, String(runtime.session.getRelaySessionUser()?.id ?? '')), [cloud]);
+    const session = runtime.session.useGlobalSession();
+    return useMemo(
+        () => relayCloudGrantsApi(cloud, String(runtime.session.getRelaySessionUser()?.id ?? '')),
+        [cloud, session]
+    );
 };
 
 export const useCloudGrants = (cloudId: string | undefined) => {

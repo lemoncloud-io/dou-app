@@ -591,7 +591,8 @@
             "keys": {
                 "create": "New access key",
                 "intro": "People with an access key can deploy apps to this cloud from Claude Code on their own computer. Check which keys each member has, and revoke keys that are no longer needed.",
-                "membersTitle": "{{count}} members",
+                "membersTitle_one": "{{count}} member",
+                "membersTitle_other": "{{count}} members",
                 "count": "{{active}} of {{max}} keys in use",
                 "memberMe": "{{name}} (you)",
                 "formerMember": "Someone who left the cloud",
@@ -603,7 +604,8 @@
                 "keyCount_other": "{{count}} keys",
                 "memberNoKey": "No keys in use.",
                 "issueTo": "Issue key",
-                "endedTitle": "{{count}} ended keys",
+                "endedTitle_one": "{{count}} ended key",
+                "endedTitle_other": "{{count}} ended keys",
                 "endedDescription": "These keys expired or were revoked. They can no longer be used to deploy.",
                 "disabled": "Issuing new access keys is turned off for this cloud. You can still revoke existing keys.",
                 "limitReached": "You have reached the maximum number of keys in use. Revoke one to issue a new key.",
@@ -622,12 +624,16 @@
                     "apps": "App access"
                 },
                 "value": {
-                    "days": "{{count}} days",
-                    "hours": "{{count}} hours",
+                    "days_one": "{{count}} day",
+                    "days_other": "{{count}} days",
+                    "hours_one": "{{count}} hour",
+                    "hours_other": "{{count}} hours",
                     "noExpiry": "No expiry",
                     "neverUsed": "Not used yet",
-                    "daysAgo": "{{count}} days ago",
-                    "hoursAgo": "{{count}} hours ago"
+                    "daysAgo_one": "{{count}} day ago",
+                    "daysAgo_other": "{{count}} days ago",
+                    "hoursAgo_one": "{{count}} hour ago",
+                    "hoursAgo_other": "{{count}} hours ago"
                 },
                 "byAdmin": "DoU team",
                 "unnamed": "Unnamed key",
@@ -667,7 +673,9 @@
                     "allAppsShort": "All apps · all permissions",
                     "yes": "Allowed",
                     "no": "Not allowed",
-                    "none": "None"
+                    "none": "None",
+                    "everyApp": "All apps",
+                    "existingApps": "Current app access"
                 },
                 "perm": {
                     "read": "Read",
@@ -679,7 +687,8 @@
                     "note": "Changes apply right away. Keys already in use follow the new permissions from their next call.",
                     "save": "Save",
                     "saved": "Access updated"
-                }
+                },
+                "saveFailed": "Could not save. Try again."
             }
         },
         "policy": {

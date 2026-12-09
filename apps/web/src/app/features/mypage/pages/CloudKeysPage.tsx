@@ -14,7 +14,6 @@ import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpace
 import { cloudDisplayName } from '../../../utils';
 import { ConfirmDialog } from '../../channels/components/ConfirmDialog';
 import { CloudIdentity } from '../components/CloudIdentity';
-import { accessLines } from '../components/AppPermsEditor';
 import { EditGrantSheet } from '../components/EditGrantSheet';
 import { GrantKeyItem } from '../components/GrantKeyItem';
 import { IssueGrantSheet } from '../components/IssueGrantSheet';
@@ -28,7 +27,13 @@ import {
     useUpdateCloudGrant,
 } from '../hooks/useCloudGrants';
 import { useOwnedCloud } from '../hooks/useOwnedCloud';
-import { type CloudGrantBody, type CloudGrantView, type CloudMember, type GrantAccess } from '../lib/cloudGrants';
+import {
+    accessLines,
+    type CloudGrantBody,
+    type CloudGrantView,
+    type CloudMember,
+    type GrantAccess,
+} from '../lib/cloudGrants';
 import { classifyGrantError } from '../lib/grantError';
 
 type RevokeTarget = { grantId: string } | { all: 1 } | undefined;
@@ -82,7 +87,7 @@ export const CloudKeysPage = () => {
 
     const toastError = (error: unknown) => {
         const kind = classifyGrantError(error);
-        toast({ title: t(ERROR_TOAST_KEY[kind] ?? 'mypage.cloudManage.keys.failed'), variant: 'destructive' });
+        toast({ title: t(ERROR_TOAST_KEY[kind] ?? 'mypage.cloudManage.keys.saveFailed'), variant: 'destructive' });
         if (kind === 'gone') navigate(ROUTES.mypage.cloud.manage, { replace: true });
     };
 
@@ -260,6 +265,7 @@ export const CloudKeysPage = () => {
                 members={memberList}
                 myUserId={myUserId}
                 initialUserId={issueFor}
+                allowedDays={policy?.days ?? []}
                 isPending={issue.isPending}
                 onIssue={onIssue}
             />

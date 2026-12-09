@@ -15,6 +15,9 @@ describe('grantTimes', () => {
         expect(grantRemainingText(grant({ expiresAt: NOW + 2 * HOUR }), NOW)).toEqual({ key: `${K}.hours`, count: 2 });
         expect(grantRemainingText(grant({ expiresAt: NOW + 60_000 }), NOW)).toEqual({ key: `${K}.hours`, count: 1 });
         expect(grantRemainingText(grant({}), NOW)).toEqual({ key: `${K}.noExpiry` });
+        expect(grantRemainingText(grant({ expiresAt: NOW - HOUR }), NOW)).toEqual({
+            key: 'mypage.cloudManage.keys.status.expired',
+        });
     });
 
     it('reads the last use in days or hours ago, and never', () => {
