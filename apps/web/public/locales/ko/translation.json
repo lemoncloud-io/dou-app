@@ -619,8 +619,8 @@
                 "benefitComputer": "컴퓨터에서도 이어서 볼 수 있어요",
                 "signIn": "로그인",
                 "signedInWith": "{{method}}로 로그인 중",
-                "paired": "휴대폰으로 로그인됨",
-                "pairedNotice": "이 기기는 휴대폰으로 로그인했어요. 휴대폰에서 로그아웃하면 여기도 함께 로그아웃돼요."
+                "paired": "다른 기기로 로그인됨",
+                "pairedNotice": "이 기기는 다른 기기에서 로그인했어요. 그 기기에서 로그아웃하면 여기도 함께 로그아웃돼요."
             },
             "section": {
                 "account": "내 계정",
@@ -629,12 +629,12 @@
             },
             "row": {
                 "signIns": "로그인 방법",
-                "clouds": "내 클라우드 · 참여 중",
-                "cloudCounts": "만든 곳 {{owned}} · 참여 중 {{joined}}",
-                "cloudOwnedCount": "만든 곳 {{owned}}",
+                "clouds": "내 클라우드 · 초대받은 클라우드",
+                "cloudCounts": "내 클라우드 {{owned}} · 초대받은 클라우드 {{joined}}",
+                "cloudOwnedCount": "내 클라우드 {{owned}}",
                 "moveToAccount": "계정으로 옮기기",
-                "qrSignIn": "컴퓨터에서 로그인하기",
-                "qrSignInHint": "컴퓨터 화면의 QR 찍기",
+                "qrSignIn": "다른 기기에서 로그인하기",
+                "qrSignInHint": "다른 기기 화면의 QR 찍기",
                 "devices": "로그인된 기기"
             },
             "deviceOnly": {

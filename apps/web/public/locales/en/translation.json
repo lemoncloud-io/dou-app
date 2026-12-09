@@ -619,8 +619,8 @@
                 "benefitComputer": "Pick up where you left off on a computer",
                 "signIn": "Sign in",
                 "signedInWith": "Signed in with {{method}}",
-                "paired": "Signed in from your phone",
-                "pairedNotice": "This device signed in from your phone. If you log out on the phone, it logs out here too."
+                "paired": "Signed in from another device",
+                "pairedNotice": "This device signed in from another device. If you log out there, it logs out here too."
             },
             "section": {
                 "account": "My account",
@@ -629,12 +629,12 @@
             },
             "row": {
                 "signIns": "Sign-in methods",
-                "clouds": "My clouds · Joined",
-                "cloudCounts": "{{owned}} made · {{joined}} joined",
-                "cloudOwnedCount": "{{owned}} made",
+                "clouds": "My clouds · Invited clouds",
+                "cloudCounts": "My clouds {{owned}} · Invited clouds {{joined}}",
+                "cloudOwnedCount": "My clouds {{owned}}",
                 "moveToAccount": "Move to your account",
-                "qrSignIn": "Sign in on a computer",
-                "qrSignInHint": "Scan the QR on the computer screen",
+                "qrSignIn": "Sign in on another device",
+                "qrSignInHint": "Scan the QR on the other device's screen",
                 "devices": "Signed-in devices"
             },
             "deviceOnly": {

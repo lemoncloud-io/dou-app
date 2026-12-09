@@ -40,9 +40,9 @@ test('S12: signed in, My page groups the account, the clouds and the other devic
     await expect(page.getByText('Signed in with Google')).toBeVisible();
     await expect(page.getByText('Google · Phone number')).toBeVisible();
     await expect(page.getByText('Clouds', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: /My clouds · Joined/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /My clouds · Invited clouds/ })).toBeVisible();
     await expect(page.getByText('Other devices', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Sign in on a computer/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Sign in on another device/ })).toBeVisible();
     await evidence.shot('My page, signed in');
 
     await page.getByRole('button', { name: /Sign-in methods/ }).click();

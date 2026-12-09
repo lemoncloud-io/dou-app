@@ -147,7 +147,7 @@ groups in `components/MyPageAccountSections.tsx`, picked in this order:
 
 | State                               | What the hub shows                                                                                                                                                             | Where it ends                                    |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
-| Opened by QR (`useIsPairedSession`) | the name, "signed in from your phone", one line that logging out on the phone ends this one, subscription, the clouds row                                                      | Settings' logout, this computer only             |
+| Opened by QR (`useIsPairedSession`) | the name, "signed in from another device", one line that logging out there ends this one, subscription, the clouds row                                                         | Settings' logout, this computer only             |
 | No account (`useIsAccountGuest`)    | "not signed in" with two benefits and a Sign in button, the card of clouds joined without signing in with Move on each row, a line on how to leave a cloud                     | no logout; a cloud is left from its own settings |
 | Signed in                           | the profile with the sign-in method, then "my account" (sign-in methods, subscription), "clouds" (made and joined counts, the move row), "other devices" (QR sign-in, devices) | Settings' logout                                 |
 
@@ -156,6 +156,9 @@ and the toasts after signing in still say "저장" for now, as the shared `guest
 invite's `GuestCloudSaveRow.tsx` beside the old rows, and also need `feature.auth.guestCloudSave`, which
 supplies their data. Signed out, Move opens the sign-in sheet for that cloud; signed in, the row opens
 the move sheet.
+
+The QR view cannot name the kind of device that approved it (phone, tablet, desktop, web): the
+pairing claim carries only the approver's name, taken from its user agent, so the line stays generic.
 
 The method in the profile line is a guess from what is attached, social first, then the phone: the
 server keeps no record of which one this session used.
