@@ -1,0 +1,31 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@chatic/design-system-primitives';
+import { getAgentApi } from '@chatic/host-web-desktop-shell';
+
+import { PageShell } from '../../../shared';
+import { AgentConnection } from './AgentConnection';
+
+export const AgentPage = () => {
+    const { t } = useTranslation();
+    const [tab, setTab] = useState('connection');
+    const api = getAgentApi();
+
+    return (
+        <PageShell title={t('agent.title')} backTo="/settings" backLabel={t('settings.title')}>
+            {api ? (
+                <Tabs value={tab} onValueChange={setTab}>
+                    <TabsList>
+                        <TabsTrigger value="connection">{t('agent.tabConnection')}</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="connection" className="mt-4">
+                        <AgentConnection />
+                    </TabsContent>
+                </Tabs>
+            ) : (
+                <p className="text-caption text-muted-foreground">{t('agent.unavailable')}</p>
+            )}
+        </PageShell>
+    );
+};

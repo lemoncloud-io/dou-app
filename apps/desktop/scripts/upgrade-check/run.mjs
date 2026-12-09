@@ -14,7 +14,7 @@ const electronBin = requireFromRoot('electron');
 const { chromium } = requireFromRoot('playwright-core');
 const { build } = requireFromRoot('esbuild');
 
-const SCENARIOS = ['page-relaunch', 'engine-takeover', 'mcp-tools'];
+const SCENARIOS = ['page-relaunch', 'engine-takeover', 'mcp-tools', 'agent-connectors'];
 const APP_NAME = 'DoU Dev';
 const USER_DATA_NAME = 'chatic-desktop-dev';
 const DEPLOYED_DEV_WEB = 'https://dou-dev.chatic.io';
@@ -133,11 +133,11 @@ const buildShell = (work, name, origin, engineSession, presetFile) => {
     return appDir;
 };
 
-const launch = async (appDir, home, inspectPort = null) => {
+const launch = async (appDir, home, inspectPort = null, extraEnv = {}) => {
     const port = await freePort();
     const child = track(
         spawn(electronBin, [appDir, `--remote-debugging-port=${port}`, ...(inspectPort ? [`--inspect=${inspectPort}`] : [])], {
-            env: childEnv({ CFFIXED_USER_HOME: home }),
+            env: childEnv({ CFFIXED_USER_HOME: home, ...extraEnv }),
             stdio: ['ignore', ...Array(2).fill(openSync(`${home}-shell.log`, 'a'))],
         })
     );
@@ -322,15 +322,15 @@ const closeWindowsInMain = async inspectPort => {
     if (visible !== 0) throw new Error(`closing the windows left ${visible} visible`);
 };
 
-const registeredArgv = socketPath =>
+const engineCall = (socketPath, method, params = {}) =>
     new Promise((done, fail) => {
         const socket = createConnection(socketPath);
         let buffer = '';
         const timer = setTimeout(() => {
             socket.destroy();
-            fail(new Error('the engine did not answer dou/register/list'));
+            fail(new Error(`the engine did not answer ${method}`));
         }, 20_000);
-        socket.on('connect', () => socket.write(`${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'dou/register/list', params: {} })}\n`));
+        socket.on('connect', () => socket.write(`${JSON.stringify({ jsonrpc: '2.0', id: 1, method, params })}\n`));
         socket.on('data', chunk => {
             buffer += chunk.toString('utf8');
             for (const line of buffer.split('\n').slice(0, -1)) {
@@ -338,8 +338,8 @@ const registeredArgv = socketPath =>
                 if (message.id !== 1) continue;
                 clearTimeout(timer);
                 socket.end();
-                if (Array.isArray(message.result?.argv)) done(message.result.argv);
-                else fail(new Error(`dou/register/list answered no argv: ${JSON.stringify(message.error ?? message.result)}`));
+                if (message.error) fail(new Error(`${method} failed: ${JSON.stringify(message.error)}`));
+                else done(message.result);
             }
             buffer = buffer.slice(buffer.lastIndexOf('\n') + 1);
         });
@@ -348,6 +348,101 @@ const registeredArgv = socketPath =>
             fail(error);
         });
     });
+
+const registeredArgv = async socketPath => {
+    const result = await engineCall(socketPath, 'dou/register/list');
+    if (!Array.isArray(result?.argv)) throw new Error(`dou/register/list answered no argv: ${JSON.stringify(result)}`);
+    return result.argv;
+};
+
+const STUB_CLAUDE = `#!${process.execPath}
+const { appendFileSync, existsSync, readFileSync, writeFileSync } = require('node:fs');
+const { join } = require('node:path');
+const home = process.env.HOME;
+const args = process.argv.slice(2);
+appendFileSync(join(home, 'claude-calls.log'), JSON.stringify(args) + '\\n');
+if (args[0] === '--version') { process.stdout.write('0.0.0 (stub)\\n'); process.exit(0); }
+const file = join(home, '.claude.json');
+const config = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
+config.mcpServers = config.mcpServers ?? {};
+if (args[0] === 'mcp' && args[1] === 'add') {
+    const at = args.indexOf('--');
+    config.mcpServers[args[at - 1]] = { type: 'stdio', command: args[at + 1], args: args.slice(at + 2) };
+} else if (args[0] === 'mcp' && args[1] === 'remove') {
+    delete config.mcpServers[args[args.length - 1]];
+} else {
+    process.exit(2);
+}
+writeFileSync(file, JSON.stringify(config, null, 2));
+`;
+
+const claudeHome = home => {
+    const bin = join(home, 'stub-bin');
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(join(bin, 'claude'), STUB_CLAUDE, { mode: 0o755 });
+    mkdirSync(join(home, 'Library', 'Application Support', 'Claude'), { recursive: true });
+    const keychains = join(home, 'Library', 'Keychains');
+    if (!existsSync(keychains)) symlinkSync(join(homedir(), 'Library', 'Keychains'), keychains);
+    return { HOME: home, PATH: `${bin}:${process.env.PATH ?? ''}` };
+};
+
+const realClaudeFiles = [
+    join(homedir(), '.claude.json'),
+    join(homedir(), '.claude', 'settings.json'),
+    join(homedir(), 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json'),
+];
+
+const realClaudeMarks = work =>
+    realClaudeFiles.map(path => {
+        if (!existsSync(path)) return `${path}: absent`;
+        const text = readFileSync(path, 'utf8');
+        const stable = path.endsWith('.claude.json') ? '' : ` ${fingerprint(path)}`;
+        return `${path}: ${text.includes(work) ? 'names the check' : 'clean'}${stable}`;
+    });
+
+const readJson = path => {
+    try {
+        return JSON.parse(readFileSync(path, 'utf8'));
+    } catch {
+        return null;
+    }
+};
+
+const engineServer = config =>
+    Object.values(config?.mcpServers ?? {}).find(server => (server?.args ?? []).some(arg => String(arg).endsWith('/engine/main.mjs')));
+
+const openClaudePage = async page => {
+    await page.evaluate(() => {
+        window.history.pushState({}, '', '/settings');
+        window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    await page.getByRole('button', { name: /^Claude\b/ }).click({ timeout: 30_000 });
+    await page.getByRole('heading', { name: 'Claude Code' }).waitFor({ state: 'visible', timeout: 30_000 });
+};
+
+const connectClient = async (page, client) => {
+    const card = page.getByRole('region', { name: client });
+    await card.getByRole('button', { name: 'Connect', exact: true }).click({ timeout: 30_000 });
+    await card.getByText('Connected', { exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
+};
+
+const checkConnectors = async (page, home, socketPath) => {
+    const reasons = [];
+    await openClaudePage(page);
+    await connectClient(page, 'Claude Code');
+    const code = engineServer(readJson(join(home, '.claude.json')));
+    if (!code) reasons.push('Connect left no engine server in the temporary .claude.json');
+    await connectClient(page, 'Claude Desktop');
+    const desktop = engineServer(readJson(join(home, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json')));
+    if (!desktop) reasons.push('Connect left no engine server in the temporary Claude Desktop config');
+    const listed = await engineCall(socketPath, 'dou/register/list');
+    log(`engine registrations: code ${listed.claudeCode}, desktop ${listed.claudeDesktop}, name ${listed.name}`);
+    if (listed.claudeCode !== 'registered') reasons.push(`the engine reports Claude Code ${listed.claudeCode}`);
+    if (listed.claudeDesktop !== 'registered') reasons.push(`the engine reports Claude Desktop ${listed.claudeDesktop}`);
+    const calls = existsSync(join(home, 'claude-calls.log')) ? readFileSync(join(home, 'claude-calls.log'), 'utf8') : '';
+    if (!calls.includes('"add"')) reasons.push('the engine never ran the stub claude, so it may have used a real one');
+    return reasons;
+};
 
 const listToolsThroughPipe = argv =>
     new Promise((done, fail) => {
@@ -408,7 +503,7 @@ const runPersona = async (work, persona, origin, oldApp, newApp, engineScenario)
         const secondHome = sabotage === 'fresh-home' ? join(work, `home-${persona}-fresh`) : home;
         mkdirSync(secondHome, { recursive: true });
         const inspectPort = scenario === 'mcp-tools' ? await freePort() : null;
-        const second = await launch(newApp, secondHome, inspectPort);
+        const second = await launch(newApp, secondHome, inspectPort, scenario === 'agent-connectors' ? claudeHome(secondHome) : {});
         const secondPage = await mainPage(second.browser, origin);
         const consoleLines = [];
         secondPage.on('console', message => {
@@ -428,6 +523,12 @@ const runPersona = async (work, persona, origin, oldApp, newApp, engineScenario)
                 await keepEvidence('reload');
                 reasons.push(`a reload is not signed in (path ${new URL(secondPage.url()).pathname})`);
             }
+            after = await pageSnapshot(secondPage);
+        }
+        if (scenario === 'agent-connectors') {
+            const socketPath = join(secondHome, 'Library', 'Application Support', USER_DATA_NAME, 'engine', 'mcp.sock');
+            reasons.push(...(await checkConnectors(secondPage, secondHome, socketPath)));
+            await keepEvidence('agent');
             after = await pageSnapshot(secondPage);
         }
         if (scenario === 'mcp-tools') {
@@ -488,6 +589,7 @@ const runPersona = async (work, persona, origin, oldApp, newApp, engineScenario)
 const run = async () => {
     const work = mkdtempSync('/tmp/uc-');
     const realBefore = fingerprint(join(realUserData, 'secrets.bin'));
+    const claudeBefore = realClaudeMarks(work);
     const reasons = [];
     try {
         const env = await webEnv();
@@ -499,7 +601,7 @@ const run = async () => {
         const engineScenario = scenario !== 'page-relaunch';
         const oldApp = buildShell(work, 'old', origin, false, presetFile);
         const newApp = engineScenario ? buildShell(work, 'new', origin, true, presetFile) : oldApp;
-        for (const persona of ['guest', 'account']) {
+        for (const persona of scenario === 'agent-connectors' ? ['guest'] : ['guest', 'account']) {
             reasons.push(...(await runPersona(work, persona, origin, oldApp, newApp, engineScenario)));
         }
     } catch (error) {
@@ -507,6 +609,7 @@ const run = async () => {
     } finally {
         stopAll();
         if (fingerprint(join(realUserData, 'secrets.bin')) !== realBefore) reasons.push(`the real userData at ${realUserData} changed`);
+        compare(reasons, 'the real Claude files', claudeBefore, realClaudeMarks(work));
         if (keep) log(`kept ${work}`);
         else rmSync(work, { recursive: true, force: true });
     }
