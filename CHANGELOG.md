@@ -1,5 +1,22 @@
 # Changelog
 
+## [2026-12-09] - No version updates
+
+### Features
+
+- (desktop) connect Codex to the DoU engine
+- (cli) connect the engine to the Codex CLI
+- (desktop) connect Codex from the Claude page
+- (desktop-tauri) connect Codex from the Agent tab
+
+### Bug Fixes
+
+- (cli) end the codex add failure before the removed note
+
+### Refactor
+
+- (cli) share binary candidates and probe codex with claude
+
 ## [2026-12-09] - root@0.186.0, @chatic/desktop-web@0.67.0
 
 ### Features
