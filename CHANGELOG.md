@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026-12-09] - No version updates
+
+### Features
+
+- (desktop-web,config) open dou studio from the sign-in hand-off
+
 ## [2026-12-08] - No version updates
 
 ### Features
