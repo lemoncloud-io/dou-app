@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026-12-09] - root@0.184.1, @chatic/web@0.106.1
+
+### Bug Fixes
+
+- (web) draw the room files audio cell in the same neutral tile as the others
+
 ## [2026-12-09] - No version updates
 
 ### Bug Fixes
