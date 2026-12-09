@@ -272,6 +272,7 @@ export const SUB_WEB_VIEW_REPOSITORY_WHITELIST = {
             makeCloud: deny('write'),
             releaseCloud: deny('write'),
             retryCloudSetup: deny('write'),
+            fetchCloudUsage: deny('otherCloud'),
             fetchMiniAppUrl: deny('otherCloud'),
             saveMiniAppUrl: deny('write'),
             fetchCloudMembers: deny('otherCloud'),

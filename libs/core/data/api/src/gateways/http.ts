@@ -36,6 +36,7 @@ export type CloudHttpDomainGateway = Pick<
     | 'make'
     | 'release'
     | 'workspace'
+    | 'usage'
     | 'verifyEmail'
     | 'members'
     | 'grants'

@@ -11,3 +11,4 @@ export * from './bubble';
 export * from './audio';
 export * from './toast';
 export * from './brand';
+export * from './meter';

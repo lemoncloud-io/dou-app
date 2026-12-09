@@ -9,3 +9,4 @@ export * from './useEnsureCloudSession';
 export * from './useOwnedCloud';
 export * from './useOwnedClouds';
 export * from './useRetryCloudSetup';
+export * from './useCloudUsage';

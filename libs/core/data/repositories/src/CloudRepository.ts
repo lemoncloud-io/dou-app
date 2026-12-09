@@ -35,6 +35,7 @@ export interface ICloudRepository extends DisposableRepository {
     makeCloud(body: CloudBody, opts?: CloudMakeOptions): Promise<DomainCloud>;
     releaseCloud(cloudId: string, opts?: CloudReleaseOptions): Promise<DomainCloud>;
     retryCloudSetup(cloudId: string): Promise<DomainCloud>;
+    fetchCloudUsage<T = unknown>(cloudId: string, params: Record<string, unknown>): Promise<T>;
     fetchMiniAppUrl(cloudId: string): Promise<string>;
     saveMiniAppUrl(cloudId: string, url: string): Promise<string>;
     fetchCloudMembers(cloudId: string): Promise<CloudMemberUserView[]>;
@@ -106,6 +107,10 @@ export class CloudRepository extends BaseRepository implements ICloudRepository 
 
     public async retryCloudSetup(cloudId: string): Promise<DomainCloud> {
         return this.requireHttp().retryCloudSetup(cloudId, this.getRequestContext());
+    }
+
+    public async fetchCloudUsage<T = unknown>(cloudId: string, params: Record<string, unknown>): Promise<T> {
+        return this.requireHttp().fetchCloudUsage<T>(cloudId, params);
     }
 
     public async fetchMiniAppUrl(cloudId: string): Promise<string> {
