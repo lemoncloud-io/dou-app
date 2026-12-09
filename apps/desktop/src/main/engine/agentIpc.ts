@@ -147,7 +147,7 @@ const parse = (raw: unknown): { action: string; request: Record<string, unknown>
     }
     const target = request['target'];
     if ((action === 'connect' || action === 'disconnect') && !(typeof target === 'string' && TARGETS.has(target))) {
-        return fail('bad_request', 'The target must be claude-code or claude-desktop.');
+        return fail('bad_request', 'The target must be claude-code, claude-desktop or codex.');
     }
     if (action === 'saveSettings' && !settingsChange(request['settings'])) {
         return fail('bad_request', 'The settings are not in the shape the engine takes.');

@@ -104,8 +104,9 @@ export const connectCodex = async (env: ConnectEnv, request: CodexConnectRequest
     }
     const added = await run(env, ['mcp', 'add', name, '--', line.command, ...line.args]);
     if (added.code === 0) return { connected: 'codex', name };
-    const gone = ours ? ` The earlier ${name} entry was already removed; connect again.` : '';
-    return { failed: failureOf('add', added) + gone };
+    const failed = failureOf('add', added);
+    if (!ours) return { failed };
+    return { failed: `${failed.replace(/\.?$/, '.')} The earlier ${name} entry was already removed; connect again.` };
 };
 
 export const disconnectCodex = async (

@@ -167,7 +167,7 @@ describe('connecting codex', () => {
             return args[1] === 'remove' ? { code: 0 } : { code: 1, stderr: 'disk full\n' };
         });
         expect(await connectCodex(env, request)).toEqual({
-            failed: 'disk full The earlier dou-prod entry was already removed; connect again.',
+            failed: 'disk full. The earlier dou-prod entry was already removed; connect again.',
         });
     });
 });
