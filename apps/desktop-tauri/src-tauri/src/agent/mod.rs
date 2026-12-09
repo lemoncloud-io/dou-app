@@ -24,9 +24,12 @@ impl Agent {
         self.sidecar.as_ref()
     }
 
-    pub fn shutdown(&self) {
-        if let Some(sidecar) = &self.sidecar {
-            sidecar.stop();
-        }
+    pub fn shutdown(&self) -> bool {
+        let Some(sidecar) = &self.sidecar else {
+            return false;
+        };
+        let served_here = sidecar.status() == crate::sidecar::Status::Running;
+        sidecar.stop();
+        served_here
     }
 }

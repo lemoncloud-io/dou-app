@@ -18,7 +18,7 @@ describe('ALL_MODULES — the full registry', () => {
     it('declares the expected number of keys', () => {
         const registry = ConfigRegistry.merge(ALL_MODULES);
 
-        expect(registry.keys()).toHaveLength(117);
+        expect(registry.keys()).toHaveLength(118);
     });
 
     it('도메인 사이에 중복 키가 없다', () => {
@@ -54,7 +54,7 @@ describe('ALL_MODULES — the full registry', () => {
             if (surface) counts[surface] = (counts[surface] ?? 0) + 1;
         }
 
-        expect(counts).toEqual({ user: 4, labs: 2, dev: 90, internal: 21 });
+        expect(counts).toEqual({ user: 4, labs: 2, dev: 90, internal: 22 });
     });
 
     it.each<[Stage, boolean]>([
@@ -112,5 +112,13 @@ describe('ALL_MODULES — the full registry', () => {
         ['PROD', 'dou-tauri'],
     ])('opens the %s Tauri channel with the %s scheme', (stage, scheme) => {
         expect(resolveInStage('net.deeplink.tauriProtocol', stage)).toBe(scheme);
+    });
+
+    it.each<[Stage, string]>([
+        ['LOCAL', 'dou-studio-dev'],
+        ['DEV', 'dou-studio-dev'],
+        ['PROD', 'dou-studio'],
+    ])('opens the %s DoU Studio channel with the %s scheme', (stage, scheme) => {
+        expect(resolveInStage('net.deeplink.studioProtocol', stage)).toBe(scheme);
     });
 });

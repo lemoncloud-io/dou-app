@@ -4,6 +4,7 @@ const configValues: Record<string, unknown> = {
     'net.socialOauth.endpoint': 'https://relay.example',
     'net.deeplink.desktopProtocol': 'chatic-dev',
     'net.deeplink.tauriProtocol': 'dou-tauri-dev',
+    'net.deeplink.studioProtocol': 'dou-studio-dev',
 };
 vi.mock('@chatic/runtime-react', async () =>
     (await import('@chatic/runtime-react/testing')).fakeRuntimeModule({
@@ -89,6 +90,10 @@ describe('buildOAuthDeeplink', () => {
         expect(new URL(buildOAuthDeeplink('google', 'abc', 'n1')).searchParams.get('nonce')).toBe('n1');
     });
 
+    it('opens the DoU Studio scheme for the studio app name', () => {
+        expect(buildOAuthDeeplink('google', 'abc', 'n1', 'studio').startsWith('dou-studio-dev://oauth?')).toBe(true);
+    });
+
     it('opens the Tauri scheme only for the tauri app name', () => {
         expect(buildOAuthDeeplink('google', 'abc', 'n1', 'tauri').startsWith('dou-tauri-dev://oauth?')).toBe(true);
         expect(buildOAuthDeeplink('google', 'abc', 'n1', 'evil').startsWith('chatic-dev://oauth?')).toBe(true);
@@ -97,6 +102,10 @@ describe('buildOAuthDeeplink', () => {
 });
 
 describe('buildAppDeeplink', () => {
+    it('opens DoU Studio for the studio app name', () => {
+        expect(buildAppDeeplink('studio')).toBe('dou-studio-dev://open');
+    });
+
     it('opens the Tauri app only for the tauri app name', () => {
         expect(buildAppDeeplink('tauri')).toBe('dou-tauri-dev://open');
         expect(buildAppDeeplink('evil')).toBe('chatic-dev://open');

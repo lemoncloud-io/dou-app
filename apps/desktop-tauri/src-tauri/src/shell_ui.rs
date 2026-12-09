@@ -241,11 +241,12 @@ pub fn show_main(app: &AppHandle) {
 }
 
 fn show_main_now(app: &AppHandle) {
-    if crate::window::main_webview(app).is_none()
-        && let Err(error) = crate::window::recreate_main(app)
-    {
-        eprintln!("the main window could not be reopened: {error}");
-        return;
+    if crate::window::main_webview(app).is_none() {
+        if let Err(error) = crate::window::recreate_main(app) {
+            crate::logs::shell_warn(&format!("the main window could not be reopened: {error}"));
+            return;
+        }
+        crate::logs::shell("the main window opened again");
     }
     show_in_dock(app);
     let _ = crate::window::reveal(app);
@@ -294,6 +295,7 @@ pub fn leave_dock_when_last_closes(app: &AppHandle, closed: &str) {
     if !only_window_left(&labels, closed) {
         return;
     }
+    crate::logs::shell("the last window closed; the app keeps running in the menu bar");
     DOCK_HIDDEN.store(true, std::sync::atomic::Ordering::SeqCst);
     if let Err(error) = app.set_dock_visibility(false) {
         eprintln!("the Dock icon could not be hidden: {error}");

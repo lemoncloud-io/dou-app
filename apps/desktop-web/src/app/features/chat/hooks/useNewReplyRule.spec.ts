@@ -37,6 +37,14 @@ describe('useNewReplyRule', () => {
         expect(result.current.seenByRoot?.get('1')).toBe(4);
     });
 
+    it('marks a thread opened by its parent id under its chatNo, the key the footer counts by', () => {
+        const { result } = render('C1', [chat(1), chat(3, '1')]);
+
+        act(() => useThreadStore.getState().open('C1:1', 'C1'));
+
+        expect(result.current.seenByRoot?.get('1')).toBe(3);
+    });
+
     it('ignores a thread open in another channel', () => {
         const { result } = render('C1', [chat(1), chat(3, '1')]);
 

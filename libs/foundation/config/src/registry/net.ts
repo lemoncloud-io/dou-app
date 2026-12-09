@@ -114,6 +114,17 @@ export const netModule: ConfigRegistryModule = {
         writableBy: [],
         persist: 'none',
     },
+    'net.deeplink.studioProtocol': {
+        title: 'DoU Studio protocol scheme',
+        description:
+            'The custom protocol that opens DoU Studio when its sign-in hand-off names it (app=studio), so neither the Electron app nor a DoU Tauri build of the same channel is woken. Follows the stage like the desktop protocol.',
+        type: 'string',
+        defaultValue: 'dou-studio',
+        byStage: { LOCAL: 'dou-studio-dev', DEV: 'dou-studio-dev' },
+        surface: 'internal',
+        writableBy: [],
+        persist: 'none',
+    },
     'net.retry.maxRetries': {
         title: 'HTTP retry count',
         description: 'The maximum number of times a failed request is retried.',

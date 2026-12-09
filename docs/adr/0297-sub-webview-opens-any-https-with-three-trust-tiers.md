@@ -1,6 +1,6 @@
 # ADR-0297: A sub WebView opens any https site, in one of three trust tiers
 
-> Status: Accepted · Decided: 2026-11-09 · Implemented: `feat/mini-app-hub-link-desktop` (the desktop
+> Status: Accepted (the opened-origin rule amended by [ADR-0408](./0408-an-external-sites-sub-webview-follows-it-across-https-origins.md) for the `external` tier) · Decided: 2026-11-09 · Implemented: `feat/mini-app-hub-link-desktop` (the desktop
 > shell and the shared rule), `feat/mini-app-hub-link-mobile` (the phone shell and the mobile web's Lab
 > card)
 > · Scope: `libs/shared` (`utils/subWebViewTrust.ts`, `utils/miniAppLaunchParams.ts`) ·

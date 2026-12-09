@@ -1,5 +1,33 @@
 # Changelog
 
+## [2026-12-08] - No version updates
+
+### Features
+
+- (design-system,desktop-web) open every webhook card in the builder
+
+## [2026-12-08] - No version updates
+
+### Features
+
+- (design-system,desktop-web,web) show set-up on builder card links
+
+### Bug Fixes
+
+- (design-system,desktop-web,web) open, not set up, on builder links
+
+## [2026-12-08] - root@0.183.0, @chatic/desktop-web@0.65.0
+
+### Features
+
+- (desktop-web) show read positions in the thread panel (ADR-0410)
+
+## [2026-12-08] - No version updates
+
+### Bug Fixes
+
+- (mobile,desktop,mini-app-host) keep an external site's sub view on the https sites it reaches
+
 ## [2026-12-08] - root@0.182.0, @chatic/web@0.106.0
 
 ### Features

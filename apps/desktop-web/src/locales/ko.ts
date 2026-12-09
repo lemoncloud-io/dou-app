@@ -490,6 +490,8 @@ export const ko: EnTranslation = {
     'chat.edited': '(수정됨)',
     'chat.editedTitle': '보낸 뒤에 수정한 메시지예요.',
     'chat.webhook.openSource': '원문 보기',
+    'chat.webhook.openBuilder': '빌더에서 열기',
+    'chat.webhook.builderHint': '블록킷 빌더에서 이 카드를 볼 수 있어요.',
     'chat.editFailed': '수정을 저장하지 못했어요. 다시 시도해 주세요.',
     'chat.delete': '메시지 삭제',
     'chat.deleteConfirm.title': '이 메시지를 삭제할까요?',

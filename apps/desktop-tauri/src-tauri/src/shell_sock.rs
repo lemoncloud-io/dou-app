@@ -212,6 +212,16 @@ where
 }
 
 #[cfg(unix)]
+pub fn endpoint_file(paths: &Paths) -> std::path::PathBuf {
+    paths.shell_sock()
+}
+
+#[cfg(windows)]
+pub fn endpoint_file(paths: &Paths) -> std::path::PathBuf {
+    paths.shell_pipe()
+}
+
+#[cfg(unix)]
 pub fn start(paths: &Paths, host: Arc<dyn Host>) -> io::Result<()> {
     use std::os::unix::fs::PermissionsExt;
     let path = paths.shell_sock();

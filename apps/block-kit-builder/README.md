@@ -58,5 +58,6 @@ it. It holds no session and sends nothing: it starts no runtime and opens no soc
   name; the same gap keeps `actions` blocks out of the palette.
 - **Applying an edit to a sender's next cards.** A card linked in from a sender
   (`?template=<builder id>#card=<base64url JSON>`, read once and kept in the fragment so the host never
-  sees it) opens here, but an edit has nowhere to go: it needs a template store, a save API, and the
+  sees it), or from the desktop app's "Open in builder" on any webhook card (template `webhook` or the
+  card's channel), opens here, but an edit has nowhere to go: it needs a template store, a save API, and the
   sender fetching the template when it sends.

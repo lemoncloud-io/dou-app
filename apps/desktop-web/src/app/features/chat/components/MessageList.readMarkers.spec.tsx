@@ -179,12 +179,6 @@ describe('MessageList read markers', () => {
         expect(screen.queryByRole('button', { name: /Seen/ })).toBeNull();
     });
 
-    it('gives every message a counted pill where no cursors are wired, as in a thread', () => {
-        renderList([message(1, 'ada'), message(2, 'bob')]);
-
-        expect(screen.getAllByText(/^Seen/)).toHaveLength(2);
-    });
-
     it('draws no marker when nobody has cursors yet', () => {
         renderList([message(1, 'ada')], []);
 

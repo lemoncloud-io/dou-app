@@ -136,7 +136,10 @@ November 2026) have neither badge nor accent.
   card, after everything else it draws; the title stays plain text. `takeSourceLink` reads the address
   from `source$.url` first, and for an older message from the server's `<url|원문 보기>` element at the
   end of the card's last line, which it takes off either way so the link shows once. Only an
-  `http`/`https` address is linked. It opens through `handleUrlClick` like any other card link.
+  `http`/`https` address is linked. It opens through `handleUrlClick` like any other card link. When
+  the address is the sender's own Block Kit Builder page (`isBlockKitBuilderUrl`), the line is a hint
+  (`chat.room.attachment.builderHint`) and an "Open in builder" link (`chat.room.attachment.openBuilder`)
+  instead.
 
 **Truncation is the bubble's affordance.** Over 200 characters the bubble cuts, appends an ellipsis
 outside the tokenizer's output, and offers "view all" → `MessageDetailDialog`. A card never
@@ -820,7 +823,7 @@ flashed a message nobody had asked for that time.
 - A webhook card's badge, accent colour and source link are pinned by `@chatic/design-system-chat-core`'s
   `cardAccent.spec.ts`, `sourceLink.spec.ts` and `BlockKitMessage.spec.tsx`, and in this row by
   `ChannelMessageRow.test.tsx` (`source$` badge and accent, `source$: null`, the link as the last line,
-  an `attach$`-only message read as its summary).
+  a builder source as the builder line, an `attach$`-only message read as its summary).
 - The send entrance is pinned by `useStackIn.test.ts` (the keyframes, mount-only decision, reduced
   motion, clip release) and by the stacking cases in `ChannelRoomPage.test.tsx` (only my pending row
   asks for it, and the optimistic-to-server id swap does not remount the row).
