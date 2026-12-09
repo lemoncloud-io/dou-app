@@ -46,6 +46,19 @@ export const claudeCandidates = (path = process.env.PATH ?? '', home = homedir()
 export const findClaude = (candidates = claudeCandidates(), canRun = runnable): string | null =>
     candidates.find(canRun) ?? null;
 
+export const codexCandidates = (path = process.env.PATH ?? '', home = homedir()): string[] => [
+    ...path
+        .split(delimiter)
+        .filter(Boolean)
+        .map(dir => join(dir, 'codex')),
+    join(home, '.local', 'bin', 'codex'),
+    '/opt/homebrew/bin/codex',
+    '/usr/local/bin/codex',
+];
+
+export const findCodex = (candidates = codexCandidates(), canRun = runnable): string | null =>
+    candidates.find(canRun) ?? null;
+
 export type Availability = { ok: true; path: string } | { ok: false; reason: 'not_installed' | 'signed_out' };
 
 const signedOut = (statusJson: string): boolean => {
