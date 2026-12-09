@@ -494,6 +494,36 @@ describe('agent_unavailable', () => {
         });
     });
 
+    it("builds Claude's MCP line from the program the engine was given, refusing a translocated one", async () => {
+        const host = (execPath: string) => ({
+            platform: 'darwin' as const,
+            home: dir,
+            uid: 0,
+            exec: async () => ({ code: 0, stdout: '', stderr: '' }),
+            execPath,
+            argv1: undefined,
+        });
+        const given = [
+            '/usr/bin/env',
+            'ELECTRON_RUN_AS_NODE=1',
+            '/Applications/DoU.app/Contents/MacOS/DoU',
+            '/x/main.mjs',
+        ];
+        const start = (execPath: string, program: string[]) =>
+            askMethods({
+                profile: join(dir, 'profile'),
+                stage: 'prod',
+                user: () => me,
+                host: host(execPath),
+                program,
+                runner: { available: async () => ({ ok: true, path: fake }) },
+            })['dou/ask/start']({ kind: 'free', prompt: 'x' });
+        await expect(start('/private/var/AppTranslocation/x/DoU', given)).resolves.toBeDefined();
+        await expect(
+            start('/Applications/DoU.app/Contents/MacOS/DoU', ['/private/var/AppTranslocation/x/DoU'])
+        ).rejects.toMatchObject({ code: 'agent_unavailable' });
+    });
+
     it('checks the fake Claude Code for a login', async () => {
         await expect(checkClaude(fake)).resolves.toEqual({ ok: true, path: fake });
         const signedOut = (file: string, args: string[]) =>

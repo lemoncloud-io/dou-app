@@ -162,6 +162,11 @@ const CloudsGroup = () => {
                 trailing={<Chevron />}
                 onClick={() => navigate(ROUTES.mypage.cloud.manage)}
             />
+            <ListRow
+                title={t('mypage.myKeys.entry')}
+                trailing={<Chevron />}
+                onClick={() => navigate(ROUTES.mypage.myKeys)}
+            />
             <DeviceOnlyMoveRow />
         </Group>
     );
@@ -249,6 +254,11 @@ export const PairedSections = ({ entries }: { entries: MyPageEntries }) => {
                     title={t('mypage.accountScreens.row.clouds')}
                     trailing={<Chevron />}
                     onClick={() => navigate(ROUTES.mypage.cloud.manage)}
+                />
+                <ListRow
+                    title={t('mypage.myKeys.entry')}
+                    trailing={<Chevron />}
+                    onClick={() => navigate(ROUTES.mypage.myKeys)}
                 />
             </Group>
             <HelpRow />

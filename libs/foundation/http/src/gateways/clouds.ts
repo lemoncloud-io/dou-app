@@ -5,6 +5,79 @@ import type { HttpGatewayExecutor } from './types';
 export type RelayCloudView = CloudView & { miniAppUrl?: string };
 export type RelayCloudBody = CloudBody & { miniAppUrl?: string };
 
+export type GrantKind = 'session' | 'login' | 'key';
+export type GrantStatus = 'active' | 'expired' | 'revoked';
+export type CloudGrantPerm = 'read' | 'edit' | 'delete';
+export interface CloudGrantApp {
+    app: string;
+    perms: CloudGrantPerm[];
+}
+export interface CloudGrantView {
+    id: string;
+    name?: string;
+    kind: GrantKind;
+    profile: string;
+    sessionName: string;
+    userId: string;
+    cloudId: string;
+    workspaceId: string;
+    issuedBy?: string;
+    issuedByRole?: 'owner' | 'admin';
+    issuedAt: number;
+    expiresAt?: number;
+    revokedAt?: number;
+    usedAt?: number;
+    status: GrantStatus;
+    region: string;
+    user$?: { id: string; name?: string; nick?: string };
+    canCreateApps?: boolean;
+    apps?: CloudGrantApp[];
+}
+export interface CloudGrantPolicyView {
+    enabled: boolean;
+    maxActive: number;
+    active: number;
+    useLimitPerHour: number;
+    keySeconds: number;
+    days: (number | null)[];
+    kinds: GrantKind[];
+    profiles: string[];
+    updatedAt?: number;
+    updatedBy?: string;
+}
+export interface CloudGrantListView {
+    cloudId: string;
+    policy$: CloudGrantPolicyView;
+    list: CloudGrantView[];
+    total: number;
+}
+export interface CloudGrantRevokeView extends CloudGrantListView {
+    revoked: string[];
+}
+export interface CloudGrantBody {
+    userId: string;
+    days: 7 | 90 | null;
+    name?: string;
+    canCreateApps: boolean;
+    apps: CloudGrantApp[];
+}
+export interface CloudGrantUpdateBody {
+    grantId: string;
+    canCreateApps: boolean;
+    apps: CloudGrantApp[];
+}
+export interface CloudGrantRevokeBody {
+    grantId?: string;
+    all?: 1;
+}
+export interface CloudMemberUserView {
+    id: string;
+    name?: string;
+    nick?: string;
+    isOwner: boolean;
+    joinedAt?: number;
+}
+
 export interface CloudHttpGateway {
     get(cloudId: string): Promise<RelayCloudView>;
     list(params?: Record<string, unknown>): Promise<ListResult<CloudView>>;
@@ -13,6 +86,11 @@ export interface CloudHttpGateway {
     release(cloudId: string, params?: Record<string, unknown>): Promise<CloudView>;
     workspace(cloudId: string): Promise<CloudView>;
     verifyEmail(body: CloudVerifyEmailBody, params?: { dryRun?: boolean }): Promise<CloudVerifyEmailView>;
+    members(cloudId: string): Promise<ListResult<CloudMemberUserView>>;
+    grants(cloudId: string, params?: { mine?: 1 }): Promise<CloudGrantListView>;
+    grant(cloudId: string, body: CloudGrantBody): Promise<CloudGrantView>;
+    revokeGrant(cloudId: string, body: CloudGrantRevokeBody): Promise<CloudGrantRevokeView>;
+    updateGrant(cloudId: string, body: CloudGrantUpdateBody): Promise<CloudGrantView>;
 }
 
 export const createCloudHttpGateway = (exec: HttpGatewayExecutor): CloudHttpGateway => {
@@ -68,6 +146,40 @@ export const createCloudHttpGateway = (exec: HttpGatewayExecutor): CloudHttpGate
                 method: 'POST',
                 baseURL: `${relay()}/clouds/0/verify-email`,
                 params: { ...params },
+                body,
+            }),
+
+        members: cloudId =>
+            exec.executeSignedRelayRequest<ListResult<CloudMemberUserView>>({
+                method: 'GET',
+                baseURL: `${relay()}/clouds/${cloudId}/members`,
+            }),
+
+        grants: (cloudId, params) =>
+            exec.executeSignedRelayRequest<CloudGrantListView, never, { mine?: 1 }>({
+                method: 'GET',
+                baseURL: `${relay()}/clouds/${cloudId}/grants`,
+                ...(params?.mine ? { params: { mine: 1 } } : {}),
+            }),
+
+        grant: (cloudId, body) =>
+            exec.executeSignedRelayRequest<CloudGrantView, CloudGrantBody>({
+                method: 'POST',
+                baseURL: `${relay()}/clouds/${cloudId}/grant`,
+                body,
+            }),
+
+        revokeGrant: (cloudId, body) =>
+            exec.executeSignedRelayRequest<CloudGrantRevokeView, CloudGrantRevokeBody>({
+                method: 'POST',
+                baseURL: `${relay()}/clouds/${cloudId}/revoke-grant`,
+                body,
+            }),
+
+        updateGrant: (cloudId, body) =>
+            exec.executeSignedRelayRequest<CloudGrantView, CloudGrantUpdateBody>({
+                method: 'POST',
+                baseURL: `${relay()}/clouds/${cloudId}/update-grant`,
                 body,
             }),
     };

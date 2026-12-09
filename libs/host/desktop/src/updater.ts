@@ -30,7 +30,7 @@ let listenersAttached = false;
 let activeHost: UpdaterBridgeHost | null = null;
 let lastStatus: OnUpdateStatusPayload['status'] | undefined;
 
-export const startUpdater = (host: UpdaterBridgeHost, beforeQuit: () => void): void => {
+export const startUpdater = (host: UpdaterBridgeHost, beforeQuit: () => void | Promise<void>): void => {
     if (!app.isPackaged) return;
 
     activeHost = host;
@@ -41,8 +41,10 @@ export const startUpdater = (host: UpdaterBridgeHost, beforeQuit: () => void): v
     });
     host.registerHandler('RestartToUpdate', () => {
         setImmediate(() => {
-            beforeQuit();
-            autoUpdater.quitAndInstall();
+            void Promise.resolve()
+                .then(beforeQuit)
+                .catch(() => undefined)
+                .then(() => autoUpdater.quitAndInstall());
         });
         return { type: 'OnRestartToUpdate', success: true, data: { success: true } };
     });

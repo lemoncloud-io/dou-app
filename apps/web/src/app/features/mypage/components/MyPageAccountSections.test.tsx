@@ -173,3 +173,22 @@ describe('Help row', () => {
         expect(navigate).toHaveBeenLastCalledWith('/help');
     });
 });
+
+describe('My keys row', () => {
+    it.each([
+        ['S12 signed in', () => <SignedInSections entries={entries} />],
+        ['S20 paired', () => <PairedSections entries={entries} />],
+    ])('%s: opens the keys the user holds', (_state, ui) => {
+        render(ui());
+
+        fireEvent.click(screen.getByText('mypage.myKeys.entry'));
+
+        expect(navigate).toHaveBeenLastCalledWith('/mypage/keys');
+    });
+
+    it('is not offered while signed out', () => {
+        render(<SignedOutSections entries={entries} onSignIn={jest.fn()} />);
+
+        expect(screen.queryByText('mypage.myKeys.entry')).toBeNull();
+    });
+});

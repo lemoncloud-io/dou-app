@@ -30,6 +30,12 @@
         },
         {
             "path": "../../core/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../core/session/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../storage/compose/tsconfig.lib.json"
         }
     ]
 }

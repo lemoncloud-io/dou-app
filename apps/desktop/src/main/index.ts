@@ -7,9 +7,17 @@ import { bootCustomUi } from './customUiIpc';
 import { CUSTOM_UI_SCHEME_PRIVILEGES } from './customUiProtocol';
 import { bindDeeplinkEvents, openColdDeeplink, registerProtocolClient } from './deeplinks';
 import { createDeviceVault } from './deviceVault';
+import {
+    createDesktopEngineSession,
+    engineClaudeTrayItems,
+    engineSessionEnabled,
+    pageVault,
+    registerEngineAgent,
+    registerEngineOffer,
+} from './engine/desktopEngine';
 import { bindDownloads } from './downloadsIpc';
 import { createWindow, type MainWindowDeps } from './mainWindow';
-import { buildAppMenu } from './menus';
+import { buildAppMenu, setEngineTrayItems } from './menus';
 import { registerMacNotifications } from './osNotifications';
 import { shellState } from './shellState';
 import { DesktopSubWebViewService } from './subWebView/DesktopSubWebViewService';
@@ -25,7 +33,22 @@ const subWebViewService = new DesktopSubWebViewService(error => console.error('[
 
 const secureStorage = createDeviceVault();
 
-const windowDeps: MainWindowDeps = { secureStorage, subWebViewService };
+let mainWindow: BrowserWindow | null = null;
+
+const engine = engineSessionEnabled(import.meta.env.MAIN_VITE_ENGINE_SESSION, process.platform)
+    ? createDesktopEngineSession({
+          vault: secureStorage,
+          reloadPage: () => mainWindow?.webContents.reload(),
+      })
+    : undefined;
+
+const windowDeps: MainWindowDeps = {
+    secureStorage: pageVault(secureStorage),
+    subWebViewService,
+    ...(engine ? { engine } : {}),
+};
+
+let engineStopped = false;
 
 const singleInstanceLock = app.requestSingleInstanceLock();
 if (!singleInstanceLock) {
@@ -35,8 +58,15 @@ if (!singleInstanceLock) {
 
     bindDeeplinkEvents();
 
-    app.on('before-quit', () => {
+    app.on('before-quit', event => {
         shellState.isQuitting = true;
+        if (!engine || engineStopped) return;
+        if (shellState.installingUpdate) return;
+        event.preventDefault();
+        void engine.stop().finally(() => {
+            engineStopped = true;
+            app.quit();
+        });
     });
 
     app.whenReady().then(() => {
@@ -45,9 +75,12 @@ if (!singleInstanceLock) {
         bootCustomUi();
 
         void secureStorage.start();
+        registerEngineOffer(engine);
+        registerEngineAgent(engine);
 
         Menu.setApplicationMenu(buildAppMenu());
-        createWindow(windowDeps);
+        if (engine) setEngineTrayItems(engineClaudeTrayItems());
+        mainWindow = createWindow(windowDeps);
 
         registerMacNotifications();
 
@@ -56,7 +89,7 @@ if (!singleInstanceLock) {
         app.on('activate', () => {
             const [existing] = BrowserWindow.getAllWindows();
             if (!existing) {
-                createWindow(windowDeps);
+                mainWindow = createWindow(windowDeps);
                 return;
             }
             bringToFront(existing);

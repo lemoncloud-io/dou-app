@@ -95,14 +95,14 @@ jobs:
                   node scripts/smoke/server.mjs 4173 120000 &
                   server=$!
                   sleep 1
-                  binary=target/debug/dou-tauri
-                  if [ "$RUNNER_OS" = "Windows" ]; then binary=target/debug/dou-tauri.exe; fi
+                  binary=target/debug/dou-studio
+                  if [ "$RUNNER_OS" = "Windows" ]; then binary=target/debug/dou-studio.exe; fi
                   "$binary" > smoke-app.log 2>&1 &
                   app=$!
                   status=0
                   wait $server || status=$?
                   kill $app 2>/dev/null || true
-                  if [ "$RUNNER_OS" = "Windows" ]; then taskkill //F //T //IM dou-tauri.exe || true; fi
+                  if [ "$RUNNER_OS" = "Windows" ]; then taskkill //F //T //IM dou-studio.exe || true; fi
                   sleep 2
                   cat smoke-app.log
                   exit $status

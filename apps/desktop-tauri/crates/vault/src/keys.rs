@@ -7,6 +7,7 @@ pub trait KeySource: Send + Sync {
 pub struct KeyringKeys {
     service: String,
     account: String,
+    legacy_service: Option<String>,
 }
 
 impl KeyringKeys {
@@ -14,7 +15,19 @@ impl KeyringKeys {
         Self {
             service: service.to_string(),
             account: account.to_string(),
+            legacy_service: None,
         }
+    }
+
+    pub fn adopting(mut self, legacy_service: Option<&str>) -> Self {
+        self.legacy_service = legacy_service.map(str::to_string);
+        self
+    }
+
+    fn legacy_key(&self) -> Option<[u8; 32]> {
+        let service = self.legacy_service.as_deref()?;
+        let secret = Entry::new(service, &self.account).ok()?.get_secret().ok()?;
+        <[u8; 32]>::try_from(secret.as_slice()).ok()
     }
 }
 
@@ -25,10 +38,16 @@ impl KeySource for KeyringKeys {
             Ok(secret) => <[u8; 32]>::try_from(secret.as_slice())
                 .map_err(|_| "the stored vault key has the wrong length".to_string()),
             Err(keyring::Error::NoEntry) => {
-                let mut fresh = [0u8; 32];
-                getrandom::fill(&mut fresh).map_err(|e| e.to_string())?;
-                entry.set_secret(&fresh).map_err(|e| e.to_string())?;
-                Ok(fresh)
+                let key = match self.legacy_key() {
+                    Some(adopted) => adopted,
+                    None => {
+                        let mut fresh = [0u8; 32];
+                        getrandom::fill(&mut fresh).map_err(|e| e.to_string())?;
+                        fresh
+                    }
+                };
+                entry.set_secret(&key).map_err(|e| e.to_string())?;
+                Ok(key)
             }
             Err(error) => Err(error.to_string()),
         }

@@ -56,4 +56,4 @@
 - `InfoField`: a read-only label and value that looks like a form field. A missing value means the caller leaves the
   field out, never a dash, so the screen does not state a fact the server did not send.
 - `RoomFilesSummary`: `loading` draws placeholder bars for the counts, because `0` would say the room has none.
-  `accent` draws a cell navy with a white glyph (the design marks the audio cell this way); which cell is the host's call.
+  Every cell shares one neutral tile; the design's navy audio cell was dropped on purpose, so no kind stands out.

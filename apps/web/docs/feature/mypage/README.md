@@ -1,6 +1,6 @@
 # mypage — the account hub and the tree below it
 
-`apps/web/src/app/features/mypage` owns the MY tab and the tree behind it: **18 pages** across four
+`apps/web/src/app/features/mypage` owns the MY tab and the tree behind it: **20 pages** across four
 depths, from the identity card at `/mypage` down to policy text and the Lab (experiments and the debug
 unlock). It is the
 app's settings surface, and it is also where three different kinds of profile meet — which is the
@@ -31,6 +31,8 @@ plus feedback's, whose screen lives in another feature.
 | `CloudEditPage`                                                 | `…/:id/edit`                     | the cloud **entity's** name, owner-only                                             |
 | `CloudDetailPage`                                               | `…/:id/detail`                   | the cloud's facts, its recovery email, and where it is released                     |
 | `CloudPlacesPage`                                               | `…/:id/places`                   | the places the cloud holds                                                          |
+| `CloudKeysPage`                                                 | `…/:id/keys`                     | the cloud's access keys — members, active and ended keys, issue, change, revoke     |
+| `MyKeysPage`                                                    | `/mypage/keys`                   | the access keys the signed-in user holds, by cloud                                  |
 | `SettingsPage`                                                  | `/mypage/settings`               | device and app preferences, version, logout                                         |
 | `NotificationSettingsPage`                                      | `/mypage/settings/notifications` | push mute and message preview                                                       |
 | `LabPage`                                                       | `/mypage/settings/lab`           | experiments, the mini app card with DoU's games, debug-only pages, the debug unlock |
@@ -145,11 +147,11 @@ release someone else's cloud.
 `feature.auth.accountScreens` (off by default, on in LOCAL and DEV) swaps the hub's body for one of three
 groups in `components/MyPageAccountSections.tsx`, picked in this order:
 
-| State                               | What the hub shows                                                                                                                                                                                          | Where it ends                                    |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Opened by QR (`useIsPairedSession`) | the name, "signed in from another device", one line that logging out there ends this one, subscription, the clouds row                                                                                      | Settings' logout, this computer only             |
-| No account (`useIsAccountGuest`)    | "not signed in" with two benefits and a Sign in button, the card of clouds joined without signing in with Link on each row, a line on how to leave a cloud                                                  | no logout; a cloud is left from its own settings |
-| Signed in                           | the profile with the sign-in method, then "my account" (sign-in methods, subscription), "clouds" (made and joined counts, the move row), "other devices" (signing in another device by QR or code, devices) | Settings' logout                                 |
+| State                               | What the hub shows                                                                                                                                                                                                   | Where it ends                                    |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Opened by QR (`useIsPairedSession`) | the name, "signed in from another device", one line that logging out there ends this one, subscription, the clouds row and my keys                                                                                   | Settings' logout, this computer only             |
+| No account (`useIsAccountGuest`)    | "not signed in" with two benefits and a Sign in button, the card of clouds joined without signing in with Link on each row, a line on how to leave a cloud                                                           | no logout; a cloud is left from its own settings |
+| Signed in                           | the profile with the sign-in method, then "my account" (sign-in methods, subscription), "clouds" (made and joined counts, my keys, the move row), "other devices" (signing in another device by QR or code, devices) | Settings' logout                                 |
 
 Every state ends with a Help row that opens `/help`, the help topics.
 

@@ -9,12 +9,12 @@ Everything this app keeps between loads goes through a store from the [`storage/
 `src/config/adapters/stores.ts` calls `resolveStorageStores()` (`@chatic/runtime-hybrid-web`) once, as
 `desktopStores`, and that one set is handed out:
 
-| To                  | What                                                                                                                                                                                                                |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| the session         | `secret` — the shell's `safeStorage` vault when it says it keeps one, else `localStorage` in the shell, `sessionStorage` in a browser tab; `plain` — `localStorage` in the shell, `sessionStorage` in a browser tab |
-| `@chatic/config`    | its `local`/`session` ports, through `createWebConfigPorts(desktopStores)`                                                                                                                                          |
-| the runtime         | `device` for the sync cursor watermark, the raw `webSession` for a window's invited-cloud cache                                                                                                                     |
-| this app's features | `deviceStore`, `tabStore` and `plainStore` from `src/app/storage/`, pointed at the set by `main.tsx`                                                                                                                |
+| To                  | What                                                                                                                                                                                                                                                                                                              |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the session         | `secret` — the shell's `safeStorage` vault when it says it keeps one, else `localStorage` in the shell, `sessionStorage` in a browser tab; `plain` — `localStorage` in the shell, `sessionStorage` in a browser tab, with the session's own keys also in the vault when the shell declares `sessionVault` (below) |
+| `@chatic/config`    | its `local`/`session` ports, through `createWebConfigPorts(desktopStores)`                                                                                                                                                                                                                                        |
+| the runtime         | `device` for the sync cursor watermark, the raw `webSession` for a window's invited-cloud cache                                                                                                                                                                                                                   |
+| this app's features | `deviceStore`, `tabStore` and `plainStore` from `src/app/storage/`, pointed at the set by `main.tsx`                                                                                                                                                                                                              |
 
 The runtime takes its share through the page's runtime declaration (`src/config/desktop-web.ts`): its
 `storage.desktop` adapter hands the session the set's `secret`, `plain` and `device` — loading the vault
@@ -26,6 +26,14 @@ port is fixed to that one adapter, so a `port.*` setting cannot move the session
 
 `deviceStore` and `tabStore` are the same in the shell and in a browser tab; `plainStore` is the
 session's `plain` and follows it.
+
+When the shell declares `sessionVault: true` in `CHATIC_APP_CAPABILITIES` (the Electron shell does), the
+session's `plain` is `sessionPlainVault` over `localStorage` and the vault. The boot moves the session's own
+plain keys (`SESSION_KEYS.plain`: the selected cloud and place, the cloud identities, the device and guest ids,
+the paired clouds) into the vault once, and from then on those keys are read from the vault and written to
+both, so a process outside the page that holds the session reads the same values and a later launch of the
+page sees its changes. Every other key stays in `localStorage` only. The rules, including how a change made
+by an older build is kept: [`libs/core/auth` docs/session](../../../../libs/core/auth/docs/session/README.md#the-device-vault-at-boot).
 
 ## The features' three stores
 
