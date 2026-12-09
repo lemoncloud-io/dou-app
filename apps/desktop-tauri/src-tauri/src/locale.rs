@@ -120,10 +120,12 @@ pub enum Text {
     NotWidened,
     RegisteredDesktop,
     RegisteredCode,
+    RegisteredCodex,
     PermissionsNotWritten,
     Conflict,
     RemovedDesktop,
     RemovedCode,
+    RemovedCodex,
     DefaultProfile,
     ProfileNumbered,
     NewProfile,
@@ -156,10 +158,12 @@ pub fn text(lang: Lang, key: Text) -> &'static str {
             "Claude 데스크톱에 연결했다. Claude 데스크톱을 다시 시작하면 표시된다."
         }
         (Lang::Ko, RegisteredCode) => "Claude Code에 연결했다.",
+        (Lang::Ko, RegisteredCodex) => "Codex에 연결했다. 새 Codex 세션에서 보인다.",
         (Lang::Ko, PermissionsNotWritten) => "Claude Code 허용 규칙을 쓰지 못했다:",
         (Lang::Ko, Conflict) => "다른 DoU가 이미 연결되어 있다. 먼저 그 연결을 해제해야 한다.",
         (Lang::Ko, RemovedDesktop) => "Claude 데스크톱에서 연결을 해제했다.",
         (Lang::Ko, RemovedCode) => "Claude Code에서 연결을 해제했다.",
+        (Lang::Ko, RemovedCodex) => "Codex에서 연결을 해제했다.",
         (Lang::Ko, DefaultProfile) => "기본 프로필",
         (Lang::Ko, ProfileNumbered) => "프로필",
         (Lang::Ko, NewProfile) => "새 프로필로 열기",
@@ -187,10 +191,14 @@ pub fn text(lang: Lang, key: Text) -> &'static str {
             "Registered with Claude Desktop. Restart Claude Desktop to load it."
         }
         (Lang::En, RegisteredCode) => "Registered with Claude Code.",
+        (Lang::En, RegisteredCodex) => {
+            "Registered with Codex. Start a new Codex session to load it."
+        }
         (Lang::En, PermissionsNotWritten) => "The Claude Code permission rules were not written:",
         (Lang::En, Conflict) => "Another DoU is already registered there. Remove it first.",
         (Lang::En, RemovedDesktop) => "Removed from Claude Desktop.",
         (Lang::En, RemovedCode) => "Removed from Claude Code.",
+        (Lang::En, RemovedCodex) => "Removed from Codex.",
         (Lang::En, DefaultProfile) => "Default profile",
         (Lang::En, ProfileNumbered) => "Profile",
         (Lang::En, NewProfile) => "Open a New Profile",

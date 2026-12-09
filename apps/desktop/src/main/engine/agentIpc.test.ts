@@ -247,17 +247,43 @@ describe('agentIpcHandler', () => {
             name: 'dou-engine',
             claudeCode: 'not-installed',
             claudeDesktop: 'registered',
+            codex: 'registered',
             argv: ['/usr/bin/env', 'ELECTRON_RUN_AS_NODE=1', '/A/DoU', '/A/engine/main.mjs', 'mcp'],
         };
         request.mockResolvedValue(list);
         await expect(answer(TRUSTED, { action: 'connectors' })).resolves.toEqual({
             ok: true,
-            value: { name: 'dou-engine', claudeCode: 'not-installed', claudeDesktop: 'registered' },
+            value: {
+                name: 'dou-engine',
+                claudeCode: 'not-installed',
+                claudeDesktop: 'registered',
+                codex: 'registered',
+            },
+        });
+        request.mockResolvedValue({ ...list, codex: 'something-new' });
+        await expect(answer(TRUSTED, { action: 'connectors' })).resolves.toMatchObject({
+            value: { codex: 'unreadable' },
         });
         await expect(answer(TRUSTED, { action: 'copyCommand' })).resolves.toEqual({ ok: true, value: true });
         expect(copy).toHaveBeenCalledWith(
             'claude mcp add --scope user dou-engine -- /usr/bin/env ELECTRON_RUN_AS_NODE=1 /A/DoU /A/engine/main.mjs mcp'
         );
+    });
+
+    it('connects Codex and names it when it asks to replace another DoU', async () => {
+        const { answer, request, confirm } = handler();
+        request.mockResolvedValue({ connected: 'codex', name: 'dou-engine' });
+        await expect(
+            answer(TRUSTED, { action: 'connect', target: 'codex', replace: true, language: 'en' })
+        ).resolves.toEqual({
+            ok: true,
+            value: { connected: true, name: 'dou-engine' },
+        });
+        expect(confirm).toHaveBeenCalledWith(
+            TRUSTED,
+            expect.objectContaining({ message: expect.stringContaining('Codex') })
+        );
+        expect(request).toHaveBeenCalledWith('/p/mcp.sock', 'dou/register/add', { target: 'codex', replace: true });
     });
 
     it('reads the rooms from the rooms_list tool, without the untrusted wrapper or rooms with no id', async () => {

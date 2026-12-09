@@ -358,8 +358,10 @@ const registeredArgv = async socketPath => {
 const claudeHome = home => {
     const bin = join(home, 'stub-bin');
     mkdirSync(bin, { recursive: true });
-    copyFileSync(join(here, 'stub-claude.cjs'), join(bin, 'claude'));
-    chmodSync(join(bin, 'claude'), 0o755);
+    for (const name of ['claude', 'codex']) {
+        copyFileSync(join(here, `stub-${name}.cjs`), join(bin, name));
+        chmodSync(join(bin, name), 0o755);
+    }
     mkdirSync(join(home, 'Library', 'Application Support', 'Claude'), { recursive: true });
     const keychains = join(home, 'Library', 'Keychains');
     if (!existsSync(keychains)) symlinkSync(join(homedir(), 'Library', 'Keychains'), keychains);
@@ -370,13 +372,14 @@ const realClaudeFiles = [
     join(homedir(), '.claude.json'),
     join(homedir(), '.claude', 'settings.json'),
     join(homedir(), 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json'),
+    join(homedir(), '.codex', 'config.toml'),
 ];
 
 const realClaudeMarks = work =>
     realClaudeFiles.map(path => {
         if (!existsSync(path)) return `${path}: absent`;
         const text = readFileSync(path, 'utf8');
-        const stable = path.endsWith('.claude.json') ? '' : ` ${fingerprint(path)}`;
+        const stable = path.endsWith('.claude.json') || path.endsWith('config.toml') ? '' : ` ${fingerprint(path)}`;
         return `${path}: ${text.includes(work) ? 'names the check' : 'clean'}${stable}`;
     });
 
@@ -415,8 +418,13 @@ const checkConnectors = async (page, home, socketPath) => {
     await connectClient(page, 'Claude Desktop');
     const desktop = engineServer(readJson(join(home, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json')));
     if (!desktop) reasons.push('Connect left no engine server in the temporary Claude Desktop config');
+    await connectClient(page, 'Codex');
+    const codexConfigPath = join(home, '.codex', 'config.toml');
+    const codexConfig = existsSync(codexConfigPath) ? readFileSync(codexConfigPath, 'utf8') : '';
+    if (!codexConfig.includes('/engine/main.mjs')) reasons.push('Connect left no engine server in the temporary ~/.codex/config.toml');
     const listed = await engineCall(socketPath, 'dou/register/list');
-    log(`engine registrations: code ${listed.claudeCode}, desktop ${listed.claudeDesktop}, name ${listed.name}`);
+    log(`engine registrations: code ${listed.claudeCode}, desktop ${listed.claudeDesktop}, codex ${listed.codex}, name ${listed.name}`);
+    if (listed.codex !== 'registered') reasons.push(`the engine reports Codex ${listed.codex}`);
     if (listed.claudeCode !== 'registered') reasons.push(`the engine reports Claude Code ${listed.claudeCode}`);
     if (listed.claudeDesktop !== 'registered') reasons.push(`the engine reports Claude Desktop ${listed.claudeDesktop}`);
     await page.getByRole('tab', { name: 'Permissions' }).click({ timeout: 30_000 });
@@ -430,6 +438,10 @@ const checkConnectors = async (page, home, socketPath) => {
     await page.getByText('Cleared when DoU restarts. Message text is not kept.').waitFor({ state: 'visible', timeout: 30_000 });
     const calls = existsSync(join(home, 'claude-calls.log')) ? readFileSync(join(home, 'claude-calls.log'), 'utf8') : '';
     if (!calls.includes('"add"')) reasons.push('the engine never ran the stub claude, so it may have used a real one');
+    const codexCalls = join(home, 'codex-calls.log');
+    if (!(existsSync(codexCalls) && readFileSync(codexCalls, 'utf8').includes('"add"'))) {
+        reasons.push('the engine never ran the stub codex, so it may have used a real one');
+    }
     return reasons;
 };
 

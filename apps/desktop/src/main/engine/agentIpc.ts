@@ -24,7 +24,7 @@ export interface AgentDeps<E extends IpcSenderEvent = IpcSenderEvent> {
     request?: EngineRequest;
 }
 
-const TARGETS: ReadonlySet<string> = new Set(['claude-code', 'claude-desktop']);
+const TARGETS: ReadonlySet<string> = new Set(['claude-code', 'claude-desktop', 'codex']);
 const TIERS: ReadonlySet<string> = new Set(['off', 'read', 'write', 'full']);
 const STATUSES: ReadonlySet<string> = new Set(['registered', 'not-registered', 'different', 'not-installed']);
 const ACTIONS: ReadonlySet<string> = new Set([
@@ -147,7 +147,7 @@ const parse = (raw: unknown): { action: string; request: Record<string, unknown>
     }
     const target = request['target'];
     if ((action === 'connect' || action === 'disconnect') && !(typeof target === 'string' && TARGETS.has(target))) {
-        return fail('bad_request', 'The target must be claude-code or claude-desktop.');
+        return fail('bad_request', 'The target must be claude-code, claude-desktop or codex.');
     }
     if (action === 'saveSettings' && !settingsChange(request['settings'])) {
         return fail('bad_request', 'The settings are not in the shape the engine takes.');
@@ -183,6 +183,7 @@ const answer = async <E extends IpcSenderEvent>(deps: AgentDeps<E>, event: E, ra
                     name: list['name'],
                     claudeCode: statusOf(list['claudeCode']),
                     claudeDesktop: statusOf(list['claudeDesktop']),
+                    codex: statusOf(list['codex']),
                 });
             }
             case 'copyCommand': {
