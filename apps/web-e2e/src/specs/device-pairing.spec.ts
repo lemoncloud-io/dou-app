@@ -43,7 +43,7 @@ test('a code the app approves shows the done screen with the account, then start
 
     await openCodeScreen(page);
 
-    await expect(page.getByRole('heading', { name: 'Sign in with QR' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sign in with another device' })).toBeVisible();
     await expect(codeOnScreen(page)).toHaveText('0734 4168');
     await expect(page.getByTestId('pairing-qr')).toBeVisible();
     await expect(page.getByTestId('pairing-remaining')).toContainText('New number in');
@@ -65,7 +65,7 @@ test('a code the app approves shows the done screen with the account, then start
     });
     await expect(page.getByText('Signs out with your phone')).toBeVisible();
     await page.getByRole('button', { name: 'Why this signs out with your phone' }).click();
-    await expect(page.getByRole('tooltip')).toContainText('Signing out on the phone that scanned the QR');
+    await expect(page.getByRole('tooltip')).toContainText('Signing out on the phone that signed you in');
     await evidence.shot('the done screen');
 
     expect(pairing.claims).toEqual(['e2e-pairing-1', 'e2e-pairing-1']);
@@ -177,7 +177,7 @@ test('a signed-in app signs a computer in to the account and every cloud it is i
     await openInApp(page, '/mypage/devices');
     const row = page.getByTestId('pairing-row-e2e-check-1');
     await expect(row).toContainText('Web');
-    await expect(row).toContainText('Signed in with QR · All clouds · 3 days ago');
+    await expect(row).toContainText('Signed in with another device · All clouds · 3 days ago');
     await expect(row.getByRole('button', { name: 'Sign out' })).toBeVisible();
     await evidence.shot('the signed-in devices list');
 });

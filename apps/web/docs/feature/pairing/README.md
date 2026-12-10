@@ -41,7 +41,7 @@ The scope words a QR sign-in is shown with — "my account", "all clouds", "only
 
 ## The code screen
 
-`/mypage/login/pair`, "Sign in with QR", opened from the login screen. The login screen
+`/mypage/login/pair`, "Sign in with another device" (a QR or a code), opened from the login screen. The login screen
 hands its location state on, so leaving after a sign-in goes back past both screens to wherever the user
 started (`navigate(-2)`), or home when the app has nothing behind them.
 
@@ -152,16 +152,16 @@ back. Everyone else gets one list, headed "if you didn't add a device yourself, 
 - **Devices** — `UserRepository.listDevices()` on the active slot, so in a cloud the list is that
   cloud's. This device comes first and is marked "this device"; every other row has "Sign out". Each
   row: the kind of device and online or how long ago it was active ("3 days ago", "yesterday",
-  `Intl.RelativeTimeFormat`). In a cloud the confirm adds that a device which signed in with QR can come
+  `Intl.RelativeTimeFormat`). In a cloud the confirm adds that a device which signed in with another device can come
   back until its QR sign-in is signed out too. `closed` only says a close was sent, so the list is
   re-read rather than trusted. The list is asked for on every open (`devicesKeys`, per cloud), and a
   server that does not answer `user.list-device` shows an error with a retry — dev's customer clouds do
   not yet.
 - **QR sign-ins** — inside the app, on an account that is not a secondary device — the devices that
-  can approve. Standing approvals, newest sign-in first, each with the requester's kind of device, "signed in with QR", the
+  can approve. Standing approvals, newest sign-in first, each with the requester's kind of device, "signed in with another device", the
   scope ("all clouds", "my account" for an older account-only approval, "only Lemon") and how long ago.
   An account approval no device finished signing in with yet reads "not signed in yet" in place of
-  "signed in with QR", and can be signed out like the rest, so it is never left standing unseen.
+  "signed in with another device", and can be signed out like the rest, so it is never left standing unseen.
   "Sign out" revokes it, and the confirm warns per scope: an account sign-in ends at once, but cloud
   screens already open there may stay until that device reloads (the cloud sessions live on the
   customer cloud, which the relay's revoke does not reach); a one-cloud sign-in cannot come back, but an
@@ -180,7 +180,7 @@ card and the sign-out confirm name the requester the same way.
 
 Settings' logout goes through `runtime.session.usePairingAwareLogout` while the
 flag is on: an approving app with approvals still standing shows `mypage/components/PairingLogoutDialog`
-("the N devices you signed in with QR are signed out too", each with requester and scope, plus a
+("the N devices you signed in with another device are signed out too", each with requester and scope, plus a
 caveat about open cloud screens when the approval included a cloud), revokes them all on confirm and then opens `/auth/logout` as before. With
 nothing approved, in a browser, on a secondary device, or when the list cannot be read, the logout
 happens at once.

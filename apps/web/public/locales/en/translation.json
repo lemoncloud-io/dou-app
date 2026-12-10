@@ -2435,9 +2435,9 @@
             "devices": "Devices"
         },
         "code": {
-            "title": "Sign in with QR",
+            "title": "Sign in with another device",
             "instruction": "On a signed-in phone, open MY › Sign in on another device and scan this QR.",
-            "inCloud": "You can't sign in with QR while you're in a cloud. Leave the cloud to continue.",
+            "inCloud": "You can't sign in with another device while you're in a cloud. Leave the cloud to continue.",
             "inCloudSignOut": "Leave the cloud and continue",
             "requesting": "Making a QR",
             "applying": "Signing in",
@@ -2465,7 +2465,7 @@
             "joined": "Invited cloud",
             "linkedLabel": "Signs out with your phone",
             "linkedWhy": "Why this signs out with your phone",
-            "linkedTip": "Signing out on the phone that scanned the QR signs you out here too. To use this on its own, sign in here directly.",
+            "linkedTip": "Signing out on the phone that signed you in signs you out here too. To use this on its own, sign in here directly.",
             "start": "Get started"
         },
         "scope": {
@@ -2540,14 +2540,14 @@
             "footer": "Tapping it signs that device out right away.",
             "thisDevice": "This device",
             "online": "Online",
-            "viaQr": "Signed in with QR",
+            "viaQr": "Signed in with another device",
             "waiting": "Not signed in yet",
             "signOut": "Sign out",
             "loadFailed": "Couldn't load the list.",
             "noDevices": "No devices are signed in.",
             "confirmTitle": "Sign out this device?",
             "signOutBody": "That device is signed out right away.",
-            "cloudDeviceNote": "If it signed in with QR, it can come back, so sign out its QR sign-in in the list too.",
+            "cloudDeviceNote": "If it signed in with another device, it can come back, so sign out that sign-in in the list too.",
             "signOutAllCloudsBody": "That device is signed out right away. Cloud screens already open there may stay until it reloads.",
             "signOutCloudBody": "It can't get back into that cloud. Screens already open may stay for up to 30 days.",
             "signOutFailed": "Couldn't sign it out. Try again.",
@@ -2573,8 +2573,8 @@
             "notice": "Signed in as a secondary device — signing out on the approving device signs this one out too"
         },
         "logout": {
-            "title": "The {{count}} device(s) you signed in with QR will be signed out too",
-            "withdrawTitle": "Withdrawing signs out the {{count}} device(s) you signed in with QR too",
+            "title": "The {{count}} device(s) you signed in with another device will be signed out too",
+            "withdrawTitle": "Withdrawing signs out the {{count}} device(s) you signed in with another device too",
             "cloudNote": "Cloud screens open on those devices may stay until they reload.",
             "confirm": "Sign out",
             "withdrawConfirm": "Withdraw"
