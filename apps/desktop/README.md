@@ -212,7 +212,7 @@ record or whose `remove` is not a string list, is answered with error code `INVA
 
 `src/main/engine/engineSession.ts` decides, once per launch, who owns the session ([ADR-0411](../../docs/adr/0411-the-electron-desktop-hands-its-session-to-an-engine-it-starts.md)), the way the phone app and the Tauri app do ([`libs/runtime/core` remote](../../libs/runtime/core/docs/remote/README.md)):
 
-- **The switch.** `MAIN_VITE_ENGINE_SESSION=on` (`.env.dev`) turns it on; `.env.production` has `off`, and Windows never runs it. Off, nothing below happens and the page owns the session as before.
+- **The switch.** `MAIN_VITE_ENGINE_SESSION=on` (`.env.dev` and `.env.production`) turns it on, and Windows never runs it. Off, nothing below happens and the page owns the session as before.
 - **The offer.** The preload asks the main process synchronously (`chatic-engine:offer`) and sets `CHATIC_APP_RUNTIME = { sessionOwner: 'native', contracts, held }`; `held` is true once the engine holds the session in this launch. `ENGINE_RUNTIME_CONTRACTS` is pinned by a test to the runtime's `RUNTIME_CONTRACTS`.
 - **The engine starts on the first `RuntimeHello`**, so a page that ignores the offer (a deployed web from before the mirror) never starts it. Before it starts, `userData/secrets.bin` is copied to `secrets.engine-backup.bin` once (through a `.partial` file renamed into place, never overwritten, and removed when the page or the engine clears the vault, in every build of this shell whether the switch is on or off, so a sign-out leaves no session behind); a failed copy leaves the session to the page. A `serving` engine the shell reaches on `userData/engine/mcp.sock` owns the session; a declined, failed or unreachable one leaves it to the page, and every later hello of the launch gets the same answer. A hello that has waited 5 s for the takeover is answered `RUNTIME_STARTING` so the page asks again; the engine gets 20 s to report and 5 s to be reached, inside the 30 s the page keeps asking (`NOT_FOUND`, so the page runs its own runtime).
 - **While the engine owns the session**, `RuntimeHello`, `RuntimeCall`, `RuntimeSubscribe`, `RuntimeUnsubscribe`, `FetchSessionOwner`, `SetSessionOwner` and `SetDefaultSessionOwner` go to the engine over the socket (`dou/runtime`, `src/main/engine/runtimeLink.ts`), its `OnRuntimeEvent` and `OnRuntimeSessionChanged` come back as app events, and the page's `nativeSecure` `StorageSave` and `StorageClear` answer `ok: false` and its `StorageGet` answers `unavailable`, so the session keys never reach a page that does not own them. A page load that reads the vault without having said hello on that load is a page that runs its own runtime: the engine is stopped (it flushes the vault first) and the session is the page's for the rest of the launch, so there is never a second owner.
@@ -227,10 +227,10 @@ The release workflow (`.github/workflows/build-desktop.yml`) writes the stage's 
 mac build, from the same `WEB_DEV_*` / `WEB_PROD_*` secrets the web deploys use, and passes it as
 `DOU_PRESET_DEV_ENV_FILE` or `DOU_PRESET_PROD_ENV_FILE`; without it the engine of a released build declines with
 `no-server` and Claude has nothing to connect to. Each stage reads only its own secrets, so an empty prod secret never falls back to the dev
-value. A dev build fails when `VITE_ENV`, `VITE_HOST`, `VITE_OAUTH_ENDPOINT` or `VITE_DOU_ENDPOINT` is missing. A prod
-build with a missing key, or a preset that is not `VITE_ENV=PROD`, is packaged without a preset and a warning, because
-`.env.production` keeps the engine off and a release must not stop on a value it does not use yet. The file is removed
-after packaging whatever the outcome. Windows gets no preset because it never runs the engine.
+value. A build fails when `VITE_ENV`, `VITE_HOST`, `VITE_OAUTH_ENDPOINT` or `VITE_DOU_ENDPOINT` is missing, and a prod
+build also fails when the preset is not `VITE_ENV=PROD`. The file is removed after packaging whatever the outcome.
+A manual run with `publish` off packages and uploads the installers as run artifacts only: no update feed, no GitHub
+Release and no DoU message, so a prod build can be tried before it reaches installed apps. Windows gets no preset because it never runs the engine.
 
 ## Why it works this way
 
