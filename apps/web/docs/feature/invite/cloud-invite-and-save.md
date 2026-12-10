@@ -86,7 +86,7 @@ flowchart LR
   turns the row into "연동할 수 없음" (`Can't link`) with no button for that account only (kept per account on the
   device); another account still sees the button. A 403 or 404 only says it can't be linked now. Signed in, the button waits
   until the joined list has been read, and Invited clouds shows a placeholder, not "nothing joined", while it loads.
-- **A cloud opened by QR** on a computer sits under Invited clouds, tagged "이것만 열림" (`Only this one is open`),
+- **A cloud opened by QR** on a computer sits under Invited clouds, tagged "이것만 연동됨" (`Only this one is linked`),
   and never offers to link. It no longer has a section of its own while the flag is on. A browser opened by QR
   is not signed in to an account, so these rows only appear in the signed-out column.
 - **What each sign-in state sees.** The device remembers which account each cloud was moved to:
@@ -96,7 +96,7 @@ flowchart LR
     | Not moved             | Joined without signing in · Link  | same                      | same                |
     | Moved to account A    | hidden, counted in the line below | Invited clouds            | hidden, not counted |
     | Another account's     | hidden                            | hidden                    | hidden              |
-    | Opened by QR          | Only this one is open             | (not signed in)           | (not signed in)     |
+    | Opened by QR          | Only this one is linked           | (not signed in)           | (not signed in)     |
 
 - **After logout** a moved cloud is hidden, and one line under Invited clouds says
   "계정에 연동한 클라우드 N곳은 로그인하면 다시 보여요." A cloud never moved stays listed, tagged.

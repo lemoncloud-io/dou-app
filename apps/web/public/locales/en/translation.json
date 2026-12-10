@@ -3020,7 +3020,7 @@
             "deviceOnly": "Joined without signing in",
             "deviceOnlyInfo": "You were invited without signing in, so it only shows on this phone. Link it to your account to see it on other devices.",
             "blockedInfo": "Your account is already in this cloud, so it can't be linked. You can keep using it on this phone as before.",
-            "pairedOnly": "Only this one is open",
+            "pairedOnly": "Only this one is linked",
             "mine": "My clouds",
             "joined": "Invited clouds",
             "blocked": "Can't link",

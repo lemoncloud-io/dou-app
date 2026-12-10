@@ -19,7 +19,7 @@ const COPY = {
         joined: '초대받은 클라우드',
         create: '클라우드 만들기',
         deviceOnly: '로그인 없이 참여',
-        pairedOnly: '이것만 열림',
+        pairedOnly: '이것만 연동됨',
         blocked: '연동할 수 없음',
         link: '연동',
         later: '나중에',
@@ -50,7 +50,7 @@ const COPY = {
         joined: 'Invited clouds',
         create: 'Create a cloud',
         deviceOnly: 'Joined without signing in',
-        pairedOnly: 'Only this one is open',
+        pairedOnly: 'Only this one is linked',
         blocked: "Can't link",
         link: 'Link',
         later: 'Later',
@@ -601,7 +601,7 @@ test.describe('a browser a phone opened by pairing', () => {
     test.use({ inApp: false, viewport: { width: 1280, height: 800 } });
 
     for (const lang of ['ko', 'en'] as const) {
-        test(`Q1 the cloud the phone linked sits under Invited clouds as Only this one is open, with no Link [${lang}]`, async ({
+        test(`Q1 the cloud the phone linked sits under Invited clouds as Only this one is linked, with no Link [${lang}]`, async ({
             page,
             backend,
         }) => {
