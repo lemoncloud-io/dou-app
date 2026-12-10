@@ -2738,7 +2738,7 @@
             "mine": "My clouds",
             "joined": "Invited clouds",
             "blocked": "Can't link",
-            "pairedOnlyInfo": "Your phone opened only this cloud here. To see the others too, connect with your phone again.",
+            "pairedOnlyInfo": "Your phone linked only this cloud. To see others, connect with your phone again.",
             "infoAbout": "About {{kind}}"
         },
         "loginSheet": {
