@@ -34,12 +34,11 @@ export const NewAccountCheckSheet = ({
             open
             onOpenChange={value => !value && onClose()}
             title={t('newAccountCheck.title')}
-            description={t(check === 'social' ? 'newAccountCheck.body' : 'newAccountCheck.bodyQr')}
             onClose={onClose}
             closeLabel={t('common.close')}
         >
             <div className="flex flex-col gap-5 px-4 pb-4 pt-1" data-testid="new-account-check">
-                <p aria-hidden className="break-keep text-[15px] leading-[23px] text-description">
+                <p className="break-keep text-[15px] leading-[23px] text-description">
                     {t(check === 'social' ? 'newAccountCheck.body' : 'newAccountCheck.bodyQr')}
                 </p>
                 <div className="flex flex-col gap-2.5">
