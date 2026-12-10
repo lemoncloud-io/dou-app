@@ -4,6 +4,12 @@
 
 ### Features
 
+- (web/channels) say which room a thread opened from search lives in
+
+## [2026-12-10] - No version updates
+
+### Features
+
 - (web/channels) search a room in place instead of on the search page (ADR-0415)
 
 ### Bug Fixes
