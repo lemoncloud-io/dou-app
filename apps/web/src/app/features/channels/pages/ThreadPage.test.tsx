@@ -53,9 +53,19 @@ jest.mock('@chatic/logger', () => ({
 jest.mock('@chatic/bridge-client', () => ({
     liveShellValue: () => undefined,
 }));
+const mockNavigate = jest.fn();
+let mockDmPeer: { profileNick?: string; cloudName?: string } | null = null;
+type BannerProps = { rootAt?: number; onOpenInRoom?: () => void; peerNick?: string; peerCloudName?: string };
+let mockBannerProps: BannerProps | null = null;
 jest.mock('../../../navigation/usePageTransition', () => ({
     ...jest.requireActual('../../../navigation/usePageTransition'),
-    useNavigateWithTransition: () => jest.fn(),
+    useNavigateWithTransition: () => mockNavigate,
+}));
+jest.mock('../components/ThreadSourceBanner', () => ({
+    ThreadSourceBanner: (props: BannerProps) => {
+        mockBannerProps = props;
+        return <div data-testid="thread-source" />;
+    },
 }));
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
@@ -217,7 +227,7 @@ jest.mock('../hooks', () => ({
         };
     },
     useMessageJump: jest.requireActual('../hooks/useMessageJump').useMessageJump,
-    useDmPeer: () => null,
+    useDmPeer: () => mockDmPeer,
     useReactions: () => ({ toggleReaction: jest.fn(), failedId: null }),
     useMessageEditing: () => ({
         isEditing: mockThreadEditing,
@@ -256,6 +266,9 @@ beforeEach(() => {
     mockFooterHeight = 0;
     mockThreadEditing = false;
     mockLocationState = null;
+    mockBannerProps = null;
+    mockDmPeer = null;
+    mockNavigate.mockReset();
     mockRootNo = '7';
     useComposerDraftStore.setState({ texts: {}, held: {} });
     mockChats = [];
@@ -1287,5 +1300,85 @@ describe('ThreadPage — the follow during a message edit', () => {
         rerender(<ThreadPage />);
 
         expect(scrollTo).toHaveBeenLastCalledWith({ top: 900 });
+    });
+});
+
+describe('ThreadPage — opened from search', () => {
+    beforeEach(() => {
+        mockChats = [chat()];
+        mockLocationState = { fromSearch: true };
+    });
+
+    it('says where the thread lives and opens its subject in the room in place of the thread', () => {
+        render(<ThreadPage />);
+
+        expect(screen.getByTestId('thread-source')).toBeInTheDocument();
+        expect(mockBannerProps?.rootAt).toBe(1);
+        act(() => mockBannerProps?.onOpenInRoom?.());
+        expect(mockNavigate).toHaveBeenCalledWith('/channels/ch1/room?chatNo=7', { replace: true, transition: true });
+    });
+
+    it('names a 1:1 room by its peer, as the room header does', () => {
+        mockChannel = { id: 'ch1', stereo: 'dm', cid: 'cloud-a' };
+        mockDmPeer = { profileNick: 'Juno', cloudName: 'Juno cloud' };
+
+        render(<ThreadPage />);
+
+        expect(mockBannerProps?.peerNick).toBe('Juno');
+        expect(mockBannerProps?.peerCloudName).toBe('Juno cloud');
+    });
+
+    it('carries the marker along when it clears the jump query from the address', () => {
+        mockSearch = 'chatNo=8';
+
+        render(<ThreadPage />);
+
+        expect(mockSetSearchParams).toHaveBeenCalledWith(expect.any(Function), {
+            replace: true,
+            state: { fromSearch: true },
+        });
+    });
+
+    it('drops the line when another thread replaces this one without the marker', () => {
+        const { rerender } = render(<ThreadPage />);
+
+        mockLocationState = null;
+        mockRootNo = '8';
+        rerender(<ThreadPage />);
+
+        expect(screen.queryByTestId('thread-source')).not.toBeInTheDocument();
+    });
+
+    it('waits for the room before naming it', () => {
+        mockChannel = null;
+
+        render(<ThreadPage />);
+
+        expect(screen.queryByTestId('thread-source')).not.toBeInTheDocument();
+    });
+
+    it('offers no way into the room when the subject is before my join', () => {
+        mockMyJoin = { joinedNo: 20 };
+
+        render(<ThreadPage />);
+
+        expect(screen.getByTestId('thread-source')).toBeInTheDocument();
+        expect(mockBannerProps?.onOpenInRoom).toBeUndefined();
+    });
+
+    it('offers no way into the room for a thread number that is not one', () => {
+        mockRootNo = 'abc';
+
+        render(<ThreadPage />);
+
+        expect(mockBannerProps?.onOpenInRoom).toBeUndefined();
+    });
+
+    it('shows nothing when the thread was opened from the room or a push', () => {
+        mockLocationState = null;
+
+        render(<ThreadPage />);
+
+        expect(screen.queryByTestId('thread-source')).not.toBeInTheDocument();
     });
 });
