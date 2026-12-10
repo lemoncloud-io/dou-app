@@ -215,6 +215,7 @@ export interface ConnectRequest {
     program: string[];
     replace: boolean;
     target?: 'claude-code' | 'claude-desktop';
+    name?: string;
 }
 
 const writeDesktopConfig = (env: ConnectEnv, change: (servers: Record<string, unknown>) => void): string | null => {
@@ -277,7 +278,7 @@ export const grantClaudeCodePermissions = (env: ConnectEnv, name: string): { add
 };
 
 export const connectClaude = async (env: ConnectEnv, request: ConnectRequest): Promise<ConnectResult> => {
-    const name = serverName(request.stage, request.profile, env.home, env.platform);
+    const name = request.name ?? serverName(request.stage, request.profile, env.home, env.platform);
     const found = request.target === 'claude-desktop' ? false : await hasClaude(env);
     if (request.target === 'claude-code' && !found) return { failed: 'The claude command was not found.' };
     const code = found;
