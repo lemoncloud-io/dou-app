@@ -100,6 +100,7 @@ export interface RegisterMethodOptions {
     env?: ConnectEnv;
     host?: ServiceHost;
     program?: readonly string[];
+    name?: string;
 }
 
 const targetOf = (input: unknown): RegisterTarget => {
@@ -144,8 +145,8 @@ export const registerMethods = ({
     env = defaultConnectEnv(),
     host = defaultServiceHost(),
     program: given,
+    name = serverName(stage, profile, env.home, env.platform),
 }: RegisterMethodOptions): Record<string, RpcMethod> => {
-    const name = serverName(stage, profile, env.home, env.platform);
     const registered = (): string[] => programOf(host, given);
     return {
         'dou/register/list': async () => {
@@ -179,8 +180,8 @@ export const registerMethods = ({
             const program = registered();
             const result =
                 target === 'codex'
-                    ? await connectCodex(env, { stage, profile, program, replace })
-                    : await connectClaude(env, { stage, profile, program, replace, target });
+                    ? await connectCodex(env, { stage, profile, program, replace, name })
+                    : await connectClaude(env, { stage, profile, program, replace, target, name });
             if ('failed' in result) throw new AgentToolError('register_failed', result.failed);
             if ('conflict' in result) return { conflict: result.conflict.map(row => row.profile) };
             const permissions =

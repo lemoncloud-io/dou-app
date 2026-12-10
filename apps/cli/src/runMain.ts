@@ -18,12 +18,13 @@ export interface RunMainOptions {
     signal?: AbortSignal;
     push?: boolean;
     mcpProgram?: readonly string[];
+    serverName?: string;
 }
 
 export const runMain = (
     argv: string[],
     io: CliIo,
-    { boot = bootNode, signal, push = true, mcpProgram }: RunMainOptions = {}
+    { boot = bootNode, signal, push = true, mcpProgram, serverName }: RunMainOptions = {}
 ): Promise<number> => {
     if (argv.length === 1 && (argv[0] === '--version' || argv[0] === 'version')) {
         io.out(VERSION);
@@ -49,7 +50,8 @@ export const runMain = (
                     booted.runtime,
                     missingServer(env, stage),
                     booted.net,
-                    mcpProgram
+                    mcpProgram,
+                    serverName
                 );
                 const dropPid = logFileArgument(argv) === undefined ? () => undefined : writeServicePid(profile);
                 if (!push) {

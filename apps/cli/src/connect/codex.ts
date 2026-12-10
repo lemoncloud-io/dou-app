@@ -26,6 +26,7 @@ export interface CodexConnectRequest {
     profile: string;
     program: string[];
     replace: boolean;
+    name?: string;
 }
 
 export const CODEX_TIMEOUT_MS = 15_000;
@@ -86,7 +87,7 @@ export const codexState = (list: CodexList, name: string, profile: string, platf
 };
 
 export const connectCodex = async (env: ConnectEnv, request: CodexConnectRequest): Promise<ConnectResult> => {
-    const name = serverName(request.stage, request.profile, env.home, env.platform);
+    const name = request.name ?? serverName(request.stage, request.profile, env.home, env.platform);
     const list = await readCodex(env);
     if (!list.installed) return { failed: CODEX_MISSING };
     if (!list.servers) return { failed: LIST_FAILED };

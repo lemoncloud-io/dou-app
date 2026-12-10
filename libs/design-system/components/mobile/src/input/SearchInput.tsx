@@ -17,7 +17,7 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
     ({ value, onChange, placeholder = 'Search', trailing, label, className, ...props }, ref) => {
         return (
             <div className={cn('flex w-full items-center gap-2', className)}>
-                <div className="flex h-11 flex-1 items-center gap-0.5 rounded-full bg-secondary px-4">
+                <div className="flex h-11 min-w-0 flex-1 items-center gap-0.5 rounded-full bg-secondary px-4">
                     <IconSearch className="size-5 shrink-0 text-foreground" strokeWidth={2} />
                     <input
                         {...props}
