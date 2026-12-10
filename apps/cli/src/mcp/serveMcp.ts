@@ -86,7 +86,8 @@ export const startMcp = async (
     runtimeHost?: NodeRuntimeHost,
     unconfigured?: string,
     net?: EngineNet,
-    mcpProgram?: readonly string[]
+    mcpProgram?: readonly string[],
+    serverName?: string
 ): Promise<() => Promise<void>> => {
     const getSettings = readSettingsFile(profile);
     const backend = runtimeBackend(runtime);
@@ -104,7 +105,12 @@ export const startMcp = async (
             ...statusMethods(profile),
             ...activityMethods(activity),
             ...settingsMethods({ profile }),
-            ...registerMethods({ profile, stage, ...(mcpProgram ? { program: mcpProgram } : {}) }),
+            ...registerMethods({
+                profile,
+                stage,
+                ...(mcpProgram ? { program: mcpProgram } : {}),
+                ...(serverName ? { name: serverName } : {}),
+            }),
             ...pairMethods(undefined, { unconfiguredReason: unconfigured }),
             ...guestMethods({ unconfiguredReason: unconfigured }),
             ...requestMethods({ tools: agent.tools, backend, activity, onPosted: ask.posted }),

@@ -36,6 +36,8 @@ export interface EngineAccount {
     deviceId: string | null;
 }
 
+export const desktopServerName = (stage: Stage): string => (stage === 'prod' ? 'dou-desktop' : 'dou-desktop-dev');
+
 export interface ElectronEngineOptions {
     port: ParentPortLike;
     stage: Stage;
@@ -150,6 +152,7 @@ export const runElectronEngine = async ({
                 }),
                 signal: controller.signal,
                 push: false,
+                serverName: desktopServerName(stage),
                 ...(mcpProgram ? { mcpProgram } : {}),
             }
         );

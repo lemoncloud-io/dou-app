@@ -20,6 +20,7 @@ import { useScreenBack, useStackNavigate } from '../../../navigation';
 import { pushEntryRegistry } from '../../../runtime/logging/pushEntryRegistry';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { runtime, canModifyMessage, isMentioningViewer, type DomainChannel } from '@chatic/runtime-react';
+import { cn } from '@chatic/design-system-primitives';
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import {
     AvatarGroup,
@@ -106,7 +107,12 @@ import { isSendKey } from '../utils/composerEnter';
 import { mentionViewerOf } from '../utils/mentionHighlight';
 import { buildMentionCandidates } from '../utils/mentionInput';
 import { isJumpTargetFor, useMessageJumpStore } from '../../../stores/useMessageJumpStore';
-import { roomSearchPath } from '../../../stores/useRoomSearchStore';
+import { resolveThreadTarget } from '../../../bridge/navigation/resolveThreadTarget';
+import { useRoomSearch } from '../hooks/useRoomSearch';
+import { RoomSearchHeader } from '../components/RoomSearchHeader';
+import { RoomSearchNavBar } from '../components/RoomSearchNavBar';
+import { RoomSearchResultsSheet } from '../components/RoomSearchResultsSheet';
+import type { RoomSearchHit } from '../utils/roomSearchHits';
 import { unreadEntryOf } from '../utils/unreadEntry';
 import { buildThreadIndex, unseenReplies } from '../utils/buildThread';
 import { foldReactions, hasMyReaction } from '../utils/foldReactions';
@@ -550,6 +556,16 @@ export const ChannelRoomPage = () => {
         fetchThrough,
     });
 
+    const navigationType = useNavigationType();
+    const roomSearch = useRoomSearch({
+        channelId: stableChannelId,
+        cid: roomCid,
+        uid: userId,
+        joinedNo: myJoin?.joinedNo,
+        entryKey: location.key,
+        restoring: navigationType === 'POP',
+    });
+
     const handleFloatingDateScroll = useCallback(() => {
         const container = messagesEndRef.current;
         if (!container) return;
@@ -595,7 +611,6 @@ export const ChannelRoomPage = () => {
         setAwayFromCursor(undefined);
         setLandingPending(true);
     }, [stableChannelId]);
-    const navigationType = useNavigationType();
     useLayoutEffect(() => {
         entryRef.current.skipLanding =
             (navigationType === 'POP' && hasPendingScrollRestore()) ||
@@ -785,7 +800,9 @@ export const ChannelRoomPage = () => {
     const handleEditAction = () => {
         const target = actionMessage;
         setActionMessage(null);
-        if (target) editing.startEdit(target);
+        if (!target) return;
+        if (roomSearch.isOpen) roomSearch.close();
+        editing.startEdit(target);
     };
 
     const handleDeleteAction = () => {
@@ -1069,10 +1086,21 @@ export const ChannelRoomPage = () => {
     );
 
     const openSettings = () => navigate(ROUTES.channels.settings(stableChannelId), { state: { roomDistance: 1 } });
-    const openSearch = () =>
-        navigate(roomSearchPath(ROUTES.search.root, { channelId: stableChannelId, cid: roomCid, uid: userId }), {
-            state: { roomName: roomTitle },
-        });
+    const searchOtherRooms = () => {
+        const keyword = roomSearch.query.trim();
+        roomSearch.setListOpen(false);
+        navigate(keyword ? `${ROUTES.search.root}?q=${encodeURIComponent(keyword)}` : ROUTES.search.root);
+    };
+
+    const pickSearchHit = (hit: RoomSearchHit) => {
+        const thread = resolveThreadTarget(hit, hit.id);
+        if (!thread) {
+            roomSearch.pickHit(hit);
+            return;
+        }
+        roomSearch.setListOpen(false);
+        navigate(hit.chatNo > 0 ? `${thread}?chatNo=${hit.chatNo}` : thread);
+    };
 
     return (
         <div
@@ -1085,23 +1113,39 @@ export const ChannelRoomPage = () => {
             data-testid="channel-room"
         >
             <div ref={headerRef} className="absolute inset-x-0 top-0 z-20">
-                <ChatRoomHeader
-                    kind={isSelfChat ? 'self' : isDmChat ? 'direct' : 'group'}
-                    title={roomTitle}
-                    avatar={headerAvatar}
-                    meta={headerMeta}
-                    loading={isChannelLoading}
-                    onBack={goBack}
-                    onIdentityClick={dmProfile ? () => openMemberProfile(dmProfile) : undefined}
-                    identityLabel={dmProfile ? t('chat.room.openProfile', { name: dmProfile.name }) : undefined}
-                    onMetaClick={isGroupChat ? openSettings : undefined}
-                    metaLabel={isGroupChat ? t('chat.room.openMembers') : undefined}
-                    onMore={openSettings}
-                    moreLabel={t('chat.room.openSettings')}
-                    onSearch={openSearch}
-                    searchLabel={t('chat.room.openSearch')}
-                    className="border-b border-border"
-                />
+                {roomSearch.isOpen ? (
+                    <RoomSearchHeader
+                        query={roomSearch.query}
+                        onQueryChange={roomSearch.setQuery}
+                        onSubmit={roomSearch.submit}
+                        onCancel={roomSearch.close}
+                        onSearchOtherRooms={searchOtherRooms}
+                        listCount={roomSearch.isQueryTooShort ? 0 : roomSearch.hits.length}
+                        onShowList={() => roomSearch.setListOpen(true)}
+                        isListOpen={roomSearch.isListOpen}
+                    />
+                ) : (
+                    <ChatRoomHeader
+                        kind={isSelfChat ? 'self' : isDmChat ? 'direct' : 'group'}
+                        title={roomTitle}
+                        avatar={headerAvatar}
+                        meta={headerMeta}
+                        loading={isChannelLoading}
+                        onBack={goBack}
+                        onIdentityClick={dmProfile ? () => openMemberProfile(dmProfile) : undefined}
+                        identityLabel={dmProfile ? t('chat.room.openProfile', { name: dmProfile.name }) : undefined}
+                        onMetaClick={isGroupChat ? openSettings : undefined}
+                        metaLabel={isGroupChat ? t('chat.room.openMembers') : undefined}
+                        onMore={openSettings}
+                        moreLabel={t('chat.room.openSettings')}
+                        onSearch={() => {
+                            attach.closePanel();
+                            roomSearch.open();
+                        }}
+                        searchLabel={t('chat.room.openSearch')}
+                        className="border-b border-border"
+                    />
+                )}
                 <GuestSignInCard channelId={channelId} />
             </div>
 
@@ -1109,7 +1153,10 @@ export const ChannelRoomPage = () => {
                 <div
                     ref={messagesEndRef}
                     onScroll={handleMessagesScroll}
-                    className="absolute inset-0 flex flex-col-reverse overflow-y-auto overflow-x-hidden overscroll-none gap-3"
+                    className={cn(
+                        'absolute inset-0 flex flex-col-reverse overflow-y-auto overflow-x-hidden overscroll-none gap-3 transition-opacity duration-200 motion-reduce:transition-none',
+                        roomSearch.isOpen && roomSearch.index === null && 'opacity-45'
+                    )}
                     style={{
                         paddingBottom: composerHeight + LIST_COMPOSER_GAP,
                     }}
@@ -1336,7 +1383,7 @@ export const ChannelRoomPage = () => {
                     <FloatingDateChip label={floatingDate} visible={showFloatingDate && !!floatingDate} />
                 </div>
 
-                {jumpPill && (
+                {jumpPill && !roomSearch.isOpen && (
                     <div
                         className="pointer-events-none absolute inset-x-0 flex justify-center"
                         style={{ bottom: composerHeight + 16 }}
@@ -1356,8 +1403,8 @@ export const ChannelRoomPage = () => {
 
             <div
                 ref={composerRef}
-                onPointerDown={keepCaretOnInput}
-                onMouseDown={keepCaretOnInput}
+                onPointerDown={roomSearch.isOpen ? undefined : keepCaretOnInput}
+                onMouseDown={roomSearch.isOpen ? undefined : keepCaretOnInput}
                 onFocus={event => {
                     if (event.target instanceof Node && inputRef.current?.contains(event.target)) attach.closePanel();
                 }}
@@ -1366,16 +1413,47 @@ export const ChannelRoomPage = () => {
                     paddingBottom: COMPOSER_PADDING_BOTTOM,
                 }}
             >
-                {editing.composer ? (
-                    <ComposerEditBar edit={editing.composer} inputRef={inputRef} />
+                {roomSearch.isOpen ? (
+                    <RoomSearchNavBar
+                        total={roomSearch.steps.length}
+                        listed={roomSearch.hits.length}
+                        index={roomSearch.index}
+                        hasQuery={!roomSearch.isQueryTooShort && roomSearch.query.trim().length > 0}
+                        isSearching={roomSearch.isSearching}
+                        canGoOlder={roomSearch.canGoOlder}
+                        canGoNewer={roomSearch.canGoNewer}
+                        onOlder={roomSearch.older}
+                        onNewer={roomSearch.newer}
+                    />
                 ) : (
                     <>
-                        {attach.strip}
-                        <MentionSuggestions candidates={mentionComposer.suggestions} onPick={mentionComposer.pick} />
+                        {editing.composer ? (
+                            <ComposerEditBar edit={editing.composer} inputRef={inputRef} />
+                        ) : (
+                            <>
+                                {attach.strip}
+                                <MentionSuggestions
+                                    candidates={mentionComposer.suggestions}
+                                    onPick={mentionComposer.pick}
+                                />
+                            </>
+                        )}
+                        <RichMessageInput inputRef={inputRef} onEnterKey={sendOnEnter} {...composerFieldProps} />
                     </>
                 )}
-                <RichMessageInput inputRef={inputRef} onEnterKey={sendOnEnter} {...composerFieldProps} />
             </div>
+            {roomSearch.isOpen && (
+                <RoomSearchResultsSheet
+                    open={roomSearch.isOpen && roomSearch.isListOpen}
+                    onOpenChange={roomSearch.setListOpen}
+                    hits={roomSearch.hits}
+                    query={roomSearch.query}
+                    nameOf={nameOfUser}
+                    avatarOf={avatarOfUser}
+                    onPick={pickSearchHit}
+                    onSearchOtherRooms={searchOtherRooms}
+                />
+            )}
             {attach.overlays}
             {voice.sheet}
             {dropOver && (
