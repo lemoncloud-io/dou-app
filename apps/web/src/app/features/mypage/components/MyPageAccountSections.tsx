@@ -12,7 +12,7 @@ import { useJoinedCloudList } from '../../../hooks/useCloudAccess';
 import { useCloudSessionCatalog } from '../../../hooks/useCloudCatalog';
 import { ROUTES } from '../../../routes/paths';
 import { DeviceOnlyCloudsCard, DeviceOnlyMoveRow } from '../../invite/components/GuestCloudSaveRow';
-import { attachedMethods, primaryMethod } from '../lib/signInMethods';
+import { attachedMethods, currentSignInMethod } from '../lib/signInMethods';
 
 const Chevron = () => <IconChevronRight className="size-[18px] text-description" />;
 
@@ -159,7 +159,7 @@ export const SignedInSections = ({ entries }: { entries: MyPageEntries }) => {
     const navigate = useNavigateWithTransition();
     const myUser = useMyUser();
     const linked = useLinkedAccounts();
-    const primary = primaryMethod(linked);
+    const primary = currentSignInMethod(runtime.session.useSessionSignInMethod(), linked);
     const methods = attachedMethods(linked);
 
     return (

@@ -17,6 +17,13 @@ export const attachedMethods = (linked: LinkedAccounts): SignInMethod[] => {
 
 export const primaryMethod = (linked: LinkedAccounts): SignInMethod | null => attachedMethods(linked)[0] ?? null;
 
+export type CurrentSignInMethod = SignInMethod | 'email';
+
+export const currentSignInMethod = (
+    recorded: CurrentSignInMethod | null,
+    linked: LinkedAccounts
+): CurrentSignInMethod | null => recorded ?? primaryMethod(linked);
+
 export type AttachRowState =
     | { kind: 'attached'; hint?: string }
     | { kind: 'attachable' }

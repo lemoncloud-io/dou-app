@@ -154,6 +154,10 @@ groups in `components/MyPageAccountSections.tsx`, picked in this order:
 | No account (`useIsAccountGuest`)    | "not signed in" with two benefits and a Sign in button, the card of clouds joined without signing in with Link on each row, a line on how to leave a cloud                                                           | no logout; a cloud is left from its own settings |
 | Signed in                           | the profile with the sign-in method, then "my account" (sign-in methods, subscription), "clouds" (made and joined counts, my keys, the move row), "other devices" (signing in another device by QR or code, devices) | Settings' logout                                 |
 
+The profile's "signed in with" line names the method this sign-in used (`runtime.session.useSessionSignInMethod`,
+recorded at login), email included; only a session that never recorded one falls back to the first
+attached method. The sign-in methods list still shows the attached methods only.
+
 With the flag on, Settings' support section starts with a Help row that opens `/help`, the help topics, signed in or not.
 
 The card and the row say "연동" (link to the account), never "옮기기" or "저장"; the sheets they open (`GuestCloudLoginSheet`, `GuestCloudSaveSheet`)

@@ -33,6 +33,7 @@
         "miniapps": [],
         "mypage": [
             "account-screens.spec.ts",
+            "account-sign-in-method.spec.ts",
             "cloud-access.spec.ts",
             "cloud-usage.spec.ts",
             "installed-app-declaration.spec.ts",

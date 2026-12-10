@@ -1,5 +1,5 @@
 import type { LinkedAccounts } from '../../../hooks/useLinkedAccounts';
-import { attachRowState, attachedMethods, primaryMethod, socialMethodOf } from './signInMethods';
+import { attachRowState, attachedMethods, currentSignInMethod, primaryMethod, socialMethodOf } from './signInMethods';
 
 const linked = (over: Partial<LinkedAccounts> = {}): LinkedAccounts => ({ phone: 'absent', social: 'absent', ...over });
 
@@ -36,5 +36,25 @@ describe('sign-in methods', () => {
     it('A4: says a social method is added in the phone app when this host cannot sign in with it', () => {
         expect(attachRowState('google', linked(), false)).toEqual({ kind: 'mobileOnly' });
         expect(attachRowState('google', linked(), true)).toEqual({ kind: 'attachable' });
+    });
+});
+
+describe('currentSignInMethod', () => {
+    const phoneOnly = { phone: 'linked', social: 'absent' } as const;
+
+    it.each(['google', 'apple', 'phone', 'email'] as const)(
+        'keeps the recorded %s over the attached methods',
+        method => {
+            expect(currentSignInMethod(method, phoneOnly)).toBe(method);
+        }
+    );
+
+    it('falls back to the first attached method when nothing was recorded', () => {
+        expect(currentSignInMethod(null, phoneOnly)).toBe('phone');
+        expect(currentSignInMethod(null, { phone: 'linked', social: 'linked', socialProvider: 'apple' })).toBe('apple');
+    });
+
+    it('knows nothing when nothing was recorded or attached', () => {
+        expect(currentSignInMethod(null, { phone: 'absent', social: 'absent' })).toBeNull();
     });
 });

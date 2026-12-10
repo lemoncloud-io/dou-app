@@ -8,6 +8,7 @@ const navigate = jest.fn();
 let mockLinked: Record<string, unknown> = { phone: 'linked', social: 'linked', socialProvider: 'google' };
 let mockJoined: unknown[] | undefined = [{ id: 'j1' }, { id: 'j2' }, { id: 'j3' }];
 let mockDeviceScope = true;
+let mockSignInMethod: string | null = null;
 
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({
@@ -17,6 +18,7 @@ jest.mock('react-i18next', () => ({
 jest.mock('../../../navigation/usePageTransition', () => ({ useNavigateWithTransition: () => navigate }));
 jest.mock('@chatic/runtime-react', () => ({
     runtime: {
+        session: { useSessionSignInMethod: () => mockSignInMethod },
         get signIn() {
             return {
                 sessionScope: mockDeviceScope ? 'device' : 'tab',
@@ -64,6 +66,7 @@ beforeEach(() => {
     mockLinked = { phone: 'linked', social: 'linked', socialProvider: 'google' };
     mockJoined = [{ id: 'j1' }, { id: 'j2' }, { id: 'j3' }];
     mockDeviceScope = true;
+    mockSignInMethod = null;
 });
 
 describe('SignedOutSections', () => {
@@ -167,5 +170,36 @@ describe('My keys row', () => {
         render(<SignedOutSections entries={entries} onSignIn={jest.fn()} />);
 
         expect(screen.queryByText('mypage.myKeys.entry')).toBeNull();
+    });
+});
+
+describe('the method this sign-in used', () => {
+    it.each(['google', 'apple', 'phone', 'email'])('names %s when this sign-in used it', method => {
+        mockSignInMethod = method;
+        mockLinked = { phone: 'linked', social: 'linked', socialProvider: 'google' };
+        render(<SignedInSections entries={entries} />);
+
+        expect(
+            screen.getByText(
+                `mypage.accountScreens.profile.signedInWith ${JSON.stringify({ method: `mypage.accountScreens.signIns.method.${method}` })}`
+            )
+        ).toBeInTheDocument();
+    });
+
+    it('says email for an email sign-in on an account that only has a phone attached', () => {
+        mockSignInMethod = 'email';
+        mockLinked = { phone: 'linked', social: 'absent' };
+        render(<SignedInSections entries={entries} />);
+
+        expect(screen.getByText(/signIns\.method\.email/)).toBeInTheDocument();
+        expect(screen.queryByText(/signedInWith.*signIns\.method\.phone/)).toBeNull();
+    });
+
+    it('falls back to the attached methods when the session never recorded one', () => {
+        mockSignInMethod = null;
+        mockLinked = { phone: 'linked', social: 'absent' };
+        render(<SignedInSections entries={entries} />);
+
+        expect(screen.getByText(/signedInWith.*signIns\.method\.phone/)).toBeInTheDocument();
     });
 });

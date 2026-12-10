@@ -932,7 +932,8 @@
                 "method": {
                     "google": "Google",
                     "apple": "Apple",
-                    "phone": "Phone number"
+                    "phone": "Phone number",
+                    "email": "Email"
                 },
                 "phoneHint": "{{last4}}",
                 "notAttached": "Not linked",
