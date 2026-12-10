@@ -41,7 +41,11 @@ Mute and do-not-disturb do not stop capture. A muted channel still records, as S
 - **Reactions.** A reaction event names its target (`reaction$.chatId`) and nothing of the message
   itself. The target is read from this device's chat cache and never fetched, so a reaction to a
   message this device has not cached is left out. A reaction taken back (`action: 'off'`) adds
-  nothing. The item's text is the message reacted to, and its `emoji` is the reaction.
+  nothing. The item's text is the message reacted to, and its `emoji` is the reaction. Its
+  `chatNo` is the reaction event's, which read cursors compare against; `targetChatNo` is the message
+  reacted to, which opening the item jumps to. The feed folds reaction events away, so a jump to the
+  event's number never finds a row. A reaction stored before `targetChatNo` existed opens its channel
+  without a jump.
 
 ## Who reads it
 
