@@ -804,7 +804,7 @@ A target the surface never got to — the reader left while it was still loading
 surface unmounts. Left in the store, it fired the next time the same room or thread opened and
 flashed a message nobody had asked for that time. The drop waits one tick and a remount of the same
 room or thread cancels it: StrictMode mounts every screen twice, and a target set before the room
-opened (a room search going back to its room) was dropped on the first, throwaway mount.
+opened (a home search result in that room) was dropped on the first, throwaway mount.
 
 ## What not to do
 

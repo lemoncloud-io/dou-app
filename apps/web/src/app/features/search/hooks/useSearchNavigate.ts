@@ -47,7 +47,7 @@ export const useSearchNavigate = () => {
                 if (needsSiteSwitch) {
                     await switchSite(sid as string);
                 }
-                navigate(target);
+                navigate(target, { state: { fromSearch: true } });
             } catch (error) {
                 logger.error('SEARCH', 'navigate to search result failed', { error, data: { cid, sid } });
                 toast({ title: t('search.navigateFailed') });

@@ -47,6 +47,8 @@ beforeEach(() => {
     setSelection('default');
 });
 
+const FROM_SEARCH = { state: { fromSearch: true } };
+
 describe('useSearchNavigate', () => {
     it('navigates directly when no cid is given', async () => {
         const { result } = renderHook(() => useSearchNavigate());
@@ -54,7 +56,7 @@ describe('useSearchNavigate', () => {
 
         expect(waitUntilVerified).not.toHaveBeenCalled();
         expect(switchCloud).not.toHaveBeenCalled();
-        expect(navigate).toHaveBeenCalledWith('/place/p1');
+        expect(navigate).toHaveBeenCalledWith('/place/p1', FROM_SEARCH);
     });
 
     it('navigates directly when cid matches the active cloud', async () => {
@@ -64,7 +66,7 @@ describe('useSearchNavigate', () => {
 
         expect(waitUntilVerified).not.toHaveBeenCalled();
         expect(switchCloud).not.toHaveBeenCalled();
-        expect(navigate).toHaveBeenCalledWith('/place/p1');
+        expect(navigate).toHaveBeenCalledWith('/place/p1', FROM_SEARCH);
     });
 
     it('waits for the handshake, switches cloud, then navigates when cid differs', async () => {
@@ -98,7 +100,7 @@ describe('useSearchNavigate', () => {
         expect(waitUntilVerified).not.toHaveBeenCalled();
         expect(switchCloud).not.toHaveBeenCalled();
         expect(switchSite).toHaveBeenCalledWith('s2');
-        expect(navigate).toHaveBeenCalledWith('/');
+        expect(navigate).toHaveBeenCalledWith('/', FROM_SEARCH);
     });
 
     it('navigates once, after the switches, so back returns to the screen that called it', async () => {
@@ -118,7 +120,7 @@ describe('useSearchNavigate', () => {
         await result.current.goTo('/channels/ch1/room', { cid: 'c1', sid: 's1' });
 
         expect(switchSite).not.toHaveBeenCalled();
-        expect(navigate).toHaveBeenCalledWith('/channels/ch1/room');
+        expect(navigate).toHaveBeenCalledWith('/channels/ch1/room', FROM_SEARCH);
     });
 
     it("switches the site after a cloud switch even when the sid matches the previous cloud's", async () => {
@@ -193,6 +195,6 @@ describe('useSearchNavigate', () => {
         release();
         await first;
         expect(navigate).toHaveBeenCalledTimes(1);
-        expect(navigate).toHaveBeenCalledWith('/a');
+        expect(navigate).toHaveBeenCalledWith('/a', FROM_SEARCH);
     });
 });

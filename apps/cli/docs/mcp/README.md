@@ -15,13 +15,17 @@ The shelved Tauri app still carries the Rust `dou-mcp`, which waits 3 s on a mis
 Every profile registers with Claude under a name of its own, so several profiles are connected side by side
 ([ADR-0405](../../../../docs/adr/0405-one-tauri-shell-hosts-several-profiles-each-a-set-of-views-with-its-own-engine.md)
 decision 7). `serverName` in `src/connect/claude.ts` decides it, and `dou connect claude`, `dou setup` and the
-`dou/register/*` methods all use it:
+`dou/register/*` methods all use it, except in the Electron app: its engine folders are both named `engine`, so
+`runElectronEngine` names the registrations after the app and its stage (`desktopServerName`) and the dev and prod apps
+connect side by side. A registration the profile made earlier under another name stays and counts as connected;
+disconnecting removes it with the rest of the profile's registrations, and connecting again uses the new name:
 
-| Profile                                                       | Name                                       |
-| ------------------------------------------------------------- | ------------------------------------------ |
-| `~/.dou/prod` (the prod default)                              | `dou`, shared with the DoU Claude plugin   |
-| `~/.dou/dev` (the dev default)                                | `dou-dev`                                  |
-| any other folder (`~/.dou/prod-2`, `--profile ~/work/Second`) | `dou-<folder>`: `dou-prod-2`, `dou-second` |
+| Profile                                                       | Name                                             |
+| ------------------------------------------------------------- | ------------------------------------------------ |
+| `~/.dou/prod` (the prod default)                              | `dou`, shared with the DoU Claude plugin         |
+| `~/.dou/dev` (the dev default)                                | `dou-dev`                                        |
+| any other folder (`~/.dou/prod-2`, `--profile ~/work/Second`) | `dou-<folder>`: `dou-prod-2`, `dou-second`       |
+| the Electron DoU app's engine (`<userData>/engine`)           | `dou-desktop`, `dou-desktop-dev` for the dev app |
 
 The folder part is the folder's own name, lower-cased, with every run of characters other than `a-z`, `0-9`, `_` and
 `-` turned into one `-`, cut to 32 characters (`dou-profile` when nothing is left). The profile's display name is
