@@ -1750,6 +1750,22 @@
             "linkCopied_one": "Link copied",
             "hideTitleMany_one": "Delete 1 file?",
             "hidden_one": "Deleted 1 file"
+        },
+        "search": {
+            "mode": "Room search",
+            "otherRooms": "Search other rooms",
+            "showList_one": "List {{count}}",
+            "showList_other": "List {{count}}",
+            "count_one": "{{count}} found",
+            "count_other": "{{count}} found",
+            "position": "{{index}} of {{total}}",
+            "none": "No messages found",
+            "older": "Older match",
+            "newer": "Newer match",
+            "listTitle_one": "{{count}} in this room",
+            "listTitle_other": "{{count}} in this room",
+            "listOnly_one": "{{count}} in threads, see the list",
+            "listOnly_other": "{{count}} in threads, see the list"
         }
     },
     "search": {
@@ -1770,10 +1786,7 @@
         "scopeNoticeNamed": "Only '{{cloud}}' is searched",
         "unknownSender": "Unknown user",
         "roomPlaceholder": "Search this room",
-        "roomScope": "Searching '{{room}}'",
-        "roomScopeUnnamed": "Searching this room",
         "roomScopeHint": "Only messages saved on this device are searched.",
-        "searchEverywhere": "Search all chats",
         "threadReply": "Thread reply"
     },
     "placeSettings": {

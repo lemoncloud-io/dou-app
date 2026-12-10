@@ -29,7 +29,7 @@ const junoRoom = () => {
     return room;
 };
 
-test('a search from a room finds only that room, lands a message back in the room and a reply on its thread', async ({
+test('a room search steps through the room in place, lists its hits, and keeps the mode across other pages', async ({
     page,
     backend,
     evidence,
@@ -46,35 +46,57 @@ test('a search from a room finds only that room, lands a message back in the roo
 
     await roomRow(page, MINA.nick).click();
     await expect(composer(page)).toBeVisible();
-    await expect(page.getByText(REPLY)).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Search this room' }).click();
-    const box = page.getByRole('searchbox', { name: 'Search this room' }).or(page.getByPlaceholder('Search this room'));
-    await box.first().fill('deploy');
+    const header = page.getByTestId('room-search-header');
+    const box = header.getByPlaceholder('Search this room');
+    const nav = page.getByTestId('room-search-nav');
+    await expect(box).toBeFocused();
+    await expect(composer(page)).toHaveCount(0);
+    await expect(header.getByRole('button', { name: /Search other rooms/ })).toBeVisible();
+    await expect(header.getByRole('button', { name: /List/ })).toHaveCount(0);
 
-    await expect(page.getByTestId('room-search-scope')).toContainText(MINA.nick);
-    await expect(page.getByRole('button', { name: new RegExp(OLD_HIT) })).toBeVisible();
-    const replyRow = page.getByRole('button', { name: new RegExp(REPLY) });
-    await expect(replyRow).toBeVisible();
+    await box.fill('deploy');
+    await expect(header.getByRole('button', { name: /List 3/ })).toBeVisible();
+    await box.press('Enter');
+    await expect(nav).toContainText('1 of 2');
+    await expect(page.locator('[data-chat-no="19"][data-highlight]')).toBeVisible();
+    await evidence.shot('search mode lands on the newest hit, the composer replaced by the result bar');
+
+    await nav.getByRole('button', { name: 'Older match' }).click();
+    await expect(nav).toContainText('2 of 2');
+    await expect(page.locator('[data-chat-no="2"][data-highlight]')).toBeVisible();
+    await expect(nav.getByRole('button', { name: 'Older match' })).toBeDisabled();
+    await evidence.shot('the older hit scrolled to and highlighted, still in the room');
+
+    await header.getByRole('button', { name: /List 3/ }).click();
+    const list = page.getByTestId('room-search-list');
+    await expect(list.getByRole('button', { name: new RegExp(OLD_HIT) })).toBeVisible();
+    const replyRow = list.getByRole('button', { name: new RegExp(REPLY) });
     await expect(replyRow).toContainText('Thread reply');
     await expect(page.getByText(OTHER_ROOM_HIT)).toHaveCount(0);
-    await evidence.shot('the room search lists this room only, the reply marked as a thread reply');
+    await evidence.shot('the list sheet shows this room only, the reply marked as a thread reply');
 
-    await page.getByRole('button', { name: new RegExp(OLD_HIT) }).click();
-    await expect(page).toHaveURL(roomUrl);
-    await expect(page.locator('[data-chat-no="2"][data-highlight]')).toBeVisible();
-    await evidence.shot('back in the room, the older hit scrolled to and highlighted');
-    await expect(page.locator('[data-chat-no="2"][data-highlight]')).toHaveCount(0, { timeout: 5_000 });
-
-    await page.getByRole('button', { name: 'Search this room' }).click();
-    await expect(box.first()).toHaveValue('deploy');
-    await page.getByRole('button', { name: new RegExp(REPLY) }).click();
+    await replyRow.click();
     await expect(page).toHaveURL(new RegExp(`/channels/${DM_CHANNEL.id}/thread/19`));
     await expect(page.locator('[data-chat-no="20"][data-highlight]')).toBeVisible();
-    await evidence.shot('the reply opened on its thread and highlighted');
 
     await page.goBack();
     await expect(page).toHaveURL(roomUrl);
+    await expect(box).toHaveValue('deploy');
+    await evidence.shot('back from the thread, the room is still in search mode');
+
+    await header.getByRole('button', { name: /Search other rooms/ }).click();
+    await expect(page).toHaveURL(/\/search\?q=deploy$/);
+    await expect(page.getByText(OTHER_ROOM_HIT)).toBeVisible();
+    await evidence.shot('search other rooms carries the keyword to the home search');
+
+    await page.goBack();
+    await expect(page).toHaveURL(roomUrl);
+    await expect(box).toHaveValue('deploy');
+
+    await header.getByRole('button', { name: 'Cancel' }).click();
+    await expect(header).toHaveCount(0);
     await expect(composer(page)).toBeVisible();
     await page.goBack();
     await expect(home(page)).toBeVisible();
