@@ -61,6 +61,18 @@ describe('useProviderSignIn', () => {
         }
     );
 
+    it('treats a sheet the person closed as a cancel: no toast, buttons usable again', async () => {
+        const onSignedIn = jest.fn();
+        const hook = renderHook(() => useProviderSignIn(onSignedIn));
+        act(() => hook.result.current.start('google'));
+
+        await act(async () => mockDeliver?.({ success: true, data: { result: null } }));
+
+        expect(mockToast).not.toHaveBeenCalled();
+        expect(onSignedIn).not.toHaveBeenCalled();
+        expect(hook.result.current.pending).toBeNull();
+    });
+
     it('keeps the generic description for any other failure', async () => {
         await failWith('OPEN_FAILED');
 

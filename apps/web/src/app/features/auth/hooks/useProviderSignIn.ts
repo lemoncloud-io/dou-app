@@ -38,6 +38,10 @@ export const useProviderSignIn = (onSignedIn: () => void) => {
     };
 
     const finish = async (message: AppMessageData<'OnOAuthLogin'>) => {
+        if (message.success && !message.data.result) {
+            setPending(null);
+            return;
+        }
         const result = message.success ? message.data.result : undefined;
         if (!result) return fail(message.success ? 'no credential' : message.error);
         try {

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
@@ -21,6 +21,7 @@ const GuestCloudSaveRunnerBody = () => {
     const sheetHeld = useGuestCloudStore(state => state.sheetHeld);
     const signedInBefore = useRef(accountId);
     const armed = useRef(false);
+    const [handled, setHandled] = useState<string | null>(null);
 
     // ratchet-allow useEffect -- reacts once to a sign-in finishing anywhere in the app
     useEffect(() => {
@@ -42,12 +43,23 @@ const GuestCloudSaveRunnerBody = () => {
                 }
             }
             const others = candidates.filter(c => c.id !== target?.cloudId);
+            setHandled(target?.cloudId ?? null);
             if (others.length > 0) setSheetOpen(true);
         })();
     }, [accountId, enabled, joinedFetched]);
 
-    if (!enabled || !accountId || !sheetOpen || sheetHeld || candidates.length === 0) return null;
-    return <GuestCloudSaveSheet candidates={candidates} save={save} onClose={() => setSheetOpen(false)} />;
+    const shown = candidates.filter(c => c.id !== handled);
+    if (!enabled || !accountId || !sheetOpen || sheetHeld || shown.length === 0) return null;
+    return (
+        <GuestCloudSaveSheet
+            candidates={shown}
+            save={save}
+            onClose={() => {
+                setHandled(null);
+                setSheetOpen(false);
+            }}
+        />
+    );
 };
 
 export const GuestCloudSaveRunner = () => (useGuestCloudSaveEnabled() ? <GuestCloudSaveRunnerBody /> : null);

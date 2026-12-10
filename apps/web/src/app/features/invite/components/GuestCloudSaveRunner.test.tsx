@@ -20,7 +20,11 @@ jest.mock('../../../hooks/useCloudAccess', () => ({
 jest.mock('../hooks/useGuestCloudSave', () => ({
     useGuestCloudSave: () => ({ enabled: true, candidates, save, joinedFetched: true }),
 }));
-jest.mock('./GuestCloudSaveSheet', () => ({ GuestCloudSaveSheet: () => <div>save-sheet</div> }));
+jest.mock('./GuestCloudSaveSheet', () => ({
+    GuestCloudSaveSheet: ({ candidates: rows }: { candidates: { id: string }[] }) => (
+        <div>save-sheet {rows.map(row => row.id).join(',')}</div>
+    ),
+}));
 
 import { GuestCloudSaveRunner } from './GuestCloudSaveRunner';
 import { useGuestCloudStore } from '../stores/useGuestCloudStore';
@@ -65,7 +69,21 @@ describe('GuestCloudSaveRunner', () => {
 
         await signIn(rerender);
 
-        expect(screen.getByText('save-sheet')).toBeInTheDocument();
+        expect(screen.getByText('save-sheet c2')).toBeInTheDocument();
+    });
+
+    it('leaves the cloud it just handled off the picker even before the device records catch up', async () => {
+        save.mockResolvedValue([{ id: 'c1', outcome: 'conflict' }]);
+        candidates = [
+            { id: 'c1', checked: true },
+            { id: 'c2', checked: true },
+        ];
+        const { rerender } = render(<GuestCloudSaveRunner />);
+
+        await signIn(rerender);
+
+        expect(save).toHaveBeenCalledTimes(1);
+        expect(screen.getByText('save-sheet c2')).toBeInTheDocument();
     });
 
     it('B6 B8: says the move failed and keeps the cloud on this phone', async () => {
