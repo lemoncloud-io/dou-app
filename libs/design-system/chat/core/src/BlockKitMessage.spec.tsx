@@ -186,6 +186,63 @@ describe('BlockKitMessage', () => {
             expect(notPrevented).toBe(false);
         });
 
+        it('adds a builder line under the source link when the caller gives a builder address', () => {
+            const builder = 'https://block-kit.chatic.io/?template=webhook#card=eyJ0aXRsZSI6IngifQ';
+            render(
+                <BlockKitMessage
+                    blocks={blocks}
+                    raw=""
+                    sourceUrl={report}
+                    builderUrl={builder}
+                    labels={{ openBuilder: '빌더에서 열기', builderHint: '블록킷 빌더에서 이 카드를 볼 수 있어요.' }}
+                />
+            );
+            expect(screen.getByRole('link', { name: 'View source' }).getAttribute('href')).toBe(report);
+            expect(screen.getByRole('link', { name: '빌더에서 열기' }).getAttribute('href')).toBe(builder);
+        });
+
+        it('draws the builder line alone when the card has no source link', () => {
+            const builder = 'https://block-kit.chatic.io/?template=webhook#card=eyJ0aXRsZSI6IngifQ';
+            render(<BlockKitMessage blocks={blocks} raw="" builderUrl={builder} />);
+            expect(screen.queryByRole('link', { name: 'View source' })).toBeNull();
+            expect(screen.getByRole('link', { name: 'Open in builder' }).getAttribute('href')).toBe(builder);
+        });
+
+        it('draws one builder line when the source already is the builder', () => {
+            const builder = 'https://block-kit.chatic.io/?template=lemoment.daily#card=eyJ0aXRsZSI6IngifQ';
+            render(
+                <BlockKitMessage
+                    blocks={blocks}
+                    raw=""
+                    sourceUrl={builder}
+                    builderUrl="https://block-kit.chatic.io/?template=webhook#card=e30"
+                />
+            );
+            expect(screen.getAllByRole('link', { name: 'Open in builder' })).toHaveLength(1);
+            expect(screen.getByRole('link', { name: 'Open in builder' }).getAttribute('href')).toBe(builder);
+        });
+
+        it('turns a Block Kit Builder link into a builder line under the card', () => {
+            const builder = 'https://block-kit.chatic.io/?template=lemoment.daily#card=eyJ0aXRsZSI6IngifQ';
+            const onLinkClick = vi.fn();
+            render(
+                <BlockKitMessage
+                    blocks={blocks}
+                    raw=""
+                    sourceUrl={builder}
+                    onLinkClick={onLinkClick}
+                    labels={{ openBuilder: '빌더에서 열기', builderHint: '블록킷 빌더에서 이 카드를 볼 수 있어요.' }}
+                />
+            );
+            const link = screen.getByRole('link', { name: '빌더에서 열기' });
+            expect(link.getAttribute('href')).toBe(builder);
+            expect(link.parentElement?.textContent).toBe('블록킷 빌더에서 이 카드를 볼 수 있어요. 빌더에서 열기');
+            expect(link.parentElement?.nextElementSibling).toBeNull();
+            expect(screen.queryByRole('link', { name: 'View source' })).toBeNull();
+            fireEvent.click(link);
+            expect(onLinkClick).toHaveBeenCalledWith(builder);
+        });
+
         it.each(['javascript:alert(1)', 'data:text/html,x', 'reports/report.json', '  '])(
             'draws no link for %j',
             sourceUrl => {

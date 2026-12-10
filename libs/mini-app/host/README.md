@@ -26,15 +26,15 @@ window, its chrome, the IPC and the page's own bridge host — stays in `apps/de
 
 The desktop shell's sub window decides with its own set, in `src/desktop/`:
 
-| Export                                       | Does                                                                                                     |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `DESKTOP_SUB_WEBVIEW_OPEN_SCOPE`             | `anyHttps`: what the desktop handshake tells the web it opens                                            |
-| `checkDesktopSubWebViewOpen`                 | an open request to its tier, origin, title and params, or `INVALID` / `NOT_ALLOWED`                      |
-| `decideDesktopSubWebViewNavigation`          | `load` on the opened origin, `external` (OS browser) for another https origin, `block` for anything else |
-| `allowsSubWebViewFrame`                      | frames load `https`, `about`, `data` and `blob` only                                                     |
-| `acceptsSubWebViewMessage`                   | a message counts only from the main frame while it shows the opened origin                               |
-| `readDesktopSubWebViewManifest`              | a version-1 manifest's `name` and `display`, `immersive` read as `clean`                                 |
-| `fetchesManifest`, `displayOf`, `barTitleOf` | an `external` site gets no manifest fetch, the bar always, and its host as the title                     |
+| Export                                       | Does                                                                                                                                                                                            |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DESKTOP_SUB_WEBVIEW_OPEN_SCOPE`             | `anyHttps`: what the desktop handshake tells the web it opens                                                                                                                                   |
+| `checkDesktopSubWebViewOpen`                 | an open request to its tier, origin, title and params, or `INVALID` / `NOT_ALLOWED`                                                                                                             |
+| `decideDesktopSubWebViewNavigation`          | `load` on the opened origin (in an `external` view, any plain https origin but `*.chatic.io` and `*.eureka.codes`), `external` (OS browser) for another https origin, `block` for anything else |
+| `allowsSubWebViewFrame`                      | frames load `https`, `about`, `data` and `blob` only                                                                                                                                            |
+| `acceptsSubWebViewMessage`                   | a message counts only from the main frame while it shows the opened origin                                                                                                                      |
+| `readDesktopSubWebViewManifest`              | a version-1 manifest's `name` and `display`, `immersive` read as `clean`                                                                                                                        |
+| `fetchesManifest`, `displayOf`, `barTitleOf` | an `external` site gets no manifest fetch, the bar always, and the host of its last committed page as the title                                                                                 |
 
 These differ from the phone's rules on purpose and are not merged with them: the phone's navigation
 also hands `http`, `mailto`, `tel`, `sms` and store links to the OS, and it reads the whole manifest

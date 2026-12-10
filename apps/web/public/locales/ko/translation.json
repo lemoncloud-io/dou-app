@@ -562,7 +562,9 @@
                 "notEnterable": "클라우드를 이용할 수 있을 때 설정할 수 있어요",
                 "retry": "다시 시도",
                 "retrySuccess": "클라우드 생성을 다시 시작했어요.",
-                "retryFailed": "다시 시도하지 못했어요. 잠시 후 다시 시도해 주세요."
+                "retryFailed": "다시 시도하지 못했어요. 잠시 후 다시 시도해 주세요.",
+                "keys": "접속 키",
+                "usage": "사용량"
             },
             "detail": {
                 "title": "클라우드 정보",
@@ -586,7 +588,276 @@
             },
             "entering": "클라우드에 연결하는 중이에요",
             "enterFailed": "클라우드에 연결하지 못했어요",
-            "retry": "재시도"
+            "retry": "재시도",
+            "keys": {
+                "create": "새 접속 키",
+                "intro": "접속 키가 있는 사람은 자기 컴퓨터의 Claude Code에서 이 클라우드에 앱을 배포할 수 있습니다. 멤버마다 가진 키를 보고, 필요 없는 키는 바로 폐기하세요.",
+                "membersTitle_one": "멤버 {{count}}명",
+                "membersTitle_other": "멤버 {{count}}명",
+                "count": "쓰는 중인 키 {{active}}개 / 최대 {{max}}개",
+                "memberMe": "{{name}} (나)",
+                "formerMember": "클라우드를 나간 사람",
+                "role": {
+                    "owner": "소유자",
+                    "member": "멤버"
+                },
+                "keyCount_one": "키 {{count}}개",
+                "keyCount_other": "키 {{count}}개",
+                "memberNoKey": "쓰는 중인 접속 키가 없습니다.",
+                "issueTo": "키 발급",
+                "endedTitle_one": "끝난 키 {{count}}개",
+                "endedTitle_other": "끝난 키 {{count}}개",
+                "endedDescription": "기간이 지났거나 폐기한 키입니다. 이 키로는 더 배포할 수 없습니다.",
+                "disabled": "이 클라우드는 새 접속 키를 발급할 수 없게 꺼져 있습니다. 이미 있는 키는 폐기할 수 있습니다.",
+                "limitReached": "쓰는 중인 키가 최대 개수에 닿았습니다. 키를 하나 폐기하면 새로 발급할 수 있습니다.",
+                "status": {
+                    "active": "쓰는 중",
+                    "expired": "기간 끝남",
+                    "revoked": "폐기됨"
+                },
+                "field": {
+                    "holder": "받은 사람",
+                    "remaining": "남은 기간",
+                    "lastUsed": "마지막 사용",
+                    "endedAt": "끝난 날",
+                    "issuedBy": "발급한 곳",
+                    "createApps": "새 앱 만들기",
+                    "apps": "앱 권한"
+                },
+                "value": {
+                    "days_one": "{{count}}일",
+                    "days_other": "{{count}}일",
+                    "hours_one": "{{count}}시간",
+                    "hours_other": "{{count}}시간",
+                    "noExpiry": "만료 없음",
+                    "neverUsed": "아직 쓰지 않음",
+                    "daysAgo_one": "{{count}}일 전",
+                    "daysAgo_other": "{{count}}일 전",
+                    "hoursAgo_one": "{{count}}시간 전",
+                    "hoursAgo_other": "{{count}}시간 전"
+                },
+                "byAdmin": "DoU 운영팀",
+                "unnamed": "이름 없는 키",
+                "revoke": "폐기",
+                "revokeAll": "모든 키 폐기",
+                "revokeConfirm": "이 키를 폐기할까요? 받은 사람은 이 키로 더 배포할 수 없습니다.",
+                "revokeAllConfirm": "이 클라우드의 접속 키를 모두 폐기할까요? 받은 사람 모두 더 배포할 수 없습니다.",
+                "revoked": "폐기했습니다.",
+                "revokeUnconfirmed": "폐기됐는지 확인하지 못했습니다. 한 번 더 눌러 주세요.",
+                "rateLimited": "요청이 많습니다. 잠시 뒤에 다시 시도해 주세요.",
+                "invalid": "입력한 내용을 확인해 주세요.",
+                "failed": "불러오지 못했습니다. 다시 시도해 주세요.",
+                "issue": {
+                    "user": "받는 사람",
+                    "lifetime": "쓸 수 있는 기간",
+                    "days7": "7일",
+                    "days90": "90일",
+                    "noExpiryNote": "만료 없음으로 발급하면 폐기하기 전까지 계속 쓸 수 있습니다.",
+                    "name": "키 이름 (선택)",
+                    "namePlaceholder": "예: 회사 노트북",
+                    "next": "다음",
+                    "confirmTitle": "접속 키를 발급할까요?",
+                    "confirmBody": "{{user}}에게 {{count}}일 동안 이 클라우드에 배포할 권한을 줍니다.",
+                    "confirmBodyNoExpiry": "{{user}}에게 폐기하기 전까지 이 클라우드에 배포할 권한을 줍니다.",
+                    "submit": "발급",
+                    "done": "발급했습니다",
+                    "connectHint": "{{user}}에게 알려 주세요. 받은 사람은 자기 컴퓨터의 Claude Code에서 아래 순서대로 실행하면 됩니다.\ndou login → dou start → dou connect claude"
+                },
+                "access": {
+                    "title": "할 수 있는 일",
+                    "createApps": "새 앱 만들기",
+                    "createAppsHint": "새 앱을 만들 수 있습니다. 만든 앱에는 이 키가 읽기 · 수정 · 삭제 권한을 모두 받습니다. 이름이 이미 있으면 만들 수 없습니다.",
+                    "ownerAll": "소유자는 이 클라우드의 모든 앱에 모든 권한이 있습니다.",
+                    "ownerAllShort": "모든 앱 · 모든 권한 (소유자)",
+                    "allApps": "모든 앱에 모든 권한",
+                    "allAppsHint": "이 클라우드의 모든 앱(지금 있는 앱과 새로 만들 앱)에 읽기 · 수정 · 삭제 권한을 줍니다.",
+                    "allAppsShort": "모든 앱 · 모든 권한",
+                    "yes": "가능",
+                    "no": "불가",
+                    "none": "없음",
+                    "everyApp": "모든 앱",
+                    "existingApps": "지금 가진 앱 권한"
+                },
+                "perm": {
+                    "read": "읽기",
+                    "edit": "수정",
+                    "delete": "삭제"
+                },
+                "edit": {
+                    "title": "권한 바꾸기",
+                    "note": "바뀐 권한은 바로 적용됩니다. 이미 쓰고 있는 키도 다음 호출부터 바뀐 권한을 따릅니다.",
+                    "save": "저장",
+                    "saved": "권한을 바꿨습니다"
+                },
+                "saveFailed": "저장하지 못했습니다. 다시 시도해 주세요."
+            },
+            "usage": {
+                "invalidRange": "이 기간은 볼 수 없어요. 최근 7일로 돌아가 주세요.",
+                "resetRange": "최근 7일 보기",
+                "title": "사용량",
+                "refresh": "다시 불러오기",
+                "topSpend": "가장 많이 나간 곳: {{name}} {{amount}} ({{share}})",
+                "estimateNote": "AWS 정가로 계산한 추정치예요. 실제 청구서와 다를 수 있어요.",
+                "whereTitle": "어디에 돈이 나갔나요",
+                "todayTitle": "오늘 얼마나 쓰였나요",
+                "todayHint": "금액이 아니라 오늘 0시부터 센 횟수와 양이에요. 화살표(→)는 그 양이 들어가는 비용 항목이고, 금액에는 보통 하루쯤 뒤에 더해져요.",
+                "countsToward": "→ {{name}}",
+                "asOfMetric": "{{time}} 기준이에요. 한 시간마다 바뀌어요.",
+                "metricLimited": "오늘은 더 새로 읽을 수 없어 {{time}} 값을 보여 드려요.",
+                "mixed": "이 금액에는 {{services}} 사용량이 함께 들어 있어요. AWS가 한 줄로 청구해 나눌 수 없어요.",
+                "scopeNote": "클라우드 계정 전체 값이에요. 두유가 쓰는 몫도 들어 있어요.",
+                "unavailable": "비용 자료를 지금 불러오지 못했어요.",
+                "metricUnavailable": "오늘 쓰인 양을 지금은 불러올 수 없어요.",
+                "failed": "불러오지 못했어요. 다시 시도해 주세요.",
+                "notReady": "클라우드를 준비하고 있어요.",
+                "group": {
+                    "logs": {
+                        "name": "기록(로그) 수집",
+                        "hint": "서비스가 남기는 실행 기록을 모아 두는 데 든 비용이에요"
+                    },
+                    "dataStorage": {
+                        "name": "데이터·파일 보관",
+                        "hint": "데이터베이스와 파일 저장소에 보관한 용량만큼 든 비용이에요"
+                    },
+                    "dataAccess": {
+                        "name": "데이터베이스 읽기·쓰기",
+                        "hint": "앱이 데이터를 읽고 쓴 횟수만큼 든 비용이에요"
+                    },
+                    "functions": {
+                        "name": "기능 실행(서버 함수)",
+                        "hint": "요청을 처리하려고 서버 함수가 돈 횟수와 시간만큼 든 비용이에요"
+                    },
+                    "messaging": {
+                        "name": "작업 전달(대기열·알림)",
+                        "hint": "처리할 일을 대기열에 넣고 알림을 보낸 횟수만큼 든 비용이에요"
+                    },
+                    "fileRequests": {
+                        "name": "파일 요청",
+                        "hint": "파일을 올리고 내려받으려고 요청한 횟수만큼 든 비용이에요"
+                    },
+                    "realtime": {
+                        "name": "실시간 연결 메시지",
+                        "hint": "앱과 서버가 실시간으로 주고받은 메시지 수만큼 든 비용이에요"
+                    },
+                    "other": {
+                        "name": "분류되지 않은 사용료",
+                        "hint": "위 항목에 들지 않는 AWS 사용료예요"
+                    }
+                },
+                "line": {
+                    "log.ingest": "로그 모으기",
+                    "storage.size": "보관 용량",
+                    "ddb.backup": "데이터베이스 백업 보관",
+                    "s3.tags": "파일 태그",
+                    "ddb.read": "데이터 읽기",
+                    "ddb.write": "데이터 쓰기",
+                    "lambda.duration": "실행 시간",
+                    "lambda.requests": "실행 횟수",
+                    "queue.requests": "대기열 요청",
+                    "sns.delivery": "알림 보내기",
+                    "s3.requests": "파일 요청",
+                    "ws.messages": "실시간 메시지"
+                },
+                "service": {
+                    "s3": "파일 저장소",
+                    "dynamodb": "데이터베이스",
+                    "logs": "로그",
+                    "lambda": "서버 함수",
+                    "sqs": "대기열",
+                    "sns": "알림",
+                    "apigateway": "실시간 연결"
+                },
+                "metric": {
+                    "logIngestBytes": {
+                        "label": "오늘 모인 기록(로그) 양",
+                        "value": "{{value}}"
+                    },
+                    "ddbReadUnits": {
+                        "label": "데이터를 읽은 횟수",
+                        "value": "{{value}}번"
+                    },
+                    "ddbWriteUnits": {
+                        "label": "데이터를 쓴 횟수",
+                        "value": "{{value}}번"
+                    },
+                    "lambdaInvocations": {
+                        "label": "서버 함수가 돈 횟수",
+                        "value": "{{value}}번"
+                    },
+                    "lambdaDurationMs": {
+                        "label": "서버 함수가 돈 시간(합계)",
+                        "value": "{{value}}"
+                    },
+                    "sqsRequests": {
+                        "label": "대기열에 넣고 뺀 횟수",
+                        "value": "{{value}}번"
+                    },
+                    "wsMessages": {
+                        "label": "실시간 메시지 수",
+                        "value": "{{value}}건"
+                    }
+                },
+                "legend": {
+                    "aws": "AWS가 집계한 금액(꽉 찬 막대)",
+                    "usage": "사용량으로 계산한 추정(빗금 막대)"
+                },
+                "dayAwsPending": "AWS가 집계한 금액이에요. 아직 확정 전이라 조금 바뀔 수 있어요.",
+                "hourAxis": "{{hour}}시",
+                "hourRange": "{{hour}}부터 한 시간",
+                "calib": {
+                    "ok": "{{date}} AWS 집계 금액과 비교해 조정한 값이에요.",
+                    "none": "아직 AWS 집계 금액이 없어 사용량만으로 계산했어요. 실제와 차이가 클 수 있어요.",
+                    "capped": "AWS 집계와 차이가 커서 조정을 {{factor}}배까지만 반영했어요. 실제와 차이가 클 수 있어요."
+                },
+                "peakHour": "가장 많이 나간 시간: {{when}}, {{amount}} ({{name}} {{part}})",
+                "perDayMax": "하루 최대 {{amount}}",
+                "perHourMax": "한 시간 최대 {{amount}}",
+                "hourSplitAws": "AWS가 집계한 하루 금액을 시간마다 쓴 양의 비율로 나눈 값이에요. 데이터·파일 보관은 하루 내내 똑같이 나눴어요.",
+                "hourSplitUsage": "한 시간마다 쓴 양으로 계산한 추정이에요. 데이터·파일 보관은 하루 내내 똑같이 나눴어요.",
+                "restGroup": "그 밖의 항목",
+                "periodRange": "{{from}} ~ {{to}} ({{days}}일)",
+                "periodSpent": "고른 기간에 쓴 금액",
+                "periodEmpty": "이 기간에는 자료가 없어요.",
+                "scopePeriod": "고른 기간",
+                "forecast": "이번 달 끝까지 예상",
+                "forecastHint": "지금까지 하루 평균으로 계산했어요",
+                "noHourly": "이 날은 시간별 금액이 없어요.",
+                "noHourlyHint": "시간별 금액은 최근 14일({{date}}부터)만 남겨요. 이날의 항목별 금액은 아래와 같아요.",
+                "totalSplit": "AWS가 집계한 금액 {{aws}} + 사용량으로 계산한 추정 {{usage}}",
+                "totalUsageOnly": "모두 사용량으로 계산한 추정이에요. AWS 집계는 아직 오지 않았어요.",
+                "periodFrom": "시작일",
+                "periodTo": "끝일",
+                "periodPrev": "이전 기간",
+                "periodNext": "다음 기간",
+                "quick": {
+                    "week": "최근 7일",
+                    "thisMonth": "이번 달",
+                    "months": "최근 {{count}}달"
+                },
+                "periodFix": {
+                    "reordered": "끝이 시작보다 앞서서 같은 날(달)로 맞췄어요.",
+                    "trimmed": "날마다는 한 번에 최대 {{days}}일까지 볼 수 있어요. 날마다 시간별 값을 따로 읽어 오기 때문이에요. 기간을 줄였어요.",
+                    "trimmedMonth": "달마다는 한 번에 최대 {{months}}달까지 볼 수 있어요. 자료를 1년까지만 남기기 때문이에요. 기간을 줄였어요.",
+                    "future": "오늘 이후는 고를 수 없어서 오늘까지로 맞췄어요."
+                },
+                "periodTitle": "기간별 금액",
+                "hourlyTitle": "시간별 금액",
+                "hourDate": "볼 날짜",
+                "dayPrev": "하루 전",
+                "dayNext": "하루 뒤",
+                "todayChip": "오늘",
+                "todaySoFar": "오늘 지금까지 쓴 금액",
+                "daySpent": "{{date}}에 쓴 금액",
+                "dayEmpty": "이 날은 자료가 없어요.",
+                "grain": {
+                    "day": "날마다",
+                    "month": "달마다"
+                },
+                "monthRange": "{{from}} ~ {{to}} ({{count}}달)",
+                "perMonthMax": "한 달 최대 {{amount}}",
+                "dayBarHint": "막대를 누르면 맨 위 시간별 금액이 그날로 바뀌어요.",
+                "monthBarHint": "막대를 누르면 그 달의 날마다 금액으로 들어가요. 추정이 섞인 달은 빗금으로 그려요."
+            }
         },
         "policy": {
             "title": "약관 및 정책",
@@ -609,6 +880,14 @@
         "clearCache": {
             "title": "캐시 정리",
             "failed": "캐시를 모두 정리하지 못했어요. 다시 시도해 주세요."
+        },
+        "myKeys": {
+            "entry": "내 접속 키",
+            "empty": "발급받은 접속 키가 없습니다.",
+            "emptyDescription": "클라우드 관리자에게 접속 키를 요청하세요.",
+            "howTo": "Claude Code에서 쓰기\ndou login → dou start → dou connect claude",
+            "partial": "일부 클라우드의 접속 키를 불러오지 못했습니다.",
+            "intro": "내가 받은 접속 키입니다. 클라우드 관리자가 발급하고 폐기합니다."
         }
     },
     "notifications": {
@@ -937,7 +1216,9 @@
             "goBack": "뒤로 가기",
             "inputPlaceholder": "메시지를 입력해 주세요",
             "attachment": {
-                "openSource": "원문 보기"
+                "openSource": "원문 보기",
+                "openBuilder": "빌더에서 열기",
+                "builderHint": "블록킷 빌더에서 이 카드를 볼 수 있어요."
             },
             "unknown": "알 수 없음",
             "am": "오전",
@@ -1031,7 +1312,8 @@
             },
             "openProfile": "{{name}} 프로필 보기",
             "openMembers": "대화 상대 보기",
-            "openSettings": "방 설정"
+            "openSettings": "방 설정",
+            "openSearch": "이 방에서 검색"
         },
         "settings": {
             "title": "방 설정",
@@ -1486,7 +1768,13 @@
         "searching": "검색 중이에요",
         "scopeNotice": "현재 클라우드에서만 검색됩니다",
         "scopeNoticeNamed": "'{{cloud}}'에서만 검색됩니다",
-        "unknownSender": "알 수 없는 사용자"
+        "unknownSender": "알 수 없는 사용자",
+        "roomPlaceholder": "이 방에서 검색",
+        "roomScope": "'{{room}}'에서 검색 중",
+        "roomScopeUnnamed": "이 방에서 검색 중",
+        "roomScopeHint": "이 기기에 저장된 대화만 검색돼요.",
+        "searchEverywhere": "전체 대화에서 찾기",
+        "threadReply": "스레드 답글"
     },
     "placeSettings": {
         "title": "플레이스 설정",

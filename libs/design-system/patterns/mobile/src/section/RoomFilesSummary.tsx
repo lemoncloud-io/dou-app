@@ -17,7 +17,6 @@ export interface RoomFilesSummaryItem {
     label: string;
     count: number;
     icon?: React.ReactNode;
-    accent?: boolean;
 }
 
 export interface RoomFilesSummaryProps {
@@ -75,10 +74,7 @@ export const RoomFilesSummary = ({
                 >
                     <span
                         aria-hidden
-                        className={cn(
-                            'flex size-[52px] items-center justify-center rounded-[16px] transition-transform duration-150 group-active:scale-95 motion-reduce:transition-none',
-                            item.accent ? 'bg-brand-ink text-bubble-mine-foreground' : 'bg-action-soft text-foreground'
-                        )}
+                        className="flex size-[52px] items-center justify-center rounded-[16px] bg-action-soft text-foreground transition-transform duration-150 group-active:scale-95 motion-reduce:transition-none"
                     >
                         {item.icon ?? DEFAULT_ICON[item.key]}
                     </span>

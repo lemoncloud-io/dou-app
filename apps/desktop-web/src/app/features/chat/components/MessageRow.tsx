@@ -55,7 +55,9 @@ import { ReadReceiptPill, type ReadMarker } from './ReadReceiptPill';
 import { ReactionBar } from './ReactionBar';
 import {
     BlockKitMessage,
+    blockKitBuilderUrl,
     blocksToPlainText,
+    isBlockKitBuilderUrl,
     hasDrawableBlocks,
     resolveChatBlocks,
     takeSourceLink,
@@ -125,7 +127,7 @@ interface MessageRowProps {
     hideSavedMark?: boolean;
     /**
      * The members who stopped reading at a message of this block, keyed by that message's chatNo; each
-     * is drawn on it — over the row's bottom-right corner in the main feed, under the body as a counted pill in a thread. Absent: no marker on any of them.
+     * is drawn on it, over the row's bottom-right corner. Absent: no marker on any of them.
      */
     readMarkers?: Readonly<Record<number, ReadMarker>>;
 }
@@ -345,7 +347,11 @@ export const MessageRow = memo(
                     // drawing moves: `plain` above reads the blocks as they came, so Copy and
                     // Save say what they said before.
                     const card = blocks && hasDrawableBlocks(blocks) ? takeSourceLink(blocks, message.source$) : null;
-                    return { content, blocks, plain, card };
+                    const builderUrl =
+                        card && !isBlockKitBuilderUrl(card.sourceUrl)
+                            ? blockKitBuilderUrl(card.blocks, message.source$)
+                            : undefined;
+                    return { content, blocks, plain, card, builderUrl };
                 }),
             [group.messages]
         );
@@ -455,7 +461,7 @@ export const MessageRow = memo(
                             const isPending = message.isPending && !isStuck;
                             const isFailed = message.isFailed || isStuck;
                             const key = messageKeyOf(message);
-                            const { content, blocks, plain, card } = bodies[i];
+                            const { content, blocks, plain, card, builderUrl } = bodies[i];
                             // A deleted message keeps its `content` (soft delete), so the
                             // link would otherwise unfurl under "This message was deleted."
                             const firstUrl = message.hidden ? undefined : plain.match(/https?:\/\/[^\s]+/)?.[0];
@@ -540,7 +546,7 @@ export const MessageRow = memo(
                                         'group/msg relative rounded-md outline-none transition-colors ease-tactile focus-visible:ring-2 focus-visible:ring-ring',
                                         // Room for the read marker laid over the bottom-right corner, so a
                                         // line running to the edge does not end under the faces.
-                                        readMarker && !readMarker.counted && 'pr-24',
+                                        readMarker && 'pr-24',
                                         // A tint around the whole message, tag included: a tag alone between
                                         // two messages reads as belonging to whichever sits above it.
                                         !hideSavedMark && isSavedKey(key) && '-mx-2 bg-destructive/5 px-2 py-1',
@@ -619,11 +625,14 @@ export const MessageRow = memo(
                                                 raw={content}
                                                 scale="desktop"
                                                 sourceUrl={card?.sourceUrl}
+                                                builderUrl={builderUrl}
                                                 source={card ? message.source$ : undefined}
                                                 labels={{
                                                     expandCode: count => t('chat.codeBlock.expand', { count }),
                                                     collapseCode: t('chat.codeBlock.collapse'),
                                                     openSource: t('chat.webhook.openSource'),
+                                                    openBuilder: t('chat.webhook.openBuilder'),
+                                                    builderHint: t('chat.webhook.builderHint'),
                                                 }}
                                                 renderFallback={raw => (
                                                     <RichText

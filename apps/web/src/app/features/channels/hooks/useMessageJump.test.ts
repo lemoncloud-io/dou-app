@@ -103,8 +103,91 @@ describe('useMessageJump', () => {
         expect(loadMore).not.toHaveBeenCalled();
 
         act(() => jest.advanceTimersByTime(2000));
+        expect(node.hasAttribute('data-highlight')).toBe(true);
+        act(() => jest.advanceTimersByTime(150));
         expect(node.classList.contains('before:bg-primary/[0.08]')).toBe(false);
         expect(node.hasAttribute('data-highlight')).toBe(false);
+    });
+
+    describe('motion', () => {
+        const layout = (container: HTMLElement, node: HTMLElement, nodeTop: number) => {
+            Object.defineProperty(container, 'clientHeight', { configurable: true, value: 600 });
+            container.getBoundingClientRect = () => ({ top: 0, height: 600 }) as DOMRect;
+            node.getBoundingClientRect = () => ({ top: nodeTop, height: 40 }) as DOMRect;
+        };
+        const reduceMotion = (reduce: boolean) => {
+            window.matchMedia = jest.fn(() => ({ matches: reduce }) as MediaQueryList);
+        };
+        const run = (containerRef: ReturnType<typeof setup>) =>
+            renderHook(() =>
+                useMessageJump({
+                    channelId: 'ch-1',
+                    containerRef,
+                    messages,
+                    hasMore: true,
+                    isLoadingMore: false,
+                    loadMore,
+                    loadUntil,
+                })
+            );
+
+        afterEach(() => {
+            reduceMotion(false);
+        });
+
+        it('glides to a target within two screens and fades the highlight in and out', () => {
+            reduceMotion(false);
+            const containerRef = setup(5);
+            const node = containerRef.current.querySelector('[data-chat-no="5"]') as HTMLElement;
+            node.scrollIntoView = jest.fn();
+            const animate = jest.fn(() => ({ cancel: jest.fn() }));
+            node.animate = animate as unknown as HTMLElement['animate'];
+            layout(containerRef.current, node, -900);
+            useMessageJumpStore.getState().request('ch-1', 5);
+
+            run(containerRef);
+
+            expect(node.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
+            expect(animate).toHaveBeenCalledWith(
+                expect.arrayContaining([expect.objectContaining({ opacity: 0, offset: 0 })]),
+                expect.objectContaining({ pseudoElement: '::before', duration: 2150 })
+            );
+
+            act(() => jest.advanceTimersByTime(1549));
+            expect(node.hasAttribute('data-highlight')).toBe(true);
+            act(() => jest.advanceTimersByTime(1));
+            expect(node.hasAttribute('data-highlight')).toBe(false);
+        });
+
+        it('jumps straight to a far target', () => {
+            reduceMotion(false);
+            const containerRef = setup(5);
+            const node = containerRef.current.querySelector('[data-chat-no="5"]') as HTMLElement;
+            node.scrollIntoView = jest.fn();
+            layout(containerRef.current, node, -5000);
+            useMessageJumpStore.getState().request('ch-1', 5);
+
+            run(containerRef);
+
+            expect(node.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+        });
+
+        it('neither glides nor fades when reduced motion is asked for', () => {
+            reduceMotion(true);
+            const containerRef = setup(5);
+            const node = containerRef.current.querySelector('[data-chat-no="5"]') as HTMLElement;
+            node.scrollIntoView = jest.fn();
+            const animate = jest.fn();
+            node.animate = animate as unknown as HTMLElement['animate'];
+            layout(containerRef.current, node, -100);
+            useMessageJumpStore.getState().request('ch-1', 5);
+
+            run(containerRef);
+
+            expect(node.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+            expect(animate).not.toHaveBeenCalled();
+            expect(node.hasAttribute('data-highlight')).toBe(true);
+        });
     });
 
     it("lands the room's own entry jump at the top, unhighlighted", () => {
@@ -167,7 +250,7 @@ describe('useMessageJump', () => {
                 loadUntil,
             })
         );
-        act(() => jest.advanceTimersByTime(2000));
+        act(() => jest.advanceTimersByTime(2150));
 
         expect(node.classList.contains('relative')).toBe(true);
         expect(node.classList.contains('isolate')).toBe(false);
@@ -593,10 +676,33 @@ describe('useMessageJump', () => {
             };
 
             renderHook(() => useMessageJump(params)).unmount();
+            act(() => jest.runOnlyPendingTimers());
             expect(useMessageJumpStore.getState().target).not.toBeNull();
 
             renderHook(() => useMessageJump({ ...params, threadRootNo: '3' })).unmount();
+            act(() => jest.runOnlyPendingTimers());
             expect(useMessageJumpStore.getState().target).toBeNull();
+        });
+
+        it('survives a remount of the same surface, as StrictMode does on entry', () => {
+            const containerRef = setup();
+            useMessageJumpStore.getState().request('ch-1', 5);
+            const params = {
+                channelId: 'ch-1',
+                containerRef,
+                messages,
+                hasMore: true,
+                isLoadingMore: false,
+                loadMore,
+                canLoadMore: false,
+                loadUntil,
+            };
+
+            renderHook(() => useMessageJump(params)).unmount();
+            renderHook(() => useMessageJump(params));
+            act(() => jest.runOnlyPendingTimers());
+
+            expect(useMessageJumpStore.getState().target).not.toBeNull();
         });
 
         it('is left alone by another thread of the same channel', () => {

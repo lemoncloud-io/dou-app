@@ -9,6 +9,9 @@ the Account entry is followed by **Approve web sign-in**, which opens the approv
 ([pairing](../pairing/README.md#approving-settingspairingapprove)). The browser's code screen names
 this place, so the entry stays here.
 
+In a desktop build that has the engine, the Account group also ends with **Claude**, which opens the Claude page
+([agent](../agent/README.md#when-the-page-exists)).
+
 ## This device's controls
 
 Every control on the page writes as it changes (the header says so once, which stops a person looking

@@ -46,13 +46,20 @@ const AMBIGUOUS_WEB_URL = /^https?:\/\/[^/?#]*@|[\\\s\u0000-\u001f\u007f]/i;
 
 const DEEP_LINK_PATTERN = /^https?:\/\/app(?:-dev)?\.chatic\.io\.?(?::\d*)?\/(?:i|s)(?:[/?#]|$)/i;
 
-export const decideDesktopSubWebViewNavigation = (url: string, openedOrigin: string): DesktopSubWebViewNavigation => {
+const APP_OWN_ORIGIN = /^https:\/\/(?:[a-z0-9-]+\.)*(?:chatic\.io|eureka\.codes)$/;
+
+export const decideDesktopSubWebViewNavigation = (
+    url: string,
+    openedOrigin: string,
+    trust?: SubWebViewTrust
+): DesktopSubWebViewNavigation => {
     if (url === 'about:blank') return 'load';
     if (AMBIGUOUS_WEB_URL.test(url)) return 'block';
     const origin = subWebViewOriginOf(url);
     if (origin === openedOrigin) return 'load';
     if (DEEP_LINK_PATTERN.test(url)) return 'block';
-    return origin ? 'external' : 'block';
+    if (!origin) return 'block';
+    return trust === 'external' && !APP_OWN_ORIGIN.test(origin) ? 'load' : 'external';
 };
 
 const FRAME_SCHEMES: readonly string[] = ['https', 'about', 'data', 'blob'];
@@ -86,10 +93,10 @@ export const displayOf = (trust: SubWebViewTrust, manifest: { display?: SubWebVi
 
 export const barTitleOf = (
     view: { trust: SubWebViewTrust; origin: string; title?: string },
-    shown: { requested?: string; document?: string; manifestName?: string }
+    shown: { requested?: string; document?: string; manifestName?: string; pageOrigin?: string }
 ): string => {
     const host = view.origin.replace(/^https:\/\//, '');
-    if (view.trust === 'external') return host;
+    if (view.trust === 'external') return (shown.pageOrigin ?? view.origin).replace(/^https:\/\//, '');
     const pick = [shown.requested, shown.document, view.title, shown.manifestName].find(
         title => typeof title === 'string' && title.trim()
     );

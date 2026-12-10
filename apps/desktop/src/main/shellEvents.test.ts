@@ -1,5 +1,5 @@
 import { pushedEventErrors, pushedEvents } from './appEventContract';
-import { pushDeeplink, pushFcmMessage, pushFcmToken } from './shellEvents';
+import { pushDeeplink, pushFcmMessage, pushFcmToken, pushRuntime } from './shellEvents';
 
 describe('main-process app → web events', () => {
     let host: { pushEvent: jest.Mock };
@@ -61,5 +61,18 @@ describe('main-process app → web events', () => {
             { type: 'OnFetchFcmToken', success: true, data: { token: 'token' } },
         ]);
         expect(pushedEventErrors(pushedEvents(host.pushEvent))).toEqual([]);
+    });
+
+    it("passes the engine's 'OnRuntimeEvent' and 'OnRuntimeSessionChanged' on as they came", () => {
+        const event = { subscriptionId: 's1', seq: 2, event: { kind: 'message' } };
+        const changed = { seq: 3, signals: ['auth'], session: { signedIn: true } };
+
+        pushRuntime(host, 'OnRuntimeEvent', event);
+        pushRuntime(host, 'OnRuntimeSessionChanged', changed);
+
+        expect(pushedEvents(host.pushEvent)).toEqual([
+            { type: 'OnRuntimeEvent', success: true, data: event },
+            { type: 'OnRuntimeSessionChanged', success: true, data: changed },
+        ]);
     });
 });

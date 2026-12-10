@@ -25,7 +25,6 @@ export interface ReadMarker {
     faces: ReadPerson[];
     readers: ReadPerson[];
     nonReaders: ReadPerson[];
-    counted?: boolean;
 }
 
 const STACK_SIZE = 3;
@@ -55,7 +54,7 @@ const PersonList = ({ people, empty }: { people: ReadPerson[]; empty: string }) 
         </ul>
     );
 
-export const ReadReceiptPill = ({ faces, readers, nonReaders, counted = false }: ReadMarker) => {
+export const ReadReceiptPill = ({ faces, readers, nonReaders }: ReadMarker) => {
     const { t } = useTranslation();
 
     const read = readers.length;
@@ -65,17 +64,13 @@ export const ReadReceiptPill = ({ faces, readers, nonReaders, counted = false }:
     const summary = unread > 0 ? t('chat.readCount.summary', { read, unread }) : t('chat.readCount.allSeen', { read });
 
     return (
-        <div className={counted ? 'mt-1 flex' : 'absolute bottom-0 right-0'}>
+        <div className="absolute bottom-0 right-0">
             <Popover>
                 <PopoverTrigger asChild>
                     <button
                         type="button"
-                        aria-label={counted ? undefined : summary}
-                        className={
-                            counted
-                                ? 'focus-ring flex w-fit items-center gap-1.5 rounded-full bg-muted py-1 pl-1 pr-2 text-caption font-medium tabular-nums text-muted-foreground'
-                                : 'focus-ring flex w-fit items-center rounded-full bg-muted p-1 tabular-nums text-muted-foreground'
-                        }
+                        aria-label={summary}
+                        className="focus-ring flex w-fit items-center rounded-full bg-muted p-1 tabular-nums text-muted-foreground"
                     >
                         {stacked.length > 0 && (
                             <span aria-hidden className="flex items-center -space-x-1.5">
@@ -93,11 +88,10 @@ export const ReadReceiptPill = ({ faces, readers, nonReaders, counted = false }:
                                 )}
                             </span>
                         )}
-                        {counted && <span className={stacked.length > 0 ? undefined : 'pl-1'}>{summary}</span>}
                     </button>
                 </PopoverTrigger>
                 <PopoverContent
-                    align={counted ? 'start' : 'end'}
+                    align="end"
                     side="top"
                     className="w-64 overflow-hidden p-0"
                     aria-label={t('chat.readCount.listLabel')}

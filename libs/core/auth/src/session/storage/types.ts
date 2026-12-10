@@ -7,6 +7,7 @@ export interface SecretStorageBoot {
     web: KeyValueStore;
     tab: KeyValueStore;
     afterLogout: boolean;
+    plainSession?: { settle(): Promise<unknown>; forget(): void };
 }
 
 export type SecretStorageOutcome =

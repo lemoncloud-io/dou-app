@@ -7,6 +7,7 @@ import type * as SharedModule from '../../../shared';
 
 const pairingEnv = vi.hoisted(() => ({ native: false, paired: false }));
 
+vi.mock('../../agent', () => ({ AgentEntryRow: () => null }));
 vi.mock('@chatic/runtime-react', async () => {
     const testing = await import('@chatic/runtime-react/testing');
     return testing.fakeRuntimeModule({

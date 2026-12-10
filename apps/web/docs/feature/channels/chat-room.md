@@ -136,7 +136,10 @@ November 2026) have neither badge nor accent.
   card, after everything else it draws; the title stays plain text. `takeSourceLink` reads the address
   from `source$.url` first, and for an older message from the server's `<url|원문 보기>` element at the
   end of the card's last line, which it takes off either way so the link shows once. Only an
-  `http`/`https` address is linked. It opens through `handleUrlClick` like any other card link.
+  `http`/`https` address is linked. It opens through `handleUrlClick` like any other card link. When
+  the address is the sender's own Block Kit Builder page (`isBlockKitBuilderUrl`), the line is a hint
+  (`chat.room.attachment.builderHint`) and an "Open in builder" link (`chat.room.attachment.openBuilder`)
+  instead.
 
 **Truncation is the bubble's affordance.** Over 200 characters the bubble cuts, appends an ellipsis
 outside the tokenizer's output, and offers "view all" → `MessageDetailDialog`. A card never
@@ -667,6 +670,18 @@ Per-channel offsets are remembered through `useScrollRestoration`: stashed on un
 on the next mount. Restoration beats the bottom pin (the first page arriving otherwise reads as a
 new latest message and overwrites it), and it is consumed exactly once.
 
+The offset is counted from the bottom of a reversed list, so on its own it is only right if nothing
+changed below the reader while they were away. A reader who opens a thread in a busy room comes
+back to rows that arrived meanwhile, and the bare offset put them that many rows' height away from
+where they left — a different thread every time, which read as a random jump. So the hook also
+remembers the row at the centre of the view and how far it sat from the top of the list (the same
+row `captureView` anchors on, kept per channel while the reader is away from the bottom and dropped
+when they return to it). The restore applies the offset, then, if that row is drawn, moves the
+list by however far the row ended up from where it was. A row no longer in the window keeps the
+bare offset. Nothing is remembered before the room has drawn its first rows (`drawnRef`), so the
+empty first render of the revisit cannot erase it, and a pin to the bottom forgets the row along
+with the offset, so a room left right after a send or a jump to the latest comes back at the bottom.
+
 **Where the room opens** (Figma 6170:26376, spec F-13/F-14). Entering from the home list, the room
 works out once, from my read cursor as it stood on entry (`readCursorOf(readPositionOf(...))`, the
 cursor the unread badge counts from), where my unread messages start: the first drawn message from
@@ -769,15 +784,27 @@ apply.
 Both play the selection haptic when tapped.
 
 **The highlight.** Every jump — a mention pill, a search hit, a notification, a push — lands the same
-way (`useMessageJump`): the row scrolls to the centre and, for two seconds, sits in a rounded
+way (`useMessageJump`): the row scrolls to the centre and, for a little over two seconds, sits in a rounded
 light-lime box 8px in from either edge, its light bubble turned to the page ground with a lime
 outline (Figma 6002:40741). The box is a pseudo-element behind the row and the outline an inset
 ring, so nothing in the row moves when it comes and goes; the bubble reads the row's
 `data-highlight` attribute for it. Taking the highlight off removes only the classes it added.
 
+The box fades in over 150 ms, holds for 1.4 s and fades out over 600 ms, animated on the
+pseudo-element's opacity alone, so the row's layout never moves. Each stretch carries its own
+easing on its keyframe; one easing over the whole run would bend the 150/1400/600 split. The
+`data-highlight` attribute comes off when the fade-out starts, and the bubble's ground and ring ease
+back over the same 600 ms, so the whole highlight leaves together. A target found within two screens
+of where the reader is, on the first look, is reached with a smooth scroll; anything further, or one
+that needed older pages first, jumps there at once. A long smooth scroll through pages still loading
+kept chasing a target that moved as rows arrived. With reduced motion asked for, the scroll is
+instant and the box and ring simply appear and go.
+
 A target the surface never got to — the reader left while it was still loading — is dropped when the
 surface unmounts. Left in the store, it fired the next time the same room or thread opened and
-flashed a message nobody had asked for that time.
+flashed a message nobody had asked for that time. The drop waits one tick and a remount of the same
+room or thread cancels it: StrictMode mounts every screen twice, and a target set before the room
+opened (a room search going back to its room) was dropped on the first, throwaway mount.
 
 ## What not to do
 
@@ -820,7 +847,7 @@ flashed a message nobody had asked for that time.
 - A webhook card's badge, accent colour and source link are pinned by `@chatic/design-system-chat-core`'s
   `cardAccent.spec.ts`, `sourceLink.spec.ts` and `BlockKitMessage.spec.tsx`, and in this row by
   `ChannelMessageRow.test.tsx` (`source$` badge and accent, `source$: null`, the link as the last line,
-  an `attach$`-only message read as its summary).
+  a builder source as the builder line, an `attach$`-only message read as its summary).
 - The send entrance is pinned by `useStackIn.test.ts` (the keyframes, mount-only decision, reduced
   motion, clip release) and by the stacking cases in `ChannelRoomPage.test.tsx` (only my pending row
   asks for it, and the optimistic-to-server id swap does not remount the row).

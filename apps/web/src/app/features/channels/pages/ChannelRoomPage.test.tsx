@@ -115,7 +115,7 @@ jest.mock('@chatic/design-system-chat-mobile', () => ({
 jest.mock('../../../bridge', () => ({ appBridge: {} }));
 jest.mock('../../../runtime/logging/pushEntryRegistry', () => ({ pushEntryRegistry: { consume: () => null } }));
 const mockEnterStack = jest.fn();
-jest.mock('../../../navigation', () => ({ useStackNavigate: () => mockEnterStack }));
+jest.mock('../../../navigation', () => ({ useStackNavigate: () => mockEnterStack, useScreenBack: () => jest.fn() }));
 const mockFollowFooter = jest.fn();
 jest.mock('../../../ui/hooks/useChromeInsets', () => ({
     useChromeInsets: () => ({

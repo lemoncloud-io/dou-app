@@ -1,6 +1,6 @@
 {
   "name": "@chatic/source",
-  "version": "0.182.0",
+  "version": "0.186.0",
   "license": "Apache-2.0",
   "scripts": {
     "clean:cache": "(rm -rf ./node_modules/.vite ./node_modules/.cache || true) && (rm -rf ./.nx || true)",
@@ -236,6 +236,7 @@
     "sonner": "^2.0.5",
     "tailwind-merge": "^2.5.5",
     "tailwindcss-animate": "^1.0.7",
+    "undici": "^6.25.0",
     "uuid": "^13.0.0",
     "web-vitals": "^5.1.0",
     "zustand": "^5.0.2",

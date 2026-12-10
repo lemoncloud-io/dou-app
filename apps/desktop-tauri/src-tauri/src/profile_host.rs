@@ -116,6 +116,15 @@ impl Slots {
             .cloned()?;
         found.downcast::<T>().ok()
     }
+
+    pub fn take<T: Send + Sync + 'static>(&self) -> Option<Arc<T>> {
+        let found = self
+            .0
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(&TypeId::of::<T>())?;
+        found.downcast::<T>().ok()
+    }
 }
 
 struct Entry<H> {
@@ -279,6 +288,10 @@ impl ProfileHost {
 
     pub fn get<T: Send + Sync + 'static>(&self) -> Option<Arc<T>> {
         self.slots.get::<T>()
+    }
+
+    pub fn take<T: Send + Sync + 'static>(&self) -> Option<Arc<T>> {
+        self.slots.take::<T>()
     }
 
     pub fn address(&self, view: &str) -> ViewAddress {

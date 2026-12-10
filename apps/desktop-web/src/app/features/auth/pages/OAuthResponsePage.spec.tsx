@@ -11,7 +11,11 @@ vi.mock('@chatic/runtime-react', async () => {
     return fakeRuntimeModule({
         settings: {
             get: (key: string) =>
-                ({ 'net.deeplink.desktopProtocol': 'chatic-dev', 'net.deeplink.tauriProtocol': 'dou-tauri-dev' })[key],
+                ({
+                    'net.deeplink.desktopProtocol': 'chatic-dev',
+                    'net.deeplink.tauriProtocol': 'dou-tauri-dev',
+                    'net.deeplink.studioProtocol': 'dou-studio-dev',
+                })[key],
         },
         get signIn() {
             return {
@@ -144,6 +148,19 @@ describe('OAuthResponsePage', () => {
             expect(screen.queryByRole('button', { name: i18n.t('auth.social.backToWelcome') })).toBeNull();
             const open = screen.getByRole('link', { name: i18n.t('auth.social.openApp') });
             expect(open.getAttribute('href')).toBe('chatic-dev://open');
+        });
+
+        it('opens DoU Studio when the hand-off names it', () => {
+            render(page('code=abc&provider=google&nonce=n1&app=studio'));
+
+            expect(new URL(replace.mock.calls[0][0]).protocol).toBe('dou-studio-dev:');
+        });
+
+        it('points a failed DoU Studio hand-off back to DoU Studio', () => {
+            render(page('code=abc&provider=google&app=studio'));
+
+            const open = screen.getByRole('link', { name: i18n.t('auth.social.openApp') });
+            expect(open.getAttribute('href')).toBe('dou-studio-dev://open');
         });
 
         it('opens the Tauri app when the hand-off names it', () => {

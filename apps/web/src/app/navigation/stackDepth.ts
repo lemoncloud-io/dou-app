@@ -6,6 +6,8 @@ export const readHistoryIndex = (): number | null => {
 
 export const canGoBackInApp = (): boolean => (readHistoryIndex() ?? 0) - rewindsInFlight > 0;
 
+export const isRewindInFlight = (): boolean => rewindsInFlight > 0;
+
 const REWIND_LANDING_LIMIT_MS = 1000;
 
 let rewindsInFlight = 0;

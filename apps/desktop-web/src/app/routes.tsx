@@ -81,6 +81,7 @@ const PolicyListPage = lazy(() => import('./features/account').then(m => ({ defa
 const PrivacyPage = lazy(() => import('./features/account').then(m => ({ default: m.PrivacyPage })));
 const TermsPage = lazy(() => import('./features/account').then(m => ({ default: m.TermsPage })));
 const SettingsPage = lazy(() => import('./features/settings').then(m => ({ default: m.SettingsPage })));
+const AgentPage = lazy(() => import('./features/agent').then(m => ({ default: m.AgentPage })));
 const WelcomePage = lazy(() => import('./features/auth').then(m => ({ default: m.WelcomePage })));
 const InviteLoginPage = lazy(() => import('./features/auth').then(m => ({ default: m.InviteLoginPage })));
 const DebugLoginPage = lazy(() => import('./features/auth').then(m => ({ default: m.DebugLoginPage })));
@@ -124,6 +125,7 @@ export const AppRouter = () => {
                             <Route path="/" element={<HomePage />} />
                             <Route path="/profile" element={<ProfilePage />} />
                             <Route path="/settings" element={<SettingsPage />} />
+                            <Route path="/settings/agent" element={<AgentPage />} />
                             <Route path="/places/:placeId/settings" element={<PlaceSettingsPage />} />
                             <Route path="/places/:placeId/channels" element={<PlaceChannelsPage />} />
                             <Route path="/account" element={<AccountHubPage />} />

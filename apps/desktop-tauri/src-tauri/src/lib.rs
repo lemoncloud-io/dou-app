@@ -24,6 +24,8 @@ pub mod sidecar;
 mod snapshot;
 mod start_page;
 mod studio;
+#[cfg(unix)]
+mod user_path;
 mod window;
 
 use std::time::Duration;
@@ -207,6 +209,10 @@ pub fn run() {
         ])
         .setup(move |app| {
             app.manage(Profiles::default());
+            #[cfg(unix)]
+            std::thread::spawn(|| {
+                user_path::for_children();
+            });
             let default_root = profile::default_root(
                 &app.path().home_dir().map_err(|e| e.to_string())?,
                 bridge::build_stage(),
@@ -284,9 +290,8 @@ pub fn run() {
             tauri::RunEvent::Exit => {
                 handlers::flush_data(app);
                 for host in profile_host::all(app) {
-                    if let Some(agent) = host.get::<agent::Agent>() {
-                        agent.shutdown();
-                    }
+                    host.log("shell exit");
+                    host.close();
                 }
             }
             _ => {}
@@ -304,8 +309,8 @@ mod tests {
         let prod = config(include_str!("../tauri.prod.conf.json"));
         assert_ne!(base["identifier"], prod["identifier"]);
         assert_ne!(base["productName"], prod["productName"]);
-        assert_eq!(prod["productName"], "DoU Tauri");
-        assert_eq!(base["productName"], "DoU Tauri Dev");
+        assert_eq!(prod["productName"], "DoU Studio");
+        assert_eq!(base["productName"], "DoU Studio Dev");
     }
 
     #[test]

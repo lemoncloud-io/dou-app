@@ -8,13 +8,15 @@ import { decideSubWebViewNavigation } from './subWebViewNavigation';
 const mockManifestGet = jest.fn();
 let mockViewProps: Record<string, any> | undefined;
 const mockTexts: unknown[] = [];
+const mockTextProps: Record<string, unknown>[] = [];
 
 jest.mock('react-native', () => {
     const passthrough = ({ children }: { children?: unknown }) => children ?? null;
     return {
         View: passthrough,
-        Text: ({ children }: { children?: unknown }) => {
+        Text: ({ children, ...props }: { children?: unknown }) => {
             mockTexts.push(children);
+            mockTextProps.push(props);
             return null;
         },
         TouchableOpacity: passthrough,
@@ -55,11 +57,13 @@ const renderScreen = async (params: Record<string, unknown>) => {
 };
 
 const barTitle = () => mockTexts.filter(text => text !== '✕').at(-1);
+const barTitleProps = () => mockTextProps.filter((_props, i) => mockTexts[i] !== '✕').at(-1);
 
 beforeEach(() => {
     mockManifestGet.mockReset();
     mockViewProps = undefined;
     mockTexts.length = 0;
+    mockTextProps.length = 0;
 });
 
 describe('opening a sub WebView, by tier', () => {
@@ -101,6 +105,59 @@ describe('navigation inside the view', () => {
     it('keeps the hub on its own origin', () => {
         expect(top('https://apps.chatic.io/settings', 'https://apps.chatic.io')).toBe('load');
     });
+
+    describe("in an external site's view", () => {
+        const external = (url: string) =>
+            decideSubWebViewNavigation({ url, isTopFrame: true }, 'https://www.naver.com', 'external');
+
+        it.each(['https://m.naver.com/', 'https://nid.naver.com/login', 'https://other.example/a'])(
+            'keeps %s in the view, as a redirect or a link the site follows',
+            url => {
+                expect(external(url)).toBe('load');
+            }
+        );
+
+        it.each([
+            'http://m.naver.com/',
+            'mailto:a@example.com',
+            'tel:+821000000000',
+            'https://example.com:8443/',
+            'https://127.0.0.1/',
+            'https://dou.chatic.io/invite',
+            'https://oauth2.eureka.codes/',
+            'https://app.chatic.io/pricing',
+            'https://apps.chatic.io/',
+            'https://quiz.apps-dev.chatic.io/',
+        ])('still hands %s to the OS', url => {
+            expect(external(url)).toBe('external');
+        });
+
+        it.each([
+            'chatic://s/home',
+            'https://app.chatic.io/s/abc',
+            'https://user@m.naver.com/',
+            'https://m.naver.com\\@evil.example/',
+        ])('still blocks %s', url => {
+            expect(external(url)).toBe('block');
+        });
+
+        it('does not widen a reviewed or first-party view', () => {
+            expect(
+                decideSubWebViewNavigation(
+                    { url: 'https://m.naver.com/', isTopFrame: true },
+                    'https://foo.apps.chatic.io',
+                    'reviewed'
+                )
+            ).toBe('external');
+            expect(
+                decideSubWebViewNavigation(
+                    { url: 'https://m.naver.com/', isTopFrame: true },
+                    'https://apps.chatic.io',
+                    'firstParty'
+                )
+            ).toBe('external');
+        });
+    });
 });
 
 describe('the screen, by tier', () => {
@@ -126,6 +183,40 @@ describe('the screen, by tier', () => {
         });
 
         expect(barTitle()).toBe('example.com');
+    });
+
+    it('names no host in the bar while a load toward another origin has not committed', async () => {
+        await renderScreen({ url: 'https://www.naver.com', trust: 'external' });
+
+        await act(async () => {
+            mockViewProps?.onPageUrlChange(null);
+        });
+        expect(barTitle()).toBe('');
+
+        await act(async () => {
+            mockViewProps?.onPageUrlChange('https://m.naver.com/');
+        });
+        expect(barTitle()).toBe('m.naver.com');
+    });
+
+    it("cuts a long external host at its start, so the site's own domain stays in view", async () => {
+        await renderScreen({ url: 'https://www.naver.com', trust: 'external' });
+
+        expect(barTitleProps()?.ellipsizeMode).toBe('head');
+    });
+
+    it('follows an external site to the host it navigated to, and keeps the last host for a page with none', async () => {
+        await renderScreen({ url: 'https://www.naver.com', trust: 'external' });
+
+        await act(async () => {
+            mockViewProps?.onPageUrlChange('https://m.naver.com/');
+        });
+        expect(barTitle()).toBe('m.naver.com');
+
+        await act(async () => {
+            mockViewProps?.onPageUrlChange('about:blank');
+        });
+        expect(barTitle()).toBe('m.naver.com');
     });
 
     it("applies the hub's manifest, as for a reviewed page", async () => {

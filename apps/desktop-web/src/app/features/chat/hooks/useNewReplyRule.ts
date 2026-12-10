@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import type { DomainChat } from '@chatic/runtime-react';
 
+import { threadRootNo } from '../../../shared';
 import { useThreadStore } from '../stores';
 import { isOwnMessage, type MessageViewer, type NewReplyRule } from '../utils';
 
@@ -13,7 +14,9 @@ export const useNewReplyRule = (
     readNo: number,
     viewer: MessageViewer
 ): NewReplyRule => {
-    const openRootId = useThreadStore(s => (s.openChannelId === channelId ? s.openRootId : null));
+    const openRootId = useThreadStore(s =>
+        s.openChannelId === channelId && s.openRootId ? threadRootNo(s.openRootId) : null
+    );
     const [seen, setSeen] = useState<{ channelId: string | null; byRoot: ReadonlyMap<string, number> }>({
         channelId,
         byRoot: NOTHING_SEEN,

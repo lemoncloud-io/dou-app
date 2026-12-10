@@ -41,6 +41,7 @@ vi.mock('./features/chat', () => ({
 vi.mock('./features/account', () => ({
     AccountHubPage: () => <p>account page</p>,
 }));
+vi.mock('./features/agent', () => ({ AgentPage: () => <p>agent page</p> }));
 vi.mock('./features/auth/components/OAuthDeeplinkListener', () => ({ OAuthDeeplinkListener: () => null }));
 vi.mock('./features/auth/components/SignInNotice', () => ({ SignInNotice: () => <p>sign-in notice</p> }));
 vi.mock('./features/auth/pages/WelcomePage', () => ({ WelcomePage: () => <p>welcome page</p> }));
@@ -305,6 +306,7 @@ describe('AppRouter device pairing', () => {
     it.each([
         ['/settings/pairing/approve', 'approve page'],
         ['/account/devices', 'devices page'],
+        ['/settings/agent', 'agent page'],
     ])('routes %s for a signed-in session', async (path, text) => {
         window.history.pushState({}, '', path);
         session.set(true);

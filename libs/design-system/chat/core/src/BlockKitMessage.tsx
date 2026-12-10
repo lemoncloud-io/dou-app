@@ -19,7 +19,7 @@ import {
 import { MSG_CODE_BLOCK_CLASS } from './messageClasses';
 import { resolveCardAccent, type CardAccent } from './cardAccent';
 import { BLOCK_KIT_LINK_COLOR_CLASS, BlockKitLinkContext, renderMrkdwn } from './renderMrkdwn';
-import { isWebUrl } from './sourceLink';
+import { isBlockKitBuilderUrl, isWebUrl } from './sourceLink';
 
 const TEXT_FLOW = 'whitespace-pre-wrap';
 
@@ -39,7 +39,8 @@ const SourceLink = ({ url }: { url: string }) => {
     const onLinkClick = useContext(BlockKitLinkContext);
     const labels = useBlockKitLabels();
     const scale = useBlockKitScale();
-    return (
+    const builder = isBlockKitBuilderUrl(url);
+    const link = (
         <a
             href={url}
             target="_blank"
@@ -57,8 +58,14 @@ const SourceLink = ({ url }: { url: string }) => {
                 })
             }
         >
-            {labels.openSource}
+            {builder ? labels.openBuilder : labels.openSource}
         </a>
+    );
+    if (!builder) return link;
+    return (
+        <p className={cn('font-medium text-description', scale.context)}>
+            {labels.builderHint} {link}
+        </p>
     );
 };
 
@@ -168,6 +175,7 @@ interface BlockKitMessageProps {
     onLinkClick?: (url: string) => void;
     scale?: BlockKitScale;
     sourceUrl?: string;
+    builderUrl?: string;
     source?: { key?: unknown; color?: unknown } | null;
 }
 
@@ -179,9 +187,14 @@ export const BlockKitMessage = ({
     onLinkClick,
     scale = 'phone',
     sourceUrl,
+    builderUrl,
     source,
 }: BlockKitMessageProps): ReactNode => {
     const link = isWebUrl(sourceUrl) ? <SourceLink key="source" url={sourceUrl.trim()} /> : null;
+    const builderLink =
+        isBlockKitBuilderUrl(builderUrl) && !isBlockKitBuilderUrl(sourceUrl) ? (
+            <SourceLink key="builder" url={builderUrl.trim()} />
+        ) : null;
     const drawable = hasDrawableBlocks(blocks);
     const fallback = (
         <p className={cn('select-text break-words text-body text-foreground', TEXT_FLOW)}>
@@ -206,6 +219,7 @@ export const BlockKitMessage = ({
                         {badge && <Badge text={badge} accented={!!accent} />}
                         {drawable ? blocks.map((block, i) => drawBlock(block, i, classes)) : fallback}
                         {link}
+                        {builderLink}
                     </div>
                 </BlockKitLinkContext.Provider>
             </BlockKitScaleContext.Provider>

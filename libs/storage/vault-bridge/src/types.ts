@@ -18,6 +18,7 @@ export interface NativeStore extends KeyValueStore {
     hydrate(): Promise<NativeReadResult>;
     flush(): Promise<void>;
     offer(key: string, value: string): Promise<boolean>;
+    tryWrite(set: Record<string, string>, remove: readonly string[]): Promise<boolean>;
 }
 
 export interface NativeSecureStoreOptions {

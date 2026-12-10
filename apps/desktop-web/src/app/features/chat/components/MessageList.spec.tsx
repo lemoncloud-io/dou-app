@@ -185,7 +185,7 @@ describe('MessageList', () => {
         expect(screen.getByText(/hello-alarm/)).toBeDefined();
     });
 
-    it("draws a webhook card's report link as its last line and drops the source element", () => {
+    it("draws a webhook card's report link, then the builder line, and drops the source element", () => {
         const webhook = {
             ...message(1, 'ada', WEBHOOK_SEND_ERROR_REPORT.content),
             blocks$: [...WEBHOOK_BLOCKS_ERROR_REPORT],
@@ -199,7 +199,10 @@ describe('MessageList', () => {
         const link = screen.getByRole('link', { name: 'View source' });
         expect(link.getAttribute('href')).toBe(WEBHOOK_SEND_ERROR_REPORT.meta.sourceUrl);
         expect(screen.getByRole('heading', { name: /error-report/ }).closest('a')).toBeNull();
-        expect(link.nextElementSibling).toBeNull();
+        const builder = screen.getByRole('link', { name: 'Open in builder' });
+        expect(link.nextElementSibling).toBe(builder.parentElement);
+        expect(builder.parentElement?.nextElementSibling).toBeNull();
+        expect(builder.getAttribute('href')).toMatch(/^https:\/\/block-kit\.chatic\.io\/\?template=webhook#card=/);
         expect(link.previousElementSibling?.textContent).toBe('hello-alarm example-api/production#1.0.0');
         expect(screen.queryByText('원문 보기')).toBeNull();
     });
@@ -221,6 +224,24 @@ describe('MessageList', () => {
             'https://example.com/actions/runs/860'
         );
         expect(screen.getAllByRole('link', { name: 'View source' })).toHaveLength(1);
+    });
+
+    it('offers to open a webhook card in Block Kit Builder when its source is the builder page', () => {
+        const builder = 'https://block-kit.chatic.io/?template=lemoment.daily#card=eyJ0aXRsZSI6IngifQ';
+        const webhook = {
+            ...message(1, 'ada', WEBHOOK_SEND_DEPLOYMENT.content),
+            blocks$: [...WEBHOOK_BLOCKS_DEPLOYMENT],
+            stereo: WEBHOOK_SEND_DEPLOYMENT.stereo,
+            source$: { ...WEBHOOK_SOURCE_DEPLOYMENT, url: builder },
+        } as DomainChat;
+
+        render(<MessageList messages={[webhook]} isLoading={false} viewer={VIEWER} names={new Map()} />, {
+            wrapper,
+        });
+
+        expect(screen.getByRole('link', { name: 'Open in builder' }).getAttribute('href')).toBe(builder);
+        expect(screen.getByText(/view this card in Block Kit Builder/)).toBeDefined();
+        expect(screen.queryByRole('link', { name: 'View source' })).toBeNull();
     });
 
     it("ignores source$ on a person's message", () => {

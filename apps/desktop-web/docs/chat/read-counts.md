@@ -13,9 +13,8 @@ A main-feed marker is only faces. The counts (`Seen 5 · Not seen 7`, `읽음 5 
 they are the marker's accessible name, so a screen reader still hears them, and the card the marker
 opens shows them as its tab labels.
 
-A thread is short and is read reply by reply, so the thread panel answers a different question — who
-has read _this_ message — and each author block in it carries a pill under its last message: the
-faces of the first three readers, `+N` for the rest, and the counts written out. See § The thread panel.
+The thread panel shows the same two things as the main feed: the other members' faces on the message
+each of them stopped at, and the "New messages" divider where I stopped. See § The thread panel.
 
 ## Who read it
 
@@ -62,17 +61,27 @@ is known to have reached.
 
 ## The thread panel
 
-The panel does not place read positions. The root and each author block of replies carry a pill under
-their last message, with the faces of the members who have read it and `Seen N · Not seen M`, left under
-the body like the reaction chips; clicking it opens the same card. One pill per block rather than per
-message: replies sent back to back by one author would otherwise repeat the same counts between every
-line. A message the room has no count for (see the last three items above) carries none. `MessageList` draws this shape when it is given `readCountOf` without
-`cursors`.
+The panel places read positions the way the main feed does, over the root and its replies: each other
+member's face sits on the last of them their position has reached, under the rules of § Where a marker
+appears, and clicking a marker opens the same card. A member whose position is past the last reply sits on
+the last reply; one whose position stops between the root and the first reply sits on the root.
 
-Position markers were tried in the panel first and dropped. A thread is a handful of replies everyone
-reads to the end, so all the faces piled up on the last reply and the root and earlier replies carried
-nothing — the panel could not say whether a reply had been read, which is the question it is opened to
-answer.
+My own position is not a face. It is the "New messages" divider above the first reply, not mine, past
+where I stopped, the same divider as the main feed's. The number it is measured from is fixed when the
+thread opens, however it was opened (a root's footer, the Threads page, a notification, a search hit): it
+is the floor the root's footer counts new replies from — the cursor the channel opened with, or the newest
+message loaded the last time this thread was open, whichever is higher — so the divider sits above exactly
+the replies the footer called new. It never sits above the root: the footer counts replies only. With no
+read cursor known for the channel, there is no divider, as there is no footer mark. Nor is there one for a
+thread opened over the Threads or Saved page in the channel already selected: no feed is showing then, so
+no floor is published, and the cursor has moved on while the page was up anyway.
+
+The main feed moves my channel cursor past replies it does not draw as soon as the channel is shown, so the
+number cannot be read again once the panel is open. `ChatPane` publishes how to work it out for its
+channel (`readFloor` in the thread store) and `open` records the answer as `openReadNo`.
+
+A per-block pill with the counts written out (`Seen N · Not seen M`) was drawn here before. In a busy
+thread every block carried the same counts, which said nothing about how far anyone had got.
 
 Read positions are still per channel, not per thread: a member who has read the main feed past a reply
 counts as having read it, whether or not they opened the thread. The server does not report when a
@@ -84,7 +93,7 @@ thread was opened, so the panel cannot tell the two apart.
 position of every other member still in the room, and `readCountOf(chatNo, authorId)`, which answers for
 one message with two lists of member ids — who has read it and who has not. In the main feed
 `MessageList` places the cursors on the shown messages and asks `readCountOf` only for the messages
-that carry a marker; in the thread panel it asks for the last message of each block. The
+that carry a marker, in the thread panel as in the main feed. The
 lists are worked out here from join rows the app already observes, not asked of the server: the server
 team proposed it that way, because every row needed is already on hand and the lists then move the
 moment a member reads, where an API answer is a snapshot that would have to be fetched again.

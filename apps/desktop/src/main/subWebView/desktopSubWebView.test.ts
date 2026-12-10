@@ -426,16 +426,16 @@ describe('the sub view window', () => {
         });
     });
 
-    it('keeps the view on its origin and hands another https site to the OS', async () => {
+    it('keeps a reviewed page’s view on its origin and hands another https site to the OS', async () => {
         const { service, page } = setup();
-        service.open({ url: 'https://example.com/' });
+        service.open({ url: 'https://quiz.apps.chatic.io/' });
         await flush();
         const contents = page().webContents;
 
         const away = { preventDefault: jest.fn() };
         contents.emit('will-navigate', away, 'https://other.example/');
         const stay = { preventDefault: jest.fn() };
-        contents.emit('will-navigate', stay, 'https://example.com/next');
+        contents.emit('will-navigate', stay, 'https://quiz.apps.chatic.io/next');
         const redirect = { preventDefault: jest.fn(), url: 'https://evil.example/', isMainFrame: true };
         contents.emit('will-redirect', redirect);
         const scheme = { preventDefault: jest.fn() };
@@ -446,12 +446,12 @@ describe('the sub view window', () => {
         expect(redirect.preventDefault).toHaveBeenCalled();
         expect(scheme.preventDefault).toHaveBeenCalled();
         expect(mocked.shell.openExternal.mock.calls).toEqual([['https://other.example/'], ['https://evil.example/']]);
-        expect(service.current()?.url).toBe('https://example.com/');
+        expect(service.current()?.url).toBe('https://quiz.apps.chatic.io/');
     });
 
     it('blocks a frame’s redirect where the frame rule does, and never hands it to the OS', async () => {
         const { service, page } = setup();
-        service.open({ url: 'https://example.com/' });
+        service.open({ url: 'https://quiz.apps.chatic.io/' });
         await flush();
         const contents = page().webContents;
 
@@ -465,22 +465,22 @@ describe('the sub view window', () => {
         expect(mocked.shell.openExternal).not.toHaveBeenCalled();
     });
 
-    it('opens no second window: the page’s origin loads in place, another site goes to the OS', async () => {
+    it('opens no second window: a reviewed page’s origin loads in place, another site goes to the OS', async () => {
         const { service, page } = setup();
-        service.open({ url: 'https://example.com/' });
+        service.open({ url: 'https://quiz.apps.chatic.io/' });
         await flush();
         const contents = page().webContents;
 
-        expect(contents.openHandler({ url: 'https://example.com/popup' })).toEqual({ action: 'deny' });
+        expect(contents.openHandler({ url: 'https://quiz.apps.chatic.io/popup' })).toEqual({ action: 'deny' });
         expect(contents.openHandler({ url: 'https://other.example/' })).toEqual({ action: 'deny' });
 
-        expect(contents.loadURL).toHaveBeenLastCalledWith('https://example.com/popup');
+        expect(contents.loadURL).toHaveBeenLastCalledWith('https://quiz.apps.chatic.io/popup');
         expect(mocked.shell.openExternal).toHaveBeenCalledWith('https://other.example/');
     });
 
     it('hands at most three URLs to the OS browser in ten seconds, so a page cannot open tabs in a loop', async () => {
         const { service, page, logWarn } = setup();
-        service.open({ url: 'https://example.com/' });
+        service.open({ url: 'https://quiz.apps.chatic.io/' });
         await flush();
         const contents = page().webContents;
         const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
@@ -493,6 +493,75 @@ describe('the sub view window', () => {
         contents.openHandler({ url: 'https://other.example/later' });
         expect(mocked.shell.openExternal).toHaveBeenLastCalledWith('https://other.example/later');
         now.mockRestore();
+    });
+
+    it('follows an external site to another https origin in place and titles the bar with the host it reached', async () => {
+        const { service, page, chrome } = setup();
+        service.open({ url: 'https://www.naver.com/' });
+        await flush();
+        const contents = page().webContents;
+
+        const redirect = { preventDefault: jest.fn(), url: 'https://m.naver.com/', isMainFrame: true };
+        contents.emit('will-redirect', redirect);
+        contents.emit('did-navigate', {}, 'https://m.naver.com/');
+        const link = { preventDefault: jest.fn() };
+        contents.emit('will-navigate', link, 'https://nid.naver.com/login');
+        const plain = { preventDefault: jest.fn() };
+        contents.emit('will-navigate', plain, 'http://m.naver.com/');
+
+        expect(redirect.preventDefault).not.toHaveBeenCalled();
+        expect(link.preventDefault).not.toHaveBeenCalled();
+        expect(plain.preventDefault).toHaveBeenCalled();
+        expect(mocked.shell.openExternal).not.toHaveBeenCalled();
+        expect(chrome().webContents.executeJavaScript).toHaveBeenLastCalledWith(chromeTitleScript('m.naver.com'));
+    });
+
+    it('keeps the bar on the page shown until a navigation commits, so an aborted one names no foreign host', async () => {
+        const { service, page, chrome } = setup();
+        service.open({ url: 'https://www.naver.com/' });
+        await flush();
+        const contents = page().webContents;
+
+        contents.emit('did-start-navigation', {
+            url: 'https://www.google.com/generate_204',
+            isMainFrame: true,
+            isSameDocument: false,
+        });
+        expect(chrome().webContents.executeJavaScript).not.toHaveBeenLastCalledWith(
+            chromeTitleScript('www.google.com')
+        );
+
+        contents.emit('did-navigate', {}, 'https://nid.naver.com/login');
+        expect(chrome().webContents.executeJavaScript).toHaveBeenLastCalledWith(chromeTitleScript('nid.naver.com'));
+    });
+
+    it('opens a new window of an external site in place, but never an invite link or DoU’s own host', async () => {
+        const { service, page } = setup();
+        service.open({ url: 'https://www.naver.com/' });
+        await flush();
+        const contents = page().webContents;
+
+        expect(contents.openHandler({ url: 'https://m.naver.com/popup' })).toEqual({ action: 'deny' });
+        expect(contents.loadURL).toHaveBeenLastCalledWith('https://m.naver.com/popup');
+
+        const invite = { preventDefault: jest.fn() };
+        contents.emit('will-navigate', invite, 'https://app.chatic.io/i?t=abc');
+        const own = { preventDefault: jest.fn() };
+        contents.emit('will-navigate', own, 'https://dou.chatic.io/');
+
+        expect(invite.preventDefault).toHaveBeenCalled();
+        expect(own.preventDefault).toHaveBeenCalled();
+        expect(mocked.shell.openExternal.mock.calls).toEqual([['https://dou.chatic.io/']]);
+    });
+
+    it('cuts an external site’s title at its start, and a trusted page’s at its end', async () => {
+        const { service, chrome } = setup();
+        service.open({ url: 'https://www.naver.com/' });
+        await flush();
+
+        expect(decodeURIComponent(chrome().webContents.loadURL.mock.calls[0][0])).toContain(
+            '<div id="title" class="start"><bdi id="title-text" dir="ltr"></bdi></div>'
+        );
     });
 
     it('hears the page’s main frame on the opened origin only', async () => {

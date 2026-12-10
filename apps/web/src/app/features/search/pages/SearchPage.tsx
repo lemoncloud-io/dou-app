@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { runtime } from '@chatic/runtime-react';
 import { ChevronLeft, Cloud, MessageSquare } from 'lucide-react';
 
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
@@ -9,6 +10,8 @@ import { IconImageSolid } from '@chatic/design-system-assets/icons';
 
 import { resolveThreadTarget } from '../../../bridge/navigation/resolveThreadTarget';
 import { ROUTES } from '../../../routes/paths';
+import { useMessageJumpStore } from '../../../stores/useMessageJumpStore';
+import { useRoomSearchStore } from '../../../stores/useRoomSearchStore';
 import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpacer';
 import { HighlightText } from '../components/HighlightText';
 import { RecentSearchList } from '../components/RecentSearchList';
@@ -25,6 +28,8 @@ import { useRecentSearches } from '../hooks/useRecentSearches';
 import { useSearchNavigate } from '../hooks/useSearchNavigate';
 
 const AVATAR_SIZE = 42;
+const STAGGERED_ROWS = 8;
+const STAGGER_MS = 30;
 
 const RowAvatar = ({ thumbnail, variant = 'user' }: { thumbnail?: string; variant?: 'user' | 'group' }) =>
     thumbnail ? (
@@ -44,23 +49,34 @@ export const SearchPage = () => {
     const { t, i18n } = useTranslation();
     const navigate = useNavigateWithTransition();
     const [searchParams, setSearchParams] = useSearchParams();
+    const location = useLocation();
     const [query, setQueryState] = useState(() => searchParams.get('q') ?? '');
+    const scopeChannelId = searchParams.get('channel') || undefined;
+    const scopeCid = (scopeChannelId && searchParams.get('cid')) || undefined;
+    const scopeUid = runtime.session.useUidInCloud(scopeCid ?? '');
+    const rememberRoomQuery = useRoomSearchStore(s => s.remember);
 
     const setQuery = useCallback(
         (value: string) => {
             setQueryState(value);
+            if (scopeChannelId) rememberRoomQuery({ channelId: scopeChannelId, cid: scopeCid, uid: scopeUid }, value);
             setSearchParams(
                 params => {
                     if (value) params.set('q', value);
                     else params.delete('q');
                     return params;
                 },
-                { replace: true }
+                { replace: true, state: location.state }
             );
         },
-        [setSearchParams]
+        [setSearchParams, scopeChannelId, scopeCid, scopeUid, rememberRoomQuery, location.state]
     );
-    const { results, isSearching, hasResults, isQueryTooShort, activeCloudName } = useGlobalSearch(query);
+    const scopeRoomName = (location.state as { roomName?: string } | null)?.roomName;
+    const { results, isSearching, hasResults, isQueryTooShort, activeCloudName } = useGlobalSearch(query, {
+        channelId: scopeChannelId,
+        cid: scopeCid,
+    });
+
     const rows = useSearchContext(results);
     const { recentSearches, addRecentSearch, removeRecentSearch, clearRecentSearches } = useRecentSearches();
     const { goTo } = useSearchNavigate();
@@ -111,8 +127,38 @@ export const SearchPage = () => {
         void goTo(ROUTES.channels.room(channel.channelId), { cid: channel.cid, sid: channel.sid });
     };
 
+    const searchEverywhere = () => {
+        setSearchParams(
+            params => {
+                params.delete('channel');
+                params.delete('cid');
+                return params;
+            },
+            { replace: true, state: location.state }
+        );
+    };
+
+    const openRoomMessage = (chat: ChatResultRow) => {
+        const jump = chat.chatNo > 0 ? `?chatNo=${chat.chatNo}` : '';
+        const thread = resolveThreadTarget(chat, chat.chatId);
+        if (thread) {
+            void navigate(`${thread}${jump}`, { replace: true, transition: true });
+            return;
+        }
+        if (location.key === 'default') {
+            void navigate(`${ROUTES.channels.room(chat.channelId)}${jump}`, { replace: true });
+            return;
+        }
+        if (chat.chatNo > 0) useMessageJumpStore.getState().request(chat.channelId, chat.chatNo);
+        void navigate(-1);
+    };
+
     const openMessage = (chat: ChatResultRow) => {
         submit(trimmed);
+        if (scopeChannelId) {
+            openRoomMessage(chat);
+            return;
+        }
         const room = ROUTES.channels.room(chat.channelId);
         const jump = chat.chatNo > 0 ? `?chatNo=${chat.chatNo}` : '';
         const thread = resolveThreadTarget(chat, chat.chatId);
@@ -128,8 +174,8 @@ export const SearchPage = () => {
                 <SearchInput
                     value={query}
                     onChange={setQuery}
-                    placeholder={t('search.placeholder')}
-                    label={t('search.placeholder')}
+                    placeholder={scopeChannelId ? t('search.roomPlaceholder') : t('search.placeholder')}
+                    label={scopeChannelId ? t('search.roomPlaceholder') : t('search.placeholder')}
                     autoFocus
                     onKeyDown={event => {
                         if (event.key === 'Enter') submit(query);
@@ -137,9 +183,31 @@ export const SearchPage = () => {
                 />
             </div>
 
-            <p className="px-4 pb-2 text-[11px] leading-4 text-description">
-                {activeCloudName ? t('search.scopeNoticeNamed', { cloud: activeCloudName }) : t('search.scopeNotice')}
-            </p>
+            {scopeChannelId ? (
+                <div className="flex flex-col gap-1 px-4 pb-2" data-testid="room-search-scope">
+                    <div className="flex items-center justify-between gap-2">
+                        <span className="min-w-0 truncate text-xs text-label">
+                            {scopeRoomName
+                                ? t('search.roomScope', { room: scopeRoomName })
+                                : t('search.roomScopeUnnamed')}
+                        </span>
+                        <button
+                            type="button"
+                            onClick={searchEverywhere}
+                            className="flex h-7 shrink-0 items-center rounded-full border border-chip-border bg-chip-surface px-2.5 text-xs text-label active:opacity-70"
+                        >
+                            {t('search.searchEverywhere')}
+                        </button>
+                    </div>
+                    <p className="text-[11px] leading-4 text-description">{t('search.roomScopeHint')}</p>
+                </div>
+            ) : (
+                <p className="px-4 pb-2 text-[11px] leading-4 text-description">
+                    {activeCloudName
+                        ? t('search.scopeNoticeNamed', { cloud: activeCloudName })
+                        : t('search.scopeNotice')}
+                </p>
+            )}
 
             <div className="flex-1 overflow-y-auto">
                 {isIdle ? (
@@ -226,9 +294,10 @@ export const SearchPage = () => {
                         {rows.chats.length > 0 && (
                             <section>
                                 <h2 className="px-4 py-2 text-xs font-medium text-description">{t('search.chat')}</h2>
-                                {rows.chats.map(chat => (
+                                {rows.chats.map((chat, index) => (
                                     <ResultRow
                                         key={`${chat.cid}:${chat.chatId}`}
+                                        enter={scopeChannelId ? Math.min(index, STAGGERED_ROWS) * STAGGER_MS : undefined}
                                         leading={
                                             chat.senderThumbnail || chat.senderName ? (
                                                 <RowAvatar thumbnail={chat.senderThumbnail} />
@@ -239,8 +308,19 @@ export const SearchPage = () => {
                                             )
                                         }
                                         title={chat.senderName ?? t('search.unknownSender')}
+                                        badge={
+                                            scopeChannelId && chat.parentId ? (
+                                                <span className="shrink-0 rounded-full bg-action-soft px-1.5 py-0.5 text-[11px] font-medium leading-none text-label">
+                                                    {t('search.threadReply')}
+                                                </span>
+                                            ) : undefined
+                                        }
                                         subtitle={<HighlightText text={chat.content} query={trimmed} />}
-                                        context={formatResultContext(chat.placeName, chat.channelName)}
+                                        context={
+                                            scopeChannelId
+                                                ? undefined
+                                                : formatResultContext(chat.placeName, chat.channelName)
+                                        }
                                         trailing={<Stamp value={chat.createdAt} />}
                                         onClick={() => openMessage(chat)}
                                     />

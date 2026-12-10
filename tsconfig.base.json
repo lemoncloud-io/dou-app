@@ -53,6 +53,7 @@
             "@chatic/ports": ["libs/contracts/ports/src/index.ts"],
             "@chatic/host-desktop": ["libs/host/desktop/src/index.ts"],
             "@chatic/host-desktop/downloadsContract": ["libs/host/desktop/src/downloadsContract.ts"],
+            "@chatic/host-desktop/agentContract": ["libs/host/desktop/src/agentContract.ts"],
             "@chatic/host-desktop/loginItemContract": ["libs/host/desktop/src/loginItemContract.ts"],
             "@chatic/host-desktop/updater": ["libs/host/desktop/src/updater.ts"],
             "@chatic/host-mobile": ["libs/host/mobile/src/index.ts"],

@@ -3,6 +3,7 @@ import { AppState, Linking, Platform, StyleSheet } from 'react-native';
 import Config from 'react-native-config';
 import DeviceInfo from 'react-native-device-info';
 import { WebView, type WebViewMessageEvent, type WebViewNavigation } from 'react-native-webview';
+import type { WebViewNavigationEvent } from 'react-native-webview/lib/WebViewTypes';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
 import type {
@@ -47,6 +48,7 @@ interface SubWebViewProps {
     onRequestClose: () => void;
     onTitleChange?: (title: string) => void;
     onTitleRequest?: (title: string | undefined) => void;
+    onPageUrlChange?: (url: string | null) => void;
     insets?: EdgeInsets;
     display?: SubWebViewDisplay;
 }
@@ -74,6 +76,7 @@ export const SubWebView = forwardRef<SubWebViewHandle, SubWebViewProps>(function
         onRequestClose,
         onTitleChange,
         onTitleRequest,
+        onPageUrlChange,
         insets,
         display = 'clean',
     },
@@ -241,7 +244,7 @@ export const SubWebView = forwardRef<SubWebViewHandle, SubWebViewProps>(function
 
     const onShouldStartLoadWithRequest = useCallback(
         (request: ShouldStartLoadRequest) => {
-            const decision = decideSubWebViewNavigation(request, openedOrigin);
+            const decision = decideSubWebViewNavigation(request, openedOrigin, trust);
             if (decision === 'external') {
                 Linking.openURL(request.url).catch(e => logger.warn('WEBVIEW', '[sub] external open failed', e));
             } else if (decision === 'block') {
@@ -249,10 +252,21 @@ export const SubWebView = forwardRef<SubWebViewHandle, SubWebViewProps>(function
             }
             return decision === 'load';
         },
-        [openedOrigin]
+        [openedOrigin, trust]
     );
 
-    const onLoadStart = useCallback(() => {
+    const onPageUrlChangeRef = useRef(onPageUrlChange);
+    onPageUrlChangeRef.current = onPageUrlChange;
+    const committedOrigin = useRef(openedOrigin);
+    const reportCommitted = useCallback((pageUrl: string | undefined) => {
+        if (!pageUrl) return;
+        committedOrigin.current = originOf(pageUrl);
+        onPageUrlChangeRef.current?.(pageUrl);
+    }, []);
+
+    const onLoadStart = useCallback((event?: WebViewNavigationEvent) => {
+        const starting = event?.nativeEvent.url;
+        if (starting && originOf(starting) !== committedOrigin.current) onPageUrlChangeRef.current?.(null);
         loadCount.current += 1;
         setPageLoad(loadCount.current);
         backClaimed.current = false;
@@ -283,6 +297,13 @@ export const SubWebView = forwardRef<SubWebViewHandle, SubWebViewProps>(function
         [onTitleChange]
     );
 
+    const onLoad = useCallback(
+        (event: WebViewNavigationEvent) => {
+            if (!event.nativeEvent.loading) reportCommitted(event.nativeEvent.url);
+        },
+        [reportCommitted]
+    );
+
     return (
         <WebView
             ref={webViewRef}
@@ -297,12 +318,13 @@ export const SubWebView = forwardRef<SubWebViewHandle, SubWebViewProps>(function
             webviewDebuggingEnabled={__DEV__}
             onShouldStartLoadWithRequest={onShouldStartLoadWithRequest}
             onNavigationStateChange={onNavigationStateChange}
+            onLoad={onLoad}
             onContentProcessDidTerminate={onContentProcessDidTerminate}
             onRenderProcessGone={closeForProcessGone}
             setSupportMultipleWindows={false}
             allowsBackForwardNavigationGestures
             allowsInlineMediaPlayback
-            mediaCapturePermissionGrantType="grantIfSameHostElseDeny"
+            mediaCapturePermissionGrantType={trust === 'external' ? 'prompt' : 'grantIfSameHostElseDeny'}
         />
     );
 });

@@ -621,6 +621,56 @@ describe('SubWebView', () => {
         expect(mockOpenURL).toHaveBeenCalledTimes(1);
     });
 
+    it("keeps an external site's view on any plain https site it reaches, but hands DoU's own hosts to the OS", () => {
+        renderView({ url: 'https://www.naver.com', trust: 'external', permissions: new Set() });
+        const decide = mockWebViewProps.onShouldStartLoadWithRequest as (request: object) => boolean;
+
+        expect(decide({ url: 'https://m.naver.com/', isTopFrame: true })).toBe(true);
+        expect(decide({ url: 'https://other.example/a', isTopFrame: true })).toBe(true);
+        expect(mockOpenURL).not.toHaveBeenCalled();
+        expect(decide({ url: 'https://dou.chatic.io/invite', isTopFrame: true })).toBe(false);
+        expect(mockOpenURL).toHaveBeenCalledWith('https://dou.chatic.io/invite');
+    });
+
+    describe('the page url it reports to the screen', () => {
+        const start = (url: string) => act(() => mockWebViewProps.onLoadStart({ nativeEvent: { url } }));
+        const state = (url: string, loading: boolean) =>
+            act(() => mockWebViewProps.onNavigationStateChange({ url, loading, canGoBack: false }));
+        const loaded = (url: string, loading = false) =>
+            act(() => mockWebViewProps.onLoad({ nativeEvent: { url, loading } }));
+
+        it('reports a page once it has loaded, never while it is still loading', () => {
+            const onPageUrlChange = jest.fn();
+            renderView({ url: 'https://www.naver.com', trust: 'external', onPageUrlChange });
+
+            start('https://www.naver.com/');
+            state('https://www.naver.com/', true);
+            loaded('https://www.naver.com/', true);
+            expect(onPageUrlChange).not.toHaveBeenCalled();
+
+            loaded('https://www.naver.com/');
+            expect(onPageUrlChange.mock.calls).toEqual([['https://www.naver.com/']]);
+        });
+
+        it('reports no page while a load toward another origin has not committed, so the bar names nothing', () => {
+            const onPageUrlChange = jest.fn();
+            renderView({ url: 'https://www.naver.com', trust: 'external', onPageUrlChange });
+            loaded('https://www.naver.com/');
+            onPageUrlChange.mockClear();
+
+            const aborted = { url: 'https://www.google.com/generate_204', loading: false, canGoBack: true };
+            act(() => {
+                mockWebViewProps.onLoadStart({ nativeEvent: aborted });
+                mockWebViewProps.onNavigationStateChange(aborted);
+            });
+            expect(onPageUrlChange.mock.calls).toEqual([[null]]);
+
+            start('https://www.naver.com/news');
+            loaded('https://www.naver.com/news');
+            expect(onPageUrlChange.mock.calls).toEqual([[null], ['https://www.naver.com/news']]);
+        });
+    });
+
     it('reports the context in the handshake reply', async () => {
         renderView();
 
@@ -812,6 +862,12 @@ describe('SubWebView device features', () => {
         renderView();
 
         expect(mockWebViewProps.mediaCapturePermissionGrantType).toBe('grantIfSameHostElseDeny');
+    });
+
+    it('lets WebKit ask the user before an external site reaches the camera or microphone', () => {
+        renderView({ url: 'https://www.naver.com', trust: 'external', permissions: new Set() });
+
+        expect(mockWebViewProps.mediaCapturePermissionGrantType).toBe('prompt');
     });
 
     it('answers the device requests for a page with no permissions at all', async () => {

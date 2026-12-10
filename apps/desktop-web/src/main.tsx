@@ -4,12 +4,13 @@ import * as ReactDOM from 'react-dom/client';
 
 import { logger } from '@chatic/logger';
 import { migrateLegacyPhoneCountry } from '@chatic/format/phone';
-import { startRuntime } from '@chatic/runtime-hybrid-web';
+import { forgetSignedOutSession, isSessionPlainStore, startRuntime } from '@chatic/runtime-hybrid-web';
 import { runtime } from '@chatic/runtime-react';
 
 import { desktopStores } from './config/adapters';
 import { desktopWeb } from './config/desktop-web';
 import { configureAppStores } from './app/storage';
+import { showSessionOwnerUnsettled } from './app/runtime/sessionOwnerUnsettled';
 import { applyAppearance, useAppearancePrefsStore } from './app/shared/stores/useAppearancePrefsStore';
 import { clearComposerDrafts } from './app/shared/stores/useComposerDraftStore';
 
@@ -17,25 +18,33 @@ import App from './app/app';
 
 configureAppStores({ device: desktopStores.device, tab: desktopStores.tab, plain: desktopStores.plain });
 
-try {
-    await startRuntime(desktopWeb);
-} catch (error) {
+const started = await startRuntime(desktopWeb).catch((error: unknown) => {
     logger.error('app.runtime_start_failed', '[desktop-web] the runtime did not start; the page is not rendered', {
         error,
     });
     throw error;
-}
+});
+
+const owner = started.owner ?? { sessionOwner: 'web' };
+const rootElement = document.getElementById('root') as HTMLElement;
 
 migrateLegacyPhoneCountry(desktopStores.webLocal);
 
-runtime.session.registerSessionLogoutCallback(clearComposerDrafts);
+if (owner.sessionOwner === null) {
+    showSessionOwnerUnsettled(rootElement);
+} else {
+    const plain = desktopStores.plain;
+    if (owner.sessionOwner === 'native' && isSessionPlainStore(plain)) {
+        runtime.session.registerSessionLogoutCallback(() => forgetSignedOutSession(plain));
+    }
 
-applyAppearance(useAppearancePrefsStore.getState());
+    runtime.session.registerSessionLogoutCallback(clearComposerDrafts);
 
-const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement);
+    applyAppearance(useAppearancePrefsStore.getState());
 
-root.render(
-    <StrictMode>
-        <App />
-    </StrictMode>
-);
+    ReactDOM.createRoot(rootElement).render(
+        <StrictMode>
+            <App />
+        </StrictMode>
+    );
+}
