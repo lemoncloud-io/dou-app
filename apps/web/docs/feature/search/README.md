@@ -110,6 +110,11 @@ This is where search differs from a push tap into a reply, which stacks the thre
 row carries the reply's `parentId` for this, and `resolveThreadTarget` (the push path's) turns it into
 the thread route.
 
+The thread then says where it lives: every navigation from a result carries `state.fromSearch`, and
+the thread page shows the room and the subject's day with a "View in chat" button that replaces the
+thread with the room at the subject (see [reactions and threads](../channels/reactions-and-threads.md#the-thread-page)).
+Back from that room is search again.
+
 Because the room is never mounted on this path, reading a reply from search does not mark the room
 read: the thread page only moves the read cursor when a reply is sent. The room's unread count clears
 when the room itself is opened.

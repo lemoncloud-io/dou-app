@@ -1458,7 +1458,10 @@
             "newReplyCount_other": "새 답글 {{count}}개",
             "mentionsMe": "나를 멘션",
             "lastReply": "{{name}}: {{text}}",
-            "rootOutsideJoinWindow": "다시 참여하기 전의 메시지라 볼 수 없어요. 상대방 화면에는 그대로 남아 있습니다."
+            "rootOutsideJoinWindow": "다시 참여하기 전의 메시지라 볼 수 없어요. 상대방 화면에는 그대로 남아 있습니다.",
+            "source": "{{room}} 대화방의 {{date}} 메시지에 달린 답글",
+            "sourceUndated": "{{room}} 대화방 메시지에 달린 답글",
+            "openInRoom": "대화방에서 보기"
         },
         "mention": {
             "listLabel": "멘션할 사람",

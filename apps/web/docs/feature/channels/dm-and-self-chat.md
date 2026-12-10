@@ -288,7 +288,7 @@ behaviour stays as it was.
 because a list had no cheap way to fill it, so the room would answer differently from the list. That
 still decides how it is filled, not whether:
 
-- the room and settings take it from the members they already load (`useDmPeer`);
+- the room, settings and the thread's source line take it from the members they already load (`useDmPeer`);
 - a list — home, place channel management and search, which all read the selected cloud — takes it
   from the user cache (`usePeerCloudNames`), and loads a room's members (`syncChannelUsers`) only for a
   cloud 1:1 whose peer has neither a place nick nor a cached record, once per room per mount. The

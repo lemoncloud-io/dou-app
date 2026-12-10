@@ -1458,7 +1458,10 @@
             "newReplyCount_other": "{{count}} new comments",
             "mentionsMe": "Mentions you",
             "lastReply": "{{name}}: {{text}}",
-            "rootOutsideJoinWindow": "That message is from before you rejoined, so it isn't shown here. It is still on the other participant's screen."
+            "rootOutsideJoinWindow": "That message is from before you rejoined, so it isn't shown here. It is still on the other participant's screen.",
+            "source": "A reply to a message from {{date}} in {{room}}",
+            "sourceUndated": "A reply to a message in {{room}}",
+            "openInRoom": "View in chat"
         },
         "mention": {
             "listLabel": "People to mention",
