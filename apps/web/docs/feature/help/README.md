@@ -6,12 +6,12 @@ has a heading, a few short cards and its own common questions. It explains how t
 someone who is about to sign in or is not sure where their clouds went, so it opens before an account
 is signed in, the same as the login page.
 
-| Section                   | Anchor          | Cards                                                                  |
-| ------------------------- | --------------- | ---------------------------------------------------------------------- |
-| Accounts and clouds       | `#account`      | DoU account, cloud, this device                                        |
-| Ways to sign in           | `#sign-in`      | ways you can sign in, linking another method                           |
-| Sign in on another device | `#other-device` | connecting with a QR or a code in three steps, signed-in devices       |
-| Clouds you're invited to  | `#invited`      | accepting an invite, linking it to the account, clouds that can't move |
+| Section                   | Anchor          | Cards                                                                       |
+| ------------------------- | --------------- | --------------------------------------------------------------------------- |
+| Accounts and clouds       | `#account`      | DoU account, cloud, this device                                             |
+| Ways to sign in           | `#sign-in`      | ways you can sign in, linking another method                                |
+| Sign in on another device | `#other-device` | connecting with a QR or a code in three steps, signed-in devices            |
+| Clouds you're invited to  | `#invited`      | accepting an invite, linking it to the account, clouds that can't be linked |
 
 ## Layout
 

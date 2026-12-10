@@ -7,6 +7,7 @@ export const ROUTES = {
     },
     help: {
         root: '/help',
+        topic: (slug: string) => `/help/${slug}`,
     },
     account: {
         signup: {

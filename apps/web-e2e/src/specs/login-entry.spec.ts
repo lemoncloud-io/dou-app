@@ -39,7 +39,7 @@ const googleCredential = (platform: GoogleOAuthTokenResult['platform']): GoogleO
 test('S1 S2: the phone sign-in asks about Google and Apple first, then continues with the number', async ({ page }) => {
     await openSignIn(page);
     await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Sign in with QR' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign in with another device' })).toBeVisible();
     await expect(page.getByText("If it's your first time, a new account is made.", { exact: false })).toBeVisible();
 
     await page.getByRole('button', { name: 'Continue with phone number' }).click();

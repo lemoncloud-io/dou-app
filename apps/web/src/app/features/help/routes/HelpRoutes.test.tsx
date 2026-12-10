@@ -13,6 +13,7 @@ jest.mock('../../../ui/components', () => ({ PageHeader: ({ title }: { title: st
 jest.mock('../../../ui/components/SafeAreaBottomSpacer', () => ({ SafeAreaBottomSpacer: () => null }));
 jest.mock('../../../hooks/useOneScreenLoginEnabled', () => ({ useOneScreenLoginEnabled: () => mockEnabled }));
 
+import { ROUTES } from '../../../routes/paths';
 import { HELP_SECTIONS, helpCardKeys } from '../topics';
 import { HelpRoutes } from './index';
 
@@ -126,7 +127,7 @@ describe('help', () => {
     it.each(HELP_SECTIONS.map(section => [section.slug] as const))(
         'an old /help/%s link opens /help at that section',
         slug => {
-            renderAt(`/help/${slug}`);
+            renderAt(ROUTES.help.topic(slug));
 
             expect(screen.getByTestId('where')).toHaveTextContent(`/help#${slug}`);
             expect(scrolled).toEqual([`help-${slug}`]);

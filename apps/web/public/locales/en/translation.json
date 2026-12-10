@@ -3059,15 +3059,15 @@
         "title": "Sign in to DoU",
         "subtitle": "Sign in to pick up the same chats and clouds on your other devices.",
         "phone": "Continue with phone number",
-        "qr": "Sign in with QR",
-        "qrHint": "Scan the QR with a phone that is signed in",
+        "qr": "Sign in with another device",
+        "qrHint": "Connect with a QR or a code",
         "newOrReturning": "If it's your first time, a new account is made. If you used this way before, you go back to that account.",
         "help": "Help"
     },
     "newAccountCheck": {
         "title": "Have you used DoU with Google or Apple?",
         "body": "Sign in that way to keep your chats in one account.",
-        "bodyQr": "If you use it that way in the phone app, sign in with QR to keep your chats in one account.",
+        "bodyQr": "If you use it that way in the phone app, sign in with another device to keep your chats in one account.",
         "google": "Sign in with Google",
         "apple": "Sign in with Apple",
         "firstTime": "It's my first time, continue with my number",
@@ -3084,11 +3084,11 @@
         "retry_one": "Retry {{count}} cloud",
         "retry_other": "Retry {{count}} clouds",
         "rowLabel": "Move {{name}}",
-        "blockedReason": "Your account is already in this cloud, so it can't be moved. You can keep using it on this phone as before.",
+        "blockedReason": "Your account is already in this cloud, so it can't be linked. You can keep using it on this phone as before.",
         "row": {
             "deviceOnly": "Joined without signing in",
             "moved": "Moved",
-            "blocked": "Can't move",
+            "blocked": "Can't link",
             "retry": "Connection lost"
         }
     },
@@ -3133,7 +3133,7 @@
                     "qr": {
                         "title": "Connect with a QR or a code",
                         "steps": {
-                            "1": "Open DoU on the computer and tap \"Sign in with QR\".",
+                            "1": "Open DoU on the computer and tap \"Sign in with another device\".",
                             "2": "On your phone, open MY › Sign in on another device.",
                             "3": "Scan the QR or enter the code, then tap \"Sign in\" to sign the computer in."
                         }
@@ -3156,8 +3156,8 @@
                         "body": "Clouds accepted without signing in can be linked to your account from MY › Link to account. Once linked, they show on your other devices too."
                     },
                     "cannotMove": {
-                        "title": "Clouds that can't be moved",
-                        "body": "A cloud marked \"Can't move\" can only be used on this phone. Keep using it as you do now."
+                        "title": "Clouds that can't be linked",
+                        "body": "A cloud marked \"Can't link\" can only be used on this phone. Keep using it as you do now."
                     }
                 }
             }
