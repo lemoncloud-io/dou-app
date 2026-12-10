@@ -41,7 +41,7 @@ const start = async (read: Read = () => undefined) => {
 };
 
 describe('desktop-web runtime declaration', () => {
-    it('declares one fixed adapter per port, host ports included, and no engine', () => {
+    it('declares one fixed adapter per port, host ports included, and the shell mirror as its engine', () => {
         const declared = [...Object.values(desktopWeb.ports), ...Object.values(desktopWeb.host ?? {})];
 
         expect(idsOf(Object.fromEntries(Object.entries(desktopWeb.ports).map(([p, d]) => [p, d.default])))).toEqual(
@@ -51,7 +51,8 @@ describe('desktop-web runtime declaration', () => {
             idsOf(Object.fromEntries(Object.entries(desktopWeb.host ?? {}).map(([p, d]) => [p, d.default])))
         ).toEqual(EXPECTED_HOST_DEFAULTS);
         for (const declaration of declared) expect(declaration.alternatives ?? []).toEqual([]);
-        expect(desktopWeb.engine).toBeUndefined();
+        expect(desktopWeb.engine?.default.id).toBe('engine.mirror');
+        expect(desktopWeb.engine?.alternatives ?? []).toEqual([]);
     });
 
     it('resolves every port to its default when config names none', async () => {
@@ -59,7 +60,8 @@ describe('desktop-web runtime declaration', () => {
 
         expect(idsOf(started.choices)).toEqual(EXPECTED_DEFAULTS);
         expect(idsOf(started.hostChoices ?? {})).toEqual(EXPECTED_HOST_DEFAULTS);
-        expect(started.engineChoice.id).toBe('engine.core');
+        expect(started.engineChoice.id).toBe('engine.mirror');
+        expect(started.owner).toEqual({ sessionOwner: 'web' });
         expect(Object.values(started.choices).every(choice => choice.origin === 'default')).toBe(true);
         expect(log.mock.calls.map(([line]) => line)).toContain('storage → storage.desktop (default)');
     });

@@ -11,7 +11,15 @@ declarative pieces and adds the few policies that are this app's own. The host p
 `main.tsx` points the app's stores at the window's store set, then starts the runtime the page
 declares (`src/config/desktop-web.ts`) before anything renders. That start initialises `@chatic/config`
 from the declaration's ports, publishes the host's ports before anything that renders could read one,
-loads the shell's vault when it keeps one, then builds each port and boots the runtime. It is the app's
+then settles who holds the session (`engine.mirror`, runtime-hybrid-web): when the shell offers its
+engine's session and answers the page's hello `native`, the page mirrors it and builds none of its ports;
+otherwise it loads the shell's vault when it keeps one, then builds each port and boots the runtime.
+`VITE_SESSION_MIRROR_DISABLED=true` makes the page run its own runtime unless the offer says the engine
+already holds the session. The page says its hello before anything reads the vault, so the shell can
+tell a page that mirrors from one that runs its own runtime ([auth](../auth/README.md#when-the-shells-engine-holds-the-session)).
+When nobody settles (the shell never answered within the page's 30 s), the page renders the error
+screen, whose reload asks again from a fresh page; it never boots a runtime of its own, since the engine
+may hold the session. It is the app's
 only boot call, and nothing above it reads the session. A failed start is logged under its own tag and
 thrown on, so it stays the uncaught error a boot failure always was and the page does not render on a
 runtime that never came up. After that the stored reading preferences go onto the document root before

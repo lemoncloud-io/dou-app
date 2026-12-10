@@ -107,6 +107,19 @@ describe('createCloudHttpGateway', () => {
         });
     });
 
+    it('usage — GET {relay}/clouds/{cloudId}/usage with the period as query', async () => {
+        executeSignedRelayRequest.mockResolvedValue({ cloudId: 'c1' });
+        const gateway = createCloudHttpGateway(exec);
+
+        await gateway.usage('c1', { from: '2026-12-01', to: '2026-12-07', grain: 'day' });
+
+        expect(executeSignedRelayRequest).toHaveBeenCalledWith({
+            method: 'GET',
+            baseURL: 'https://relay.test/clouds/c1/usage',
+            params: { from: '2026-12-01', to: '2026-12-07', grain: 'day' },
+        });
+    });
+
     it('verifyEmail — POST {relay}/clouds/0/verify-email', async () => {
         executeSignedRelayRequest.mockResolvedValue({});
         const gateway = createCloudHttpGateway(exec);
@@ -118,6 +131,80 @@ describe('createCloudHttpGateway', () => {
             baseURL: 'https://relay.test/clouds/0/verify-email',
             params: { dryRun: true },
             body: { email: 'a@b.com' },
+        });
+    });
+
+    it('members — GET {relay}/clouds/{cloudId}/members', async () => {
+        executeSignedRelayRequest.mockResolvedValue({ list: [], total: 0 });
+        const gateway = createCloudHttpGateway(exec);
+
+        await gateway.members('c1');
+
+        expect(executeSignedRelayRequest).toHaveBeenCalledWith({
+            method: 'GET',
+            baseURL: 'https://relay.test/clouds/c1/members',
+        });
+    });
+
+    it.each([
+        ['every key', undefined, {}],
+        ["the caller's own keys", { mine: 1 as const }, { params: { mine: 1 } }],
+    ])('grants — GET {relay}/clouds/{cloudId}/grants for %s', async (_label, params, extra) => {
+        executeSignedRelayRequest.mockResolvedValue({});
+        const gateway = createCloudHttpGateway(exec);
+
+        await gateway.grants('c1', params);
+
+        expect(executeSignedRelayRequest).toHaveBeenCalledWith({
+            method: 'GET',
+            baseURL: 'https://relay.test/clouds/c1/grants',
+            ...extra,
+        });
+    });
+
+    it('grant — POST {relay}/clouds/{cloudId}/grant with the per-app access', async () => {
+        executeSignedRelayRequest.mockResolvedValue({});
+        const gateway = createCloudHttpGateway(exec);
+        const body = {
+            userId: 'U2',
+            days: 7 as const,
+            canCreateApps: true,
+            apps: [{ app: 'my-shop', perms: ['read' as const, 'edit' as const] }],
+        };
+
+        await gateway.grant('c1', body);
+
+        expect(executeSignedRelayRequest).toHaveBeenCalledWith({
+            method: 'POST',
+            baseURL: 'https://relay.test/clouds/c1/grant',
+            body,
+        });
+    });
+
+    it('revokeGrant — POST {relay}/clouds/{cloudId}/revoke-grant', async () => {
+        executeSignedRelayRequest.mockResolvedValue({});
+        const gateway = createCloudHttpGateway(exec);
+
+        await gateway.revokeGrant('c1', { all: 1 });
+
+        expect(executeSignedRelayRequest).toHaveBeenCalledWith({
+            method: 'POST',
+            baseURL: 'https://relay.test/clouds/c1/revoke-grant',
+            body: { all: 1 },
+        });
+    });
+
+    it('updateGrant — POST {relay}/clouds/{cloudId}/update-grant with both access fields', async () => {
+        executeSignedRelayRequest.mockResolvedValue({});
+        const gateway = createCloudHttpGateway(exec);
+        const body = { grantId: 'g1', canCreateApps: false, apps: [] };
+
+        await gateway.updateGrant('c1', body);
+
+        expect(executeSignedRelayRequest).toHaveBeenCalledWith({
+            method: 'POST',
+            baseURL: 'https://relay.test/clouds/c1/update-grant',
+            body,
         });
     });
 });

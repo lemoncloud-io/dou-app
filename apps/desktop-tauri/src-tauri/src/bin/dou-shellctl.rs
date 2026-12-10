@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
 use base64::Engine as _;
-use dou_tauri::profile::Paths;
-use dou_tauri::shell_client::call;
+use dou_studio::profile::Paths;
+use dou_studio::shell_client::call;
 use serde_json::{Value, json};
 
 const USAGE: &str = "usage: dou-shellctl --profile <dir> <command>

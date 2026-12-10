@@ -7,6 +7,8 @@ export { nodeHostFacts } from './hostFacts';
 export type { NodeHostFacts, NodeHostFactsOptions } from './hostFacts';
 export { authNode, cacheMemory, foregroundNode, hostNode, storageFile, storageMemory, transportNode } from './adapters';
 export type { NodeAdapter } from './adapters';
+export { judgeShellVault, readShellVaultDeviceId, storageShellVault, vaultSessionPlain } from './shellVault';
+export type { ShellVaultDecline, ShellVaultRead } from './shellVault';
 
 export {
     conflicts,

@@ -20,7 +20,27 @@ describe('MemoryCache', () => {
                 {} as never
             );
 
-        expect((reply as { items: Array<{ id: string }> }).items.map(row => row.id)).toEqual(['b', 'a']);
+        expect((reply as unknown as { items: Array<{ id: string }> }).items.map(row => row.id)).toEqual(['b', 'a']);
+    });
+
+    it('answers a global search across rooms, messages and places of one cloud, tagged by domain', async () => {
+        const cache = new MemoryCache();
+        cache.seed('chat', scope, [
+            { id: 'ch:1', channelId: 'ch', chatNo: 1, content: 'Deploy at two' },
+            { id: 'ch:2', channelId: 'ch', chatNo: 2, content: 'lunch?' },
+        ]);
+        cache.seed('channel', scope, [{ id: 'ch', name: 'deploy room' }]);
+        cache.seed('chat', { cid: 'c2', uid: 'u1' }, [{ id: 'x:1', channelId: 'x', chatNo: 1, content: 'deploy' }]);
+
+        const reply = await cache
+            .handlers()
+            .SearchGlobalCacheData?.({ keyword: 'deploy', ...scope } as never, {} as never);
+
+        const items = (reply as unknown as { items: Array<{ id: string; _domain: string; cid: string }> }).items;
+        expect(items.map(item => [item._domain, item.id, item.cid])).toEqual([
+            ['channel', 'ch', 'c1'],
+            ['chat', 'ch:1', 'c1'],
+        ]);
     });
 
     it('forgets every row on clear, as wiping the app data does', () => {

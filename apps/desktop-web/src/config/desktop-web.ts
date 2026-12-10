@@ -1,3 +1,4 @@
+import type { SessionOwnerChoice, WebHostFacts } from '@chatic/runtime-hybrid-web';
 import {
     authLocation,
     checkoutNone,
@@ -9,6 +10,7 @@ import {
 
 import { cacheDesktopWebStorage, createWebConfigPorts, desktopStores, storageDesktop } from './adapters';
 import { appShellHost } from './adapters/appShell';
+import { engineDesktopMirror } from './adapters/engine';
 import { diagnosticsHost } from './adapters/diagnostics';
 import { filesBrowser } from './adapters/files';
 import { linksHost } from './adapters/links';
@@ -16,7 +18,7 @@ import { mediaBrowser } from './adapters/media';
 import { pushHost } from './adapters/push';
 import { signInHost } from './adapters/signIn';
 
-export const desktopWeb = defineRuntime({
+export const desktopWeb = defineRuntime<WebHostFacts, SessionOwnerChoice>({
     name: 'desktop-web',
     facts: webHostFacts,
     ports: {
@@ -36,6 +38,7 @@ export const desktopWeb = defineRuntime({
         diagnostics: { default: diagnosticsHost },
         push: { default: pushHost },
     },
+    engine: { default: engineDesktopMirror() },
     constraints: [],
     data: { cache: { maxChatsPerChannel: 1000 } },
     config: createWebConfigPorts(desktopStores),

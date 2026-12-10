@@ -18,7 +18,7 @@
 
     const TEXT = {
         ko: {
-            connectionLead: 'DoU 계정과 이 컴퓨터의 Claude 앱을 잇는다.',
+            connectionLead: 'DoU 계정과 이 컴퓨터의 Claude 앱, Codex를 잇는다.',
             permissionsLead: 'Claude가 어느 방을 읽고 어느 방에 글을 올릴지 정한다.',
             activityLead: 'Claude가 DoU에서 한 일을 시간순으로 보여 준다.',
             notSignedIn: '로그인 전',
@@ -40,8 +40,8 @@
                 write: '방을 읽고, 고른 방에는 물어본 뒤 글을 올린다.',
                 full: '방을 읽고 글을 올리며, 미니앱과 화면 도구도 쓴다.',
             },
-            needClaude: 'Claude 앱 연결 필요',
-            needClaudeWhat: '아래에서 쓰는 Claude 앱의 ‘연결하기’를 눌러야 한다.',
+            needClaude: '앱 연결 필요',
+            needClaudeWhat: '아래에서 쓰는 앱의 ‘연결하기’를 눌러야 한다.',
             needAccess: 'Claude가 아직 아무것도 볼 수 없다',
             needAccessWhat: '권한에서 Claude가 읽을 방을 정해야 한다.',
             setAccess: '권한 정하기',
@@ -117,6 +117,9 @@
             desktopTip: 'Claude 앱 채팅에서 DoU를 쓰고 싶을 때 · 연결 뒤 Claude 앱 다시 시작 필요',
             claudeCode: 'Claude Code',
             claudeDesktop: 'Claude 데스크톱',
+            codex: 'Codex',
+            codexLead: '이 컴퓨터의 Codex에서 DoU를 쓴다. 연결 뒤 Codex 세션을 새로 시작해야 한다.',
+            codexTip: 'Codex에서 DoU를 쓰고 싶을 때 · 연결 뒤 새 Codex 세션 필요',
             codeHelp: '이 컴퓨터의 Claude Code에 DoU를 추가한다. Claude가 방을 읽고, 허용받은 뒤 글을 올린다.',
             desktopHelp: 'Claude 데스크톱 설정에 DoU를 추가한다. 추가한 뒤 Claude 데스크톱을 다시 시작해야 한다.',
             registered: '연결됨',
@@ -211,7 +214,7 @@
             },
         },
         en: {
-            connectionLead: 'Links your DoU account with the Claude apps on this computer.',
+            connectionLead: 'Links your DoU account with the Claude apps and Codex on this computer.',
             permissionsLead: 'Choose which rooms Claude may read and which it may post in.',
             activityLead: 'What Claude did in DoU, newest first.',
             notSignedIn: 'Not signed in',
@@ -233,8 +236,8 @@
                 write: 'It reads your rooms and posts in the ones you picked, after asking.',
                 full: 'It reads, posts, and also uses mini apps and window tools.',
             },
-            needClaude: 'Connect a Claude app',
-            needClaudeWhat: 'Press Connect next to the Claude app you use.',
+            needClaude: 'Connect an app',
+            needClaudeWhat: 'Press Connect next to the app you use.',
             needAccess: 'Claude cannot see anything yet',
             needAccessWhat: 'Choose the rooms Claude may read in Permissions.',
             setAccess: 'Set permissions',
@@ -310,6 +313,9 @@
             desktopTip: 'When you want DoU in the Claude app chat · restart the Claude app after connecting',
             claudeCode: 'Claude Code',
             claudeDesktop: 'Claude Desktop',
+            codex: 'Codex',
+            codexLead: 'Use DoU in Codex on this computer. Start a new Codex session after connecting.',
+            codexTip: 'When you want DoU in Codex · start a new Codex session after connecting',
             codeHelp: 'Adds DoU to Claude Code on this computer. Claude reads rooms and posts after asking.',
             desktopHelp: 'Adds DoU to Claude Desktop. Restart Claude Desktop afterwards.',
             registered: 'Connected',
@@ -750,7 +756,10 @@
             kind = 'bad';
             title = t.engineOff;
             what = t.engineOffWhat;
-        } else if (!info || (info.code.status.kind !== 'registered' && info.desktop.status.kind !== 'registered')) {
+        } else if (
+            !info ||
+            ![info.code, info.desktop, info.codex].some(client => client.status.kind === 'registered')
+        ) {
             kind = 'warn';
             title = t.needClaude;
             what = t.needClaudeWhat;
@@ -819,8 +828,8 @@
         const codeRow = clientRow(t.claudeCode, t.codeHelp, 'code', info.code.status, copy);
         codeRow.classList.add('client-main');
         codeRow.querySelector('.grow')?.append(el('span', { class: 'desc' }, t.codeLead));
-        const desktopOn = info.desktop.status.kind === 'registered' || info.desktop.status.kind === 'different';
-        const open = otherAppsOpen ?? desktopOn;
+        const on = client => client.status.kind === 'registered' || client.status.kind === 'different';
+        const open = otherAppsOpen ?? (on(info.desktop) || on(info.codex));
         const toggle = el(
             'button',
             {
@@ -842,7 +851,14 @@
         toggle.dataset.tip = t.otherAppsTip;
         const desktopRow = clientRow(t.claudeDesktop, t.desktopTip, 'desktop', info.desktop.status, null);
         desktopRow.querySelector('.grow')?.append(el('span', { class: 'desc' }, t.desktopLead));
-        const list = el('div', { class: 'card other-apps-list', id: 'other-apps', hidden: !open }, desktopRow);
+        const codexRow = clientRow(t.codex, t.codexTip, 'codex', info.codex.status, null);
+        codexRow.querySelector('.grow')?.append(el('span', { class: 'desc' }, t.codexLead));
+        const list = el(
+            'div',
+            { class: 'card other-apps-list', id: 'other-apps', hidden: !open },
+            desktopRow,
+            codexRow
+        );
         return [el('div', { class: 'card' }, codeRow), toggle, list];
     };
 

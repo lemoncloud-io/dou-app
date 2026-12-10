@@ -355,7 +355,7 @@ mod tests {
     #[test]
     fn a_relaunch_swaps_the_app_flag_and_keeps_the_rest() {
         let args = relaunch_args(
-            &list(&["--profile", "/p", "--app", "/old", "dou-tauri://x"]),
+            &list(&["--profile", "/p", "--app", "/old", "dou-studio://x"]),
             Some("/new"),
         );
         assert_eq!(args, list(&["--profile", "/p", "--app", "/new"]));

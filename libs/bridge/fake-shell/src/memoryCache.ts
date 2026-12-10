@@ -99,8 +99,29 @@ export class MemoryCache {
         return typeof limit === 'number' ? rows.slice(0, limit) : rows;
     }
 
+    private search(keyword: string, cid?: string, uid?: string): Row[] {
+        const needle = keyword.toLowerCase();
+        const domains: Array<[CacheType, string]> = [
+            ['channel', 'name'],
+            ['chat', 'content'],
+            ['site', 'name'],
+        ];
+        const createdAt = (row: Row) => Number(row['createdAt'] ?? 0);
+        return domains
+            .flatMap(([type, field]) =>
+            this.entries(type)
+                .filter(entry => (!uid || entry.uid === uid) && (!cid || entry.cid === cid))
+                .filter(({ row }) => String(row[field] ?? '').toLowerCase().includes(needle))
+                .map(({ cid: rowCid, row }) => ({ cid: rowCid, ...row, _domain: type }))
+        )
+            .sort((a, b) => createdAt(b) - createdAt(a));
+    }
+
     handlers(): ShellHandlerTable {
         return {
+            SearchGlobalCacheData: data => ({
+                items: this.search(data.keyword, data.cid, data.uid) as never,
+            }),
             FetchCacheData: data => ({
                 ...data,
                 item: (this.table(data.type, data.cid, data.uid).get(data.id) ?? null) as never,

@@ -12,7 +12,7 @@ import type { RpcMethod } from '../mcp/server';
 import { mcpCommandLine } from '../connect/claude';
 import { defaultServiceHost } from '../service/host';
 import type { ServiceHost } from '../service/host';
-import { stableProgram } from '../service/launchd';
+import { programToRun } from '../service/launchd';
 import type { Stage } from '../stage/presets';
 import { WORK_DIR, askRoot, draftsLeft, ensureDir, historyStore, lastSeq, titleOf, userDir, workDir } from './history';
 import type { AskChips, Conversation, HistoryStore, StoredTurn } from './history';
@@ -247,6 +247,7 @@ export interface AskMethodOptions {
     logout?: () => Promise<void>;
     now?: () => number;
     newId?: () => string;
+    program?: readonly string[];
 }
 
 export interface AskService {
@@ -294,6 +295,7 @@ export const askService = ({
     logout = () => sessionCommands().logout(),
     now = Date.now,
     newId = randomUUID,
+    program,
 }: AskMethodOptions): AskService => {
     const env = runnerOptions.env ?? process.env;
     const runs = new Map<string, RunInfo>();
@@ -404,7 +406,7 @@ export const askService = ({
     const runner: AskRunner = createAskRunner({
         mcp: () => {
             try {
-                return mcpCommandLine(stableProgram(host.execPath, host.argv1), profile, stage);
+                return mcpCommandLine(programToRun(program, host.execPath, host.argv1), profile, stage);
             } catch {
                 throw new AgentToolError('agent_unavailable', 'agent_unavailable');
             }

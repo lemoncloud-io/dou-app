@@ -90,7 +90,7 @@ describe('updater app → web event contract', () => {
 });
 
 describe('updater restart', () => {
-    it('flips the quit guard, then installs with the default arguments', () => {
+    it('flips the quit guard, then installs with the default arguments', async () => {
         const order: string[] = [];
         const { feed, handler } = start(() => order.push('beforeQuit'));
         feed.quitAndInstall.mockImplementation(() => order.push('quitAndInstall'));
@@ -98,9 +98,32 @@ describe('updater restart', () => {
             run()) as unknown as typeof setImmediate);
 
         handler('RestartToUpdate')();
+        for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
 
         expect(order).toEqual(['beforeQuit', 'quitAndInstall']);
         expect(feed.quitAndInstall).toHaveBeenCalledWith();
+    });
+});
+
+describe('updater restart that waits', () => {
+    it('installs only after an asynchronous beforeQuit settles', async () => {
+        let finish: (() => void) | undefined;
+        const { feed, handler } = start(
+            () =>
+                new Promise<void>(resolve => {
+                    finish = resolve;
+                })
+        );
+        jest.spyOn(global, 'setImmediate').mockImplementation(((run: () => void) =>
+            run()) as unknown as typeof setImmediate);
+
+        handler('RestartToUpdate')();
+        for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
+        expect(feed.quitAndInstall).not.toHaveBeenCalled();
+
+        finish?.();
+        for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
+        expect(feed.quitAndInstall).toHaveBeenCalledTimes(1);
     });
 });
 

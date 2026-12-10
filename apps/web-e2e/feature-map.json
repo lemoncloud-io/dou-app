@@ -11,6 +11,7 @@
             "composer-lists.spec.ts",
             "room-mute.spec.ts",
             "room-read.spec.ts",
+            "room-search.spec.ts",
             "chaos/offline-send.spec.ts",
             "chaos/room-entry-socket-loss.spec.ts",
             "chaos/room-first-page-refused.spec.ts",
@@ -33,6 +34,7 @@
         "miniapps": [],
         "mypage": [
             "cloud-access.spec.ts",
+            "cloud-usage.spec.ts",
             "installed-app-declaration.spec.ts",
             "oauth-login.spec.ts",
             "visual/screens.spec.ts"
@@ -41,7 +43,7 @@
         "onboarding": [],
         "pairing": ["device-pairing-scenarios.spec.ts", "device-pairing.spec.ts"],
         "place": [],
-        "search": [],
+        "search": ["room-search.spec.ts"],
         "share": [],
         "subscription": ["subscription-purchase.spec.ts", "subscription-web-checkout.spec.ts", "visual/screens.spec.ts"]
     },

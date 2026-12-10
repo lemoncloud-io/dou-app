@@ -217,6 +217,57 @@ describe('NativeSecureStore.offer', () => {
     });
 });
 
+describe('NativeSecureStore.tryWrite', () => {
+    it('writes the keys and answers from memory once the shell confirms', async () => {
+        const shell = fakeShell();
+        const store = new NativeSecureStore({ channel: shell.channel, fallback: new MemoryStore() });
+        await store.hydrate();
+
+        expect(await store.tryWrite({ a: '1', b: '2' }, [])).toBe(true);
+        expect(await store.tryWrite({}, ['b'])).toBe(true);
+
+        expect(shell.vault).toEqual({ a: '1' });
+        expect(store.get('a')).toBe('1');
+        expect(store.get('b')).toBeNull();
+    });
+
+    it('keeps the store on the vault when the shell refuses, so the tokens written later still reach it', async () => {
+        const shell = fakeShell({ status: 'available', values: { token: 't1' } });
+        const store = new NativeSecureStore({ channel: shell.channel, fallback: new MemoryStore() });
+        await store.hydrate();
+
+        shell.answers.save = false;
+        expect(await store.tryWrite({ big: 'x' }, [])).toBe(false);
+        expect(store.status).toBe('available');
+        expect(store.get('big')).toBeNull();
+
+        shell.answers.save = true;
+        store.set('token', 't2');
+        await settle();
+        expect(shell.vault.token).toBe('t2');
+    });
+});
+
+describe('NativeSecureStore.tryWrite refusals', () => {
+    it('writes nothing while the vault is unavailable', async () => {
+        const shell = fakeShell({ status: 'unavailable', reason: 'locked', values: {} });
+        const store = new NativeSecureStore({ channel: shell.channel, fallback: new MemoryStore() });
+        await store.hydrate();
+        expect(await store.tryWrite({ a: '1' }, [])).toBe(false);
+        expect(shell.saves).toEqual([]);
+    });
+
+    it('writes nothing once a clear is pending, so nothing lands after a logout', async () => {
+        const shell = fakeShell({ status: 'available', values: { a: '0' } });
+        const store = new NativeSecureStore({ channel: shell.channel, fallback: new MemoryStore() });
+        await store.hydrate();
+        store.clear();
+        expect(await store.tryWrite({ a: '1' }, [])).toBe(false);
+        await settle();
+        expect(shell.vault).toEqual({});
+    });
+});
+
 describe('isNativeStore', () => {
     it('tells a store the shell keeps from a plain one', () => {
         const shell = fakeShell();

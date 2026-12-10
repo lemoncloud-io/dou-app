@@ -212,9 +212,15 @@ describe('checkSubWebViewRuntimeRequest', () => {
 
     it.each([
         ['cloud.listMiniApps', ['c1'], 'otherCloud'],
+        ['cloud.fetchCloudUsage', ['c1', {}], 'otherCloud'],
         ['cloud.addMiniApp', ['c1', { name: 'n', url: 'https://a.example/' }], 'write'],
         ['cloud.updateMiniApp', ['m1', { enabled: false }], 'write'],
         ['cloud.removeMiniApp', ['m1'], 'write'],
+        ['cloud.fetchCloudMembers', ['c1'], 'otherCloud'],
+        ['cloud.fetchCloudGrants', ['c1', { mine: true }], 'otherCloud'],
+        ['cloud.issueCloudGrant', ['c1', { userId: 'u1', days: 7, canCreateApps: false, apps: [] }], 'write'],
+        ['cloud.revokeCloudGrant', ['c1', { all: 1 }], 'write'],
+        ['cloud.updateCloudGrant', ['c1', { grantId: 'g1', canCreateApps: false, apps: [] }], 'write'],
     ])('refuses %s, whatever is granted', (method, args, reason) => {
         expect(checkSubWebViewRuntimeRequest(call(method, args), ALL, HERE)).toEqual({ ok: false, reason });
     });

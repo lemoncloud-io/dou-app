@@ -374,8 +374,8 @@ yarn desktop:package:win:prod
 ```
 
 > [!IMPORTANT]
-> `desktop-web` only deploys automatically on push to `develop`/`main` — `force-deploy.yml` (manual
-> redeploy/rollback) covers Web, Admin and Landing only. The Desktop Electron shell loads
+> `desktop-web` deploys automatically on push to `develop`/`main`; `force-deploy.yml` (manual
+> redeploy/rollback) covers Web, and `desktop-web` to prod only. The Desktop Electron shell loads
 > `desktop-web` from a remote URL at runtime, so a `desktop-web` deploy reaches every running Desktop
 > user immediately, and the only way back is a revert commit pushed through the same pipeline.
 
@@ -511,7 +511,7 @@ Android `envConfigFiles`), not by the script. See
 | `verify.yml`            | Pull requests, push to `develop` | Doc links, doc language, code comment language, script tests, ratchets (comments, escape hatches, useEffect, knip, jscpd), lint, typecheck & test — only the projects listed as covered; excluded projects are named at the bottom of the file with the reason |
 | `deploy-dev.yml`        | Push to `develop`                | Auto-detect changed apps, build & deploy to dev                                                                                                                                                                                                                |
 | `deploy-prod.yml`       | Push to `main`                   | Build, deploy to prod & create a GitHub release                                                                                                                                                                                                                |
-| `force-deploy.yml`      | Manual dispatch                  | Force (re)deploy Web to dev or prod — no other app                                                                                                                                                                                                             |
+| `force-deploy.yml`      | Manual dispatch                  | Force (re)deploy Web to dev or prod, or Desktop Web to prod — no other app                                                                                                                                                                                     |
 | `build-desktop.yml`     | Manual dispatch                  | Build unsigned macOS `.dmg` + Windows `.exe` installers, publish to a rolling `desktop-dev` / `desktop-prod` GitHub Release                                                                                                                                    |
 | `build-desktop-win.yml` | Manual dispatch                  | Windows-only variant of the above                                                                                                                                                                                                                              |
 
