@@ -57,8 +57,8 @@ test('A1 A15 S7: a phone invite is accepted after the invited number is proved, 
     await moveCard(page).getByRole('button', { name: 'Sign in', exact: true }).click();
 
     const screen = page.getByTestId('cloud-move-sign-in');
-    await expect(screen.getByText('Signing in moves the cloud below to your account.')).toBeVisible();
-    await expect(screen.getByText('Cloud to move')).toBeVisible();
+    await expect(screen.getByText('Signing in links the cloud below to your account.')).toBeVisible();
+    await expect(screen.getByText('Cloud to link')).toBeVisible();
     await expect(screen.getByText(CLOUD.name)).toBeVisible();
     await expect(screen.getByText("With a phone number, you'll get one more code.")).toBeVisible();
     await page.screenshot({ path: test.info().outputPath('cloud-move-sign-in.png') });

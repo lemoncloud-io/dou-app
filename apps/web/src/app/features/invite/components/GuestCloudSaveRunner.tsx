@@ -36,7 +36,7 @@ const GuestCloudSaveRunnerBody = () => {
                 const moving = target.via === 'move';
                 if (result?.outcome === 'saved') {
                     forgetJoin(target.cloudId);
-                    toast({ title: t(moving ? 'guestCloud.move.moved' : 'guestCloud.autoSave.saved') });
+                    toast({ title: t(moving ? 'guestCloud.move.linked' : 'guestCloud.autoSave.saved') });
                 } else if (moving) {
                     toast({ title: t('guestCloud.move.failed'), variant: 'destructive' });
                 }

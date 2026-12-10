@@ -129,7 +129,7 @@ rendered** — the relay has one place and it is auto-selected, so the list woul
 goes to `CloudPromoBanner`, which appears only while the account owns no cloud and has not dismissed
 it within the last 24 hours, and gives way to the missing-profile banner
 ([place-profile](./place-profile.md#the-banner--a-missing-profile-on-home)) while that one shows.
-Both give way to the card that offers moving a cloud joined without sign-in, so home shows one of the
+Both give way to the card that offers linking a cloud joined without sign-in, so home shows one of the
 three at a time.
 The promo is **off by default**: it is not rendered at all until the relay cloud catalog has answered
 once (`hasCloudCatalog`). Before that the catalog's `clouds` is an

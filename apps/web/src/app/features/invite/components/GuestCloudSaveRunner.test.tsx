@@ -50,7 +50,7 @@ describe('GuestCloudSaveRunner', () => {
         await signIn(rerender);
 
         expect(save).toHaveBeenCalledWith(['c1']);
-        expect(toast).toHaveBeenCalledWith({ title: 'guestCloud.move.moved' });
+        expect(toast).toHaveBeenCalledWith({ title: 'guestCloud.move.linked' });
         expect(useGuestCloudStore.getState().joins.c1).toBeUndefined();
         expect(screen.queryByText('save-sheet')).not.toBeInTheDocument();
     });
