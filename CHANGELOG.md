@@ -1,5 +1,19 @@
 # Changelog
 
+## [2026-12-10] - No version updates
+
+### Features
+
+- (web/channels) search a room in place instead of on the search page (ADR-0415)
+
+### Bug Fixes
+
+- (design-system) let the search input shrink so its trailing slot stays on screen
+
+### Refactor
+
+- (web/channels) draw the room search controls with design-system components
+
 ## [2026-12-09] - No version updates
 
 ### Features
