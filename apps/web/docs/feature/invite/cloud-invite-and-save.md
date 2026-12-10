@@ -65,9 +65,9 @@ flowchart LR
 
 ## Saving
 
-- **The save screen** opens once, right after a sign-in, when there are candidates. Rows start
-  checked. Save calls `link-guest` for each in turn and marks every row with its outcome. All saved
-  closes the screen and goes to the cloud list; any failure shows the partial result ("1 of 2 saved")
+- **The link screen** (on screen the action is "연동", en `Link to account`) opens once, right after a sign-in, when there are candidates. Rows start
+  checked. Linking calls `link-guest` for each in turn and marks every row with its outcome. All linked
+  closes the screen and goes to the cloud list; any failure shows the partial result ("Linked 1 of 2")
   with a retry for the rows that lost the connection. "Later" closes it; My page keeps a row that
   counts the clouds only on this phone and reopens the screen.
 - **The cloud list** (`CloudSessionSheet`) is titled "클라우드" (en `Clouds`) and has three sections:
@@ -75,34 +75,34 @@ flowchart LR
   (`Create a cloud`) under the whole list. Invited clouds is the server's joined list merged with the device records
   the current sign-in state may see.
 - **Cloud kinds** are defined once, in `home/components/cloud-session/cloudKinds.ts`: made by you, joined,
-  joined without signing in, only this one is open, and can't move. Each has one name and one ⓘ text, and
+  joined without signing in, only this one is open, and can't link. Each has one name and one ⓘ text, and
   `CloudKindTag` / `CloudKindInfo` draw them in the cloud list; other screens that name a kind should draw it
   the same way so the words match. The section heads carry the ⓘ of their kind; a row carries a tag only when it differs from its
   section.
 - **A row only this device holds** carries the "로그인 없이 참여" tag (en `Joined without signing in`) with
-  the ⓘ inside it, and a "옮기기" (`Move`) button. Signed in, Move moves it to the account at once and says
-  "계정으로 옮겼어요"; signed out, it opens a sign-in sheet (Google, Apple, phone) and moves that cloud once
-  the sign-in lands, then opens the move screen if other candidates remain. A move the server refuses (409)
-  turns the row into "옮길 수 없음" (`Can't move`) with no button for that account only (kept per account on the
-  device); another account still sees Move. A 403 or 404 only says it can't be moved now. Signed in, Move waits
+  the ⓘ inside it, and a "연동" (`Link`) button. Signed in, the button links it to the account at once and says
+  "계정에 연동했어요"; signed out, it opens a sign-in sheet (Google, Apple, phone) and links that cloud once
+  the sign-in lands, then opens the link screen if other candidates remain. A link the server refuses (409)
+  turns the row into "연동할 수 없음" (`Can't link`) with no button for that account only (kept per account on the
+  device); another account still sees the button. A 403 or 404 only says it can't be linked now. Signed in, the button waits
   until the joined list has been read, and Invited clouds shows a placeholder, not "nothing joined", while it loads.
 - **A cloud opened by QR** on a computer sits under Invited clouds, tagged "이것만 열림" (`Only this one is open`),
-  and never offers Move. It no longer has a section of its own while the flag is on. A browser opened by QR
+  and never offers to link. It no longer has a section of its own while the flag is on. A browser opened by QR
   is not signed in to an account, so these rows only appear in the signed-out column.
 - **What each sign-in state sees.** The device remembers which account each cloud was moved to:
 
     | Record on this device | Signed out                        | Signed in as that account | Another account     |
     | --------------------- | --------------------------------- | ------------------------- | ------------------- |
-    | Not moved             | Joined without signing in · Move  | same                      | same                |
+    | Not moved             | Joined without signing in · Link  | same                      | same                |
     | Moved to account A    | hidden, counted in the line below | Invited clouds            | hidden, not counted |
     | Another account's     | hidden                            | hidden                    | hidden              |
     | Opened by QR          | Only this one is open             | (not signed in)           | (not signed in)     |
 
 - **After logout** a moved cloud is hidden, and one line under Invited clouds says
-  "계정으로 옮긴 클라우드 N곳은 로그인하면 다시 보여요." A cloud never moved stays listed, tagged.
+  "계정에 연동한 클라우드 N곳은 로그인하면 다시 보여요." A cloud never moved stays listed, tagged.
 - **A link or a notification into a hidden cloud** opens the sign-in sheet when signed out. Signed in as
   another account, it shows "이 계정으로는 열 수 없어요" (en `This account can't open it`) and
-  "이 클라우드를 저장한 계정으로 로그인해 주세요." without naming the cloud. The check sits in
+  "이 클라우드를 연동한 계정으로 로그인해 주세요." without naming the cloud. The check sits in
   `usePushNavigate` (`guardHiddenCloud`) before any cloud switch; `HiddenCloudPromptHost` in the layout
   draws the sheet or the alert, and after a sign-in from the sheet the same path is opened again.
 - **Other tabs** redraw the list when they next get focus after one tab signs out or in:

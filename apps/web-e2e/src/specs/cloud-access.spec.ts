@@ -84,7 +84,7 @@ test('A6: an accept refused for another number says so and enters nothing', asyn
     expect(await currentPath(page)).not.toBe(`/channels/${CLOUD_ROOM.id}/room`);
 });
 
-test('K1 E1: after joining without sign-in, My page lists the cloud with a Save button and no logout', async ({
+test('K1 E1: after joining without sign-in, My page lists the cloud with a Link button and no logout', async ({
     page,
     shell,
     backend,
@@ -101,10 +101,10 @@ test('K1 E1: after joining without sign-in, My page lists the cloud with a Save 
     const list = page.getByTestId('guest-cloud-signed-out-list');
     await expect(list.getByText('1 cloud joined without signing in')).toBeVisible();
     await expect(list.getByText(CLOUD.name)).toBeVisible();
-    await expect(list.getByRole('button', { name: 'Save' })).toBeVisible();
+    await expect(list.getByRole('button', { name: 'Link', exact: true })).toBeVisible();
 });
 
-test('E1 S6 S19: after joining without sign-in, the cloud list tags the cloud under Invited clouds and Move asks to sign in', async ({
+test('E1 S6 S19: after joining without sign-in, the cloud list tags the cloud under Invited clouds and Link asks to sign in', async ({
     page,
     shell,
     backend,
@@ -129,11 +129,11 @@ test('E1 S6 S19: after joining without sign-in, the cloud list tags the cloud un
     await expect(row.getByText(CLOUD.name)).toBeVisible();
     await row.getByRole('button', { name: 'About Joined without signing in' }).click();
     await expect(page.getByTestId('cloud-kind-tooltip')).toHaveText(
-        'You were invited without signing in, so it only shows on this phone. Move it to your account to see it on other devices.'
+        'You were invited without signing in, so it only shows on this phone. Link it to your account to see it on other devices.'
     );
     await page.keyboard.press('Escape');
 
-    await row.getByRole('button', { name: 'Move', exact: true }).click();
+    await row.getByRole('button', { name: 'Link', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Sign in with phone number' })).toBeVisible();
     expect(access.linkGuests).toEqual([]);
 });
