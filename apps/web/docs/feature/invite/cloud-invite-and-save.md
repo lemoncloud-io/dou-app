@@ -99,10 +99,10 @@ flowchart LR
     | Opened by QR          | Only this one is linked           | (not signed in)           | (not signed in)     |
 
 - **After logout** a moved cloud is hidden, and one line under Invited clouds says
-  "계정에 연동한 클라우드 N곳은 로그인하면 다시 보여요." A cloud never moved stays listed, tagged.
+  "계정에 연동한 클라우드 N곳은 로그인하면 다시 보입니다." A cloud never moved stays listed, tagged.
 - **A link or a notification into a hidden cloud** opens the sign-in sheet when signed out. Signed in as
   another account, it shows "이 계정으로는 열 수 없어요" (en `This account can't open it`) and
-  "이 클라우드를 연동한 계정으로 로그인해 주세요." without naming the cloud. The check sits in
+  "이 클라우드를 연동한 계정으로 로그인하면 열 수 있습니다." without naming the cloud. The check sits in
   `usePushNavigate` (`guardHiddenCloud`) before any cloud switch; `HiddenCloudPromptHost` in the layout
   draws the sheet or the alert, and after a sign-in from the sheet the same path is opened again.
 - **Other tabs** redraw the list when they next get focus after one tab signs out or in:
