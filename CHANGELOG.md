@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026-12-10] - root@0.186.1, @chatic/desktop-web@0.67.1
+
+### Bug Fixes
+
+- (desktop-web) name untitled rooms on the Claude permissions tab
+
 ## [2026-12-10] - No version updates
 
 ### Features
