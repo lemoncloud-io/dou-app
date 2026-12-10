@@ -39,7 +39,7 @@
         ],
         "notifications": [],
         "onboarding": [],
-        "pairing": ["device-pairing.spec.ts"],
+        "pairing": ["device-pairing-scenarios.spec.ts", "device-pairing.spec.ts"],
         "place": [],
         "search": [],
         "share": [],

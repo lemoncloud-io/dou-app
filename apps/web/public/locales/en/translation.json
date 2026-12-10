@@ -2431,7 +2431,7 @@
     "pairing": {
         "entry": {
             "login": "Sign in with another device",
-            "approve": "Approve web sign-in",
+            "approve": "Sign in on another device",
             "devices": "Devices"
         },
         "code": {
@@ -2451,14 +2451,14 @@
             "retry": "Try again",
             "startOver": "Start over",
             "decideTitle": "You choose on the phone",
-            "decideBody": "You can open all your clouds or just one. Signing out on that phone signs you out here too."
+            "decideBody": "You can link all your clouds or just one. Signing out on that phone signs you out here too."
         },
         "done": {
             "badge": "Signed in",
             "title": "You're in as {{name}}",
             "titleUnnamed": "You're in with your account",
             "body": "All the clouds you use on your phone are here.",
-            "cloudTitle": "The {{cloud}} cloud is open",
+            "cloudTitle": "The {{cloud}} cloud is linked",
             "cloudBody": "Only the cloud you picked on your phone is here.",
             "home": "DoU Home",
             "owned": "My cloud",
@@ -2505,21 +2505,21 @@
             "cloudsOwned": "{{count}} mine",
             "cloudsJoined": "{{count}} invited",
             "cloudsLoading": "Loading your clouds",
-            "cloudsLeft": "Left out: {{count}} more. Open them one at a time.",
-            "joinedFailed": "Couldn't load the clouds you were invited to. Only your own clouds will open.",
+            "cloudsLeft": "Left out: {{count}} more. Link them one at a time.",
+            "joinedFailed": "Couldn't load the clouds you were invited to. Only your own clouds will be linked.",
             "shared": {
                 "computer": "If others use this computer",
                 "phone": "If others use this phone"
             },
             "sharedWhy": "When others use the device",
-            "sharedTip": "\"Open one cloud only\" shows just the cloud you pick. Your account settings stay closed.",
+            "sharedTip": "\"Link one cloud only\" shows just the cloud you pick.",
             "unknownClient": "Unknown device",
             "onlyYours": "Don't tap this unless you just showed this QR.",
             "debugWarning": "A developer token with every permission of this account will be made.",
             "debugConfirm": "I started this developer tool myself",
             "signIn": "Sign in",
-            "oneCloud": "Open one cloud only",
-            "pickTitle": "Cloud to open",
+            "oneCloud": "Link one cloud only",
+            "pickTitle": "Cloud to link",
             "pickBody": "Only the cloud you pick will show. Your account settings stay closed.",
             "deny": "Decline",
             "approved": "Signed in",
@@ -2528,7 +2528,7 @@
                 "notFound": "Couldn't find that number. Check the number on the computer screen.",
                 "expired": "This QR has expired. Scan the computer screen again.",
                 "codeRefused": "This QR can't sign anything in.",
-                "targetRefused": "This cloud can't be opened there.",
+                "targetRefused": "This cloud can't be linked.",
                 "alreadyHandled": "This QR was already used. Get a new one on the computer.",
                 "unknown": "Couldn't do that. Try again shortly."
             }

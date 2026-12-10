@@ -66,6 +66,7 @@ export type PairingClaimView =
 export interface PairingListItem {
     pairingId: string;
     purpose: PairingPurpose;
+    deviceId?: string;
     client: PairingClient;
     target: PairingTarget;
     targets?: PairingTarget[];

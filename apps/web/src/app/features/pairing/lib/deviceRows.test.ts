@@ -1,6 +1,6 @@
 import type { PairingListItem } from '@chatic/http';
 
-import { currentDeviceFirst, relativeTime, signedInPairingRows } from './deviceRows';
+import { currentDeviceFirst, relativeTime, signedInPairingRows, withoutPairedDevices } from './deviceRows';
 
 const item = (over: Partial<PairingListItem>): PairingListItem => ({
     pairingId: 'p',
@@ -59,6 +59,15 @@ describe('signedInPairingRows', () => {
             { kind: 'allClouds' },
             { kind: 'cloud', cloudId: 'a' },
         ]);
+    });
+});
+
+describe('withoutPairedDevices', () => {
+    it('drops a device a sign-in row already stands for, never this device, and keeps the rest', () => {
+        const devices = [{ id: 'me', current: true }, { id: 'web-1' }, { id: 'tab' }];
+        const rows = [{ deviceId: 'web-1' }, { deviceId: 'me' }, {}];
+
+        expect(withoutPairedDevices(devices, rows).map(device => device.id)).toEqual(['me', 'tab']);
     });
 });
 

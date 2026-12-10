@@ -93,7 +93,11 @@ logout, not only the revoked one.
 
 The same screen opens inside the app for a guest: phone B shows the code, phone A approves it. B then
 holds a pairing session — a **secondary device** of A (`runtime.session.useIsPairedSession`): A signing
-out or revoking the approval signs B out at its next renewal, by design. So B's done screen says so,
+out or revoking the approval signs B out at its next renewal, by design. Only a revoke reaches B at once
+(the relay closes its connection). An approver's sign-out pushes nothing: the relay refuses B's renewals
+with `403 … approver session revoked`, and B signs out through the ordinary expiry path — the socket
+SDK's renewal failures, then the relay renewer's two 30-second confirmation windows — a few minutes
+later, a reload included. The app clears a relay session on that answer at once only on `auth.switch`. So B's done screen says so,
 My page carries a one-line "signed in as a secondary device" notice, and B shows neither the approval
 entry nor the approved sign-ins — a secondary device never approves another. B introduces itself to the
 approver as `iPhone` / `Android` (`client.platform` `ios` · `android`), and the approval screen calls it
@@ -116,7 +120,7 @@ server's. The relay refuses a guest's approval of the account in any case.
 2. **The check.** A full screen with a close button: "Sign in this computer?" ("this phone" when the
    requester's `client.platform` is `ios` or `android`), a card with the requester's kind of device and "the
    computer that just showed a QR", and what it can use: DoU Home and "N clouds (created · joined)",
-   with a zero count left out. An ⓘ explains "Open one cloud only" for a shared computer. "Don't tap
+   with a zero count left out. An ⓘ explains "Link one cloud only" for a shared computer. "Don't tap
    this unless you just showed this QR" sits right above the button. A developer tool (`purpose:
 'debug'`) adds a warning and a checkbox, and approval stays off until it is ticked.
 3. **Sign in.** The one button approves the account **and every cloud the account is in**, in one
@@ -131,7 +135,7 @@ server's. The relay refuses a guest's approval of the account in any case.
    left out. An account session alone does not carry an invited
    cloud's membership, which belongs to the device user that accepted the invite; naming the cloud in
    the same approval is what lets the computer in.
-4. **Open one cloud only.** A link under the button, shown when there is a cloud, opens a sheet of the
+4. **Link one cloud only.** A link under the button, shown when there is a cloud, opens a sheet of the
    clouds (the active one first — only the sheet is reordered, never the approval); tapping one approves that cloud alone. The computer then stays a
    relay guest with no account settings, and more clouds are added one approval at a time from its
    "Add a cloud with another device".
@@ -170,6 +174,12 @@ back. Everyone else gets one list, headed "if you didn't add a device yourself, 
 A failed sign-out says so in a toast; it is a security step, and closing the confirm as if it worked
 would leave the person believing it did. With nothing in either list the screen says "No devices are
 signed in".
+
+A computer signed in with another device also registers itself as one of the account's devices, so it
+would show twice. When a sign-in row carries the requester's `deviceId`, the device row with that id
+is left out and the sign-in row says "online" while it is connected; its "Sign out" revokes the
+approval, which a device unlink would not. The relay's `GET /pairings` does not return `deviceId` yet,
+so until it does both rows still show.
 
 A device is always named by its kind — phone, tablet, desktop, web or developer tool
 (`src/app/utils/deviceKind.ts`) — never by a model code, a user agent or a stored name: `kind` and

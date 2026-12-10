@@ -17,7 +17,7 @@ import { pairingScopeLabel, type PairingScope } from '../../../utils/pairingScop
 import { ConfirmDialog } from '../../channels/components/ConfirmDialog';
 import { useApprovedPairings, useMyDevices, useNow, useRevokePairing, useUnlinkDevice } from '../hooks';
 import { deviceKindKey } from '../../../utils/deviceKind';
-import { currentDeviceFirst, relativeTime, signedInPairingRows } from '../lib/deviceRows';
+import { currentDeviceFirst, relativeTime, signedInPairingRows, withoutPairedDevices } from '../lib/deviceRows';
 
 const RELAY_SELECTION = 'default';
 
@@ -51,8 +51,10 @@ const PairingDevicesScreen = () => {
     const unlink = useUnlinkDevice();
     const pairings = useApprovedPairings(showPairings);
     const revoke = useRevokePairing();
-    const deviceList = devices.data ? currentDeviceFirst(devices.data.list) : [];
     const pairingRows = pairings.data ? signedInPairingRows(pairings.data.list) : [];
+    const allDevices = devices.data?.list ?? [];
+    const deviceList = currentDeviceFirst(withoutPairedDevices(allDevices, pairingRows));
+    const onlineIds = new Set(allDevices.filter(device => device.presence === 'green').map(device => device.id));
     const [pending, setPending] = useState<Pending>(null);
     const { toast } = useToast();
 
@@ -155,7 +157,9 @@ const PairingDevicesScreen = () => {
                                         subtitle={wrapping([
                                             row.waiting ? t('pairing.devices.waiting') : t('pairing.devices.viaQr'),
                                             pairingScopeLabel(row.scope, t, cloudName),
-                                            ago(row.since),
+                                            row.deviceId && onlineIds.has(row.deviceId)
+                                                ? t('pairing.devices.online')
+                                                : ago(row.since),
                                         ])}
                                         trailing={signOutButton(
                                             () => setPending({ kind: 'pairing', id: row.pairingId, scope: row.scope }),

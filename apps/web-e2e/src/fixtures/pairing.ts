@@ -24,7 +24,16 @@ export interface PairingOptions {
     lifetimeMs?: number;
 }
 
-export const PAIRING_CODES = ['07344168', '52190837'] as const;
+export const PAIRING_CODES = [
+    '07344168',
+    '52190837',
+    '61825094',
+    '39470152',
+    '84061327',
+    '20597346',
+    '75318460',
+    '46902718',
+] as const;
 
 const INTERVAL_S = 1;
 

@@ -19,6 +19,14 @@ export const signedInPairingRows = (list: readonly PairingListItem[]): SignedInP
         }))
         .sort((a, b) => (b.since ?? 0) - (a.since ?? 0));
 
+export const withoutPairedDevices = <T extends { id: string; current?: boolean }>(
+    devices: readonly T[],
+    rows: readonly { deviceId?: string }[]
+): T[] => {
+    const paired = new Set(rows.map(row => row.deviceId).filter(Boolean));
+    return devices.filter(device => device.current || !paired.has(device.id));
+};
+
 export const currentDeviceFirst = <T extends { current?: boolean }>(list: readonly T[]): T[] => [
     ...list.filter(device => device.current),
     ...list.filter(device => !device.current),

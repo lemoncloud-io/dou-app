@@ -172,6 +172,26 @@ describe('PairingDevicesPage', () => {
         expect(screen.getByText('pairing.devices.intro')).not.toBeNull();
     });
 
+    it('draws a computer signed in with another device once, as its sign-in, online when it is connected', () => {
+        devicesQuery = {
+            data: {
+                list: [
+                    ...DEVICES.list,
+                    { id: 'web-1', platform: 'web', kind: 'web', presence: 'green', current: false },
+                ],
+                at: 0,
+            },
+        };
+        pairingsQuery = {
+            data: { list: [pairing({ pairingId: 'all', deviceId: 'web-1', approvedAt: NOW, claimedAt: NOW })] },
+        };
+        render(<PairingDevicesPage />);
+
+        expect(rowIds()).toEqual(['device-row-me', 'device-row-old', 'pairing-row-all']);
+        expect(screen.getByTestId('pairing-row-all').textContent).toContain('pairing.devices.online');
+        expect(screen.getByTestId('pairing-revoke-all')).not.toBeNull();
+    });
+
     it('lists an account sign-in no device finished yet, so it can still be revoked', () => {
         pairingsQuery = { data: { list: [pairing({ pairingId: 'lost', approvedAt: NOW })] } };
         render(<PairingDevicesPage />);
