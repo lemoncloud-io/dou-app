@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026-12-10] - root@0.186.2, @chatic/desktop-web@0.67.2
+
+### Bug Fixes
+
+- (desktop-web) jump a reaction notification to the message reacted to
+
 ## [2026-12-10] - root@0.186.1, @chatic/desktop-web@0.67.1
 
 ### Bug Fixes
