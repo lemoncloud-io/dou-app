@@ -207,6 +207,26 @@ describe('NotificationsPanel opening an item', () => {
         expect(useMentionsStore.getState().items.m1.readAt).toBeDefined();
     });
 
+    it('jumps a reaction to the message reacted to, not to the reaction event', () => {
+        seed(item('reaction', { kind: 'reaction', emoji: '👍', chatNo: 9, targetChatNo: 4 }));
+        const onSelect = vi.fn();
+        renderPanel(onSelect);
+
+        fireEvent.click(screen.getByRole('button', { name: /reaction body/ }));
+
+        expect(onSelect).toHaveBeenCalledWith('C1', 4, 'P1', undefined);
+    });
+
+    it('opens the channel without a jump for a reaction stored before it kept its target', () => {
+        seed(item('reaction', { kind: 'reaction', emoji: '👍', chatNo: 9 }));
+        const onSelect = vi.fn();
+        renderPanel(onSelect);
+
+        fireEvent.click(screen.getByRole('button', { name: /reaction body/ }));
+
+        expect(onSelect).toHaveBeenCalledWith('C1', undefined, 'P1', undefined);
+    });
+
     it('under the unread filter, keeps the opened item selected for 3 seconds before it leaves', () => {
         seed(item('m1'), item('m2', { createdAt: NOW - 2 * HOUR }));
         renderPanel();
