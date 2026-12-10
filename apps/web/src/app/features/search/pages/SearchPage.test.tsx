@@ -5,20 +5,11 @@ import { useGlobalSearch } from '../hooks/useGlobalSearch';
 import { useSearchContext } from '../hooks/useSearchContext';
 import { useRecentSearches } from '../hooks/useRecentSearches';
 import { useSearchNavigate } from '../hooks/useSearchNavigate';
-import { useMessageJumpStore } from '../../../stores/useMessageJumpStore';
-import { useRoomSearchStore } from '../../../stores/useRoomSearchStore';
 import { SearchPage } from './SearchPage';
 
 const mockNavigate = jest.fn();
 
 jest.mock('../hooks/useGlobalSearch', () => ({ useGlobalSearch: jest.fn() }));
-jest.mock('@chatic/runtime-react', () => {
-    const actual = jest.requireActual('@chatic/runtime-react');
-    return {
-        ...actual,
-        runtime: { ...actual.runtime, session: { ...actual.runtime.session, useUidInCloud: () => 'u1' } },
-    };
-});
 jest.mock('../hooks/useSearchContext', () => ({ useSearchContext: jest.fn() }));
 jest.mock('../hooks/useRecentSearches', () => ({ useRecentSearches: jest.fn() }));
 jest.mock('../hooks/useSearchNavigate', () => ({ useSearchNavigate: jest.fn() }));
@@ -76,7 +67,7 @@ describe('SearchPage', () => {
 
         expect(screen.getByDisplayValue('lemon')).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Lemon HQ' })).toBeTruthy();
-        expect(useGlobalSearch).toHaveBeenCalledWith('lemon', { channelId: undefined, cid: undefined });
+        expect(useGlobalSearch).toHaveBeenCalledWith('lemon');
     });
 
     it("shows a place's own photo, and the picture placeholder when it has none", () => {
@@ -122,7 +113,7 @@ describe('SearchPage', () => {
 
         renderAt('/search');
 
-        expect(useGlobalSearch).toHaveBeenCalledWith('', { channelId: undefined, cid: undefined });
+        expect(useGlobalSearch).toHaveBeenCalledWith('');
         expect(screen.getByText('lemon')).toBeTruthy();
     });
 
@@ -178,110 +169,16 @@ describe('SearchPage', () => {
             expect(goTo).toHaveBeenCalledWith('/channels/ch1/thread/3?chatNo=9', { cid: 'c1', sid: 's1' });
         });
 
+        it('marks a thread reply so it does not read as a message in the room', () => {
+            openResult(chatRow({ parentId: '3' }));
+
+            expect(screen.getByText('search.threadReply')).toBeTruthy();
+        });
+
         it('opens an unsent reply on its thread without a jump', () => {
             const goTo = openResult(chatRow({ chatNo: 0, parentId: 'ch1:3' }));
 
             expect(goTo).toHaveBeenCalledWith('/channels/ch1/thread/3', { cid: 'c1', sid: 's1' });
-        });
-    });
-
-    describe('searching one room', () => {
-        const roomEntry = { pathname: '/channels/ch1/room' };
-        const searchEntry = (state?: unknown) => ({ pathname: '/search', search: '?channel=ch1&cid=c1&q=lemon', state });
-        const chatRow = (overrides: Record<string, unknown> = {}) => ({
-            cid: 'c1',
-            sid: 's1',
-            chatId: 'ch1:9',
-            channelId: 'ch1',
-            chatNo: 9,
-            content: 'lemon tart',
-            ...overrides,
-        });
-        const showRows = (rows: ReturnType<typeof chatRow>[]) => {
-            setSearchState({ hasResults: true });
-            (useSearchContext as jest.Mock).mockReturnValue({ ...EMPTY_ROWS, chats: rows });
-        };
-
-        beforeEach(() => {
-            useMessageJumpStore.setState({ target: null });
-            useRoomSearchStore.setState({ lastQueryByRoom: {} });
-        });
-
-        it('scans only that room and names it', () => {
-            renderAt('', [roomEntry, searchEntry({ roomName: 'Dev room' })]);
-
-            expect(useGlobalSearch).toHaveBeenCalledWith('lemon', { channelId: 'ch1', cid: 'c1' });
-            expect(screen.getByText('search.roomScope|{"room":"Dev room"}')).toBeTruthy();
-            expect(screen.getByText('search.roomScopeHint')).toBeTruthy();
-            expect(screen.queryByText('search.scopeNotice')).toBeNull();
-        });
-
-        it('remembers the keyword typed for that room so reopening shows the same results', () => {
-            renderAt('', [roomEntry, searchEntry()]);
-
-            fireEvent.change(screen.getByDisplayValue('lemon'), { target: { value: 'deploy' } });
-
-            expect(useRoomSearchStore.getState().lastQueryByRoom).toEqual({ 'c1/u1/ch1': 'deploy' });
-        });
-
-        it('keeps naming the room after the keyword changes', () => {
-            renderAt('', [roomEntry, searchEntry({ roomName: 'Dev room' })]);
-
-            fireEvent.change(screen.getByDisplayValue('lemon'), { target: { value: 'deploy' } });
-
-            expect(screen.getByText('search.roomScope|{"room":"Dev room"}')).toBeTruthy();
-        });
-
-        it('stops remembering once widened to every chat', () => {
-            renderAt('', [roomEntry, searchEntry()]);
-
-            fireEvent.click(screen.getByRole('button', { name: 'search.searchEverywhere' }));
-            fireEvent.change(screen.getByDisplayValue('lemon'), { target: { value: 'deploy' } });
-
-            expect(useRoomSearchStore.getState().lastQueryByRoom).toEqual({});
-        });
-
-        it('widens to every chat with the same keyword', () => {
-            renderAt('', [roomEntry, searchEntry()]);
-
-            fireEvent.click(screen.getByRole('button', { name: 'search.searchEverywhere' }));
-
-            expect(useGlobalSearch).toHaveBeenLastCalledWith('lemon', { channelId: undefined, cid: undefined });
-            expect(screen.getByDisplayValue('lemon')).toBeTruthy();
-        });
-
-        it('goes back to the room it came from and asks it to jump, instead of stacking a second room', () => {
-            showRows([chatRow()]);
-            renderAt('', [roomEntry, searchEntry()]);
-
-            fireEvent.click(screen.getByText('tart', { exact: false }));
-
-            expect(useMessageJumpStore.getState().target).toMatchObject({ channelId: 'ch1', chatNo: 9 });
-            expect(mockNavigate).toHaveBeenCalledWith(-1);
-        });
-
-        it('replaces the search with the thread for a reply, so back lands on the room', () => {
-            showRows([chatRow({ parentId: '3' })]);
-            renderAt('', [roomEntry, searchEntry()]);
-
-            expect(screen.getByText('search.threadReply')).toBeTruthy();
-            fireEvent.click(screen.getByText('tart', { exact: false }));
-
-            expect(mockNavigate).toHaveBeenCalledWith('/channels/ch1/thread/3?chatNo=9', {
-                replace: true,
-                transition: true,
-            });
-            expect(useMessageJumpStore.getState().target).toBeNull();
-        });
-
-        it('opens the room in place when the search was the first page, with nothing to go back to', () => {
-            showRows([chatRow()]);
-            renderAt('/search?channel=ch1&q=lemon');
-
-            fireEvent.click(screen.getByText('tart', { exact: false }));
-
-            expect(mockNavigate).toHaveBeenCalledWith('/channels/ch1/room?chatNo=9', { replace: true });
-            expect(mockNavigate).not.toHaveBeenCalledWith(-1);
         });
     });
 });

@@ -1,32 +1,37 @@
-import { roomSearchKey, roomSearchPath, useRoomSearchStore } from './useRoomSearchStore';
+import { roomSearchKey, useRoomSearchStore } from './useRoomSearchStore';
 
 const roomA = { channelId: 'room-a', cid: 'c1', uid: 'u1' };
 
 beforeEach(() => {
-    useRoomSearchStore.setState({ lastQueryByRoom: {} });
+    useRoomSearchStore.setState({ lastQueryByRoom: {}, resume: null });
 });
 
 describe('useRoomSearchStore', () => {
-    it('opens a room search on the room cloud with no keyword before anything was searched there', () => {
-        expect(roomSearchPath('/search', roomA)).toBe('/search?channel=room-a&cid=c1');
-    });
-
-    it('reopens a room search with the last keyword of that room only', () => {
+    it('keeps the keyword of each room apart', () => {
         useRoomSearchStore.getState().remember(roomA, '  deploy ');
         useRoomSearchStore.getState().remember({ ...roomA, channelId: 'room-b' }, 'lunch');
 
-        expect(roomSearchPath('/search', roomA)).toBe('/search?channel=room-a&cid=c1&q=deploy');
-        expect(roomSearchPath('/search', { ...roomA, channelId: 'room-b' })).toBe(
-            '/search?channel=room-b&cid=c1&q=lunch'
-        );
-        expect(roomSearchPath('/search', { ...roomA, channelId: 'room-c' })).toBe('/search?channel=room-c&cid=c1');
+        expect(useRoomSearchStore.getState().lastQueryByRoom).toEqual({
+            [roomSearchKey(roomA)]: 'deploy',
+            [roomSearchKey({ ...roomA, channelId: 'room-b' })]: 'lunch',
+        });
     });
 
     it('does not hand one account the keyword another account typed in a room with the same id', () => {
         useRoomSearchStore.getState().remember(roomA, 'deploy');
 
-        expect(roomSearchPath('/search', { ...roomA, uid: 'u2' })).toBe('/search?channel=room-a&cid=c1');
-        expect(roomSearchPath('/search', { ...roomA, cid: 'c2' })).toBe('/search?channel=room-a&cid=c2');
+        const { lastQueryByRoom } = useRoomSearchStore.getState();
+        expect(lastQueryByRoom[roomSearchKey({ ...roomA, uid: 'u2' })]).toBeUndefined();
+        expect(lastQueryByRoom[roomSearchKey({ ...roomA, cid: 'c2' })]).toBeUndefined();
+    });
+
+    it('holds a room open in search until released', () => {
+        const hold = { channelId: 'room-a', entryKey: 'e1', query: 'deploy' };
+        useRoomSearchStore.getState().holdOpen(hold);
+        expect(useRoomSearchStore.getState().resume).toEqual(hold);
+
+        useRoomSearchStore.getState().release();
+        expect(useRoomSearchStore.getState().resume).toBeNull();
     });
 
     it('ignores a keyword too short to search, keeping the last real one', () => {
