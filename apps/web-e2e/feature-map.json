@@ -11,6 +11,7 @@
             "composer-lists.spec.ts",
             "room-mute.spec.ts",
             "room-read.spec.ts",
+            "room-search.spec.ts",
             "chaos/offline-send.spec.ts",
             "chaos/room-entry-socket-loss.spec.ts",
             "chaos/room-first-page-refused.spec.ts",

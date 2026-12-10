@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { ChevronRight } from 'lucide-react';
 
-import { DefaultAvatar, ImageAvatar } from '@chatic/design-system-components-mobile';
-import { BottomSheet } from '@chatic/design-system-patterns-mobile';
+import { DefaultAvatar, ImageAvatar, TextLink } from '@chatic/design-system-components-mobile';
+import { BottomSheet, ListRow } from '@chatic/design-system-patterns-mobile';
 
 import { HighlightText } from '../../search/components/HighlightText';
 import type { RoomSearchHit } from '../utils/roomSearchHits';
@@ -48,34 +47,29 @@ export const RoomSearchResultsSheet = ({
                     <span className="text-[13px] font-medium text-description">
                         {t('chat.search.listTitle', { count: hits.length })}
                     </span>
-                    <button
-                        type="button"
-                        onClick={onSearchOtherRooms}
-                        className="flex shrink-0 items-center gap-0.5 text-[13px] font-medium text-label active:opacity-70"
-                    >
+                    <TextLink withChevron onClick={onSearchOtherRooms} className="shrink-0 text-[13px]">
                         {t('chat.search.otherRooms')}
-                        <ChevronRight size={14} aria-hidden />
-                    </button>
+                    </TextLink>
                 </div>
                 <ul className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-2">
                     {hits.map(hit => {
                         const avatar = hit.ownerId ? avatarOf(hit.ownerId) : undefined;
                         return (
                             <li key={hit.id}>
-                                <button
-                                    type="button"
+                                <ListRow
                                     onClick={() => onPick(hit)}
                                     disabled={!hit.parentId && hit.chatNo <= 0}
-                                    className="flex w-full items-center gap-3 px-4 py-2.5 text-left active:bg-secondary/60 disabled:opacity-60"
-                                >
-                                    {avatar ? (
-                                        <ImageAvatar src={avatar} alt="" size={36} />
-                                    ) : (
-                                        <DefaultAvatar size={36} />
-                                    )}
-                                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                                        <span className="flex items-center gap-1.5">
-                                            <span className="truncate text-[14px] font-medium text-foreground">
+                                    className="py-2.5"
+                                    leading={
+                                        avatar ? (
+                                            <ImageAvatar src={avatar} alt="" size={36} />
+                                        ) : (
+                                            <DefaultAvatar size={36} />
+                                        )
+                                    }
+                                    title={
+                                        <>
+                                            <span className="truncate">
                                                 {hit.ownerId ? nameOf(hit.ownerId) : t('search.unknownSender')}
                                             </span>
                                             {hit.parentId && (
@@ -83,17 +77,13 @@ export const RoomSearchResultsSheet = ({
                                                     {t('search.threadReply')}
                                                 </span>
                                             )}
-                                        </span>
-                                        <HighlightText
-                                            text={hit.content}
-                                            query={query.trim()}
-                                            className="block truncate text-[13px] text-description"
-                                        />
-                                    </span>
-                                    <span className="shrink-0 text-[11px] text-description">
-                                        {stamp(hit.createdAt)}
-                                    </span>
-                                </button>
+                                        </>
+                                    }
+                                    subtitle={<HighlightText text={hit.content} query={query.trim()} />}
+                                    trailing={
+                                        <span className="text-[11px] text-description">{stamp(hit.createdAt)}</span>
+                                    }
+                                />
                             </li>
                         );
                     })}

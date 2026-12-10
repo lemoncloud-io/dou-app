@@ -2,7 +2,7 @@ import { useEffect, useRef, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, List } from 'lucide-react';
 
-import { SearchInput } from '@chatic/design-system-components-mobile';
+import { Button, SearchInput, TextLink } from '@chatic/design-system-components-mobile';
 
 interface RoomSearchHeaderProps {
     query: string;
@@ -18,8 +18,7 @@ interface RoomSearchHeaderProps {
 
 const OPEN_LAYER = '[data-state="open"]:is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"])';
 
-const CHIP =
-    'flex h-8 shrink-0 items-center gap-1 rounded-full border px-3 text-[13px] font-medium active:opacity-70 duration-150 animate-in fade-in-0 motion-reduce:animate-none';
+const ENTER = 'shrink-0 duration-150 animate-in fade-in-0 motion-reduce:animate-none';
 
 export const RoomSearchHeader = ({
     query,
@@ -72,33 +71,25 @@ export const RoomSearchHeader = ({
                     event.currentTarget.blur();
                 }}
                 trailing={
-                    <button
-                        type="button"
-                        onClick={onCancel}
-                        className="h-11 shrink-0 px-2 text-[15px] font-semibold text-foreground active:opacity-70"
-                    >
+                    <TextLink onClick={onCancel} className="h-11 shrink-0 px-2 font-semibold text-foreground">
                         {t('common.cancel')}
-                    </button>
+                    </TextLink>
                 }
             />
             <div className="flex items-center gap-2 overflow-x-auto">
-                <button
-                    type="button"
+                <Button
+                    variant="outline"
+                    size="sm"
                     onClick={onSearchOtherRooms}
-                    className={`${CHIP} border-chip-border bg-chip-surface text-label`}
+                    trailingIcon={<ChevronRight size={14} aria-hidden />}
+                    className={ENTER}
                 >
                     {t('chat.search.otherRooms')}
-                    <ChevronRight size={14} aria-hidden />
-                </button>
+                </Button>
                 {listCount > 0 && (
-                    <button
-                        type="button"
-                        onClick={onShowList}
-                        className={`${CHIP} border-transparent bg-primary text-primary-foreground`}
-                    >
-                        <List size={14} aria-hidden />
+                    <Button size="sm" onClick={onShowList} icon={<List size={14} aria-hidden />} className={ENTER}>
                         {t('chat.search.showList', { count: listCount })}
-                    </button>
+                    </Button>
                 )}
             </div>
         </div>

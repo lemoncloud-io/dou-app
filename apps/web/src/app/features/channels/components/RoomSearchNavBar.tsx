@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 
+import { IconButton } from '@chatic/design-system-components-mobile';
+
 interface RoomSearchNavBarProps {
     total: number;
     listed: number;
@@ -12,9 +14,6 @@ interface RoomSearchNavBarProps {
     onOlder: () => void;
     onNewer: () => void;
 }
-
-const ARROW =
-    'flex size-10 items-center justify-center rounded-xl bg-secondary text-foreground active:opacity-70 disabled:opacity-35';
 
 export const RoomSearchNavBar = ({
     total,
@@ -49,24 +48,20 @@ export const RoomSearchNavBar = ({
             <span role="status" className="min-w-0 flex-1 truncate text-[14px] text-description">
                 {status}
             </span>
-            <button
-                type="button"
+            <IconButton
+                icon={<ChevronUp size={20} />}
+                label={t('chat.search.older')}
+                size={40}
                 onClick={onOlder}
                 disabled={!canGoOlder}
-                aria-label={t('chat.search.older')}
-                className={ARROW}
-            >
-                <ChevronUp size={20} />
-            </button>
-            <button
-                type="button"
+            />
+            <IconButton
+                icon={<ChevronDown size={20} />}
+                label={t('chat.search.newer')}
+                size={40}
                 onClick={onNewer}
                 disabled={!canGoNewer}
-                aria-label={t('chat.search.newer')}
-                className={ARROW}
-            >
-                <ChevronDown size={20} />
-            </button>
+            />
         </div>
     );
 };
