@@ -48,8 +48,9 @@ export const {
 
 `src/preload.ts` is the one declaration of what the shell's preload exposes (`declare global` merges across
 the program, so a second declaration of `window.electronAPI` is a compile error). Pages read it through
-`getShellApp()` (the app's version and platform), `getCustomUiApi()`, `getLoginItemApi()` and
-`getDownloadsApi()`. Every member is optional; outside the desktop app, or in an older shell, it is
+`getShellApp()` (the app's version and platform), `getCustomUiApi()`, `getLoginItemApi()`,
+`getDownloadsApi()` and `getAgentApi()` (the Claude connection: `request(AgentRequest)` resolves an `AgentResult`, see
+[`@chatic/host-desktop`](../../desktop/README.md#claude-connection)). Every member is optional; outside the desktop app, or in an older shell, it is
 `undefined`. The screens that use them (launch at login, download notices, the custom-UI debug page) stay
 in desktop-web.
 

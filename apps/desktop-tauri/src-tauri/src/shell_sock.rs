@@ -212,6 +212,16 @@ where
 }
 
 #[cfg(unix)]
+pub fn endpoint_file(paths: &Paths) -> std::path::PathBuf {
+    paths.shell_sock()
+}
+
+#[cfg(windows)]
+pub fn endpoint_file(paths: &Paths) -> std::path::PathBuf {
+    paths.shell_pipe()
+}
+
+#[cfg(unix)]
 pub fn start(paths: &Paths, host: Arc<dyn Host>) -> io::Result<()> {
     use std::os::unix::fs::PermissionsExt;
     let path = paths.shell_sock();
@@ -606,7 +616,7 @@ mod tests {
         );
         let other = ask(
             &host,
-            json!({ "id": 3, "method": "second_instance", "params": { "argv": [], "profile": dir, "exe": "/nowhere/dou-tauri" } }),
+            json!({ "id": 3, "method": "second_instance", "params": { "argv": [], "profile": dir, "exe": "/nowhere/dou-studio" } }),
         );
         assert_eq!(other["error"]["code"], -32000);
         let own = std::env::current_exe()
@@ -629,8 +639,8 @@ mod tests {
     #[test]
     fn a_sign_in_link_from_another_profile_answers_whether_it_was_taken() {
         let host = Fake::default();
-        let mine = "dou-tauri://oauth?provider=google&code=c&nonce=mine";
-        let theirs = "dou-tauri://oauth?provider=google&code=c&nonce=other";
+        let mine = "dou-studio://oauth?provider=google&code=c&nonce=mine";
+        let theirs = "dou-studio://oauth?provider=google&code=c&nonce=other";
         let taken = ask(
             &host,
             json!({ "id": 1, "method": "sign_in_link", "params": { "url": mine } }),

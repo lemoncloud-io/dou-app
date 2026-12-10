@@ -34,6 +34,7 @@
         "miniapps": [],
         "mypage": [
             "cloud-access.spec.ts",
+            "cloud-usage.spec.ts",
             "installed-app-declaration.spec.ts",
             "oauth-login.spec.ts",
             "visual/screens.spec.ts"

@@ -16,7 +16,7 @@ import { useLocation, useNavigationType, useParams, useSearchParams } from 'reac
 
 import { logger } from '@chatic/logger';
 
-import { useStackNavigate } from '../../../navigation';
+import { useScreenBack, useStackNavigate } from '../../../navigation';
 import { pushEntryRegistry } from '../../../runtime/logging/pushEntryRegistry';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { runtime, canModifyMessage, isMentioningViewer, type DomainChannel } from '@chatic/runtime-react';
@@ -106,6 +106,7 @@ import { isSendKey } from '../utils/composerEnter';
 import { mentionViewerOf } from '../utils/mentionHighlight';
 import { buildMentionCandidates } from '../utils/mentionInput';
 import { isJumpTargetFor, useMessageJumpStore } from '../../../stores/useMessageJumpStore';
+import { roomSearchPath } from '../../../stores/useRoomSearchStore';
 import { unreadEntryOf } from '../utils/unreadEntry';
 import { buildThreadIndex, unseenReplies } from '../utils/buildThread';
 import { foldReactions, hasMyReaction } from '../utils/foldReactions';
@@ -137,6 +138,7 @@ const readInRoomCloud = (cid: string, input: { channelId: string; chatNo: number
 export const ChannelRoomPage = () => {
     const navigate = useNavigateWithTransition();
     const enterStack = useStackNavigate();
+    const goBack = useScreenBack(ROUTES.root);
     const { t } = useTranslation();
     const { channelId } = useParams<{ channelId: string }>();
     const [searchParams, setSearchParams] = useSearchParams();
@@ -1067,6 +1069,10 @@ export const ChannelRoomPage = () => {
     );
 
     const openSettings = () => navigate(ROUTES.channels.settings(stableChannelId), { state: { roomDistance: 1 } });
+    const openSearch = () =>
+        navigate(roomSearchPath(ROUTES.search.root, { channelId: stableChannelId, cid: roomCid, uid: userId }), {
+            state: { roomName: roomTitle },
+        });
 
     return (
         <div
@@ -1085,13 +1091,15 @@ export const ChannelRoomPage = () => {
                     avatar={headerAvatar}
                     meta={headerMeta}
                     loading={isChannelLoading}
-                    onBack={() => navigate(-1)}
+                    onBack={goBack}
                     onIdentityClick={dmProfile ? () => openMemberProfile(dmProfile) : undefined}
                     identityLabel={dmProfile ? t('chat.room.openProfile', { name: dmProfile.name }) : undefined}
                     onMetaClick={isGroupChat ? openSettings : undefined}
                     metaLabel={isGroupChat ? t('chat.room.openMembers') : undefined}
                     onMore={openSettings}
                     moreLabel={t('chat.room.openSettings')}
+                    onSearch={openSearch}
+                    searchLabel={t('chat.room.openSearch')}
                     className="border-b border-border"
                 />
                 <GuestSignInCard channelId={channelId} />

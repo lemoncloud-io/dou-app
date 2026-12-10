@@ -1,5 +1,5 @@
 import { runtime } from '@chatic/runtime-react';
-import { defineAdapter, webLocalCachePorts } from '@chatic/runtime-hybrid-web';
+import { defineAdapter, isSessionPlainStore, webLocalCachePorts } from '@chatic/runtime-hybrid-web';
 import type { WebHostFacts } from '@chatic/runtime-hybrid-web';
 
 import { desktopStores } from './stores';
@@ -19,6 +19,7 @@ export const storageDesktop = defineAdapter<'storage', WebHostFacts>({
                 web: webLocal,
                 tab: webSession,
                 afterLogout: new URLSearchParams(window.location.search).get('logout') === '1',
+                ...(isSessionPlainStore(plain) && { plainSession: plain }),
             });
         }
         return { secret, plain, device, tab: webSession };

@@ -97,6 +97,26 @@ exists so that "no policy applies" has a name. The first matching rule wins.
 - `backIsTheAppsToSpend` and `not-consumed` come from one expression. They were once computed
   apart, and the drift left back doing nothing on the app's first screen after a sign-in by code.
 
+## A screen's back arrow (`useScreenBack.ts`)
+
+- The room and the thread draw their own back arrow. It used to call `navigate(-1)` bare, with
+  none of the guards above, so a reader tapping it again while a slow screen caught up (typical
+  right after the app comes back to the foreground) stepped once per tap — past home and out of
+  the app's entries, into a page from before the app loaded, which boots again as a full page
+  load. The arrow now takes the same step `useStackBack` takes: `canGoBackInApp()`, then
+  `noteRewindStarted()`, so extra taps stop on the app's first screen.
+- With nothing behind it (the screen is the app's first entry), going back would leave the app's
+  history altogether — a reader stuck on the room or the thread, or a jump to whatever the WebView
+  held before. The arrow opens the screen's parent in place instead: the thread its room, the
+  room home. A press that lands while a rewind is still in flight does nothing, because the
+  replace would overwrite the entry being rewound from.
+- The parent opens with the back slide (`transition: true, direction: 'back'`), because a replace
+  plays no transition by default and the arrow slides on every other screen.
+- The Android system back on such a first entry still answers `not-consumed` and leaves the
+  decision to the shell, which may exit. The two differ on purpose: the arrow is a tap on a drawn
+  control inside the app, the system back is how the reader leaves it.
+- Other screens' arrows still call `navigate(-1)` directly.
+
 ## The tracker (`stackTracker.ts`)
 
 - The tracker is rebuilt from the router's index and each transition's action. The router notifies its

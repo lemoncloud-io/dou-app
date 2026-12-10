@@ -5,7 +5,7 @@ import { RoomFilesSummary, type RoomFilesSummaryItem } from './RoomFilesSummary'
 const items: RoomFilesSummaryItem[] = [
     { key: 'media', label: 'Photos', count: 128 },
     { key: 'file', label: 'Files', count: 12 },
-    { key: 'audio', label: 'Audio', count: 3, accent: true },
+    { key: 'audio', label: 'Audio', count: 3 },
     { key: 'link', label: 'Links', count: 24 },
 ];
 

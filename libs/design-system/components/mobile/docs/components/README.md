@@ -6,6 +6,7 @@ area; each entry says what the component is for and lists only the notes the cod
 | Topic                           | Covers                                                                     |
 | ------------------------------- | -------------------------------------------------------------------------- |
 | [foundations](./foundations.md) | Buttons, inputs, avatars, badges, chips, bubbles, audio bars, brand, icons |
+| [meter](./meter.md)             | Stacked bars, share bar, chart legend, stat tile                           |
 
 The other topics sit beside the components they describe:
 

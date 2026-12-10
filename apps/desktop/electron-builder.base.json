@@ -6,7 +6,7 @@
     },
     "afterPack": "build/afterPack.cjs",
     "afterAllArtifactBuild": "build/afterAllArtifactBuild.cjs",
-    "files": ["out/**/*"],
+    "files": ["out/**/*", "!out/engine/**"],
     "extraResources": [
         {
             "from": "build/tray.png",
@@ -15,6 +15,10 @@
         {
             "from": "build/tray@2x.png",
             "to": "tray@2x.png"
+        },
+        {
+            "from": "out/engine",
+            "to": "engine"
         }
     ],
     "mac": {

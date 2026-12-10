@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { logger } from '@chatic/logger';
 import { ErrorScreen } from '@chatic/design-system-patterns-desktop';
 
-const AppErrorScreen = ({ onReload }: { onReload: () => void }) => {
+export const AppErrorScreen = ({ onReload }: { onReload: () => void }) => {
     const { t } = useTranslation();
     return (
         <ErrorScreen

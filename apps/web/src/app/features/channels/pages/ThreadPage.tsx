@@ -7,7 +7,8 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 
 import { logger } from '@chatic/logger';
-import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
+import { useScreenBack } from '../../../navigation';
+import { ROUTES } from '../../../routes/paths';
 import { runtime, canModifyMessage, isInJoinWindow } from '@chatic/runtime-react';
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import {
@@ -87,11 +88,11 @@ const clearComposer = (list: HTMLElement | null, height: number) => {
 };
 
 export const ThreadPage = () => {
-    const navigate = useNavigateWithTransition();
     const { t } = useTranslation();
     const { channelId, rootNo } = useParams<{ channelId: string; rootNo: string }>();
     const seededRoot = (useLocation().state as { rootChat?: DomainChat } | null)?.rootChat;
     const stableChannelId = channelId || 'default';
+    const goBack = useScreenBack(ROUTES.channels.room(stableChannelId));
     const draftScope = `${stableChannelId}#${rootNo ?? ''}`;
 
     const notifyCloudId = useSelectedCloudId();
@@ -717,7 +718,7 @@ export const ThreadPage = () => {
                 <ChatRoomHeader
                     title={t('chat.thread.title')}
                     hideAvatar
-                    onBack={() => navigate(-1)}
+                    onBack={goBack}
                     className="border-b border-border"
                 />
             </div>

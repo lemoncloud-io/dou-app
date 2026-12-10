@@ -73,6 +73,7 @@ impl ProfileHost {
             Err(LockError::Held) => return Err(OpenError::Held(paths)),
             Err(LockError::Io(e)) => return Err(OpenError::Failed(format!("profile lock: {e}"))),
         };
+        let _ = std::fs::remove_file(shell_sock::endpoint_file(&paths));
         let handle = app.clone();
         let custom = opening.custom;
         let host = profiles
@@ -84,19 +85,33 @@ impl ProfileHost {
         if let Err(error) = start(&host, &opening) {
             host.warn(&format!("the profile did not start: {error}"));
             profiles.remove(&host.id);
-            if let Some(agent) = host.get::<agent::Agent>() {
-                agent.shutdown();
-            }
             if let Some(view) = host.main_webview() {
                 let _ = view.close();
             }
             if let Some(logs) = host.get::<logs::Logs>() {
                 logs::remove_shell(&logs);
             }
+            host.close();
             return Err(OpenError::Failed(error));
         }
         Ok(host)
     }
+
+    pub fn close(&self) {
+        let _ = std::fs::remove_file(shell_sock::endpoint_file(&self.paths));
+        let engine_served_here = self
+            .get::<agent::Agent>()
+            .is_some_and(|agent| agent.shutdown());
+        release_files(&self.paths, engine_served_here, self.take::<Lock>());
+    }
+}
+
+pub fn release_files(paths: &Paths, engine_served_here: bool, lock: Option<Arc<Lock>>) {
+    let _ = std::fs::remove_file(shell_sock::endpoint_file(paths));
+    if engine_served_here {
+        let _ = std::fs::remove_file(mcp_pipe::endpoint_file(paths));
+    }
+    drop(lock);
 }
 
 fn start(host: &Arc<ProfileHost>, opening: &Opening) -> Result<(), String> {
@@ -198,4 +213,39 @@ fn start(host: &Arc<ProfileHost>, opening: &Opening) -> Result<(), String> {
     shell_sock::start(&paths, Arc::new(shell_host::ShellHost::for_host(host)))
         .map_err(|e| format!("shell.sock: {e}"))?;
     Ok(())
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use std::os::unix::net::{UnixListener, UnixStream};
+
+    #[test]
+    fn closing_removes_the_sockets_it_owns_and_frees_the_lock() {
+        let dir = tempfile::tempdir().expect("dir");
+        let paths = Paths::new(dir.path());
+        let lock = Lock::acquire(&paths).expect("lock");
+        let shell = UnixListener::bind(paths.shell_sock()).expect("shell.sock");
+        drop(UnixListener::bind(paths.mcp_sock()).expect("mcp.sock"));
+
+        release_files(&paths, true, Some(Arc::new(lock)));
+
+        assert!(!paths.shell_sock().exists());
+        assert!(!paths.mcp_sock().exists());
+        assert!(UnixStream::connect(paths.shell_sock()).is_err());
+        assert!(Lock::acquire(&paths).is_ok());
+        drop(shell);
+    }
+
+    #[test]
+    fn closing_leaves_an_engine_socket_another_process_serves() {
+        let dir = tempfile::tempdir().expect("dir");
+        let paths = Paths::new(dir.path());
+        let engine = UnixListener::bind(paths.mcp_sock()).expect("mcp.sock");
+
+        release_files(&paths, false, None);
+
+        assert!(UnixStream::connect(paths.mcp_sock()).is_ok());
+        drop(engine);
+    }
 }
