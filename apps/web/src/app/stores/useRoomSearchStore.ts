@@ -8,9 +8,18 @@ export interface RoomSearchScope {
     uid?: string | null;
 }
 
+export interface RoomSearchHold {
+    channelId: string;
+    entryKey: string;
+    query: string;
+}
+
 interface RoomSearchState {
     lastQueryByRoom: Record<string, string>;
+    resume: RoomSearchHold | null;
     remember: (scope: RoomSearchScope, query: string) => void;
+    holdOpen: (hold: RoomSearchHold) => void;
+    release: () => void;
 }
 
 export const roomSearchKey = ({ channelId, cid, uid }: RoomSearchScope): string =>
@@ -18,6 +27,7 @@ export const roomSearchKey = ({ channelId, cid, uid }: RoomSearchScope): string 
 
 export const useRoomSearchStore = create<RoomSearchState>(set => ({
     lastQueryByRoom: {},
+    resume: null,
     remember: (scope, query) =>
         set(state => {
             const value = query.trim();
@@ -29,12 +39,6 @@ export const useRoomSearchStore = create<RoomSearchState>(set => ({
             else delete next[key];
             return { lastQueryByRoom: next };
         }),
+    holdOpen: hold => set({ resume: hold }),
+    release: () => set(state => (state.resume === null ? state : { resume: null })),
 }));
-
-export const roomSearchPath = (searchRoot: string, scope: RoomSearchScope): string => {
-    const params = new URLSearchParams({ channel: scope.channelId });
-    if (scope.cid) params.set('cid', scope.cid);
-    const last = useRoomSearchStore.getState().lastQueryByRoom[roomSearchKey(scope)];
-    if (last) params.set('q', last);
-    return `${searchRoot}?${params.toString()}`;
-};

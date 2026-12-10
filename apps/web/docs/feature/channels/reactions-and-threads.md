@@ -224,6 +224,17 @@ profile map.
 - **The header names the screen, not the room.** Title `chat.thread.title`, no avatar. A thread is
   one conversation inside a channel; wearing the channel's name and face would read as having
   navigated to the channel. Back returns to the room.
+- **A thread opened from search says where it lives.** Search opens a reply's thread with no room
+  under it, so the reader has not seen the room. Under the header, `ThreadSourceBanner` names the room
+  the way the room header does (`useDmPeer` feeds the 1:1 peer's nick and cloud name) and the day of
+  the subject, with the year when it is not this year (`chat.thread.source`). "View in chat" replaces
+  the thread with the room at `?chatNo=<root>`, with the page transition, so back still returns to
+  search. The marker is `state.fromSearch`, which `useSearchNavigate` puts on every navigation it
+  makes. It belongs to the history entry, not the mounted page: clearing `?chatNo=` passes the state
+  along, so the line survives a push over the thread and back, and another thread opened inside this
+  page (the mini player) carries no marker and shows no line. The line waits for the channel, so it
+  never names an unnamed room. A thread opened from the room or a push has the room under it and
+  shows no line. With the subject outside my join window the line stays and the button goes.
 - **The root renders as the thread's subject**, not as another message: a 36px avatar and name on
   one line, then the body as plain text with no bubble and no side (when it has any), then its
   images, then its chips. A bubble would

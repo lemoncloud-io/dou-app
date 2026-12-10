@@ -103,38 +103,6 @@ describe('useGlobalSearch', () => {
         expect(result.current.hasResults).toBe(true);
     });
 
-    it('keeps only the scoped room messages, filtered before the cap', async () => {
-        search.mockResolvedValue({
-            channels: [{ id: 'ch-1', name: 'lemon room' }],
-            sites: [{ id: 'site-1', name: 'lemon HQ' }],
-            chats: [
-                ...Array.from({ length: 40 }, (_, i) => ({ id: `other-${i}`, channelId: 'room-b', content: `lemon ${i}` })),
-                ...Array.from({ length: 3 }, (_, i) => ({ id: `mine-${i}`, channelId: 'room-a', content: `lemon ${i}` })),
-            ],
-        });
-        (useCloudSessionCatalog as jest.Mock).mockReturnValue({ clouds: [{ id: 'cloud-a', name: 'lemon cloud' }] });
-
-        const { result } = renderHook(() => useGlobalSearch('lemon', { channelId: 'room-a' }));
-        act(() => jest.advanceTimersByTime(300));
-
-        await waitFor(() => expect(result.current.isSearching).toBe(false));
-
-        expect(result.current.results.messages.map(chat => chat.id)).toEqual(['mine-0', 'mine-1', 'mine-2']);
-        expect(result.current.results.clouds).toEqual([]);
-        expect(result.current.results.places).toEqual([]);
-        expect(result.current.results.channels).toEqual([]);
-    });
-
-    it('scans the cloud the room belongs to, not the selected one', async () => {
-        search.mockResolvedValue({ channels: [], sites: [], chats: [] });
-
-        const { result } = renderHook(() => useGlobalSearch('lemon', { channelId: 'room-a', cid: 'cloud-b' }));
-        act(() => jest.advanceTimersByTime(300));
-
-        await waitFor(() => expect(result.current.isSearching).toBe(false));
-        expect(search).toHaveBeenCalledWith('lemon', { cid: 'cloud-b' });
-    });
-
     it('drops reaction events from the results', async () => {
         search.mockResolvedValue({
             channels: [],

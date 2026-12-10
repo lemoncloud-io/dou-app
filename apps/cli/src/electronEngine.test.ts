@@ -4,6 +4,7 @@ import { isNativeStore, NativeSecureStore, type NativeStore } from '@chatic/stor
 
 import { SERVING_LINE } from './commands/serve';
 import {
+    desktopServerName,
     parentVaultChannel,
     runElectronEngine,
     type ElectronEngineOptions,
@@ -133,6 +134,21 @@ describe('runElectronEngine', () => {
         });
         await runElectronEngine(options);
         expect(seen).toEqual([mcpProgram]);
+    });
+
+    it('names its registrations after the desktop app and its stage', async () => {
+        const main = fakeMain(moved);
+        const seen: (string | undefined)[] = [];
+        const { options } = engine(main.port, {
+            run: async (_argv, io, runOptions) => {
+                seen.push(runOptions.serverName);
+                io.out(SERVING_LINE);
+                return 0;
+            },
+        });
+        await runElectronEngine(options);
+        expect(seen).toEqual(['dou-desktop-dev']);
+        expect(desktopServerName('prod')).toBe('dou-desktop');
     });
 
     it('declines a vault that was reset', async () => {
