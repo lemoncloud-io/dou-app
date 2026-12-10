@@ -202,8 +202,8 @@ describe('the sockets and the sync engine across the bridge', () => {
 
         expect([...listed].sort()).toEqual(Object.keys(createCoreRuntimeConnection()).sort());
         expect(new Set(listed).size).toBe(listed.length);
-        expect(CONNECTION_STREAMS).toEqual(['onServerEvent', 'observeRequests']);
-        expect(CONNECTION_LOCAL_MEMBERS).toEqual(['requestOnSlot', 'onServerMessage']);
+        expect(CONNECTION_STREAMS).toEqual(['onServerEvent', 'onServerMessage', 'observeRequests']);
+        expect(CONNECTION_LOCAL_MEMBERS).toEqual(['requestOnSlot']);
         expect(CONNECTION_TARGET).toBe('connection');
     });
 

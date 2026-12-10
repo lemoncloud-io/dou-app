@@ -8,6 +8,7 @@ import { runtime } from '@chatic/runtime-react';
 import { SettingsNavRow, SettingsRowGroup, SettingsSwitchRow } from '@chatic/design-system-components-desktop';
 
 import { PageShell, useNotificationPrefsStore, VersionInfo } from '../../../shared';
+import { AgentEntryRow } from '../../agent';
 import { NotificationSnoozeButton } from '../../chat/components/NotificationSnoozeButton';
 import { canApprovePairing } from '../../pairing/utils/devicePairing';
 import { useOnboardingStore, useShortcutsDialogStore } from '../../chat/stores';
@@ -61,6 +62,7 @@ export const SettingsPage = () => {
                             onClick={() => navigate('/settings/pairing/approve', { state: { from: '/settings' } })}
                         />
                     )}
+                    <AgentEntryRow />
                 </SettingsRowGroup>
             </section>
 

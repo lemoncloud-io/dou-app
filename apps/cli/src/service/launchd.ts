@@ -163,3 +163,14 @@ export const servesProfile = (plist: string, profile: string): boolean => {
         return false;
     }
 };
+
+export const programToRun = (
+    given: readonly string[] | undefined,
+    execPath: string,
+    argv1: string | undefined,
+    platform: NodeJS.Platform = process.platform
+): string[] => {
+    if (!given) return stableProgram(execPath, argv1, platform);
+    if (given.some(part => part.includes('/AppTranslocation/'))) throw new Error(TRANSLOCATED_MESSAGE);
+    return [...given];
+};

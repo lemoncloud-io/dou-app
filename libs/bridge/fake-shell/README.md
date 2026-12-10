@@ -54,6 +54,9 @@ that message.
   the real service's query rules the web relies on: rows scoped by cloud and user, each domain filtered on
   the fields its data source filters on (profiles are not filtered by place; that is the web's job), chat
   lists sorted by `chatNo` and paged below `cursorNo`. It does not derive a save's computed columns.
+  A global search matches room and place names and message text, case-insensitively, within one cloud
+  when the web names one, newest first across domains, and tags each row with its domain as the real
+  answer does.
 - **The boot script is the app's own builder, never a copy.** The globals it sets (device info, the
   `ChaticMessageHandler` relay, the config bag, safe-area variables) are what the web reads at boot, and a
   copy would drift from what the app injects.

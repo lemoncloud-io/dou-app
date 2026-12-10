@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import { cn } from '@chatic/design-system-primitives';
+
 interface ResultRowProps {
     leading: ReactNode;
     title: ReactNode;
@@ -7,14 +9,20 @@ interface ResultRowProps {
     context?: ReactNode;
     badge?: ReactNode;
     trailing?: ReactNode;
+    enter?: number;
     onClick: () => void;
 }
 
-export const ResultRow = ({ leading, title, subtitle, context, badge, trailing, onClick }: ResultRowProps) => (
+export const ResultRow = ({ leading, title, subtitle, context, badge, trailing, enter, onClick }: ResultRowProps) => (
     <button
         type="button"
         onClick={onClick}
-        className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-secondary/50"
+        className={cn(
+            'flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-secondary/50',
+            enter !== undefined &&
+                'duration-200 animate-in fade-in-0 slide-in-from-bottom-1 fill-mode-both motion-reduce:animate-none'
+        )}
+        style={enter ? { animationDelay: `${enter}ms` } : undefined}
     >
         <span className="flex shrink-0 items-center">{leading}</span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">

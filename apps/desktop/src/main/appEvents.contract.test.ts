@@ -34,10 +34,8 @@ const DESKTOP_APP_EVENTS = {
     OnSubWebViewCloseRequested: {
         notEmitted: 'The desktop page host has no close guard; SetSubWebViewCloseGuard answers NOT_FOUND there',
     },
-    OnRuntimeEvent: { notEmitted: 'The desktop shell never owns the session, so it has no runtime to push from' },
-    OnRuntimeSessionChanged: {
-        notEmitted: 'The desktop shell never owns the session, so it has no runtime to push from',
-    },
+    OnRuntimeEvent: { emittedBy: ['main/shellEvents.ts'], test: 'main/shellEvents.test.ts' },
+    OnRuntimeSessionChanged: { emittedBy: ['main/shellEvents.ts'], test: 'main/shellEvents.test.ts' },
 } satisfies Record<string, Decision>;
 
 const SRC = join(__dirname, '..');

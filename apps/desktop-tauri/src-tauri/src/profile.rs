@@ -266,15 +266,15 @@ mod tests {
     fn deep_links_are_collected_and_other_arguments_are_ignored() {
         let cli = parse_args(&args(&[
             "dou",
-            "dou-tauri://login?code=1",
+            "dou-studio://login?code=1",
             "https://x",
             "--other",
         ]))
         .expect("parse");
-        assert_eq!(cli.deep_links, ["dou-tauri://login?code=1"]);
-        assert!(is_deep_link("dou-tauri-dev://a"));
+        assert_eq!(cli.deep_links, ["dou-studio://login?code=1"]);
+        assert!(is_deep_link("dou-studio-dev://a"));
         assert!(!is_deep_link("chaticx://a"));
-        assert!(!is_deep_link("dou-tauri:/a"));
+        assert!(!is_deep_link("dou-studio:/a"));
     }
 
     #[test]

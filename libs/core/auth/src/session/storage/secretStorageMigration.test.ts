@@ -462,3 +462,64 @@ describe('dropLemonLeftovers', () => {
         expect(store.keys().sort()).toEqual(['other']);
     });
 });
+
+describe('secretStorageMigration: plain session keys in the vault', () => {
+    const settleAfter = async (opts: Parameters<typeof shell>[0], web: Record<string, string>, afterLogout = false) => {
+        const { store } = shell(opts);
+        const settle = jest.fn(async () => 'moved');
+        const forget = jest.fn();
+        const outcome = await secretStorageMigration.prepare({
+            vault: store,
+            plain: new MemoryStore(),
+            web: webWith(web),
+            tab: new MemoryStore(),
+            afterLogout,
+            plainSession: { settle, forget },
+        });
+        return { outcome, settled: settle.mock.calls.length, forgot: forget.mock.calls.length };
+    };
+
+    it('settles the plain session keys after a vault that already holds the session', async () => {
+        expect(await settleAfter({ vault: { [RELAY]: 'r' } }, {})).toEqual({ outcome: 'vault', settled: 1, forgot: 0 });
+    });
+
+    it('settles them after an empty vault', async () => {
+        expect(await settleAfter({}, {})).toEqual({ outcome: 'empty', settled: 1, forgot: 0 });
+    });
+
+    it('settles them after moving a web copy into the vault', async () => {
+        expect(await settleAfter({}, { [RELAY]: 'r' })).toEqual({ outcome: 'migrated', settled: 1, forgot: 0 });
+    });
+
+    it('settles them after a web copy replaced the vault', async () => {
+        expect(await settleAfter({ vault: { [RELAY]: 'old' } }, { [RELAY]: 'new' })).toEqual({
+            outcome: 'replaced',
+            settled: 1,
+            forgot: 0,
+        });
+    });
+
+    it('does not settle them after a move the vault refused', async () => {
+        expect(await settleAfter({ saveOk: false }, { [RELAY]: 'r' })).toEqual({
+            outcome: 'migration-refused',
+            settled: 0,
+            forgot: 0,
+        });
+    });
+
+    it('does not settle them while the vault is unavailable', async () => {
+        expect(await settleAfter({ read: 'unavailable' }, {})).toEqual({
+            outcome: 'unavailable',
+            settled: 0,
+            forgot: 0,
+        });
+    });
+
+    it('forgets the synced record instead of settling at a finished logout', async () => {
+        expect(await settleAfter({ vault: { [RELAY]: 'r' } }, {}, true)).toEqual({
+            outcome: 'logout-finished',
+            settled: 0,
+            forgot: 1,
+        });
+    });
+});

@@ -1,4 +1,6 @@
+import { isSessionPlainStore } from '@chatic/runtime-web';
 import { TolerantStore } from '@chatic/storage-compose';
+import { MemoryStore } from '@chatic/storage-memory';
 
 import { LATE_VAULT_MARK, readStorageEnvironment, resolveStorageStores } from './resolveStorageStores';
 
@@ -6,8 +8,9 @@ import type { NativeSecureStore } from '@chatic/storage-vault-bridge';
 
 const mockIsNative = jest.fn();
 const mockShellKeeps = jest.fn();
+const mockCapabilities = jest.fn((): unknown => ({ kind: 'absent' }));
 jest.mock('@chatic/bridge-client', () => ({
-    hostProfile: () => ({ bridge: mockIsNative() ? 'react-native-webview' : null }),
+    hostProfile: () => ({ bridge: mockIsNative() ? 'react-native-webview' : null, capabilities: mockCapabilities() }),
     shellKeepsStorageMedium: (medium: string) => mockShellKeeps(medium),
     webClient: {},
     BridgeStorageChannel: jest.fn(),
@@ -100,7 +103,54 @@ describe('readStorageEnvironment', () => {
         mockIsNative.mockReturnValue(true);
         mockShellKeeps.mockReturnValue(false);
         sessionStorage.setItem(LATE_VAULT_MARK, '1');
-        expect(readStorageEnvironment()).toEqual({ inShell: true, shellKeepsVault: false, lateVaultConfirmed: true });
+        expect(readStorageEnvironment()).toEqual({
+            inShell: true,
+            shellKeepsVault: false,
+            lateVaultConfirmed: true,
+            shellKeepsSessionInVault: false,
+        });
         expect(mockShellKeeps).toHaveBeenCalledWith('nativeSecure');
+    });
+
+    it('reads that the shell keeps the session in the vault only from a declared sessionVault capability', () => {
+        mockIsNative.mockReturnValue(true);
+        mockShellKeeps.mockReturnValue(true);
+        mockCapabilities.mockReturnValue({
+            kind: 'declared',
+            version: 1,
+            values: { checkout: [], sessionVault: true },
+        });
+        expect(readStorageEnvironment().shellKeepsSessionInVault).toBe(true);
+        mockCapabilities.mockReturnValue({ kind: 'declared', version: 1, values: { checkout: [] } });
+        expect(readStorageEnvironment().shellKeepsSessionInVault).toBe(false);
+        mockCapabilities.mockReturnValue({ kind: 'absent' });
+    });
+});
+
+describe('resolveStorageStores with the session kept in the vault', () => {
+    beforeEach(() => {
+        localStorage.clear();
+        sessionStorage.clear();
+    });
+
+    it('keeps the plain session keys in the vault when the shell says it keeps the session there', () => {
+        const vault = new MemoryStore();
+        const stores = resolveStorageStores(
+            { inShell: true, shellKeepsVault: true, lateVaultConfirmed: false, shellKeepsSessionInVault: true },
+            () => vault as unknown as NativeSecureStore
+        );
+        expect(isSessionPlainStore(stores.plain)).toBe(true);
+        stores.plain.set('chatic-selected-cloud-id', 'c1');
+        expect(localStorage.getItem('chatic-selected-cloud-id')).toBe('c1');
+        expect(vault.get('chatic-selected-cloud-id')).toBeNull();
+    });
+
+    it('keeps every plain key out of the vault when the shell does not say so', () => {
+        const vault = new MemoryStore();
+        const stores = resolveStorageStores(
+            { inShell: true, shellKeepsVault: true, lateVaultConfirmed: false },
+            () => vault as unknown as NativeSecureStore
+        );
+        expect(isSessionPlainStore(stores.plain)).toBe(false);
     });
 });

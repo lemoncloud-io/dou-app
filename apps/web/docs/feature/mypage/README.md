@@ -1,6 +1,6 @@
 # mypage — the account hub and the tree below it
 
-`apps/web/src/app/features/mypage` owns the MY tab and the tree behind it: **17 pages** across four
+`apps/web/src/app/features/mypage` owns the MY tab and the tree behind it: **19 pages** across four
 depths, from the identity card at `/mypage` down to policy text and the Lab (experiments and the debug
 unlock). It is the
 app's settings surface, and it is also where three different kinds of profile meet — which is the
@@ -26,10 +26,13 @@ plus feedback's, whose screen lives in another feature.
 | `AccountInfoPage`                                               | `/mypage/account`                | account hub — edit, social links                                                    |
 | `ProfileEditPage`                                               | `/mypage/edit`                   | the account (relay) profile: name and photo                                         |
 | `CloudManagePage`                                               | `/mypage/cloud-manage`           | owned clouds under the plan that allows them                                        |
-| `CloudHubPage`                                                  | `/mypage/cloud-manage/:id`       | one cloud's menu — profile, information, places                                     |
+| `CloudHubPage`                                                  | `/mypage/cloud-manage/:id`       | one cloud's menu — profile, information, places, keys, usage                        |
 | `CloudEditPage`                                                 | `…/:id/edit`                     | the cloud **entity's** name, owner-only                                             |
 | `CloudDetailPage`                                               | `…/:id/detail`                   | the cloud's facts, its recovery email, and where it is released                     |
 | `CloudPlacesPage`                                               | `…/:id/places`                   | the places the cloud holds                                                          |
+| `CloudKeysPage`                                                 | `…/:id/keys`                     | the cloud's access keys — members, active and ended keys, issue, change, revoke     |
+| `CloudUsagePage`                                                | `…/:id/usage`                    | the cloud's spend by hour and by period, where it went, and today's counts          |
+| `MyKeysPage`                                                    | `/mypage/keys`                   | the access keys the signed-in user holds, by cloud                                  |
 | `SettingsPage`                                                  | `/mypage/settings`               | device and app preferences, version, logout                                         |
 | `NotificationSettingsPage`                                      | `/mypage/settings/notifications` | push mute and message preview                                                       |
 | `LabPage`                                                       | `/mypage/settings/lab`           | experiments, the mini app card with DoU's games, debug-only pages, the debug unlock |

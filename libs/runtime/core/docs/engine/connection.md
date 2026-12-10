@@ -249,8 +249,8 @@ The rest, by how each would cross the bridge (the contract lists them):
 | Crossing | Members                                                                                                                                 |
 | -------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | call     | `waitUntilVerified` · `slotStatuses` · `reconnect` · `recoverUnverified` · `recoverOnResume` · `setBackgroundClouds` · `setOwnedClouds` |
-| stream   | `onServerEvent` (one type, from one slot or the active one) · `observeRequests` (request samples)                                       |
-| local    | `requestOnSlot` (a request of any type) · `onServerMessage` (every frame) — never cross: what crosses is a domain result                |
+| stream   | `onServerEvent` (one type, from one slot or the active one) · `onServerMessage` (every frame) · `observeRequests` (request samples)     |
+| local    | `requestOnSlot` (a request of any type) — never crosses: what crosses is a domain result                                                |
 
 `setOwnedClouds` keeps the lists and re-issues an owned cloud held as an invitee on a list change and
 again on each cloud token commit (`cloud:token`) — an invite entry can be committed after the catalog

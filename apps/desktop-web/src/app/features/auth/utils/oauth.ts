@@ -1,9 +1,10 @@
 import { runtime } from '@chatic/runtime-react';
 
-const protocolScheme = (app?: string | null): string =>
-    app === 'tauri'
-        ? (runtime.settings.get<string>('net.deeplink.tauriProtocol') ?? 'dou-tauri')
-        : (runtime.settings.get<string>('net.deeplink.desktopProtocol') ?? 'chatic');
+const protocolScheme = (app?: string | null): string => {
+    if (app === 'studio') return runtime.settings.get<string>('net.deeplink.studioProtocol') ?? 'dou-studio';
+    if (app === 'tauri') return runtime.settings.get<string>('net.deeplink.tauriProtocol') ?? 'dou-tauri';
+    return runtime.settings.get<string>('net.deeplink.desktopProtocol') ?? 'chatic';
+};
 
 export const isSocialLoginEnabled = (): boolean => runtime.settings.get<boolean>('feature.auth.socialLogin') !== false;
 const OAUTH_DEEPLINK_SCHEMES = ['chatic:', 'chatic-dev:'];

@@ -12,6 +12,11 @@ on:
                 required: true
                 type: boolean
                 default: false
+            deploy_desktop_web_prod:
+                description: 'Deploy Desktop Web to PROD'
+                required: true
+                type: boolean
+                default: false
 
 jobs:
     get-versions:
@@ -163,7 +168,7 @@ jobs:
 
     deploy-prod:
         needs: [get-versions]
-        if: ${{ github.event.inputs.deploy_web_prod == 'true' }}
+        if: ${{ github.event.inputs.deploy_web_prod == 'true' || github.event.inputs.deploy_desktop_web_prod == 'true' }}
         runs-on: ubuntu-latest
         name: Deploy to PROD
         strategy:
@@ -173,6 +178,9 @@ jobs:
                     - project: web
                       prefix: WEB
                       should_run: ${{ github.event.inputs.deploy_web_prod == 'true' && 'true' || 'false' }}
+                    - project: desktop-web
+                      prefix: WEB
+                      should_run: ${{ github.event.inputs.deploy_desktop_web_prod == 'true' && 'true' || 'false' }}
         steps:
             - name: Skip if not selected
               if: ${{ matrix.should_run != 'true' }}
@@ -254,6 +262,8 @@ jobs:
               env:
                   WEB_S3_BUCKET: ${{ secrets.WEB_S3_BUCKET }}
                   WEB_CF_PROD_DISTRIBUTION_ID: ${{ secrets.WEB_CF_PROD_DISTRIBUTION_ID }}
+                  DESKTOP_S3_BUCKET: ${{ secrets.DESKTOP_S3_BUCKET }}
+                  DESKTOP_CF_PROD_DISTRIBUTION_ID: ${{ secrets.DESKTOP_CF_PROD_DISTRIBUTION_ID }}
                   APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
                   VITE_FIREBASE_API_KEY: ${{ secrets.FIREBASE_PROD_API_KEY }}
                   VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.FIREBASE_PROD_AUTH_DOMAIN }}

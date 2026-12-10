@@ -1,8 +1,10 @@
-import type { SubWebViewErrorCode } from '@chatic/bridge-messages';
+import { WEB_MESSAGE_RESPONSE_TYPE } from '@chatic/bridge-messages';
+import type { SubWebViewErrorCode, WebMessageHandlerResponse, WebMessageType } from '@chatic/bridge-messages';
 import type { AppBridgeHostConfig, IAppBridgeHost } from '@chatic/bridge-host';
 import { DESKTOP_SUB_WEBVIEW_OPEN_SCOPE } from '@chatic/mini-app-host';
 import type { ISecureStorage } from '@chatic/storage-safe-storage';
 
+import type { EngineSession } from './engine/engineSession';
 import { DESKTOP_STORAGE_MEDIA } from './secureStorage/constants';
 import type { DesktopSubWebViewService } from './subWebView/DesktopSubWebViewService';
 import { fetchUrlMetadata } from './unfurl';
@@ -13,7 +15,39 @@ export interface DesktopBridgeDeps {
     setBadgeCount: (count: number, overlayIconDataUrl?: string) => boolean;
     secureStorage: Pick<ISecureStorage, 'get' | 'save' | 'clear'>;
     subWebView: Pick<DesktopSubWebViewService, 'open' | 'close'>;
+    engine?: Pick<EngineSession, 'answer' | 'beforePageVaultRead' | 'refusesPageVaultWrites'>;
 }
+
+const RUNTIME_REQUESTS = [
+    'RuntimeHello',
+    'RuntimeCall',
+    'RuntimeSubscribe',
+    'RuntimeUnsubscribe',
+    'FetchSessionOwner',
+    'SetSessionOwner',
+    'SetDefaultSessionOwner',
+] as const satisfies readonly WebMessageType[];
+
+type RuntimeRequest = (typeof RUNTIME_REQUESTS)[number];
+
+const isEnvelope = (value: unknown, type: string): boolean =>
+    !!value && typeof value === 'object' && (value as { type?: unknown }).type === type;
+
+const registerEngineHandlers = (host: IAppBridgeHost, engine: NonNullable<DesktopBridgeDeps['engine']>): void => {
+    RUNTIME_REQUESTS.forEach(<K extends RuntimeRequest>(type: K) => {
+        const responseType = WEB_MESSAGE_RESPONSE_TYPE[type];
+        host.registerHandler(type, async message => {
+            const outcome = await engine.answer(type, message.data);
+            if (outcome.ok && isEnvelope(outcome.reply, responseType)) {
+                return outcome.reply as WebMessageHandlerResponse<K>;
+            }
+            const error = outcome.ok
+                ? { code: 'RUNTIME_FAILED', message: 'The dou engine answered something unreadable.' }
+                : { code: outcome.code, message: outcome.message };
+            return { type: responseType, success: false, error } as WebMessageHandlerResponse<K>;
+        });
+    });
+};
 
 export const DESKTOP_MAIN_HOST_OPTIONS = {
     subWebViewOpenScope: DESKTOP_SUB_WEBVIEW_OPEN_SCOPE,
@@ -51,6 +85,8 @@ const invalid = <T extends 'OnStorageGet' | 'OnStorageSave' | 'OnStorageClear'>(
 });
 
 export const registerHandlers = (host: IAppBridgeHost, deps: DesktopBridgeDeps): void => {
+    if (deps.engine) registerEngineHandlers(host, deps.engine);
+
     host.registerHandler('ShowNotification', message => {
         const { title, body, deeplink } = message.data;
         deps.showNotification({ title, body, deeplink });
@@ -83,6 +119,14 @@ export const registerHandlers = (host: IAppBridgeHost, deps: DesktopBridgeDeps):
 
     host.registerHandler('StorageGet', async message => {
         if (!keepsMedium(message.data?.medium)) return invalid('OnStorageGet', 'Unknown storage medium');
+        await deps.engine?.beforePageVaultRead();
+        if (deps.engine?.refusesPageVaultWrites()) {
+            return {
+                type: 'OnStorageGet',
+                success: true,
+                data: { status: 'unavailable', reason: 'error', values: {} },
+            };
+        }
         return { type: 'OnStorageGet', success: true, data: await deps.secureStorage.get() };
     });
 
@@ -92,6 +136,7 @@ export const registerHandlers = (host: IAppBridgeHost, deps: DesktopBridgeDeps):
         if (!isStringRecord(set) || !isStringArray(remove)) {
             return invalid('OnStorageSave', 'set must map keys to strings and remove must list keys');
         }
+        if (deps.engine?.refusesPageVaultWrites()) return { type: 'OnStorageSave', success: true, data: { ok: false } };
         return { type: 'OnStorageSave', success: true, data: { ok: await deps.secureStorage.save(set, remove) } };
     });
 
@@ -114,6 +159,9 @@ export const registerHandlers = (host: IAppBridgeHost, deps: DesktopBridgeDeps):
 
     host.registerHandler('StorageClear', async message => {
         if (!keepsMedium(message.data?.medium)) return invalid('OnStorageClear', 'Unknown storage medium');
+        if (deps.engine?.refusesPageVaultWrites()) {
+            return { type: 'OnStorageClear', success: true, data: { ok: false } };
+        }
         return { type: 'OnStorageClear', success: true, data: { ok: await deps.secureStorage.clear() } };
     });
 };

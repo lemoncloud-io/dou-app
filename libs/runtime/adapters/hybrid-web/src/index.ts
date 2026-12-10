@@ -19,6 +19,7 @@ export {
     STORAGE_CANDIDATES,
     readStorageEnvironment,
     resolveStorageStores,
+    shellKeepsSessionInVault,
 } from './storage/resolveStorageStores';
 export type { StorageCandidate, StorageEnvironment, StorageMedium } from './storage/resolveStorageStores';
 export { createShellVault } from './storage/shellVault';
