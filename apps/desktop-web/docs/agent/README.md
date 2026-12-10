@@ -71,7 +71,11 @@ and for everything), and, under **Posting limit**, posts per minute (1–600) an
 - The room list comes from the engine's `rooms_list` tool, which the engine records in its activity log like any tool
   call (the Tauri app does the same; the engine has no unrecorded room list). So the tab asks for it once per visit and
   after a save, and not at all while access is off, when the engine would refuse it and log a blocked call. With access
-  off the tab says to allow reading and save first. Room titles are shown as text only.
+  off the tab says to allow reading and save first. Room titles are shown as text only. The list appears only under
+  "Only the rooms I pick" (and, for posting, when "Every room it may read" is off). A room the engine lists without a
+  title is named the way the room list names it, from the channels this app has seen (`useKnownChannelsStore`): the
+  other person of a direct message, "You" for the room with yourself (also when its title is `#self`), else "Untitled
+  room". The Save and Revert bar stays at the bottom of the window while the page scrolls.
 
 ## Activity
 

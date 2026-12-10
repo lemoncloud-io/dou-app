@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Input } from '@chatic/design-system-primitives';
 import type { AgentRoom, AgentSettings, AgentTier } from '@chatic/host-web-desktop-shell';
 
+import { useAuthorNames, useKnownChannelsStore } from '../../../shared';
 import { AgentNotice } from '../components/AgentNotice';
 import { AgentRoomChecks } from '../components/AgentRoomChecks';
 import { AGENT_POLL_MS, agentKeys } from '../hooks/agentQueries';
@@ -23,6 +24,7 @@ import {
 } from '../utils/permissionDraft';
 
 const TIERS: AgentTier[] = ['off', 'read', 'write', 'full'];
+const SELF_ROOM_TITLE = '#self';
 
 export const AgentPermissions = () => {
     const { t, i18n } = useTranslation();
@@ -42,6 +44,19 @@ export const AgentPermissions = () => {
         refetchOnWindowFocus: false,
         retry: false,
     });
+    const knownByCloud = useKnownChannelsStore(s => s.byCloud);
+    const known = useMemo(
+        () =>
+            new Map(
+                Object.values(knownByCloud).flatMap(cloud => Object.values(cloud).map(row => [row.channelId, row]))
+            ),
+        [knownByCloud]
+    );
+    const peerIds = useMemo(
+        () => (rooms.data ?? []).flatMap(room => known.get(room.id)?.peerId ?? []),
+        [rooms.data, known]
+    );
+    const peerNames = useAuthorNames(peerIds);
     const [draft, setDraft] = useState<PermissionDraft | null>(null);
     const { busy: saving, notice, clearNotice, run } = useAgentAction();
 
@@ -57,7 +72,12 @@ export const AgentPermissions = () => {
     };
     const problem = limitProblem(form);
     const writable = form.tier === 'write' || form.tier === 'full';
-    const roomList = rooms.data ?? [];
+    const roomLabel = (room: AgentRoom): string => {
+        const row = known.get(room.id);
+        if (row?.self || room.title === SELF_ROOM_TITLE) return t('dm.you');
+        return room.title || (row?.peerId && peerNames.get(row.peerId)) || row?.name || t('agent.untitledRoom');
+    };
+    const roomList = (rooms.data ?? []).map(room => ({ id: room.id, title: roomLabel(room) }));
     const readableRooms = roomList.filter(room => canRead(form, room.id));
 
     const save = () =>
@@ -127,9 +147,10 @@ export const AgentPermissions = () => {
                     />
                     {t('agent.pickedRooms')}
                 </label>
-                {roomsBody(form.allowRooms, roomList, form.readEvery, (id, on) =>
-                    edit({ allowRooms: toggled(form.allowRooms, id, on) })
-                )}
+                {!form.readEvery &&
+                    roomsBody(form.allowRooms, roomList, false, (id, on) =>
+                        edit({ allowRooms: toggled(form.allowRooms, id, on) })
+                    )}
             </fieldset>
 
             {writable && (
@@ -144,9 +165,10 @@ export const AgentPermissions = () => {
                         />
                         {t('agent.everyReadableRoom')}
                     </label>
-                    {roomsBody(form.writeRooms, readableRooms, form.writeEvery, (id, on) =>
-                        edit({ writeRooms: toggled(form.writeRooms, id, on) })
-                    )}
+                    {!form.writeEvery &&
+                        roomsBody(form.writeRooms, readableRooms, false, (id, on) =>
+                            edit({ writeRooms: toggled(form.writeRooms, id, on) })
+                        )}
                 </fieldset>
             )}
 
@@ -186,7 +208,7 @@ export const AgentPermissions = () => {
             )}
             <AgentNotice notice={notice} />
 
-            <div className="flex justify-end gap-2">
+            <div className="sticky bottom-0 flex justify-end gap-2 border-t border-border bg-background py-3">
                 <Button
                     variant="outline"
                     disabled={!draft || saving}
