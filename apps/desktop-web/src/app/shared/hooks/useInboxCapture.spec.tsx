@@ -248,7 +248,14 @@ describe('useInboxCapture reactions', () => {
         await settle();
 
         const [item] = captured();
-        expect(item).toMatchObject({ kind: 'reaction', emoji: '👍', ownerName: 'Ada', content: 'ship it', chatNo: 9 });
+        expect(item).toMatchObject({
+            kind: 'reaction',
+            emoji: '👍',
+            ownerName: 'Ada',
+            content: 'ship it',
+            chatNo: 9,
+            targetChatNo: 4,
+        });
         expect(item.id).toBe('cloud-1:reaction:ch-1:4:👍:u-ada');
     });
 
