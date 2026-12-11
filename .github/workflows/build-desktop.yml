@@ -15,6 +15,10 @@ on:
                     - dev
                     - prod
                 default: dev
+            publish:
+                description: Publish to the update feed and the GitHub Release (off keeps the installers as run artifacts)
+                type: boolean
+                default: true
     # Merge to main → auto-build the SIGNED prod installers (mac .dmg + win .exe).
     # Path-filtered to the Electron shell + the libs it bundles (the app loads the
     # remote desktop-web at runtime, so a web-only change needs no shell rebuild —
@@ -163,11 +167,6 @@ jobs:
                   elif [ "$BUILD_ENV" = prod ] && ! grep -qx 'VITE_ENV=PROD' "$FILE"; then
                       problem="the prod engine preset is not VITE_ENV=PROD"
                   fi
-                  if [ -n "$problem" ] && [ "$BUILD_ENV" = prod ]; then
-                      echo "::warning::$problem; the prod build keeps the engine off, so it is packaged without a preset"
-                      rm -f "$FILE"
-                      exit 0
-                  fi
                   if [ -n "$problem" ]; then
                       echo "::error::$problem"
                       exit 1
@@ -239,6 +238,7 @@ jobs:
             # to the desktop bucket under <env>/updates/ so the installed app can self-update.
             # Same bucket/CDN as the desktop web (sync has no --delete, so they coexist).
             - name: Configure AWS credentials
+              if: ${{ (github.event_name != 'workflow_dispatch' || inputs.publish) }}
               uses: aws-actions/configure-aws-credentials@v4
               with:
                   aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
@@ -246,6 +246,7 @@ jobs:
                   aws-region: ${{ secrets.AWS_DEFAULT_REGION }}
 
             - name: Publish update feed (S3 + CloudFront)
+              if: ${{ (github.event_name != 'workflow_dispatch' || inputs.publish) }}
               shell: bash
               env:
                   DESKTOP_S3_BUCKET: ${{ secrets.DESKTOP_S3_BUCKET }}
@@ -277,7 +278,7 @@ jobs:
         # Publish whatever installers built — a cancelled/failed mac leg must not block a
         # successful win release (and vice-versa). The publish step itself fails only when NO
         # installer was produced. Skipped only if the build job never ran at all.
-        if: ${{ always() && needs.build.result != 'skipped' }}
+        if: ${{ always() && needs.build.result != 'skipped' && (github.event_name != 'workflow_dispatch' || inputs.publish) }}
         runs-on: ubuntu-latest
         permissions:
             contents: write
@@ -327,7 +328,7 @@ jobs:
         name: Notify DoU
         needs: [build, release]
         # Notify for every real build — manual dispatch and the auto prod build on main merge.
-        if: ${{ always() }}
+        if: ${{ always() && (github.event_name != 'workflow_dispatch' || inputs.publish) }}
         runs-on: ubuntu-latest
         steps:
             - name: Prepare deploy message

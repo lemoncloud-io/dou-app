@@ -20,6 +20,7 @@ import {
     setSessionIdentityState,
 } from '@chatic/session';
 import { forgetCloudSessions } from './forgetCloudSessions';
+import { signInMethod, toSignInMethod } from './signInMethod';
 import { relayCredentialProbe } from './relayCredentialProbe';
 import { dropSignedOutAppKeys } from './storage/signedOutAppKeys.util';
 import { authPlatform } from '../platform';
@@ -96,6 +97,7 @@ class RelaySession implements IRelaySession {
             identityStore.setDelegatorId(uid);
         }
 
+        signInMethod.clear();
         return await this.apply(tokenView);
     }
 
@@ -106,7 +108,9 @@ class RelaySession implements IRelaySession {
         body: Parameters<IAuthRepository['login']>[0];
         email?: boolean;
     }): Promise<UserTokenView> {
-        return await this.apply(await this.repository.login(body, email));
+        const tokenView = await this.repository.login(body, email);
+        signInMethod.record('email');
+        return await this.apply(tokenView);
     }
 
     async loginByOAuthCode(
@@ -124,16 +128,19 @@ class RelaySession implements IRelaySession {
             });
         }
 
+        if (!linkCurrentSession) signInMethod.record(toSignInMethod(provider));
         return await this.apply(tokenView);
     }
 
     async loginBySocialToken({
         body,
+        provider,
     }: {
         body: VerifyNativeTokenBody;
         provider?: OAuthLoginProvider | null;
     }): Promise<UserTokenView> {
         const tokenView = await this.repository.verifyNativeToken(body);
+        signInMethod.record(toSignInMethod(provider ?? body.provider));
         return await this.apply(tokenView);
     }
 
@@ -156,6 +163,7 @@ class RelaySession implements IRelaySession {
 
         sessionSignal.batch(() => {
             forgetCloudSessions();
+            signInMethod.clear();
             relayStore.clearSelectedSite();
             config.clear('net.relay.backend', { lane: 'local' });
             config.clear('net.relay.wss', { lane: 'local' });

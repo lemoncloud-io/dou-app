@@ -13,6 +13,7 @@ export const emptySessionSnapshot = (): SessionSnapshot => ({
     committedSiteId: null,
     uidByCloud: {},
     pairing: { isPairedSession: false, isInOwnCloudSession: false, cloudIds: [], cloudNames: {} },
+    signInMethod: null,
 });
 
 export interface FakeSessionView extends SessionView {

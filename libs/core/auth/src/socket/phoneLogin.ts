@@ -3,6 +3,7 @@ import type { UserTokenView } from '@lemoncloud/chatic-backend-api';
 import { logger } from '@chatic/logger';
 
 import { authRepositorySource } from '../session/authRepository';
+import { signInMethod } from '../session/signInMethod';
 import { applySessionToken } from './applySessionToken';
 
 export interface PhoneLoginResult {
@@ -29,6 +30,7 @@ const switchTo = async (token: UserTokenView, isNew: boolean): Promise<PhoneLogi
         throw failure(PHONE_LOGIN_SWITCH_FAILED, 'Signed in, but the session did not switch', error);
     }
     pending = null;
+    signInMethod.record('phone');
     return { isNew };
 };
 

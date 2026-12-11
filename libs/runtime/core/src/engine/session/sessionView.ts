@@ -1,4 +1,10 @@
-import { isInOwnCloudSession, isPairedSession, pairedClouds, registerSessionLogoutCallback } from '@chatic/auth';
+import {
+    isInOwnCloudSession,
+    isPairedSession,
+    pairedClouds,
+    registerSessionLogoutCallback,
+    signInMethod,
+} from '@chatic/auth';
 import {
     cloudStore,
     getActiveSessionUser,
@@ -92,6 +98,7 @@ export const createCoreSessionView = (): SessionView => {
         backgroundClouds.subscribe(markStale);
         pairedClouds.subscribe(markStale);
         pairedClouds.subscribeNames(markStale);
+        signInMethod.subscribe(markStale);
         cloudStore.subscribeUidSources(markStale);
     };
 
@@ -140,6 +147,7 @@ export const createCoreSessionView = (): SessionView => {
             cloudIds: pairedClouds.list(),
             cloudNames: pairedClouds.names(),
         }),
+        signInMethod: signInMethod.read(),
     });
 
     const samePartsAs = (previous: SessionSnapshot, next: SessionSnapshot): boolean =>
@@ -162,7 +170,9 @@ export const createCoreSessionView = (): SessionView => {
             const offPaired = pairedClouds.subscribe(listener);
             const offNames = pairedClouds.subscribeNames(listener);
             const offUids = cloudStore.subscribeUidSources(listener);
+            const offMethod = signInMethod.subscribe(listener);
             return () => {
+                offMethod();
                 offSession();
                 offBackground();
                 offPaired();

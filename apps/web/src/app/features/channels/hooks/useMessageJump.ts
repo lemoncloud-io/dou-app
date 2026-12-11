@@ -43,7 +43,11 @@ const fadeHighlight = (node: HTMLElement) => {
                 [
                     { opacity: 0, offset: 0, easing: 'ease-out' },
                     { opacity: 1, offset: HIGHLIGHT_FADE_IN_MS / HIGHLIGHT_MS },
-                    { opacity: 1, offset: (HIGHLIGHT_FADE_IN_MS + HIGHLIGHT_HOLD_MS) / HIGHLIGHT_MS, easing: 'ease-in' },
+                    {
+                        opacity: 1,
+                        offset: (HIGHLIGHT_FADE_IN_MS + HIGHLIGHT_HOLD_MS) / HIGHLIGHT_MS,
+                        easing: 'ease-in',
+                    },
                     { opacity: 0, offset: 1 },
                 ],
                 { duration: HIGHLIGHT_MS, fill: 'forwards', pseudoElement: '::before' }
@@ -160,7 +164,9 @@ export const useMessageJump = ({
         if (node) {
             const behavior = scrollBehaviorFor(container, node, firstLook);
             node.scrollIntoView(
-                behavior === 'smooth' ? { block: target.block ?? 'center', behavior } : { block: target.block ?? 'center' }
+                behavior === 'smooth'
+                    ? { block: target.block ?? 'center', behavior }
+                    : { block: target.block ?? 'center' }
             );
             if (target.highlight !== false) {
                 highlight(node, true);

@@ -14,6 +14,8 @@ import { ROUTES } from '../../../routes/paths';
 import { useNavigateToLogin } from '../../auth/hooks';
 import { useDevicePairingEnabled } from '../../../hooks/useDevicePairingEnabled';
 import { GuestCloudSaveRow } from '../../invite/components/GuestCloudSaveRow';
+import { useAccountScreensEnabled } from '../../../hooks/useAccountScreensEnabled';
+import { PairedSections, SignedInSections, SignedOutSections } from '../components/MyPageAccountSections';
 
 const Chevron = () => <IconChevronRight className="size-[18px] text-description" />;
 
@@ -30,6 +32,8 @@ export const MyPage = () => {
     const canListDevices = pairingEnabled && (!isGuest || sessionScope === 'device');
     const canOpenSubscription = !isGuest || runtime.checkout.kind === 'web';
     const { scrolled, track: trackScroll } = useScrollChrome();
+    const accountScreens = useAccountScreensEnabled();
+    const entries = { canOpenSubscription, canApprovePairing, canListDevices };
 
     const displayName = myUser?.name;
     const displayImageUrl = myUser?.photo;
@@ -77,84 +81,96 @@ export const MyPage = () => {
                 </button>
             </header>
 
-            <div className="flex flex-col gap-[18px] px-4 pt-2">
-                <MenuCard>
-                    {isGuest ? (
-                        <ListRow
-                            leading={<DefaultAvatar size={60} />}
-                            title={t('mypage.loginPrompt')}
-                            subtitle={t('mypage.loginDescription')}
-                            trailing={<Chevron />}
-                            onClick={goToLogin}
-                            className="py-3"
-                        />
+            {accountScreens ? (
+                <div className="flex flex-col gap-3.5 px-4 pt-2">
+                    {isPairedSession ? (
+                        <PairedSections entries={entries} />
+                    ) : isGuest ? (
+                        <SignedOutSections entries={entries} onSignIn={goToLogin} />
                     ) : (
-                        <ListRow
-                            leading={profileAvatar}
-                            title={displayName}
-                            subtitle={myUser?.email}
-                            trailing={<Chevron />}
-                            onClick={handleProfileClick}
-                            className="py-3"
-                        />
+                        <SignedInSections entries={entries} />
                     )}
-                </MenuCard>
-
-                {canOpenSubscription && (
+                </div>
+            ) : (
+                <div className="flex flex-col gap-[18px] px-4 pt-2">
                     <MenuCard>
-                        <ListRow
-                            title={t('mypage.subscription.hubEntry')}
-                            trailing={<Chevron />}
-                            onClick={() => navigate(ROUTES.subscription.root)}
-                        />
-                    </MenuCard>
-                )}
-
-                <GuestCloudSaveRow />
-
-                {pairingEnabled && sessionScope === 'device' && isPairedSession && (
-                    <p
-                        className="px-1 text-[13px] leading-[1.5] text-description"
-                        data-testid="mypage-secondary-device"
-                    >
-                        {t('pairing.secondary.notice')}
-                    </p>
-                )}
-
-                {(canApprovePairing || canListDevices) && (
-                    <MenuCard>
-                        {canApprovePairing && (
+                        {isGuest ? (
                             <ListRow
-                                title={t('pairing.entry.approve')}
+                                leading={<DefaultAvatar size={60} />}
+                                title={t('mypage.loginPrompt')}
+                                subtitle={t('mypage.loginDescription')}
                                 trailing={<Chevron />}
-                                onClick={() => navigate(ROUTES.mypage.pairing.approve)}
+                                onClick={goToLogin}
+                                className="py-3"
                             />
-                        )}
-                        {canListDevices && (
+                        ) : (
                             <ListRow
-                                title={t('pairing.entry.devices')}
+                                leading={profileAvatar}
+                                title={displayName}
+                                subtitle={myUser?.email}
                                 trailing={<Chevron />}
-                                onClick={() => navigate(ROUTES.mypage.pairing.devices)}
+                                onClick={handleProfileClick}
+                                className="py-3"
                             />
                         )}
                     </MenuCard>
-                )}
 
-                {!isGuest && (
-                    <MenuCard>
-                        <ListRow
-                            title={t('mypage.cloudManage.hubEntry')}
-                            trailing={<Chevron />}
-                            onClick={() => navigate(ROUTES.mypage.cloud.manage)}
-                        />
-                        <ListRow
-                            title={t('mypage.myKeys.entry')}
-                            trailing={<Chevron />}
-                            onClick={() => navigate(ROUTES.mypage.myKeys)}
-                        />
-                    </MenuCard>
-                )}
-            </div>
+                    {canOpenSubscription && (
+                        <MenuCard>
+                            <ListRow
+                                title={t('mypage.subscription.hubEntry')}
+                                trailing={<Chevron />}
+                                onClick={() => navigate(ROUTES.subscription.root)}
+                            />
+                        </MenuCard>
+                    )}
+
+                    <GuestCloudSaveRow />
+
+                    {pairingEnabled && sessionScope === 'device' && isPairedSession && (
+                        <p
+                            className="px-1 text-[13px] leading-[1.5] text-description"
+                            data-testid="mypage-secondary-device"
+                        >
+                            {t('pairing.secondary.notice')}
+                        </p>
+                    )}
+
+                    {(canApprovePairing || canListDevices) && (
+                        <MenuCard>
+                            {canApprovePairing && (
+                                <ListRow
+                                    title={t('pairing.entry.approve')}
+                                    trailing={<Chevron />}
+                                    onClick={() => navigate(ROUTES.mypage.pairing.approve)}
+                                />
+                            )}
+                            {canListDevices && (
+                                <ListRow
+                                    title={t('pairing.entry.devices')}
+                                    trailing={<Chevron />}
+                                    onClick={() => navigate(ROUTES.mypage.pairing.devices)}
+                                />
+                            )}
+                        </MenuCard>
+                    )}
+
+                    {!isGuest && (
+                        <MenuCard>
+                            <ListRow
+                                title={t('mypage.cloudManage.hubEntry')}
+                                trailing={<Chevron />}
+                                onClick={() => navigate(ROUTES.mypage.cloud.manage)}
+                            />
+                            <ListRow
+                                title={t('mypage.myKeys.entry')}
+                                trailing={<Chevron />}
+                                onClick={() => navigate(ROUTES.mypage.myKeys)}
+                            />
+                        </MenuCard>
+                    )}
+                </div>
+            )}
 
             <BottomNavSpacer />
         </div>

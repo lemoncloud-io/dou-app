@@ -11,6 +11,17 @@ import { getSocketErrorCode, toError } from '../../../utils/errors';
 
 export type SocialProvider = 'google' | 'apple';
 
+export type SocialAttachOutcome = 'linked' | 'elsewhere' | 'typeLinked' | 'failed' | 'cancelled' | 'mobileOnly';
+
+const LINK_NOTICE: Record<SocialAttachOutcome, { key: string; variant?: 'destructive' } | null> = {
+    linked: { key: 'mypage.accountInfo.social.linkSuccess' },
+    elsewhere: { key: 'mypage.accountInfo.social.alreadyLinkedElsewhere', variant: 'destructive' },
+    typeLinked: { key: 'mypage.accountInfo.social.typeAlreadyLinked', variant: 'destructive' },
+    failed: { key: 'mypage.accountInfo.social.linkFailed', variant: 'destructive' },
+    cancelled: null,
+    mobileOnly: { key: 'mypage.accountInfo.social.mobileOnly' },
+};
+
 export const useSocialLinks = () => {
     const { t } = useTranslation();
     const { toast } = useToast();
@@ -22,51 +33,45 @@ export const useSocialLinks = () => {
         [linked.social, linked.socialProvider]
     );
 
-    const linkProvider = useCallback(
-        async (provider: SocialProvider) => {
+    const attachProvider = useCallback(
+        async (provider: SocialProvider): Promise<SocialAttachOutcome> => {
             const providerSignIn = runtime.signIn.providerSignIn;
-            if (!providerSignIn) {
-                toast({ title: t('mypage.accountInfo.social.mobileOnly') });
-                return;
-            }
+            if (!providerSignIn) return 'mobileOnly';
 
             try {
                 const result = await providerSignIn.credential(provider);
 
-                if (!result) return;
+                if (!result) return 'cancelled';
 
                 const tokens = { ...(result as Record<string, unknown>), provider } as SocialAccountTokens;
 
                 const check = await verifySocial(tokens);
-                if (!check.linkable) {
-                    const reasonKey =
-                        check.reason === 'type-linked'
-                            ? 'mypage.accountInfo.social.typeAlreadyLinked'
-                            : 'mypage.accountInfo.social.alreadyLinkedElsewhere';
-                    toast({ title: t(reasonKey), variant: 'destructive' });
-                    return;
-                }
+                if (!check.linkable) return check.reason === 'type-linked' ? 'typeLinked' : 'elsewhere';
 
                 await confirmSocial(tokens);
-                toast({ title: t('mypage.accountInfo.social.linkSuccess') });
+                return 'linked';
             } catch (e) {
                 logger.error('AUTH', '[useSocialLinks] link-account (social) failed', { error: toError(e) });
                 const code = getSocketErrorCode(e);
-                const messageKey =
-                    code === 409
-                        ? 'mypage.accountInfo.social.alreadyLinkedElsewhere'
-                        : code === 403
-                          ? 'mypage.accountInfo.social.typeAlreadyLinked'
-                          : 'mypage.accountInfo.social.linkFailed';
-                toast({ title: t(messageKey), variant: 'destructive' });
+                return code === 409 ? 'elsewhere' : code === 403 ? 'typeLinked' : 'failed';
             }
         },
-        [confirmSocial, t, toast, verifySocial]
+        [confirmSocial, verifySocial]
+    );
+
+    const linkProvider = useCallback(
+        async (provider: SocialProvider) => {
+            const outcome = await attachProvider(provider);
+            const notice = LINK_NOTICE[outcome];
+            if (notice) toast({ title: t(notice.key), variant: notice.variant });
+        },
+        [attachProvider, t, toast]
     );
 
     return {
         isLinked,
         linkProvider,
+        attachProvider,
         isLinking: isLinkingSocial,
         socialState: linked.social,
     };

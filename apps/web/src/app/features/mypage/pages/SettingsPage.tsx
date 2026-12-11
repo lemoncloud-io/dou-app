@@ -10,7 +10,13 @@ import { Switch } from '@chatic/design-system-components-mobile';
 import { ListRow, MenuCard } from '@chatic/design-system-patterns-mobile';
 import { IconChevronRight, IconSpinner } from '@chatic/design-system-assets/icons';
 
-import { AppIconSelectSheet, LanguageSelectSheet, LogoutDialog, PairingLogoutDialog } from '../components';
+import {
+    AccountLogoutDialog,
+    AppIconSelectSheet,
+    LanguageSelectSheet,
+    LogoutDialog,
+    PairingLogoutDialog,
+} from '../components';
 import { useAppIcon, useClearLocalCaches, useLanguagePreference } from '../hooks';
 import { useIsAccountGuest, useOnboarding, useTheme } from '../../../hooks';
 import { useAppUpdateStatus } from '../../appUpdate';
@@ -20,6 +26,7 @@ import { ROUTES } from '../../../routes/paths';
 import { useDevicePairingEnabled } from '../../../hooks/useDevicePairingEnabled';
 import { useGuestCloudSaveEnabled } from '../../../hooks/useCloudAccess';
 import { useDeviceOnlyCloudCount } from '../../invite/hooks/useJoinedCloudRows';
+import { useAccountScreensEnabled } from '../../../hooks/useAccountScreensEnabled';
 
 const Chevron = () => <IconChevronRight className="size-[18px] text-description" />;
 
@@ -28,8 +35,9 @@ export const SettingsPage = () => {
     const { t } = useTranslation();
     const { isGuest: isProfileGuest } = runtime.session.useRuntimeProfile();
     const guestCloudSave = useGuestCloudSaveEnabled();
+    const accountScreens = useAccountScreensEnabled();
     const isAccountGuest = useIsAccountGuest();
-    const isGuest = guestCloudSave ? isAccountGuest : isProfileGuest;
+    const isGuest = guestCloudSave || accountScreens ? isAccountGuest : isProfileGuest;
     const deviceOnlyCount = useDeviceOnlyCloudCount();
 
     const { setTheme, isDarkTheme } = useTheme();
@@ -148,6 +156,14 @@ export const SettingsPage = () => {
                 </MenuCard>
 
                 <MenuCard title={t('mypage.settings.sections.support')}>
+                    {accountScreens && (
+                        <ListRow
+                            data-testid="settings-help"
+                            title={t('mypage.settings.help')}
+                            trailing={<Chevron />}
+                            onClick={() => navigate(ROUTES.help.root)}
+                        />
+                    )}
                     <ListRow
                         title={t('mypage.feedback')}
                         trailing={<Chevron />}
@@ -203,17 +219,23 @@ export const SettingsPage = () => {
                 )}
             </div>
 
-            <PairingLogoutDialog logout={pairingLogout} action="logout" />
-            <LogoutDialog
-                isOpen={isLogoutDialogOpen}
-                onClose={() => setIsLogoutDialogOpen(false)}
-                onConfirm={handleLogout}
-                description={
-                    guestCloudSave && deviceOnlyCount > 0
-                        ? t('guestCloud.logoutKeeps', { count: deviceOnlyCount })
-                        : undefined
-                }
-            />
+            {accountScreens ? (
+                <AccountLogoutDialog open={isLogoutDialogOpen} onClose={() => setIsLogoutDialogOpen(false)} />
+            ) : (
+                <>
+                    <PairingLogoutDialog logout={pairingLogout} action="logout" />
+                    <LogoutDialog
+                        isOpen={isLogoutDialogOpen}
+                        onClose={() => setIsLogoutDialogOpen(false)}
+                        onConfirm={handleLogout}
+                        description={
+                            guestCloudSave && deviceOnlyCount > 0
+                                ? t('guestCloud.logoutKeeps', { count: deviceOnlyCount })
+                                : undefined
+                        }
+                    />
+                </>
+            )}
 
             <LanguageSelectSheet isOpen={isLanguageSheetOpen} onClose={() => setIsLanguageSheetOpen(false)} />
 

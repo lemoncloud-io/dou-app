@@ -109,11 +109,15 @@ export class MemoryCache {
         const createdAt = (row: Row) => Number(row['createdAt'] ?? 0);
         return domains
             .flatMap(([type, field]) =>
-            this.entries(type)
-                .filter(entry => (!uid || entry.uid === uid) && (!cid || entry.cid === cid))
-                .filter(({ row }) => String(row[field] ?? '').toLowerCase().includes(needle))
-                .map(({ cid: rowCid, row }) => ({ cid: rowCid, ...row, _domain: type }))
-        )
+                this.entries(type)
+                    .filter(entry => (!uid || entry.uid === uid) && (!cid || entry.cid === cid))
+                    .filter(({ row }) =>
+                        String(row[field] ?? '')
+                            .toLowerCase()
+                            .includes(needle)
+                    )
+                    .map(({ cid: rowCid, row }) => ({ cid: rowCid, ...row, _domain: type }))
+            )
             .sort((a, b) => createdAt(b) - createdAt(a));
     }
 
