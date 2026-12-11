@@ -166,6 +166,7 @@ say, since the session after a sign-out may look the same as before it:
 | `committedSiteId` | the place the session is really on                                                                     |
 | `uidByCloud`      | the uid this account has in each cloud it has one in (`getUidsInClouds`)                               |
 | `pairing`         | `isPairedSession`, `isInOwnCloudSession`, the paired clouds and their names                            |
+| `signInMethod`    | the method this sign-in used (`google`, `apple`, `phone`, `email`), or `null` when none was recorded   |
 
 **No token, and nothing but JSON.** `identityToken`, `delegationToken` and `cloudToken` stay in the
 stores, and an error is its message. On the phone the shell's runtime hands a page this same value,

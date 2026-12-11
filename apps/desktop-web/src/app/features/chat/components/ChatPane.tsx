@@ -30,6 +30,7 @@ import {
     useReadReceipts,
     useSelectedChannelStore,
     useSiteProfileMap,
+    threadRootNo,
 } from '../../../shared';
 import type { ChannelMember } from '../../channels';
 import { useChannelActions, useChannelSettingsStore } from '../../channels';
@@ -129,6 +130,24 @@ export const ChatPane = ({
     }
     const baselineReadNo = baselineRef.current.no;
     const newReplyRule = useNewReplyRule(channelId, messages, baselineReadNo, viewer);
+    const threadReadFloorRef = useRef(newReplyRule);
+    threadReadFloorRef.current = newReplyRule;
+    const setThreadReadFloor = useThreadStore(s => s.setReadFloor);
+    // ratchet-allow useEffect -- publishes this pane's thread read floor for opens that start outside it
+    useEffect(() => {
+        if (!channelId) return;
+        const floor = {
+            channelId,
+            of: (rootId: string) => {
+                const { readNo, seenByRoot } = threadReadFloorRef.current;
+                return readNo > 0 ? Math.max(readNo, seenByRoot?.get(threadRootNo(rootId)) ?? 0) : 0;
+            },
+        };
+        setThreadReadFloor(floor);
+        return () => {
+            if (useThreadStore.getState().readFloor === floor) setThreadReadFloor(null);
+        };
+    }, [channelId, setThreadReadFloor]);
     const threadIndex = useMemo(() => buildThreadIndex(messages, newReplyRule), [messages, newReplyRule]);
 
     const authorIds = useMemo(() => messages.map(m => m.ownerId), [messages]);

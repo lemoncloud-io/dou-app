@@ -7,13 +7,15 @@ import { useRecentSearches } from '../hooks/useRecentSearches';
 import { useSearchNavigate } from '../hooks/useSearchNavigate';
 import { SearchPage } from './SearchPage';
 
+const mockNavigate = jest.fn();
+
 jest.mock('../hooks/useGlobalSearch', () => ({ useGlobalSearch: jest.fn() }));
 jest.mock('../hooks/useSearchContext', () => ({ useSearchContext: jest.fn() }));
 jest.mock('../hooks/useRecentSearches', () => ({ useRecentSearches: jest.fn() }));
 jest.mock('../hooks/useSearchNavigate', () => ({ useSearchNavigate: jest.fn() }));
 jest.mock('../../../navigation/usePageTransition', () => ({
     ...jest.requireActual('../../../navigation/usePageTransition'),
-    useNavigateWithTransition: () => jest.fn(),
+    useNavigateWithTransition: () => mockNavigate,
 }));
 jest.mock('react-i18next', () => ({
     useTranslation: () => ({
@@ -33,9 +35,12 @@ const setSearchState = (overrides: Record<string, unknown> = {}) =>
         ...overrides,
     });
 
-const renderAt = (path: string) =>
+const renderAt = (
+    path: string,
+    entries: (string | { pathname: string; search?: string; state?: unknown })[] = [path]
+) =>
     render(
-        <MemoryRouter initialEntries={[path]}>
+        <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
             <SearchPage />
         </MemoryRouter>
     );
@@ -165,6 +170,12 @@ describe('SearchPage', () => {
 
             expect(goTo).toHaveBeenCalledTimes(1);
             expect(goTo).toHaveBeenCalledWith('/channels/ch1/thread/3?chatNo=9', { cid: 'c1', sid: 's1' });
+        });
+
+        it('marks a thread reply so it does not read as a message in the room', () => {
+            openResult(chatRow({ parentId: '3' }));
+
+            expect(screen.getByText('search.threadReply')).toBeTruthy();
         });
 
         it('opens an unsent reply on its thread without a jump', () => {

@@ -72,7 +72,7 @@ jest.mock('@chatic/design-system-chat-mobile', () => ({
 }));
 jest.mock('../../../bridge', () => ({ appBridge: {} }));
 jest.mock('../../../runtime/logging/pushEntryRegistry', () => ({ pushEntryRegistry: { consume: () => null } }));
-jest.mock('../../../navigation', () => ({ useStackNavigate: () => jest.fn() }));
+jest.mock('../../../navigation', () => ({ useStackNavigate: () => jest.fn(), useScreenBack: () => jest.fn() }));
 jest.mock('../../../ui/hooks/useChromeInsets', () => ({
     useChromeInsets: () => ({
         headerRef: { current: null },
@@ -98,6 +98,15 @@ jest.mock('../components/MemberProfileDialog', () => ({
     },
 }));
 jest.mock('../components/ConfirmDialog', () => ({ ConfirmDialog: () => null }));
+jest.mock('../components/RoomSearchHeader', () => ({
+    RoomSearchHeader: ({ onCancel }: { onCancel: () => void }) => (
+        <button type="button" data-testid="room-search-header" onClick={onCancel} />
+    ),
+}));
+jest.mock('../components/RoomSearchResultsSheet', () => ({ RoomSearchResultsSheet: () => null }));
+jest.mock('../components/RoomSearchNavBar', () => ({
+    RoomSearchNavBar: () => <div data-testid="room-search-nav" />,
+}));
 jest.mock('../hooks/useStackIn', () => ({ useStackIn: () => undefined }));
 jest.mock('../components/DmInviteFooter', () => ({ DmInviteFooter: () => null }));
 jest.mock('../components/EmojiPickerSheet', () => ({ EmojiPickerSheet: () => null }));
@@ -303,6 +312,22 @@ describe('ChannelRoomPage — starting a 1:1 from a profile', () => {
 });
 
 describe('ChannelRoomPage — the header', () => {
+    it('turns into a search of this room from the search button, in place of the composer, and back on cancel', () => {
+        mockChannel = { id: 'ch1', cid: 'cloud-a', stereo: 'private', ownerId: 'me', memberIds: ['me', 'peer'] };
+
+        render(<ChannelRoomPage />);
+        expect(mockHeaderProps.searchLabel).toBe('chat.room.openSearch');
+        act(() => mockHeaderProps.onSearch());
+
+        expect(screen.getByTestId('room-search-header')).toBeInTheDocument();
+        expect(screen.getByTestId('room-search-nav')).toBeInTheDocument();
+
+        act(() => screen.getByTestId('room-search-header').click());
+
+        expect(screen.queryByTestId('room-search-header')).toBeNull();
+        expect(screen.queryByTestId('room-search-nav')).toBeNull();
+    });
+
     it("opens a 1:1 peer's profile from the avatar and title", () => {
         mockChannel = { id: 'ch1', cid: 'cloud-a', stereo: 'dm', ownerId: 'me', memberIds: ['me', 'peer'] };
         mockDmPeer = { id: 'peer', profileNick: 'place nick', thumbnail: 'https://x/peer.png' };

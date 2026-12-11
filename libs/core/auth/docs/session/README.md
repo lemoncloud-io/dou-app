@@ -120,6 +120,13 @@ invite login made the invitee.
   cloud switch touches it. Invites are accepted under that id, and a guest promoted to a social or
   phone login must keep it, or the guest recovery after a logout would stop returning the same device
   user.
+- **The method a sign-in used is recorded beside the session.** `signInMethod` keeps `google`,
+  `apple`, `phone` or `email` in the session key `chatic-sign-in-method`: the native social and OAuth
+  code logins record their provider, the email and password login (`loginUser`, every caller of which is one) records `email`, and the phone login records
+  `phone` once its session switch lands. A code that links the current session records nothing, a
+  device guest login and a logout clear it, and a session from before it existed reads as unknown.
+  The account's attached methods (`link$`) say what could sign in, not what did, so screens read this
+  first and fall back to them.
 - **Booting never refreshes.** `initialize()` only asks whether a relay token is stored. A returning
   user whose credential has expired therefore boots into the signed-in UI, offline as well, and the
   credential is renewed afterwards: by the relay socket's refresh writeback once it re-verifies, or by
@@ -257,6 +264,34 @@ id is written. It is copied rather than moved because deleting it would be the o
 lose it: an older web build, a run whose vault cannot be read, and this step itself read the plain copy.
 That is also why the id is not on `SESSION_KEYS.secret` — every key there has its web copy deleted by
 the `values` row above.
+
+**The plain session keys follow when the shell keeps the session in the vault.** The desktop page,
+when its shell declares `sessionVault: true` in `CHATIC_APP_CAPABILITIES`, hands the boot its plain store,
+`sessionPlainVault` from `@chatic/runtime-web`, as `plainSession`, and the boot calls its `settle()` after the
+`values`, `empty`, `migrated` and `replaced` rows (never in the logout or unavailable rows, or after a move the
+vault refused):
+
+- **The first settle moves.** Every `SESSION_KEYS.plain` key the vault lacks is copied from the plain store,
+  with `chatic-plain-session-in-vault`, in one `tryWrite`; a value the vault already holds is kept.
+- **Later settles reconcile.** The plain store keeps `chatic-plain-session-synced`, the values it last saw the
+  vault confirm. A key whose plain value differs from that record was changed where the vault was not written
+  (an older page build, or a write the vault refused), so the plain value goes to the vault; every other key
+  takes the vault's value, which is how a change made by an engine that held the session, a removal included,
+  reaches the page. A key the record does not hold (a key a later release adds, or a record that is gone or
+  unreadable) keeps its plain value when it has one. The plain copies are then rewritten to match, for an older
+  build that reads only them. An older build sees the values as of the last launch the page owned: what an
+  engine changed after that is invisible to it, so only a change it makes to its own plain copy is carried over.
+  The record holds a digest of each value, never the value, and a finished logout drops it.
+- **After the move the vault is read first.** Writes go to both stores; the vault's goes as `tryWrite`, so a
+  refusal never switches the run (tokens included) to the tab, as a refused `set` would. A refused write makes
+  the store read the plain copy for the rest of the run, and the next settle carries it over.
+- **A sign-out somewhere else keeps the device.** An engine that held the session signs out by clearing the
+  vault and putting back `SIGN_OUT_KEEPS` (`chatic-device-id`) and the moved mark, so the next settle
+  reconciles and its removals reach the plain copies; the guest id goes, as `clearRelaySession` removes it
+  from both stores at every sign-out. A page that mirrored that engine calls
+  `forgetSignedOutSession(store)` when it hears the sign-out: it removes its plain copies of every other
+  `SESSION_KEYS.plain` key and drops the synced record, so a sign-in through the engine after it is taken
+  from the vault rather than undone by the page's empty copies.
 
 lemon-web-core's old bundle (`@<project>.*`, its language key kept) goes with the web copy, and
 `createRuntime` drops it from the plain store on every boot (`dropLemonLeftovers`). Requests are

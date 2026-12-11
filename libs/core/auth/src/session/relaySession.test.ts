@@ -7,6 +7,7 @@ import { NativeSecureStore } from '@chatic/storage-vault-bridge';
 import { sessionStores } from '@chatic/session/store/ports';
 
 import { createCredentialsByProvider, relaySession } from './relaySession';
+import { signInMethod } from './signInMethod';
 import { signedOutAppKeys } from './storage/signedOutAppKeys.util';
 
 const mockExchangeOAuthCode = jest.fn();
@@ -301,6 +302,50 @@ describe('session/auth/relaySession', () => {
         );
 
         expect(mockRelaySaveRelayToken).not.toHaveBeenCalled();
+    });
+
+    describe('the method this sign-in used', () => {
+        const view = { Token: { identityToken: 'relay-token' }, uid: 'user-1' } as unknown as UserTokenView;
+
+        it.each(['google', 'apple'] as const)('records %s from a native social sign-in', async provider => {
+            mockVerifyNativeAppToken.mockResolvedValue(view);
+
+            await relaySession.loginBySocialToken({ body: { accessToken: 'token' } as never, provider });
+
+            expect(signInMethod.read()).toBe(provider);
+        });
+
+        it.each([true, undefined])('records email from the email and password login (email flag %s)', async email => {
+            mockLoginRelayRequest.mockResolvedValue(view);
+            signInMethod.record('phone');
+
+            await relaySession.loginUser({ body: { uid: 'a@b.c', pwd: 'pw' } as never, email });
+
+            expect(signInMethod.read()).toBe('email');
+        });
+
+        it('records the provider of an OAuth code sign-in, but not of a code that links this session', async () => {
+            mockExchangeOAuthCode.mockResolvedValue({ ...view, $auth: { id: 'auth-1' } });
+
+            await relaySession.loginByOAuthCode('apple', 'code-1');
+            expect(signInMethod.read()).toBe('apple');
+
+            signInMethod.record('phone');
+            mockVerifyOAuthCode.mockResolvedValue({ ...view, $auth: { id: 'auth-1' } });
+            await relaySession.loginByOAuthCode('google', 'code-2', { linkCurrentSession: true });
+            expect(signInMethod.read()).toBe('phone');
+        });
+
+        it('forgets the method for a guest device login and at logout', async () => {
+            signInMethod.record('email');
+            mockRegisterDevice.mockResolvedValue(view);
+            await relaySession.loginGuestByDevice('device-1');
+            expect(signInMethod.read()).toBeNull();
+
+            signInMethod.record('google');
+            await relaySession.clearAndRedirect();
+            expect(signInMethod.read()).toBeNull();
+        });
     });
 
     describe('where the ended session goes', () => {

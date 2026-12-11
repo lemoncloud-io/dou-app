@@ -105,6 +105,10 @@ const fakeRuntime = () => {
                 listeners.set(`server:${type}`, listener);
                 return () => stopped.push(`server:${type}`);
             }),
+            onServerMessage: jest.fn((listener: (...args: unknown[]) => void) => {
+                listeners.set('server:*', listener);
+                return () => stopped.push('server:*');
+            }),
             setBackgroundClouds: jest.fn(),
         },
         sync: {
@@ -385,7 +389,16 @@ describe('createMirrorEngine — calls and streams', () => {
         await expect(mirror.connection.requestOnSlot('default' as never, 'x')).rejects.toMatchObject({
             code: RUNTIME_NOT_AVAILABLE_CODE,
         });
-        expect(() => mirror.connection.onServerMessage(() => undefined)).toThrow(/does not cross/);
+    });
+
+    it("hears every raw frame of the shell's sockets, which the desktop page reads", async () => {
+        const { fake, loopback, mirror } = await setup();
+        const heard: unknown[] = [];
+        mirror.connection.onServerMessage(message => heard.push(message));
+        await loopback.settle();
+        fake.listeners.get('server:*')?.({ type: 'chat.message', data: { channelId: 'c1' } });
+        await loopback.settle();
+        expect(heard).toEqual([{ type: 'chat.message', data: { channelId: 'c1' } }]);
     });
 
     it('sends a repository method that returns nothing without a promise to reject', async () => {

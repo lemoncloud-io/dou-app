@@ -1,5 +1,235 @@
 # Changelog
 
+## [2026-12-11] - root@0.187.0, @chatic/web@0.108.0
+
+### Features
+
+- (web) make help one page with a chip per section
+- (web) call sign-in methods linked in help, and answer signing in without a phone
+- (web) make help its own screen with topics, opened from the login screen
+- (config,web) one-screen login, the question before a phone sign-in, the move screen and help
+
+### Bug Fixes
+
+- (web/auth) say link instead of move on the cloud link screen
+- (web) write login, link and help descriptions in the formal ending
+- (web) say sign in with another device and can't link in login and help
+
+### Other
+
+- test: (web-e2e) list room-search.spec.ts in the feature map
+- test: (web-e2e) map the login entry spec to auth and mypage
+- test: (web-e2e) open device pairing by its test id on either login screen
+
+## [2026-12-11] - No version updates
+
+### Bug Fixes
+
+- (agent-tools) raise an event for a thread reply
+
+## [2026-12-11] - No version updates
+
+### Features
+
+- (web/mypage) move the help entry from my page into settings
+- (web/mypage) add a help row and say link for moving a cloud
+- (web/mypage) split my page by sign-in state, add sign-in methods and a logout summary
+- (config) add the feature.auth.accountScreens flag, on in local and dev
+
+### Bug Fixes
+
+- (runtime) give the empty test snapshot its sign-in method
+- (web/mypage,auth) name the method this sign-in used and settle the description tone
+- (web/mypage) say link for sign-in methods and drop the blocked tooltip
+- (web/invite) lighten the move button and drop the per-row badge
+- (web/mypage) say another device and invited clouds on the account screens
+- (web/mypage) brace the revoke warning and refresh the my visual baseline
+
+## [2026-12-10] - root@0.186.2, @chatic/desktop-web@0.67.2
+
+### Bug Fixes
+
+- (desktop-web) jump a reaction notification to the message reacted to
+
+## [2026-12-10] - root@0.186.1, @chatic/desktop-web@0.67.1
+
+### Bug Fixes
+
+- (desktop-web) name untitled rooms on the Claude permissions tab
+
+## [2026-12-10] - No version updates
+
+### Features
+
+- (web/channels) say which room a thread opened from search lives in
+
+## [2026-12-10] - No version updates
+
+### Features
+
+- (web/channels) search a room in place instead of on the search page (ADR-0415)
+
+### Bug Fixes
+
+- (design-system) let the search input shrink so its trailing slot stays on screen
+
+### Refactor
+
+- (web/channels) draw the room search controls with design-system components
+
+## [2026-12-09] - No version updates
+
+### Features
+
+- (web/search,web/channels) search one room's messages from its header
+
+## [2026-12-09] - No version updates
+
+### Features
+
+- (mypage) add cloud usage screen for cloud owners
+
+### Bug Fixes
+
+- (mypage) keep usage reads inside the history window and errors per section
+
+### Other
+
+- test: (mypage) avoid spreading a NodeList in the usage page test
+- test: (mypage) cover the cloud usage screen and drop its demo route
+
+## [2026-12-09] - No version updates
+
+### Features
+
+- (desktop) connect Codex to the DoU engine
+- (cli) connect the engine to the Codex CLI
+- (desktop) connect Codex from the Claude page
+- (desktop-tauri) connect Codex from the Agent tab
+
+### Bug Fixes
+
+- (cli) end the codex add failure before the removed note
+
+### Refactor
+
+- (cli) share binary candidates and probe codex with claude
+
+## [2026-12-09] - root@0.186.0, @chatic/desktop-web@0.67.0
+
+### Features
+
+- (desktop) connect Claude from the Electron settings
+- (desktop) answer the Claude page from the dou engine
+- (desktop-web) connect Claude apps from settings
+- (desktop-web) edit what Claude may read and post
+- (desktop-web) show and delete what Claude did
+
+### Bug Fixes
+
+- (desktop) rebuild engine settings from checked fields
+
+### Documentation
+
+- (desktop-web) say when activity can name a room
+- (adr) record the Electron Claude page decision
+
+### Refactor
+
+- (desktop) share the Claude page action and notice
+
+### Other
+
+- ci: (desktop) bake the engine server preset into mac builds
+
+## [2026-12-09] - root@0.185.0, @chatic/web@0.107.0
+
+### Features
+
+- (web) cloud access key screens
+
+### Bug Fixes
+
+- (web) add ko plural keys to match en
+- (web) keep saved app access when editing a cloud key
+
+### Refactor
+
+- (web) keep only the access choices the backend can serve
+
+## [2026-12-09] - root@0.184.1, @chatic/web@0.106.1
+
+### Bug Fixes
+
+- (web) draw the room files audio cell in the same neutral tile as the others
+
+## [2026-12-09] - No version updates
+
+### Bug Fixes
+
+- (web/navigation) stop the room and thread back arrows from stepping out of the app
+- (web/channels) bring a room back to the row the reader left, not a bare offset
+
+## [2026-12-09] - root@0.184.0, @chatic/desktop-web@0.66.0
+
+### Features
+
+- (desktop) keep the session plain keys in the device vault
+- (desktop) start the dou engine on the device vault session
+- (desktop) hand the session to the engine on the first hello
+- (desktop-web) mirror the engine session the shell offers
+- (desktop) register the engine MCP server with Claude Code
+
+### Bug Fixes
+
+- (desktop) drop a vault answer for an engine that exited
+
+### Documentation
+
+- (adr) record the Electron engine session decision
+
+### Refactor
+
+- (desktop) send each engine request line once
+
+### Other
+
+- test: (desktop) add an upgrade check on a throwaway home
+
+## [2026-12-09] - No version updates
+
+### Features
+
+- (desktop-web,config) open dou studio from the sign-in hand-off
+
+## [2026-12-08] - No version updates
+
+### Features
+
+- (design-system,desktop-web) open every webhook card in the builder
+
+## [2026-12-08] - No version updates
+
+### Features
+
+- (design-system,desktop-web,web) show set-up on builder card links
+
+### Bug Fixes
+
+- (design-system,desktop-web,web) open, not set up, on builder links
+
+## [2026-12-08] - root@0.183.0, @chatic/desktop-web@0.65.0
+
+### Features
+
+- (desktop-web) show read positions in the thread panel (ADR-0410)
+
+## [2026-12-08] - No version updates
+
+### Bug Fixes
+
+- (mobile,desktop,mini-app-host) keep an external site's sub view on the https sites it reaches
+
 ## [2026-12-08] - root@0.182.0, @chatic/web@0.106.0
 
 ### Features

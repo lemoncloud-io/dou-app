@@ -4,6 +4,8 @@ import type { Booted } from '../boot';
 import type { CommandContext } from '../cli';
 import { enterSite } from '../sites';
 
+export const SERVING_LINE = JSON.stringify({ serving: true });
+
 export interface ServeHooks {
     onReady?: (
         booted: Booted,
@@ -40,7 +42,7 @@ export const serveCommand = async ({
     let dispose: void | (() => Promise<void>) = undefined;
     try {
         dispose = await hooks.onReady?.(booted, profile, env);
-        io.out(JSON.stringify({ serving: true }));
+        io.out(SERVING_LINE);
         await new Promise<void>(resolve => {
             if (signal.aborted) return resolve();
             signal.addEventListener('abort', () => resolve(), { once: true });

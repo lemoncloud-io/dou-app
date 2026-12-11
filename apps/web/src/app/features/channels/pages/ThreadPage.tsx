@@ -7,7 +7,10 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 
 import { logger } from '@chatic/logger';
+import { useScreenBack } from '../../../navigation';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
+import { ThreadSourceBanner } from '../components/ThreadSourceBanner';
+import { ROUTES } from '../../../routes/paths';
 import { runtime, canModifyMessage, isInJoinWindow } from '@chatic/runtime-react';
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import {
@@ -53,6 +56,7 @@ import {
     useChats,
     useReactions,
     useStartDm,
+    useDmPeer,
 } from '../hooks';
 import { canStartDmFromProfile, channelKindOf, isRoomOwner, profilePlaceOf } from '../lib';
 import type { ClientChatView, DomainChat } from '../types';
@@ -87,11 +91,15 @@ const clearComposer = (list: HTMLElement | null, height: number) => {
 };
 
 export const ThreadPage = () => {
-    const navigate = useNavigateWithTransition();
     const { t } = useTranslation();
     const { channelId, rootNo } = useParams<{ channelId: string; rootNo: string }>();
-    const seededRoot = (useLocation().state as { rootChat?: DomainChat } | null)?.rootChat;
+    const location = useLocation();
+    const entryState = location.state as { rootChat?: DomainChat; fromSearch?: boolean } | null;
+    const seededRoot = entryState?.rootChat;
+    const openedFromSearch = entryState?.fromSearch === true;
+    const navigate = useNavigateWithTransition();
     const stableChannelId = channelId || 'default';
+    const goBack = useScreenBack(ROUTES.channels.room(stableChannelId));
     const draftScope = `${stableChannelId}#${rootNo ?? ''}`;
 
     const notifyCloudId = useSelectedCloudId();
@@ -146,6 +154,7 @@ export const ThreadPage = () => {
         joins,
     });
     const { profileMap } = useChannelProfiles(profilePlaceOf(channel, selectedSiteId), activeMemberIds);
+    const dmPeer = useDmPeer(channel, members, profileMap, userId);
 
     const chatParams = useMemo(
         () => ({
@@ -247,9 +256,9 @@ export const ThreadPage = () => {
                 next.delete('chatNo');
                 return next;
             },
-            { replace: true }
+            { replace: true, state: location.state }
         );
-    }, [searchParams, channelId, rootNo, setSearchParams]);
+    }, [searchParams, channelId, rootNo, setSearchParams, location.state]);
     const imageSend = useSendImages({
         cid: toCloudId(thread.root?.cid || threadCid),
         channelId: stableChannelId,
@@ -353,6 +362,8 @@ export const ThreadPage = () => {
     );
 
     const rootSource = thread.root ?? seededRoot;
+    const openRootInRoom = () =>
+        navigate(`${ROUTES.channels.room(stableChannelId)}?chatNo=${rootNumber}`, { replace: true, transition: true });
     const root = useMemo(() => (rootSource ? toClientView(rootSource) : undefined), [rootSource, toClientView]);
     const replies = useMemo(() => thread.replies.map(toClientView), [thread.replies, toClientView]);
 
@@ -717,9 +728,23 @@ export const ThreadPage = () => {
                 <ChatRoomHeader
                     title={t('chat.thread.title')}
                     hideAvatar
-                    onBack={() => navigate(-1)}
+                    onBack={goBack}
                     className="border-b border-border"
                 />
+                {openedFromSearch && channel && (
+                    <ThreadSourceBanner
+                        channel={channel}
+                        joinNick={myJoin?.nick}
+                        peerNick={dmPeer?.profileNick}
+                        peerCloudName={dmPeer?.cloudName}
+                        rootAt={rootSource ? (rootSource.createdAtMs ?? rootSource.createdAt) : undefined}
+                        onOpenInRoom={
+                            Number.isInteger(rootNumber) && rootNumber > 0 && !rootOutsideJoinWindow
+                                ? openRootInRoom
+                                : undefined
+                        }
+                    />
+                )}
             </div>
 
             <RoomMiniPlayer

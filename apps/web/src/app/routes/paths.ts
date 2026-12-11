@@ -5,6 +5,10 @@ export const ROUTES = {
         login: '/auth/login',
         logout: '/auth/logout',
     },
+    help: {
+        root: '/help',
+        topic: (slug: string) => `/help/${slug}`,
+    },
     account: {
         signup: {
             root: '/account/signup',
@@ -87,6 +91,7 @@ export const ROUTES = {
         },
         account: {
             info: '/mypage/account',
+            signIns: '/mypage/account/sign-ins',
             edit: '/mypage/edit',
         },
         cloud: {
@@ -95,6 +100,8 @@ export const ROUTES = {
             edit: (cloudId: string) => `/mypage/cloud-manage/${cloudId}/edit`,
             detail: (cloudId: string) => `/mypage/cloud-manage/${cloudId}/detail`,
             places: (cloudId: string) => `/mypage/cloud-manage/${cloudId}/places`,
+            keys: (cloudId: string) => `/mypage/cloud-manage/${cloudId}/keys`,
+            usage: (cloudId: string) => `/mypage/cloud-manage/${cloudId}/usage`,
         },
         settings: {
             root: '/mypage/settings',
@@ -107,6 +114,7 @@ export const ROUTES = {
             licenses: '/mypage/policy/licenses',
             privacy: '/mypage/policy/privacy',
         },
+        myKeys: '/mypage/keys',
         feedback: '/mypage/feedback',
     },
 } as const;

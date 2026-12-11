@@ -36,10 +36,14 @@ const { tools, dispose } = createAgentTools({
   changes and frame types, rooms, error codes and reply times, never bodies. Room entries follow `allowRooms` like
   events, checked again after the wait ([Tools](./docs/tools/README.md#socket_events)).
 - `AgentTools.onEvent` hands each new event in a readable room to a listener as it arrives; `apps/cli` turns mentions, DMs and thread replies into Claude channel notifications with `channelNotice`.
-- A reply counts as a reply to me when its parent is in the local cache and I wrote it.
-- Incoming events come from `chat.observeLastList`, which reports only the newest message per room. When the newest
-  number jumps by more than one, the backend reads the messages in between from the cache (asking the server once when
-  the cache lacks some) and delivers them in order, up to 50 per jump.
+- A reply counts as a reply to me when its parent is in the local cache and I wrote it. A reply names its parent by
+  message number, so the parent is read as `<channelId>:<number>`. "I" is the session's user id or the id this account joined that room with
+  (`$join.userId`), and the author is `owner$.id`, then `ownerId`; own messages raise no event.
+- Incoming events come from `chat.observeLastList`, which reports the newest message number of a room and its newest
+  feed message. A thread reply moves the number but is not a feed message, so when the number moves the backend reads
+  every message after the last seen number from the cache (asking the server once when the cache lacks some) and
+  delivers them in order, up to 50 per jump. Reactions, edits and system messages raise no event. A room starts from the
+  number in the room list, so the history that fills an empty cache after a start is not reported.
   The backend registers a `chat` sync target per room (`runtime.sync.registerSyncTarget`, as the app does per room) so
   new messages reach the local cache without a read, and re-reads the room list every minute to watch rooms joined later.
 - `rooms()` lists rooms from `channel.sync` into the local cache, as the app does, continuing from the last sync of

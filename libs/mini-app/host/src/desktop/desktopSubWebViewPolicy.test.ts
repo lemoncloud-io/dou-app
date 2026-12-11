@@ -62,6 +62,26 @@ describe('the desktop sub view policy', () => {
         expect(decideDesktopSubWebViewNavigation(url, opened)).toBe(decision);
     });
 
+    it.each([
+        ['another https site', 'https://m.naver.com/', 'load'],
+        ['a sign-in host', 'https://nid.naver.com/login', 'load'],
+        ['an http site', 'http://m.naver.com/', 'block'],
+        ['an IP literal', 'https://127.0.0.1/', 'block'],
+        ['a port', 'https://m.naver.com:8443/', 'block'],
+        ['an invite link', 'https://app.chatic.io/i?t=abc', 'block'],
+        ['DoU’s web app', 'https://dou.chatic.io/', 'external'],
+        ['the sign-in relay', 'https://oauth2.eureka.codes/', 'external'],
+        ['the hub', 'https://apps.chatic.io/', 'external'],
+        ['a reviewed page', 'https://quiz.apps-dev.chatic.io/', 'external'],
+        ['userinfo that hides the real host', 'https://www.naver.com@evil.example/', 'block'],
+    ])('in an external view, decides %s (%s) as %s', (_label, url, decision) => {
+        expect(decideDesktopSubWebViewNavigation(url, 'https://www.naver.com', 'external')).toBe(decision);
+    });
+
+    it('keeps a reviewed view to its own origin', () => {
+        expect(decideDesktopSubWebViewNavigation('https://example.com/', opened, 'reviewed')).toBe('external');
+    });
+
     it('lets a frame load web and in-memory documents only', () => {
         expect(allowsSubWebViewFrame('https://youtube.com/embed/x')).toBe(true);
         expect(allowsSubWebViewFrame('blob:https://quiz.apps.chatic.io/1')).toBe(true);
@@ -93,6 +113,13 @@ describe('the desktop sub view policy', () => {
         expect(barTitleOf(view, { requested: 'DoU', document: 'DoU — Sign in', manifestName: 'DoU' })).toBe(
             'example.com'
         );
+    });
+
+    it('titles an external site with the host the page has reached', () => {
+        const view = { trust: 'external' as const, origin: 'https://www.naver.com' };
+
+        expect(barTitleOf(view, { pageOrigin: 'https://m.naver.com' })).toBe('m.naver.com');
+        expect(barTitleOf(view, {})).toBe('www.naver.com');
     });
 
     it('titles a trusted page with what it asked for, then its document, the web’s title, its manifest, its host', () => {

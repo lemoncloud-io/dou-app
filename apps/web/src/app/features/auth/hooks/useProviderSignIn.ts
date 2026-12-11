@@ -29,7 +29,7 @@ export const useProviderSignIn = (onSignedIn: () => void) => {
 
     const fail = (error: unknown) => {
         setPending(null);
-        logger.error('auth.provider_sign_in_failed', 'sign-in from the guest cloud prompt failed', { error });
+        logger.error('auth.provider_sign_in_failed', 'provider sign-in failed', { error });
         toast({
             title: t('mypageLogin.error'),
             description: t(signInFailureDescriptionKey(error)),
@@ -38,8 +38,14 @@ export const useProviderSignIn = (onSignedIn: () => void) => {
     };
 
     const finish = async (message: AppMessageData<'OnOAuthLogin'>) => {
-        const result = message.success ? message.data.result : undefined;
-        if (!result) return fail(message.success ? 'no credential' : message.error);
+        if (!message.success) return fail(message.error);
+        const result = message.data.result;
+        if (!result) {
+            setPending(null);
+            logger.warn('auth.provider_sign_in_empty', 'native sign-in returned no credential');
+            toast({ title: t('mypageLogin.oauthFailed'), variant: 'destructive' });
+            return;
+        }
         try {
             if (carriesRelayCode(result)) {
                 await runtime.session.createCredentialsByProvider(result.provider, result.code, {

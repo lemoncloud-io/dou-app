@@ -1077,7 +1077,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "dou-tauri"
+name = "dou-studio"
 version = "0.0.0"
 dependencies = [
  "arboard",

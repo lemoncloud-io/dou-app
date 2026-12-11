@@ -4,7 +4,7 @@ name: build-desktop-tauri
 #
 # Runs only to release, like release-cli: never on a pull request or a branch push.
 #
-# - Tag push desktop-tauri-dev-vX.Y.Z or desktop-tauri-prod-vX.Y.Z: a GitHub Release of that
+# - Tag push dou-studio-dev-vX.Y.Z or dou-studio-prod-vX.Y.Z: a GitHub Release of that
 #   stage and version, built from the tagged commit.
 # - Manual run without a version: macOS arm64, macOS x64 and Windows as run artifacts.
 # - Manual run with a version: a GitHub Release. macOS is signed with the Developer ID and
@@ -27,20 +27,20 @@ on:
                 default: ''
     push:
         tags:
-            - 'desktop-tauri-dev-v*'
-            - 'desktop-tauri-prod-v*'
+            - 'dou-studio-dev-v*'
+            - 'dou-studio-prod-v*'
 
 permissions:
     contents: read
 
 # Runs queue per stage and never cancel.
 concurrency:
-    group: build-desktop-tauri-stage-${{ inputs.stage || (startsWith(github.ref_name, 'desktop-tauri-prod-') && 'prod' || 'dev') }}
+    group: build-desktop-tauri-stage-${{ inputs.stage || (startsWith(github.ref_name, 'dou-studio-prod-') && 'prod' || 'dev') }}
     cancel-in-progress: false
 
 env:
     SKIP_MOBILE_POD: '1'
-    BUILD_STAGE: ${{ inputs.stage || (startsWith(github.ref_name, 'desktop-tauri-prod-') && 'prod' || 'dev') }}
+    BUILD_STAGE: ${{ inputs.stage || (startsWith(github.ref_name, 'dou-studio-prod-') && 'prod' || 'dev') }}
 
 jobs:
     plan:
@@ -64,14 +64,14 @@ jobs:
                   INPUT_VERSION: ${{ inputs.version }}
                   HAS_MAC_CERT: ${{ secrets.MAC_CSC_LINK != '' && secrets.MAC_CSC_KEY_PASSWORD != '' }}
                   HAS_NOTARY: ${{ secrets.APPLE_API_KEY != '' && secrets.APPLE_API_KEY_ID != '' && secrets.APPLE_API_ISSUER != '' }}
-                  HAS_UPDATER_KEY: ${{ secrets.DESKTOP_TAURI_UPDATER_KEY != '' && secrets.DESKTOP_TAURI_UPDATER_KEY_PASSWORD != '' }}
+                  HAS_UPDATER_KEY: ${{ secrets.DOU_STUDIO_UPDATER_KEY != '' && secrets.DOU_STUDIO_UPDATER_KEY_PASSWORD != '' }}
               run: |
                   arm='{"os":"macos-latest","platform":"macos-arm64"}'
                   x64='{"os":"macos-15-intel","platform":"macos-x64"}'
                   win='{"os":"windows-latest","platform":"windows-x64"}'
                   echo "matrix={\"include\":[$arm,$x64,$win]}" >>"$GITHUB_OUTPUT"
                   if [ "$EVENT" = push ]; then
-                      RELEASE_VERSION="${GITHUB_REF_NAME#desktop-tauri-"$BUILD_STAGE"-v}"
+                      RELEASE_VERSION="${GITHUB_REF_NAME#dou-studio-"$BUILD_STAGE"-v}"
                   else
                       RELEASE_VERSION="$INPUT_VERSION"
                   fi
@@ -84,7 +84,7 @@ jobs:
                       echo "::error::version '$RELEASE_VERSION' is not X.Y.Z"
                       exit 1
                   fi
-                  tag="desktop-tauri-$BUILD_STAGE-v$RELEASE_VERSION"
+                  tag="dou-studio-$BUILD_STAGE-v$RELEASE_VERSION"
                   # A tag push brings its own tag; a manual run must not reuse one.
                   if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
                       echo "::error::the release $tag already exists; pick a higher version"
@@ -97,7 +97,7 @@ jobs:
                   missing=()
                   [ "$HAS_MAC_CERT" = true ] || missing+=('MAC_CSC_LINK and MAC_CSC_KEY_PASSWORD (macOS signing)')
                   [ "$HAS_NOTARY" = true ] || missing+=('APPLE_API_KEY, APPLE_API_KEY_ID and APPLE_API_ISSUER (notarization)')
-                  [ "$HAS_UPDATER_KEY" = true ] || missing+=('DESKTOP_TAURI_UPDATER_KEY and DESKTOP_TAURI_UPDATER_KEY_PASSWORD (update signing)')
+                  [ "$HAS_UPDATER_KEY" = true ] || missing+=('DOU_STUDIO_UPDATER_KEY and DOU_STUDIO_UPDATER_KEY_PASSWORD (update signing)')
                   for item in "${missing[@]}"; do
                       if [ "$BUILD_STAGE" = prod ]; then
                           echo "::error::a prod release needs the secrets $item"
@@ -109,7 +109,7 @@ jobs:
                   {
                       echo 'release=true'
                       echo "tag=$tag"
-                      echo "feed_tag=desktop-tauri-$BUILD_STAGE-updates"
+                      echo "feed_tag=dou-studio-$BUILD_STAGE-updates"
                   } >>"$GITHUB_OUTPUT"
 
     installer:
@@ -275,7 +275,7 @@ jobs:
               if: env.RELEASE == 'true'
               shell: bash
               env:
-                  HAS_UPDATER_KEY: ${{ secrets.DESKTOP_TAURI_UPDATER_KEY != '' && secrets.DESKTOP_TAURI_UPDATER_KEY_PASSWORD != '' }}
+                  HAS_UPDATER_KEY: ${{ secrets.DOU_STUDIO_UPDATER_KEY != '' && secrets.DOU_STUDIO_UPDATER_KEY_PASSWORD != '' }}
               working-directory: apps/desktop-tauri/src-tauri
               run: |
                   node - <<'EOF' >> "$GITHUB_ENV"
@@ -303,8 +303,8 @@ jobs:
               shell: bash
               working-directory: apps/desktop-tauri/src-tauri
               env:
-                  TAURI_SIGNING_PRIVATE_KEY: ${{ env.RELEASE == 'true' && secrets.DESKTOP_TAURI_UPDATER_KEY || '' }}
-                  TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ env.RELEASE == 'true' && secrets.DESKTOP_TAURI_UPDATER_KEY_PASSWORD || '' }}
+                  TAURI_SIGNING_PRIVATE_KEY: ${{ env.RELEASE == 'true' && secrets.DOU_STUDIO_UPDATER_KEY || '' }}
+                  TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ env.RELEASE == 'true' && secrets.DOU_STUDIO_UPDATER_KEY_PASSWORD || '' }}
               run: |
                   bundles=nsis
                   if [ "$RUNNER_OS" = macOS ]; then bundles=app,dmg; fi
@@ -315,7 +315,7 @@ jobs:
                       # The x86_64 linker leaves binaries unsigned (arm64 signs them ad hoc), and the
                       # bundler can sign the app only when every binary inside carries a signature.
                       release_dir="$GITHUB_WORKSPACE/apps/desktop-tauri/target/release"
-                      presign="codesign --force --sign - $release_dir/dou-tauri $release_dir/dou-mcp $release_dir/dou-shellctl"
+                      presign="codesign --force --sign - $release_dir/dou-studio $release_dir/dou-mcp $release_dir/dou-shellctl"
                       printf '{"build":{"beforeBundleCommand":"%s"}}' "$presign" > "$RUNNER_TEMP/tauri.presign.conf.json"
                       configs+=(--config "$RUNNER_TEMP/tauri.presign.conf.json")
                   fi
@@ -353,7 +353,7 @@ jobs:
                   set -e
                   out="$RUNNER_TEMP/out"
                   mkdir -p "$out"
-                  name="dou-desktop-$BUILD_STAGE-${RELEASE_VERSION:-build}-$PLATFORM"
+                  name="dou-studio-$BUILD_STAGE-${RELEASE_VERSION:-build}-$PLATFORM"
                   bundle=apps/desktop-tauri/target/release/bundle
                   shopt -s nullglob
                   if [ "$RUNNER_OS" = macOS ]; then
@@ -368,7 +368,7 @@ jobs:
 
             - uses: actions/upload-artifact@v4
               with:
-                  name: dou-desktop-${{ matrix.platform }}
+                  name: dou-studio-${{ matrix.platform }}
                   path: ${{ runner.temp }}/out/*
                   if-no-files-found: error
 
@@ -405,7 +405,7 @@ jobs:
                   const fs = require('node:fs');
                   const { BUILD_STAGE: stage, RELEASE_VERSION: version, GITHUB_REPOSITORY: repo, TAG: tag } = process.env;
                   const base = `https://github.com/${repo}/releases/download/${tag}`;
-                  const prefix = `dou-desktop-${stage}-${version}`;
+                  const prefix = `dou-studio-${stage}-${version}`;
                   const targets = {
                       'darwin-aarch64': `${prefix}-macos-arm64.app.tar.gz`,
                       'darwin-x86_64': `${prefix}-macos-x64.app.tar.gz`,
@@ -417,7 +417,7 @@ jobs:
                       if (!fs.existsSync(sig)) throw new Error(`${sig} is missing`);
                       platforms[platform] = { signature: fs.readFileSync(sig, 'utf8').trim(), url: `${base}/${file}` };
                   }
-                  const manifest = { version, notes: `DoU desktop ${version} (${stage})`, pub_date: new Date().toISOString(), platforms };
+                  const manifest = { version, notes: `DoU Studio ${version} (${stage})`, pub_date: new Date().toISOString(), platforms };
                   fs.writeFileSync('dist/latest.json', `${JSON.stringify(manifest, null, 2)}\n`);
                   console.log(fs.readFileSync('dist/latest.json', 'utf8'));
                   EOF
@@ -439,11 +439,11 @@ jobs:
                       update_note='It carries no update signature, so installed apps do not update to it.'
                   fi
                   notes="$(printf '%s\n\n- %s\n- %s\n- %s\n\nBuild %s, commit %s.' \
-                      "DoU desktop app for the $BUILD_STAGE stage." "$mac_note" "$windows_note" "$update_note" \
+                      "DoU Studio for the $BUILD_STAGE stage." "$mac_note" "$windows_note" "$update_note" \
                       "$GITHUB_RUN_NUMBER" "${GITHUB_SHA:0:7}")"
                   gh release create "$TAG" "${files[@]}" -R "$GITHUB_REPOSITORY" \
                       --target "$GITHUB_SHA" --latest=false "${pre[@]}" \
-                      --title "DoU Desktop ($BUILD_STAGE) v$RELEASE_VERSION" --notes "$notes"
+                      --title "DoU Studio ($BUILD_STAGE) v$RELEASE_VERSION" --notes "$notes"
                   gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json url -q .url
 
             - name: point the update feed at the release
@@ -455,7 +455,7 @@ jobs:
                       pre=()
                       if [ "$BUILD_STAGE" = dev ]; then pre=(--prerelease); fi
                       gh release create "$FEED_TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false "${pre[@]}" \
-                          --title "DoU Desktop ($BUILD_STAGE) update feed" \
-                          --notes "Holds latest.json, the update feed of installed $BUILD_STAGE apps. It points at the newest desktop-tauri-$BUILD_STAGE-v* release. Do not delete it."
+                          --title "DoU Studio ($BUILD_STAGE) update feed" \
+                          --notes "Holds latest.json, the update feed of installed $BUILD_STAGE apps. It points at the newest dou-studio-$BUILD_STAGE-v* release. Do not delete it."
                   fi
                   gh release upload "$FEED_TAG" dist/latest.json --clobber -R "$GITHUB_REPOSITORY"

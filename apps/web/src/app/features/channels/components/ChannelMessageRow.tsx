@@ -412,6 +412,8 @@ export const ChannelMessageRow = ({
                                         expandCode: count => t('chat.room.codeBlock.expand', { count }),
                                         collapseCode: t('chat.room.codeBlock.collapse'),
                                         openSource: t('chat.room.attachment.openSource'),
+                                        openBuilder: t('chat.room.attachment.openBuilder'),
+                                        builderHint: t('chat.room.attachment.builderHint'),
                                     }}
                                 />
                             </div>

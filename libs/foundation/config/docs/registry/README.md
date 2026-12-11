@@ -16,7 +16,7 @@ libs/foundation/config/src/registry/
 ├── modules.ts     ALL_MODULES — the 14 domain modules, in merge order
 ├── system.ts   2  the two keys the lane machinery itself needs
 ├── env.ts     13  read-only build facts
-├── net.ts     13  endpoints, deeplink schemes, HTTP retry
+├── net.ts     14  endpoints, deeplink schemes, HTTP retry
 ├── ui.ts      16  user preferences — theme, blur, push mute, pin, sort, rail order, home sections, recent searches, photo grid columns, photo send grouping, phone country
 ├── log.ts     11  collection and upload levers, plus upload tuning
 ├── auth.ts    10  session, credential refresh and retry timing
@@ -30,7 +30,7 @@ libs/foundation/config/src/registry/
 └── checkout.ts 1  the web checkout's sandbox, a developer lever
 ```
 
-116 keys. `allModules.spec.ts` asserts that number, so it cannot drift silently — but the command is
+119 keys. `allModules.spec.ts` asserts that number, so it cannot drift silently — but the command is
 what proves it:
 
 ```bash
@@ -47,7 +47,7 @@ refuses to stop the boot.
 
 **A duplicate key does not throw.** `merge` keeps the **first** declaration, drops the later one, and
 calls `onDuplicateKey`. The reason to reject one is real — two domains reading the same key
-differently is a genuine bug — but 89 of 116 keys are developer-facing, and one mistake among those
+differently is a genuine bug — but 91 of 119 keys are developer-facing, and one mistake among those
 must not keep every user's app from starting. The check moved to a test instead. Merge order is fixed
 in `modules.ts`, so two devices never disagree about which declaration survived.
 
@@ -88,8 +88,8 @@ Measured from the source, and asserted in `allModules.spec.ts`.
 | ---------- | ---: | ------------------------------------------------------------------------------------------------------------------------- |
 | `user`     |    4 | Settings and its notification sub-page. A hand-built row per key, not a generated one                                     |
 | `labs`     |    2 | The Lab page's Experiments card. A hand-built row per key, like `user`; `feature.placeInvite` and `feature.chatInputLock` |
-| `dev`      |   89 | The web debug overlay's `ConfigScreen`, which lists them all and edits the ones this device may write                     |
-| `internal` |   21 | Nowhere. Code reads it, or product UI writes it through a flow of its own                                                 |
+| `dev`      |   90 | The web debug overlay's `ConfigScreen`, which lists them all and edits the ones this device may write                     |
+| `internal` |   22 | Nowhere. Code reads it, or product UI writes it through a flow of its own                                                 |
 
 **Declaring a surface does not create a screen.** There is no renderer that walks the registry and
 produces Settings rows. `ConfigScreen` is the one generic viewer and it covers `dev` only.
@@ -242,6 +242,8 @@ the value. `isOverridden` is true for rows 1 to 4 only, so the boot-time state l
 - **`debug.overlayEnabled` has a per-stage default** that removes the tap-count friction in LOCAL and DEV while PROD stays as strict as before. It and `debug.entryCode` are `meta`, so the unlock check does not apply to them. `entryCode` comes from the build only; unset, it is `''`, which means no code and no dialog (fail closed).
 - **`feature.auth.emailLogin` is off outside developer stages.** It exists to switch between seeded test accounts, not as a product entry point.
 - **`feature.auth.inviteAcceptPhoneVerify` and `feature.auth.guestCloudSave` are off outside developer stages.** They gate the phone check before a cloud invite is accepted and the save of device-only clouds to an account. Both stay off in PROD until the app that sends the accept token is in the stores; the server can turn them on (`server` is in `writableBy`). Off, the invite and cloud list screens are what they were.
+- **`feature.auth.oneScreenLogin` is off outside developer stages.** It gates the redesigned login screen, the question asked before a phone sign-in that could make a new account, and the account help page. The server can turn it on; off, the login screen is what it was.
+- **`feature.auth.accountScreens` is off outside developer stages.** It gates My page grouped by sign-in state, the sign-in methods screen and its attach sheet, and the logout dialog that lists what stays and which QR-signed-in devices log out with it. Off, My page, account info and the two logout dialogs are what they were. The device-only cloud card on My page also needs `feature.auth.guestCloudSave`, which supplies its data.
 - **`feature.placeInvite` ships opt-in.** A place invite cannot be taken back once issued and the invitee appears in no member list, so it is not on everyone's home menu by default. `feature.chatInputLock` (the per-room composer lock) is opt-in for the same reason: nobody knows yet whether a per-room lock is wanted.
 - **`ui.language` uses `shell`** so the choice reaches the native app and survives a WebView storage wipe. `apps/web` resolves the language before `config.init()` runs, so it reads the boot envelope and the local mirror itself, in the resolver's order. `ui.phoneCountry` is `local` rather than `shell`: it is a convenience of this browser, and the device locale is a fine fallback.
 - **`ui.channelSort`, `pinnedChannels`, `homeSectionsCollapsed`, `recentSearches`, `photoGridColumns` and `photoSendGrouped` are `internal`** even though a person changes them, because they change through a picker, a gesture or a header rather than a settings screen, and a generic settings UI must not render a row for them.

@@ -2,9 +2,10 @@ import { join } from 'node:path';
 
 import { AppBridgeHost } from '@chatic/bridge-host';
 import { awaitFcmToken, startPush } from '@chatic/push-desktop';
-import type { SecureStorage } from '@chatic/storage-safe-storage';
+import type { ISecureStorage } from '@chatic/storage-safe-storage';
 import { app, BrowserWindow, nativeTheme } from 'electron';
 import { IS_DEV_CHANNEL, readFcmConfig } from './appChannel';
+import type { EngineSession } from './engine/engineSession';
 import { resolveAppLanguage } from './appLanguage';
 import { DESKTOP_MAIN_HOST_OPTIONS, registerHandlers } from './bridgeHandlers';
 import { registerBridgeIpc, TO_WEB_CHANNEL } from './bridgeIpc';
@@ -18,7 +19,7 @@ import { createTray } from './menus';
 import { bindNavigationGates } from './navigationGates';
 import { setBadgeCount, showOsNotification } from './osNotifications';
 import { electronPushHost } from './pushHost';
-import { pushDeeplink, pushFcmMessage, pushFcmToken } from './shellEvents';
+import { pushDeeplink, pushFcmMessage, pushFcmToken, pushRuntime } from './shellEvents';
 import { shellState } from './shellState';
 import { type DesktopSubWebViewService, forwardSubWebViewClosed } from './subWebView/DesktopSubWebViewService';
 import { attachDesktopSubWebView } from './subWebView/desktopSubWebViewWindow';
@@ -26,9 +27,12 @@ import { startUpdater } from './updater';
 import { resolveWebUrl } from './webUrl';
 import { BOUNDS_MIN_HEIGHT, BOUNDS_MIN_WIDTH, loadWindowBounds, saveWindowBounds } from './windowBounds';
 
+const UPDATE_QUIT_WAIT_MS = 15_000;
+
 export interface MainWindowDeps {
-    secureStorage: SecureStorage;
+    secureStorage: Pick<ISecureStorage, 'get' | 'save' | 'clear'>;
     subWebViewService: DesktopSubWebViewService;
+    engine?: EngineSession;
 }
 
 const SPLASH_HTML = `<!doctype html><html><head><meta charset="utf-8"><style>
@@ -40,7 +44,7 @@ const SPLASH_HTML = `<!doctype html><html><head><meta charset="utf-8"><style>
   @media (prefers-reduced-motion:reduce){.ring{animation:none}}
 </style></head><body><div class="wrap"><div class="ring"></div><div class="label">Loading DoU…</div></div></body></html>`;
 
-export const createWindow = ({ secureStorage, subWebViewService }: MainWindowDeps): BrowserWindow => {
+export const createWindow = ({ secureStorage, subWebViewService, engine }: MainWindowDeps): BrowserWindow => {
     const saved = loadWindowBounds();
     const win = new BrowserWindow({
         width: saved?.width ?? 1280,
@@ -78,7 +82,14 @@ export const createWindow = ({ secureStorage, subWebViewService }: MainWindowDep
         setBadgeCount: (count, overlayIconDataUrl) => setBadgeCount(win, count, overlayIconDataUrl),
         secureStorage,
         subWebView: subWebViewService,
+        ...(engine ? { engine } : {}),
     });
+    const stopEnginePushes = engine?.onPush((type, data) => pushRuntime(host, type, data));
+    if (engine) {
+        win.webContents.on('did-start-navigation', details => {
+            if (details.isMainFrame && !details.isSameDocument) engine.pageLoading();
+        });
+    }
 
     const stopForwardingSubWebView = forwardSubWebViewClosed(subWebViewService, host);
     const detachSubWebView = attachDesktopSubWebView(win, subWebViewService, {
@@ -90,12 +101,21 @@ export const createWindow = ({ secureStorage, subWebViewService }: MainWindowDep
         logWarn: (message, detail) => console.warn(`[sub-webview] ${message}`, detail),
     });
     win.once('closed', () => {
+        stopEnginePushes?.();
         stopForwardingSubWebView();
         detachSubWebView();
     });
 
-    startUpdater(host, () => {
+    startUpdater(host, async () => {
         shellState.isQuitting = true;
+        shellState.installingUpdate = true;
+        if (!engine) return;
+        await engine.handBack();
+        setTimeout(() => {
+            shellState.isQuitting = false;
+            shellState.installingUpdate = false;
+            if (!win.isDestroyed()) win.webContents.reload();
+        }, UPDATE_QUIT_WAIT_MS);
     });
 
     startPush(

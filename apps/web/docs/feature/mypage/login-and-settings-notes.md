@@ -7,6 +7,10 @@
 
 ## Login screen
 
+With `feature.auth.oneScreenLogin` on, `LoginPage` renders the one-screen login from `features/auth`
+instead ([login-entry.md](../auth/login-entry.md)); the notes below hold for both, and leaving goes through
+the shared `useLeaveLogin`.
+
 - **The credential arrives on a subscription, not on the call that starts the flow.**
   `providerSignIn.start` only fires the request; the provider's UI then belongs to the user for as long as
   they need. The screen subscribes once for its lifetime and reads the latest handler through a ref, so a

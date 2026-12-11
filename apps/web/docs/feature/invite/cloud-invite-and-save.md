@@ -10,6 +10,7 @@ and sign-in before the accept is [ADR-0407](../../../../../docs/adr/0407-the-clo
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `feature.auth.inviteAcceptPhoneVerify` | Invite confirm with the phone step, its error dialogs, the sign-in card                                                          |
 | `feature.auth.guestCloudSave`          | The save screen, the Save button on list rows, the My page save row, sign-in first on invite confirm (with the phone-check flag) |
+| `feature.auth.accountScreens`          | With the save flag, My page's card of clouds joined without sign-in with Link per row, and the move row in the clouds group      |
 
 Both are off by default and on in LOCAL and DEV. With a flag off, the screens it gates are the ones
 [the cloud accept pipeline](./README.md#accepting-a-cloud-invite) describes.
@@ -100,11 +101,13 @@ flowchart LR
 
 ## Saving
 
-- **The save screen** opens once, right after a sign-in, when there are candidates. Rows start
-  checked. Save calls `link-guest` for each in turn and marks every row with its outcome. All saved
-  closes the screen and goes to the cloud list; any failure shows the partial result ("1 of 2 saved")
-  with a retry for the rows that lost the connection. "Later" closes it; My page keeps a row that
-  counts the clouds only on this phone and reopens the screen.
+- **The move screen** (`features/auth/components/LinkCloudsScreen.tsx`, a full screen) opens once,
+  right after a sign-in, when there are candidates. Its copy says "연동" (link): "2곳 연동하기" on the
+  button, "나중에" (Later) under it. Rows start checked. The button calls `link-guest` for each in turn
+  and marks every row with its outcome; a blocked row shows its reason in place. All moved closes the
+  screen; any failure shows the partial result ("2곳 중 1곳 연동됨") with a retry for the rows that
+  lost the connection. "Later" closes it; My page keeps a row that counts the clouds only on this phone
+  and reopens the screen. Details are in [auth/login-entry.md](../auth/login-entry.md#move-screen).
 - **The cloud list** (`CloudSessionSheet`) has three sections: the default home, clouds I made, and
   joined. Joined is the server's joined list merged with the device records the current sign-in state
   may see. A row only this device holds carries the "로그인 없이 참여" tag (en `Joined without
@@ -125,7 +128,8 @@ sign-in`) with an ⓘ, and a "저장" (`Save`) button. Signed in, Save saves at 
   that is open. Signed out, My page lists the clouds joined without sign-in under
   "로그인 없이 참여한 클라우드 N곳", each with Save, and Settings has no logout. Logout ends only the account sign-in: the
   account tokens go, clouds saved to the account are hidden, and the device's records of clouds joined
-  without sign-in stay. The logout confirm adds one line saying how many of those stay usable.
+  without sign-in stay. The logout confirm adds one line saying how many of those stay usable. With `feature.auth.accountScreens` on,
+  My page draws them as described in [mypage](../mypage/README.md#the-account-screens-split-my-page-by-sign-in-state), and the action is "연동".
 - A cloud opened by QR on a computer is tagged as the only one open there and is never a candidate.
 
 The words on these screens never say "guest".

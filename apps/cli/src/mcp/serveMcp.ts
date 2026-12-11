@@ -85,13 +85,15 @@ export const startMcp = async (
     stage: Stage = 'prod',
     runtimeHost?: NodeRuntimeHost,
     unconfigured?: string,
-    net?: EngineNet
+    net?: EngineNet,
+    mcpProgram?: readonly string[],
+    serverName?: string
 ): Promise<() => Promise<void>> => {
     const getSettings = readSettingsFile(profile);
     const backend = runtimeBackend(runtime);
     const agent = createAgentTools({ backend, getSettings, ...(net ? { socketEvents: net.socketEvents } : {}) });
     const activity = createActivityLog();
-    const ask = askService({ profile, stage, activity });
+    const ask = askService({ profile, stage, activity, ...(mcpProgram ? { program: mcpProgram } : {}) });
     const handler = createMcpHandler({
         tools: [
             ...recordedTools([...agent.tools, ...settingsTools({ profile })], activity),
@@ -103,7 +105,12 @@ export const startMcp = async (
             ...statusMethods(profile),
             ...activityMethods(activity),
             ...settingsMethods({ profile }),
-            ...registerMethods({ profile, stage }),
+            ...registerMethods({
+                profile,
+                stage,
+                ...(mcpProgram ? { program: mcpProgram } : {}),
+                ...(serverName ? { name: serverName } : {}),
+            }),
             ...pairMethods(undefined, { unconfiguredReason: unconfigured }),
             ...guestMethods({ unconfiguredReason: unconfigured }),
             ...requestMethods({ tools: agent.tools, backend, activity, onPosted: ask.posted }),

@@ -35,7 +35,8 @@ const EXTERNAL_MANIFEST: ResolvedSubWebViewManifest = Object.freeze({
 export const SubWebViewScreen = ({ route, navigation }: SubWebViewScreenProps) => {
     const { viewId, url, title, params, appId, trust } = route.params;
     const external = trust === 'external';
-    const externalTitle = external ? (subWebViewOriginOf(url)?.slice('https://'.length) ?? '') : null;
+    const [pageOrigin, setPageOrigin] = useState(() => subWebViewOriginOf(url));
+    const externalTitle = external ? (pageOrigin?.slice('https://'.length) ?? '') : null;
     const [manifest, setManifest] = useState<ResolvedSubWebViewManifest | null>(external ? EXTERNAL_MANIFEST : null);
     const [pageTitle, setPageTitle] = useState<string | undefined>(undefined);
     const [requestedTitle, setRequestedTitle] = useState<string | undefined>(undefined);
@@ -60,6 +61,15 @@ export const SubWebViewScreen = ({ route, navigation }: SubWebViewScreenProps) =
             live = false;
         };
     }, [url, external, navigation]);
+
+    const onPageUrlChange = useCallback((next: string | null) => {
+        if (next === null) {
+            setPageOrigin(null);
+            return;
+        }
+        const origin = subWebViewOriginOf(next);
+        if (origin) setPageOrigin(origin);
+    }, []);
 
     const close = useCallback(() => {
         const result = subWebViewService.close(viewId, 'user');
@@ -105,7 +115,11 @@ export const SubWebViewScreen = ({ route, navigation }: SubWebViewScreenProps) =
         >
             {manifest && !barless && (
                 <View style={styles.bar}>
-                    <Text style={[styles.title, { color: foreground }]} numberOfLines={1}>
+                    <Text
+                        style={[styles.title, { color: foreground }]}
+                        numberOfLines={1}
+                        ellipsizeMode={external ? 'head' : 'tail'}
+                    >
                         {externalTitle ?? requestedTitle ?? pageTitle ?? title ?? manifest.name ?? ''}
                     </Text>
                     {closeControl(false)}
@@ -124,6 +138,7 @@ export const SubWebViewScreen = ({ route, navigation }: SubWebViewScreenProps) =
                     onRequestClose={close}
                     onTitleChange={setPageTitle}
                     onTitleRequest={setRequestedTitle}
+                    onPageUrlChange={onPageUrlChange}
                     display={manifest.display}
                     {...(immersive ? { insets } : {})}
                 />

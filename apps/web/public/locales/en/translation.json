@@ -180,7 +180,8 @@
                 "notification": "Notifications",
                 "app": "App Settings",
                 "support": "Support & Info"
-            }
+            },
+            "help": "Help"
         },
         "lab": {
             "title": "Lab",
@@ -562,7 +563,9 @@
                 "notEnterable": "Available once the cloud can be used",
                 "retry": "Try again",
                 "retrySuccess": "Started creating the cloud again.",
-                "retryFailed": "Couldn't try again. Please try again in a moment."
+                "retryFailed": "Couldn't try again. Please try again in a moment.",
+                "keys": "Access keys",
+                "usage": "Usage"
             },
             "detail": {
                 "title": "Cloud information",
@@ -586,7 +589,276 @@
             },
             "entering": "Connecting to the cloud",
             "enterFailed": "Could not connect to the cloud",
-            "retry": "Retry"
+            "retry": "Retry",
+            "keys": {
+                "create": "New access key",
+                "intro": "People with an access key can deploy apps to this cloud from Claude Code on their own computer. Check which keys each member has, and revoke keys that are no longer needed.",
+                "membersTitle_one": "{{count}} member",
+                "membersTitle_other": "{{count}} members",
+                "count": "{{active}} of {{max}} keys in use",
+                "memberMe": "{{name}} (you)",
+                "formerMember": "Someone who left the cloud",
+                "role": {
+                    "owner": "Owner",
+                    "member": "Member"
+                },
+                "keyCount_one": "{{count}} key",
+                "keyCount_other": "{{count}} keys",
+                "memberNoKey": "No keys in use.",
+                "issueTo": "Issue key",
+                "endedTitle_one": "{{count}} ended key",
+                "endedTitle_other": "{{count}} ended keys",
+                "endedDescription": "These keys expired or were revoked. They can no longer be used to deploy.",
+                "disabled": "Issuing new access keys is turned off for this cloud. You can still revoke existing keys.",
+                "limitReached": "You have reached the maximum number of keys in use. Revoke one to issue a new key.",
+                "status": {
+                    "active": "In use",
+                    "expired": "Expired",
+                    "revoked": "Revoked"
+                },
+                "field": {
+                    "holder": "Recipient",
+                    "remaining": "Time left",
+                    "lastUsed": "Last used",
+                    "endedAt": "Ended on",
+                    "issuedBy": "Issued by",
+                    "createApps": "Create apps",
+                    "apps": "App access"
+                },
+                "value": {
+                    "days_one": "{{count}} day",
+                    "days_other": "{{count}} days",
+                    "hours_one": "{{count}} hour",
+                    "hours_other": "{{count}} hours",
+                    "noExpiry": "No expiry",
+                    "neverUsed": "Not used yet",
+                    "daysAgo_one": "{{count}} day ago",
+                    "daysAgo_other": "{{count}} days ago",
+                    "hoursAgo_one": "{{count}} hour ago",
+                    "hoursAgo_other": "{{count}} hours ago"
+                },
+                "byAdmin": "DoU team",
+                "unnamed": "Unnamed key",
+                "revoke": "Revoke",
+                "revokeAll": "Revoke all keys",
+                "revokeConfirm": "Revoke this key? Its recipient can no longer deploy with it.",
+                "revokeAllConfirm": "Revoke every key for this cloud? No recipient will be able to deploy.",
+                "revoked": "Key revoked",
+                "revokeUnconfirmed": "Couldn't confirm the revoke. Tap again.",
+                "rateLimited": "Too many requests. Try again shortly.",
+                "invalid": "Check what you entered.",
+                "failed": "Could not load. Try again.",
+                "issue": {
+                    "user": "Recipient",
+                    "lifetime": "Valid for",
+                    "days7": "7 days",
+                    "days90": "90 days",
+                    "noExpiryNote": "A key with no expiry stays usable until you revoke it.",
+                    "name": "Key name (optional)",
+                    "namePlaceholder": "Work laptop",
+                    "next": "Next",
+                    "confirmTitle": "Issue this access key?",
+                    "confirmBody": "{{user}} will be able to deploy to this cloud for {{count}} days.",
+                    "confirmBodyNoExpiry": "{{user}} will be able to deploy to this cloud until the key is revoked.",
+                    "submit": "Issue",
+                    "done": "Key issued",
+                    "connectHint": "Let {{user}} know. They run these in Claude Code on their own computer:\ndou login → dou start → dou connect claude"
+                },
+                "access": {
+                    "title": "What this key can do",
+                    "createApps": "Create new apps",
+                    "createAppsHint": "Can create new apps. The key gets read, edit and delete on apps it creates. Names already in use are refused.",
+                    "ownerAll": "The cloud owner has every permission on every app.",
+                    "ownerAllShort": "All apps · all permissions (owner)",
+                    "allApps": "All apps, all permissions",
+                    "allAppsHint": "Read, edit and delete on every app of this cloud, existing and new.",
+                    "allAppsShort": "All apps · all permissions",
+                    "yes": "Allowed",
+                    "no": "Not allowed",
+                    "none": "None",
+                    "everyApp": "All apps",
+                    "existingApps": "Current app access"
+                },
+                "perm": {
+                    "read": "Read",
+                    "edit": "Edit",
+                    "delete": "Delete"
+                },
+                "edit": {
+                    "title": "Change access",
+                    "note": "Changes apply right away. Keys already in use follow the new permissions from their next call.",
+                    "save": "Save",
+                    "saved": "Access updated"
+                },
+                "saveFailed": "Could not save. Try again."
+            },
+            "usage": {
+                "invalidRange": "This range can't be shown. Go back to the last 7 days.",
+                "resetRange": "Show the last 7 days",
+                "title": "Usage",
+                "refresh": "Reload",
+                "topSpend": "Biggest cost: {{name}} {{amount}} ({{share}})",
+                "estimateNote": "Estimated from AWS list prices. Your actual bill may differ.",
+                "whereTitle": "Where the money went",
+                "todayTitle": "How much was used today",
+                "todayHint": "Counts and amounts since midnight, not money. The arrow (→) names the cost item each one feeds, usually about a day later.",
+                "countsToward": "→ {{name}}",
+                "asOfMetric": "As of {{time}}. Updates every hour.",
+                "metricLimited": "Can't refresh again today, so this shows the {{time}} values.",
+                "mixed": "This amount combines {{services}}. AWS bills it as one line, so it can't be split.",
+                "scopeNote": "Totals for the whole cloud account, including what DoU itself uses.",
+                "unavailable": "Couldn't load cost data right now.",
+                "metricUnavailable": "Today's usage isn't available right now.",
+                "failed": "Could not load. Try again.",
+                "notReady": "This cloud is still being set up.",
+                "group": {
+                    "logs": {
+                        "name": "Log collection",
+                        "hint": "Collecting the run records your services write"
+                    },
+                    "dataStorage": {
+                        "name": "Data and file storage",
+                        "hint": "How much is kept in the database and file storage"
+                    },
+                    "dataAccess": {
+                        "name": "Database reads and writes",
+                        "hint": "How many times the app read and wrote data"
+                    },
+                    "functions": {
+                        "name": "Function runs (server functions)",
+                        "hint": "How often and how long server functions ran to handle requests"
+                    },
+                    "messaging": {
+                        "name": "Task handoff (queues and notifications)",
+                        "hint": "Putting work on queues and sending notifications"
+                    },
+                    "fileRequests": {
+                        "name": "File requests",
+                        "hint": "Requests to upload and download files"
+                    },
+                    "realtime": {
+                        "name": "Live connection messages",
+                        "hint": "Messages the app and server exchanged in real time"
+                    },
+                    "other": {
+                        "name": "Unclassified charges",
+                        "hint": "AWS charges not in the items above"
+                    }
+                },
+                "line": {
+                    "log.ingest": "Collecting logs",
+                    "storage.size": "Storage used",
+                    "ddb.backup": "Database backups",
+                    "s3.tags": "File tags",
+                    "ddb.read": "Data reads",
+                    "ddb.write": "Data writes",
+                    "lambda.duration": "Run time",
+                    "lambda.requests": "Runs",
+                    "queue.requests": "Queue requests",
+                    "sns.delivery": "Notifications sent",
+                    "s3.requests": "File requests",
+                    "ws.messages": "Live messages"
+                },
+                "service": {
+                    "s3": "file storage",
+                    "dynamodb": "database",
+                    "logs": "logs",
+                    "lambda": "server functions",
+                    "sqs": "queues",
+                    "sns": "notifications",
+                    "apigateway": "live connections"
+                },
+                "metric": {
+                    "logIngestBytes": {
+                        "label": "Logs collected today",
+                        "value": "{{value}}"
+                    },
+                    "ddbReadUnits": {
+                        "label": "Times data was read",
+                        "value": "{{value}}"
+                    },
+                    "ddbWriteUnits": {
+                        "label": "Times data was written",
+                        "value": "{{value}}"
+                    },
+                    "lambdaInvocations": {
+                        "label": "Server function runs",
+                        "value": "{{value}}"
+                    },
+                    "lambdaDurationMs": {
+                        "label": "Server function time (total)",
+                        "value": "{{value}}"
+                    },
+                    "sqsRequests": {
+                        "label": "Queue requests",
+                        "value": "{{value}}"
+                    },
+                    "wsMessages": {
+                        "label": "Live messages",
+                        "value": "{{value}}"
+                    }
+                },
+                "legend": {
+                    "aws": "Totaled by AWS (solid bar)",
+                    "usage": "Estimated from usage (striped bar)"
+                },
+                "dayAwsPending": "Totaled by AWS. Not final yet, so it may change slightly.",
+                "hourAxis": "{{hour}}:00",
+                "hourRange": "Hour from {{hour}}",
+                "calib": {
+                    "ok": "Adjusted against the AWS total for {{date}}.",
+                    "none": "No AWS total yet, so this uses usage alone. It may be far off.",
+                    "capped": "The AWS total differed a lot, so the adjustment is capped at {{factor}}x. It may be far off."
+                },
+                "peakHour": "Costliest hour: {{when}}, {{amount}} ({{name}} {{part}})",
+                "perDayMax": "Up to {{amount}} a day",
+                "perHourMax": "Up to {{amount}} an hour",
+                "hourSplitAws": "AWS's daily total split by how much was used each hour. Data and file storage is spread evenly over the day.",
+                "hourSplitUsage": "Estimated from hourly usage. Data and file storage is spread evenly over the day.",
+                "restGroup": "Everything else",
+                "periodRange": "{{from}} – {{to}} ({{days}} days)",
+                "periodSpent": "Spent in the chosen period",
+                "periodEmpty": "No data for this period.",
+                "scopePeriod": "Chosen period",
+                "forecast": "Forecast to month end",
+                "forecastHint": "Based on the daily average so far",
+                "noHourly": "No hourly amounts for this day.",
+                "noHourlyHint": "Hourly amounts are kept for the last 14 days (from {{date}}). Here is this day by item.",
+                "totalSplit": "Totaled by AWS {{aws}} + estimated from usage {{usage}}",
+                "totalUsageOnly": "All estimated from usage. No AWS totals have arrived yet.",
+                "periodFrom": "Start",
+                "periodTo": "End",
+                "periodPrev": "Previous period",
+                "periodNext": "Next period",
+                "quick": {
+                    "week": "Last 7 days",
+                    "thisMonth": "This month",
+                    "months": "Last {{count}} months"
+                },
+                "periodFix": {
+                    "reordered": "The end was before the start, so both are set to the same day (month).",
+                    "trimmed": "By day you can view up to {{days}} days at once, because each day's hourly values are read separately. The range was shortened.",
+                    "trimmedMonth": "By month you can view up to {{months}} months at once, because data is kept for one year. The range was shortened.",
+                    "future": "Dates after today can't be picked, so the range ends today."
+                },
+                "periodTitle": "Spend by period",
+                "hourlyTitle": "Spend by hour",
+                "hourDate": "Day to view",
+                "dayPrev": "Previous day",
+                "dayNext": "Next day",
+                "todayChip": "Today",
+                "todaySoFar": "Spent today so far",
+                "daySpent": "Spent on {{date}}",
+                "dayEmpty": "No data for this day.",
+                "grain": {
+                    "day": "By day",
+                    "month": "By month"
+                },
+                "monthRange": "{{from}} – {{to}} ({{count}} months)",
+                "perMonthMax": "Up to {{amount}} a month",
+                "dayBarHint": "Tap a bar to show that day in the hourly chart at the top.",
+                "monthBarHint": "Tap a bar to open that month by day. Months that include estimates are striped."
+            }
         },
         "policy": {
             "title": "Terms & Policies",
@@ -609,6 +881,101 @@
         "clearCache": {
             "title": "Clear cache",
             "failed": "Couldn't clear the whole cache. Please try again."
+        },
+        "myKeys": {
+            "entry": "My access keys",
+            "empty": "You have no access keys.",
+            "emptyDescription": "Ask your cloud admin for an access key.",
+            "howTo": "Use from Claude Code\ndou login → dou start → dou connect claude",
+            "partial": "Some clouds could not be loaded.",
+            "intro": "Access keys you received. The cloud admin issues and revokes them."
+        },
+        "accountScreens": {
+            "profile": {
+                "signedOut": "Not signed in",
+                "onlyThisPhone": "Using it on this phone only",
+                "onlyThisDevice": "Using it on this device only",
+                "benefitPhone": "Your chats stay when you change phones",
+                "benefitComputer": "Pick up where you left off on a computer",
+                "signIn": "Sign in",
+                "signedInWith": "Signed in with {{method}}",
+                "paired": "Signed in from another device",
+                "pairedNotice": "This device signed in from another device. If you log out there, it logs out here too."
+            },
+            "section": {
+                "account": "My account",
+                "clouds": "Clouds",
+                "devices": "Other devices"
+            },
+            "row": {
+                "signIns": "Sign-in methods",
+                "clouds": "My clouds · Invited clouds",
+                "cloudCounts": "My clouds {{owned}} · Invited clouds {{joined}}",
+                "cloudOwnedCount": "My clouds {{owned}}",
+                "moveToAccount": "Link to account",
+                "qrSignIn": "Sign in on another device",
+                "qrSignInHint": "Connect with a QR or a code",
+                "devices": "Signed-in devices"
+            },
+            "deviceOnly": {
+                "title_one": "{{count}} cloud joined without signing in",
+                "title_other": "{{count}} clouds joined without signing in",
+                "infoLabel": "About clouds joined without signing in",
+                "info": "You were invited without signing in, so it only lives on this phone. If you lose the phone you can't get back in, so sign in and link it to your account.",
+                "move": "Link",
+                "leaveHint": "To leave a cloud, tap \"Leave\" in that cloud's settings."
+            },
+            "signIns": {
+                "title": "Sign-in methods",
+                "intro": "Whichever of these you sign in with, it's the same account.",
+                "introHint": "Link more than one, so you can still get in if one stops working.",
+                "method": {
+                    "google": "Google",
+                    "apple": "Apple",
+                    "phone": "Phone number",
+                    "email": "Email"
+                },
+                "phoneHint": "{{last4}}",
+                "notAttached": "Not linked",
+                "attached": "Linked",
+                "attach": "Link",
+                "mobileOnly": "You can link it in the phone app",
+                "otherSocial": "Can't link alongside {{provider}}",
+                "failed": "Couldn't link it. Please try again in a moment."
+            },
+            "attach": {
+                "beforeTitle": {
+                    "google": "Link Google to this account?",
+                    "apple": "Link Apple to this account?",
+                    "phone": "Link a phone number to this account?"
+                },
+                "beforeBody": "Signing in with {{method}} brings you to this account too.",
+                "beforeNote": "Once linked, it can't be unlinked.",
+                "continue": "Continue with {{method}}",
+                "doneTitle": "You can now sign in with {{method}} too",
+                "doneNote": "Whichever of {{methods}} you use, it's the same account.",
+                "blockedTitle": {
+                    "google": "This Google account is already in another DoU account",
+                    "apple": "This Apple ID is already in another DoU account",
+                    "phone": "This number is already in another DoU account"
+                },
+                "blockedBody": "You signed in with {{method}} before, so it has its own account.",
+                "blockedNote": "The two accounts can't be merged.",
+                "blockedTip": "It's best to keep using the account with more chats.",
+                "keep": "Leave it",
+                "switch": "Sign in with the {{method}} account instead"
+            },
+            "logout": {
+                "title": "Log out on this device?",
+                "keepsAccount": "Your chats and clouds are still there when you sign back in.",
+                "keepsDeviceOnly_one": "You can keep using {{count}} cloud joined without signing in after you log out.",
+                "keepsDeviceOnly_other": "You can keep using {{count}} clouds joined without signing in after you log out.",
+                "pairedDevices_one": "{{count}} device you signed in from this one logs out too.",
+                "pairedDevices_other": "{{count}} devices you signed in from this one log out too.",
+                "onlyThisDevice": "Only this device logs out. Your phone stays signed in.",
+                "done": "Logged out",
+                "cloudNote": "A cloud screen already open there may stay until that device checks again."
+            }
         }
     },
     "notifications": {
@@ -937,7 +1304,9 @@
             "goBack": "Go Back",
             "inputPlaceholder": "Enter a message",
             "attachment": {
-                "openSource": "View source"
+                "openSource": "View source",
+                "openBuilder": "Open in builder",
+                "builderHint": "You can view this card in Block Kit Builder."
             },
             "unknown": "Unknown",
             "am": "AM",
@@ -1031,7 +1400,8 @@
             },
             "openProfile": "View {{name}}'s profile",
             "openMembers": "View members",
-            "openSettings": "Room settings"
+            "openSettings": "Room settings",
+            "openSearch": "Search this room"
         },
         "settings": {
             "title": "Room Settings",
@@ -1176,7 +1546,10 @@
             "newReplyCount_other": "{{count}} new comments",
             "mentionsMe": "Mentions you",
             "lastReply": "{{name}}: {{text}}",
-            "rootOutsideJoinWindow": "That message is from before you rejoined, so it isn't shown here. It is still on the other participant's screen."
+            "rootOutsideJoinWindow": "That message is from before you rejoined, so it isn't shown here. It is still on the other participant's screen.",
+            "source": "A reply to a message from {{date}} in {{room}}",
+            "sourceUndated": "A reply to a message in {{room}}",
+            "openInRoom": "View in chat"
         },
         "mention": {
             "listLabel": "People to mention",
@@ -1468,6 +1841,22 @@
             "linkCopied_one": "Link copied",
             "hideTitleMany_one": "Delete 1 file?",
             "hidden_one": "Deleted 1 file"
+        },
+        "search": {
+            "mode": "Room search",
+            "otherRooms": "Search other rooms",
+            "showList_one": "List {{count}}",
+            "showList_other": "List {{count}}",
+            "count_one": "{{count}} found",
+            "count_other": "{{count}} found",
+            "position": "{{index}} of {{total}}",
+            "none": "No messages found",
+            "older": "Older match",
+            "newer": "Newer match",
+            "listTitle_one": "{{count}} in this room",
+            "listTitle_other": "{{count}} in this room",
+            "listOnly_one": "{{count}} in threads, see the list",
+            "listOnly_other": "{{count}} in threads, see the list"
         }
     },
     "search": {
@@ -1486,7 +1875,10 @@
         "searching": "Searching",
         "scopeNotice": "Only this cloud is searched",
         "scopeNoticeNamed": "Only '{{cloud}}' is searched",
-        "unknownSender": "Unknown user"
+        "unknownSender": "Unknown user",
+        "roomPlaceholder": "Search this room",
+        "roomScopeHint": "Only messages saved on this device are searched.",
+        "threadReply": "Thread reply"
     },
     "placeSettings": {
         "title": "Place Settings",
@@ -2765,13 +3157,6 @@
             "description": "Signing in saves this cloud to that account. It shows on your other devices too."
         },
         "save": {
-            "title": "Move the clouds you joined on this device to your account?",
-            "description": "Once moved, they show when you sign in on other devices. Chats and profiles stay as they are.",
-            "partial": "Saved {{done}} of {{total}}",
-            "later": "Later",
-            "confirm": "Save",
-            "retry_one": "Retry {{count}} cloud",
-            "retry_other": "Retry {{count}} clouds",
             "row": {
                 "saved": "Saved",
                 "blocked": "Can't save",
@@ -2799,5 +3184,147 @@
         "myPageSignedOut_other": "{{count}} clouds joined without signing in",
         "logoutKeeps_one": "You can keep using {{count}} cloud joined without signing in on this device after you log out.",
         "logoutKeeps_other": "You can keep using {{count}} clouds joined without signing in on this device after you log out."
+    },
+    "oneScreenLogin": {
+        "title": "Sign in to DoU",
+        "subtitle": "Sign in to pick up the same chats and clouds on your other devices.",
+        "phone": "Continue with phone number",
+        "qr": "Sign in with another device",
+        "qrHint": "Connect with a QR or a code",
+        "newOrReturning": "If it's your first time, a new account is made. If you used this way before, you go back to that account.",
+        "help": "Help"
+    },
+    "newAccountCheck": {
+        "title": "Have you used DoU with Google or Apple?",
+        "body": "Sign in that way to keep your chats in one account.",
+        "bodyQr": "If you use it that way in the phone app, sign in with another device to keep your chats in one account.",
+        "google": "Sign in with Google",
+        "apple": "Sign in with Apple",
+        "firstTime": "It's my first time, continue with my number",
+        "cannotMerge": "An account made with a number can't be merged later."
+    },
+    "linkClouds": {
+        "signedIn": "Signed in",
+        "title": "Link the clouds you joined on this device to your account?",
+        "description": "Once linked, they show when you sign in on other devices. Chats and profiles stay as they are.",
+        "partial": "Linked {{done}} of {{total}}",
+        "move_one": "Link {{count}} cloud",
+        "move_other": "Link {{count}} clouds",
+        "later": "Later",
+        "retry_one": "Retry {{count}} cloud",
+        "retry_other": "Retry {{count}} clouds",
+        "rowLabel": "Link {{name}}",
+        "blockedReason": "Your account is already in this cloud, so it can't be linked. You can keep using it on this phone as before.",
+        "row": {
+            "deviceOnly": "Joined without signing in",
+            "moved": "Linked",
+            "blocked": "Can't link",
+            "retry": "Connection lost"
+        }
+    },
+    "help": {
+        "title": "Help",
+        "sectionsLabel": "Help topics",
+        "faqTitle": "Common questions",
+        "sections": {
+            "account": {
+                "title": "Accounts and clouds",
+                "cards": {
+                    "account": {
+                        "title": "DoU account",
+                        "body": "Where your chats and clouds are kept. Any sign-in method linked to your account gets you into the same account."
+                    },
+                    "cloud": {
+                        "title": "Cloud",
+                        "body": "A space where people gather to chat. Besides DoU Home, which is there from the start, you can make one or be invited to one."
+                    },
+                    "device": {
+                        "title": "This device",
+                        "body": "You can use DoU without signing in. Clouds you're invited to in the meantime only show on this phone."
+                    }
+                }
+            },
+            "signIn": {
+                "title": "Ways to sign in",
+                "cards": {
+                    "methods": {
+                        "title": "Ways you can sign in",
+                        "body": "Sign in with Google, Apple or a phone number. A method you've never used makes a new account."
+                    },
+                    "addMethod": {
+                        "title": "Link another method",
+                        "body": "Link one under MY › Sign-in methods. Any linked method signs in to the same account."
+                    }
+                }
+            },
+            "otherDevice": {
+                "title": "Sign in on another device",
+                "cards": {
+                    "qr": {
+                        "title": "Connect with a QR or a code",
+                        "steps": {
+                            "1": "Open DoU on the computer and tap \"Sign in with another device\".",
+                            "2": "On your phone, open MY › Sign in on another device.",
+                            "3": "Scan the QR or enter the code, then tap \"Sign in\" to sign the computer in."
+                        }
+                    },
+                    "devices": {
+                        "title": "Signed-in devices",
+                        "body": "See them under MY › Signed-in devices. If you didn't add a device, sign it out."
+                    }
+                }
+            },
+            "invited": {
+                "title": "Clouds you're invited to",
+                "cards": {
+                    "accept": {
+                        "title": "Accept an invite",
+                        "body": "Accept while signed in and it goes into your account and shows on your other devices. Accept without signing in and it only shows on this phone."
+                    },
+                    "move": {
+                        "title": "Link to account",
+                        "body": "Clouds accepted without signing in can be linked to your account from MY › Link to account. Once linked, they show on your other devices too."
+                    },
+                    "cannotMove": {
+                        "title": "Clouds that can't be linked",
+                        "body": "A cloud marked \"Can't link\" can only be used on this phone. Keep using it as you do now."
+                    }
+                }
+            }
+        },
+        "faq": {
+            "newPhone": {
+                "q": "How do I carry on with a new phone?",
+                "a": "Sign in on the new phone the way you did before. The clouds linked to your account and your chats show as they were."
+            },
+            "numberChanged": {
+                "q": "What if the invited number has changed?",
+                "a": "Ask the person who invited you to invite your current number again."
+            },
+            "whyCode": {
+                "q": "Why does a phone number get a code?",
+                "a": "The code is sent by text to check that the number is yours."
+            },
+            "splitAccounts": {
+                "q": "My account is split in two",
+                "a": "Accounts can't be merged. Sign in with a method linked to the account that has your chats and clouds."
+            },
+            "removeMethod": {
+                "q": "How do I unlink a method?",
+                "a": "A method can't be unlinked once it's linked."
+            },
+            "qrNotScanning": {
+                "q": "The QR won't scan",
+                "a": "Enter the 8-digit number shown on the computer into your phone instead. If the camera isn't available, allow it in Settings."
+            },
+            "linkNotOpening": {
+                "q": "The invite link won't open",
+                "a": "Invite links expire after a while. Ask the person who invited you for a new invite."
+            },
+            "noPhone": {
+                "q": "What if I don't have a phone?",
+                "a": "A signed-in desktop app can approve too. In the desktop app, open Settings › Approve web sign-in and enter the 8-digit number shown on screen."
+            }
+        }
     }
 }

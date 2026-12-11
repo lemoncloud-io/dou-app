@@ -61,6 +61,7 @@ export const SearchPage = () => {
         [setSearchParams]
     );
     const { results, isSearching, hasResults, isQueryTooShort, activeCloudName } = useGlobalSearch(query);
+
     const rows = useSearchContext(results);
     const { recentSearches, addRecentSearch, removeRecentSearch, clearRecentSearches } = useRecentSearches();
     const { goTo } = useSearchNavigate();
@@ -239,6 +240,13 @@ export const SearchPage = () => {
                                             )
                                         }
                                         title={chat.senderName ?? t('search.unknownSender')}
+                                        badge={
+                                            chat.parentId ? (
+                                                <span className="shrink-0 rounded-full bg-action-soft px-1.5 py-0.5 text-[11px] font-medium leading-none text-label">
+                                                    {t('search.threadReply')}
+                                                </span>
+                                            ) : undefined
+                                        }
                                         subtitle={<HighlightText text={chat.content} query={trimmed} />}
                                         context={formatResultContext(chat.placeName, chat.channelName)}
                                         trailing={<Stamp value={chat.createdAt} />}

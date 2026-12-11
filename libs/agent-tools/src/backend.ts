@@ -21,6 +21,7 @@ export interface AgentMessage {
     content: string;
     stereo?: string;
     parentId?: string;
+    subType?: string;
     mention: { userIds: string[]; all: boolean };
     createdAt: number;
 }

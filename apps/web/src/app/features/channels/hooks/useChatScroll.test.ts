@@ -696,6 +696,67 @@ describe('useChatScroll — 방 재진입 스크롤 복원', () => {
         expect(second.container.scrollTop).toBe(-300);
     });
 
+    describe('the row the reader was on', () => {
+        afterEach(() => {
+            delete (document as { elementFromPoint?: unknown }).elementFromPoint;
+        });
+
+        const rowAt = (container: HTMLElement, chatNo: number, top: () => number) => {
+            const row = document.createElement('div');
+            row.setAttribute('data-chat-no', String(chatNo));
+            container.appendChild(row);
+            jest.spyOn(row, 'getBoundingClientRect').mockImplementation(() => ({ top: top() }) as DOMRect);
+            (document as { elementFromPoint?: unknown }).elementFromPoint = jest.fn(() => row);
+            return row;
+        };
+
+        const leaveReading = (channelId: string, chatNo: number, scrollTop: number) => {
+            const first = mount(channelId);
+            first.land([message('m1')]);
+            rowAt(first.container, chatNo, () => 300);
+            first.container.scrollTop = scrollTop;
+            act(() => first.view.result.current.handleScroll());
+            first.view.unmount();
+        };
+
+        it('comes back to that row when messages landed below it while away', () => {
+            leaveReading('ch-row', 324, -2000);
+
+            const second = mount('ch-row');
+            rowAt(second.container, 324, () => 300 + (-2000 - second.container.scrollTop) - 360);
+            second.land([message('m1'), message('m2')]);
+
+            expect(second.container.scrollTop).toBe(-2360);
+            expect(second.container.scrollTo).not.toHaveBeenCalled();
+        });
+
+        it('keeps the remembered offset when that row is not drawn', () => {
+            leaveReading('ch-row-gone', 324, -2000);
+
+            const second = mount('ch-row-gone');
+            second.land([message('m1')]);
+
+            expect(second.container.scrollTop).toBe(-2000);
+        });
+
+        it('forgets the row once the reader is back at the bottom', () => {
+            const first = mount('ch-row-bottom');
+            first.land([message('m1')]);
+            rowAt(first.container, 324, () => 300);
+            first.container.scrollTop = -2000;
+            act(() => first.view.result.current.handleScroll());
+            first.container.scrollTop = 0;
+            act(() => first.view.result.current.handleScroll());
+            first.view.unmount();
+
+            const second = mount('ch-row-bottom');
+            rowAt(second.container, 324, () => 900);
+            second.land([message('m1')]);
+
+            expect(second.container.scrollTop).toBe(0);
+        });
+    });
+
     it('바닥에서 나가면 다음 진입도 바닥이다', () => {
         const first = mount('ch-bottom');
         first.land([message('m1')]);

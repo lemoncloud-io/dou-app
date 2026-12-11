@@ -1,17 +1,17 @@
-import { execFile } from 'node:child_process';
+import { execFile, type ExecFileException } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, posix, win32 } from 'node:path';
 
 import { POST_TOOL_NAMES, READ_TOOL_NAMES } from '@chatic/agent-tools';
 
-import { findClaude, withPath } from '../ask/claudeBinary';
+import { findClaude, findCodex, withPath } from '../ask/claudeBinary';
 import { HARNESS_READ_TOOLS } from '../mcp/harnessTools';
 import { SETTINGS_UPDATE } from '../mcp/settingsTools';
 import type { Stage } from '../stage/presets';
 
 export interface Registration {
-    where: 'claude-code' | 'claude-code-project' | 'claude-desktop';
+    where: 'claude-code' | 'claude-code-project' | 'claude-desktop' | 'codex';
     name: string;
     command: string;
     profile: string | null;
@@ -23,11 +23,32 @@ export interface ConnectEnv {
     platform: NodeJS.Platform;
     exists: (path: string) => boolean;
     read: (path: string) => string | null;
-    exec: (file: string, args: string[]) => Promise<{ code: number; stdout: string; stderr: string }>;
+    exec: (
+        file: string,
+        args: string[],
+        options?: ExecOptions
+    ) => Promise<{ code: number; stdout: string; stderr: string }>;
 }
 
-export const programFor = (file: string, find: () => string | null = () => findClaude()): string =>
-    file === 'claude' ? (find() ?? file) : file;
+export interface ExecOptions {
+    timeoutMs?: number;
+}
+
+const FINDERS: Record<string, () => string | null> = { claude: () => findClaude(), codex: () => findCodex() };
+
+export const EXIT_TIMED_OUT = 124;
+export const EXIT_NOT_FOUND = 127;
+const EXIT_SPAWN_FAILED = 126;
+
+const exitCodeOf = (error: ExecFileException | null): number => {
+    if (!error) return 0;
+    if (typeof error.code === 'number') return error.code;
+    if (error.code === 'ENOENT') return EXIT_NOT_FOUND;
+    return error.killed && error.signal === 'SIGTERM' ? EXIT_TIMED_OUT : EXIT_SPAWN_FAILED;
+};
+
+export const programFor = (file: string, find: (() => string | null) | undefined = FINDERS[file]): string =>
+    Object.hasOwn(FINDERS, file) && find ? (find() ?? file) : file;
 
 export const defaultConnectEnv = (): ConnectEnv => ({
     home: homedir(),
@@ -40,13 +61,15 @@ export const defaultConnectEnv = (): ConnectEnv => ({
             return null;
         }
     },
-    exec: (file, args) =>
+    exec: (file, args, { timeoutMs } = {}) =>
         new Promise(resolve => {
             const program = programFor(file);
-            const options = program === file ? {} : { env: withPath(program) };
+            const options = {
+                ...(timeoutMs ? { timeout: timeoutMs } : {}),
+                ...(program === file ? {} : { env: withPath(program) }),
+            };
             execFile(program, args, options, (error, stdout, stderr) => {
-                const code = error ? (typeof error.code === 'number' ? error.code : 127) : 0;
-                resolve({ code, stdout: String(stdout), stderr: String(stderr) });
+                resolve({ code: exitCodeOf(error), stdout: String(stdout), stderr: String(stderr) });
             });
         }),
 });
@@ -148,7 +171,7 @@ const isDouPipe = (command: string, args: unknown): boolean => {
     return name === 'dou' || name.startsWith('dou-') || args.some(arg => String(arg).endsWith('main.mjs'));
 };
 
-const douServers = (servers: unknown, where: Registration['where']): Registration[] =>
+export const douServers = (servers: unknown, where: Registration['where']): Registration[] =>
     isRecord(servers)
         ? Object.entries(servers).flatMap(([name, server]) => {
               if (!isRecord(server) || typeof server.command !== 'string') return [];
@@ -182,7 +205,7 @@ export const mcpCommandLine = (program: string[], profile: string, stage: Stage)
 };
 
 export type ConnectResult =
-    | { connected: 'claude-code' | 'claude-desktop'; name: string }
+    | { connected: 'claude-code' | 'claude-desktop' | 'codex'; name: string }
     | { conflict: Registration[] }
     | { failed: string };
 
@@ -192,6 +215,7 @@ export interface ConnectRequest {
     program: string[];
     replace: boolean;
     target?: 'claude-code' | 'claude-desktop';
+    name?: string;
 }
 
 const writeDesktopConfig = (env: ConnectEnv, change: (servers: Record<string, unknown>) => void): string | null => {
@@ -254,7 +278,7 @@ export const grantClaudeCodePermissions = (env: ConnectEnv, name: string): { add
 };
 
 export const connectClaude = async (env: ConnectEnv, request: ConnectRequest): Promise<ConnectResult> => {
-    const name = serverName(request.stage, request.profile, env.home, env.platform);
+    const name = request.name ?? serverName(request.stage, request.profile, env.home, env.platform);
     const found = request.target === 'claude-desktop' ? false : await hasClaude(env);
     if (request.target === 'claude-code' && !found) return { failed: 'The claude command was not found.' };
     const code = found;

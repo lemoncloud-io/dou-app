@@ -3,7 +3,7 @@
     "features": {
         "account": [],
         "appUpdate": ["app-version-floor.spec.ts", "visual/screens.spec.ts"],
-        "auth": [],
+        "auth": ["login-entry.spec.ts"],
         "channels": [
             "attachment-picker.spec.ts",
             "audio-files.spec.ts",
@@ -11,6 +11,7 @@
             "composer-lists.spec.ts",
             "room-mute.spec.ts",
             "room-read.spec.ts",
+            "room-search.spec.ts",
             "chaos/offline-send.spec.ts",
             "chaos/room-entry-socket-loss.spec.ts",
             "chaos/room-first-page-refused.spec.ts",
@@ -29,11 +30,16 @@
             "load/room-list.spec.ts",
             "visual/screens.spec.ts"
         ],
+        "help": ["login-entry.spec.ts"],
         "invite": ["cloud-access.spec.ts", "cloud-invite-entry.spec.ts", "relay-invite-entry.spec.ts"],
         "miniapps": [],
         "mypage": [
+            "account-screens.spec.ts",
+            "account-sign-in-method.spec.ts",
             "cloud-access.spec.ts",
+            "cloud-usage.spec.ts",
             "installed-app-declaration.spec.ts",
+            "login-entry.spec.ts",
             "oauth-login.spec.ts",
             "visual/screens.spec.ts"
         ],
@@ -41,7 +47,7 @@
         "onboarding": [],
         "pairing": ["device-pairing.spec.ts"],
         "place": [],
-        "search": [],
+        "search": ["search-thread-source.spec.ts"],
         "share": [],
         "subscription": ["subscription-purchase.spec.ts", "subscription-web-checkout.spec.ts", "visual/screens.spec.ts"]
     },

@@ -136,8 +136,8 @@ sockets run), which keeps the same objects until something in it changes.
 | `recoverUnverifiedSockets()` · `recoverSocketsOnResume()` | recover the slots that are not verified; on resume, ping the verified ones too            |
 
 The socket manager is not on the surface any more: everything an app did with it is one of these.
-`onServerMessage` is not a domain result, so it never crosses the bridge: it works only where the
-runtime runs in the page's own process (desktop-web's frame log). The relay account's profile, which
+`onServerMessage` crosses the bridge as a stream, so desktop-web's list refreshes and frame log work
+on a page that mirrors the Electron shell's engine as well as on one that runs the runtime itself. The relay account's profile, which
 an app used to read and write on the relay slot directly, is the session commands
 `runtime.session.fetchAccountProfile` and `updateAccountProfile`.
 

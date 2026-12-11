@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { KnownBlock } from './blockKit';
 import { WEBHOOK_BLOCKS_ERROR_REPORT } from './sampleWebhookBlocks';
-import { isWebUrl, takeSourceLink } from './sourceLink';
+import { blockKitBuilderUrl, isBlockKitBuilderUrl, isWebUrl, takeSourceLink } from './sourceLink';
 import { toBlocks } from './blockKit';
 
 const header: KnownBlock = { type: 'header', text: { type: 'plain_text', text: '503' } };
@@ -126,5 +126,87 @@ describe('isWebUrl', () => {
         [7, false],
     ])('%j → %s', (url, expected) => {
         expect(isWebUrl(url)).toBe(expected);
+    });
+});
+
+describe('isBlockKitBuilderUrl', () => {
+    it.each([
+        ['https://block-kit.chatic.io/?template=lemoment.daily#card=eyJ0aXRsZSI6IngifQ', true],
+        ['  https://block-kit.chatic.io/?template=x#card=e30  ', true],
+        ['https://block-kit.chatic.io/', false],
+        ['https://block-kit.chatic.io/?template=x', false],
+        ['https://block-kit.chatic.io/?template=x#card=', false],
+        ['https://block-kit.chatic.io/?template=%20#card=e30', false],
+        ['http://block-kit.chatic.io/?template=x#card=e30', false],
+        ['https://block-kit.chatic.io.evil.dev/?template=x#card=e30', false],
+        ['https://example.com/?template=x#card=e30', false],
+        ['javascript:alert(1)', false],
+        [undefined, false],
+    ])('%j → %s', (url, expected) => {
+        expect(isBlockKitBuilderUrl(url)).toBe(expected);
+    });
+});
+
+const readCard = (url: string) => {
+    const { searchParams, hash } = new URL(url);
+    const encoded = new URLSearchParams(hash.slice(1)).get('card') ?? '';
+    const bytes = Uint8Array.from(atob(encoded.replace(/-/g, '+').replace(/_/g, '/')), char => char.charCodeAt(0));
+    return { template: searchParams.get('template'), card: JSON.parse(new TextDecoder().decode(bytes)) };
+};
+
+describe('blockKitBuilderUrl', () => {
+    const deploy = toBlocks([
+        { type: 'header', text: { type: 'plain_text', text: '🟢 example-api deploy finished' } },
+        { type: 'section', text: { type: 'mrkdwn', text: '• Web dev server `v1.2.0`' } },
+        {
+            type: 'section',
+            fields: [
+                { type: 'mrkdwn', text: '*Time*\n2026-01-01 09:00:00' },
+                { type: 'plain_text', text: '*Commit*\nabc1234' },
+            ],
+        },
+        { type: 'divider' },
+        {
+            type: 'context',
+            elements: [
+                { type: 'mrkdwn', text: 'example-api' },
+                { type: 'mrkdwn', text: 'run #42' },
+            ],
+        },
+    ]);
+
+    it('opens the builder on the card the server drew, in the fields the builder reads', () => {
+        const url = blockKitBuilderUrl(deploy, { key: 'deploy', color: 'good' });
+
+        expect(isBlockKitBuilderUrl(url)).toBe(true);
+        expect(readCard(url ?? '')).toEqual({
+            template: 'deploy',
+            card: {
+                title: '🟢 example-api deploy finished',
+                text: '• Web dev server `v1.2.0`',
+                fields: [{ title: 'Time', value: '2026-01-01 09:00:00' }, { value: '*Commit*\nabc1234' }],
+                footer: 'example-api run #42',
+                channel: 'deploy',
+                color: 'good',
+            },
+        });
+    });
+
+    it('names the builder page "webhook" when the card has no channel', () => {
+        expect(readCard(blockKitBuilderUrl(deploy) ?? '').template).toBe('webhook');
+    });
+
+    it('writes every key the builder reads from #card, and no other', () => {
+        const { card } = readCard(blockKitBuilderUrl(deploy, { key: 'deploy', color: 'good' }) ?? '');
+        expect(Object.keys(card).sort()).toEqual(['channel', 'color', 'fields', 'footer', 'text', 'title']);
+    });
+
+    it('gives nothing when the card is too long for an address the OS opens', () => {
+        const long = toBlocks([{ type: 'section', text: { type: 'mrkdwn', text: 'x'.repeat(3000) } }]);
+        expect(blockKitBuilderUrl(long)).toBeUndefined();
+    });
+
+    it('gives nothing for a card with neither a heading nor body text, which the builder would not open', () => {
+        expect(blockKitBuilderUrl([context('lemon-production')])).toBeUndefined();
     });
 });

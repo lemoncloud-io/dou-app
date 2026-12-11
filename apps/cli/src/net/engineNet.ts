@@ -1,7 +1,7 @@
 import { createSocketEventLog } from '@chatic/agent-tools';
 import type { SocketEventLog } from '@chatic/agent-tools';
 import { transportNode } from '@chatic/runtime-node';
-import type { NodeAdapter } from '@chatic/runtime-node';
+import type { NodeAdapter, NodeWebSocketConstructor } from '@chatic/runtime-node';
 
 import type { Stage } from '../stage/presets';
 import { faultTransport } from './faultTransport';
@@ -18,8 +18,11 @@ export const createEngineNet = (stage: Stage | undefined, env: Record<string, st
     socketEvents: createSocketEventLog(),
 });
 
-export const faultTransportNode = ({ net, socketEvents }: EngineNet): NodeAdapter<'transport'> => {
-    const base = transportNode();
+export const faultTransportNode = (
+    { net, socketEvents }: EngineNet,
+    WebSocket?: NodeWebSocketConstructor
+): NodeAdapter<'transport'> => {
+    const base = transportNode(WebSocket ? { WebSocket } : {});
     return {
         ...base,
         create: async context => faultTransport(await base.create(context), { net, log: socketEvents }),

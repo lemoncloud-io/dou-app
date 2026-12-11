@@ -4,6 +4,7 @@ import {
     DOWNLOAD_REVEAL_CHANNEL,
     type DownloadDone,
 } from '@chatic/host-desktop/downloadsContract';
+import { AGENT_CHANNEL, type AgentRequest, type AgentResult } from '@chatic/host-desktop/agentContract';
 import { LOGIN_ITEM_CHANNEL, type LaunchAtLoginState } from '@chatic/host-desktop/loginItemContract';
 
 import { CUSTOM_UI_CHANNEL, type CustomUiStatus } from '../main/customUiContract';
@@ -12,6 +13,7 @@ import { utf8ToBase64 } from './base64';
 
 const TO_WEB_CHANNEL = 'chatic-bridge:to-web';
 const TO_APP_CHANNEL = 'chatic-bridge:to-app';
+const ENGINE_OFFER_CHANNEL = 'chatic-engine:offer';
 
 const argValue = (name: string): string => {
     const prefix = `--${name}=`;
@@ -36,8 +38,12 @@ const deviceInfo = {
     CHATIC_APP_LATEST_VERSION: appVersion,
     CHATIC_APP_SHOULD_UPDATE: 'false',
     CHATIC_APP_STORAGE_MEDIA: DESKTOP_STORAGE_MEDIA,
-    CHATIC_APP_CAPABILITIES: { version: 1, checkout: [] },
+    CHATIC_APP_CAPABILITIES: { version: 1, checkout: [], sessionVault: true },
 } as const;
+
+const runtimeOffer: unknown = ipcRenderer.sendSync(ENGINE_OFFER_CHANNEL);
+
+const shellGlobals = runtimeOffer ? { ...deviceInfo, CHATIC_APP_RUNTIME: runtimeOffer } : deviceInfo;
 
 contextBridge.exposeInMainWorld('ChaticMessageHandler', {
     postMessage: (message: string) => ipcRenderer.send(TO_APP_CHANNEL, message),
@@ -67,9 +73,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
         },
         reveal: (id: string): Promise<boolean> => ipcRenderer.invoke(DOWNLOAD_REVEAL_CHANNEL, id),
     },
+    agent: {
+        request: (request: AgentRequest): Promise<AgentResult> =>
+            ipcRenderer
+                .invoke(AGENT_CHANNEL, request)
+                .catch((error: unknown): AgentResult => ({ ok: false, code: 'error', message: String(error) })),
+    },
 });
 
-const deviceInfoBase64 = utf8ToBase64(JSON.stringify(deviceInfo));
+const deviceInfoBase64 = utf8ToBase64(JSON.stringify(shellGlobals));
 
 webFrame.executeJavaScript(
     `(() => {` +

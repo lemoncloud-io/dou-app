@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { runtime } from '@chatic/runtime-react';
 
 import { useLinkedAccounts } from '../../../hooks';
+import { useAccountScreensEnabled } from '../../../hooks/useAccountScreensEnabled';
 import { PhoneVerifySheet } from '../../auth/components/PhoneVerifySheet';
 import { useSocialLinks } from '../hooks';
 import { AppleIcon, GoogleIcon } from './SocialProviderIcons';
@@ -49,8 +50,9 @@ export const AccountLinkSection = () => {
     const { isLinked, linkProvider, isLinking, socialState } = useSocialLinks();
     const linked = useLinkedAccounts();
     const [isPhoneSheetOpen, setIsPhoneSheetOpen] = useState(false);
+    const accountScreens = useAccountScreensEnabled();
 
-    if (isGuest) return null;
+    if (isGuest || accountScreens) return null;
     if (socialState === 'unknown' || linked.phone === 'unknown') return null;
 
     const offersApple = runtime.signIn.providerSignIn?.providers.includes('apple') ?? false;

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { blockKitBuilderUrl, toBlocks } from '@chatic/design-system-chat-core';
+
 import { readIncomingCard } from './readIncomingCard';
 
 const encode = (value: unknown): string => {
@@ -36,7 +38,11 @@ describe('readIncomingCard', () => {
         const card = {
             ...CARD,
             text: '오후반차',
-            fields: [{ title: '날짜', value: '10월 7일 (수)' }, { title: '일수', value: 1 }, { title: '빈칸', value: '' }],
+            fields: [
+                { title: '날짜', value: '10월 7일 (수)' },
+                { title: '일수', value: 1 },
+                { title: '빈칸', value: '' },
+            ],
         };
         const incoming = readIncomingCard('?template=lemoment.leave', `#card=${encode(card)}`);
 
@@ -73,5 +79,23 @@ describe('readIncomingCard', () => {
         ['a card with neither title nor text', '?template=x', `#card=${encode({ footer: 'f' })}`],
     ])('is null for %s', (_label, search, hash) => {
         expect(readIncomingCard(search, hash)).toBeNull();
+    });
+});
+
+describe('a card the desktop app sends here', () => {
+    it('opens as the card the channel drew', () => {
+        const drawn = toBlocks([
+            { type: 'header', text: { type: 'plain_text', text: 'example-api deploy finished' } },
+            { type: 'section', text: { type: 'mrkdwn', text: '• Web dev server `v1.2.0`' } },
+            { type: 'section', fields: [{ type: 'mrkdwn', text: '*Commit*\nabc1234' }] },
+            { type: 'context', elements: [{ type: 'mrkdwn', text: 'example-api · run #42' }] },
+        ]);
+        const { search, hash } = new URL(blockKitBuilderUrl(drawn, { key: 'deploy', color: 'good' }) ?? '');
+
+        expect(readIncomingCard(search, hash)).toEqual({
+            templateId: 'deploy',
+            blocks: drawn,
+            source: { key: 'deploy', color: 'good', url: '' },
+        });
     });
 });

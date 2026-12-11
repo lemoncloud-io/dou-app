@@ -159,6 +159,124 @@ describe('register methods', () => {
         expect(await prod['dou/register/list']({})).toMatchObject({ claudeCode: 'different', registeredAs: [] });
     });
 
+    it('registers the program it was given instead of the one running it, and finds it again', async () => {
+        const { env, calls } = fakeEnv(home, true);
+        const program = [
+            '/usr/bin/env',
+            'ELECTRON_RUN_AS_NODE=1',
+            '/A/DoU.app/Contents/MacOS/DoU',
+            '/A/engine/main.mjs',
+        ];
+        const methods = registerMethods({ profile: '/p/prod', stage: 'prod', env, host, program });
+        expect(await methods['dou/register/list']({})).toMatchObject({
+            argv: [...program, 'mcp', '--profile', '/p/prod'],
+        });
+        await methods['dou/register/add']({ target: 'claude-code' });
+        expect(calls).toContainEqual([
+            'claude',
+            'mcp',
+            'add',
+            '--scope',
+            'user',
+            expect.any(String),
+            '--',
+            ...program,
+            'mcp',
+            '--profile',
+            '/p/prod',
+        ]);
+        const [command, ...rest] = program;
+        writeFileSync(
+            join(home, '.claude.json'),
+            JSON.stringify({ mcpServers: { dou: { command, args: [...rest, 'mcp', '--profile', '/p/prod'] } } })
+        );
+        expect(await methods['dou/register/list']({})).toMatchObject({ claudeCode: 'registered' });
+    });
+
+    it('lists, adds and removes codex through the codex command', async () => {
+        const servers: unknown[] = [];
+        const calls: string[][] = [];
+        const env: ConnectEnv = {
+            home,
+            platform: 'darwin',
+            exists: existsSync,
+            read: path => (existsSync(path) ? readFileSync(path, 'utf8') : null),
+            exec: async (file, args) => {
+                calls.push([file, ...args]);
+                if (file !== 'codex') return { code: 127, stdout: '', stderr: '' };
+                if (args[1] === 'list') return { code: 0, stdout: JSON.stringify(servers), stderr: '' };
+                if (args[1] === 'add') {
+                    const at = args.indexOf('--');
+                    servers.push({ name: args[2], transport: { command: args[at + 1], args: args.slice(at + 2) } });
+                }
+                return { code: 0, stdout: '', stderr: '' };
+            },
+        };
+        const methods = registerMethods({ profile: '/p/prod', stage: 'prod', env, host });
+        expect(await methods['dou/register/list']({})).toMatchObject({ codex: 'not-registered' });
+        expect(await methods['dou/register/add']({ target: 'codex' })).toEqual({
+            connected: 'codex',
+            name: 'dou-prod',
+        });
+        expect(await methods['dou/register/list']({})).toMatchObject({
+            codex: 'registered',
+            registeredAs: expect.arrayContaining(['codex:dou-prod']),
+        });
+        expect(await methods['dou/register/remove']({ target: 'codex' })).toEqual({ removed: ['codex:dou-prod'] });
+        expect(calls).toContainEqual(['codex', 'mcp', 'remove', 'dou-prod']);
+    });
+
+    it('registers under the name its host gives instead of the profile folder', async () => {
+        const servers: unknown[] = [];
+        const env: ConnectEnv = {
+            home,
+            platform: 'darwin',
+            exists: existsSync,
+            read: path => (existsSync(path) ? readFileSync(path, 'utf8') : null),
+            exec: async (file, args) => {
+                if (file !== 'codex') return { code: 127, stdout: '', stderr: '' };
+                if (args[1] === 'list') return { code: 0, stdout: JSON.stringify(servers), stderr: '' };
+                if (args[1] === 'add') {
+                    const at = args.indexOf('--');
+                    servers.push({ name: args[2], transport: { command: args[at + 1], args: args.slice(at + 2) } });
+                }
+                return { code: 0, stdout: '', stderr: '' };
+            },
+        };
+        const methods = registerMethods({ profile: '/p/engine', stage: 'prod', env, host, name: 'dou-desktop' });
+        expect(await methods['dou/register/list']({})).toMatchObject({ name: 'dou-desktop' });
+        expect(await methods['dou/register/add']({ target: 'codex' })).toEqual({
+            connected: 'codex',
+            name: 'dou-desktop',
+        });
+        expect(await methods['dou/register/list']({})).toMatchObject({
+            codex: 'registered',
+            registeredAs: ['codex:dou-desktop'],
+        });
+    });
+
+    it('rejects a codex remove that did not happen instead of answering nothing removed', async () => {
+        const env: ConnectEnv = {
+            home,
+            platform: 'darwin',
+            exists: existsSync,
+            read: path => (existsSync(path) ? readFileSync(path, 'utf8') : null),
+            exec: async (file, args) =>
+                file === 'codex' && args[1] === 'list'
+                    ? { code: 1, stdout: '', stderr: 'boom' }
+                    : { code: 127, stdout: '', stderr: '' },
+        };
+        const remove = registerMethods({ profile: '/p/prod', stage: 'prod', env, host })['dou/register/remove'];
+        await expect(remove({ target: 'codex' })).rejects.toMatchObject({ code: 'register_failed' });
+    });
+
+    it('says codex is not installed when the codex command is missing', async () => {
+        const { env } = fakeEnv(home, false);
+        const methods = registerMethods({ profile: '/p/prod', stage: 'prod', env, host });
+        expect(await methods['dou/register/list']({})).toMatchObject({ codex: 'not-installed' });
+        await expect(methods['dou/register/add']({ target: 'codex' })).rejects.toThrow(/codex command/);
+    });
+
     it('refuses an unknown target', async () => {
         const { env } = fakeEnv(home, true);
         const methods = registerMethods({ profile: '/p/prod', stage: 'prod', env, host });

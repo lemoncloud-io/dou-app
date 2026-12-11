@@ -270,6 +270,7 @@ describe('CloudRepository — HTTP catalog surface (ADR-0070 late stage 2)', () 
         await expect(repository.verifyCloudEmail({} as any)).rejects.toThrow('not injected');
         await expect(repository.fetchMiniAppUrl('c1')).rejects.toThrow('not injected');
         await expect(repository.saveMiniAppUrl('c1', '')).rejects.toThrow('not injected');
+        await expect(repository.fetchCloudGrants('c1')).rejects.toThrow('not injected');
     });
 
     it('delegates to the injected http data source and never touches the local cache', async () => {
@@ -381,6 +382,43 @@ describe('CloudRepository — mini app list', () => {
         expect(miniApps.addMiniApp).toHaveBeenCalledWith({ name: 'Shop', url: 'https://shop.example/' });
         expect(miniApps.updateMiniApp).toHaveBeenCalledWith('m1', { enabled: false });
         expect(miniApps.removeMiniApp).toHaveBeenCalledWith('m1');
+        expect(local.cacheWrite).not.toHaveBeenCalled();
+    });
+
+    it('access keys — members and keys go to the http data source, never through the local cache', async () => {
+        const http = {
+            listMembers: jest.fn(),
+            listGrants: jest.fn(),
+            issueGrant: jest.fn(),
+            revokeGrant: jest.fn(),
+            updateGrant: jest.fn(),
+        };
+        http.listMembers.mockResolvedValue([{ id: 'U1', isOwner: true }]);
+        http.listGrants.mockResolvedValue({ list: [] });
+        http.issueGrant.mockResolvedValue({ id: 'g1' });
+        http.revokeGrant.mockResolvedValue({ revoked: ['g1'] });
+        http.updateGrant.mockResolvedValue({ id: 'g1' });
+        const local = createLocalDataSource();
+        const repository = new CloudRepository(
+            createSocketDataSource() as never,
+            local as never,
+            contextProvider,
+            http as never
+        );
+        const issueBody = { userId: 'U2', days: 7 as const, canCreateApps: false, apps: [] };
+        const updateBody = { grantId: 'g1', canCreateApps: true, apps: [] };
+
+        await expect(repository.fetchCloudMembers('c1')).resolves.toEqual([{ id: 'U1', isOwner: true }]);
+        await repository.fetchCloudGrants('c1', { mine: true });
+        await repository.issueCloudGrant('c1', issueBody);
+        await repository.revokeCloudGrant('c1', { all: 1 });
+        await repository.updateCloudGrant('c1', updateBody);
+
+        expect(http.listMembers).toHaveBeenCalledWith('c1');
+        expect(http.listGrants).toHaveBeenCalledWith('c1', { mine: true });
+        expect(http.issueGrant).toHaveBeenCalledWith('c1', issueBody);
+        expect(http.revokeGrant).toHaveBeenCalledWith('c1', { all: 1 });
+        expect(http.updateGrant).toHaveBeenCalledWith('c1', updateBody);
         expect(local.cacheWrite).not.toHaveBeenCalled();
     });
 });

@@ -114,6 +114,14 @@ pub struct Installed {
     pub init_script: String,
 }
 
+pub fn legacy_key_service(identifier: &str) -> Option<&'static str> {
+    match identifier {
+        "io.chatic.dou.studio" => Some("io.chatic.desktop.tauri.prod"),
+        "io.chatic.dou.studio.dev" => Some("io.chatic.desktop.tauri"),
+        _ => None,
+    }
+}
+
 pub fn build_stage() -> &'static str {
     option_env!("DOU_STAGE").unwrap_or(if cfg!(debug_assertions) {
         "dev"
@@ -164,10 +172,10 @@ pub fn install(
         if cfg!(debug_assertions) && std::env::var_os("DOU_VAULT_KEY_FILE").is_some() {
             Box::new(vault::FileKeys::new(paths.vault_key()))
         } else {
-            Box::new(vault::KeyringKeys::new(
-                &app.config().identifier,
-                key_account,
-            ))
+            Box::new(
+                vault::KeyringKeys::new(&app.config().identifier, key_account)
+                    .adopting(legacy_key_service(&app.config().identifier)),
+            )
         };
     let vault = Arc::new(vault::Vault::open(paths.secrets(), keys));
     crate::handlers::register_all(
@@ -353,6 +361,27 @@ mod tests {
             .skip(1)
             .map(str::to_string)
             .collect()
+    }
+
+    #[test]
+    fn each_stage_adopts_the_vault_key_of_its_dou_tauri_build() {
+        let identifier = |text: &str| {
+            serde_json::from_str::<serde_json::Value>(text).expect("config")["identifier"]
+                .as_str()
+                .expect("identifier")
+                .to_string()
+        };
+        let dev = identifier(include_str!("../tauri.conf.json"));
+        let prod = identifier(include_str!("../tauri.prod.conf.json"));
+        assert_eq!(
+            super::legacy_key_service(&dev),
+            Some("io.chatic.desktop.tauri")
+        );
+        assert_eq!(
+            super::legacy_key_service(&prod),
+            Some("io.chatic.desktop.tauri.prod")
+        );
+        assert_eq!(super::legacy_key_service("io.chatic.other"), None);
     }
 
     #[test]

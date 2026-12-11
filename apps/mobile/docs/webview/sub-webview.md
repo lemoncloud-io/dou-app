@@ -315,9 +315,9 @@ the OS refused and may still ask for reads `prompt`; one it will not ask for aga
 cannot: a `<input capture>` on a device where DoU lacks `CAMERA` opens nothing, so a page that asks
 first gets the permission before it opens one. Two settings keep the OS prompt the only one on iOS:
 `allowsInlineMediaPlayback`, so a `<video playsinline>` preview plays in the page as in the main
-WebView, and `mediaCapturePermissionGrantType="grantIfSameHostElseDeny"`, which answers a capture from
-the page's own host without WebKit asking a second time after the OS, and denies one from a frame on
-another host. A page that was granted nothing separately is not limited either: a page asks for a
+WebView, and `mediaCapturePermissionGrantType="grantIfSameHostElseDeny"` on the hub and reviewed pages,
+which answers a capture from the page's own host without WebKit asking a second time after the OS, and
+denies one from a frame on another host. An `external` view uses `prompt` instead (below). A page that was granted nothing separately is not limited either: a page asks for a
 kind, and the OS's answer to DoU is the answer for every page, because the OS prompt names DoU — a
 limit per page would need patching the library (see [ADR-0289](../../../../docs/adr/0289-a-sub-webview-page-asks-the-os-for-the-camera-and-microphone-with-no-limit-of-its-own.md)).
 
@@ -371,12 +371,14 @@ An `external` site was never reviewed, so it gets no manifest permission. No req
 `/.well-known` — a manifest there would be the author's word alone — so it claims no permission, and
 `GetSubWebViewUserKey`, `CopyToClipboard`, `OpenShareSheet` and `OpenURL` answer `NOT_FOUND`. Device
 features are a different matter: they are left open on every tier, an external site's included (see
-[Device features are left open](#what-the-page-gets-and-what-it-does-not) — on both platforms the camera and microphone are
-granted to the page without a prompt of its own once DoU holds the permission; the only question the
-user sees is the OS's first one, under DoU's name). That is a decision, not an oversight: the cloud's
-owner chose the link and answers for it, as a page's author does. The desktop shell refuses every
+[Device features are left open](#what-the-page-gets-and-what-it-does-not)). On Android the camera and
+microphone are granted to the page shown without a prompt of its own once DoU holds the permission. On
+iOS an external view asks with WebKit's prompt, which names the requesting host
+(`mediaCapturePermissionGrantType` `prompt`): the view follows the site to origins the owner never
+chose, so "the owner answers for it" no longer covers the origin asking. The other tiers keep the
+silent grant below. The desktop shell refuses every
 device request instead, so the two shells differ here. Its
-display is `titled`: the bar is always there and shows the site's host, ahead of any title the
+display is `titled`: the bar is always there and shows the host of the page last committed in it, ahead of any title the
 page sets or the web passes, so a third party under DoU's chrome cannot name itself DoU or draw a
 full-screen copy of it. It loads at once, with no manifest to wait for.
 
@@ -406,16 +408,31 @@ list first and hands whatever fails it straight to the OS, the app's own schemes
 | Navigation                                                                           | Top level      | Inside a frame |
 | ------------------------------------------------------------------------------------ | -------------- | -------------- |
 | The origin the view was opened on, `about:blank`                                     | Loads          | Loads          |
-| Any other `https`, a reviewed page included                                          | The OS browser | Loads          |
+| Any other `https`, a reviewed page included — in a hub or reviewed page's view       | The OS browser | Loads          |
+| Any other plain `https` but DoU's own hosts — in an `external` site's view           | Loads          | Loads          |
 | `http`                                                                               | The OS browser | Dropped        |
 | `mailto:`, `tel:`, `sms:`, `itms-apps:`, `market:`                                   | The OS         | Dropped        |
 | The app's links: `chatic://`, `chatic-dev://`, `app(-dev).chatic.io/i`, `/s`, `/s/*` | Dropped        | Dropped        |
 | `intent:`, `javascript:`, `file:`                                                    | Dropped        | Dropped        |
 | `data:`, `blob:`                                                                     | Dropped        | Loads          |
 
-Only the opened origin loads because the tier belongs to it: an external site that linked to another
-site, or a reviewed page to another reviewed page, would otherwise carry the view into an origin the
-shell never judged. A request with no `isTopFrame` — Android reports none — is decided as a top-level one. The app's own
+In a hub or reviewed page's view only the opened origin loads, because the tier belongs to it: a
+reviewed page that linked to another reviewed page, or to any other site, would otherwise carry the
+view into an origin the shell never judged. An `external` site's view was never judged in the first
+place, so it follows the site wherever plain `https` takes it — `www.naver.com` answers a phone with
+a redirect to `m.naver.com`, and a sign-in goes through a host of its own; handed to the OS, both
+left the view blank and the user in another app ([ADR-0408](../../../../docs/adr/0408-an-external-sites-sub-webview-follows-it-across-https-origins.md)).
+DoU's own hosts are the exception: any `*.chatic.io` and `*.eureka.codes` origin (the app, the hub, reviewed pages, the
+sign-in relay) still goes to the OS, because the two
+WebViews share storage kept apart by origin alone, and a third party's link to the web app's host
+would otherwise boot a second, signed-in copy of the app on a route it picked. The bridge does not
+follow: the page's host answers the opened origin alone (`onMessage` drops everything else), the
+context script defines nothing on another origin, and storage is the opened origin's. The bar names
+the last committed top-level page (`onPageUrlChange`, from `onLoad` once loading
+ends — not `onNavigationStateChange`, which on iOS also receives the start event, with the target URL
+and `loading` false) and nothing while a load toward another origin has not committed, so a navigation that never
+commits — a 204, a download, a stalled server — leaves no foreign host over the page on screen; a long
+host is cut at its start. `http`, a port, an IP literal and the app's own links are decided as before. A request with no `isTopFrame` — Android reports none — is decided as a top-level one. The app's own
 links are dropped because the web that opened the view owns the app's routing; a page under it must
 not drive it. Loaded in the view, the universal-link paths would show the invite bounce page, and
 handed to the OS they would re-enter the app on Android. `target=_blank` and `window.open` load in

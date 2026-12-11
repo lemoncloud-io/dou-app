@@ -16,7 +16,7 @@ import {
     startRuntime,
     storageFile,
 } from '@chatic/runtime-node';
-import type { NodeRuntimeHost } from '@chatic/runtime-node';
+import type { NodeAdapter, NodeRuntimeHost, NodeWebSocketConstructor } from '@chatic/runtime-node';
 import type { RuntimeEngine } from '@chatic/runtime/engine';
 
 import { startConnection } from './connection';
@@ -48,45 +48,54 @@ export type Boot = (options: BootOptions) => Promise<Booted>;
 
 export const readEnvFile = (path: string): Record<string, string | undefined> => parseEnv(readFileSync(path, 'utf8'));
 
-export const bootNode: Boot = async ({ profile, stage, writeLine, env = process.env, sockets = false }) => {
-    if (stage) claimStage(profile, stage);
-    const directory = nodeDataDirectory(profile);
-    mkdirSync(directory, { recursive: true });
-    const values: Record<string, string | undefined> = { VITE_ENV: 'dev', ...env };
-    const runtime = createNodeRuntimeHost();
-    const net = createEngineNet(stage, values);
-    const removeHttpFaults = net.net.state().allowed ? installHttpFaults(net.net) : undefined;
-    const started = await startRuntime(
-        defineRuntime({
-            name: 'dou-cli',
-            facts: nodeHostFacts({ userAgent: USER_AGENT, deviceName: cliDeviceName() }),
-            modules: [...headlessModules(), pushModule()],
-            ports: {
-                storage: { default: storageFile(directory) },
-                transport: { default: faultTransportNode(net) },
-                auth: { default: authNode({ leaveToHome: params => runtime.endSession(params) }) },
-                db: { default: cacheMemory },
-                foreground: { default: foregroundNode },
-            },
-            host: hostNode({ writeLine }),
-            config: { env: createWebEnvAdapter(name => values[name]) },
-        })
-    ).catch((error: unknown) => {
-        removeHttpFaults?.();
-        throw error;
-    });
-    const profileDeviceId = readProfileDeviceId(profile);
-    if (started.engine && profileDeviceId) adoptSessionDeviceId(profileDeviceId);
-    const detach = started.engine ? runtime.attach(started.engine) : undefined;
-    const stopConnection = sockets && started.engine ? startConnection(started.engine) : undefined;
-    return {
-        engine: started.engine,
-        runtime,
-        net,
-        stop: async () => {
-            stopConnection?.();
-            detach?.();
+export interface NodeBootDeps {
+    storage?: (directory: string) => NodeAdapter<'storage'>;
+    WebSocket?: NodeWebSocketConstructor;
+}
+
+export const createBootNode =
+    ({ storage = storageFile, WebSocket }: NodeBootDeps = {}): Boot =>
+    async ({ profile, stage, writeLine, env = process.env, sockets = false }) => {
+        if (stage) claimStage(profile, stage);
+        const directory = nodeDataDirectory(profile);
+        mkdirSync(directory, { recursive: true });
+        const values: Record<string, string | undefined> = { VITE_ENV: 'dev', ...env };
+        const runtime = createNodeRuntimeHost();
+        const net = createEngineNet(stage, values);
+        const removeHttpFaults = net.net.state().allowed ? installHttpFaults(net.net) : undefined;
+        const started = await startRuntime(
+            defineRuntime({
+                name: 'dou-cli',
+                facts: nodeHostFacts({ userAgent: USER_AGENT, deviceName: cliDeviceName() }),
+                modules: [...headlessModules(), pushModule()],
+                ports: {
+                    storage: { default: storage(directory) },
+                    transport: { default: faultTransportNode(net, WebSocket) },
+                    auth: { default: authNode({ leaveToHome: params => runtime.endSession(params) }) },
+                    db: { default: cacheMemory },
+                    foreground: { default: foregroundNode },
+                },
+                host: hostNode({ writeLine }),
+                config: { env: createWebEnvAdapter(name => values[name]) },
+            })
+        ).catch((error: unknown) => {
             removeHttpFaults?.();
-        },
+            throw error;
+        });
+        const profileDeviceId = readProfileDeviceId(profile);
+        if (started.engine && profileDeviceId) adoptSessionDeviceId(profileDeviceId);
+        const detach = started.engine ? runtime.attach(started.engine) : undefined;
+        const stopConnection = sockets && started.engine ? startConnection(started.engine) : undefined;
+        return {
+            engine: started.engine,
+            runtime,
+            net,
+            stop: async () => {
+                stopConnection?.();
+                detach?.();
+                removeHttpFaults?.();
+            },
+        };
     };
-};
+
+export const bootNode: Boot = createBootNode();

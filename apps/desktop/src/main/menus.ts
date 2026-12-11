@@ -11,6 +11,7 @@ import { isCustomUiActive, resolveWebUrl } from './webUrl';
 
 let tray: Tray | null = null;
 let trayWindow: BrowserWindow | null = null;
+let engineTrayItems: MenuItemConstructorOptions[] = [];
 
 const SAMPLE_CUSTOM_UI_ZIP = 'https://lemon-ade-storage.s3.ap-northeast-2.amazonaws.com/custom-web-poc-desktopweb.zip';
 
@@ -62,6 +63,7 @@ const buildTrayMenu = (win: BrowserWindow): Menu =>
     Menu.buildFromTemplate([
         { label: 'Open DoU', click: () => bringToFront(win) },
         ...customUiTrayItems(win),
+        ...(engineTrayItems.length > 0 ? [{ type: 'separator' as const }, ...engineTrayItems] : []),
         { type: 'separator' },
         {
             label: 'Quit',
@@ -74,6 +76,11 @@ const buildTrayMenu = (win: BrowserWindow): Menu =>
 
 const refreshTrayMenu = (): void => {
     if (tray && trayWindow && !trayWindow.isDestroyed()) tray.setContextMenu(buildTrayMenu(trayWindow));
+};
+
+export const setEngineTrayItems = (items: MenuItemConstructorOptions[]): void => {
+    engineTrayItems = items;
+    refreshTrayMenu();
 };
 
 export const createTray = (win: BrowserWindow): void => {

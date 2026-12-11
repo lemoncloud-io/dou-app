@@ -15,6 +15,10 @@ on:
                     - dev
                     - prod
                 default: dev
+            publish:
+                description: Publish to the update feed and the GitHub Release (off keeps the installers as run artifacts)
+                type: boolean
+                default: true
     # Merge to main → auto-build the SIGNED prod installers (mac .dmg + win .exe).
     # Path-filtered to the Electron shell + the libs it bundles (the app loads the
     # remote desktop-web at runtime, so a web-only change needs no shell rebuild —
@@ -119,6 +123,60 @@ jobs:
                   rm -f "$RUNNER_TEMP/cert.p12"
                   security find-identity -v -p codesigning "$KC"
 
+            - name: Write the engine server preset
+              if: ${{ matrix.platform == 'mac' }}
+              shell: bash
+              env:
+                  PROD_VITE_ENV: ${{ secrets.WEB_PROD_ENV }}
+                  DEV_VITE_ENV: ${{ secrets.WEB_DEV_ENV }}
+                  PROD_VITE_PROJECT: ${{ secrets.WEB_PROD_PROJECT }}
+                  DEV_VITE_PROJECT: ${{ secrets.WEB_DEV_PROJECT }}
+                  PROD_VITE_HOST: ${{ secrets.WEB_PROD_HOST }}
+                  DEV_VITE_HOST: ${{ secrets.WEB_DEV_HOST }}
+                  PROD_VITE_OAUTH_ENDPOINT: ${{ secrets.WEB_PROD_OAUTH_ENDPOINT }}
+                  DEV_VITE_OAUTH_ENDPOINT: ${{ secrets.WEB_DEV_OAUTH_ENDPOINT }}
+                  PROD_VITE_SOCIAL_OAUTH_ENDPOINT: ${{ secrets.WEB_PROD_SOCIAL_OAUTH_ENDPOINT }}
+                  DEV_VITE_SOCIAL_OAUTH_ENDPOINT: ${{ secrets.WEB_DEV_SOCIAL_OAUTH_ENDPOINT }}
+                  PROD_VITE_BACKEND_ENDPOINT: ${{ secrets.WEB_PROD_BACKEND_ENDPOINT }}
+                  DEV_VITE_BACKEND_ENDPOINT: ${{ secrets.WEB_DEV_BACKEND_ENDPOINT }}
+                  PROD_VITE_WS_ENDPOINT: ${{ secrets.WEB_PROD_WS_ENDPOINT }}
+                  DEV_VITE_WS_ENDPOINT: ${{ secrets.WEB_DEV_WS_ENDPOINT }}
+                  PROD_VITE_DOU_ENDPOINT: ${{ secrets.WEB_PROD_DOU_ENDPOINT }}
+                  DEV_VITE_DOU_ENDPOINT: ${{ secrets.WEB_DEV_DOU_ENDPOINT }}
+                  PROD_VITE_ARCHIVE_ENDPOINT: ${{ secrets.WEB_PROD_ARCHIVE_ENDPOINT }}
+                  DEV_VITE_ARCHIVE_ENDPOINT: ${{ secrets.WEB_DEV_ARCHIVE_ENDPOINT }}
+                  PROD_VITE_IAP_ENDPOINT: ${{ secrets.WEB_PROD_IAP_ENDPOINT }}
+                  DEV_VITE_IAP_ENDPOINT: ${{ secrets.WEB_DEV_IAP_ENDPOINT }}
+              run: |
+                  FILE="$RUNNER_TEMP/dou-preset-$BUILD_ENV.env"
+                  STAGE=DEV
+                  if [ "$BUILD_ENV" = prod ]; then STAGE=PROD; fi
+                  : > "$FILE"
+                  for key in VITE_ENV VITE_PROJECT VITE_HOST VITE_OAUTH_ENDPOINT VITE_SOCIAL_OAUTH_ENDPOINT \
+                             VITE_BACKEND_ENDPOINT VITE_WS_ENDPOINT VITE_DOU_ENDPOINT VITE_ARCHIVE_ENDPOINT VITE_IAP_ENDPOINT; do
+                      value="$(printenv "${STAGE}_$key" || true)"
+                      [ -n "$value" ] && printf '%s=%s\n' "$key" "$value" >> "$FILE"
+                  done
+                  missing=()
+                  for key in VITE_ENV VITE_HOST VITE_OAUTH_ENDPOINT VITE_DOU_ENDPOINT; do
+                      grep -q "^$key=" "$FILE" || missing+=("$key")
+                  done
+                  problem=""
+                  if [ ${#missing[@]} -gt 0 ]; then
+                      problem="the $BUILD_ENV engine preset has no ${missing[*]}"
+                  elif [ "$BUILD_ENV" = prod ] && ! grep -qx 'VITE_ENV=PROD' "$FILE"; then
+                      problem="the prod engine preset is not VITE_ENV=PROD"
+                  fi
+                  if [ -n "$problem" ]; then
+                      echo "::error::$problem"
+                      exit 1
+                  fi
+                  if [ "$BUILD_ENV" = prod ]; then
+                      echo "DOU_PRESET_PROD_ENV_FILE=$FILE" >> "$GITHUB_ENV"
+                  else
+                      echo "DOU_PRESET_DEV_ENV_FILE=$FILE" >> "$GITHUB_ENV"
+                  fi
+
             # electron-builder auto-discovers the Developer ID from the keychain above (no CSC_LINK).
             # Windows/dev or missing cert → unsigned. Notarization runs when the API key is present.
             - name: Package ${{ matrix.platform }} installer
@@ -163,6 +221,11 @@ jobs:
                   fi
                   yarn workspace @chatic/desktop package:${{ matrix.platform }}:${{ env.BUILD_ENV }} $EXTRA
 
+            - name: Remove the engine server preset
+              if: ${{ always() && matrix.platform == 'mac' }}
+              shell: bash
+              run: rm -f "$RUNNER_TEMP/dou-preset-$BUILD_ENV.env"
+
             # Artifact is the transport to the release job below (and a fallback download).
             - name: Upload installer artifact
               uses: actions/upload-artifact@v4
@@ -175,6 +238,7 @@ jobs:
             # to the desktop bucket under <env>/updates/ so the installed app can self-update.
             # Same bucket/CDN as the desktop web (sync has no --delete, so they coexist).
             - name: Configure AWS credentials
+              if: ${{ (github.event_name != 'workflow_dispatch' || inputs.publish) }}
               uses: aws-actions/configure-aws-credentials@v4
               with:
                   aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
@@ -182,6 +246,7 @@ jobs:
                   aws-region: ${{ secrets.AWS_DEFAULT_REGION }}
 
             - name: Publish update feed (S3 + CloudFront)
+              if: ${{ (github.event_name != 'workflow_dispatch' || inputs.publish) }}
               shell: bash
               env:
                   DESKTOP_S3_BUCKET: ${{ secrets.DESKTOP_S3_BUCKET }}
@@ -213,7 +278,7 @@ jobs:
         # Publish whatever installers built — a cancelled/failed mac leg must not block a
         # successful win release (and vice-versa). The publish step itself fails only when NO
         # installer was produced. Skipped only if the build job never ran at all.
-        if: ${{ always() && needs.build.result != 'skipped' }}
+        if: ${{ always() && needs.build.result != 'skipped' && (github.event_name != 'workflow_dispatch' || inputs.publish) }}
         runs-on: ubuntu-latest
         permissions:
             contents: write
@@ -263,7 +328,7 @@ jobs:
         name: Notify DoU
         needs: [build, release]
         # Notify for every real build — manual dispatch and the auto prod build on main merge.
-        if: ${{ always() }}
+        if: ${{ always() && (github.event_name != 'workflow_dispatch' || inputs.publish) }}
         runs-on: ubuntu-latest
         steps:
             - name: Prepare deploy message

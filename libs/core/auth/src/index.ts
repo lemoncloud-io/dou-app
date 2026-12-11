@@ -12,6 +12,7 @@ export * from './session/storage';
 export { relayCredentialProbe } from './session/relayCredentialProbe';
 export type { IRelayCredentialProbe } from './session/types';
 export * from './session/relaySession';
+export * from './session/signInMethod';
 
 export * from './pairing/pairedCloudSessions';
 export * from './pairing/pairedClouds';
