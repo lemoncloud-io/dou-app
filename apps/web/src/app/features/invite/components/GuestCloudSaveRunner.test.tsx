@@ -43,11 +43,53 @@ beforeEach(() => {
     useGuestCloudStore.setState({
         joins: { c1: { at: 1 } },
         pendingSave: { cloudId: 'c1', via: 'move' },
+        signInStartedAt: Date.now(),
         sheetOpen: false,
     });
 });
 
 describe('GuestCloudSaveRunner', () => {
+    it('stays closed when the sign-in it recorded was started too long ago to be this one', async () => {
+        useGuestCloudStore.setState({ pendingSave: null, signInStartedAt: Date.now() - 11 * 60 * 1000 });
+        candidates = [{ id: 'c2', checked: true }];
+        const { rerender } = render(<GuestCloudSaveRunner />);
+
+        await signIn(rerender);
+
+        expect(screen.queryByText(/save-sheet/)).not.toBeInTheDocument();
+        expect(useGuestCloudStore.getState().signInStartedAt).toBeNull();
+    });
+
+    it('opens once after a started sign-in and not again when the account reappears later', async () => {
+        useGuestCloudStore.setState({ pendingSave: null });
+        candidates = [{ id: 'c2', checked: true }];
+        const { rerender } = render(<GuestCloudSaveRunner />);
+
+        await signIn(rerender);
+        expect(screen.getByText('save-sheet after sign-in c2')).toBeInTheDocument();
+        expect(useGuestCloudStore.getState().signInStartedAt).toBeNull();
+
+        await act(async () => useGuestCloudStore.setState({ sheetOpen: false }));
+        accountId = null;
+        await act(async () => rerender(<GuestCloudSaveRunner />));
+        await signIn(rerender);
+
+        expect(screen.queryByText(/save-sheet/)).not.toBeInTheDocument();
+    });
+
+    it('stays closed when the account appears on an app start with no sign-in started', async () => {
+        useGuestCloudStore.setState({ pendingSave: null, signInStartedAt: null });
+        candidates = [{ id: 'c2', checked: true }];
+        const { rerender } = render(<GuestCloudSaveRunner />);
+
+        accountId = 'A';
+        await act(async () => rerender(<GuestCloudSaveRunner />));
+
+        expect(screen.queryByText(/save-sheet/)).not.toBeInTheDocument();
+        expect(useGuestCloudStore.getState().sheetOpen).toBe(false);
+        expect(save).not.toHaveBeenCalled();
+    });
+
     it('B1 E5: moves the cloud from the sign-in screen after sign-in and shows no picker when nothing else is left', async () => {
         save.mockResolvedValue([{ id: 'c1', outcome: 'saved' }]);
         candidates = [{ id: 'c1', checked: true }];
