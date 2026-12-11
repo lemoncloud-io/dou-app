@@ -168,7 +168,7 @@ export const phoneMiniAppRequests = read =>
         ...keysOf(read('apps/mobile/src/app/subWebView/subWebViewRuntimeBridge.ts'), /^ {8}(Runtime\w+): async/gm),
     ]);
 
-const TAURI_SOURCES = ['apps/desktop-tauri/src-tauri/src', 'apps/desktop-tauri/crates'];
+const TAURI_SOURCES = ['apps/desktop-studio/src-tauri/src', 'apps/desktop-studio/crates'];
 const APP_MESSAGE_TYPES = 'libs/foundation/bridge-messages/src/types/app-message';
 const MAIN_LISTENERS = ['apps/web/src', 'libs'];
 const MINI_APP_LISTENERS = ['libs/mini-app/sdk/src'];
@@ -181,10 +181,13 @@ const NOT_LISTENERS = [
 ];
 const NOT_MAIN_LISTENERS = [/^libs\/mini-app\//];
 const SKIPPED_FOLDERS = new Set(['target', 'node_modules', 'dist', 'out-tsc', 'coverage']);
-const MINI_APP_PUSHES = 'apps/desktop-tauri/src-tauri/src/handlers/subview.rs';
+const MINI_APP_PUSHES = 'apps/desktop-studio/src-tauri/src/handlers/subview.rs';
 const FORWARDED_PUSHES = {
-    'apps/desktop-tauri/src-tauri/src/bridge.rs': { call: 'bridge.host.push_event(event_type, data)', types: () => [] },
-    'apps/desktop-tauri/src-tauri/src/runtime_link.rs': {
+    'apps/desktop-studio/src-tauri/src/bridge.rs': {
+        call: 'bridge.host.push_event(event_type, data)',
+        types: () => [],
+    },
+    'apps/desktop-studio/src-tauri/src/runtime_link.rs': {
         call: 'crate::bridge::push_event(&host, kind, data)',
         types: source => {
             const block = source.match(/PUSHED_TYPES: &\[&str\] = &\[([^\]]*)\]/);
@@ -305,12 +308,12 @@ export const checkContract = ({ read, complete, files = listFiles() }) => {
         ...keysOf(read('apps/desktop/src/main/bridgeHandlers.ts'), /registerHandler\('(\w+)'/g),
         ...keysOf(read('libs/host/desktop/src/updater.ts'), /registerHandler\('(\w+)'/g),
     ]);
-    const handledBlock = read('apps/desktop-tauri/src-tauri/src/handlers/mod.rs').match(
+    const handledBlock = read('apps/desktop-studio/src-tauri/src/handlers/mod.rs').match(
         /HANDLED: &\[&str\] = &\[([^\]]*)\]/
     );
     if (!handledBlock) throw new Error('HANDLED list not found in src-tauri/src/handlers/mod.rs');
     const tauri = new Set(keysOf(handledBlock[1], /"(\w+)"/g));
-    const subviewSource = read('apps/desktop-tauri/src-tauri/src/handlers/subview.rs');
+    const subviewSource = read('apps/desktop-studio/src-tauri/src/handlers/subview.rs');
     const tauriMiniApp = new Set([
         ...BUILT_IN,
         ...keysOf(subviewSource, /register\(\s*"(\w+)"/g),
@@ -372,7 +375,7 @@ export const checkContract = ({ read, complete, files = listFiles() }) => {
     );
     const rustResponses = new Map(
         [
-            ...read('apps/desktop-tauri/crates/bridge-host/src/response_types.rs').matchAll(
+            ...read('apps/desktop-studio/crates/bridge-host/src/response_types.rs').matchAll(
                 /\(\s*"(\w+)",\s*"(\w+)",?\s*\)/g
             ),
         ].map(m => [m[1], m[2]])

@@ -1,10 +1,10 @@
-# desktop-tauri
+# desktop-studio
 
 The Tauri shell that shows `apps/web` on macOS and Windows. Why it loads the deployed web and answers the bridge from Rust is in [ADR-0384](../../docs/adr/0384-the-tauri-shell-loads-the-deployed-web-and-answers-the-bridge-from-rust.md). The Electron desktop (`apps/desktop`, `apps/desktop-web`) is separate and untouched.
 
 Desktop v2 logic runs in TypeScript on `@chatic/runtime` in a Node process the shell starts per profile; this app is the shell and dev harness. The Rust engine that once ran inside it was removed. The decision and its alternatives are in [ADR-0387](../../docs/adr/0387-desktop-v2-runs-the-ts-runtime-in-node-and-rust-is-the-shell.md).
 
-The product is named **DoU Studio** (the dev build **DoU Studio Dev**); before its first release it was DoU Tauri, and accepted ADRs keep that name. Everything it ships carries the new name: the bundle identifiers `io.chatic.dou.studio` (prod) and `io.chatic.dou.studio.dev`, the `dou-studio:` and `dou-studio-dev:` deep-link schemes, the `dou-studio` crate and binary, and the `dou-studio-<stage>-v*` and `dou-studio-<stage>-updates` tags. Only the repository folder, the Nx project and the workflow files still say `desktop-tauri`. The profile folders do not follow the identifier (`~/.dou/<stage>`, shared with the `dou` command), so the engine sign-in, the profiles and their settings carry over, and the vault key is copied from the DoU Tauri entry on the first start ([storage](./docs/storage/README.md)). What follows the identifier starts fresh: on macOS the WebKit data store, the open-at-login item and the Claude connector registration.
+The product is named **DoU Studio** (the dev build **DoU Studio Dev**); before its first release it was DoU Tauri, and accepted ADRs keep that name. Everything it ships carries the new name: the bundle identifiers `io.chatic.dou.studio` (prod) and `io.chatic.dou.studio.dev`, the `dou-studio:` and `dou-studio-dev:` deep-link schemes, and the `dou-studio` crate and binary. The repository folder, the Nx project, the workflow files, the release tags `desktop-studio-<stage>-v*` and the update feeds `desktop-studio-<stage>-updates` are named `desktop-studio`; until v0.2.0 they were `desktop-tauri`, `dou-studio-<stage>-v*` and `dou-studio-<stage>-updates`, the name accepted ADRs and the changelog keep. The profile folders do not follow the identifier (`~/.dou/<stage>`, shared with the `dou` command), so the engine sign-in, the profiles and their settings carry over, and the vault key is copied from the DoU Tauri entry on the first start ([storage](./docs/storage/README.md)). What follows the identifier starts fresh: on macOS the WebKit data store, the open-at-login item and the Claude connector registration.
 
 ## Layout
 
@@ -26,10 +26,10 @@ The product is named **DoU Studio** (the dev build **DoU Studio Dev**); before i
 The Rust targets are named `rust-build`, `rust-test` and `rust-lint` so the repo-wide `-t build`, `-t test` and `-t lint` gate does not run a Rust toolchain.
 
 ```sh
-npx nx run desktop-tauri:rust-build
-npx nx run desktop-tauri:rust-test
-npx nx run desktop-tauri:rust-lint
-npx nx run desktop-tauri:dev      # cargo tauri dev; needs: cargo install tauri-cli --locked --version '^2' (or cargo binstall tauri-cli)
+npx nx run desktop-studio:rust-build
+npx nx run desktop-studio:rust-test
+npx nx run desktop-studio:rust-lint
+npx nx run desktop-studio:dev      # cargo tauri dev; needs: cargo install tauri-cli --locked --version '^2' (or cargo binstall tauri-cli)
 ```
 
 `DOU_WEB_URL` and `DOU_STAGE` at build time pick the web address and the stage; `DOU_UPDATE_FEED` with `DOU_UPDATE_PUBKEY` turns the updater on (a release run sets both from the config) and `DOU_BUILD_NUMBER` sets the build number (see [shell](./docs/shell/README.md)).
@@ -38,11 +38,11 @@ npx nx run desktop-tauri:dev      # cargo tauri dev; needs: cargo install tauri-
 
 `dou-studio --profile <dir> [--app <folder|URL>]` opens one folder as one profile with its own storage; a plain start hands the folder to a shell of the same build and stage that already runs, so one window hosts both profiles ([shell § Profile](./docs/shell/README.md#profile)). `--app` loads a built web folder (for example a worktree's `apps/web` dist) or a dev server URL instead of the deployed web and remembers it in `<dir>/app.json`. `dou-shellctl --profile <dir> screenshot out.png` (also `reload`, `focus`, `app-source`, `logs`, `studio`) talks to the running shell. Details: [shell](./docs/shell/README.md).
 
-For a production bundle that sits beside the dev one, add `--config src-tauri/tauri.prod.conf.json` (the path is relative to `apps/desktop-tauri`, where `cargo tauri build` runs) and leave `DOU_WEB_URL` and `DOU_STAGE` unset: it opens `https://dou.chatic.io`, uses the production relay, registers `dou-studio://` (the default config registers only `dou-studio-dev://`), and keeps its app data, agent profile and keychain entry under the `.prod` identifier, apart from the dev app. Without them a debug build opens `https://dou-dev.chatic.io` and a release build `https://dou.chatic.io`. A release build without `tauri.prod.conf.json` is on the prod stage but registers only `dou-studio-dev://`, so social sign-in cannot return to it: add the overlay, or set `DOU_STAGE=dev`. It logs that mismatch to `shell.log` at start.
+For a production bundle that sits beside the dev one, add `--config src-tauri/tauri.prod.conf.json` (the path is relative to `apps/desktop-studio`, where `cargo tauri build` runs) and leave `DOU_WEB_URL` and `DOU_STAGE` unset: it opens `https://dou.chatic.io`, uses the production relay, registers `dou-studio://` (the default config registers only `dou-studio-dev://`), and keeps its app data, agent profile and keychain entry under the `.prod` identifier, apart from the dev app. Without them a debug build opens `https://dou-dev.chatic.io` and a release build `https://dou.chatic.io`. A release build without `tauri.prod.conf.json` is on the prod stage but registers only `dou-studio-dev://`, so social sign-in cannot return to it: add the overlay, or set `DOU_STAGE=dev`. It logs that mismatch to `shell.log` at start.
 
 ## CI
 
-`.github/workflows/desktop-tauri.yml` runs on `macos-latest` and `windows-latest`: the contract check, fmt, clippy, tests, a debug build, then the app is started against `scripts/smoke/page.html` served on `http://localhost:4173`. The page performs the bridge handshake and a vault save and read; the run passes when the page reports back. Run it by hand: `DOU_WEB_URL=http://localhost:4173 DOU_STAGE=dev DOU_VAULT_KEY_FILE=1 cargo build`, `node scripts/smoke/server.mjs`, then `target/debug/dou-studio`.
+`.github/workflows/desktop-studio.yml` runs on `macos-latest` and `windows-latest`: the contract check, fmt, clippy, tests, a debug build, then the app is started against `scripts/smoke/page.html` served on `http://localhost:4173`. The page performs the bridge handshake and a vault save and read; the run passes when the page reports back. Run it by hand: `DOU_WEB_URL=http://localhost:4173 DOU_STAGE=dev DOU_VAULT_KEY_FILE=1 cargo build`, `node scripts/smoke/server.mjs`, then `target/debug/dou-studio`.
 
 ## Updater, local run
 
@@ -50,11 +50,11 @@ For a production bundle that sits beside the dev one, add `--config src-tauri/ta
 
 ## Releases and install
 
-`.github/workflows/build-desktop-tauri.yml` builds the app with the `dou` and `dou-mcp` sidecars inside. It runs only for a release or by hand, like the CLI release, never on a pull request: `desktop-tauri.yml` checks every pull request.
+`.github/workflows/build-desktop-studio.yml` builds the app with the `dou` and `dou-mcp` sidecars inside. It runs only for a release or by hand, like the CLI release, never on a pull request: `desktop-studio.yml` checks every pull request.
 
-- **Tag push** `dou-studio-dev-v<version>` or `dou-studio-prod-v<version>`: the release below for that stage, built from the tagged commit (the runbook below has the steps).
-- **Manual run without a version:** a macOS arm64 `.dmg`, a macOS x64 `.dmg` and a Windows NSIS `.exe` as run artifacts for the `stage` you pick (`dev` or `prod`), to try a branch before a release.
-- **Manual run with a version** (`X.Y.Z`): a GitHub Release tagged `dou-studio-<stage>-v<version>`, a pre-release for `dev`. It holds `dou-studio-<stage>-<version>-macos-arm64.dmg`, `-macos-x64.dmg`, `-windows-x64-setup.exe`, the updater archives with their `.sig` files and `latest.json`. The run then uploads that `latest.json` to the stage's feed release, `dou-studio-dev-updates` or `dou-studio-prod-updates`, where installed apps look for updates. Do not delete the feed releases. A release that already exists stops the run, and so does a manual run whose tag exists, so each release needs a higher version.
+- **Tag push** `desktop-studio-dev-v<version>` or `desktop-studio-prod-v<version>`: a GitHub Release tagged with it, built from the tagged commit, a pre-release for `dev` (the runbook below has the steps). It holds `dou-studio-<stage>-<version>-macos-arm64.dmg`, `-macos-x64.dmg`, `-windows-x64-setup.exe`, the updater archives with their `.sig` files and `latest.json`, and its body starts with `<!-- desktop-studio-release status=success -->`. The run then uploads that `latest.json` to two feed releases of the stage: `desktop-studio-<stage>-updates`, which this and later builds read, and `dou-studio-<stage>-updates`, which installed v0.1.0 and v0.2.0 apps read until they update. Do not delete either feed release. A release that already exists stops the run, so each release needs a higher version. The `dou-studio-<stage>-v*` tags of v0.1.0 and v0.2.0 stay as history and start no run.
+- **Prod guard:** a prod tag stops before any build unless the same-version dev tag exists on the same commit, the dev release carries the success marker, and the version is above the highest `desktop-studio-prod-v*` release (`node scripts/web-release guard --product desktop-studio --strict true`, see `scripts/web-release/README.md`). Runs queue per stage and never overlap.
+- **Manual run:** a macOS arm64 `.dmg`, a macOS x64 `.dmg` and a Windows NSIS `.exe` as run artifacts for the `stage` you pick (`dev` or `prod`), to try a branch before a release. It never creates a release or touches a feed.
 
 macOS ships as two disk images, one per architecture, not one universal app: the `dou` sidecar is a Node single executable made from the runner's own Node, so each runner builds its own architecture natively and runs the bundled `dou` once before upload.
 
@@ -78,25 +78,26 @@ To replace the updater key, generate a new pair, put the new public key in `plug
 
 1. **Secrets, once.** Store the updater key pair's private file and its password: `gh secret set DOU_STUDIO_UPDATER_KEY < <key file>` and `gh secret set DOU_STUDIO_UPDATER_KEY_PASSWORD < <password file>` (or type the password at the prompt). Check its public half equals `plugins.updater.pubkey` first; a mismatch builds and publishes, but every installed app refuses the update. Keep a copy of the private file somewhere safe: without it no installed app can update again.
 2. **Hand-off page.** The sign-in hand-off page must know `app=studio` before a release reaches anyone: deploy desktop-web to the stage first, then open `https://desktop.dou.chatic.io/auth/oauth-response?app=studio&provider=google` (`desktop.dou-dev.chatic.io` for dev) and check that its open-the-app link is `dou-studio://open` (`dou-studio-dev://open` on dev). Without it Google and Apple sign-in open the Electron app instead.
-3. **Try the commit.** Run the workflow by hand without a version for each stage you release (`gh workflow run build-desktop-tauri.yml --ref develop -f stage=prod`), and open the run artifacts.
-4. **Tag the merged commit**, from `origin/develop`, never a local branch, with a version higher than the stage's last one. Tag the newest commit whose message has no `[skip ci]`: the tip of `develop` is often the root version bump, which carries `[skip ci]`, and GitHub then starts no run for the tag push either.
+3. **Try the commit.** Run the workflow by hand for each stage you release (`gh workflow run build-desktop-studio.yml --ref develop -f stage=prod`), and open the run artifacts.
+4. **Tag the merged commit**, from `origin/develop`, never a local branch, with a version higher than the stage's last one: dev first, then prod on the same commit once the dev release is out. Tag the newest commit whose message has no `[skip ci]`: the tip of `develop` is often the root version bump, which carries `[skip ci]`, and GitHub then starts no run for the tag push either.
 
     ```bash
     git fetch origin develop
     c=$(git log origin/develop --format='%H %s' | grep -v -m1 '\[skip ci\]' | cut -d' ' -f1)
-    git tag dou-studio-dev-v0.1.0 "$c" && git push origin dou-studio-dev-v0.1.0
-    git tag dou-studio-prod-v0.1.0 "$c" && git push origin dou-studio-prod-v0.1.0
+    git tag desktop-studio-dev-v0.3.0 "$c" && git push origin desktop-studio-dev-v0.3.0
+    # after the dev run is green and the dev build installs and updates
+    git tag desktop-studio-prod-v0.3.0 "$c" && git push origin desktop-studio-prod-v0.3.0
     ```
 
     No run under Actions a minute after the push means the tag sits on a `[skip ci]` commit: delete it (`git push origin :refs/tags/<tag> && git tag -d <tag>`) and tag again.
 
-    Dev and prod keep separate version lines and feeds. Each tag gives one GitHub Release (dev a pre-release, neither marked Latest, so the Electron release stays Latest) holding the two disk images, the Windows installer, the updater archives with their `.sig` files and `latest.json`, and copies that `latest.json` to `dou-studio-<stage>-updates`.
+    Dev and prod keep separate version lines and feeds. Each tag gives one GitHub Release (dev a pre-release, neither marked Latest, so the Electron release stays Latest) holding the two disk images, the Windows installer, the updater archives with their `.sig` files and `latest.json`, and copies that `latest.json` to `desktop-studio-<stage>-updates` and `dou-studio-<stage>-updates`.
 
 5. **Verify** once the run is green (`gh run watch`):
-    - `gh release download dou-studio-prod-v0.1.0 -p '*macos-arm64.dmg'`, then `spctl -a -t open --context context:primary-signature -v <dmg>` and `xcrun stapler validate <dmg>` both pass. Mount it, `codesign -dv --verbose=2` on the app names `Developer ID Application`, and the app opens with no Gatekeeper warning on a Mac that never ran it.
-    - `curl -sL https://github.com/lemoncloud-io/dou-app/releases/download/dou-studio-prod-updates/latest.json` shows the new `version` and the `darwin-aarch64`, `darwin-x86_64` and `windows-x86_64` platforms, each URL pointing at this release.
-    - An app on the previous version shows the update within 30 minutes or at its next start, and comes back on the new version after the restart. The first release of a stage has nothing to update; check it at the second.
-6. **Roll back.** The updater never installs a version lower than the installed one, so a rollback is a fix forward. To stop a bad release from spreading at once, put the previous release's feed back: `gh release download dou-studio-<stage>-v<previous> -p latest.json` and `gh release upload dou-studio-<stage>-updates latest.json --clobber`. Apps that already updated stay on the bad version until the next release: tag the last good commit, or the fix, with a higher version (`git tag dou-studio-<stage>-v<next> <good commit> && git push origin dou-studio-<stage>-v<next>`). Delete the bad release and its tag only after the feed no longer points at it, and never reuse its version. For the first release of a stage there is no previous feed: delete `latest.json` from the feed release (`gh release delete-asset dou-studio-<stage>-updates latest.json`).
+    - `gh release download desktop-studio-prod-v0.3.0 -p '*macos-arm64.dmg'`, then `spctl -a -t open --context context:primary-signature -v <dmg>` and `xcrun stapler validate <dmg>` both pass. Mount it, `codesign -dv --verbose=2` on the app names `Developer ID Application`, and the app opens with no Gatekeeper warning on a Mac that never ran it.
+    - `curl -sL https://github.com/lemoncloud-io/dou-app/releases/download/desktop-studio-prod-updates/latest.json`, and the same for `dou-studio-prod-updates`, show the new `version` and the `darwin-aarch64`, `darwin-x86_64` and `windows-x86_64` platforms, each URL pointing at this release.
+    - An app on the previous version (v0.2.0 reads the old feed) shows the update within 30 minutes or at its next start, and comes back on the new version after the restart. The first release of a stage has nothing to update; check it at the second.
+6. **Roll back.** The updater never installs a version lower than the installed one, so a rollback is a fix forward. To stop a bad release from spreading at once, put the previous release's feed back on both feed releases: `gh release download <previous release tag> -p latest.json`, then `gh release upload desktop-studio-<stage>-updates latest.json --clobber` and the same for `dou-studio-<stage>-updates`. Apps that already updated stay on the bad version until the next release: tag the last good commit, or the fix, with a higher version, dev then prod (`git tag desktop-studio-<stage>-v<next> <good commit> && git push origin desktop-studio-<stage>-v<next>`). Delete the bad release and its tag only after neither feed points at it, and never reuse its version.
 
 Install:
 

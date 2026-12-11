@@ -36,10 +36,10 @@ gh run watch <run-id> --exit-status
 gh run view <run-id> --log-failed | tail -80
 ```
 
-Runs of `release-cli` and `build-desktop-tauri` take 10 to 35 minutes; run the watch in the background.
+Runs of `release-cli` and `build-desktop-studio` take 10 to 35 minutes; run the watch in the background.
 
 ## Releases
 
 Every release is created with `--latest=false`; `Latest` belongs to the Electron desktop app. A dev release is
-a pre-release. Do not delete rolling releases (`cli`, `dou-studio-<env>-updates`, `desktop-dev`, `desktop-prod`): installers and installed
+a pre-release. Do not delete rolling releases (`cli`, `desktop-studio-<env>-updates`, `dou-studio-<env>-updates`, `desktop-dev`, `desktop-prod`): installers and installed
 apps read them.
