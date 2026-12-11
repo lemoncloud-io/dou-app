@@ -1,14 +1,14 @@
-name: desktop-tauri
+name: desktop-studio
 
 on:
     pull_request:
         paths: &paths
-            - apps/desktop-tauri/**
+            - apps/desktop-studio/**
             - apps/cli/**
             - apps/desktop/src/main/**
             - libs/host/desktop/**
             - libs/foundation/bridge-messages/**
-            - .github/workflows/desktop-tauri.yml
+            - .github/workflows/desktop-studio.yml
     push:
         branches:
             - develop
@@ -18,7 +18,7 @@ permissions:
     contents: read
 
 concurrency:
-    group: desktop-tauri-${{ github.ref }}
+    group: desktop-studio-${{ github.ref }}
     cancel-in-progress: true
 
 jobs:
@@ -31,7 +31,7 @@ jobs:
                 os: [macos-latest, windows-latest]
         defaults:
             run:
-                working-directory: apps/desktop-tauri
+                working-directory: apps/desktop-studio
         env:
             DOU_WEB_URL: http://localhost:4173
             DOU_STAGE: dev
@@ -45,7 +45,7 @@ jobs:
 
             - uses: Swatinem/rust-cache@v2
               with:
-                  workspaces: apps/desktop-tauri
+                  workspaces: apps/desktop-studio
                   save-if: ${{ github.event_name != 'pull_request' }}
 
             - uses: actions/setup-node@v4

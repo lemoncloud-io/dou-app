@@ -1,10 +1,10 @@
-# desktop-tauri
+# desktop-studio
 
 The Tauri shell that shows `apps/web` on macOS and Windows. Why it loads the deployed web and answers the bridge from Rust is in [ADR-0384](../../docs/adr/0384-the-tauri-shell-loads-the-deployed-web-and-answers-the-bridge-from-rust.md). The Electron desktop (`apps/desktop`, `apps/desktop-web`) is separate and untouched.
 
 Desktop v2 logic runs in TypeScript on `@chatic/runtime` in a Node process the shell starts per profile; this app is the shell and dev harness. The Rust engine that once ran inside it was removed. The decision and its alternatives are in [ADR-0387](../../docs/adr/0387-desktop-v2-runs-the-ts-runtime-in-node-and-rust-is-the-shell.md).
 
-The product is named **DoU Studio** (the dev build **DoU Studio Dev**); before its first release it was DoU Tauri, and accepted ADRs keep that name. Everything it ships carries the new name: the bundle identifiers `io.chatic.dou.studio` (prod) and `io.chatic.dou.studio.dev`, the `dou-studio:` and `dou-studio-dev:` deep-link schemes, the `dou-studio` crate and binary, and the `dou-studio-<stage>-v*` and `dou-studio-<stage>-updates` tags. Only the repository folder, the Nx project and the workflow files still say `desktop-tauri`. The profile folders do not follow the identifier (`~/.dou/<stage>`, shared with the `dou` command), so the engine sign-in, the profiles and their settings carry over, and the vault key is copied from the DoU Tauri entry on the first start ([storage](./docs/storage/README.md)). What follows the identifier starts fresh: on macOS the WebKit data store, the open-at-login item and the Claude connector registration.
+The product is named **DoU Studio** (the dev build **DoU Studio Dev**); before its first release it was DoU Tauri, and accepted ADRs keep that name. Everything it ships carries the new name: the bundle identifiers `io.chatic.dou.studio` (prod) and `io.chatic.dou.studio.dev`, the `dou-studio:` and `dou-studio-dev:` deep-link schemes, the `dou-studio` crate and binary, and the `dou-studio-<stage>-v*` and `dou-studio-<stage>-updates` tags. The repository folder, the Nx project and the workflow files are named `desktop-studio`; until the first env-tag release they were `desktop-tauri`, the name accepted ADRs and the changelog keep. The profile folders do not follow the identifier (`~/.dou/<stage>`, shared with the `dou` command), so the engine sign-in, the profiles and their settings carry over, and the vault key is copied from the DoU Tauri entry on the first start ([storage](./docs/storage/README.md)). What follows the identifier starts fresh: on macOS the WebKit data store, the open-at-login item and the Claude connector registration.
 
 ## Layout
 
@@ -26,10 +26,10 @@ The product is named **DoU Studio** (the dev build **DoU Studio Dev**); before i
 The Rust targets are named `rust-build`, `rust-test` and `rust-lint` so the repo-wide `-t build`, `-t test` and `-t lint` gate does not run a Rust toolchain.
 
 ```sh
-npx nx run desktop-tauri:rust-build
-npx nx run desktop-tauri:rust-test
-npx nx run desktop-tauri:rust-lint
-npx nx run desktop-tauri:dev      # cargo tauri dev; needs: cargo install tauri-cli --locked --version '^2' (or cargo binstall tauri-cli)
+npx nx run desktop-studio:rust-build
+npx nx run desktop-studio:rust-test
+npx nx run desktop-studio:rust-lint
+npx nx run desktop-studio:dev      # cargo tauri dev; needs: cargo install tauri-cli --locked --version '^2' (or cargo binstall tauri-cli)
 ```
 
 `DOU_WEB_URL` and `DOU_STAGE` at build time pick the web address and the stage; `DOU_UPDATE_FEED` with `DOU_UPDATE_PUBKEY` turns the updater on (a release run sets both from the config) and `DOU_BUILD_NUMBER` sets the build number (see [shell](./docs/shell/README.md)).
@@ -38,11 +38,11 @@ npx nx run desktop-tauri:dev      # cargo tauri dev; needs: cargo install tauri-
 
 `dou-studio --profile <dir> [--app <folder|URL>]` opens one folder as one profile with its own storage; a plain start hands the folder to a shell of the same build and stage that already runs, so one window hosts both profiles ([shell § Profile](./docs/shell/README.md#profile)). `--app` loads a built web folder (for example a worktree's `apps/web` dist) or a dev server URL instead of the deployed web and remembers it in `<dir>/app.json`. `dou-shellctl --profile <dir> screenshot out.png` (also `reload`, `focus`, `app-source`, `logs`, `studio`) talks to the running shell. Details: [shell](./docs/shell/README.md).
 
-For a production bundle that sits beside the dev one, add `--config src-tauri/tauri.prod.conf.json` (the path is relative to `apps/desktop-tauri`, where `cargo tauri build` runs) and leave `DOU_WEB_URL` and `DOU_STAGE` unset: it opens `https://dou.chatic.io`, uses the production relay, registers `dou-studio://` (the default config registers only `dou-studio-dev://`), and keeps its app data, agent profile and keychain entry under the `.prod` identifier, apart from the dev app. Without them a debug build opens `https://dou-dev.chatic.io` and a release build `https://dou.chatic.io`. A release build without `tauri.prod.conf.json` is on the prod stage but registers only `dou-studio-dev://`, so social sign-in cannot return to it: add the overlay, or set `DOU_STAGE=dev`. It logs that mismatch to `shell.log` at start.
+For a production bundle that sits beside the dev one, add `--config src-tauri/tauri.prod.conf.json` (the path is relative to `apps/desktop-studio`, where `cargo tauri build` runs) and leave `DOU_WEB_URL` and `DOU_STAGE` unset: it opens `https://dou.chatic.io`, uses the production relay, registers `dou-studio://` (the default config registers only `dou-studio-dev://`), and keeps its app data, agent profile and keychain entry under the `.prod` identifier, apart from the dev app. Without them a debug build opens `https://dou-dev.chatic.io` and a release build `https://dou.chatic.io`. A release build without `tauri.prod.conf.json` is on the prod stage but registers only `dou-studio-dev://`, so social sign-in cannot return to it: add the overlay, or set `DOU_STAGE=dev`. It logs that mismatch to `shell.log` at start.
 
 ## CI
 
-`.github/workflows/desktop-tauri.yml` runs on `macos-latest` and `windows-latest`: the contract check, fmt, clippy, tests, a debug build, then the app is started against `scripts/smoke/page.html` served on `http://localhost:4173`. The page performs the bridge handshake and a vault save and read; the run passes when the page reports back. Run it by hand: `DOU_WEB_URL=http://localhost:4173 DOU_STAGE=dev DOU_VAULT_KEY_FILE=1 cargo build`, `node scripts/smoke/server.mjs`, then `target/debug/dou-studio`.
+`.github/workflows/desktop-studio.yml` runs on `macos-latest` and `windows-latest`: the contract check, fmt, clippy, tests, a debug build, then the app is started against `scripts/smoke/page.html` served on `http://localhost:4173`. The page performs the bridge handshake and a vault save and read; the run passes when the page reports back. Run it by hand: `DOU_WEB_URL=http://localhost:4173 DOU_STAGE=dev DOU_VAULT_KEY_FILE=1 cargo build`, `node scripts/smoke/server.mjs`, then `target/debug/dou-studio`.
 
 ## Updater, local run
 
@@ -50,7 +50,7 @@ For a production bundle that sits beside the dev one, add `--config src-tauri/ta
 
 ## Releases and install
 
-`.github/workflows/build-desktop-tauri.yml` builds the app with the `dou` and `dou-mcp` sidecars inside. It runs only for a release or by hand, like the CLI release, never on a pull request: `desktop-tauri.yml` checks every pull request.
+`.github/workflows/build-desktop-studio.yml` builds the app with the `dou` and `dou-mcp` sidecars inside. It runs only for a release or by hand, like the CLI release, never on a pull request: `desktop-studio.yml` checks every pull request.
 
 - **Tag push** `dou-studio-dev-v<version>` or `dou-studio-prod-v<version>`: the release below for that stage, built from the tagged commit (the runbook below has the steps).
 - **Manual run without a version:** a macOS arm64 `.dmg`, a macOS x64 `.dmg` and a Windows NSIS `.exe` as run artifacts for the `stage` you pick (`dev` or `prod`), to try a branch before a release.
@@ -78,7 +78,7 @@ To replace the updater key, generate a new pair, put the new public key in `plug
 
 1. **Secrets, once.** Store the updater key pair's private file and its password: `gh secret set DOU_STUDIO_UPDATER_KEY < <key file>` and `gh secret set DOU_STUDIO_UPDATER_KEY_PASSWORD < <password file>` (or type the password at the prompt). Check its public half equals `plugins.updater.pubkey` first; a mismatch builds and publishes, but every installed app refuses the update. Keep a copy of the private file somewhere safe: without it no installed app can update again.
 2. **Hand-off page.** The sign-in hand-off page must know `app=studio` before a release reaches anyone: deploy desktop-web to the stage first, then open `https://desktop.dou.chatic.io/auth/oauth-response?app=studio&provider=google` (`desktop.dou-dev.chatic.io` for dev) and check that its open-the-app link is `dou-studio://open` (`dou-studio-dev://open` on dev). Without it Google and Apple sign-in open the Electron app instead.
-3. **Try the commit.** Run the workflow by hand without a version for each stage you release (`gh workflow run build-desktop-tauri.yml --ref develop -f stage=prod`), and open the run artifacts.
+3. **Try the commit.** Run the workflow by hand without a version for each stage you release (`gh workflow run build-desktop-studio.yml --ref develop -f stage=prod`), and open the run artifacts.
 4. **Tag the merged commit**, from `origin/develop`, never a local branch, with a version higher than the stage's last one. Tag the newest commit whose message has no `[skip ci]`: the tip of `develop` is often the root version bump, which carries `[skip ci]`, and GitHub then starts no run for the tag push either.
 
     ```bash

@@ -36,7 +36,7 @@ gh run watch <run-id> --exit-status
 gh run view <run-id> --log-failed | tail -80
 ```
 
-Runs of `release-cli` and `build-desktop-tauri` take 10 to 35 minutes; run the watch in the background.
+Runs of `release-cli` and `build-desktop-studio` take 10 to 35 minutes; run the watch in the background.
 
 ## Releases
 

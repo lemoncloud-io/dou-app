@@ -1,6 +1,6 @@
-name: build-desktop-tauri
+name: build-desktop-studio
 
-# Builds the DoU desktop app (apps/desktop-tauri) with the bundled dou and dou-mcp sidecars.
+# Builds the DoU desktop app (apps/desktop-studio) with the bundled dou and dou-mcp sidecars.
 #
 # Runs only to release, like release-cli: never on a pull request or a branch push.
 #
@@ -35,7 +35,7 @@ permissions:
 
 # Runs queue per stage and never cancel.
 concurrency:
-    group: build-desktop-tauri-stage-${{ inputs.stage || (startsWith(github.ref_name, 'dou-studio-prod-') && 'prod' || 'dev') }}
+    group: build-desktop-studio-stage-${{ inputs.stage || (startsWith(github.ref_name, 'dou-studio-prod-') && 'prod' || 'dev') }}
     cancel-in-progress: false
 
 env:
@@ -145,7 +145,7 @@ jobs:
               shell: bash
               run: echo "dir=$(yarn cache dir)" >> "$GITHUB_OUTPUT"
 
-            # The desktop-tauri workflow saves this cache on develop, where a tag run can read it.
+            # The desktop-studio workflow saves this cache on develop, where a tag run can read it.
             - name: Restore the yarn cache
               id: yarn-cache
               uses: actions/cache/restore@v4
@@ -205,18 +205,18 @@ jobs:
                   VITE_FCM_PACKAGE: ${{ env.BUILD_STAGE == 'prod' && 'io.chatic.dou' || 'io.chatic.dou.dev' }}
               run: |
                   yarn nx build cli
-                  node apps/cli/scripts/build-sidecar.mjs "$GITHUB_WORKSPACE/apps/desktop-tauri/src-tauri/binaries"
+                  node apps/cli/scripts/build-sidecar.mjs "$GITHUB_WORKSPACE/apps/desktop-studio/src-tauri/binaries"
                   rm -f "$RUNNER_TEMP/$BUILD_STAGE.env"
 
             - name: run the sidecar once
               shell: bash
-              working-directory: apps/desktop-tauri/src-tauri/binaries
+              working-directory: apps/desktop-studio/src-tauri/binaries
               run: |
                   ls
                   for bin in ./dou-*; do case "$bin" in ./dou-mcp-*) continue ;; esac; "$bin" --help; done
 
             - name: stage dou-mcp
-              working-directory: apps/desktop-tauri
+              working-directory: apps/desktop-studio
               run: node scripts/stage-dou-mcp.mjs
 
             # A prebuilt cargo-tauri from the Tauri release instead of a source build.
@@ -276,7 +276,7 @@ jobs:
               shell: bash
               env:
                   HAS_UPDATER_KEY: ${{ secrets.DOU_STUDIO_UPDATER_KEY != '' && secrets.DOU_STUDIO_UPDATER_KEY_PASSWORD != '' }}
-              working-directory: apps/desktop-tauri/src-tauri
+              working-directory: apps/desktop-studio/src-tauri
               run: |
                   node - <<'EOF' >> "$GITHUB_ENV"
                   const fs = require('node:fs');
@@ -301,7 +301,7 @@ jobs:
 
             - name: build the installer
               shell: bash
-              working-directory: apps/desktop-tauri/src-tauri
+              working-directory: apps/desktop-studio/src-tauri
               env:
                   TAURI_SIGNING_PRIVATE_KEY: ${{ env.RELEASE == 'true' && secrets.DOU_STUDIO_UPDATER_KEY || '' }}
                   TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ env.RELEASE == 'true' && secrets.DOU_STUDIO_UPDATER_KEY_PASSWORD || '' }}
@@ -314,7 +314,7 @@ jobs:
                   if [ "$RUNNER_OS" = macOS ]; then
                       # The x86_64 linker leaves binaries unsigned (arm64 signs them ad hoc), and the
                       # bundler can sign the app only when every binary inside carries a signature.
-                      release_dir="$GITHUB_WORKSPACE/apps/desktop-tauri/target/release"
+                      release_dir="$GITHUB_WORKSPACE/apps/desktop-studio/target/release"
                       presign="codesign --force --sign - $release_dir/dou-studio $release_dir/dou-mcp $release_dir/dou-shellctl"
                       printf '{"build":{"beforeBundleCommand":"%s"}}' "$presign" > "$RUNNER_TEMP/tauri.presign.conf.json"
                       configs+=(--config "$RUNNER_TEMP/tauri.presign.conf.json")
@@ -326,7 +326,7 @@ jobs:
               shell: bash
               run: |
                   set -e
-                  dmg="$(ls apps/desktop-tauri/target/release/bundle/dmg/*.dmg)"
+                  dmg="$(ls apps/desktop-studio/target/release/bundle/dmg/*.dmg)"
                   codesign --force --timestamp --sign "$MAC_SIGNING_IDENTITY" "$dmg"
                   xcrun notarytool submit "$dmg" \
                       --key "$APPLE_API_KEY_PATH" --key-id "$APPLE_API_KEY" --issuer "$APPLE_API_ISSUER" --wait
@@ -339,7 +339,7 @@ jobs:
               run: |
                   set -e
                   mnt="$(mktemp -d)"
-                  hdiutil attach -nobrowse -readonly -mountpoint "$mnt" apps/desktop-tauri/target/release/bundle/dmg/*.dmg
+                  hdiutil attach -nobrowse -readonly -mountpoint "$mnt" apps/desktop-studio/target/release/bundle/dmg/*.dmg
                   for app in "$mnt"/*.app; do
                       "$app/Contents/MacOS/dou" --help
                       if [ -n "$MAC_SIGNING_IDENTITY" ]; then codesign --verify --deep --strict --verbose=2 "$app"; fi
@@ -354,7 +354,7 @@ jobs:
                   out="$RUNNER_TEMP/out"
                   mkdir -p "$out"
                   name="dou-studio-$BUILD_STAGE-${RELEASE_VERSION:-build}-$PLATFORM"
-                  bundle=apps/desktop-tauri/target/release/bundle
+                  bundle=apps/desktop-studio/target/release/bundle
                   shopt -s nullglob
                   if [ "$RUNNER_OS" = macOS ]; then
                       for f in "$bundle"/dmg/*.dmg; do cp "$f" "$out/$name.dmg"; done

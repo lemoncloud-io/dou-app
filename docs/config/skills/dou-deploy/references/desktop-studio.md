@@ -1,7 +1,7 @@
 # desktop-studio (DoU Studio)
 
-Canonical: [`apps/desktop-tauri/README.md` § Releases and install](../../../../../apps/desktop-tauri/README.md#releases-and-install).
-The app lives in `apps/desktop-tauri` and its tags start with `dou-studio-`.
+Canonical: [`apps/desktop-studio/README.md` § Releases and install](../../../../../apps/desktop-studio/README.md#releases-and-install).
+The app lives in `apps/desktop-studio` and its tags start with `dou-studio-`.
 
 ## Status
 
@@ -12,14 +12,14 @@ git tag -l 'dou-studio-prod-v*' --sort=-v:refname | head -2
 for e in dev prod; do   # the version installed apps update to
   curl -sL "https://github.com/lemoncloud-io/dou-app/releases/download/dou-studio-$e-updates/latest.json" | jq -r .version
 done
-gh run list --workflow build-desktop-tauri.yml --limit 4
+gh run list --workflow build-desktop-studio.yml --limit 4
 ```
 
 ## Before the first release of a change
 
 - Sign-in hand-off: when the change touches sign-in, desktop-web must be deployed to the stage first
   ([`web.md`](./web.md)); then check the hand-off page's open-the-app link per the runbook.
-- Try the commit: `gh workflow run build-desktop-tauri.yml --ref develop -f stage=<env>` builds the installers
+- Try the commit: `gh workflow run build-desktop-studio.yml --ref develop -f stage=<env>` builds the installers
   as run artifacts with no release.
 
 ## Release

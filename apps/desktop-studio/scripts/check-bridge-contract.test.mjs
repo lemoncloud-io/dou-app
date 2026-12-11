@@ -49,8 +49,8 @@ test('a request the phone stops answering fails while it keeps a decision', () =
     ]);
 });
 
-const NOTIFY = 'apps/desktop-tauri/src-tauri/src/handlers/notify.rs';
-const RUNTIME_LINK = 'apps/desktop-tauri/src-tauri/src/runtime_link.rs';
+const NOTIFY = 'apps/desktop-studio/src-tauri/src/handlers/notify.rs';
+const RUNTIME_LINK = 'apps/desktop-studio/src-tauri/src/runtime_link.rs';
 
 test('a pushed event that is not an app message type fails', () => {
     const read = readWith(NOTIFY, source => source.replace('"OnNavigate"', '"OnNavigateTo"'));
@@ -64,7 +64,7 @@ test('a pushed event nothing on the web listens for fails', () => {
         source.replace("onEvent('OnAudioRecordingEnded'", "onEvent('OnAudioRecordingStopped' as never")
     );
     assert.deepEqual(checkContract({ read, complete: false }).problems, [
-        'Tauri pushes OnAudioRecordingEnded (apps/desktop-tauri/src-tauri/src/handlers/record.rs), ' +
+        'Tauri pushes OnAudioRecordingEnded (apps/desktop-studio/src-tauri/src/handlers/record.rs), ' +
             'which nothing in the main web listens for',
     ]);
 });
@@ -90,7 +90,7 @@ test('the main web needs its own listener, not the mini-app SDK', () => {
         source.replaceAll("'OnBackPressed'", "'OnBackGone'")
     );
     assert.deepEqual(checkContract({ read, complete: false }).problems, [
-        'Tauri pushes OnBackPressed (apps/desktop-tauri/src-tauri/src/handlers/back.rs), ' +
+        'Tauri pushes OnBackPressed (apps/desktop-studio/src-tauri/src/handlers/back.rs), ' +
             'which nothing in the main web listens for',
     ]);
 });
@@ -100,7 +100,7 @@ test('a mini-app push needs a listener in the mini-app SDK', () => {
         source.replace("onPush('OnSubWebViewCloseRequested'", "onPush('OnSubWebViewGone' as never")
     );
     assert.deepEqual(checkContract({ read, complete: false }).problems, [
-        'Tauri pushes OnSubWebViewCloseRequested (apps/desktop-tauri/src-tauri/src/handlers/subview.rs), ' +
+        'Tauri pushes OnSubWebViewCloseRequested (apps/desktop-studio/src-tauri/src/handlers/subview.rs), ' +
             'which nothing in the mini-app SDK listens for',
     ]);
 });
@@ -137,7 +137,7 @@ test('a test-only module declared above real code does not hide it', () => {
 });
 
 test('a push in test code is not counted', () => {
-    const read = readWith('apps/desktop-tauri/crates/bridge-host/src/host.rs', source =>
+    const read = readWith('apps/desktop-studio/crates/bridge-host/src/host.rs', source =>
         source.replace(
             'mod tests {',
             'mod tests {\n    fn fake(host: &BridgeHost) {\n        host.push_event("OnFake", json!({}));\n    }'

@@ -16,7 +16,7 @@ Each deliverable has its own route; its reference holds the commands. Read the r
 | -------------- | --------------------------------------------------------- | ----------------------------------------------------- |
 | web            | `<app>-<env>-v*` tag → `web-release`, once baselined      | [`web.md`](./references/web.md)                       |
 | mobile         | `yarn mobile:release` on the deploying Mac                | [`mobile.md`](./references/mobile.md)                 |
-| desktop-studio | `dou-studio-<env>-v*` tag → `build-desktop-tauri`         | [`desktop-studio.md`](./references/desktop-studio.md) |
+| desktop-studio | `dou-studio-<env>-v*` tag → `build-desktop-studio`        | [`desktop-studio.md`](./references/desktop-studio.md) |
 | cli            | `cli-v*` tag → `release-cli`                              | [`cli.md`](./references/cli.md)                       |
 | plugin         | version bump merged → `PublishPlugin` to the organisation | [`plugin.md`](./references/plugin.md)                 |
 
