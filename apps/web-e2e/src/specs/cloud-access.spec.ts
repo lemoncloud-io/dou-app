@@ -180,7 +180,7 @@ test('K1 E1 S11: after joining without sign-in, My page lists the cloud to move 
     await expect.poll(() => currentPath(page)).toBe(`/channels/${CLOUD_ROOM.id}/room`);
 
     shell.push('OnNavigate', { path: '/mypage', replace: false });
-    await expect(page.getByText('Not signed in', { exact: true })).toBeVisible();
+    await expect(page.getByText('Link to an account', { exact: true })).toBeVisible();
     const card = page.getByTestId('device-only-clouds');
     await expect(card.getByText('1 cloud joined without signing in')).toBeVisible();
     await expect(card.getByText(CLOUD.name)).toBeVisible();

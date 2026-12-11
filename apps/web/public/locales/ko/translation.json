@@ -892,11 +892,11 @@
         },
         "accountScreens": {
             "profile": {
-                "signedOut": "로그인 안 함",
+                "signedOut": "계정에 연동해 보세요",
                 "onlyThisPhone": "이 휴대폰에서만 사용 중",
                 "onlyThisDevice": "이 기기에서만 사용 중",
                 "benefitPhone": "휴대폰을 바꿔도 대화 유지",
-                "benefitComputer": "컴퓨터에서도 이어서 보기",
+                "benefitComputer": "다른 기기에서도 이어서 쓰기",
                 "signIn": "로그인",
                 "signedInWith": "{{method}}로 로그인 중",
                 "paired": "다른 기기로 로그인됨",
