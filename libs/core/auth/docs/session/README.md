@@ -120,6 +120,13 @@ invite login made the invitee.
   cloud switch touches it. Invites are accepted under that id, and a guest promoted to a social or
   phone login must keep it, or the guest recovery after a logout would stop returning the same device
   user.
+- **The method a sign-in used is recorded beside the session.** `signInMethod` keeps `google`,
+  `apple`, `phone` or `email` in the session key `chatic-sign-in-method`: the native social and OAuth
+  code logins record their provider, the email and password login (`loginUser`, every caller of which is one) records `email`, and the phone login records
+  `phone` once its session switch lands. A code that links the current session records nothing, a
+  device guest login and a logout clear it, and a session from before it existed reads as unknown.
+  The account's attached methods (`link$`) say what could sign in, not what did, so screens read this
+  first and fall back to them.
 - **Booting never refreshes.** `initialize()` only asks whether a relay token is stored. A returning
   user whose credential has expired therefore boots into the signed-in UI, offline as well, and the
   credential is renewed afterwards: by the relay socket's refresh writeback once it re-verifies, or by

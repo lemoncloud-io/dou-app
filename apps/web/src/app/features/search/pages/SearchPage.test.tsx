@@ -35,7 +35,10 @@ const setSearchState = (overrides: Record<string, unknown> = {}) =>
         ...overrides,
     });
 
-const renderAt = (path: string, entries: (string | { pathname: string; search?: string; state?: unknown })[] = [path]) =>
+const renderAt = (
+    path: string,
+    entries: (string | { pathname: string; search?: string; state?: unknown })[] = [path]
+) =>
     render(
         <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
             <SearchPage />

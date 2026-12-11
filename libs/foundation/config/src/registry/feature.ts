@@ -79,6 +79,17 @@ export const featureModule: ConfigRegistryModule = {
         writableBy: ['local', 'server'],
         persist: 'session',
     },
+    'feature.auth.accountScreens': {
+        title: 'Account screens',
+        description:
+            'Shows My page grouped by sign-in state, the sign-in methods screen with its attach sheet, and the logout dialog that lists what stays and what logs out with it.',
+        type: 'boolean',
+        defaultValue: false,
+        byStage: { LOCAL: true, DEV: true },
+        surface: 'dev',
+        writableBy: ['local', 'server'],
+        persist: 'session',
+    },
     'feature.invite.quickIssue': {
         title: 'Quick invite issue',
         description:

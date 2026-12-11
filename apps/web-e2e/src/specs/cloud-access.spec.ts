@@ -84,10 +84,11 @@ test('A6: an accept refused for another number says so and enters nothing', asyn
     expect(await currentPath(page)).not.toBe(`/channels/${CLOUD_ROOM.id}/room`);
 });
 
-test('K1 E1: after joining without sign-in, My page lists the cloud with a Save button and no logout', async ({
+test('K1 E1 S11: after joining without sign-in, My page lists the cloud to move and Settings has no logout', async ({
     page,
     shell,
     backend,
+    evidence,
 }) => {
     installCloud(backend, { profileInPlace: true });
     installCloudAccess(backend);
@@ -98,8 +99,19 @@ test('K1 E1: after joining without sign-in, My page lists the cloud with a Save 
     await expect.poll(() => currentPath(page)).toBe(`/channels/${CLOUD_ROOM.id}/room`);
 
     shell.push('OnNavigate', { path: '/mypage', replace: false });
-    const list = page.getByTestId('guest-cloud-signed-out-list');
-    await expect(list.getByText('1 cloud joined without signing in')).toBeVisible();
-    await expect(list.getByText(CLOUD.name)).toBeVisible();
-    await expect(list.getByRole('button', { name: 'Save' })).toBeVisible();
+    await expect(page.getByText('Not signed in', { exact: true })).toBeVisible();
+    const card = page.getByTestId('device-only-clouds');
+    await expect(card.getByText('1 cloud joined without signing in')).toBeVisible();
+    await expect(card.getByText(CLOUD.name)).toBeVisible();
+    await expect(page.getByText('To leave a cloud, tap "Leave" in that cloud\'s settings.')).toBeVisible();
+    await evidence.shot('My page, signed out, one cloud to move');
+
+    await card.getByRole('button', { name: 'Link', exact: true }).click();
+    await expect(page.getByRole('dialog').getByText(`Save ${CLOUD.name} to your account?`).first()).toBeVisible();
+    await evidence.shot('Move asks to sign in first');
+
+    shell.push('OnNavigate', { path: '/mypage/settings', replace: false });
+    await expect(page.getByText('Clear cache')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Logout', exact: true })).toHaveCount(0);
+    await expect(page.getByTestId('settings-help')).toContainText('Help');
 });

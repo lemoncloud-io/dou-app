@@ -193,7 +193,8 @@ flag is on: an approving app with approvals still standing shows `mypage/compone
 ("the N devices you signed in with another device are signed out too", each with requester and scope, plus a
 caveat about open cloud screens when the approval included a cloud), revokes them all on confirm and then opens `/auth/logout` as before. With
 nothing approved, in a browser, on a secondary device, or when the list cannot be read, the logout
-happens at once.
+happens at once. With `feature.auth.accountScreens` on, Settings shows mypage's `AccountLogoutDialog`
+instead, which lists those devices in its summary and revokes the approvals it showed before logging out.
 
 ## Naming a cloud
 

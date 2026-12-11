@@ -14,6 +14,8 @@ export {
     SECRET_LOGOUT_PENDING_KEY,
     SESSION_KEYS,
     sessionStores,
+    SIGN_IN_METHOD_KEY,
+    signInMethodSlot,
     SIGN_OUT_KEEPS,
 } from './store/ports';
 export type { IRawSlot, ISessionStores, SessionKey, SessionStoragePorts } from './store/ports';

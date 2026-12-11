@@ -22,7 +22,9 @@ const bundle = (entry, file) =>
             format: 'esm',
             target: 'node20',
             define,
-            banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
+            banner: {
+                js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);",
+            },
             outfile: file,
         })
     );
