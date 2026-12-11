@@ -497,8 +497,9 @@ const checkConnectors = async (page, home, socketPath) => {
     await connectClient(page, 'Codex');
     const codexConfigPath = join(home, '.codex', 'config.toml');
     const codexConfig = existsSync(codexConfigPath) ? readFileSync(codexConfigPath, 'utf8') : '';
-    if (!codexConfig.includes('/engine/main.mjs'))
-        {reasons.push('Connect left no engine server in the temporary ~/.codex/config.toml');}
+    if (!codexConfig.includes('/engine/main.mjs')) {
+        reasons.push('Connect left no engine server in the temporary ~/.codex/config.toml');
+    }
     const listed = await engineCall(socketPath, 'dou/register/list');
     log(
         `engine registrations: code ${listed.claudeCode}, desktop ${listed.claudeDesktop}, codex ${listed.codex}, name ${listed.name}`

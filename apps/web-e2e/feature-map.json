@@ -23,6 +23,7 @@
         "debug": [],
         "feedback": [],
         "home": [
+            "cloud-list-kinds.spec.ts",
             "cloud-switch.spec.ts",
             "home-thread-reply.spec.ts",
             "chaos/boot-http-faults.spec.ts",

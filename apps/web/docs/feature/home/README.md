@@ -286,6 +286,12 @@ the sheet is open and any row is provisioning, a 30-second poll refetches and a 
 toast. The switcher is open to everyone, guests included — it is the way to reach DoU Home, see
 invited clouds, or subscribe.
 
+With `feature.auth.guestCloudSave` on, the sheet is titled "Clouds" and its sections become
+"Default", "My clouds" and "Invited clouds", each kind head carrying its ⓘ; "Create a cloud" moves under the
+whole list, the clouds approved through a pairing fold into Invited clouds with an "Only this one is linked" tag,
+and clouds joined without signing in carry a tag and a "Link" button. The kinds, the per-sign-in rules and
+the link flow are in [invite/cloud-invite-and-save.md](../invite/cloud-invite-and-save.md#saving).
+
 The sheet's lists follow a few rules worth knowing before changing it:
 
 - **The skeleton shows on the first load only** (`isPendingClouds && isFetchingClouds`). The sheet

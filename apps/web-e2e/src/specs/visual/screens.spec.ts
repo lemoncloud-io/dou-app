@@ -89,7 +89,7 @@ test('the cloud switcher and a cloud home', { tag: '@visual' }, async ({ page, b
 
     const switcher = page.getByRole('banner').getByRole('button', { name: 'Switch Cloud', exact: true });
     await switcher.click();
-    const dialog = page.getByRole('dialog', { name: 'Switch Cloud' });
+    const dialog = page.getByRole('dialog', { name: 'Clouds' });
     const entry = dialog.getByRole('button', { name: new RegExp(`^\\S ${CLOUD.name}\\b`) });
     await expect(entry).toBeVisible();
     await snap(page, backend, 'cloud-switcher', { soft: true });

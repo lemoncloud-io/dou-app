@@ -15,6 +15,7 @@ import {
     ChevronLeft,
     ChevronRight,
     Image as ImageGlyph,
+    Info,
     LayoutGrid,
     Link2,
     Loader2,
@@ -44,6 +45,7 @@ export type IconProps = LucideProps;
 export const IconBack: LucideIcon = ChevronLeft;
 export const IconCheck: LucideIcon = Check;
 export const IconAlert: LucideIcon = CircleAlert;
+export const IconInfo: LucideIcon = Info;
 export const IconHome: LucideIcon = House;
 export const IconChatBubble: LucideIcon = MessageCircle;
 export const IconChevronDown: LucideIcon = ChevronDown;

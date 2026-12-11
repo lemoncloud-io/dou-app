@@ -78,7 +78,8 @@ and adds the cloud to the paired-cloud list (`runtime.session` docs). The tokens
 the delegation before the switch, so a browser that holds older tokens for the same cloud (an invite
 it accepted earlier, while on DoU Home) becomes the approver there at once, not silently at the next
 check. The browser stays a relay guest. The home switch sheet then lists the cloud under "Approved
-clouds" (home docs), and "Add a cloud with another device" there opens this same screen for a second
+clouds" (home docs); with `feature.auth.guestCloudSave` on it sits under "Invited clouds" instead, tagged
+"Only this one is linked", with no link button. "Add a cloud with another device" there opens this same screen for a second
 cloud, leaving the current cloud session as it is.
 
 **A revoked approval signs the browser out.** The approval was the sign-in, so when the relay stops
