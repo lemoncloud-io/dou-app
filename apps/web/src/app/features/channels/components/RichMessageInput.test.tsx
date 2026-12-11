@@ -1,7 +1,14 @@
 import '@testing-library/jest-dom';
 import { createRef, useLayoutEffect, useState } from 'react';
 import { act, fireEvent, render } from '@testing-library/react';
-import { $createParagraphNode, $getRoot, $getSelection, $isRangeSelection, type LexicalEditor } from 'lexical';
+import {
+    $createParagraphNode,
+    $getRoot,
+    $getSelection,
+    $isRangeSelection,
+    $isTextNode,
+    type LexicalEditor,
+} from 'lexical';
 
 import { RichMessageInput, type RichMessageInputProps } from './RichMessageInput';
 
@@ -47,13 +54,22 @@ const SetAndMove = ({ onSet, inputRef }: { onSet: () => void; inputRef: RichMess
 const Harness = ({
     initial = '',
     onValue,
+    clearOnSend = false,
     ...props
-}: Omit<RichMessageInputProps, 'value' | 'onChange'> & { initial?: string; onValue?: (value: string) => void }) => {
+}: Omit<RichMessageInputProps, 'value' | 'onChange'> & {
+    initial?: string;
+    onValue?: (value: string) => void;
+    clearOnSend?: boolean;
+}) => {
     const [value, setValue] = useState(initial);
     return (
         <>
             <RichMessageInput
                 {...props}
+                onSend={sent => {
+                    props.onSend?.(sent);
+                    if (clearOnSend) setValue('');
+                }}
                 value={value}
                 onChange={next => {
                     setValue(next);
@@ -232,76 +248,120 @@ describe('RichMessageInput', () => {
 
     describe('after a send on iOS', () => {
         const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15';
+        const ANDROID = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131';
 
-        const sendFromFocusedField = async (userAgent = IPHONE) => {
-            jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
-            const box = mount({ initial: '가', onSend: jest.fn() });
-            const focus = { active: box.root as Element };
-            jest.spyOn(document, 'activeElement', 'get').mockImplementation(() => focus.active);
-            const blur = jest.spyOn(box.root, 'blur').mockImplementation(() => {
-                focus.active = document.body;
+        const keyboard = (
+            root: HTMLElement,
+            type: 'beforeinput' | 'input',
+            inputType: string,
+            data?: string,
+            after = 0
+        ) => {
+            const event = new InputEvent(type, { inputType, data, bubbles: true, cancelable: type === 'beforeinput' });
+            if (after) Object.defineProperty(event, 'timeStamp', { value: new Event('probe').timeStamp + after });
+            act(() => {
+                root.dispatchEvent(event);
             });
-            const refocus = jest.spyOn(box.root, 'focus').mockImplementation(() => {
-                focus.active = box.root;
-            });
-            const editorFocus = jest.spyOn(box.editor, 'focus');
-            await act(async () => {
-                fireEvent.click(box.getByRole('button', { name: 'Send' }));
-                await Promise.resolve();
-            });
-            return { box, focus, blur, refocus, editorFocus };
+            return event;
         };
 
-        beforeEach(() => jest.useFakeTimers({ doNotFake: ['queueMicrotask'] }));
-        afterEach(() => {
-            jest.restoreAllMocks();
-            jest.useRealTimers();
-        });
-
-        it('restarts the keyboard input so no syllable carries over', async () => {
-            const { box, blur, refocus, editorFocus } = await sendFromFocusedField();
-            expect(blur).toHaveBeenCalledTimes(1);
-            expect(refocus).not.toHaveBeenCalled();
-
-            act(() => jest.runOnlyPendingTimers());
-            expect(refocus).toHaveBeenCalled();
-            expect(editorFocus).toHaveBeenCalled();
-            expect(document.activeElement).toBe(box.root);
-        });
-
-        it('does not take the focus back from what the send opened', async () => {
-            const { focus, refocus } = await sendFromFocusedField();
-            focus.active = document.createElement('button');
-
-            act(() => jest.runOnlyPendingTimers());
-            expect(refocus).not.toHaveBeenCalled();
-        });
-
-        it('does nothing once the field is gone', async () => {
-            const { box, refocus } = await sendFromFocusedField();
-            box.unmount();
-
-            act(() => jest.runOnlyPendingTimers());
-            expect(refocus).not.toHaveBeenCalled();
-        });
-
-        it('leaves the focus alone when the field did not have it', async () => {
-            jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE);
-            const box = mount({ initial: 'hi', onSend: jest.fn() });
+        const sendFromField = (
+            initial: string,
+            {
+                userAgent = IPHONE,
+                focused = true,
+                caret,
+            }: { userAgent?: string; focused?: boolean; caret?: number } = {}
+        ) => {
+            jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
+            const box = mount({ initial, onSend: jest.fn(), clearOnSend: true });
+            if (caret !== undefined) {
+                act(() =>
+                    box.editor.update(
+                        () => {
+                            const text = $getRoot().getFirstDescendant();
+                            if ($isTextNode(text)) text.select(caret, caret);
+                        },
+                        { discrete: true }
+                    )
+                );
+            }
+            const focus = { active: (focused ? box.root : document.body) as Element };
+            jest.spyOn(document, 'activeElement', 'get').mockImplementation(() => focus.active);
             const blur = jest.spyOn(box.root, 'blur');
-            await act(async () => {
+            act(() => {
                 fireEvent.click(box.getByRole('button', { name: 'Send' }));
-                await Promise.resolve();
+            });
+            return { box, blur };
+        };
+
+        afterEach(() => jest.restoreAllMocks());
+
+        it('keeps the focus and shows only the consonant the keyboard joined onto the sent syllable', () => {
+            const { box, blur } = sendFromField('가');
+            expect(box.value()).toBe('');
+
+            keyboard(box.root, 'input', 'deleteContentBackward');
+            const joined = keyboard(box.root, 'beforeinput', 'insertText', '간');
+
+            expect(joined.defaultPrevented).toBe(true);
+            expect(box.value()).toBe('ㄴ');
+            expect(blur).not.toHaveBeenCalled();
+        });
+
+        it('follows the keyboard into the next syllable and then lets it type on its own', () => {
+            const { box } = sendFromField('가');
+            keyboard(box.root, 'input', 'deleteContentBackward');
+            keyboard(box.root, 'beforeinput', 'insertText', '간');
+            expect(keyboard(box.root, 'beforeinput', 'deleteContentBackward').defaultPrevented).toBe(true);
+            keyboard(box.root, 'beforeinput', 'insertText', '가나');
+
+            expect(box.value()).toBe('나');
+            expect(keyboard(box.root, 'beforeinput', 'insertText', '낟').defaultPrevented).toBe(false);
+        });
+
+        it('shows what the person types after deleting what the keyboard held', () => {
+            const { box } = sendFromField('ㅋ');
+            keyboard(box.root, 'input', 'deleteContentBackward');
+            expect(keyboard(box.root, 'beforeinput', 'insertText', 'ㅋ', 500).defaultPrevented).toBe(true);
+            expect(box.value()).toBe('ㅋ');
+
+            expect(keyboard(box.root, 'beforeinput', 'insertText', 'ㅋ').defaultPrevented).toBe(false);
+        });
+
+        it('holds the syllable before the caret, not the last one in the field', () => {
+            const { box } = sendFromField('가나', { caret: 1 });
+            keyboard(box.root, 'input', 'deleteContentBackward');
+            keyboard(box.root, 'beforeinput', 'insertText', '간');
+
+            expect(box.value()).toBe('ㄴ');
+        });
+
+        it('lets go when the field holds something the keyboard did not type', () => {
+            const { box } = sendFromField('가');
+            box.type('x');
+
+            expect(keyboard(box.root, 'beforeinput', 'insertText', '간').defaultPrevented).toBe(false);
+            expect(keyboard(box.root, 'beforeinput', 'insertText', '간').defaultPrevented).toBe(false);
+        });
+
+        it('lets go once the field loses the focus', () => {
+            const { box } = sendFromField('가');
+            act(() => {
+                box.root.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
             });
 
-            expect(blur).not.toHaveBeenCalled();
+            expect(keyboard(box.root, 'beforeinput', 'insertText', '간').defaultPrevented).toBe(false);
         });
 
-        it('leaves the focus alone off iOS', async () => {
-            const { blur } = await sendFromFocusedField(
-                'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131'
-            );
-            expect(blur).not.toHaveBeenCalled();
+        it.each([
+            ['the sent text ends in a space', '가 ', {}],
+            ['the field did not have the focus', '가', { focused: false }],
+            ['the phone is not an iPhone', '가', { userAgent: ANDROID }],
+        ])('leaves the keyboard alone when %s', (_case, initial, options) => {
+            const { box } = sendFromField(initial, options);
+
+            expect(keyboard(box.root, 'beforeinput', 'insertText', '간').defaultPrevented).toBe(false);
         });
     });
 
