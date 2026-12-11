@@ -90,11 +90,20 @@ const CHANNELS = [
     { id: 'D1', name: '', stereo: 'dm', memberIds: ['me', 'bo'] },
 ] as DomainChannel[];
 const PLACES = [{ id: 'P1', name: 'Lemon' }] as DomainPlace[];
+const HERE = { cloudId: 'K1', currentPlaceId: 'P1' };
+const HOME = { cloudId: 'default', currentPlaceId: undefined };
 
-const renderPage = (onSelect = vi.fn()) => {
-    render(<SavedPage cloudId="K1" channels={CHANNELS} places={PLACES} currentPlaceId="P1" onSelect={onSelect} />, {
-        wrapper,
-    });
+const renderPage = (onSelect = vi.fn(), at: { cloudId: string; currentPlaceId?: string } = HERE) => {
+    render(
+        <SavedPage
+            cloudId={at.cloudId}
+            channels={CHANNELS}
+            places={PLACES}
+            currentPlaceId={at.currentPlaceId}
+            onSelect={onSelect}
+        />,
+        { wrapper }
+    );
     return onSelect;
 };
 
@@ -186,8 +195,23 @@ describe('SavedPage', () => {
 
         fireEvent.click(screen.getByRole('button', { name: /a body/ }));
 
-        expect(onSelect).toHaveBeenCalledWith('C1', 4, 'P1', '3');
+        expect(onSelect).toHaveBeenCalledWith('C1', 4, 'P1', '3', expect.objectContaining({ id: 'a' }));
         expect(useSavedPageStore.getState().openedId).toBe('a');
+    });
+
+    it('hands the open the cloud the message was saved in', () => {
+        seed(item('relay', { placeId: undefined, cloudId: 'default' }));
+        const onSelect = renderPage();
+
+        fireEvent.click(screen.getByRole('button', { name: /relay body/ }));
+
+        expect(onSelect).toHaveBeenCalledWith(
+            'C1',
+            4,
+            undefined,
+            undefined,
+            expect.objectContaining({ cloudId: 'default', placeId: undefined })
+        );
     });
 
     it('unsaves a message from its bookmark', () => {
@@ -213,6 +237,29 @@ describe('SavedPage', () => {
         const [card] = cards();
         expect(within(card).getByText('Channel')).toBeTruthy();
         expect(card.textContent).not.toContain('# general');
+    });
+
+    it("does not name a home message after this cloud's same-id channel", () => {
+        seed(item('home', { placeId: undefined, cloudId: 'default' }));
+        renderPage();
+
+        const [card] = cards();
+        expect(card.textContent).not.toContain('# general');
+        expect(card.textContent).toContain('Another place');
+    });
+
+    it('names a message saved in this cloud and place after its channel', () => {
+        seed(item('here', { cloudId: 'K1' }));
+        renderPage();
+
+        expect(cards()[0].textContent).toContain('# general');
+    });
+
+    it('names a home message after its channel while on home', () => {
+        seed(item('home', { placeId: undefined, cloudId: 'default' }));
+        renderPage(vi.fn(), HOME);
+
+        expect(cards()[0].textContent).toContain('# general');
     });
 });
 
@@ -351,6 +398,26 @@ describe('SavedPage live cards', () => {
         renderPage();
 
         expect(screen.getByText('snap 9')).toBeTruthy();
+        expect(getCloudRepositories).not.toHaveBeenCalled();
+    });
+
+    it('never reads live a home message from a cloud, nor a placeless message of another cloud from home', () => {
+        seed(item('C1:9', { chatNo: 9, placeId: undefined, cloudId: 'default', content: 'snap 9' }));
+        renderPage();
+        expect(screen.getByText('snap 9')).toBeTruthy();
+        cleanup();
+
+        seed(item('C1:8', { chatNo: 8, placeId: undefined, cloudId: 'K2', content: 'snap 8' }));
+        renderPage(vi.fn(), HOME);
+        expect(screen.getByText('snap 8')).toBeTruthy();
+        expect(getCloudRepositories).not.toHaveBeenCalled();
+    });
+
+    it('never reads live, from home, an old placeless message whose cloud is unknown', () => {
+        seed(item('C1:7', { chatNo: 7, placeId: undefined, content: 'snap 7' }));
+        renderPage(vi.fn(), HOME);
+
+        expect(screen.getByText('snap 7')).toBeTruthy();
         expect(getCloudRepositories).not.toHaveBeenCalled();
     });
 });

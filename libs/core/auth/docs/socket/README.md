@@ -208,6 +208,10 @@ consider too close to expiry. The committed store then holds exactly what the so
 there is nothing to re-authenticate either way. A lapsing token on that slot is the credential
 guard's to renew, and the guard re-registers as it re-issues.
 
+`switchSite` refuses `RELAY_CLOUD_ID` (`default`) before anything is applied or sent, and
+`alignSessionSite` never switches back to it: it is the Default Cloud's id, not a place, and a server
+answers `auth.switch('uid@default')` with `@siteId[default] is invalid (not found)`.
+
 **Tokens the server already issued** (an invite login's answer, `issuedTokens`) are committed as
 they are and re-register a live slot. They are signed for the site the server chose — the cloud's
 default — so committing them into the cloud already selected also clears the selected site, as a

@@ -102,6 +102,7 @@ import {
     openPlaceFor,
     pendingOpenRoute,
     pendingRedirectPlace,
+    savedOpenTarget,
 } from '../utils';
 import {
     type HistoryDirection,
@@ -144,7 +145,7 @@ export const HomePage = () => {
 
     const isDefaultMode = (activeCloudId ?? 'default') === 'default';
     const { selectedSiteId } = runtime.session.useSessionSelection();
-    const selectedPlaceId = isDefaultMode ? 'default' : selectedSiteId;
+    const selectedPlaceId = selectedSiteId;
 
     const { switchPlace, enterPlace, isSwitching: isPlaceSwitching } = useSelectPlace();
     const { switchCloud, isSwitching: isCloudSwitching } = useCloudSwitchFlow();
@@ -290,13 +291,40 @@ export const HomePage = () => {
         );
     };
 
-    const jumpToSaved = (channelId: string, chatNo?: number, requestedPlaceId?: string, threadRootId?: string) => {
+    const { t: translate } = useTranslation();
+    const jumpToSaved = (
+        channelId: string,
+        chatNo?: number,
+        requestedPlaceId?: string,
+        threadRootId?: string,
+        savedFrom?: { cloudId?: string; placeId?: string }
+    ) => {
         if (isSwitching) return;
+        const target = savedFrom
+            ? savedOpenTarget(
+                  { cloudId: savedFrom.cloudId, placeId: requestedPlaceId },
+                  { cloudId: activeCloudId ?? RELAY_CLOUD_ID, placeIds: placesLoading ? null : placeIds }
+              )
+            : ({ kind: 'here', placeId: requestedPlaceId ?? '' } as const);
+        if (target.kind === 'unavailable') {
+            toast({ description: translate('saved.unavailable') });
+            return;
+        }
         closeSaved();
+        if (target.kind === 'switch-cloud') {
+            usePendingOpenStore.getState().request({
+                cloudId: target.cloudId,
+                placeId: target.placeId,
+                channelId,
+                ...(chatNo != null ? { chatNo } : {}),
+                ...(threadRootId ? { rootId: threadRootId } : {}),
+            });
+            return;
+        }
         setRoomOpenedHere(true);
         recordOrigin(channelId);
         const placeId = openPlaceFor(
-            { placeId: requestedPlaceId ?? '', channelId, placeBound: isPlaceBound(channelId) },
+            { placeId: target.placeId, channelId, placeBound: isPlaceBound(channelId) },
             { placeId: selectedPlaceId, filedPlaces }
         );
         if (placeId && placeId !== selectedPlaceId) {
@@ -318,7 +346,6 @@ export const HomePage = () => {
 
     const pendingOpen = usePendingOpenStore(s => s.target);
     const clearPendingOpen = usePendingOpenStore(s => s.clear);
-    const { t: translate } = useTranslation();
     useEffect(() => {
         if (!pendingOpen?.channelId) return;
         const { cloudId, channelId } = pendingOpen;
@@ -620,7 +647,7 @@ export const HomePage = () => {
             pendingOpenAtBottomRef.current = anchorChatNo == null ? channelId : null;
             armPendingExpiry();
             if (route === 'switch-cloud') {
-                if (origin.placeId && origin.placeId !== 'default') pendingPlaceRef.current = origin.placeId;
+                if (origin.placeId && origin.cloudId !== RELAY_CLOUD_ID) pendingPlaceRef.current = origin.placeId;
                 void switchAfterHandshake(() => switchCloud(origin.cloudId));
             } else if (origin.placeId) {
                 switchPlaceForOpen(origin.placeId);

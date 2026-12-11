@@ -11,7 +11,9 @@ let aligning = false;
 export const alignSessionSite = async (cid: string, landedSiteId: string | undefined): Promise<void> => {
     if (cid === RELAY_CLOUD_ID || cid !== getCommittedCloudId()) return;
     const selectedSiteId = getSelectedSiteId();
-    if (!selectedSiteId || !landedSiteId || selectedSiteId === landedSiteId) return;
+    if (!selectedSiteId || selectedSiteId === RELAY_CLOUD_ID || !landedSiteId || selectedSiteId === landedSiteId) {
+        return;
+    }
     if (aligning || isSiteSwitchInFlight()) return;
 
     aligning = true;

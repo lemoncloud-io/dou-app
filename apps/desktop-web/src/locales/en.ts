@@ -390,6 +390,7 @@ export const en = {
     'saved.emptyHint': "Open a message's More actions menu and choose Save for later.",
     'saved.deviceLocal': 'Saved on this device only.',
     'saved.otherPlace': 'Another place',
+    'saved.unavailable': "That message's place isn't in this cloud",
     'threads.title': 'Threads',
     'threads.cardLabel': 'Thread in {{where}} started by {{owner}}',
     'threads.cardLabelNoOwner': 'Thread in {{where}}',

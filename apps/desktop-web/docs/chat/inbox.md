@@ -67,8 +67,8 @@ sidebar column. What it lists is one pure function, `inboxView`.
   rail dot take only those of the active cloud in the place scope (`inboxPlaceScope`,
   `isInInboxScope`), so another place's history is gone on a switch and back on the way back. Its
   news reaches the reader through the place rail's dots. On a cloud the scope is the selected place.
-  The Default Cloud scopes its UI by a `'default'` sentinel no item carries, so there the scope is
-  every place `usePlaces` lists, the same ids capture filed the items under. An item with no place
+  On the Default Cloud the scope is every place `usePlaces` lists, whatever is selected, the same ids
+  capture filed the items under. An item with no place
   cannot say where in its cloud it was and shows in every place of that cloud.
 
 - **Tabs.** All, Channels, DM, Threads and Mentions, each badged with its unread count. The first four

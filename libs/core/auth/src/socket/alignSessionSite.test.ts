@@ -53,6 +53,16 @@ describe('alignSessionSite', () => {
         expect(mockedApply).not.toHaveBeenCalled();
     });
 
+    it('never switches to the home cloud id left in the selection as a place', async () => {
+        const authSwitch = jest.fn();
+        withSocket(authSwitch);
+        mockedSelected.mockReturnValue('default');
+
+        await alignSessionSite('cloud-1', 'site-landed');
+
+        expect(authSwitch).not.toHaveBeenCalled();
+    });
+
     it('does nothing when the token names the selected place', async () => {
         const authSwitch = jest.fn();
         withSocket(authSwitch);
