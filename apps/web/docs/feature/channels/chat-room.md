@@ -501,12 +501,18 @@ The room and the thread use
 - **Reads are cheap.** The mention picker reads `value` and `selectionStart` on every key, so the field
   works the answer out once per editor state and reuses it. A single plain line counts the caret
   straight from its text runs; only a styled line rebuilds the markdown to find it.
-- **A send on iOS restarts the keyboard's input.** The iOS Korean keyboard sends no composition events:
-  it keeps the syllable it is building to itself, so after the field is emptied the next consonant joins
-  the sent syllable (`가`, send, `ㄴ` → `간`). After the send button sends, the field drops focus and takes
-  it back on the next task; that ends the keyboard's syllable and keeps the keyboard up. It does this only
-  on iOS WebKit, only when the field had the focus and can be edited, and it leaves the focus with
-  whatever took it in between. Enter-to-send, which the phone keyboard never does, skips it.
+- **A send on iOS corrects the keyboard's next input.** The iOS Korean keyboard sends no composition
+  events: it keeps the syllable it is building to itself, so after the field is emptied the next consonant
+  joins the sent syllable (`가`, send, `ㄴ` → the keyboard deletes a character and inserts `간`). Dropping
+  the focus and taking it back ends that syllable, but on a device the keyboard visibly drops for a frame
+  on every send, so the field keeps the focus instead. After the send button sends, the field remembers the
+  keystrokes of the last sent syllable (`utils/hangulCarry.ts`). While it does, it cancels the keyboard's
+  `beforeinput` edits, tracks the text the keyboard believes is there, and shows only what was typed after
+  the held keystrokes (`간` → `ㄴ`, then `가나` → `나`). On an empty field WebKit reports the keyboard's
+  delete only as an `input` event, so that is handled too. It lets go once the keyboard's text has moved
+  past the sent syllable, when the field holds something the keyboard did not type, on any other kind of
+  edit, and when the field loses the focus. It does this only on iOS WebKit and only when the field had the
+  focus and can be edited. Enter-to-send, which the phone keyboard never does, skips it.
 - **Backspace after Hangul on iOS is the keyboard's.** The iOS Korean keyboard takes one jamo off the
   syllable it is building (`녕` → `녀`) and remembers the text before the caret. When the editor cancelled
   the Backspace key and deleted the whole character itself, the keyboard's memory and the field drifted
