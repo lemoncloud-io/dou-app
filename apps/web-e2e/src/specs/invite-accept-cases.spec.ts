@@ -128,7 +128,7 @@ const guestCloudStore = (page: Page) =>
         const raw = storage.deviceStore.get('chatic.invite.guest-clouds');
         return typeof raw === 'string' ? JSON.parse(raw) : null;
     }, STORAGE_MODULE) as Promise<{
-        state?: { cards?: Record<string, unknown>; linkable?: Record<string, boolean> };
+        state?: { joins?: Record<string, unknown>; linkable?: Record<string, boolean> };
     } | null>;
 
 for (const { lang, locale } of LANGS) {
@@ -197,7 +197,7 @@ for (const { lang, locale } of LANGS) {
                 expect(backend.unexpected.filter(entry => /account|exists|lookup/i.test(entry))).toEqual([]);
                 await expect(page.getByText(c.roomCard)).toHaveCount(0);
                 await expect.poll(async () => (await guestCloudStore(page))?.state?.linkable?.[CLOUD.id]).toBe(true);
-                expect((await guestCloudStore(page))?.state?.cards?.[CLOUD_ROOM.id]).toBeTruthy();
+                expect((await guestCloudStore(page))?.state?.joins?.[CLOUD.id]).toBeTruthy();
             });
 
             test('F2: signing in with Google from the sheet, then proving the number, enters with no sign-in card', async ({
@@ -350,7 +350,7 @@ for (const { lang, locale } of LANGS) {
                 await expect.poll(() => currentPath(page)).toBe(ROOM_PATH);
                 expect(access.invitesAccepted).toEqual([expect.objectContaining({ acceptToken: ACCEPT_TOKEN })]);
                 await expect(page.getByText(c.roomCard)).toHaveCount(0);
-                expect((await guestCloudStore(page))?.state?.cards?.[CLOUD_ROOM.id]).toBeFalsy();
+                expect((await guestCloudStore(page))?.state?.joins?.[CLOUD.id]).toBeFalsy();
             });
 
             test('X1: an expired invite shows the ended dialog instead of the invite, and OK goes home', async ({
