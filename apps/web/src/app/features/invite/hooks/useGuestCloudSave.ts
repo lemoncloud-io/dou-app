@@ -35,6 +35,7 @@ export const useGuestCloudSave = () => {
     const skipped = useGuestCloudStore(state => state.skipped);
     const linkable = useGuestCloudStore(state => state.linkable);
     const skip = useGuestCloudStore(state => state.skip);
+    const forgetJoin = useGuestCloudStore(state => state.forgetJoin);
 
     const device = useMemo(() => deviceRecordsOf(invitedClouds), [invitedClouds]);
     const joinedIds = useMemo(
@@ -72,6 +73,7 @@ export const useGuestCloudSave = () => {
                 if (existing) await cloud.cacheWrite({ ...existing, linkedAccount: linked });
             }
             if (result.outcome === 'hidden' || (result.outcome === 'conflict' && !linked)) skip(result.id);
+            if (result.outcome !== 'retry') forgetJoin(result.id);
             if (result.outcome === 'saved') {
                 await runtime.session.refreshCloudTokens(result.id).catch((error: unknown) => {
                     logger.warn('invite.guest_save_refresh_failed', 'could not renew the saved cloud session', {
@@ -81,7 +83,7 @@ export const useGuestCloudSave = () => {
                 });
             }
         },
-        [cloud, skip]
+        [cloud, skip, forgetJoin]
     );
 
     const save = useCallback(

@@ -10,10 +10,10 @@ means. Why the flows look like this is
 
 Both flows are behind flags in `@chatic/config`, off by default and on in LOCAL and DEV:
 
-| Flag                                   | Turns on                                                                                      |
-| -------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `feature.auth.inviteAcceptPhoneVerify` | The phone step before a cloud invite is accepted, the sign-in card after entry, the auto-save |
-| `feature.auth.guestCloudSave`          | The save screen after sign-in, the Save button on each unsaved row, the merged cloud list     |
+| Flag                                   | Turns on                                                                                                                                                                                                                             |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `feature.auth.inviteAcceptPhoneVerify` | The phone step before a cloud invite is accepted, the auto-save after a sign-in                                                                                                                                                      |
+| `feature.auth.guestCloudSave`          | The save screen after sign-in, the Save button on each unsaved row, the merged cloud list, the sign-in card on home ([ADR-0409](../../../../../docs/adr/0409-the-sign-in-offer-for-a-cloud-joined-without-sign-in-moves-to-home.md)) |
 
 With a flag off the screens it gates are as they were, and nothing here runs for them.
 
@@ -91,7 +91,7 @@ sequenceDiagram
     A->>R: delegate-cloud (purpose invite-accept)
     R-->>A: accept token
     A->>R: invite login with the token
-    A-->>P: the room, with a sign-in card
+    A-->>P: the room; home offers sign-in
     P->>A: sign in (Google, Apple or phone)
     A->>R: link-guest for this cloud
     R-->>A: 200, or a code the save table below names

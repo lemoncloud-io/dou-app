@@ -32,7 +32,13 @@
             "visual/screens.spec.ts"
         ],
         "help": ["login-entry.spec.ts"],
-        "invite": ["cloud-access.spec.ts", "cloud-invite-entry.spec.ts", "relay-invite-entry.spec.ts"],
+        "invite": [
+            "cloud-access.spec.ts",
+            "cloud-invite-entry.spec.ts",
+            "cloud-move.spec.ts",
+            "relay-invite-entry.spec.ts",
+            "chaos/cloud-move-chaos.spec.ts"
+        ],
         "miniapps": [],
         "mypage": [
             "account-screens.spec.ts",

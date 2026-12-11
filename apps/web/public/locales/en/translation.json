@@ -3121,7 +3121,16 @@
             "phoneInfo": "Signing in with your phone number sends you one more code."
         },
         "card": {
-            "title": "Sign in to see this chat on your other devices too"
+            "title": "Sign in to see these chats on your other devices too",
+            "signIn": "Sign in"
+        },
+        "move": {
+            "title": "Sign in",
+            "description": "Signing in links the cloud below to your account.",
+            "cloudLabel": "Cloud to link",
+            "phoneNote": "With a phone number, you'll get one more code.",
+            "linked": "Linked to your account",
+            "failed": "We couldn't link it to your account. You can keep using it on this phone."
         },
         "autoSave": {
             "saved": "Linked to your account",

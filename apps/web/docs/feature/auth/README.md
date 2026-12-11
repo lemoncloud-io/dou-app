@@ -182,8 +182,9 @@ screen, which is where a guest is asked. The list is not fixed by a test; the in
 
 ### 4. A login fails or is cancelled
 
-Nothing navigates. The user stays on the login screen with a toast, and pressing back returns them
-where they came from, because the history was never rewound.
+Nothing navigates. A failure leaves the user on the login screen with a toast; closing the Google or
+Apple sheet is a cancel, not a failure, so it shows nothing and the buttons are usable again. Either
+way pressing back returns them where they came from, because the history was never rewound.
 
 ### 5. A guest proves a number
 

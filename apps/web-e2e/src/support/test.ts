@@ -19,6 +19,7 @@ export interface E2EOptions {
     inApp: boolean;
     shellAppVersion: string | undefined;
     shellCapabilities: FakeShellOptions['capabilities'];
+    shellLanguage: string;
 }
 
 const BROWSER_CONFIG_BAG: Record<string, string> = {
@@ -31,6 +32,7 @@ export const test = base.extend<Fixtures & E2EOptions>({
     inApp: [true, { option: true }],
     shellAppVersion: [undefined, { option: true }],
     shellCapabilities: [undefined, { option: true }],
+    shellLanguage: ['en', { option: true }],
     backend: [
         async ({ page }, use, testInfo) => {
             const backend = await FakeBackend.install(page);
@@ -53,7 +55,7 @@ export const test = base.extend<Fixtures & E2EOptions>({
         await evidence.attach();
     },
     shell: [
-        async ({ page, shellPlatform, inApp, shellAppVersion, shellCapabilities }, use, testInfo) => {
+        async ({ page, shellPlatform, inApp, shellAppVersion, shellCapabilities, shellLanguage }, use, testInfo) => {
             if (!inApp) {
                 await page.addInitScript((bag: Record<string, string>) => {
                     for (const [key, value] of Object.entries(bag)) {
@@ -67,6 +69,7 @@ export const test = base.extend<Fixtures & E2EOptions>({
                 platform: shellPlatform,
                 appVersion: shellAppVersion,
                 capabilities: shellCapabilities,
+                language: shellLanguage,
             });
             await use(shell);
             await attachList(testInfo, 'shell-not-found', [...new Set(shell.unhandled)]);

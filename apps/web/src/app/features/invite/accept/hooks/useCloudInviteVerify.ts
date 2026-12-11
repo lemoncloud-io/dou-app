@@ -24,7 +24,7 @@ export const useCloudInviteVerify = (info: InviteInfo | undefined, invite: Invit
     const { data: joined, isError: joinedFailed } = useJoinedCloudList();
     const paired = runtime.session.useIsPairedSession();
     const { enterCloud } = useEnterInvitedCloud();
-    const showCard = useGuestCloudStore(state => state.showCard);
+    const rememberJoin = useGuestCloudStore(state => state.rememberJoin);
     const rememberLinkable = useGuestCloudStore(state => state.rememberLinkable);
     const holdSheet = useGuestCloudStore(state => state.holdSheet);
     const [active, setActive] = useState(false);
@@ -43,9 +43,7 @@ export const useCloudInviteVerify = (info: InviteInfo | undefined, invite: Invit
             await invite.acceptVerified(acceptToken);
             if (!info?.cloudId) return;
             rememberLinkable(info.cloudId, linkable);
-            if (!accountId && saveEnabled && info.channelId) {
-                showCard(info.channelId, { cloudId: info.cloudId, phone: flow.verifiedPhone });
-            }
+            if (!accountId && saveEnabled) rememberJoin(info.cloudId, flow.verifiedPhone);
         },
     });
 
