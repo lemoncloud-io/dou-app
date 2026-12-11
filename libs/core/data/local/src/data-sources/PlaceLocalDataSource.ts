@@ -1,6 +1,6 @@
 import type { UserMySiteInput } from '@lemoncloud/chatic-sockets-api';
 import type { DomainListResult, DomainPlace } from '@chatic/data-model';
-import { createDomainListResult } from '@chatic/data-model';
+import { createDomainListResult, isRelayCloud, RELAY_CLOUD_ID } from '@chatic/data-model';
 import type { DataContextProvider } from '@chatic/data-model';
 import type { ScopedCacheStorage } from '../ports';
 import {
@@ -17,7 +17,7 @@ export interface IPlaceLocalDataSource
 const RELAY_HOME_PLACE_ID = '0000';
 
 const isMistaggedHomePlace = (item: Pick<DomainPlace, 'id' | 'cid'>): boolean =>
-    item.id === RELAY_HOME_PLACE_ID && item.cid !== 'default';
+    item.id === RELAY_HOME_PLACE_ID && !isRelayCloud(item.cid);
 
 export class PlaceLocalDataSource extends BaseLocalDataSource<'site'> implements IPlaceLocalDataSource {
     constructor(contextProvider: DataContextProvider, storages: ScopedCacheStorage<'site'>) {
@@ -73,7 +73,7 @@ export class PlaceLocalDataSource extends BaseLocalDataSource<'site'> implements
         const id = this.assertRequiredString(item.id, 'id');
         const storage = this.storage(scope);
         const existing = await storage.load(id);
-        const cid = scope.cid || 'default';
+        const cid = scope.cid || RELAY_CLOUD_ID;
         const merged: DomainPlace = {
             ...(existing ?? ({} as DomainPlace)),
             ...item,
@@ -94,7 +94,7 @@ export class PlaceLocalDataSource extends BaseLocalDataSource<'site'> implements
         const validItems = items.filter(item => !!item.id);
         if (validItems.length === 0) return;
 
-        const cid = scope.cid || 'default';
+        const cid = scope.cid || RELAY_CLOUD_ID;
         const storage = this.storage(scope);
         const existingById = this.indexById(await storage.loadMany(validItems.map(item => item.id!)));
         const mergedList = validItems.map(item => {

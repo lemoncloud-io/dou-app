@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { runtime, type DomainMiniApp } from '@chatic/runtime-react';
+import { runtime, type DomainMiniApp, isRelayCloud } from '@chatic/runtime-react';
 
 import { useInvitedClouds } from '../../../hooks';
 import { useCloudSessionCatalog } from '../../../hooks/useCloudCatalog';
@@ -16,7 +16,7 @@ export interface MiniAppFields {
 
 export const useCloudMiniApps = () => {
     const { selectedCloudId } = runtime.session.useSessionSelection();
-    const cloudId = selectedCloudId && selectedCloudId !== 'default' ? selectedCloudId : null;
+    const cloudId = selectedCloudId && !isRelayCloud(selectedCloudId) ? selectedCloudId : null;
     const { clouds, hasCloudCatalog } = useCloudSessionCatalog();
     const ownedCloud = clouds.find(cloud => cloud.id === cloudId);
     const isOwner = !!ownedCloud;

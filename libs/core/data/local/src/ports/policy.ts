@@ -1,5 +1,6 @@
 import type { CacheModelMap, CacheType } from '@chatic/bridge-messages';
 import type { DataContextProvider } from '@chatic/data-model';
+import { RELAY_CLOUD_ID } from '@chatic/data-model';
 
 const GLOBAL_CID = 'global';
 const GLOBAL_UID = 'global';
@@ -38,7 +39,7 @@ export const resolveBaseScope = (contextProvider: DataContextProvider): AdapterS
     const context = contextProvider.getContext();
     if (!context.uid) return null;
     return {
-        cid: context.cid || 'default',
+        cid: context.cid || RELAY_CLOUD_ID,
         uid: context.uid,
     };
 };

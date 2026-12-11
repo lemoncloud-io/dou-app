@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { SubWebViewOpenScope } from '@chatic/bridge-messages';
 import type { MiniAppUrlProblem, SubWebViewTrust } from '@chatic/mini-app-protocol';
 
-import { runtime } from '@chatic/runtime-react';
+import { runtime, isRelayCloud } from '@chatic/runtime-react';
 import { logger } from '@chatic/logger';
 import { buildMiniAppLaunchParams, checkMiniAppUrl, subWebViewTrustOf } from '@chatic/mini-app-protocol';
 
@@ -58,7 +58,7 @@ export type MiniAppUrlSave = 'saved' | MiniAppUrlProblem | 'failed';
 export const useMiniAppLauncher = () => {
     const { t } = useTranslation();
     const { clouds, activeCloudId } = useClouds();
-    const cloudId = activeCloudId && activeCloudId !== 'default' ? activeCloudId : null;
+    const cloudId = activeCloudId && !isRelayCloud(activeCloudId) ? activeCloudId : null;
     const cloud = clouds.find(c => c.id === cloudId);
     const isOwner = cloud?.kind === 'owned';
     const { placeId, placeName } = useCurrentPlace();

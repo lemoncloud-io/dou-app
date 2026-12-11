@@ -1,6 +1,6 @@
 import type { CacheMetaView } from '@chatic/bridge-messages';
 
-import { CHAT_MEDIA_ENTRIES_VERSION } from '@chatic/data-model';
+import { CHAT_MEDIA_ENTRIES_VERSION, RELAY_CLOUD_ID } from '@chatic/data-model';
 import type { DataContext } from '@chatic/data-model';
 import type { ScopedCacheStorage } from '../ports';
 
@@ -28,7 +28,7 @@ export const createChatMediaIndexMarks = (
         const id = chatMediaIndexMarkId(channelId);
         const view: CacheMetaView = {
             id,
-            cid: context.cid || 'default',
+            cid: context.cid || RELAY_CLOUD_ID,
             uid: context.uid || 'default',
             syncedAt: Date.now(),
             ...(routingFingerprint ? { routing: routingFingerprint } : {}),

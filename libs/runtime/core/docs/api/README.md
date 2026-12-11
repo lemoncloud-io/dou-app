@@ -53,7 +53,7 @@ without the DOM's types in `tsconfig.neutral.json`, all but the page-facing `fac
 `utils/isNativeApp.ts`, and its tests run in Node, so nothing here can assume a page.
 
 The barrel also hands on, unchanged, the core's types and constants the hooks use (`RELAY_SLOT`,
-`slotKeyOf`, `RELAY_CLOUD_ID`, the image-send helpers of `@chatic/data-*`, the policy and controller
+`slotKeyOf`, `RELAY_CLOUD_ID`, `isRelayCloud`, the image-send helpers of `@chatic/data-*`, the policy and controller
 types of the engine), so a hook takes the core through `@chatic/runtime/api` alone.
 
 Tests that need an engine hand one over first — `initAppRuntime({ ...coreEngine, session })` with

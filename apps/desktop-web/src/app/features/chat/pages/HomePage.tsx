@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { runtime, RELAY_CLOUD_ID } from '@chatic/runtime-react';
+import { runtime, RELAY_CLOUD_ID, isRelayCloud } from '@chatic/runtime-react';
 import { toast } from '@chatic/design-system-primitives';
 
 import { selectNewAccountPending, useJoinDialogStore, useSignInNoticeStore } from '../../auth';
@@ -142,7 +142,7 @@ export const HomePage = () => {
     const unreadByPlace = useUnreadStore(s => s.byPlace);
     const badgedClouds = useCloudPushBadgeStore(s => s.badged);
 
-    const isDefaultMode = (activeCloudId ?? 'default') === 'default';
+    const isDefaultMode = isRelayCloud(activeCloudId ?? RELAY_CLOUD_ID);
     const { selectedSiteId } = runtime.session.useSessionSelection();
     const selectedPlaceId = isDefaultMode ? 'default' : selectedSiteId;
 
@@ -263,7 +263,7 @@ export const HomePage = () => {
         channels.some(channel => channel.id === channelId && isSelfChannel(channel));
 
     const here: ReaderLocation = {
-        cloudId: activeCloudId ?? 'default',
+        cloudId: activeCloudId ?? RELAY_CLOUD_ID,
         placeId: selectedPlaceId ?? null,
         channelId: selectedChannelId,
     };
@@ -323,7 +323,7 @@ export const HomePage = () => {
         if (!pendingOpen?.channelId) return;
         const { cloudId, channelId } = pendingOpen;
         const landing = openLandingOf(pendingOpen);
-        const activeCloud = activeCloudId ?? 'default';
+        const activeCloud = activeCloudId ?? RELAY_CLOUD_ID;
         if (
             !opensIntoKnownCloud(pendingOpen, {
                 activeCloudId: activeCloud,
@@ -468,7 +468,7 @@ export const HomePage = () => {
     }, [listedChannelIds, isLoading, isSwitching, filedPlaces, selectedPlaceId, switchPlace]);
 
     useEffect(() => {
-        const scope = `${activeCloudId ?? 'default'}:${selectedPlaceId ?? ''}`;
+        const scope = `${activeCloudId ?? RELAY_CLOUD_ID}:${selectedPlaceId ?? ''}`;
         const landing = landingTarget(channels, {
             pendingChannelId: pendingChannelRef.current,
             selectedChannelId,
@@ -509,7 +509,7 @@ export const HomePage = () => {
     const rememberLastChannel = useLastChannelStore(s => s.remember);
     useEffect(() => {
         if (selectedChannelId && channels.some(c => c.id === selectedChannelId)) {
-            rememberLastChannel(`${activeCloudId ?? 'default'}:${selectedPlaceId ?? ''}`, selectedChannelId);
+            rememberLastChannel(`${activeCloudId ?? RELAY_CLOUD_ID}:${selectedPlaceId ?? ''}`, selectedChannelId);
         }
     }, [selectedChannelId, channels, activeCloudId, selectedPlaceId, rememberLastChannel]);
 

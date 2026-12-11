@@ -1,9 +1,9 @@
 import type { SubWebViewRuntimePermission } from '@chatic/bridge-messages';
 import type { SubWebViewTrust } from '@chatic/mini-app-protocol';
 
-import type { SessionOwner } from '../services/runtime/sessionOwner';
+import { RELAY_CLOUD_ID } from '@chatic/data-model';
 
-export const HOME_CLOUD_ID = 'default';
+import type { SessionOwner } from '../services/runtime/sessionOwner';
 
 export interface SessionPlaceSource {
     context: {
@@ -20,7 +20,7 @@ const onHome = (snapshot: SessionPlaceSource): boolean =>
     !!snapshot.context.relay?.isAuthenticated;
 
 export const cloudOfSession = (snapshot: SessionPlaceSource): string | null =>
-    snapshot.context.cloud.cloudId || (onHome(snapshot) ? HOME_CLOUD_ID : null);
+    snapshot.context.cloud.cloudId || (onHome(snapshot) ? RELAY_CLOUD_ID : null);
 
 export const placeOfSession = (snapshot: SessionPlaceSource): string | null => {
     if (snapshot.context.cloud.cloudId) return snapshot.committedSiteId ?? null;

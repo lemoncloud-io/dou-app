@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/logger';
-import { runtime } from '@chatic/runtime-react';
+import { runtime, isRelayCloud } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 
 import { useActiveCloudPlaces, useSelectedCloudId } from '../../../hooks';
@@ -36,7 +36,7 @@ export const PlaceDeletedNotice = () => {
     }, []);
 
     useEffect(() => {
-        if (cid === 'default' || !selectedSiteId) return;
+        if (isRelayCloud(cid) || !selectedSiteId) return;
         const row = places.find(place => place.id === selectedSiteId);
         if (row) watchedRef.current = { cid, id: row.id, isOwner: !!row.isOwner };
     }, [cid, selectedSiteId, places]);

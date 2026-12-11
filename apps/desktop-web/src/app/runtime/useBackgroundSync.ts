@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useIsMutating } from '@tanstack/react-query';
 
-import { runtime } from '@chatic/runtime-react';
+import { runtime, RELAY_CLOUD_ID } from '@chatic/runtime-react';
 
 const BACKGROUND_SYNC_POLL_MS = 60_000;
 
@@ -11,7 +11,7 @@ export const useBackgroundSync = (): void => {
     const { selectedSiteId } = runtime.session.useSessionSelection();
     const { isVerified } = runtime.connection.useRuntimeSocketState();
 
-    const cid = session.activeServer.kind === 'cloud' ? session.activeServer.cloudId : 'default';
+    const cid = session.activeServer.kind === 'cloud' ? session.activeServer.cloudId : RELAY_CLOUD_ID;
     const activeSiteId = selectedSiteId;
 
     const isSwitching =

@@ -36,6 +36,7 @@ import {
 } from '../../../shared';
 import { orderedRailClouds, selectRailCloud } from '../utils';
 import { RenameCloudDialog } from './RenameCloudDialog';
+import { RELAY_CLOUD_ID } from '@chatic/runtime-react';
 
 const canRename = (cloud: RailCloud, activeCloudId: string | null): boolean =>
     cloud.kind === 'owned' && cloud.id === activeCloudId && !isLapsedCloud(cloud);
@@ -100,7 +101,7 @@ export const CloudSwitcher = ({
     onRetryCatalog,
 }: CloudSwitcherProps) => {
     const { t } = useTranslation();
-    const activeCloudId = sessionCloudId ?? 'default';
+    const activeCloudId = sessionCloudId ?? RELAY_CLOUD_ID;
 
     const { removeInvitedCloud, deleteOwnedCloud, isDeleting } = useRemoveCloud();
     const [pendingRemove, setPendingRemove] = useState<RailCloud | null>(null);
@@ -128,7 +129,7 @@ export const CloudSwitcher = ({
             return;
         }
         if (alreadyGone) toast({ description: t('cloud.delete.alreadyGone') });
-        if (id === activeCloudId) onSelectCloud('default');
+        if (id === activeCloudId) onSelectCloud(RELAY_CLOUD_ID);
         closeRemoveDialog();
     };
 

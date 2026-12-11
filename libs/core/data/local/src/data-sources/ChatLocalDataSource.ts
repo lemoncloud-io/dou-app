@@ -18,6 +18,7 @@ import {
     isPreviewableChat,
     pickActivityChat,
     pickPreviewChat,
+    RELAY_CLOUD_ID,
 } from '@chatic/data-model';
 import type { DataContext, DataContextProvider } from '@chatic/data-model';
 import type { CacheStorage, ScopedCacheStorage } from '../ports';
@@ -256,7 +257,7 @@ export class ChatLocalDataSource extends BaseLocalDataSource<'chat'> implements 
         const storage = this.storage(scope);
         const existing = await storage.load(id);
         if (isOlderThanCached(existing, item)) return;
-        const cid = scope.cid || 'default';
+        const cid = scope.cid || RELAY_CLOUD_ID;
         const merged: DomainChat = {
             ...(existing ?? ({} as DomainChat)),
             ...item,
@@ -285,7 +286,7 @@ export class ChatLocalDataSource extends BaseLocalDataSource<'chat'> implements 
         const validItems = items.filter(item => !!item.id);
         if (validItems.length === 0) return;
 
-        const cid = scope.cid || 'default';
+        const cid = scope.cid || RELAY_CLOUD_ID;
         const storage = this.storage(scope);
         const existingById = this.indexById(await storage.loadMany(validItems.map(item => item.id!)));
         const freshItems = validItems.filter(item => !isOlderThanCached(existingById.get(item.id!), item));

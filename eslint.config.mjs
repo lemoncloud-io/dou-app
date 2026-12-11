@@ -770,6 +770,22 @@ export default [
         },
     },
     {
+        basePath: REPO_ROOT,
+        files: ['{apps,libs}/**/*.{ts,tsx}'],
+        ignores: [
+            '**/*.spec.ts',
+            '**/*.spec.tsx',
+            '**/*.test.ts',
+            '**/*.test.tsx',
+            '**/testing/**',
+            '**/__mocks__/**',
+            'libs/core/data/model/src/channelScope.ts',
+        ],
+        rules: {
+            '@nx/workspace-relay-cloud-literal': 'error',
+        },
+    },
+    {
         // A feature calls a host port's members; it does not ask which side (`kind`) does the work. The
         // declaration part (`src/config/`) builds the ports and may read it; tests play a host. Every
         // port with a choice is listed (checkout's `kind` names its method, not a side).
