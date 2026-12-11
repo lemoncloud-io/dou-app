@@ -45,6 +45,7 @@ export {
     getGlobalSessionContext,
     getIdentityContext,
     getRelaySessionUser,
+    getSessionSignInMethod,
     getUidInCloud,
     isInOwnCloudSession,
     isPairedSession,

@@ -36,7 +36,7 @@ libs/core/session/src/
 
 `store/index.ts` re-exports only `contextStore`, `contexts`, `signal` and `types` — what a reader
 needs. The package barrel adds the raw stores, `configureSessionStore`, the ports' surface
-(`sessionStores`, `SESSION_KEYS`, `isSessionKey`, `pairedCloudsSlot`),
+(`sessionStores`, `SESSION_KEYS`, `isSessionKey`, `pairedCloudsSlot`, `signInMethodSlot`),
 `msUntilExpiration`, `credentialFreshness` and the scope, for the runtime modules that write or
 measure the session.
 
@@ -121,16 +121,17 @@ The stores do not hold a storage of their own. They hold two **ports** that the 
 `KeyValueStore` ([`@chatic/storage-compose`](../../storage/compose/README.md)) backs each port in its environment, through
 its `storage` adapter; `startRuntime` hands them to `createRuntime`, which calls `sessionStores.configure`.
 
-| Port     | Keys                                                                                                                                                                                                                                                                                                                 |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `secret` | `chatic-relay-token` · `chatic-cloud-delegation-token` · `chatic-cloud-token` · `chatic-cloud-token-cache` · `chatic-delegator-id` (a copy; see `identityStore`)                                                                                                                                                     |
-| `plain`  | `chatic-relay-selected-site-id` · `chatic-selected-cloud-id` · `chatic-selected-place-id` · `chatic-cloud-identities` · `chatic-recent-clouds` · `chatic-reclaimed-clouds` · `chatic-delegate-refused-clouds` · `chatic-delegator-id` · `chatic-device-id` · `chatic-paired-cloud-ids` · `chatic-paired-cloud-names` |
+| Port     | Keys                                                                                                                                                                                                                                                                                                                                           |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `secret` | `chatic-relay-token` · `chatic-cloud-delegation-token` · `chatic-cloud-token` · `chatic-cloud-token-cache` · `chatic-delegator-id` (a copy; see `identityStore`)                                                                                                                                                                               |
+| `plain`  | `chatic-relay-selected-site-id` · `chatic-selected-cloud-id` · `chatic-selected-place-id` · `chatic-cloud-identities` · `chatic-recent-clouds` · `chatic-reclaimed-clouds` · `chatic-delegate-refused-clouds` · `chatic-delegator-id` · `chatic-device-id` · `chatic-paired-cloud-ids` · `chatic-paired-cloud-names` · `chatic-sign-in-method` |
 
 The split is by what a value would cost if it leaked: whoever holds a `secret` key signs as the user.
 `chatic-paired-cloud-ids` and `chatic-paired-cloud-names` are written by `@chatic/auth`'s
 `PairedCloudStore`, but they live and die with the session, so the session declares them and hands
 auth those two keys (`pairedCloudsSlot`, `pairedCloudNamesSlot`), not the plain port — nothing outside
-may write the session's other keys.
+may write the session's other keys. `chatic-sign-in-method` is handed over the same way
+(`signInMethodSlot`) for auth's `signInMethod`.
 `chatic-secret-logout-pending` is in the plain list too: a logout whose vault clear was not confirmed
 leaves it, and the next boot empties the vault before reading it. `chatic-delegator-id` is listed under
 `plain` in `SESSION_KEYS` and its secret copy is not: every key on the secret list has its web copy
