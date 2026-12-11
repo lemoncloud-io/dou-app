@@ -1,19 +1,32 @@
+import { resolve } from 'node:path';
+
 import type { CommandContext } from '../cli';
-import { markStopped, stopAgent } from '../service/agent';
-import { defaultServiceHost, runsInBackground, UNSUPPORTED_PLATFORM } from '../service/host';
+import { stopEngine } from '../engine/control';
+import type { StopDeps } from '../engine/control';
+import { serviceServes, stopAgent } from '../service/agent';
+import { defaultServiceHost, runsInBackground } from '../service/host';
 import type { ServiceHost } from '../service/host';
 
 export const stopCommand = async (
     { io, stage, profile }: CommandContext,
-    host: ServiceHost = defaultServiceHost()
+    host: ServiceHost = defaultServiceHost(),
+    deps: Partial<StopDeps> = {}
 ): Promise<number> => {
-    if (!runsInBackground(host.platform)) {
-        io.err(UNSUPPORTED_PLATFORM);
-        return 2;
+    const dir = resolve(profile);
+    const outcome = await stopEngine(dir, {
+        serves: runsInBackground(host.platform) && serviceServes(host, stage, dir),
+        stopService: () => stopAgent(host, stage),
+        ...deps,
+    });
+    if (!outcome.ok) {
+        io.err(outcome.message);
+        return 1;
     }
-    await stopAgent(host, stage);
-    markStopped(profile);
-    io.out(JSON.stringify({ stopped: true }));
-    io.err('DoU is stopped and stays stopped until you run dou start; Claude will not start it.');
+    io.out(JSON.stringify({ stopped: true, service: outcome.service, engine: outcome.engine }));
+    io.err(
+        outcome.service
+            ? 'DoU is stopped and stays stopped until you run dou start; Claude will not start it.'
+            : 'DoU is stopped for this profile and Claude will not start it. Start it again with the hub tool profile_start, or by opening the profile in DoU Studio.'
+    );
     return 0;
 };

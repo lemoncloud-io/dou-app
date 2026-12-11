@@ -3,6 +3,7 @@ import type { Boot } from './boot';
 import { deviceTokenBox, startPushRegistration } from './connection';
 import { runCli } from './cli';
 import type { CliIo } from './cli';
+import { engineOwner, STARTED_BY_ENV, writeEngineRecord } from './engine/record';
 import { startMcp } from './mcp/serveMcp';
 import { missingServer } from './stage/presets';
 import { shellLink } from './mcp/shellLink';
@@ -30,6 +31,8 @@ export const runMain = (
         io.out(VERSION);
         return Promise.resolve(0);
     }
+    const owner = engineOwner(argv, process.env);
+    delete process.env[STARTED_BY_ENV];
     const controller = new AbortController();
     signal?.addEventListener('abort', () => controller.abort(), { once: true });
     process.once('SIGINT', () => controller.abort());
@@ -51,9 +54,21 @@ export const runMain = (
                     missingServer(env, stage),
                     booted.net,
                     mcpProgram,
-                    serverName
+                    serverName,
+                    () => controller.abort()
                 );
-                const dropPid = logFileArgument(argv) === undefined ? () => undefined : writeServicePid(profile);
+                const dropRecord = writeEngineRecord(profile, {
+                    pid: process.pid,
+                    startedBy: owner,
+                    startedAt: new Date().toISOString(),
+                    stage,
+                    version: VERSION,
+                });
+                const servicePid = logFileArgument(argv) === undefined ? () => undefined : writeServicePid(profile);
+                const dropPid = (): void => {
+                    servicePid();
+                    dropRecord();
+                };
                 if (!push) {
                     return async () => {
                         await stopMcp();

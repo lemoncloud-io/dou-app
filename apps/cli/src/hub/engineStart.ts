@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { AgentToolError } from '@chatic/agent-tools';
 
 import { profileKey } from '../connect/claude';
+import { STARTED_BY_ENV } from '../engine/record';
 import { shellLink } from '../mcp/shellLink';
 import type { Stage } from '../stage/presets';
 import { engineAlive } from './upstream';
@@ -13,6 +14,7 @@ export type StartedBy = 'running' | 'studio' | 'service' | 'spawned';
 
 export interface EngineStarter {
     start(dir: string): Promise<StartedBy>;
+    forget?(dir: string): void;
 }
 
 export type Wake = (dir: string) => Promise<'woken' | 'stopped' | 'none'>;
@@ -57,7 +59,12 @@ export type Spawn = (command: string, args: string[]) => Promise<void>;
 
 const spawnDetached: Spawn = (command, args) =>
     new Promise((resolve, reject) => {
-        const child = spawn(command, args, { detached: true, stdio: 'ignore', windowsHide: true });
+        const child = spawn(command, args, {
+            detached: true,
+            stdio: 'ignore',
+            windowsHide: true,
+            env: { ...process.env, [STARTED_BY_ENV]: 'hub' },
+        });
         child.once('error', reject);
         child.once('spawn', () => {
             child.unref();
@@ -89,17 +96,11 @@ export const engineStarter = ({
         start: async dir => {
             if (await engineAlive(dir)) return 'running';
             if (stopped(dir)) {
-                throw new AgentToolError(
-                    'engine_stopped',
-                    `DoU is stopped for ${dir}. Run: dou --profile ${dir} start`
-                );
+                throw new AgentToolError('engine_stopped', `DoU is stopped for ${dir}. Start it with profile_start.`);
             }
             const woken = await wake(dir);
             if (woken === 'stopped') {
-                throw new AgentToolError(
-                    'engine_stopped',
-                    `DoU is stopped for ${dir}. Run: dou --profile ${dir} start`
-                );
+                throw new AgentToolError('engine_stopped', `DoU is stopped for ${dir}. Start it with profile_start.`);
             }
             if (woken === 'woken') return 'service';
             const studio = await studioShell(studioCandidates());
@@ -121,6 +122,9 @@ export const engineStarter = ({
             }
             spawned.set(key, now());
             return 'spawned';
+        },
+        forget: dir => {
+            spawned.delete(profileKey(dir));
         },
     };
 };

@@ -72,7 +72,7 @@ export const readName = (dir: string): string | null => {
     }
 };
 
-const writeAtomic = (file: string, text: string): void => {
+export const writeAtomic = (file: string, text: string): void => {
     const staged = `${file}.${process.pid}.${randomUUID().slice(0, 8)}.tmp`;
     writeFileSync(staged, text, { mode: 0o600 });
     renameSync(staged, file);

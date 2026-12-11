@@ -5,7 +5,8 @@ import { defaultConnectEnv, disconnectProfile, profileKey } from '../connect/cla
 import { disconnectCodex } from '../connect/codex';
 import { wakeEngine } from '../commands/mcp';
 import type { CliIo } from '../cli';
-import { isStopped, serviceServes } from '../service/agent';
+import { stopEngine } from '../engine/control';
+import { isStopped, serviceServes, stopAgent } from '../service/agent';
 import type { ServiceHost } from '../service/host';
 import { stableProgram } from '../service/launchd';
 import type { Stage } from '../stage/presets';
@@ -67,6 +68,11 @@ export const runHub = async ({ io, host, input, output, profile, stage }: HubRun
             await disconnectCodex(env, dir).catch(() => undefined);
             removeFolder(dir);
         },
+        stop: dir =>
+            stopEngine(dir, {
+                serves: serviceServes(host, stage, dir),
+                stopService: () => stopAgent(host, stage),
+            }),
     });
     const lines = createInterface({ input, crlfDelay: Infinity });
     lines.on('line', line => {
