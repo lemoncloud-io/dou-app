@@ -57,18 +57,37 @@ export interface ComposerMarkdownWithCaret {
     caret: number;
 }
 
+const $plainLineCaret = (point: CaretPoint): number | null => {
+    const root = $getRoot();
+    if (root.getChildrenSize() !== 1 || point.path[0] !== 0) return null;
+    const line = root.getFirstChild();
+    if (!$isElementNode(line) || line.isInline()) return null;
+    const children = line.getChildren();
+    if (children.some(child => $isElementNode(child))) return null;
+    const sizeBefore = (count: number) =>
+        children.slice(0, count).reduce((size, child) => size + child.getTextContentSize(), 0);
+    if (point.path.length === 1) return point.isText ? null : sizeBefore(point.offset);
+    if (point.path.length !== 2 || !point.isText) return null;
+    return sizeBefore(point.path[1]) + point.offset;
+};
+
 export const readComposerMarkdownWithCaret = (
     editor: LexicalEditor,
     nodes: readonly Klass<LexicalNode>[],
     transformers: Transformer[] = COMPOSER_TRANSFORMERS
 ): ComposerMarkdownWithCaret => {
     const state = editor.getEditorState();
-    const { markdown, point, text } = state.read(() => ({
-        markdown: $exportComposerMarkdown(transformers),
-        point: $readCaretPoint(),
-        text: $getRoot().getTextContent(),
-    }));
+    const { markdown, point, text, plainCaret } = state.read(() => {
+        const caretPoint = $readCaretPoint();
+        return {
+            markdown: $exportComposerMarkdown(transformers),
+            point: caretPoint,
+            text: $getRoot().getTextContent(),
+            plainCaret: caretPoint ? $plainLineCaret(caretPoint) : null,
+        };
+    });
     if (!point) return { markdown, caret: markdown.length };
+    if (plainCaret !== null && markdown === text) return { markdown, caret: plainCaret };
     const mark = pickCaretMark(text + markdown);
     const exportWithMark = (apart: boolean): number => {
         const scratch = createEditor({
