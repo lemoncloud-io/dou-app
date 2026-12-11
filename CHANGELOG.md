@@ -1,5 +1,20 @@
 # Changelog
 
+## [2026-12-11] - No version updates
+
+### Features
+
+- (web/invite) offer moving a cloud joined without sign-in from a home card (ADR-0409)
+
+### Bug Fixes
+
+- (web/invite) keep the handled cloud off the save screen and stay quiet on a closed sheet
+- (web/invite) call the move to the account "연동" in the home card flow
+
+### Other
+
+- test: (web-e2e) map the cloud move and room search specs and use formal descriptions in the card copy
+
 ## [2026-12-11] - root@0.187.2, @chatic/web@0.108.2
 
 ### Features
