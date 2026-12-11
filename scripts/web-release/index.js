@@ -41,9 +41,9 @@ function required(options, ...names) {
     }
 }
 
-function targetOf(tag) {
-    const parsed = parseTag(tag);
-    if (!parsed) throw new Error(`"${tag}" is not a web release tag`);
+function targetOf(tag, product) {
+    const parsed = parseTag(tag, product);
+    if (!parsed) throw new Error(`"${tag}" is not a ${product || 'web'} release tag`);
     return parsed;
 }
 
@@ -69,6 +69,12 @@ function resolve(options) {
     };
 }
 
+function productTag(options) {
+    required(options, 'ref', 'product');
+    const target = parseRef(options.ref, options.product);
+    return { env: target.env, version: target.version, tag: target.tag };
+}
+
 function latestTag(options, deps) {
     required(options, 'app', 'env');
     const tags = tagsFor(listTags(deps, options.app, options.env, options.merged), options.app, options.env);
@@ -77,7 +83,8 @@ function latestTag(options, deps) {
 
 function guard(options, deps) {
     required(options, 'tag');
-    const target = targetOf(options.tag);
+    const product = options.product || undefined;
+    const target = targetOf(options.tag, product);
     const devTag = tagName(target.app, 'dev', target.version);
     const shaOf = tag =>
         deps.git(['rev-parse', '--verify', '--quiet', `refs/tags/${tag}^{commit}`], { allowFail: true });
@@ -88,8 +95,10 @@ function guard(options, deps) {
     return checkProd({
         target,
         rollback: options.rollback === 'true',
+        strict: options.strict === 'true',
+        product,
         tagShas: { [devTag]: shaOf(devTag), [target.tag]: shaOf(target.tag) },
-        devStatus: devRelease ? release.parseStatus(devRelease.body) : null,
+        devStatus: devRelease ? release.parseStatus(devRelease.body, options.marker || undefined) : null,
         releases,
     });
 }
@@ -179,6 +188,9 @@ function main(argv, deps = defaultDeps, write = text => process.stdout.write(`${
     switch (command) {
         case 'resolve':
             write(outputLines(resolve(options)));
+            return 0;
+        case 'product-tag':
+            write(outputLines(productTag(options)));
             return 0;
         case 'latest-tag':
             write(latestTag(options, deps));

@@ -20,8 +20,13 @@ function unixLines(body) {
     return (body || '').replace(/\r\n/g, '\n');
 }
 
-function parseStatus(body) {
-    const match = STATUS_MARKER.exec(unixLines(body));
+function statusMarkerPattern(workflow) {
+    return new RegExp(`^<!-- ${workflow.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} status=([a-z]+) -->$`, 'm');
+}
+
+function parseStatus(body, workflow) {
+    const pattern = workflow ? statusMarkerPattern(workflow) : STATUS_MARKER;
+    const match = pattern.exec(unixLines(body));
     return match ? match[1] : null;
 }
 

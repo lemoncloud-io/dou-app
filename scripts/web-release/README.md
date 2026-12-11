@@ -71,6 +71,19 @@ A commit counts for an app when it changes one of the app's deploy paths (`apps/
 `libs/**`, `assets/**`; the list is in `apps.js`). The bump level is `minor` when a counted commit is a `feat`
 with no scope or the app's scope, `major` for a breaking change with that scope, `patch` otherwise.
 
+## Other products
+
+The CLI (`release-cli`) uses the same tags and guard under its own name: `cli-dev-v<x.y.z>` and
+`cli-prod-v<x.y.z>`. `product-tag` reads such a tag, and `guard --product <name>` checks it against the
+`<!-- <marker> status=success -->` line of the dev release (`--marker`, `web-release` by default). With
+`--strict true` the version must be higher than the product's current prod: one immutable release per tag, so
+the same version is never run again and there is no rollback.
+
+```bash
+node scripts/web-release product-tag --ref refs/tags/cli-prod-v0.4.0 --product cli
+node scripts/web-release guard --tag cli-prod-v0.4.0 --product cli --marker release-cli --strict true
+```
+
 ## Commands
 
 ```bash

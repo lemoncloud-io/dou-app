@@ -1,12 +1,15 @@
 name: release-cli
 
-# - Tag push cli-v<version>: a prod build, published as a release and as the rolling release cli.
+# - Tag push cli-dev-v<version>: a dev build (dev preset beside the prod one), published as a pre-release.
+# - Tag push cli-prod-v<version>: the prod guard, then a prod build of the same commit, published as a
+#   release and as the rolling release cli that install.sh downloads.
 # - Manual run: a build kept as run artifacts only, never published. With stage dev it bakes the
 #   dev preset beside the prod one, an internal build in ADR-0389's terms, for the team.
 on:
     push:
         tags:
-            - 'cli-v*'
+            - 'cli-dev-v*'
+            - 'cli-prod-v*'
     workflow_dispatch:
         inputs:
             stage:
@@ -21,17 +24,82 @@ permissions:
     contents: read
 
 concurrency:
-    group: release-cli
+    group: release-cli-${{ github.event_name == 'push' && (startsWith(github.ref_name, 'cli-prod-v') && 'prod' || 'dev') || 'manual' }}
     cancel-in-progress: false
 
 jobs:
+    resolve:
+        name: Read the stage and version
+        runs-on: ubuntu-latest
+        outputs:
+            stage: ${{ steps.pick.outputs.stage }}
+            version: ${{ steps.pick.outputs.version }}
+            tag: ${{ steps.pick.outputs.tag }}
+            publish: ${{ steps.pick.outputs.publish }}
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: .nvmrc
+
+            - name: Pick the stage and version
+              id: pick
+              env:
+                  INPUT_STAGE: ${{ inputs.stage }}
+              run: |
+                  if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+                    node scripts/web-release product-tag --ref "$GITHUB_REF" --product cli > "$RUNNER_TEMP/tag.env"
+                    cat "$RUNNER_TEMP/tag.env"
+                    {
+                      echo "stage=$(sed -n 's/^env=//p' "$RUNNER_TEMP/tag.env")"
+                      echo "version=$(sed -n 's/^version=//p' "$RUNNER_TEMP/tag.env")"
+                      echo "tag=$(sed -n 's/^tag=//p' "$RUNNER_TEMP/tag.env")"
+                      echo "publish=true"
+                    } >> "$GITHUB_OUTPUT"
+                  else
+                    {
+                      echo "stage=${INPUT_STAGE:-prod}"
+                      echo "version=0.0.0-${GITHUB_SHA::7}"
+                      echo "tag="
+                      echo "publish=false"
+                    } >> "$GITHUB_OUTPUT"
+                  fi
+
+    # A prod tag goes only on the commit of the same-version dev tag whose run succeeded, and only above the
+    # current prod. Nothing is built when it stops.
+    guard:
+        name: Prod guard
+        needs: resolve
+        if: ${{ needs.resolve.outputs.publish == 'true' && needs.resolve.outputs.stage == 'prod' }}
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: .nvmrc
+
+            - name: Check the paired dev release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  TAG: ${{ needs.resolve.outputs.tag }}
+              run: |
+                  set -o pipefail
+                  node scripts/web-release guard --tag "$TAG" --product cli --marker release-cli --strict true \
+                    | tee -a "$GITHUB_STEP_SUMMARY"
+
     build:
-        name: dou ${{ github.ref_type == 'tag' && 'prod' || inputs.stage }} (darwin-${{ matrix.arch }})
+        name: dou ${{ needs.resolve.outputs.stage }} (darwin-${{ matrix.arch }})
+        needs: [resolve, guard]
+        if: ${{ !cancelled() && needs.resolve.result == 'success' && (needs.guard.result == 'success' || (needs.guard.result == 'skipped' && !(needs.resolve.outputs.publish == 'true' && needs.resolve.outputs.stage == 'prod'))) }}
         runs-on: ${{ matrix.os }}
         timeout-minutes: 40
         env:
-            # A tag always builds prod: a dev preset never reaches a release.
-            STAGE: ${{ github.ref_type == 'tag' && 'prod' || inputs.stage || 'prod' }}
+            STAGE: ${{ needs.resolve.outputs.stage }}
+            PUBLISH: ${{ needs.resolve.outputs.publish }}
         strategy:
             fail-fast: true
             matrix:
@@ -51,16 +119,6 @@ jobs:
                   cache: yarn
 
             - run: yarn install --frozen-lockfile --ignore-scripts
-
-            - name: Pick the version
-              id: version
-              run: |
-                  if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-                    VERSION="${GITHUB_REF_NAME#cli-v}"
-                  else
-                    VERSION="0.0.0-${GITHUB_SHA::7}"
-                  fi
-                  echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
             - name: Write the prod preset
               env:
@@ -116,7 +174,7 @@ jobs:
 
             - name: Build the single executable
               env:
-                  DOU_VERSION: ${{ steps.version.outputs.version }}
+                  DOU_VERSION: ${{ needs.resolve.outputs.version }}
                   DOU_TARGET_TRIPLE: ${{ matrix.triple }}
                   VITE_FCM_API_KEY: ${{ env.STAGE == 'dev' && secrets.FIREBASE_DEV_API_KEY || secrets.FIREBASE_PROD_API_KEY }}
                   VITE_FCM_PROJECT_ID: ${{ env.STAGE == 'dev' && secrets.FIREBASE_DEV_PROJECT_ID || secrets.FIREBASE_PROD_PROJECT_ID }}
@@ -174,7 +232,7 @@ jobs:
 
             - name: Check that it runs
               env:
-                  WANT: ${{ steps.version.outputs.version }}
+                  WANT: ${{ needs.resolve.outputs.version }}
               run: |
                   GOT="$("$DOU_BIN" --version)"
                   [ "$GOT" = "$WANT" ] || { echo "::error::dou --version printed $GOT"; exit 1; }
@@ -190,11 +248,12 @@ jobs:
                   if [ "$STAGE" = prod ] && [ "$HAS_DEV" != false ]; then echo "::error::the prod build carries a dev preset"; exit 1; fi
                   echo "stage $STAGE, dev preset: $HAS_DEV"
 
-            # The dev build carries dev in its name, so publish (dou-darwin-*) never picks it up.
+            # A tag run builds one stage under the names install.sh expects. A manual dev build carries dev in
+            # its name, so it never passes for a release build among the run artifacts.
             - name: Pack
               run: |
                   NAME="dou-darwin-${{ matrix.arch }}"
-                  if [ "$STAGE" = dev ]; then NAME="dou-dev-darwin-${{ matrix.arch }}"; fi
+                  if [ "$STAGE" = dev ] && [ "$PUBLISH" != true ]; then NAME="dou-dev-darwin-${{ matrix.arch }}"; fi
                   tar -czf "$RUNNER_TEMP/$NAME.tar.gz" -C "$(dirname "$DOU_BIN")" dou
                   echo "PACK_NAME=$NAME" >> "$GITHUB_ENV"
 
@@ -206,11 +265,15 @@ jobs:
 
     publish:
         name: Publish the release
-        needs: build
-        if: ${{ github.ref_type == 'tag' }}
+        needs: [resolve, build]
+        if: ${{ needs.resolve.outputs.publish == 'true' }}
         runs-on: ubuntu-latest
         permissions:
             contents: write
+        env:
+            STAGE: ${{ needs.resolve.outputs.stage }}
+            VERSION: ${{ needs.resolve.outputs.version }}
+            TAG: ${{ needs.resolve.outputs.tag }}
         steps:
             - uses: actions/checkout@v4
 
@@ -227,21 +290,37 @@ jobs:
                   sha256sum dou-darwin-arm64.tar.gz dou-darwin-x64.tar.gz install.sh > SHA256SUMS
                   cat SHA256SUMS
 
+            # The status marker is what the prod guard reads on the dev release.
             - name: Create the versioned release
               env:
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               run: |
-                  VERSION="${GITHUB_REF_NAME#cli-v}"
-                  gh release create "$GITHUB_REF_NAME" dist-release/* \
-                    --title "DoU CLI v$VERSION" --latest=false --verify-tag \
-                    --notes "Install or update: \`curl -fsSL https://github.com/${GITHUB_REPOSITORY}/releases/download/cli/install.sh | sh\`"
+                  BASE="https://github.com/${GITHUB_REPOSITORY}/releases/download"
+                  if [ "$STAGE" = dev ]; then
+                    TITLE="DoU CLI v$VERSION (dev)"
+                    INSTALL="curl -fsSL $BASE/$TAG/install.sh | DOU_RELEASE_TAG=$TAG sh"
+                    PRERELEASE=true
+                  else
+                    TITLE="DoU CLI v$VERSION"
+                    INSTALL="curl -fsSL $BASE/cli/install.sh | sh"
+                    PRERELEASE=false
+                  fi
+                  {
+                    echo "Install or update: \`$INSTALL\`"
+                    echo
+                    echo "<!-- release-cli status=success -->"
+                  } > "$RUNNER_TEMP/notes.md"
+                  gh release create "$TAG" dist-release/* \
+                    --title "$TITLE" --notes-file "$RUNNER_TEMP/notes.md" \
+                    --prerelease="$PRERELEASE" --latest=false --verify-tag
 
+            # Only a prod tag moves the channel: dev and prod assets share their names.
             - name: Move the rolling cli release
+              if: ${{ needs.resolve.outputs.stage == 'prod' }}
               env:
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               run: |
-                  VERSION="${GITHUB_REF_NAME#cli-v}"
-                  NOTES="DoU CLI v$VERSION, the release that install.sh downloads. Versioned copy: $GITHUB_REF_NAME."
+                  NOTES="DoU CLI v$VERSION, the release that install.sh downloads. Versioned copy: $TAG."
                   if gh release view cli >/dev/null 2>&1; then
                     gh release upload cli dist-release/* --clobber
                     gh release edit cli --title "DoU CLI (latest: v$VERSION)" --notes "$NOTES" --latest=false
