@@ -46,20 +46,43 @@ export const bootstrapSocketConnection = async ({
         maxIntervalMs: EXPIRED_RESUME_MAX_COOLDOWN_MS,
     });
 
+    let expiredWhileClosed = false;
+
     unsubscribes.push(
         auth.onAuthState(state => {
             manager.setAuthenticated(key, state === 'authenticated');
             if (state === 'authenticated') {
+                expiredWhileClosed = false;
                 resumeThrottle.reset();
                 void delegate.onAuthenticated?.(key);
             }
+            if (state === 'expired' && client.state !== 'connected') {
+                expiredWhileClosed = true;
+                logger.warn(
+                    'SOCKET',
+                    '[bootstrapSocketConnection] auth expired with the socket closed — not terminal',
+                    {
+                        data: { kind, cid: key, transport: client.state },
+                    }
+                );
+                return;
+            }
             if (state === 'expired') {
+                expiredWhileClosed = false;
                 void delegate.onAuthExpired?.(key);
             }
         })
     );
 
     const sign = (token: string, ctx?: { target?: string }) => delegate.signAuth(key, token, ctx?.target);
+
+    const reseedWithFreshBudget = (): boolean => {
+        const authId = authIdRegistry.get(key);
+        if (!authId || !auth.token) return false;
+        gate.stop();
+        auth.register({ token: auth.token, authId, sign });
+        return true;
+    };
 
     /**
      * Commit a refreshed token view, then re-align the controller with what the store now says.
@@ -118,6 +141,13 @@ export const bootstrapSocketConnection = async ({
                 if (event.message?.type !== DEVICE_SAVED_MESSAGE) {
                     return;
                 }
+                if (expiredWhileClosed && auth.state === 'expired' && reseedWithFreshBudget()) {
+                    expiredWhileClosed = false;
+                    logger.info('SOCKET', '[bootstrapSocketConnection] re-seeding auth that expired while closed', {
+                        data: { kind, cid: key },
+                    });
+                    return;
+                }
                 if (auth.state === 'expired' && !resumeThrottle.tryAcquire()) {
                     return;
                 }
@@ -125,6 +155,16 @@ export const bootstrapSocketConnection = async ({
                     logger.warn('SOCKET', '[bootstrapSocketConnection] resuming terminally-expired auth', {
                         data: { kind, cid: key },
                     });
+                }
+                if (auth.state === 'failed' && reseedWithFreshBudget()) {
+                    logger.info(
+                        'SOCKET',
+                        '[bootstrapSocketConnection] re-seeding a failed controller with a fresh budget',
+                        {
+                            data: { kind, cid: key },
+                        }
+                    );
+                    return;
                 }
                 gate.start();
             })
