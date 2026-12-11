@@ -1,15 +1,15 @@
 const { tagName, parseTag, compareVersions } = require('./tags');
 
-function currentProd(releases, app) {
+function currentProd(releases, app, product) {
     const prod = releases
         .filter(release => !release.isDraft && !release.isPrerelease)
-        .map(release => parseTag(release.tagName))
+        .map(release => parseTag(release.tagName, product))
         .filter(parsed => parsed && parsed.app === app && parsed.env === 'prod')
         .sort((a, b) => compareVersions(a.version, b.version));
     return prod.length ? prod[prod.length - 1] : null;
 }
 
-function checkProd({ target, rollback = false, tagShas, devStatus, releases }) {
+function checkProd({ target, rollback = false, strict = false, product, tagShas, devStatus, releases }) {
     if (target.env !== 'prod') throw new Error(`the prod guard checks prod tags only (got ${target.tag})`);
     const failures = [];
     const devTag = tagName(target.app, 'dev', target.version);
@@ -30,8 +30,11 @@ function checkProd({ target, rollback = false, tagShas, devStatus, releases }) {
         }
     }
 
-    const live = currentProd(releases, target.app);
-    if (live && compareVersions(target.version, live.version) < 0 && !rollback) {
+    const live = currentProd(releases, target.app, product);
+    const order = live ? compareVersions(target.version, live.version) : 1;
+    if (strict && order <= 0) {
+        failures.push(`${target.version} is not higher than the current prod ${live.version} (${live.tag})`);
+    } else if (order < 0 && !rollback) {
         failures.push(
             `${target.version} is lower than the current prod ${live.version} (${live.tag}); rerun with rollback=true to go back on purpose`
         );

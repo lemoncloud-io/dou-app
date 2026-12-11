@@ -11,20 +11,31 @@ function tagPrefix(app, env) {
     return `${app}-${env}-v`;
 }
 
-function parseTag(name) {
-    const match = TAG_PATTERN.exec(name || '');
+function escapeRegExp(text) {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function productTagPattern(product) {
+    return new RegExp(`^(${escapeRegExp(product)})-(${ENVS.join('|')})-v(\\d+\\.\\d+\\.\\d+)$`);
+}
+
+function parseTag(name, product) {
+    const pattern = product ? productTagPattern(product) : TAG_PATTERN;
+    const match = pattern.exec(name || '');
     if (!match) return null;
     return { tag: name, app: match[1], env: match[2], version: match[3] };
 }
 
-function parseRef(ref) {
+function parseRef(ref, product) {
     if (!ref || !ref.startsWith(TAG_REF_PREFIX)) {
         throw new Error(`web-release runs on a tag ref (refs/tags/<app>-<env>-v<version>), got "${ref || ''}"`);
     }
     const name = ref.slice(TAG_REF_PREFIX.length);
-    const parsed = parseTag(name);
+    const parsed = parseTag(name, product);
     if (!parsed) {
-        throw new Error(`"${name}" is not a web release tag (<${APP_NAMES.join('|')}>-<dev|prod>-v<x.y.z>)`);
+        const kind = product || 'web';
+        const apps = product || APP_NAMES.join('|');
+        throw new Error(`"${name}" is not a ${kind} release tag (<${apps}>-<dev|prod>-v<x.y.z>)`);
     }
     return parsed;
 }
@@ -40,7 +51,7 @@ function compareVersions(a, b) {
 
 function tagsFor(names, app, env) {
     return names
-        .map(parseTag)
+        .map(name => parseTag(name))
         .filter(parsed => parsed && parsed.app === app && parsed.env === env)
         .sort((a, b) => compareVersions(a.version, b.version));
 }

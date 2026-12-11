@@ -625,3 +625,161 @@ describe('version-update.js --since', () => {
         expect(() => bump('--since', 'web-dev-v0.106.0', 'web', 'desktop-web')).toThrow();
     });
 });
+
+describe('product release tags and guard (cli)', () => {
+    const SHA = 'a'.repeat(40);
+    const marker = status => `Notes.\n\n<!-- release-cli status=${status} -->`;
+    const releaseRows = {
+        'cli-dev-v0.3.0': { body: marker('success'), url: 'u', isPrerelease: true },
+        'cli-prod-v0.3.0': { body: marker('success'), url: 'u', isPrerelease: false },
+        'cli-dev-v0.4.0': { body: marker('success'), url: 'u', isPrerelease: true },
+        'cli-v0.9.0': { body: '', url: 'u', isPrerelease: false },
+        cli: { body: '', url: 'u', isPrerelease: false },
+        'web-prod-v9.0.0': { body: '', url: 'u', isPrerelease: false },
+    };
+    const fakeDeps = ({ tags, releases = releaseRows }) => ({
+        git: args =>
+            args[0] === 'rev-parse'
+                ? tags[args[3].replace(/^refs\/tags\//, '').replace(/\^\{commit\}$/, '')] || null
+                : '',
+        gh: args => {
+            if (args[1] === 'view') return releases[args[2]] ? JSON.stringify(releases[args[2]]) : null;
+            if (args[1] === 'list') {
+                return JSON.stringify(
+                    Object.entries(releases).map(([tagName, value]) => ({
+                        tagName,
+                        isPrerelease: value.isPrerelease,
+                        isDraft: false,
+                    }))
+                );
+            }
+            return '';
+        },
+    });
+    const runGuard = (tag, deps) => {
+        const out = [];
+        const code = main(
+            ['guard', '--tag', tag, '--product', 'cli', '--marker', 'release-cli', '--strict', 'true'],
+            deps,
+            text => out.push(text)
+        );
+        return { code, out: out.join('\n') };
+    };
+
+    it.each([
+        ['refs/tags/cli-dev-v1.2.3', 'env=dev\nversion=1.2.3\ntag=cli-dev-v1.2.3'],
+        ['refs/tags/cli-prod-v1.2.3', 'env=prod\nversion=1.2.3\ntag=cli-prod-v1.2.3'],
+    ])('reads env and version from %s', (ref, expected) => {
+        const out = [];
+        expect(main(['product-tag', '--ref', ref, '--product', 'cli'], {}, text => out.push(text))).toBe(0);
+        expect(out.join('\n')).toBe(expected);
+    });
+
+    it.each([
+        'refs/tags/cli-v1.2.3',
+        'refs/tags/cli',
+        'refs/tags/cli-dev-v1.2',
+        'refs/tags/cli-staging-v1.2.3',
+        'refs/tags/web-dev-v1.2.3',
+        'refs/heads/develop',
+    ])('rejects %s', ref => {
+        expect(() => main(['product-tag', '--ref', ref, '--product', 'cli'], {}, text => text)).toThrow(
+            /tag ref|not a cli release tag/
+        );
+    });
+
+    it('keeps web tags apart from product tags', () => {
+        expect(parseTag('cli-dev-v1.2.3')).toBeNull();
+        expect(parseTag('web-dev-v1.2.3', 'cli')).toBeNull();
+        expect(parseTag('cli-prod-v1.2.3', 'cli')).toEqual({
+            tag: 'cli-prod-v1.2.3',
+            app: 'cli',
+            env: 'prod',
+            version: '1.2.3',
+        });
+    });
+
+    it('reads the status marker of the named workflow only', () => {
+        expect(release.parseStatus(marker('success'), 'release-cli')).toBe('success');
+        expect(release.parseStatus(marker('success'))).toBeNull();
+        expect(release.parseStatus(release.statusMarker('success'), 'release-cli')).toBeNull();
+    });
+
+    it('passes a prod tag on the dev tag commit after a successful dev run', () => {
+        const { code, out } = runGuard(
+            'cli-prod-v0.4.0',
+            fakeDeps({ tags: { 'cli-dev-v0.4.0': SHA, 'cli-prod-v0.4.0': SHA } })
+        );
+        expect(out).toMatch(/Guard passed/);
+        expect(code).toBe(0);
+    });
+
+    it('stops when the paired dev tag does not exist', () => {
+        const { code, out } = runGuard('cli-prod-v0.5.0', fakeDeps({ tags: { 'cli-prod-v0.5.0': SHA } }));
+        expect(code).toBe(1);
+        expect(out).toMatch(/paired dev tag cli-dev-v0\.5\.0 does not exist/);
+    });
+
+    it('stops when the two tags point at different commits', () => {
+        const deps = fakeDeps({ tags: { 'cli-dev-v0.4.0': SHA, 'cli-prod-v0.4.0': 'b'.repeat(40) } });
+        const { code, out } = runGuard('cli-prod-v0.4.0', deps);
+        expect(code).toBe(1);
+        expect(out).toMatch(/point at different commits/);
+    });
+
+    it.each([
+        ['failure', { body: marker('failure'), url: 'u', isPrerelease: true }, /recorded as failure/],
+        ['without a marker', { body: 'Notes only.', url: 'u', isPrerelease: true }, /no dev release/],
+        ['missing', undefined, /no dev release/],
+    ])('stops when the dev release is %s', (_label, devRelease, message) => {
+        const releases = { ...releaseRows, 'cli-dev-v0.4.0': devRelease };
+        if (!devRelease) delete releases['cli-dev-v0.4.0'];
+        const deps = fakeDeps({ tags: { 'cli-dev-v0.4.0': SHA, 'cli-prod-v0.4.0': SHA }, releases });
+        const { code, out } = runGuard('cli-prod-v0.4.0', deps);
+        expect(code).toBe(1);
+        expect(out).toMatch(message);
+    });
+
+    it('stops a version lower than the current prod', () => {
+        const releases = {
+            ...releaseRows,
+            'cli-prod-v0.4.0': { body: marker('success'), url: 'u', isPrerelease: false },
+            'cli-dev-v0.3.1': { body: marker('success'), url: 'u', isPrerelease: true },
+        };
+        const deps = fakeDeps({ tags: { 'cli-dev-v0.3.1': SHA, 'cli-prod-v0.3.1': SHA }, releases });
+        const { code, out } = runGuard('cli-prod-v0.3.1', deps);
+        expect(code).toBe(1);
+        expect(out).toMatch(/0\.3\.1 is not higher than the current prod 0\.4\.0 \(cli-prod-v0\.4\.0\)/);
+    });
+
+    it('stops a rerun of the current prod version', () => {
+        const deps = fakeDeps({ tags: { 'cli-dev-v0.3.0': SHA, 'cli-prod-v0.3.0': SHA } });
+        const { code, out } = runGuard('cli-prod-v0.3.0', deps);
+        expect(code).toBe(1);
+        expect(out).toMatch(/0\.3\.0 is not higher than the current prod 0\.3\.0/);
+    });
+
+    it('compares against prod tags of the product only, not the old or rolling tags', () => {
+        expect(
+            currentProd(
+                Object.entries(releaseRows).map(([tagName, value]) => ({ tagName, ...value })),
+                'cli',
+                'cli'
+            ).tag
+        ).toBe('cli-prod-v0.3.0');
+    });
+
+    it('lets a rollback through only when the guard is not strict', () => {
+        const target = parseTag('cli-prod-v0.2.0', 'cli');
+        const base = {
+            target,
+            product: 'cli',
+            rollback: true,
+            tagShas: { 'cli-dev-v0.2.0': SHA, 'cli-prod-v0.2.0': SHA },
+            devStatus: 'success',
+            releases: [{ tagName: 'cli-prod-v0.3.0', isPrerelease: false, isDraft: false }],
+        };
+        expect(checkProd(base).ok).toBe(true);
+        expect(checkProd({ ...base, strict: true }).ok).toBe(false);
+    });
+});
