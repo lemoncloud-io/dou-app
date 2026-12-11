@@ -165,7 +165,7 @@ for (const { lang, locale } of LANGS) {
                 await expect(dialog(page).getByText(description, { exact: true })).toBeVisible();
             };
 
-            test('F1 X4: accepting without signing in proves the number once, enters the room, then offers sign-in', async ({
+            test('F1 X4: accepting without signing in proves the number once, and enters the room with no sign-in card', async ({
                 page,
                 shell,
                 backend,
@@ -195,7 +195,7 @@ for (const { lang, locale } of LANGS) {
                 ]);
                 expect(access.invitesAccepted).toEqual([expect.objectContaining({ acceptToken: ACCEPT_TOKEN })]);
                 expect(backend.unexpected.filter(entry => /account|exists|lookup/i.test(entry))).toEqual([]);
-                await expect(page.getByText(c.roomCard)).toBeVisible();
+                await expect(page.getByText(c.roomCard)).toHaveCount(0);
                 await expect.poll(async () => (await guestCloudStore(page))?.state?.linkable?.[CLOUD.id]).toBe(true);
                 expect((await guestCloudStore(page))?.state?.cards?.[CLOUD_ROOM.id]).toBeTruthy();
             });
