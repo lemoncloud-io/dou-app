@@ -13,7 +13,7 @@ import { harnessTools } from './harnessTools';
 import { createMcpHandler } from './server';
 import { readSettingsFile } from '../settings/settingsFile';
 import { shellLink } from './shellLink';
-import { pushEvents, statusMethods } from './serveMcp';
+import { pushEvents, shutdownMethods, statusMethods } from './serveMcp';
 import { listenMcp } from './socket';
 
 const listSites = jest.fn();
@@ -383,5 +383,16 @@ describe('dou status methods', () => {
             userName: null,
             cloudName: null,
         });
+    });
+});
+
+describe('dou/shutdown', () => {
+    it('answers first, then ends the engine', async () => {
+        const shutdown = jest.fn();
+        const answer = await shutdownMethods(shutdown)['dou/shutdown']?.({});
+        expect(answer).toEqual({ stopping: true, pid: process.pid });
+        expect(shutdown).not.toHaveBeenCalled();
+        await new Promise(resolve => setImmediate(resolve));
+        expect(shutdown).toHaveBeenCalledTimes(1);
     });
 });

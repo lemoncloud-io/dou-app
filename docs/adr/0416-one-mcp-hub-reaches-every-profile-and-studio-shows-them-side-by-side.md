@@ -1,6 +1,6 @@
 # ADR-0416: One MCP hub reaches every profile, and Studio shows them side by side
 
-> Status: Accepted · Decided: 2026-12-11 · Amends: [ADR-0405](./0405-one-tauri-shell-hosts-several-profiles-each-a-set-of-views-with-its-own-engine.md) decisions 2 (one profile shown at a time) and 7 (a Claude registration per profile) · Builds on: [ADR-0391](./0391-one-engine-two-launchers-and-only-a-person-widens-permissions.md), [ADR-0394](./0394-the-cli-pipes-mcp-itself-and-starts-the-engine-on-demand.md) · Scope: `apps/cli/`, `apps/desktop-tauri/`
+> Status: Accepted · Decided: 2026-12-11 · Amended by: [ADR-0418](./0418-the-dou-command-owns-profile-folders-engine-lifetimes-and-event-subscriptions.md) · Amends: [ADR-0405](./0405-one-tauri-shell-hosts-several-profiles-each-a-set-of-views-with-its-own-engine.md) decisions 2 (one profile shown at a time) and 7 (a Claude registration per profile) · Builds on: [ADR-0391](./0391-one-engine-two-launchers-and-only-a-person-widens-permissions.md), [ADR-0394](./0394-the-cli-pipes-mcp-itself-and-starts-the-engine-on-demand.md) · Scope: `apps/cli/`, `apps/desktop-tauri/`
 
 ## Context
 

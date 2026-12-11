@@ -62,6 +62,13 @@ export const statusMethods = (
     'dou/sites': async () => listSites(),
 });
 
+export const shutdownMethods = (shutdown: () => void): Record<string, RpcMethod> => ({
+    'dou/shutdown': async () => {
+        setImmediate(shutdown);
+        return { stopping: true, pid: process.pid };
+    },
+});
+
 export const MCP_INSTRUCTIONS = [
     'DoU is a chat app. These tools read the rooms of the signed-in person and post for them.',
     'To change which rooms you may read or post in, call settings_update; the person approves each change in this chat.',
@@ -87,7 +94,8 @@ export const startMcp = async (
     unconfigured?: string,
     net?: EngineNet,
     mcpProgram?: readonly string[],
-    serverName?: string
+    serverName?: string,
+    shutdown?: () => void
 ): Promise<() => Promise<void>> => {
     const getSettings = readSettingsFile(profile);
     const backend = runtimeBackend(runtime);
@@ -118,6 +126,7 @@ export const startMcp = async (
             ...(net ? netMethods(net) : {}),
             ...ask.methods,
             ...placeMethods({ busy: ask.running }),
+            ...(shutdown ? shutdownMethods(shutdown) : {}),
         },
         channel: true,
         instructions: MCP_INSTRUCTIONS,

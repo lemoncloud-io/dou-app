@@ -3,7 +3,9 @@ import { basename } from 'node:path';
 import { AgentToolError, toolErrorBody } from '@chatic/agent-tools';
 
 import { profileKey } from '../connect/claude';
+import type { StopOutcome } from '../engine/control';
 import { shellLink } from '../mcp/shellLink';
+import { clearStopped } from '../service/agent';
 import type { ShellCall } from '../mcp/shellLink';
 import { waitForEngine, studioShell } from './engineStart';
 import type { EngineStarter } from './engineStart';
@@ -97,6 +99,18 @@ export const HUB_TOOLS: ToolSpec[] = [
         annotations: { destructiveHint: true },
     },
     {
+        name: 'profile_stop',
+        description:
+            "Stop a profile's engine: its background service when the service runs it, otherwise the engine the hub or a terminal started. The profile then stays stopped, and calls to it fail, until profile_start. An engine DoU Studio runs is refused; close the profile in Studio instead.",
+        inputSchema: object({ profile: PROFILE_PROPERTY }, ['profile']),
+    },
+    {
+        name: 'profile_start',
+        description:
+            'Start the engine of a profile that profile_stop or dou stop stopped, and keep it startable again.',
+        inputSchema: object({ profile: PROFILE_PROPERTY }, ['profile']),
+    },
+    {
         name: 'activity_list',
         description:
             'What the agent read, posted or did, newest first, per profile or across all connected profiles. Each entry carries its profile.',
@@ -151,6 +165,7 @@ export interface HubOptions {
     shell?: (dir: string) => ShellCall;
     rescanMs?: number;
     remove?: (dir: string) => Promise<void>;
+    stop?: (dir: string) => Promise<StopOutcome>;
     firstListWaitMs?: number;
 }
 
@@ -188,6 +203,7 @@ export const createHub = ({
     shell = shellLink,
     rescanMs = RESCAN_MS,
     remove = async dir => removeFolder(dir),
+    stop = async () => ({ ok: false, reason: 'timeout', message: 'Stopping engines is not available here.' }),
     firstListWaitMs = FIRST_LIST_WAIT_MS,
 }: HubOptions): Hub => {
     const upstreams = new Map<string, Upstream>();
@@ -440,6 +456,24 @@ export const createHub = ({
             upstreams.delete(profileKey(dir));
             await remove(dir);
             return { deleted: folderOf(dir), dir };
+        },
+        profile_stop: async args => {
+            const dir = target(args);
+            const outcome = await stop(dir);
+            if (!outcome.ok) {
+                throw new AgentToolError(outcome.reason === 'studio' ? 'not_allowed' : 'stop_timeout', outcome.message);
+            }
+            upstreams.get(profileKey(dir))?.close();
+            upstreams.delete(profileKey(dir));
+            starter.forget?.(dir);
+            return { profile: folderOf(dir), stopped: true, service: outcome.service, engine: outcome.engine };
+        },
+        profile_start: async args => {
+            const dir = target(args);
+            clearStopped(dir);
+            starter.forget?.(dir);
+            await upstreamFor(dir, true);
+            return { profile: folderOf(dir), running: true };
         },
         activity_list: async args => {
             const limit = typeof args.limit === 'number' ? Math.min(Math.max(Math.floor(args.limit), 1), 200) : 50;
