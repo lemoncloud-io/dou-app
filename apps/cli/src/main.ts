@@ -1,4 +1,5 @@
 import './quietWarnings';
+import './keepAliveOnRejection';
 import { enginesArgs } from './commands/enginesArgs';
 import { mcpArgs, mcpPipe } from './commands/mcp';
 import { defaultServiceHost } from './service/host';
