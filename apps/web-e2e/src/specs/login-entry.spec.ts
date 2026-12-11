@@ -158,7 +158,7 @@ const signInToMoveScreen = async (
     shell.push('OnNavigate', { path: '/mypage/login', replace: false });
     await page.getByRole('button', { name: 'Continue with Google' }).click();
 
-    const screen = page.getByRole('dialog', { name: 'Move the clouds you joined on this device to your account?' });
+    const screen = page.getByRole('dialog', { name: 'Link the clouds you joined on this device to your account?' });
     await expect(screen).toBeVisible();
     return { access, screen };
 };
@@ -172,7 +172,7 @@ test('S3: signing in after joining without sign-in offers to move the cloud, and
     const { access, screen } = await signInToMoveScreen(page, shell, backend, shellPlatform);
     await expect(screen.getByText('Signed in')).toBeVisible();
     await expect(screen.getByText(CLOUD.name)).toBeVisible();
-    await screen.getByRole('button', { name: 'Move 1 cloud' }).click();
+    await screen.getByRole('button', { name: 'Link 1 cloud' }).click();
 
     await expect.poll(() => access.linkGuests).toEqual([CLOUD.id]);
     await expect(screen).toHaveCount(0);

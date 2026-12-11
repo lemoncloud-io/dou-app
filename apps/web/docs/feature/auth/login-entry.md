@@ -67,7 +67,7 @@ an account before the code is confirmed, the question can be asked only when the
 `features/auth/components/LinkCloudsScreen.tsx` is a full screen mounted by
 `features/invite/components/GuestCloudSaveRunner.tsx` when a sign-in lands and clouds joined on this
 device are left to move, or when the My page row opens it. Each row shows the cloud, "joined without
-signing in" and a checkbox, all checked. The main button counts the checked rows ("Move 2 clouds") and
+signing in" and a checkbox, all checked. The main button counts the checked rows ("Link 2 clouds") and
 calls `link-guest` for each. Every row then shows its outcome: moved, a blocked row with the reason in
 place (another account or this account already holds it there), or a dropped connection with a retry
 for those rows only. A cloud the server has no record of drops from the list. "Signed in" shows above

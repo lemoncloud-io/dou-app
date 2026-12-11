@@ -3179,19 +3179,19 @@
     },
     "linkClouds": {
         "signedIn": "Signed in",
-        "title": "Move the clouds you joined on this device to your account?",
-        "description": "Once moved, they show when you sign in on other devices. Chats and profiles stay as they are.",
-        "partial": "Moved {{done}} of {{total}}",
-        "move_one": "Move {{count}} cloud",
-        "move_other": "Move {{count}} clouds",
+        "title": "Link the clouds you joined on this device to your account?",
+        "description": "Once linked, they show when you sign in on other devices. Chats and profiles stay as they are.",
+        "partial": "Linked {{done}} of {{total}}",
+        "move_one": "Link {{count}} cloud",
+        "move_other": "Link {{count}} clouds",
         "later": "Later",
         "retry_one": "Retry {{count}} cloud",
         "retry_other": "Retry {{count}} clouds",
-        "rowLabel": "Move {{name}}",
+        "rowLabel": "Link {{name}}",
         "blockedReason": "Your account is already in this cloud, so it can't be linked. You can keep using it on this phone as before.",
         "row": {
             "deviceOnly": "Joined without signing in",
-            "moved": "Moved",
+            "moved": "Linked",
             "blocked": "Can't link",
             "retry": "Connection lost"
         }

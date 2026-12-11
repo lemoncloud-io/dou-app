@@ -67,10 +67,10 @@ flowchart LR
 ## Saving
 
 - **The move screen** (`features/auth/components/LinkCloudsScreen.tsx`, a full screen) opens once,
-  right after a sign-in, when there are candidates. Its copy says "옮기기" (move): "2곳 옮기기" on the
+  right after a sign-in, when there are candidates. Its copy says "연동" (link): "2곳 연동하기" on the
   button, "나중에" (Later) under it. Rows start checked. The button calls `link-guest` for each in turn
   and marks every row with its outcome; a blocked row shows its reason in place. All moved closes the
-  screen; any failure shows the partial result ("2곳 중 1곳을 옮겼어요") with a retry for the rows that
+  screen; any failure shows the partial result ("2곳 중 1곳 연동됨") with a retry for the rows that
   lost the connection. "Later" closes it; My page keeps a row that counts the clouds only on this phone
   and reopens the screen. Details are in [auth/login-entry.md](../auth/login-entry.md#move-screen).
 - **The cloud list** (`CloudSessionSheet`) has three sections: the default home, clouds I made, and

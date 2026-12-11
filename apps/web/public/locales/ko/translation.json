@@ -927,7 +927,7 @@
             },
             "signIns": {
                 "title": "로그인 방법",
-                "intro": "아래 방법 중 어느 것으로 로그인해도 같은 계정이에요.",
+                "intro": "아래 방법 중 어느 것으로 로그인해도 같은 계정입니다.",
                 "introHint": "여러 개 연동해 두면 하나가 안 될 때 다른 걸로 로그인 가능",
                 "method": {
                     "google": "Google",
@@ -3179,19 +3179,19 @@
     },
     "linkClouds": {
         "signedIn": "로그인 완료",
-        "title": "이 기기에서 참여한 클라우드를 계정으로 옮길까요?",
-        "description": "옮기면 다른 기기에서 로그인해도 보입니다. 대화와 프로필은 그대로 유지됩니다.",
-        "partial": "{{total}}곳 중 {{done}}곳을 옮겼어요",
-        "move_one": "{{count}}곳 옮기기",
-        "move_other": "{{count}}곳 옮기기",
+        "title": "이 기기에서 참여한 클라우드를 계정에 연동할까요?",
+        "description": "연동하면 다른 기기에서 로그인해도 보입니다. 대화와 프로필은 그대로 유지됩니다.",
+        "partial": "{{total}}곳 중 {{done}}곳 연동됨",
+        "move_one": "{{count}}곳 연동하기",
+        "move_other": "{{count}}곳 연동하기",
         "later": "나중에",
         "retry_one": "{{count}}곳 다시 시도",
         "retry_other": "{{count}}곳 다시 시도",
-        "rowLabel": "{{name}} 옮기기",
+        "rowLabel": "{{name}} 연동하기",
         "blockedReason": "내 계정으로 이미 들어가 있는 곳이라 연동할 수 없습니다. 이 휴대폰에서는 지금처럼 쓰면 됩니다.",
         "row": {
             "deviceOnly": "로그인 없이 참여",
-            "moved": "옮김",
+            "moved": "연동 완료",
             "blocked": "연동할 수 없음",
             "retry": "연결 끊김"
         }
