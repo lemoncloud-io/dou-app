@@ -53,15 +53,15 @@ started (`navigate(-2)`), or home when the app has nothing behind them.
   of the same cloud would give the browser a second identity in it. DoU Home and a paired cloud are
   fine; "Add a cloud with another device" opens the screen from either.
 - **What it shows per state:** a spinner while requesting or applying; the QR, the eight digits for a
-  computer with no camera (`0734 4168`) and "new number in m:ss" while waiting. An expired code is
+  device with no camera (`0734 4168`) and "new number in m:ss" while waiting. An expired code is
   replaced by a new one on its own; after five replacements in a row nobody used, it stops, strikes the
   code through and offers "get a new QR", so an open tab does not ask the relay for codes forever. A
-  decline on the phone says so with a new QR; lost and failed offer a fresh start. A card at the bottom
-  says the phone decides how much opens, and that signing out there signs this device out too.
+  decline on the approving device says so with a new QR; lost and failed offer a fresh start. A card at the bottom
+  says the approving device decides how much opens, and that signing out there signs this device out too.
 - **After a sign-in** the screen becomes the done screen (`PairingDoneView`): a "signed in" chip, the
   account's name for an approval that includes the account (the approver's name — it is the same
   account), DoU Home and the clouds that opened, each marked "my cloud" or "invited cloud", an ⓘ saying
-  it signs out with the phone, and "Get started", which leaves the way the toast used to. The clouds are
+  it signs out with the device that signed it in, and "Get started", which leaves the way the toast used to. The clouds are
   the created ones from the catalog plus the clouds the approval named (the claim answer's `targets`),
   named through `usePairingCloudName`. "My cloud" and "invited cloud" wait for the catalog to be read, so a
   created cloud is never marked joined while it loads. A one-cloud approval names that cloud instead and
@@ -117,10 +117,10 @@ server's. The relay refuses a guest's approval of the account in any case.
    code up once it has eight. The same eight digits are not looked up twice in a row — a lookup claims
    the code for this account, so a repeat only earns a 403. "Scan QR" fills the same input
    (below).
-2. **The check.** A full screen with a close button: "Sign in this computer?" ("this phone" when the
-   requester's `client.platform` is `ios` or `android`), a card with the requester's kind of device and "the
-   computer that just showed a QR", and what it can use: DoU Home and "N clouds (created · joined)",
-   with a zero count left out. An ⓘ explains "Link one cloud only" for a shared computer. "Don't tap
+2. **The check.** A full screen with a close button: "Sign in this device?" — any device can show the
+   QR (a computer, a tablet, another phone) — a card with the requester's kind of device and "the
+   device that just showed a QR", and what it can use: DoU Home and "N clouds (created · joined)",
+   with a zero count left out. An ⓘ explains "Link one cloud only" for a shared device. "Don't tap
    this unless you just showed this QR" sits right above the button. A developer tool (`purpose:
 'debug'`) adds a warning and a checkbox, and approval stays off until it is ticked.
 3. **Sign in.** The one button approves the account **and every cloud the account is in**, in one

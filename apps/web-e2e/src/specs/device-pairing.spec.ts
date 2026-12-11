@@ -47,7 +47,7 @@ test('a code the app approves shows the done screen with the account, then start
     await expect(codeOnScreen(page)).toHaveText('0734 4168');
     await expect(page.getByTestId('pairing-qr')).toBeVisible();
     await expect(page.getByTestId('pairing-remaining')).toContainText('New number in');
-    await expect(page.getByText('You choose on the phone')).toBeVisible();
+    await expect(page.getByText('You choose on the other device')).toBeVisible();
     await evidence.shot('the QR, the number and when it renews');
     expect(pairing.requests).toEqual([
         {
@@ -63,9 +63,9 @@ test('a code the app approves shows the done screen with the account, then start
     await expect(page.getByTestId('pairing-done-title')).toHaveText(`You're in as ${PAIRED_ACCOUNT.approverName}`, {
         timeout: 15_000,
     });
-    await expect(page.getByText('Signs out with your phone')).toBeVisible();
-    await page.getByRole('button', { name: 'Why this signs out with your phone' }).click();
-    await expect(page.getByRole('tooltip')).toContainText('Signing out on the phone that signed you in');
+    await expect(page.getByText('Signs out with the device that signed you in')).toBeVisible();
+    await page.getByRole('button', { name: 'Why this signs out with that device' }).click();
+    await expect(page.getByRole('tooltip')).toContainText('Signing out on the device that signed you in');
     await expect(page.getByText('Not signed in', { exact: true })).toHaveCount(0);
     await evidence.shot('the done screen');
 
@@ -82,7 +82,7 @@ test('a code the app approves shows the done screen with the account, then start
 
     await page.getByTestId('pairing-done-start').click();
     await expect(page.getByText('Subscription')).toBeVisible();
-    await expect(page.getByText('Sign in required')).toHaveCount(0);
+    await expect(page.getByText('Not signed in', { exact: true })).toHaveCount(0);
 });
 
 test('an expired code is replaced with a new one on its own', async ({ page, backend }) => {
@@ -154,14 +154,14 @@ test('a signed-in app signs a computer in to the account and every cloud it is i
 
     await page.goto('/');
     await myTab(page).click();
-    await page.getByText('Sign in required').click();
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await page.getByRole('button', { name: 'Continue with Google' }).click();
     await expect(page.getByText('Subscription')).toBeVisible();
 
     await openInApp(page, '/mypage/pairing/approve');
     await page.getByTestId('pairing-approve-input').fill('07344168');
 
-    await expect(page.getByRole('heading', { name: 'Sign in this computer?' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sign in this device?' })).toBeVisible();
     await expect(page.getByTestId('pairing-approve-client')).toHaveText('Web');
     await expect(page.getByTestId('pairing-approve-scope')).toContainText('DoU Home');
     await expect(page.getByTestId('pairing-approve-scope')).toContainText('Clouds: 2');

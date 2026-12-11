@@ -237,16 +237,16 @@ describe('PairingApprovePage', () => {
         expect(screen.getByTestId('pairing-approve-error').textContent).toBe('pairing.approve.errors.expired');
     });
 
-    it('asks about the computer that just showed the QR and lists what it can use', () => {
+    it('asks about the device that just showed the QR and lists what it can use', () => {
         approval.state = { step: 'confirm', check: CHECK };
         mockClouds = [{ id: '1000002', name: 'Lemon' }];
         mockInvited = [{ id: '1000009', name: 'Lime' }];
         mockJoined = [{ id: '1000010', name: 'Pear' }];
         render(<PairingApprovePage />);
 
-        expect(screen.getByText('pairing.approve.question.computer')).not.toBeNull();
+        expect(screen.getByText('pairing.approve.question')).not.toBeNull();
         expect(screen.getByTestId('pairing-approve-client').textContent).toBe('pairing.devices.kind.web');
-        expect(screen.getByText('pairing.approve.justShown.computer')).not.toBeNull();
+        expect(screen.getByText('pairing.approve.justShown')).not.toBeNull();
         expect(screen.getByTestId('pairing-approve-scope').textContent).toBe(
             'pairing.approve.home' +
                 `pairing.approve.clouds:${JSON.stringify({
@@ -267,11 +267,12 @@ describe('PairingApprovePage', () => {
         );
     });
 
-    it('words the question for a phone', () => {
+    it('asks the same question for a phone, and names it by its kind', () => {
         approval.state = { step: 'confirm', check: { ...CHECK, client: { name: 'iPhone', platform: 'ios' } } };
         render(<PairingApprovePage />);
 
-        expect(screen.getByText('pairing.approve.question.phone')).not.toBeNull();
+        expect(screen.getByText('pairing.approve.question')).not.toBeNull();
+        expect(screen.getByTestId('pairing-approve-client').textContent).toBe('pairing.devices.kind.phone');
     });
 
     it('signs the computer in to the account and every cloud this account is in, in one approval', () => {

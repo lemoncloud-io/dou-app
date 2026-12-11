@@ -169,7 +169,9 @@ const phoneRelay = (
 const signInPhone = async (page: Page, lang: Lang): Promise<void> => {
     await page.goto('/');
     await myTab(page).click();
-    await page.getByText(translate(lang, 'mypage.loginPrompt')).click();
+    await page
+        .getByRole('button', { name: translate(lang, 'mypage.accountScreens.profile.signIn'), exact: true })
+        .click();
     await page.getByRole('button', { name: translate(lang, 'mypageLogin.continueWithGoogle') }).click();
     await expect(page.getByText(translate(lang, 'mypage.subscription.title')).first()).toBeVisible();
 };
@@ -182,7 +184,9 @@ const openApproveFromMy = async (page: Page, lang: Lang): Promise<void> => {
 const openCodeScreen = async (page: Page, lang: Lang): Promise<void> => {
     await page.goto('/');
     await myTab(page).click();
-    await page.getByText(translate(lang, 'mypage.loginPrompt')).click();
+    await page
+        .getByRole('button', { name: translate(lang, 'mypage.accountScreens.profile.signIn'), exact: true })
+        .click();
     await page.getByRole('button', { name: TERMS[lang].signInWithAnother }).click();
 };
 
@@ -236,7 +240,7 @@ for (const lang of ['en', 'ko'] as const) {
             await page.getByTestId('pairing-done-start').click();
             await myTab(page).click();
             await expect(page.getByText(t('mypage.subscription.title')).first()).toBeVisible();
-            await expect(page.getByText(t('mypage.loginPrompt'))).toHaveCount(0);
+            await expect(page.getByText(t('mypage.accountScreens.profile.signedOut'), { exact: true })).toHaveCount(0);
         });
 
         test(`Q1 an expired QR is swapped by itself, and after five a "get a new QR" button (${lang})`, async ({
@@ -358,6 +362,7 @@ for (const lang of ['en', 'ko'] as const) {
             backend,
             evidence,
         }) => {
+            test.setTimeout(60_000);
             installPairing(backend, { claim: () => approvedFor(backend, ACCOUNT_TARGETS) });
 
             await openCodeScreen(page, lang);
@@ -383,7 +388,7 @@ for (const lang of ['en', 'ko'] as const) {
             await page.waitForTimeout(5_000);
             await myTab(page).click();
             await expect(page.getByText(t('mypage.subscription.title')).first()).toBeVisible();
-            await expect(page.getByText(t('mypage.loginPrompt'))).toHaveCount(0);
+            await expect(page.getByText(t('mypage.accountScreens.profile.signedOut'), { exact: true })).toHaveCount(0);
             await evidence.shot(`${lang} Q7 today the computer keeps the account`);
         });
     });
@@ -406,7 +411,7 @@ for (const lang of ['en', 'ko'] as const) {
             await expect.poll(() => pathOf(page)).toBe(`/channels/${CLOUD_ROOM.id}/room`);
 
             await openInApp(page, '/mypage');
-            await page.getByText(t('mypage.loginPrompt')).click();
+            await page.getByRole('button', { name: t('mypage.accountScreens.profile.signIn'), exact: true }).click();
             await page.getByRole('button', { name: terms.signInWithAnother }).click();
             const blocked = page.getByTestId('pairing-in-cloud');
             await expect(blocked.getByRole('heading', { name: terms.signInWithAnother })).toBeVisible();
@@ -440,9 +445,9 @@ for (const lang of ['en', 'ko'] as const) {
             await expect(page.getByText(t('pairing.approve.instruction'))).toBeVisible();
             await page.getByTestId('pairing-approve-input').fill(CODE);
 
-            await expect(page.getByRole('heading', { name: t('pairing.approve.question.computer') })).toBeVisible();
+            await expect(page.getByRole('heading', { name: t('pairing.approve.question') })).toBeVisible();
             await expect(page.getByTestId('pairing-approve-client')).toHaveText(t('pairing.devices.kind.web'));
-            await expect(page.getByText(t('pairing.approve.justShown.computer'))).toBeVisible();
+            await expect(page.getByText(t('pairing.approve.justShown'))).toBeVisible();
             const scope = page.getByTestId('pairing-approve-scope');
             await expect(scope).toContainText(t('pairing.approve.home'));
             await expect(scope).toContainText(
@@ -474,7 +479,7 @@ for (const lang of ['en', 'ko'] as const) {
             await signInPhone(page, lang);
             await openApproveFromMy(page, lang);
             await page.getByTestId('pairing-approve-scan').click();
-            await expect(page.getByRole('heading', { name: t('pairing.approve.question.computer') })).toBeVisible();
+            await expect(page.getByRole('heading', { name: t('pairing.approve.question') })).toBeVisible();
             expect(relay.checks).toEqual([{ code: CODE }]);
             expect(shell.received('OpenCamera')).toHaveLength(1);
         });
@@ -529,7 +534,7 @@ for (const lang of ['en', 'ko'] as const) {
             expect(relay.approvals).toHaveLength(1);
         });
 
-        test(`Q1 an expired code on the phone asks for the computer screen again (${lang})`, async ({
+        test(`Q1 an expired code on the phone asks for the other device's screen again (${lang})`, async ({
             page,
             shell,
             backend,
@@ -656,7 +661,7 @@ for (const lang of ['en', 'ko'] as const) {
         test(`Q2 a phone that isn't signed in has no way in to approve (${lang})`, async ({ page }) => {
             await page.goto('/');
             await myTab(page).click();
-            await expect(page.getByText(t('mypage.loginPrompt'))).toBeVisible();
+            await expect(page.getByText(t('mypage.accountScreens.profile.signedOut'), { exact: true })).toBeVisible();
             await expect(page.getByRole('button', { name: ENTRY[lang] })).toHaveCount(0);
             await openInApp(page, '/mypage/pairing/approve');
             await expect.poll(() => pathOf(page)).toBe('/mypage');

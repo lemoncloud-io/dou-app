@@ -2826,7 +2826,7 @@
         },
         "code": {
             "title": "Sign in with another device",
-            "instruction": "On a signed-in phone, open MY › Sign in on another device and scan this QR.",
+            "instruction": "On a signed-in device, open MY › Sign in on another device and scan this QR.",
             "inCloud": "You can't sign in with another device while you're in a cloud. Leave the cloud to continue.",
             "inCloudSignOut": "Leave the cloud and continue",
             "requesting": "Making a QR",
@@ -2835,27 +2835,27 @@
             "renewsIn": "New number in {{time}}",
             "expired": "This QR has expired.",
             "newCode": "Get a new QR",
-            "denied": "It was declined on the phone.",
+            "denied": "It was declined on the other device.",
             "lost": "The sign-in couldn't finish. Please start over.",
             "failed": "Couldn't make a QR.",
             "retry": "Try again",
             "startOver": "Start over",
-            "decideTitle": "You choose on the phone",
-            "decideBody": "You can link all your clouds or just one. Signing out on that phone signs you out here too."
+            "decideTitle": "You choose on the other device",
+            "decideBody": "You can link all your clouds or just one. Signing out on that device signs you out here too."
         },
         "done": {
             "badge": "Signed in",
             "title": "You're in as {{name}}",
             "titleUnnamed": "You're in with your account",
-            "body": "All the clouds you use on your phone are here.",
+            "body": "All the clouds you use on the device that signed you in are here.",
             "cloudTitle": "The {{cloud}} cloud is linked",
-            "cloudBody": "Only the cloud you picked on your phone is here.",
+            "cloudBody": "Only the cloud you picked on that device is here.",
             "home": "DoU Home",
             "owned": "My cloud",
             "joined": "Invited cloud",
-            "linkedLabel": "Signs out with your phone",
-            "linkedWhy": "Why this signs out with your phone",
-            "linkedTip": "Signing out on the phone that signed you in signs you out here too. To use this on its own, sign in here directly.",
+            "linkedLabel": "Signs out with the device that signed you in",
+            "linkedWhy": "Why this signs out with that device",
+            "linkedTip": "Signing out on the device that signed you in signs you out here too. To use this on its own, sign in here directly.",
             "start": "Get started"
         },
         "scope": {
@@ -2865,10 +2865,10 @@
         },
         "approve": {
             "title": "Sign in on another device",
-            "instruction": "Scan the QR on the computer screen, or enter its 8 digits.",
+            "instruction": "Scan the QR on the other device's screen, or enter its 8 digits.",
             "codeLabel": "Sign-in number",
             "scan": "Scan QR",
-            "scanHint": "Hold the QR on the computer screen inside the square",
+            "scanHint": "Hold the QR on the other device's screen inside the square",
             "scanDenied": "Camera access is off. Allow it in Settings, or enter the number.",
             "cameraRefused": {
                 "title": "No access to the camera",
@@ -2878,18 +2878,9 @@
             "scanOldApp": "Update the app to scan QR codes. For now, enter the number.",
             "scanNotOurs": "This isn't a DoU sign-in QR",
             "scanNoQr": "Couldn't read a QR. Try again or enter the number.",
-            "question": {
-                "computer": "Sign in this computer?",
-                "phone": "Sign in this phone?"
-            },
-            "justShown": {
-                "computer": "The computer that just showed a QR",
-                "phone": "The phone that just showed a QR"
-            },
-            "canUse": {
-                "computer": "What the computer can use",
-                "phone": "What that phone can use"
-            },
+            "question": "Sign in this device?",
+            "justShown": "The device that just showed a QR",
+            "canUse": "What that device can use",
             "home": "DoU Home",
             "clouds": "Clouds: {{count}} ({{parts}})",
             "cloudsOwned": "{{count}} mine",
@@ -2897,10 +2888,7 @@
             "cloudsLoading": "Loading your clouds",
             "cloudsLeft": "Left out: {{count}} more. Link them one at a time.",
             "joinedFailed": "Couldn't load the clouds you were invited to. Only your own clouds will be linked.",
-            "shared": {
-                "computer": "If others use this computer",
-                "phone": "If others use this phone"
-            },
+            "shared": "If others use this device",
             "sharedWhy": "When others use the device",
             "sharedTip": "\"Link one cloud only\" shows just the cloud you pick.",
             "unknownClient": "Unknown device",
@@ -2915,11 +2903,11 @@
             "approved": "Signed in",
             "denied": "Declined",
             "errors": {
-                "notFound": "Couldn't find that number. Check the number on the computer screen.",
-                "expired": "This QR has expired. Scan the computer screen again.",
+                "notFound": "Couldn't find that number. Check the number on the device that showed the QR.",
+                "expired": "This QR has expired. Scan that device's screen again.",
                 "codeRefused": "This QR can't sign anything in.",
                 "targetRefused": "This cloud can't be linked.",
-                "alreadyHandled": "This QR was already used. Get a new one on the computer.",
+                "alreadyHandled": "This QR was already used. Get a new one on that device.",
                 "unknown": "Couldn't do that. Try again shortly."
             }
         },
@@ -2952,7 +2940,7 @@
         },
         "cloud": {
             "section": "Approved clouds",
-            "sectionDescription": "This browser can use only the clouds approved from your phone",
+            "sectionDescription": "This browser can use only the clouds picked on the approving device",
             "add": "Add a cloud with another device",
             "pairedLabel": "Approved on another device",
             "unnamed": "Cloud …{{id}}",

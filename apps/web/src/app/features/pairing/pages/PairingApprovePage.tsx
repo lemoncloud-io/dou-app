@@ -249,7 +249,6 @@ const ConfirmStep = ({
     const left = clouds.length - sent.length;
     const counts = cloudCounts(sent);
     const blocked = busy || (isDebug && !debugConfirmed);
-    const device = isPhone ? 'phone' : 'computer';
 
     const approveOne = (cloudId: string) => {
         setPickingCloud(false);
@@ -261,7 +260,7 @@ const ConfirmStep = ({
             <ModalTopBar onClose={onClose} closeLabel={t('common.close')} />
             <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pt-2 pb-4">
                 <h1 className="px-2 text-[24px] font-bold leading-[1.375] text-foreground">
-                    {t(`pairing.approve.question.${device}`)}
+                    {t('pairing.approve.question')}
                 </h1>
 
                 <div className="mt-1 flex items-center gap-3.5 rounded-2xl bg-muted p-4">
@@ -275,13 +274,13 @@ const ConfirmStep = ({
                         >
                             {t(deviceKindKey({ ...check.client, purpose: check.purpose }))}
                         </span>
-                        <span className="text-[13px] text-description">{t(`pairing.approve.justShown.${device}`)}</span>
+                        <span className="text-[13px] text-description">{t('pairing.approve.justShown')}</span>
                     </span>
                 </div>
 
                 <section className="flex flex-col gap-2" aria-labelledby="pairing-can-use">
                     <h2 id="pairing-can-use" className="px-1 text-[13px] font-normal text-description">
-                        {t(`pairing.approve.canUse.${device}`)}
+                        {t('pairing.approve.canUse')}
                     </h2>
                     <ul
                         className="flex flex-col gap-2 rounded-2xl border border-input-border px-4 py-3.5 text-[14px] leading-5 text-foreground"
@@ -328,7 +327,7 @@ const ConfirmStep = ({
                 {clouds.length > 0 && (
                     <div className="px-1">
                         <PairingInfoTip
-                            label={t(`pairing.approve.shared.${device}`)}
+                            label={t('pairing.approve.shared')}
                             buttonLabel={t('pairing.approve.sharedWhy')}
                             tip={t('pairing.approve.sharedTip')}
                             testId="pairing-approve-shared"
