@@ -809,7 +809,12 @@ for (const lang of ['en', 'ko'] as const) {
             await expect(page.getByTestId('device-row-me')).toContainText(t('pairing.devices.kind.phone'));
             await expect(page.getByTestId('device-row-me')).toContainText(t('pairing.devices.thisDevice'));
             await expect(page.getByTestId('device-row-tab')).toContainText(t('pairing.devices.kind.tablet'));
+            await expect(page.getByTestId('device-row-tab')).toContainText('iPad');
+            await expect(page.getByTestId('device-row-tab')).toContainText(
+                t('pairing.devices.deviceNumber', { id: 'tab' })
+            );
             await expect(page.getByTestId('device-row-mac')).toContainText(t('pairing.devices.kind.desktop'));
+            await expect(page.getByTestId('device-row-mac')).toContainText('MacBook');
             await expect(page.getByTestId('pairing-row-p-web')).toContainText(t('pairing.devices.kind.web'));
             await expect(page.getByTestId('pairing-row-p-web')).toContainText(t('pairing.devices.viaQr'));
             await expect(page.getByTestId('pairing-row-p-waiting')).toContainText(t('pairing.devices.waiting'));

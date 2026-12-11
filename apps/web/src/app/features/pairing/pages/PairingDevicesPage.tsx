@@ -17,12 +17,21 @@ import { pairingScopeLabel, type PairingScope } from '../../../utils/pairingScop
 import { ConfirmDialog } from '../../channels/components/ConfirmDialog';
 import { useApprovedPairings, useMyDevices, useNow, useRevokePairing, useUnlinkDevice } from '../hooks';
 import { deviceKindKey } from '../../../utils/deviceKind';
-import { currentDeviceFirst, relativeTime, signedInPairingRows, withoutPairedDevices } from '../lib/deviceRows';
+import {
+    currentDeviceFirst,
+    deviceNumber,
+    relativeTime,
+    signedInPairingRows,
+    withoutPairedDevices,
+} from '../lib/deviceRows';
 
 const RELAY_SELECTION = 'default';
 
-const wrapping = (parts: string[]) => (
-    <span className="whitespace-normal text-[13px] leading-[1.4]">{parts.filter(Boolean).join(' · ')}</span>
+const wrapping = (parts: string[], name?: string) => (
+    <span className="whitespace-normal text-[13px] leading-[1.4]">
+        {name && <span className="block">{name}</span>}
+        {parts.filter(Boolean).join(' · ')}
+    </span>
 );
 
 export const PairingDevicesPage = () => {
@@ -59,6 +68,10 @@ const PairingDevicesScreen = () => {
     const { toast } = useToast();
 
     const ago = (ms?: number) => (ms ? relativeTime(ms, now, i18n.language) : '');
+    const numberOf = (id?: string) => {
+        const number = id ? deviceNumber(id) : '';
+        return number ? t('pairing.devices.deviceNumber', { id: number }) : '';
+    };
     const loading = devices.isPending || (showPairings && pairings.isPending);
     const failed = devices.isError || (showPairings && pairings.isError);
     const empty = !loading && !failed && deviceList.length === 0 && pairingRows.length === 0;
@@ -130,11 +143,15 @@ const PairingDevicesScreen = () => {
                                 <li key={device.id} data-testid={`device-row-${device.id}`}>
                                     <ListRow
                                         title={t(deviceKindKey(device))}
-                                        subtitle={wrapping([
-                                            device.presence === 'green'
-                                                ? t('pairing.devices.online')
-                                                : ago(device.lastActiveAt),
-                                        ])}
+                                        subtitle={wrapping(
+                                            [
+                                                device.presence === 'green'
+                                                    ? t('pairing.devices.online')
+                                                    : ago(device.lastActiveAt),
+                                                numberOf(device.id),
+                                            ],
+                                            runtime.session.deviceDisplayName(device)
+                                        )}
                                         trailing={
                                             device.current ? (
                                                 <span className="text-[13px] font-medium text-main-accent">
@@ -154,13 +171,17 @@ const PairingDevicesScreen = () => {
                                 <li key={row.pairingId} data-testid={`pairing-row-${row.pairingId}`}>
                                     <ListRow
                                         title={t(deviceKindKey({ ...row.client, purpose: row.purpose }))}
-                                        subtitle={wrapping([
-                                            row.waiting ? t('pairing.devices.waiting') : t('pairing.devices.viaQr'),
-                                            pairingScopeLabel(row.scope, t, cloudName),
-                                            row.deviceId && onlineIds.has(row.deviceId)
-                                                ? t('pairing.devices.online')
-                                                : ago(row.since),
-                                        ])}
+                                        subtitle={wrapping(
+                                            [
+                                                row.waiting ? t('pairing.devices.waiting') : t('pairing.devices.viaQr'),
+                                                pairingScopeLabel(row.scope, t, cloudName),
+                                                row.deviceId && onlineIds.has(row.deviceId)
+                                                    ? t('pairing.devices.online')
+                                                    : ago(row.since),
+                                                numberOf(row.deviceId),
+                                            ],
+                                            runtime.session.deviceDisplayName(row.client)
+                                        )}
                                         trailing={signOutButton(
                                             () => setPending({ kind: 'pairing', id: row.pairingId, scope: row.scope }),
                                             `pairing-revoke-${row.pairingId}`

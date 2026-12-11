@@ -35,7 +35,7 @@ jest.mock('@chatic/runtime-react', () =>
         session: {
             useIsPairedSession: () => mockPaired,
             useSessionSelection: () => ({ selectedCloudId: mockSelected }),
-            deviceDisplayName: (d: { name?: string; platform?: string }) => (d.platform === 'ios' ? 'iPhone' : d.name),
+            deviceDisplayName: require('@chatic/auth').deviceDisplayName,
         },
         get signIn() {
             const tab = require('@chatic/runtime-react/testing').browserSignIn();
@@ -138,6 +138,41 @@ describe('PairingDevicesPage', () => {
         expect(screen.getByTestId('device-row-p').textContent).not.toContain('Mozilla');
     });
 
+    it('names each device by its system above the status, readable even when the server kept a user agent', () => {
+        devicesQuery = {
+            data: {
+                list: [
+                    {
+                        id: 'mac',
+                        name: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
+                        platform: 'macos',
+                        kind: 'desktop',
+                        presence: 'red',
+                        lastActiveAt: NOW - DAY,
+                        current: false,
+                    },
+                    {
+                        id: 'cli',
+                        name: 'Mina · DoU CLI',
+                        platform: 'macos',
+                        kind: 'desktop',
+                        presence: 'green',
+                        current: false,
+                    },
+                    { id: 'bare', kind: 'web', presence: 'green', current: false },
+                ],
+                at: 0,
+            },
+        };
+        render(<PairingDevicesPage />);
+
+        expect(screen.getByTestId('device-row-mac').textContent).toContain('macOSyesterday');
+        expect(screen.getByTestId('device-row-cli').textContent).toContain('Mina · DoU CLIpairing.devices.online');
+        expect(screen.getByTestId('device-row-bare').textContent).toContain(
+            'pairing.devices.kind.webpairing.devices.online'
+        );
+    });
+
     it('shows devices and QR sign-ins in one list, this device first and marked', () => {
         pairingsQuery = {
             data: {
@@ -164,10 +199,10 @@ describe('PairingDevicesPage', () => {
         expect(screen.getByTestId('device-row-me').textContent).toContain('pairing.devices.kind.phone');
         expect(screen.getByTestId('device-row-old').textContent).toContain('pairing.devices.kind.unknown2 days ago');
         expect(screen.getByTestId('pairing-row-all').textContent).toContain(
-            'pairing.devices.kind.webpairing.devices.viaQr · pairing.scope.allClouds · 3 days ago'
+            'pairing.devices.kind.webChrome · macOSpairing.devices.viaQr · pairing.scope.allClouds · 3 days ago'
         );
         expect(screen.getByTestId('pairing-row-one').textContent).toContain(
-            'pairing.devices.kind.tabletpairing.devices.viaQr · pairing.scope.cloudOnly:{"cloud":"Lime"} · yesterday'
+            'pairing.devices.kind.tabletSafari · iPadpairing.devices.viaQr · pairing.scope.cloudOnly:{"cloud":"Lime"} · yesterday'
         );
         expect(screen.getByText('pairing.devices.intro')).not.toBeNull();
     });
@@ -190,6 +225,29 @@ describe('PairingDevicesPage', () => {
         expect(rowIds()).toEqual(['device-row-me', 'device-row-old', 'pairing-row-all']);
         expect(screen.getByTestId('pairing-row-all').textContent).toContain('pairing.devices.online');
         expect(screen.getByTestId('pairing-revoke-all')).not.toBeNull();
+    });
+
+    it('shows each device number, and none for a sign-in no device has claimed', () => {
+        pairingsQuery = {
+            data: {
+                list: [
+                    pairing({ pairingId: 'claimed', deviceId: 'web-7', approvedAt: NOW, claimedAt: NOW }),
+                    pairing({ pairingId: 'lost', approvedAt: NOW - DAY }),
+                ],
+            },
+        };
+        render(<PairingDevicesPage />);
+
+        expect(screen.getByTestId('device-row-me').textContent).toContain(
+            'pairing.devices.online · pairing.devices.deviceNumber:{"id":"me"}'
+        );
+        expect(screen.getByTestId('device-row-old').textContent).toContain(
+            '2 days ago · pairing.devices.deviceNumber:{"id":"old"}'
+        );
+        expect(screen.getByTestId('pairing-row-claimed').textContent).toContain(
+            'pairing.devices.deviceNumber:{"id":"web-7"}'
+        );
+        expect(screen.getByTestId('pairing-row-lost').textContent).not.toContain('pairing.devices.deviceNumber');
     });
 
     it('lists an account sign-in no device finished yet, so it can still be revoked', () => {
