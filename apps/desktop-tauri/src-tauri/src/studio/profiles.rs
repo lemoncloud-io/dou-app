@@ -18,7 +18,9 @@ pub const RENAME_EVENT: &str = "studio-profile-rename";
 pub const CHANGED_EVENT: &str = "studio-profile";
 const HEADER_ID: &str = "studio-profiles";
 const NAME_FILE: &str = "profile.json";
+const STAGE_FILE: &str = "stage";
 const NAME_MAX: usize = 40;
+const DOU_LIMIT: std::time::Duration = std::time::Duration::from_secs(20);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Kind {
@@ -64,6 +66,15 @@ pub fn list(default_root: &Path, current: &Path) -> Vec<Entry> {
     list_with(default_root, &[current.to_path_buf()])
 }
 
+fn of_other_stage(root: &Path, stage_dir: &str) -> bool {
+    std::fs::read_to_string(root.join(STAGE_FILE))
+        .map(|text| {
+            let recorded = text.trim();
+            !recorded.is_empty() && recorded != stage_dir
+        })
+        .unwrap_or(false)
+}
+
 pub fn list_with(default_root: &Path, kept: &[PathBuf]) -> Vec<Entry> {
     let stage_dir = default_root
         .file_name()
@@ -76,6 +87,7 @@ pub fn list_with(default_root: &Path, kept: &[PathBuf]) -> Vec<Entry> {
         .flatten()
         .flatten()
         .filter(|item| item.path().is_dir())
+        .filter(|item| !of_other_stage(&item.path(), &stage_dir))
         .filter_map(|item| {
             let kind = kind_of(&item.file_name().to_string_lossy(), &stage_dir)?;
             Some(Entry {
@@ -126,26 +138,58 @@ pub fn other_roots(app: &AppHandle) -> Vec<PathBuf> {
     }
 }
 
-pub fn next_root(default_root: &Path, entries: &[Entry]) -> PathBuf {
-    let stage_dir = default_root
-        .file_name()
-        .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let mut next = entries
-        .iter()
-        .filter_map(|entry| match entry.kind {
-            Kind::Numbered(number) => Some(number),
-            _ => None,
-        })
-        .max()
-        .map_or(2, |number| number + 1);
-    loop {
-        let candidate = default_root.with_file_name(format!("{stage_dir}-{next}"));
-        if candidate.symlink_metadata().is_err() {
-            return candidate;
-        }
-        next += 1;
+fn stage_flag(default_root: &Path) -> Option<String> {
+    (default_root.file_name().is_some_and(|name| name != "prod")).then(|| "--dev".to_string())
+}
+
+pub fn profile_command(default_root: &Path, tail: &[&str]) -> Vec<String> {
+    stage_flag(default_root)
+        .into_iter()
+        .chain(std::iter::once("profile".to_string()))
+        .chain(tail.iter().map(|arg| (*arg).to_string()))
+        .chain(std::iter::once("--json".to_string()))
+        .collect()
+}
+
+pub fn answer_of(stdout: &str) -> Result<Value, String> {
+    let line = stdout
+        .lines()
+        .rev()
+        .find(|line| !line.trim().is_empty())
+        .ok_or("dou printed nothing")?;
+    let value: Value =
+        serde_json::from_str(line).map_err(|e| format!("dou printed {line:?}: {e}"))?;
+    match value.get("error") {
+        Some(error) => Err(error["message"]
+            .as_str()
+            .unwrap_or("dou profile failed")
+            .to_string()),
+        None => Ok(value),
     }
+}
+
+fn dou_profile(default_root: &Path, tail: &[&str]) -> Result<Value, String> {
+    let spec = crate::sidecar::beside_app(profile_command(default_root, tail))
+        .ok_or("dou was not found beside DoU Studio")?;
+    let done = crate::sidecar::run_once(&spec, DOU_LIMIT)?;
+    answer_of(&done.stdout).map_err(|error| {
+        let detail = done.stderr.trim();
+        let error = if done.success || detail.is_empty() {
+            error
+        } else {
+            format!("{error}; {detail}")
+        };
+        crate::logs::shell_warn(&format!("dou profile failed: {error}"));
+        error
+    })
+}
+
+pub fn create(default_root: &Path) -> Result<PathBuf, String> {
+    let answer = dou_profile(default_root, &["create"])?;
+    answer["dir"]
+        .as_str()
+        .map(PathBuf::from)
+        .ok_or_else(|| "dou profile create named no folder".to_string())
 }
 
 pub fn label(lang: Lang, kind: &Kind) -> String {
@@ -157,16 +201,22 @@ pub fn label(lang: Lang, kind: &Kind) -> String {
 }
 
 pub fn clean_name(text: &str) -> Option<String> {
-    let name: String = text
+    let spaced: String = text
         .chars()
+        .map(|c| if c.is_whitespace() { ' ' } else { c })
         .filter(|c| !c.is_control())
-        .collect::<String>()
-        .split_whitespace()
+        .collect();
+    let squeezed = spaced
+        .split(' ')
+        .filter(|word| !word.is_empty())
         .collect::<Vec<_>>()
-        .join(" ")
+        .join(" ");
+    let name = squeezed
         .chars()
         .take(NAME_MAX)
-        .collect();
+        .collect::<String>()
+        .trim_end_matches(' ')
+        .to_string();
     (!name.is_empty()).then_some(name)
 }
 
@@ -174,17 +224,6 @@ pub fn custom_name(root: &Path) -> Option<String> {
     let text = std::fs::read_to_string(root.join(NAME_FILE)).ok()?;
     let value: Value = serde_json::from_str(&text).ok()?;
     clean_name(value["name"].as_str()?)
-}
-
-pub fn save_name(root: &Path, name: Option<&str>) -> std::io::Result<()> {
-    let file = root.join(NAME_FILE);
-    match name {
-        Some(name) => std::fs::write(file, json!({ "name": name }).to_string()),
-        None => match std::fs::remove_file(file) {
-            Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error),
-            _ => Ok(()),
-        },
-    }
 }
 
 pub fn display_name(lang: Lang, entry: &Entry) -> String {
@@ -520,7 +559,9 @@ pub fn host_for(app: &AppHandle, root: &Path) -> Result<Arc<ProfileHost>, String
 
 pub fn rename(app: &AppHandle, name: &str) -> Result<Value, String> {
     let current = current_root(app).ok_or("no profile")?;
-    save_name(&current, clean_name(name).as_deref()).map_err(|e| e.to_string())?;
+    let default_root = default_root(app).ok_or("no home folder")?;
+    let folder = current.display().to_string();
+    dou_profile(&default_root, &["rename", &folder, "--name", name])?;
     apply_title(app);
     let value = view(app);
     let _ = app.emit_to(crate::window::STUDIO, CHANGED_EVENT, value.clone());
@@ -546,13 +587,24 @@ pub fn on_menu(app: &AppHandle, id: &str) {
         report(spawn(&target, &default_root), &target, "in a new window");
         return;
     }
-    let target = if id == NEW_ID {
-        next_root(&default_root, &list_with(&default_root, &hosted_roots(app)))
-    } else if let Some(path) = id.strip_prefix(ID_PREFIX) {
-        PathBuf::from(path)
-    } else {
+    if id == NEW_ID {
+        let app = app.clone();
+        std::thread::spawn(move || match create(&default_root) {
+            Ok(target) => {
+                let opener = app.clone();
+                let _ = app.run_on_main_thread(move || open_chosen(&opener, target, &default_root));
+            }
+            Err(error) => crate::logs::shell(&format!("creating a profile failed: {error}")),
+        });
+        return;
+    }
+    let Some(path) = id.strip_prefix(ID_PREFIX) else {
         return;
     };
+    open_chosen(app, PathBuf::from(path), &default_root);
+}
+
+fn open_chosen(app: &AppHandle, target: PathBuf, default_root: &Path) {
     let hosted = crate::profile_host::all(app)
         .into_iter()
         .find(|host| same(host.paths.root(), &target));
@@ -568,13 +620,13 @@ pub fn on_menu(app: &AppHandle, id: &str) {
             return;
         }
         Choice::Replace => {
-            replace(app, &target, &default_root);
+            replace(app, &target, default_root);
             return;
         }
         Choice::OpenHere => {}
     }
     let opening = crate::profile_open::Opening {
-        custom: !same(&target, &default_root),
+        custom: !same(&target, default_root),
         root: target.clone(),
         ..Default::default()
     };
@@ -649,6 +701,111 @@ fn replace(app: &AppHandle, target: &Path, default_root: &Path) {
 mod tests {
     use super::*;
 
+    const FIXTURE: &str = include_str!("../../../../cli/src/profile/profile-folders.json");
+
+    fn save_name(root: &Path, name: Option<&str>) {
+        let file = root.join(NAME_FILE);
+        match name {
+            Some(name) => std::fs::write(file, json!({ "name": name }).to_string()).expect("save"),
+            None => {
+                let _ = std::fs::remove_file(file);
+            }
+        }
+    }
+
+    #[test]
+    fn the_folder_rules_match_the_dou_command() {
+        let fixture: Value = serde_json::from_str(FIXTURE).expect("fixture");
+        for case in fixture["folders"].as_array().expect("folders") {
+            let (stage, name) = (
+                case["stage"].as_str().expect("stage"),
+                case["name"].as_str().expect("name"),
+            );
+            let number = kind_of(name, stage).map(|kind| match kind {
+                Kind::Default => 1,
+                Kind::Numbered(number) => u64::from(number),
+                Kind::Other(_) => 0,
+            });
+            assert_eq!(number, case["number"].as_u64(), "{stage} {name}");
+        }
+        for case in fixture["next"].as_array().expect("next") {
+            let home = tempfile::tempdir().expect("dir");
+            let base = home.path().join(".dou");
+            std::fs::create_dir_all(&base).expect("mkdir");
+            for entry in case["existing"].as_array().expect("existing") {
+                let path = base.join(entry["name"].as_str().expect("name"));
+                if entry["file"].as_bool() == Some(true) {
+                    std::fs::write(&path, b"file").expect("file");
+                    continue;
+                }
+                std::fs::create_dir(&path).expect("mkdir");
+                if let Some(stage) = entry["stage"].as_str() {
+                    std::fs::write(path.join(STAGE_FILE), format!("{stage}\n")).expect("stage");
+                }
+            }
+            let stage = case["stage"].as_str().expect("stage");
+            let listed: Vec<String> = list_with(&base.join(stage), &[])
+                .into_iter()
+                .filter(|entry| entry.root.is_dir())
+                .map(|entry| {
+                    entry
+                        .root
+                        .file_name()
+                        .expect("name")
+                        .to_string_lossy()
+                        .into_owned()
+                })
+                .collect();
+            let expected: Vec<String> = case["listed"]
+                .as_array()
+                .expect("listed")
+                .iter()
+                .map(|name| name.as_str().expect("name").to_string())
+                .collect();
+            assert_eq!(listed, expected, "{case}");
+        }
+        for case in fixture["names"].as_array().expect("names") {
+            let raw = case["raw"].as_str().expect("raw");
+            assert_eq!(
+                clean_name(raw).as_deref(),
+                case["clean"].as_str(),
+                "{raw:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn studio_asks_dou_for_profile_writes_and_reads_its_json_answer() {
+        assert_eq!(
+            profile_command(Path::new("/u/.dou/dev"), &["create"]),
+            vec!["--dev", "profile", "create", "--json"]
+        );
+        assert_eq!(
+            profile_command(
+                Path::new("/u/.dou/prod"),
+                &["rename", "/u/.dou/prod-2", "--name", "--Work"]
+            ),
+            vec![
+                "profile",
+                "rename",
+                "/u/.dou/prod-2",
+                "--name",
+                "--Work",
+                "--json"
+            ]
+        );
+        assert_eq!(
+            answer_of("noise\n{\"dir\":\"/u/.dou/dev-3\"}\n\n").expect("ok")["dir"],
+            "/u/.dou/dev-3"
+        );
+        assert_eq!(
+            answer_of("{\"error\":{\"code\":\"unknown_profile\",\"message\":\"No profile\"}}"),
+            Err("No profile".to_string())
+        );
+        assert!(answer_of("").is_err());
+        assert!(answer_of("usage").is_err());
+    }
+
     #[test]
     fn only_the_stage_folder_and_its_numbered_siblings_are_profiles() {
         assert_eq!(kind_of("prod", "prod"), Some(Kind::Default));
@@ -682,7 +839,6 @@ mod tests {
                 Kind::Other("work".into())
             ]
         );
-        assert_eq!(next_root(&base.join("prod"), &entries), base.join("prod-5"));
     }
 
     #[test]
@@ -706,16 +862,12 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_default_is_still_listed_and_the_first_new_one_is_two() {
+    fn a_missing_default_is_still_listed() {
         let home = tempfile::tempdir().expect("dir");
         let default_root = home.path().join(".dou").join("dev");
         let entries = list(&default_root, &default_root);
         assert_eq!(entries.len(), 1);
         assert_eq!(entries[0].kind, Kind::Default);
-        assert_eq!(
-            next_root(&default_root, &entries),
-            home.path().join(".dou").join("dev-2")
-        );
     }
 
     #[test]
@@ -728,11 +880,10 @@ mod tests {
             kind: Kind::Numbered(2),
         };
         assert_eq!(display_name(Lang::En, &entry), "Profile 2");
-        save_name(&root, Some("Ping B")).expect("save");
+        save_name(&root, Some("Ping B"));
         assert_eq!(display_name(Lang::En, &entry), "Ping B");
         assert_eq!(window_title(Lang::En, &entry), "DoU — Ping B");
-        save_name(&root, None).expect("clear");
-        save_name(&root, None).expect("clear twice");
+        save_name(&root, None);
         assert_eq!(display_name(Lang::Ko, &entry), "프로필 2");
     }
 
@@ -757,7 +908,7 @@ mod tests {
         };
         assert!(!shows_name(&entry));
         assert_eq!(window_title(Lang::Ko, &entry), "DoU");
-        save_name(&root, Some("업무")).expect("save");
+        save_name(&root, Some("업무"));
         assert!(shows_name(&entry));
         assert_eq!(window_title(Lang::Ko, &entry), "DoU — 업무");
     }

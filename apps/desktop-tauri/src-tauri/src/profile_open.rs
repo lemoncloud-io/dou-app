@@ -165,15 +165,10 @@ fn start(host: &Arc<ProfileHost>, opening: &Opening) -> Result<(), String> {
     let exe_dir = std::env::current_exe()
         .ok()
         .and_then(|exe| exe.parent().map(Path::to_path_buf));
-    let env = |name: &str| {
-        cfg!(debug_assertions)
-            .then(|| std::env::var(name).ok())
-            .flatten()
-    };
     let locate = |command: &str| {
         exe_dir
             .as_deref()
-            .and_then(|dir| sidecar::locate(&paths, dir, &env, command))
+            .and_then(|dir| sidecar::locate(&paths, dir, &sidecar::debug_env, command))
     };
     let node_sink = Arc::new(logs::Sink::new(
         paths.logs_dir().join("node.log"),
