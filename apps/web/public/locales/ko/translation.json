@@ -1855,8 +1855,11 @@
             "newer": "다음 결과",
             "listTitle_one": "이 방에서 {{count}}개",
             "listTitle_other": "이 방에서 {{count}}개",
-            "listOnly_one": "스레드에 {{count}}개, 목록에서 보기",
-            "listOnly_other": "스레드에 {{count}}개, 목록에서 보기"
+            "listOnly_one": "목록에서만 볼 수 있는 결과 {{count}}개",
+            "listOnly_other": "목록에서만 볼 수 있는 결과 {{count}}개",
+            "threadReplyStep": "스레드 답글",
+            "openInThread": "스레드에서 보기",
+            "matchInThread": "답글에 검색어"
         }
     },
     "search": {

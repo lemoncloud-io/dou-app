@@ -1,6 +1,6 @@
 # ADR-0415: Searching a room is a mode of the room, not a page
 
-> Status: Accepted · Decided: 2026-12-10 · Scope: `apps/web/src/app/features/channels/`, `apps/web/src/app/features/search/`, `apps/web/src/app/stores/useRoomSearchStore.ts`
+> Status: Accepted (decision 2, steps only through top-level messages, is Superseded by [ADR-0417](./0417-a-room-search-steps-onto-thread-replies-through-their-root.md), which steps onto replies through their root; the rest stands) · Decided: 2026-12-10 · Scope: `apps/web/src/app/features/channels/`, `apps/web/src/app/features/search/`, `apps/web/src/app/stores/useRoomSearchStore.ts`
 
 ## Context
 

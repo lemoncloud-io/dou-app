@@ -111,7 +111,7 @@ import { useRoomSearch } from '../hooks/useRoomSearch';
 import { RoomSearchHeader } from '../components/RoomSearchHeader';
 import { RoomSearchNavBar } from '../components/RoomSearchNavBar';
 import { RoomSearchResultsSheet } from '../components/RoomSearchResultsSheet';
-import type { RoomSearchHit } from '../utils/roomSearchHits';
+import { threadRootNoOf, type RoomSearchHit } from '../utils/roomSearchHits';
 import { unreadEntryOf } from '../utils/unreadEntry';
 import { buildThreadIndex, unseenReplies } from '../utils/buildThread';
 import { foldReactions, hasMyReaction } from '../utils/foldReactions';
@@ -564,6 +564,16 @@ export const ChannelRoomPage = () => {
         entryKey: location.key,
         restoring: navigationType === 'POP',
     });
+
+    const [cancelledSearchIn, setCancelledSearchIn] = useState<string | null>(null);
+    const leftSearch = !roomSearch.isOpen && cancelledSearchIn === stableChannelId;
+    const cancelSearch = () => {
+        roomSearch.close();
+        setCancelledSearchIn(stableChannelId);
+    };
+    const returnFromSearch = leftSearch
+        ? 'duration-300 ease-spring animate-in fade-in-0 motion-reduce:animate-none'
+        : undefined;
 
     const handleFloatingDateScroll = useCallback(() => {
         const container = messagesEndRef.current;
@@ -1091,15 +1101,29 @@ export const ChannelRoomPage = () => {
         navigate(keyword ? `${ROUTES.search.root}?q=${encodeURIComponent(keyword)}` : ROUTES.search.root);
     };
 
-    const pickSearchHit = (hit: RoomSearchHit) => {
-        const thread = resolveThreadTarget(hit, hit.id);
-        if (!thread) {
-            roomSearch.pickHit(hit);
-            return;
-        }
+    const openSearchHitThread = (hit: RoomSearchHit) => {
+        const rootNo = threadRootNoOf(hit.parentId);
+        const thread = rootNo ? ROUTES.channels.thread(stableChannelId, rootNo) : resolveThreadTarget(hit, hit.id);
+        if (!thread) return false;
+        roomSearch.holdStep(hit);
         roomSearch.setListOpen(false);
-        navigate(hit.chatNo > 0 ? `${thread}?chatNo=${hit.chatNo}` : thread);
+        if (hit.chatNo <= 0) {
+            navigate(thread);
+            return true;
+        }
+        const params = new URLSearchParams({ chatNo: String(hit.chatNo) });
+        const keyword = roomSearch.query.trim();
+        if (keyword) params.set('q', keyword);
+        navigate(`${thread}?${params.toString()}`);
+        return true;
     };
+
+    const pickSearchHit = (hit: RoomSearchHit) => {
+        if (!hit.parentId || !openSearchHitThread(hit)) roomSearch.pickHit(hit);
+    };
+
+    const searchStep = roomSearch.isOpen ? roomSearch.step : null;
+    const searchMatchRootNo = searchStep?.rootNo;
 
     return (
         <div
@@ -1117,7 +1141,7 @@ export const ChannelRoomPage = () => {
                         query={roomSearch.query}
                         onQueryChange={roomSearch.setQuery}
                         onSubmit={roomSearch.submit}
-                        onCancel={roomSearch.close}
+                        onCancel={cancelSearch}
                         onSearchOtherRooms={searchOtherRooms}
                         listCount={roomSearch.isQueryTooShort ? 0 : roomSearch.hits.length}
                         onShowList={() => roomSearch.setListOpen(true)}
@@ -1142,7 +1166,7 @@ export const ChannelRoomPage = () => {
                             roomSearch.open();
                         }}
                         searchLabel={t('chat.room.openSearch')}
-                        className="border-b border-border"
+                        className={cn('border-b border-border', returnFromSearch, leftSearch && 'slide-in-from-top-2')}
                     />
                 )}
             </div>
@@ -1338,6 +1362,18 @@ export const ChannelRoomPage = () => {
                                                                 avatarOf={avatarOfUser}
                                                                 isEditTarget={editing.isEditTarget(message)}
                                                                 threadMeta={threadMeta}
+                                                                threadSearchMatch={
+                                                                    searchStep &&
+                                                                    searchMatchRootNo !== undefined &&
+                                                                    message.chatNo === searchMatchRootNo
+                                                                        ? {
+                                                                              text: searchStep.content,
+                                                                              query: roomSearch.query.trim(),
+                                                                              onOpen: () =>
+                                                                                  openSearchHitThread(searchStep),
+                                                                          }
+                                                                        : undefined
+                                                                }
                                                                 unseenReplyCount={unseenReplyCount}
                                                                 unseenRepliesMentionMe={unseenRepliesMentionMe}
                                                                 formatThreadTime={formatTime}
@@ -1406,7 +1442,11 @@ export const ChannelRoomPage = () => {
                 onFocus={event => {
                     if (event.target instanceof Node && inputRef.current?.contains(event.target)) attach.closePanel();
                 }}
-                className="absolute inset-x-0 bottom-0 z-20 bg-transparent px-4 pt-2"
+                className={cn(
+                    'absolute inset-x-0 bottom-0 z-20 bg-transparent px-4 pt-2',
+                    returnFromSearch,
+                    leftSearch && 'slide-in-from-bottom-3'
+                )}
                 style={{
                     paddingBottom: COMPOSER_PADDING_BOTTOM,
                 }}
@@ -1422,6 +1462,8 @@ export const ChannelRoomPage = () => {
                         canGoNewer={roomSearch.canGoNewer}
                         onOlder={roomSearch.older}
                         onNewer={roomSearch.newer}
+                        isThreadReply={!!searchStep?.rootNo}
+                        onOpenThread={searchStep?.rootNo ? () => openSearchHitThread(searchStep) : undefined}
                     />
                 ) : (
                     <>

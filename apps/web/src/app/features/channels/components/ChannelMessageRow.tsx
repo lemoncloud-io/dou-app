@@ -32,7 +32,7 @@ import { MessageText } from './MessageText';
 import { MessageImages } from './MessageImages';
 import { MessageLinkPreview } from './MessageLinkPreview';
 import { ReactionChips } from './ReactionChips';
-import { ThreadFooter } from './ThreadFooter';
+import { ThreadFooter, type ThreadSearchMatch } from './ThreadFooter';
 
 const MAX_MESSAGE_LENGTH = 200;
 const EDITED_MARK_CLASS = 'shrink-0 self-end pb-0.5 text-[11px] leading-none text-muted-foreground';
@@ -66,6 +66,7 @@ export interface ChannelMessageRowProps {
     onShowReactors?: (key: string) => void;
     avatarOf?: (userId: string) => string | undefined;
     threadMeta?: ThreadMeta;
+    threadSearchMatch?: ThreadSearchMatch;
     unseenReplyCount?: number;
     unseenRepliesMentionMe?: boolean;
     formatThreadTime?: (date: Date) => string;
@@ -103,6 +104,7 @@ export const ChannelMessageRow = ({
     onShowReactors,
     avatarOf,
     threadMeta,
+    threadSearchMatch,
     unseenReplyCount,
     unseenRepliesMentionMe,
     formatThreadTime,
@@ -397,6 +399,7 @@ export const ChannelMessageRow = ({
                     <span
                         className="inline-flex min-w-0 max-w-full select-none [-webkit-touch-callout:none]"
                         ref={pressTargetRef}
+                        data-search-text
                         data-edit-target={isEditTarget || undefined}
                         {...pressHandlers}
                     >
@@ -475,6 +478,7 @@ export const ChannelMessageRow = ({
                     meta={threadMeta}
                     unseenCount={unseenReplyCount ?? 0}
                     mentionsMe={unseenRepliesMentionMe}
+                    searchMatch={threadSearchMatch}
                     nameOf={nameOf}
                     onOpen={onOpenThread}
                     avatarOf={avatarOf}

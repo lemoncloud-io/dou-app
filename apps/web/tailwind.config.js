@@ -35,6 +35,9 @@ module.exports = {
                 overline: ['0.75rem', { lineHeight: '1rem', letterSpacing: '0.08em', fontWeight: '600' }],
             },
             borderRadius: radius,
+            transitionTimingFunction: {
+                spring: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+            },
             keyframes: {
                 'slide-in-from-top': {
                     '0%': { transform: 'translateY(-100%)' },

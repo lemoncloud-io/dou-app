@@ -173,3 +173,28 @@ describe('ThreadFooter — 스레드 루트의 답글 푸터', () => {
         });
     });
 });
+
+describe('ThreadFooter search match', () => {
+    it('shows the matching reply under the summary and opens it from there', () => {
+        const onOpenMatch = jest.fn();
+        render(
+            <ThreadFooter
+                {...baseProps}
+                searchMatch={{ text: 'deploy on Thursday', query: 'deploy', onOpen: onOpenMatch }}
+            />
+        );
+
+        const match = screen.getByRole('button', { name: /chat.search.matchInThread/ });
+        expect(match).toHaveTextContent('chat.search.matchInThread');
+        expect(match).toHaveTextContent('deploy on Thursday');
+        fireEvent.click(match);
+        expect(onOpenMatch).toHaveBeenCalled();
+        expect(baseProps.onOpen).not.toHaveBeenCalled();
+    });
+
+    it('draws only the summary when no step matched this thread', () => {
+        const { container } = render(<ThreadFooter {...baseProps} />);
+
+        expect(container.querySelector('[data-thread-search-match]')).toBeNull();
+    });
+});

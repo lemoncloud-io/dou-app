@@ -52,3 +52,7 @@
         padding-bottom: env(safe-area-inset-bottom, 0px);
     }
 }
+
+::highlight(search-keyword) {
+    background-color: hsl(var(--primary) / 0.55);
+}

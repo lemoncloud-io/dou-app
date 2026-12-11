@@ -7,6 +7,7 @@ import { toast } from '@chatic/design-system-primitives/components/ui/use-toast'
 
 import { isJumpTargetFor, useMessageJumpStore } from '../../../stores/useMessageJumpStore';
 import type { ClientChatView } from '../types';
+import { clearSearchKeyword, markSearchKeyword } from '../utils/searchKeywordMarks';
 import type { LoadMoreOptions } from './useRoomChats';
 
 const MAX_JUMP_PAGES = 8;
@@ -15,6 +16,8 @@ const HIGHLIGHT_HOLD_MS = 1400;
 const HIGHLIGHT_FADE_OUT_MS = 600;
 const HIGHLIGHT_MS = HIGHLIGHT_FADE_IN_MS + HIGHLIGHT_HOLD_MS + HIGHLIGHT_FADE_OUT_MS;
 const SMOOTH_SCROLL_SCREENS = 2;
+const GLIDE_SCREENS = 0.75;
+const SPRING_EASING = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
 const HIGHLIGHT_CLASSNAMES = [
     'relative',
     'isolate',
@@ -41,8 +44,8 @@ const fadeHighlight = (node: HTMLElement) => {
             node,
             node.animate(
                 [
-                    { opacity: 0, offset: 0, easing: 'ease-out' },
-                    { opacity: 1, offset: HIGHLIGHT_FADE_IN_MS / HIGHLIGHT_MS },
+                    { opacity: 0, transform: 'scale(0.96)', offset: 0, easing: SPRING_EASING },
+                    { opacity: 1, transform: 'scale(1)', offset: HIGHLIGHT_FADE_IN_MS / HIGHLIGHT_MS },
                     {
                         opacity: 1,
                         offset: (HIGHLIGHT_FADE_IN_MS + HIGHLIGHT_HOLD_MS) / HIGHLIGHT_MS,
@@ -58,12 +61,38 @@ const fadeHighlight = (node: HTMLElement) => {
     }
 };
 
-const scrollBehaviorFor = (container: HTMLElement, node: HTMLElement, firstLook: boolean): ScrollBehavior => {
-    if (!firstLook || prefersReducedMotion() || container.clientHeight === 0) return 'auto';
+const offsetFromCenter = (container: HTMLElement, node: HTMLElement) => {
     const view = container.getBoundingClientRect();
     const box = node.getBoundingClientRect();
-    const distance = Math.abs(box.top + box.height / 2 - (view.top + view.height / 2));
-    return distance <= container.clientHeight * SMOOTH_SCROLL_SCREENS ? 'smooth' : 'auto';
+    return box.top + box.height / 2 - (view.top + view.height / 2);
+};
+
+const glideTo = (container: HTMLElement, node: HTMLElement, block: ScrollLogicalPosition) => {
+    const offset = offsetFromCenter(container, node);
+    const runway = container.clientHeight * GLIDE_SCREENS;
+    if (Math.abs(offset) > runway && typeof container.scrollBy === 'function') {
+        container.scrollBy({ top: offset - Math.sign(offset) * runway });
+    }
+    node.scrollIntoView({ block, behavior: 'smooth' });
+};
+
+const scrollToNode = (
+    container: HTMLElement,
+    node: HTMLElement,
+    block: ScrollLogicalPosition,
+    firstLook: boolean,
+    glide: boolean
+) => {
+    if (!firstLook || prefersReducedMotion() || container.clientHeight === 0) {
+        node.scrollIntoView({ block });
+        return;
+    }
+    if (Math.abs(offsetFromCenter(container, node)) <= container.clientHeight * SMOOTH_SCROLL_SCREENS) {
+        node.scrollIntoView({ block, behavior: 'smooth' });
+        return;
+    }
+    if (glide) glideTo(container, node, block);
+    else node.scrollIntoView({ block });
 };
 
 const releases = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
@@ -137,6 +166,7 @@ export const useMessageJump = ({
         firstLook?: boolean;
     } | null>(null);
     const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const markedRef = useRef(false);
     const onGiveUpRef = useRef(onGiveUp);
     onGiveUpRef.current = onGiveUp;
 
@@ -162,12 +192,14 @@ export const useMessageJump = ({
 
         const node = container.querySelector<HTMLElement>(`[data-chat-no="${target.chatNo}"]`);
         if (node) {
-            const behavior = scrollBehaviorFor(container, node, firstLook);
-            node.scrollIntoView(
-                behavior === 'smooth'
-                    ? { block: target.block ?? 'center', behavior }
-                    : { block: target.block ?? 'center' }
-            );
+            scrollToNode(container, node, target.block ?? 'center', firstLook, !target.quiet);
+            if (target.keyword) {
+                markSearchKeyword(node, target.keyword);
+                markedRef.current = true;
+            } else if (markedRef.current) {
+                clearSearchKeyword();
+                markedRef.current = false;
+            }
             if (target.highlight !== false) {
                 highlight(node, true);
                 if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
@@ -241,6 +273,7 @@ export const useMessageJump = ({
     useEffect(
         () => () => {
             if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+            if (markedRef.current) clearSearchKeyword();
         },
         []
     );

@@ -18,7 +18,7 @@ interface RoomSearchHeaderProps {
 
 const OPEN_LAYER = '[data-state="open"]:is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"])';
 
-const ENTER = 'shrink-0 duration-150 animate-in fade-in-0 motion-reduce:animate-none';
+const ENTER = 'shrink-0 duration-300 ease-spring animate-in fade-in-0 zoom-in-90 motion-reduce:animate-none';
 
 export const RoomSearchHeader = ({
     query,
@@ -54,7 +54,7 @@ export const RoomSearchHeader = ({
             aria-label={t('chat.search.mode')}
             data-state="open"
             data-testid="room-search-header"
-            className="flex flex-col gap-2 border-b border-border bg-background px-3 pb-2 pt-[calc(var(--safe-top,0px)+0.5rem)] duration-200 animate-in fade-in-0 motion-reduce:animate-none"
+            className="flex flex-col gap-2 border-b border-border bg-background px-3 pb-2 pt-[calc(var(--safe-top,0px)+0.5rem)] duration-300 ease-spring animate-in fade-in-0 slide-in-from-top-3 motion-reduce:animate-none"
         >
             <SearchInput
                 ref={inputRef}
