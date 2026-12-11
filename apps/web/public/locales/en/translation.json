@@ -2936,6 +2936,7 @@
             "cloudIntro": "Devices signed in to this cloud. If you didn't add one yourself, sign it out.",
             "footer": "Tapping it signs that device out right away.",
             "thisDevice": "This device",
+            "deviceNumber": "Device no. {{id}}",
             "online": "Online",
             "viaQr": "Signed in with another device",
             "waiting": "Not signed in yet",

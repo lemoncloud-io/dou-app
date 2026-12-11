@@ -28,6 +28,13 @@ describe('deviceDisplayName', () => {
         expect(deviceDisplayName({ platform, name: MAC_CHROME })).toBe(name);
     });
 
+    it('names an iPad an iPad, not an iPhone', () => {
+        expect(deviceDisplayName({ platform: 'ios', name: 'iPad' })).toBe('iPad');
+        expect(deviceDisplayName({ platform: 'ios', name: 'Mozilla/5.0 (iPad; CPU OS 18_7 like Mac OS X)' })).toBe(
+            'iPad'
+        );
+    });
+
     it('names the desktop app after its system', () => {
         expect(deviceDisplayName({ platform: 'macos', name: `${MAC_CHROME} Electron/38.0.0` })).toBe('macOS');
     });
