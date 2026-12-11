@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026-12-11] - root@0.187.1, @chatic/web@0.108.1
+
+### Bug Fixes
+
+- (web) end the ios keyboard's syllable after a send and read the composer once per state
+
 ## [2026-12-11] - root@0.187.0, @chatic/web@0.108.0
 
 ### Features
