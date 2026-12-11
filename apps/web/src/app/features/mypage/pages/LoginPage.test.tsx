@@ -8,6 +8,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { logger } from '@chatic/logger';
 
 import { LoginPage } from './LoginPage';
+import { useGuestCloudStore } from '../../invite/stores/useGuestCloudStore';
 
 const navigate = jest.fn();
 let currentLocation: { state: unknown } = { state: null };
@@ -118,6 +119,14 @@ const signInWithGoogle = async () => {
 const withStackDepth = (depth: number) => window.history.pushState({ idx: depth }, '');
 
 describe('LoginPage — 네이티브 OAuth 결과 수신', () => {
+    it('records that a sign-in started when the screen opens', () => {
+        useGuestCloudStore.setState({ signInStartedAt: null });
+
+        render(<LoginPage />);
+
+        expect(useGuestCloudStore.getState().signInStartedAt).not.toBeNull();
+    });
+
     it('버튼 탭은 요청만 쏘고 결과를 기다리지 않는다', async () => {
         withStackDepth(3);
         currentLocation = { state: { returnTo: '/mypage' } };

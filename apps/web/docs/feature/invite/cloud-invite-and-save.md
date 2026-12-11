@@ -83,7 +83,9 @@ flowchart LR
 ## Saving
 
 - **The move screen** (`features/auth/components/LinkCloudsScreen.tsx`, a full screen) opens once,
-  right after a sign-in, when there are candidates. Its copy says "연동" (link): "2곳 연동하기" on the
+  right after a sign-in, when there are candidates. A sign-in counts when it lands within ten minutes of
+  a login screen or a guest sign-in button starting it (`signInStartedAt` in the guest cloud store); a
+  session the app restores on start is not one, so a signed-in app start never opens the screen. Its copy says "연동" (link): "2곳 연동하기" on the
   button, "나중에" (Later) under it. Rows start checked. The button calls `link-guest` for each in turn
   and marks every row with its outcome; a blocked row shows its reason in place. All moved closes the
   screen; any failure shows the partial result ("2곳 중 1곳 연동됨") with a retry for the rows that

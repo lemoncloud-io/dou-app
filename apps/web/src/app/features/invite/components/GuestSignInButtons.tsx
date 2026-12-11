@@ -10,6 +10,7 @@ import { PhoneVerifySheet } from '../../auth/components/PhoneVerifySheet';
 import { useProviderSignIn } from '../../auth/hooks/useProviderSignIn';
 import { AppleIcon, GoogleIcon } from '../../mypage/components/SocialProviderIcons';
 import { InfoHint } from './InfoHint';
+import { useGuestCloudStore } from '../stores/useGuestCloudStore';
 
 interface GuestSignInButtonsProps {
     phone?: { national: string; country: PhoneCountry };
@@ -23,6 +24,11 @@ export const GuestSignInButtons = ({ phone, phoneNote, onStart, onSignedIn }: Gu
     const [phoneOpen, setPhoneOpen] = useState(false);
     const provider = useProviderSignIn(onSignedIn);
     const busy = provider.pending !== null;
+    const startSignIn = useGuestCloudStore(state => state.startSignIn);
+    const begin = () => {
+        startSignIn();
+        onStart();
+    };
 
     const phoneButton = (
         <Button
@@ -32,7 +38,7 @@ export const GuestSignInButtons = ({ phone, phoneNote, onStart, onSignedIn }: Gu
             data-testid="guest-sign-in-phone"
             icon={<Smartphone size={18} aria-hidden />}
             onClick={() => {
-                onStart();
+                begin();
                 setPhoneOpen(true);
             }}
         >
@@ -50,7 +56,7 @@ export const GuestSignInButtons = ({ phone, phoneNote, onStart, onSignedIn }: Gu
                     loading={provider.pending === 'google'}
                     icon={<GoogleIcon />}
                     onClick={() => {
-                        onStart();
+                        begin();
                         provider.start('google');
                     }}
                 >
@@ -65,7 +71,7 @@ export const GuestSignInButtons = ({ phone, phoneNote, onStart, onSignedIn }: Gu
                     loading={provider.pending === 'apple'}
                     icon={<AppleIcon />}
                     onClick={() => {
-                        onStart();
+                        begin();
                         provider.start('apple');
                     }}
                 >

@@ -50,6 +50,7 @@ const COPY = {
             "Your account is already in this cloud, so it can't be linked. You can keep using it on this phone as before.",
         rowRetry: 'Connection lost',
         retryOne: 'Retry 1 cloud',
+        later: 'Later',
         partial: (done: number, total: number) => `Linked ${done} of ${total}`,
     },
     ko: {
@@ -82,6 +83,7 @@ const COPY = {
         rowBlocked: '내 계정으로 이미 들어가 있는 곳이라 연동할 수 없습니다. 이 휴대폰에서는 지금처럼 쓰면 됩니다.',
         rowRetry: '연결 끊김',
         retryOne: '1곳 다시 시도',
+        later: '나중에',
         partial: (done: number, total: number) => `${total}곳 중 ${done}곳 연동됨`,
     },
 } as const;
@@ -419,6 +421,7 @@ for (const { lang, locale } of LANGS) {
 
                 await expect(toast(page, c.failed)).toBeVisible();
                 await expect(toast(page, c.linked)).toHaveCount(0);
+                await expect(toast(page, c.failed)).toBeHidden({ timeout: 10_000 });
                 const sheet = saveSheet(page);
                 await expect(sheet.getByText(SECOND.name)).toBeVisible();
                 await expect(sheet.getByText(THIRD.name)).toBeVisible();
@@ -460,6 +463,7 @@ for (const { lang, locale } of LANGS) {
                 await screen(page).getByRole('button', { name: c.google }).click();
 
                 await expect(toast(page, c.linked)).toBeVisible();
+                await expect(toast(page, c.linked)).toBeHidden({ timeout: 10_000 });
                 const sheet = saveSheet(page);
                 await sheet.getByRole('button', { name: c.sheetSave(2), exact: true }).click();
                 await expect(sheet.getByRole('listitem').filter({ hasText: SECOND.name })).toContainText(c.rowRetry);
@@ -496,6 +500,35 @@ for (const { lang, locale } of LANGS) {
                 expect(access.linkGuests).toEqual([CLOUD.id]);
                 expect(linkedAccountOf(shell, CLOUD.id)).toBeUndefined();
                 expect((await memoryStore(page)).joins).toContain(CLOUD.id);
+            });
+
+            test('S: a signed-in app start with a device-only cloud left does not open the link screen', async ({
+                page,
+                shell,
+                backend,
+                shellPlatform,
+            }) => {
+                installCloud(backend, { profileInPlace: true });
+                const access = installCloudAccess(backend);
+                googleSignIn(shell, backend, shellPlatform);
+
+                await joinWithoutSignIn(page, shell);
+                seedDeviceCloud(shell, access, SECOND);
+                await page.reload();
+                await goHome(page, shell);
+                await openMoveScreen(page);
+                await screen(page).getByRole('button', { name: c.google }).click();
+                await expect(toast(page, c.linked)).toBeVisible();
+                await expect(saveSheet(page).getByText(SECOND.name)).toBeVisible();
+                await saveSheet(page).getByRole('button', { name: c.later, exact: true }).click();
+                await expect(saveSheet(page)).toHaveCount(0);
+
+                await page.reload();
+                await expect(page.getByText(CLOUD.name).first()).toBeVisible();
+                await myTab(page).click();
+                await expect(page.getByTestId('device-only-move-row')).toBeVisible();
+                await expect(saveSheet(page)).toHaveCount(0);
+                expect(access.linkGuests).toEqual([CLOUD.id]);
             });
         });
     }

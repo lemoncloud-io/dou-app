@@ -25,9 +25,11 @@ const GuestCloudSaveRunnerBody = () => {
     const [openedBySignIn, setOpenedBySignIn] = useState(false);
     const [opened, setOpened] = useState<typeof candidates | null>(null);
 
-    // ratchet-allow useEffect -- reacts once to a sign-in finishing anywhere in the app
+    // ratchet-allow useEffect -- reacts once to a sign-in this app's guest flows started
     useEffect(() => {
-        if (accountId && !signedInBefore.current) armed.current = true;
+        if (accountId && !signedInBefore.current && useGuestCloudStore.getState().takeSignInStart()) {
+            armed.current = true;
+        }
         signedInBefore.current = accountId;
         if (!enabled || !accountId || !joinedFetched || !armed.current) return;
         armed.current = false;
