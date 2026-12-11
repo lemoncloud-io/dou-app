@@ -3,7 +3,7 @@
     "features": {
         "account": [],
         "appUpdate": ["app-version-floor.spec.ts", "visual/screens.spec.ts"],
-        "auth": [],
+        "auth": ["login-entry.spec.ts"],
         "channels": [
             "attachment-picker.spec.ts",
             "audio-files.spec.ts",
@@ -30,6 +30,7 @@
             "load/room-list.spec.ts",
             "visual/screens.spec.ts"
         ],
+        "help": ["login-entry.spec.ts"],
         "invite": ["cloud-access.spec.ts", "cloud-invite-entry.spec.ts", "relay-invite-entry.spec.ts"],
         "miniapps": [],
         "mypage": [
@@ -38,6 +39,7 @@
             "cloud-access.spec.ts",
             "cloud-usage.spec.ts",
             "installed-app-declaration.spec.ts",
+            "login-entry.spec.ts",
             "oauth-login.spec.ts",
             "visual/screens.spec.ts"
         ],

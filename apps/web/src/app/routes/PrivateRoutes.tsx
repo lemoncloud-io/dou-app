@@ -25,6 +25,7 @@ const PairingCodePage = lazy(() => import('../features/pairing').then(m => ({ de
 const PairingApprovePage = lazy(() => import('../features/pairing').then(m => ({ default: m.PairingApprovePage })));
 const PairingDevicesPage = lazy(() => import('../features/pairing').then(m => ({ default: m.PairingDevicesPage })));
 const ShareRoutes = lazy(() => import('../features/share').then(m => ({ default: m.ShareRoutes })));
+const HelpRoutes = lazy(() => import('../features/help').then(m => ({ default: m.HelpRoutes })));
 const NotificationRoutes = lazy(() =>
     import('../features/notifications').then(m => ({ default: m.NotificationRoutes }))
 );
@@ -116,6 +117,7 @@ export const privateRoutes = [
             { path: 'miniapps/*', element: withSuspense(MiniAppRoutes) },
             { path: 'onboarding/*', element: withSuspense(OnboardingRoutes) },
             { path: 'share/*', element: withSuspense(ShareRoutes) },
+            { path: 'help/*', element: withSuspense(HelpRoutes) },
         ],
     },
 ];
