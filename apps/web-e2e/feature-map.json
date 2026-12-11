@@ -11,6 +11,7 @@
             "composer-lists.spec.ts",
             "room-mute.spec.ts",
             "room-read.spec.ts",
+            "room-search.spec.ts",
             "chaos/offline-send.spec.ts",
             "chaos/room-entry-socket-loss.spec.ts",
             "chaos/room-first-page-refused.spec.ts",
@@ -29,7 +30,13 @@
             "load/room-list.spec.ts",
             "visual/screens.spec.ts"
         ],
-        "invite": ["cloud-access.spec.ts", "cloud-invite-entry.spec.ts", "relay-invite-entry.spec.ts"],
+        "invite": [
+            "cloud-access.spec.ts",
+            "cloud-invite-entry.spec.ts",
+            "cloud-move.spec.ts",
+            "relay-invite-entry.spec.ts",
+            "chaos/cloud-move-chaos.spec.ts"
+        ],
         "miniapps": [],
         "mypage": [
             "cloud-access.spec.ts",
