@@ -1,5 +1,18 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+    chmodSync,
+    copyFileSync,
+    cpSync,
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    openSync,
+    readFileSync,
+    rmSync,
+    statSync,
+    symlinkSync,
+    writeFileSync,
+} from 'node:fs';
 import { createConnection, createServer } from 'node:net';
 import { createRequire } from 'node:module';
 import { homedir, tmpdir } from 'node:os';
@@ -39,8 +52,12 @@ const finish = (passed, reasons = []) => {
 };
 
 if (!SCENARIOS.includes(scenario)) finish(false, [`unknown scenario ${scenario}; one of ${SCENARIOS.join(', ')}`]);
-if (sabotage && !SABOTAGES.includes(sabotage)) finish(false, [`unknown sabotage ${sabotage}; one of ${SABOTAGES.join(', ')}`]);
-if (!account.uid || !account.pwd) finish(false, ['UPGRADE_CHECK_UID and UPGRADE_CHECK_PWD must name a dev debug-login account']);
+if (sabotage && !SABOTAGES.includes(sabotage)) {
+    finish(false, [`unknown sabotage ${sabotage}; one of ${SABOTAGES.join(', ')}`]);
+}
+if (!account.uid || !account.pwd) {
+    finish(false, ['UPGRADE_CHECK_UID and UPGRADE_CHECK_PWD must name a dev debug-login account']);
+}
 
 const wait = ms => new Promise(done => setTimeout(done, ms));
 
@@ -60,7 +77,13 @@ const parseEnvFile = text =>
             .split('\n')
             .map(line => line.trim())
             .filter(line => line && !line.startsWith('#') && line.includes('='))
-            .map(line => [line.slice(0, line.indexOf('=')).trim(), line.slice(line.indexOf('=') + 1).trim().replace(/^['"]|['"]$/g, '')])
+            .map(line => [
+                line.slice(0, line.indexOf('=')).trim(),
+                line
+                    .slice(line.indexOf('=') + 1)
+                    .trim()
+                    .replace(/^['"]|['"]$/g, ''),
+            ])
             .filter(([key]) => WEB_ENV_KEYS.test(key))
     );
 
@@ -96,17 +119,32 @@ const waitFor = async (probe, timeoutMs, what) => {
 };
 
 const childEnv = extra =>
-    Object.fromEntries(Object.entries({ ...process.env, ...extra }).filter(([key]) => !key.startsWith('UPGRADE_CHECK_')));
+    Object.fromEntries(
+        Object.entries({ ...process.env, ...extra }).filter(([key]) => !key.startsWith('UPGRADE_CHECK_'))
+    );
 
 const startWeb = async env => {
     const port = await freePort();
     const viteBin = join(dirname(requireFromRoot.resolve('vite/package.json')), 'bin', 'vite.js');
     track(
-        spawn(process.execPath, [viteBin, '--config', 'apps/desktop-web/vite.config.mts', '--mode', 'dev', '--port', String(port), '--strictPort'], {
-            cwd: root,
-            env: childEnv(env),
-            stdio: 'ignore',
-        })
+        spawn(
+            process.execPath,
+            [
+                viteBin,
+                '--config',
+                'apps/desktop-web/vite.config.mts',
+                '--mode',
+                'dev',
+                '--port',
+                String(port),
+                '--strictPort',
+            ],
+            {
+                cwd: root,
+                env: childEnv(env),
+                stdio: 'ignore',
+            }
+        )
     );
     const origin = `http://localhost:${port}`;
     await waitFor(async () => (await fetch(`${origin}/`)).ok, 120_000, 'the desktop-web dev server');
@@ -128,7 +166,9 @@ const buildShell = (work, name, origin, engineSession, presetFile) => {
     mkdirSync(appDir, { recursive: true });
     cpSync(join(desktop, 'out'), join(appDir, 'out'), { recursive: true });
     cpSync(join(desktop, 'package.json'), join(appDir, 'package.json'));
-    if (existsSync(join(desktop, 'resources'))) cpSync(join(desktop, 'resources'), join(appDir, 'resources'), { recursive: true });
+    if (existsSync(join(desktop, 'resources'))) {
+        cpSync(join(desktop, 'resources'), join(appDir, 'resources'), { recursive: true });
+    }
     symlinkSync(join(root, 'node_modules'), join(appDir, 'node_modules'));
     return appDir;
 };
@@ -136,10 +176,14 @@ const buildShell = (work, name, origin, engineSession, presetFile) => {
 const launch = async (appDir, home, inspectPort = null, extraEnv = {}) => {
     const port = await freePort();
     const child = track(
-        spawn(electronBin, [appDir, `--remote-debugging-port=${port}`, ...(inspectPort ? [`--inspect=${inspectPort}`] : [])], {
-            env: childEnv({ CFFIXED_USER_HOME: home, ...extraEnv }),
-            stdio: ['ignore', ...Array(2).fill(openSync(`${home}-shell.log`, 'a'))],
-        })
+        spawn(
+            electronBin,
+            [appDir, `--remote-debugging-port=${port}`, ...(inspectPort ? [`--inspect=${inspectPort}`] : [])],
+            {
+                env: childEnv({ CFFIXED_USER_HOME: home, ...extraEnv }),
+                stdio: ['ignore', ...Array(2).fill(openSync(`${home}-shell.log`, 'a'))],
+            }
+        )
     );
     const isolated = join(home, 'Library', 'Application Support', USER_DATA_NAME);
     try {
@@ -148,7 +192,11 @@ const launch = async (appDir, home, inspectPort = null, extraEnv = {}) => {
         child.kill('SIGKILL');
         throw error;
     }
-    await waitFor(async () => (await fetch(`http://127.0.0.1:${port}/json/version`)).ok, 60_000, 'the shell debug port');
+    await waitFor(
+        async () => (await fetch(`http://127.0.0.1:${port}/json/version`)).ok,
+        60_000,
+        'the shell debug port'
+    );
     const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
     return { child, browser };
 };
@@ -212,7 +260,10 @@ const pageSnapshot = page =>
             selectedCloudId: read('chatic-selected-cloud-id'),
             selectedPlaceId: read('chatic-selected-place-id'),
             joinedClouds: read('chatic-joined-clouds'),
-            runtimeOffer: offer && typeof offer === 'object' ? { sessionOwner: offer.sessionOwner ?? null, held: offer.held === true } : null,
+            runtimeOffer:
+                offer && typeof offer === 'object'
+                    ? { sessionOwner: offer.sessionOwner ?? null, held: offer.held === true }
+                    : null,
         };
     });
 
@@ -220,7 +271,10 @@ const quit = async ({ child, browser }) => {
     await browser.close().catch(() => undefined);
     if (child.exitCode !== null) return;
     child.kill('SIGTERM');
-    const exited = await Promise.race([new Promise(done => child.once('exit', () => done(true))), wait(15_000).then(() => false)]);
+    const exited = await Promise.race([
+        new Promise(done => child.once('exit', () => done(true))),
+        wait(15_000).then(() => false),
+    ]);
     if (!exited) child.kill('SIGKILL');
 };
 
@@ -262,7 +316,16 @@ const listTools = socketPath =>
             fail(new Error('the MCP socket did not answer tools/list'));
         }, 20_000);
         socket.on('connect', () => {
-            send({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'upgrade-check', version: '0' } } });
+            send({
+                jsonrpc: '2.0',
+                id: 1,
+                method: 'initialize',
+                params: {
+                    protocolVersion: '2025-06-18',
+                    capabilities: {},
+                    clientInfo: { name: 'upgrade-check', version: '0' },
+                },
+            });
             send({ jsonrpc: '2.0', method: 'notifications/initialized' });
             send({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
         });
@@ -302,7 +365,16 @@ const closeWindowsInMain = async inspectPort => {
     const answered = new Promise(done => {
         socket.onmessage = event => {
             const message = JSON.parse(String(event.data));
-            if (message.id === 1) done(message.result?.exceptionDetails ? JSON.stringify(message.result.exceptionDetails.exception?.description ?? message.result.exceptionDetails.text) : message.result?.result?.value);
+            if (message.id === 1) {
+                done(
+                    message.result?.exceptionDetails
+                        ? JSON.stringify(
+                              message.result.exceptionDetails.exception?.description ??
+                                  message.result.exceptionDetails.text
+                          )
+                        : message.result?.result?.value
+                );
+            }
         };
     });
     socket.send(
@@ -392,7 +464,9 @@ const readJson = path => {
 };
 
 const engineServer = config =>
-    Object.values(config?.mcpServers ?? {}).find(server => (server?.args ?? []).some(arg => String(arg).endsWith('/engine/main.mjs')));
+    Object.values(config?.mcpServers ?? {}).find(server =>
+        (server?.args ?? []).some(arg => String(arg).endsWith('/engine/main.mjs'))
+    );
 
 const openClaudePage = async page => {
     await page.evaluate(() => {
@@ -416,27 +490,40 @@ const checkConnectors = async (page, home, socketPath) => {
     const code = engineServer(readJson(join(home, '.claude.json')));
     if (!code) reasons.push('Connect left no engine server in the temporary .claude.json');
     await connectClient(page, 'Claude Desktop');
-    const desktop = engineServer(readJson(join(home, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json')));
+    const desktop = engineServer(
+        readJson(join(home, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json'))
+    );
     if (!desktop) reasons.push('Connect left no engine server in the temporary Claude Desktop config');
     await connectClient(page, 'Codex');
     const codexConfigPath = join(home, '.codex', 'config.toml');
     const codexConfig = existsSync(codexConfigPath) ? readFileSync(codexConfigPath, 'utf8') : '';
-    if (!codexConfig.includes('/engine/main.mjs')) reasons.push('Connect left no engine server in the temporary ~/.codex/config.toml');
+    if (!codexConfig.includes('/engine/main.mjs'))
+        {reasons.push('Connect left no engine server in the temporary ~/.codex/config.toml');}
     const listed = await engineCall(socketPath, 'dou/register/list');
-    log(`engine registrations: code ${listed.claudeCode}, desktop ${listed.claudeDesktop}, codex ${listed.codex}, name ${listed.name}`);
+    log(
+        `engine registrations: code ${listed.claudeCode}, desktop ${listed.claudeDesktop}, codex ${listed.codex}, name ${listed.name}`
+    );
     if (listed.codex !== 'registered') reasons.push(`the engine reports Codex ${listed.codex}`);
     if (listed.claudeCode !== 'registered') reasons.push(`the engine reports Claude Code ${listed.claudeCode}`);
-    if (listed.claudeDesktop !== 'registered') reasons.push(`the engine reports Claude Desktop ${listed.claudeDesktop}`);
+    if (listed.claudeDesktop !== 'registered') {
+        reasons.push(`the engine reports Claude Desktop ${listed.claudeDesktop}`);
+    }
     await page.getByRole('tab', { name: 'Permissions' }).click({ timeout: 30_000 });
     await page.getByRole('radio', { name: /^Read only/ }).check({ timeout: 30_000 });
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await page.getByText('Saved.', { exact: true }).waitFor({ state: 'visible', timeout: 30_000 });
     const saved = await engineCall(socketPath, 'dou/settings/get');
     log(`engine access after "Read only": ${saved?.settings?.tier}`);
-    if (saved?.settings?.tier !== 'read') reasons.push(`the engine settings say tier ${saved?.settings?.tier} after saving "Read only"`);
+    if (saved?.settings?.tier !== 'read') {
+        reasons.push(`the engine settings say tier ${saved?.settings?.tier} after saving "Read only"`);
+    }
     await page.getByRole('tab', { name: 'Activity' }).click({ timeout: 30_000 });
-    await page.getByText('Cleared when DoU restarts. Message text is not kept.').waitFor({ state: 'visible', timeout: 30_000 });
-    const calls = existsSync(join(home, 'claude-calls.log')) ? readFileSync(join(home, 'claude-calls.log'), 'utf8') : '';
+    await page
+        .getByText('Cleared when DoU restarts. Message text is not kept.')
+        .waitFor({ state: 'visible', timeout: 30_000 });
+    const calls = existsSync(join(home, 'claude-calls.log'))
+        ? readFileSync(join(home, 'claude-calls.log'), 'utf8')
+        : '';
     if (!calls.includes('"add"')) reasons.push('the engine never ran the stub claude, so it may have used a real one');
     const codexCalls = join(home, 'codex-calls.log');
     if (!(existsSync(codexCalls) && readFileSync(codexCalls, 'utf8').includes('"add"'))) {
@@ -474,13 +561,24 @@ const listToolsThroughPipe = argv =>
             }
             buffer = buffer.slice(buffer.lastIndexOf('\n') + 1);
         });
-        send({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'upgrade-check', version: '0' } } });
+        send({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'initialize',
+            params: {
+                protocolVersion: '2025-06-18',
+                capabilities: {},
+                clientInfo: { name: 'upgrade-check', version: '0' },
+            },
+        });
         send({ jsonrpc: '2.0', method: 'notifications/initialized' });
         send({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
     });
 
 const compare = (reasons, label, before, after) => {
-    if (JSON.stringify(before) !== JSON.stringify(after)) reasons.push(`${label} changed: ${JSON.stringify(before)} → ${JSON.stringify(after)}`);
+    if (JSON.stringify(before) !== JSON.stringify(after)) {
+        reasons.push(`${label} changed: ${JSON.stringify(before)} → ${JSON.stringify(after)}`);
+    }
 };
 
 const runPersona = async (work, persona, origin, oldApp, newApp, engineScenario) => {
@@ -496,19 +594,32 @@ const runPersona = async (work, persona, origin, oldApp, newApp, engineScenario)
         await quit(first);
         if (!existsSync(join(userData, 'secrets.bin'))) reasons.push(`no vault at the isolated userData ${userData}`);
         const vaultBefore = await probeVault(work, userData);
-        log(`${persona} before: user ${vaultBefore.userId}, clouds ${vaultBefore.clouds.length}, device ${before.deviceId ?? 'none'}`);
+        log(
+            `${persona} before: user ${vaultBefore.userId}, clouds ${vaultBefore.clouds.length}, device ${before.deviceId ?? 'none'}`
+        );
         if (!vaultBefore.userId) reasons.push('the first launch left no signed-in session in the vault');
-        if (persona === 'guest' && !before.deviceId) reasons.push('the guest launch left no device id, so the check would prove nothing');
-        if (persona === 'account' && vaultBefore.clouds.length === 0) reasons.push('the account launch cached no cloud, so the check would prove nothing');
+        if (persona === 'guest' && !before.deviceId) {
+            reasons.push('the guest launch left no device id, so the check would prove nothing');
+        }
+        if (persona === 'account' && vaultBefore.clouds.length === 0) {
+            reasons.push('the account launch cached no cloud, so the check would prove nothing');
+        }
 
         const secondHome = sabotage === 'fresh-home' ? join(work, `home-${persona}-fresh`) : home;
         mkdirSync(secondHome, { recursive: true });
         const inspectPort = scenario === 'mcp-tools' ? await freePort() : null;
-        const second = await launch(newApp, secondHome, inspectPort, scenario === 'agent-connectors' ? claudeHome(secondHome) : {});
+        const second = await launch(
+            newApp,
+            secondHome,
+            inspectPort,
+            scenario === 'agent-connectors' ? claudeHome(secondHome) : {}
+        );
         const secondPage = await mainPage(second.browser, origin);
         const consoleLines = [];
         secondPage.on('console', message => {
-            if (message.type() === 'error' || message.type() === 'warning') consoleLines.push(`${message.type()}: ${message.text()}`);
+            if (message.type() === 'error' || message.type() === 'warning') {
+                consoleLines.push(`${message.type()}: ${message.text()}`);
+            }
         });
         const stillSignedIn = await signedIn(secondPage);
         const keepEvidence = async label => {
@@ -534,8 +645,9 @@ const runPersona = async (work, persona, origin, oldApp, newApp, engineScenario)
         }
         if (scenario === 'mcp-tools') {
             const socketPath = join(userData, 'engine', 'mcp.sock');
-            if (Buffer.byteLength(socketPath) > SOCKET_PATH_LIMIT) reasons.push(`the MCP socket path is ${Buffer.byteLength(socketPath)} bytes, over the unix limit`);
-            else if (!existsSync(socketPath)) reasons.push(`no MCP socket at ${socketPath}`);
+            if (Buffer.byteLength(socketPath) > SOCKET_PATH_LIMIT) {
+                reasons.push(`the MCP socket path is ${Buffer.byteLength(socketPath)} bytes, over the unix limit`);
+            } else if (!existsSync(socketPath)) reasons.push(`no MCP socket at ${socketPath}`);
             else {
                 const tools = await listTools(socketPath).catch(error => {
                     reasons.push(String(error.message ?? error));
@@ -547,10 +659,18 @@ const runPersona = async (work, persona, origin, oldApp, newApp, engineScenario)
                     reasons.push(String(error.message ?? error));
                     return [];
                 });
-                log(`registered Claude command: ${argv.map(part => (part.includes(work) ? part.replace(work, '<work>') : part)).join(' ')}`);
+                log(
+                    `registered Claude command: ${argv.map(part => (part.includes(work) ? part.replace(work, '<work>') : part)).join(' ')}`
+                );
                 const expected = ['/usr/bin/env', 'ELECTRON_RUN_AS_NODE=1'];
-                if (argv[0] !== expected[0] || argv[1] !== expected[1] || !String(argv[3] ?? '').endsWith('/engine/main.mjs')) {
-                    reasons.push(`the engine registers ${JSON.stringify(argv[0])} … instead of the app binary run as Node with engine/main.mjs`);
+                if (
+                    argv[0] !== expected[0] ||
+                    argv[1] !== expected[1] ||
+                    !String(argv[3] ?? '').endsWith('/engine/main.mjs')
+                ) {
+                    reasons.push(
+                        `the engine registers ${JSON.stringify(argv[0])} … instead of the app binary run as Node with engine/main.mjs`
+                    );
                 }
                 const pipedOpen = await listToolsThroughPipe(argv).catch(error => {
                     reasons.push(String(error.message ?? error));
@@ -570,13 +690,25 @@ const runPersona = async (work, persona, origin, oldApp, newApp, engineScenario)
         }
         await quit(second);
         const vaultAfter = await probeVault(work, join(secondHome, 'Library', 'Application Support', USER_DATA_NAME));
-        log(`${persona} after: user ${vaultAfter.userId}, clouds ${vaultAfter.clouds.length}, device ${after.deviceId ?? 'none'}, offer ${JSON.stringify(after.runtimeOffer)}`);
+        log(
+            `${persona} after: user ${vaultAfter.userId}, clouds ${vaultAfter.clouds.length}, device ${after.deviceId ?? 'none'}, offer ${JSON.stringify(after.runtimeOffer)}`
+        );
 
         if (!stillSignedIn) reasons.push(`the relaunch is not signed in (path ${after.path})`);
-        compare(reasons, 'vault user', [vaultBefore.userId, vaultBefore.accountId], [vaultAfter.userId, vaultAfter.accountId]);
+        compare(
+            reasons,
+            'vault user',
+            [vaultBefore.userId, vaultBefore.accountId],
+            [vaultAfter.userId, vaultAfter.accountId]
+        );
         compare(reasons, 'vault clouds', vaultBefore.clouds, vaultAfter.clouds);
         compare(reasons, 'device id', before.deviceId, after.deviceId);
-        compare(reasons, 'selected cloud', [before.selectedCloudId, before.selectedPlaceId], [after.selectedCloudId, after.selectedPlaceId]);
+        compare(
+            reasons,
+            'selected cloud',
+            [before.selectedCloudId, before.selectedPlaceId],
+            [after.selectedCloudId, after.selectedPlaceId]
+        );
         compare(reasons, 'joined clouds', before.joinedClouds, after.joinedClouds);
         if (engineScenario && !(after.runtimeOffer?.sessionOwner === 'native' && after.runtimeOffer.held)) {
             reasons.push('the shell did not hand the session to the engine');
@@ -598,7 +730,12 @@ const run = async () => {
         const origin = await startWeb(env);
         log(`desktop-web at ${origin}`);
         const presetFile = join(work, 'dev-preset.env');
-        writeFileSync(presetFile, Object.entries(env).map(([key, value]) => `${key}=${value}\n`).join(''));
+        writeFileSync(
+            presetFile,
+            Object.entries(env)
+                .map(([key, value]) => `${key}=${value}\n`)
+                .join('')
+        );
         const engineScenario = scenario !== 'page-relaunch';
         const oldApp = buildShell(work, 'old', origin, false, presetFile);
         const newApp = engineScenario ? buildShell(work, 'new', origin, true, presetFile) : oldApp;
@@ -609,7 +746,9 @@ const run = async () => {
         reasons.push(String(error?.message ?? error));
     } finally {
         stopAll();
-        if (fingerprint(join(realUserData, 'secrets.bin')) !== realBefore) reasons.push(`the real userData at ${realUserData} changed`);
+        if (fingerprint(join(realUserData, 'secrets.bin')) !== realBefore) {
+            reasons.push(`the real userData at ${realUserData} changed`);
+        }
         compare(reasons, 'the real Claude files', claudeBefore, realClaudeMarks(work));
         if (keep) log(`kept ${work}`);
         else rmSync(work, { recursive: true, force: true });

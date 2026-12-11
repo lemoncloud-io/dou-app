@@ -16,6 +16,7 @@ export type {
     SessionAuthView,
     SessionContextView,
     SessionUserView,
+    SignInMethodView,
 } from '../../engine';
 export type { LogoutOptions } from '@chatic/auth';
 export type { InviteLogin, SessionAccountView } from '@chatic/auth';

@@ -30,6 +30,7 @@ export {
     usePairedCloudNames,
     usePairingAwareLogout,
     usePairingRequest,
+    useSessionSignInMethod,
 } from './hooks/pairing';
 export type { PairingAwareLogout, PairingRequestOptions } from './hooks/pairing';
 export { useRuntimeProfile } from './hooks/session/readers/useRuntimeProfile';

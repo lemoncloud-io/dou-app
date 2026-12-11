@@ -102,6 +102,7 @@ const GROUPS: Record<string, readonly string[]> = {
         'useSessionIdentity',
         'useSessionLogout',
         'useSessionSelection',
+        'useSessionSignInMethod',
         'useSessionStalenessGuard',
         'useSiteSwitch',
         'useSwitchCloudSession',

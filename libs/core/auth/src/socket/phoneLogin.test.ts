@@ -8,11 +8,15 @@ import {
 } from './phoneLogin';
 
 const mockConfirmPhoneCode = jest.fn();
+const mockRecordSignInMethod = jest.fn();
 const mockApplySessionToken = jest.fn();
 
 jest.mock('@chatic/logger', () => ({ logger: { error: jest.fn(), info: jest.fn(), warn: jest.fn() } }));
 jest.mock('../session/authRepository', () => ({
     authRepositorySource: { get: () => ({ confirmPhoneCode: (...args: unknown[]) => mockConfirmPhoneCode(...args) }) },
+}));
+jest.mock('../session/signInMethod', () => ({
+    signInMethod: { record: (...args: unknown[]) => mockRecordSignInMethod(...args) },
 }));
 jest.mock('./applySessionToken', () => ({
     applySessionToken: (...args: unknown[]) => mockApplySessionToken(...args),
@@ -36,6 +40,16 @@ beforeEach(() => {
 });
 
 describe('confirmPhoneLogin', () => {
+    it('records phone as the method once the session has switched, and not when the switch fails', async () => {
+        await confirmPhoneLogin('+821012345678', '123456');
+        expect(mockRecordSignInMethod).toHaveBeenCalledWith('phone');
+
+        mockRecordSignInMethod.mockClear();
+        mockApplySessionToken.mockRejectedValueOnce(new Error('socket'));
+        await expect(confirmPhoneLogin('+821012345678', '123456')).rejects.toThrow();
+        expect(mockRecordSignInMethod).not.toHaveBeenCalled();
+    });
+
     it('proves the code in login mode, switches the session to its token, and answers without the token', async () => {
         const result = await confirmPhoneLogin('+821012345678', '123456', { countryCode: 'KR' });
 

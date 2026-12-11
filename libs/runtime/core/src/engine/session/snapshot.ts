@@ -47,6 +47,8 @@ export interface PairingView {
     cloudNames: Record<string, string>;
 }
 
+export type SignInMethodView = 'google' | 'apple' | 'phone' | 'email';
+
 export interface SessionSnapshot {
     context: SessionContextView;
     auth: SessionAuthView;
@@ -55,6 +57,7 @@ export interface SessionSnapshot {
     committedSiteId: string | null;
     uidByCloud: Record<string, string>;
     pairing: PairingView;
+    signInMethod: SignInMethodView | null;
 }
 
 export interface SessionView {

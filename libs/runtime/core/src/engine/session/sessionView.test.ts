@@ -12,6 +12,7 @@ const mockStore = {
     inOwnCloud: false,
     pairedIds: [] as string[],
     pairedNames: {} as Record<string, string>,
+    signInMethod: null as string | null,
 };
 const mockInvalidators: Listener[] = [];
 const mockSessionListeners = new Set<Listener>();
@@ -19,6 +20,7 @@ const mockBackgroundListeners = new Set<Listener>();
 const mockPairedListeners = new Set<Listener>();
 const mockNameListeners = new Set<Listener>();
 const mockUidSourceListeners = new Set<Listener>();
+const mockMethodListeners = new Set<Listener>();
 const listen = (set: Set<Listener>) => (listener: Listener) => {
     set.add(listener);
     return () => set.delete(listener);
@@ -55,6 +57,10 @@ jest.mock('@chatic/auth', () => ({
         names: () => ({ ...mockStore.pairedNames }),
         subscribe: (listener: Listener) => listen(mockPairedListeners)(listener),
         subscribeNames: (listener: Listener) => listen(mockNameListeners)(listener),
+    },
+    signInMethod: {
+        read: () => mockStore.signInMethod,
+        subscribe: (listener: Listener) => listen(mockMethodListeners)(listener),
     },
 }));
 
@@ -254,6 +260,20 @@ describe('createCoreSessionView', () => {
         mockStore.pairedNames = { c3: 'Studio' };
         emit(mockNameListeners);
         expect(view.snapshot().pairing.cloudNames).toEqual({ c3: 'Studio' });
+    });
+
+    it('re-reads the method this sign-in used when it is recorded', () => {
+        const view = createCoreSessionView();
+        const listener = jest.fn();
+        view.subscribe(listener);
+        expect(view.snapshot().signInMethod).toBeNull();
+
+        mockStore.signInMethod = 'email';
+        emit(mockMethodListeners);
+
+        expect(listener).toHaveBeenCalled();
+        expect(view.snapshot().signInMethod).toBe('email');
+        mockStore.signInMethod = null;
     });
 
     it('keeps an unchanged part the same object, so its readers do not re-render', () => {

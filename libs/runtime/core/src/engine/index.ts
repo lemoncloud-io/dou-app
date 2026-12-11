@@ -33,6 +33,7 @@ export type {
     CloudSessionView,
     IdentityView,
     PairingView,
+    SignInMethodView,
     RelaySessionView,
     SessionAuthView,
     SessionContextView,
