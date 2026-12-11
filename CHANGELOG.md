@@ -2,6 +2,12 @@
 
 ## [2026-12-11] - No version updates
 
+### Bug Fixes
+
+- (agent-tools) raise an event for a thread reply
+
+## [2026-12-11] - No version updates
+
 ### Features
 
 - (web/mypage) move the help entry from my page into settings
