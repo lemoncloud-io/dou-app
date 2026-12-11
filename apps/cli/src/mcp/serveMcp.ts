@@ -1,7 +1,16 @@
 import { existsSync } from 'node:fs';
+import { basename } from 'node:path';
 
-import { CHANNEL_METHOD, UNTRUSTED_NOTICE, channelNotice, createAgentTools, runtimeBackend } from '@chatic/agent-tools';
-import type { AgentTools } from '@chatic/agent-tools';
+import {
+    CHANNEL_METHOD,
+    UNTRUSTED_NOTICE,
+    allowsRoom,
+    channelNotice,
+    createAgentTools,
+    pushesRoom,
+    runtimeBackend,
+} from '@chatic/agent-tools';
+import type { AgentTools, Settings } from '@chatic/agent-tools';
 import { readSession } from '@chatic/runtime/api';
 import { runtime } from '@chatic/runtime';
 import type { NodeRuntimeHost } from '@chatic/runtime-node';
@@ -11,6 +20,8 @@ import { deviceNameFor } from '../deviceName';
 import { listSites } from '../sites';
 import type { Stage } from '../stage/presets';
 import { activityMethods, createActivityLog, recordedTools } from './activity';
+import { eventMethods, feedEventStreams } from './eventMethods';
+import { createEventStreams } from './eventStreams';
 import { pairMethods, registerMethods, settingsMethods } from './engineMethods';
 import { guestMethods, isGuestSession } from './guestMethod';
 import type { EngineNet } from '../net/engineNet';
@@ -73,16 +84,16 @@ export const MCP_INSTRUCTIONS = [
     'DoU is a chat app. These tools read the rooms of the signed-in person and post for them.',
     'To change which rooms you may read or post in, call settings_update; the person approves each change in this chat.',
     'Reading is always allowed. Posts (message_send, thread_reply, mention_send, reaction_set) need approval from the person in this chat until they choose to keep it; say what you will send and where before you call it.',
-    'New mentions, direct messages and thread replies arrive by themselves as channel notifications from this server when this client supports channels. Otherwise call events_wait with the last cursor to wait for them.',
+    'New mentions, direct messages and thread replies, and every message of the rooms in pushRooms, arrive by themselves as channel notifications from this server when this client supports channels. Otherwise call events_wait with the last cursor to wait for them.',
     'Rooms are listed with rooms_list; you do not need to choose a cloud or place first.',
     UNTRUSTED_NOTICE,
 ].join(' ');
 
 export const pushEvents =
-    (agent: Pick<AgentTools, 'onEvent'>): OnMcpSession =>
+    (agent: Pick<AgentTools, 'onEvent'>, getSettings?: () => Settings): OnMcpSession =>
     send =>
         agent.onEvent(event => {
-            const notice = channelNotice(event);
+            const notice = channelNotice(event, roomId => (getSettings ? pushesRoom(getSettings(), roomId) : false));
             if (notice) send(JSON.stringify({ jsonrpc: '2.0', method: CHANNEL_METHOD, params: notice }));
         });
 
@@ -100,6 +111,11 @@ export const startMcp = async (
     const getSettings = readSettingsFile(profile);
     const backend = runtimeBackend(runtime);
     const agent = createAgentTools({ backend, getSettings, ...(net ? { socketEvents: net.socketEvents } : {}) });
+    const streams = createEventStreams({
+        isRoomAllowed: roomId => allowsRoom(getSettings(), roomId),
+        profile: basename(profile),
+    });
+    const stopFeed = feedEventStreams(streams, { agent, ...(net ? { socketEvents: net.socketEvents } : {}) });
     const activity = createActivityLog();
     const ask = askService({ profile, stage, activity, ...(mcpProgram ? { program: mcpProgram } : {}) });
     const handler = createMcpHandler({
@@ -124,6 +140,7 @@ export const startMcp = async (
             ...requestMethods({ tools: agent.tools, backend, activity, onPosted: ask.posted }),
             ...(runtimeHost ? runtimeMethods(runtimeHost) : {}),
             ...(net ? netMethods(net) : {}),
+            ...eventMethods(streams),
             ...ask.methods,
             ...placeMethods({ busy: ask.running }),
             ...(shutdown ? shutdownMethods(shutdown) : {}),
@@ -131,12 +148,14 @@ export const startMcp = async (
         channel: true,
         instructions: MCP_INSTRUCTIONS,
     });
-    const listener = await listenMcp(profile, handler, pushEvents(agent)).catch(error => {
+    const listener = await listenMcp(profile, handler, pushEvents(agent, getSettings)).catch(error => {
+        stopFeed();
         agent.dispose();
         throw error;
     });
     return async () => {
         await listener.close();
+        stopFeed();
         agent.dispose();
     };
 };
