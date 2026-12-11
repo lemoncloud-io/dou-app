@@ -1988,10 +1988,26 @@
         "loading": "초대장을 확인하고 있어요",
         "invitedBy": "님이\nDoU에 당신을 초대했어요",
         "description": "초대 수락하고 대화를 시작해 보세요.",
+        "confirmScreen": {
+            "roomBy": "{{name}}님이\n대화방에 초대했어요",
+            "room": "대화방에 초대받았어요",
+            "cloudBy": "{{name}}님이\n클라우드에 초대했어요",
+            "cloud": "클라우드에 초대받았어요",
+            "cloudFallback": "클라우드",
+            "timeLeft": "{{time}} 남음"
+        },
         "accept": "수락",
+        "acceptWithSignIn": "로그인하고 수락",
         "acceptWithoutSignIn": "로그인 없이 수락",
         "signInFirst": {
-            "title": "로그인하고 수락하면 다른 기기에서도 이 대화방이 보여요"
+            "title": "로그인하면 다른 기기에서도 이 대화방이 보입니다"
+        },
+        "signInSheet": {
+            "title": "로그인하고 수락하기",
+            "google": "Google로 계속하기",
+            "apple": "Apple로 계속하기",
+            "phone": "휴대폰 번호로 계속하기",
+            "phoneNote": "휴대폰 번호로 하면 인증번호를 한 번 더 받습니다."
         },
         "pairedSession": {
             "title": "다른 기기로 로그인 중이에요. 이 초대를 받으려면 먼저 로그아웃해 주세요"
@@ -2655,14 +2671,15 @@
     },
     "inviteAcceptVerify": {
         "title": "초대받은 번호가 맞는지 볼게요",
-        "subtitle": "끝자리 {{last4}} 번호로 온 초대예요.",
+        "subtitle": "끝자리 {{last4}} 번호로 온 초대입니다.",
+        "subtitleRich": "끝자리 <b>{{last4}}</b> 번호로 온 초대입니다.",
         "progress": "초대 수락 · {{step}} / {{total}}",
+        "progressLabel": "초대 수락 단계",
         "confirm": "확인",
-        "note": "수락하면 휴대폰 번호를 한 번 확인해요",
-        "noteInfoLabel": "왜 번호를 확인하나요?",
-        "noteInfo": "초대받은 본인이 맞는지 보려고요.",
+        "note": "수락하면 휴대폰 번호를 한 번 확인합니다",
         "retry": "다시 시도",
-        "checkAgain": "다시 확인",
+        "verifyAgain": "다시 인증",
+        "update": "업데이트",
         "openCloud": "클라우드 열기",
         "error": {
             "otpWrong": "인증번호가 맞지 않아요. 다시 넣어 주세요.",
@@ -2681,11 +2698,11 @@
             },
             "phoneMismatch": {
                 "title": "초대받은 번호가 아니에요",
-                "description": "초대에 쓰인 번호로 다시 확인해 주세요."
+                "description": "초대받은 번호로 다시 인증해야 합니다."
             },
             "retryAccept": {
                 "title": "수락을 마무리하지 못했어요",
-                "description": "다시 시도하면 이어서 처리돼요."
+                "description": "다시 시도하면 이어서 마무리됩니다."
             },
             "cloudGone": {
                 "title": "더 이상 없는 클라우드예요",
@@ -2693,7 +2710,7 @@
             },
             "updateApp": {
                 "title": "앱을 업데이트해 주세요",
-                "description": "최신 앱에서 이 초대를 수락할 수 있어요."
+                "description": "이 초대는 최신 앱에서 수락할 수 있습니다."
             },
             "accountMismatch": {
                 "title": "쓸 수 없는 초대예요",
@@ -2701,13 +2718,22 @@
             },
             "memberConflict": {
                 "title": "이 초대로 참여할 수 없어요",
-                "description": "내 계정이 이 클라우드에 이미 다른 사용자로 참여 중이거나, 다른 계정이 이 초대를 먼저 수락했어요."
+                "description": "내 계정이 이 클라우드에 다른 사용자로 이미 참여 중이거나, 다른 계정이 먼저 수락한 초대입니다."
             },
             "generic": {
                 "title": "초대를 수락하지 못했어요",
                 "description": "잠시 뒤 다시 시도해 주세요."
+            },
+            "verifyFailed": {
+                "title": "인증하지 못했어요",
+                "description": "계속 안 되면 초대한 사람에게 알려야 합니다."
+            },
+            "alreadyJoined": {
+                "title": "이미 참여한 초대예요",
+                "description": "대화방은 홈에서 열 수 있습니다."
             }
-        }
+        },
+        "alreadyIn": "이미 참여 중인 클라우드예요"
     },
     "guestCloud": {
         "signIn": {

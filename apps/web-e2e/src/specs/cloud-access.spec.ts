@@ -32,8 +32,21 @@ test('A1 A15 S7: a phone invite is accepted after the invited number is proved, 
     const access = installCloudAccess(backend);
 
     await openInvite(page, shell);
+    await expect(page.getByRole('heading', { name: "You're invited to a chat room" })).toBeVisible();
+    await expect(page.getByTestId('invite-summary-card')).toContainText(CLOUD.name);
     await expect(page.getByText('Accepting checks your phone number once')).toBeVisible();
-    await expect(page.getByText('Sign in and accept to see this chat on your other devices too')).toBeVisible();
+    await expect(page.getByTestId('invite-sign-in-first')).toContainText(
+        'Sign in to see this chat on your other devices too'
+    );
+    await expect(page.getByRole('button', { name: 'Google' })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Sign in and accept', exact: true }).click();
+    const sheet = page.getByTestId('invite-sign-in-sheet');
+    await expect(sheet.getByRole('button', { name: 'Continue with phone number' })).toBeVisible();
+    await expect(sheet.getByText("With a phone number you'll get one more code.")).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+
     await acceptButton(page).click();
 
     await expect(phoneStep(page)).toBeVisible();
@@ -82,6 +95,34 @@ test('A6: an accept refused for another number says so and enters nothing', asyn
 
     await expect(page.getByText("This isn't the invited number")).toBeVisible();
     expect(await currentPath(page)).not.toBe(`/channels/${CLOUD_ROOM.id}/room`);
+
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Verify again' }).click();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await expect(phoneStep(page)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Send code' })).toBeEnabled();
+});
+
+test('X5: a code that cannot be turned into an accept token says so and goes back to the code', async ({
+    page,
+    shell,
+    backend,
+}) => {
+    installCloud(backend, { profileInPlace: true });
+    const access = installCloudAccess(backend);
+    access.refuseToken = { status: 500, body: '500 INTERNAL SERVER ERROR' };
+
+    await openInvite(page, shell);
+    await acceptButton(page).click();
+    await proveNumber(page);
+
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog.getByText("We couldn't verify you")).toBeVisible();
+    await expect(dialog.getByText('If this keeps happening, tell the person who invited you.')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Try again' }).click();
+
+    await expect(phoneStep(page)).toBeVisible();
+    await expect(page.getByPlaceholder('Enter the code')).toBeEnabled();
+    expect(access.invitesAccepted).toEqual([]);
 });
 
 test('K1 E1: after joining without sign-in, My page lists the cloud with a Save button and no logout', async ({

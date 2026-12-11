@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { act, renderHook } from '@testing-library/react';
 
 const mockSendInviteAcceptCode = jest.fn();
@@ -30,7 +31,9 @@ const PHONE = '01099990002';
 const PHONE_E164 = '+821099990002';
 
 const renderVerify = (accept: InviteAcceptVerifyOptions['accept'] = jest.fn().mockResolvedValue(undefined)) =>
-    renderHook(() => useInviteAcceptVerify({ cloudId: CLOUD_ID, last4: '0002', signedIn: false, verify: true, accept }));
+    renderHook(() =>
+        useInviteAcceptVerify({ cloudId: CLOUD_ID, last4: '0002', signedIn: false, verify: true, accept })
+    );
 
 const sendCode = async (result: ReturnType<typeof renderVerify>['result']) => {
     await act(async () => {
@@ -99,5 +102,129 @@ describe('useInviteAcceptVerify — dev bypass', () => {
 
         expect(result.current.state.failure).toBe('otpWrong');
         expect(result.current.state.otpMisses).toBe(1);
+    });
+});
+
+describe('useInviteAcceptVerify — linkable', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+        seedPhoneCountry('KR');
+        (isDevBuild as jest.Mock).mockReturnValue(false);
+        mockSendInviteAcceptCode.mockResolvedValue({ expiredAt: Date.now() + 180_000 });
+    });
+
+    it('hands the token linkable flag to the accept even when the flow is built twice (strict mode)', async () => {
+        mockIssueInviteAcceptToken.mockResolvedValueOnce({ acceptToken: 'tok-1', linkable: true });
+        const accept = jest.fn().mockResolvedValue(undefined);
+        const { result } = renderHook(
+            () => useInviteAcceptVerify({ cloudId: CLOUD_ID, last4: '0002', signedIn: false, verify: true, accept }),
+            { wrapper: StrictMode }
+        );
+        await sendCode(result);
+        act(() => result.current.fields.onOtpChange('123456'));
+
+        await act(async () => {
+            result.current.submit.onSubmit();
+        });
+
+        expect(accept).toHaveBeenCalledWith('tok-1', true);
+    });
+});
+
+describe('useInviteAcceptVerify — going back after a failure', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+        seedPhoneCountry('KR');
+        mockSendInviteAcceptCode.mockResolvedValue({ expiredAt: Date.now() + 180_000 });
+    });
+
+    const confirm = async (result: ReturnType<typeof renderVerify>['result']) => {
+        act(() => result.current.fields.onOtpChange('123456'));
+        await act(async () => {
+            result.current.submit.onSubmit();
+        });
+    };
+
+    it('returns to the code step with the code still live when the token could not be issued', async () => {
+        mockIssueInviteAcceptToken.mockRejectedValue(new Error('Network Error'));
+        const { result } = renderVerify();
+        await sendCode(result);
+        await confirm(result);
+        expect(result.current.state).toMatchObject({ step: 'failed', failure: 'network' });
+
+        act(() => result.current.retryVerify());
+
+        expect(result.current.state.step).toBe('code');
+        expect(result.current.state.failure).toBeUndefined();
+        expect(result.current.fields.codeSent).toBe(true);
+    });
+
+    it('starts the number step over, with a fresh code, after a phone mismatch', async () => {
+        mockIssueInviteAcceptToken.mockResolvedValue({ acceptToken: 'tok' });
+        const accept = jest.fn().mockRejectedValue({ status: 403, message: '403 FORBIDDEN - invite phone mismatch' });
+        const { result } = renderVerify(accept);
+        await sendCode(result);
+        await confirm(result);
+        expect(result.current.state.failure).toBe('phoneMismatch');
+
+        act(() => result.current.verifyAgain());
+
+        expect(result.current.state.step).toBe('phone');
+        expect(result.current.state.failure).toBeUndefined();
+        expect(result.current.fields.codeSent).toBe(false);
+        expect(result.current.fields.otp).toBe('');
+    });
+
+    it('treats a failed send after verifying again as a failed check, not as a failed accept', async () => {
+        mockIssueInviteAcceptToken.mockResolvedValue({ acceptToken: 'tok' });
+        const accept = jest.fn().mockRejectedValue({ status: 403, message: '403 FORBIDDEN - invite phone mismatch' });
+        const { result } = renderVerify(accept);
+        await sendCode(result);
+        await confirm(result);
+        expect(result.current.failedDuringVerify).toBe(false);
+
+        act(() => result.current.verifyAgain());
+        mockSendInviteAcceptCode.mockRejectedValue(new Error('Network Error'));
+        act(() => result.current.fields.onPhoneChange(PHONE));
+        await act(async () => {
+            result.current.fields.onRequestCode();
+        });
+
+        expect(result.current.state.failure).toBe('network');
+        expect(result.current.failedDuringVerify).toBe(true);
+    });
+
+    it('closes the retry dialog as soon as the accept is sent again', async () => {
+        mockIssueInviteAcceptToken.mockResolvedValue({ acceptToken: 'tok' });
+        let release: () => void = () => undefined;
+        const accept = jest
+            .fn()
+            .mockRejectedValueOnce({ status: 503, message: '503 SERVICE UNAVAILABLE' })
+            .mockImplementationOnce(() => new Promise<void>(resolve => (release = resolve)));
+        const { result } = renderVerify(accept);
+        await sendCode(result);
+        await confirm(result);
+        expect(result.current.state.failure).toBe('retryAccept');
+
+        let retried: Promise<void> = Promise.resolve();
+        act(() => {
+            retried = result.current.retryAccept();
+        });
+        expect(result.current.state).toMatchObject({ step: 'accepting', failure: undefined });
+
+        await act(async () => {
+            release();
+            await retried;
+        });
+        expect(result.current.state.step).toBe('entered');
+    });
+
+    it('leaves a failed send to the dialog instead of a second line under the field', async () => {
+        mockSendInviteAcceptCode.mockRejectedValue(new Error('Network Error'));
+        const { result } = renderVerify();
+        await sendCode(result);
+
+        expect(result.current.state.failure).toBe('network');
+        expect(result.current.fields.phoneError).toBe('');
     });
 });

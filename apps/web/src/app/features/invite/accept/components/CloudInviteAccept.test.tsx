@@ -23,13 +23,34 @@ jest.mock('@chatic/logger', () => ({
     logger: { info: jest.fn() },
 }));
 jest.mock('@chatic/design-system-patterns-mobile', () => ({
-    AlertDialog: ({ title }: { title: React.ReactNode }) => <div role="alertdialog">{title}</div>,
+    AlertDialog: ({
+        title,
+        onConfirm,
+        onOpenChange,
+    }: {
+        title: React.ReactNode;
+        onConfirm?: () => void;
+        onOpenChange?: (open: boolean) => void;
+    }) => (
+        <div role="alertdialog">
+            {title}
+            <button
+                onClick={() => {
+                    onConfirm?.();
+                    onOpenChange?.(false);
+                }}
+            >
+                confirm
+            </button>
+        </div>
+    ),
 }));
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({ session: { useInviteInfo: () => inviteInfo } })
 );
 jest.mock('../../../../runtime/useSessionLogout', () => ({ useSessionLogout: () => jest.fn() }));
-jest.mock('../../../../navigation', () => ({ useStackNavigate: () => jest.fn() }));
+const mockEnterStack = jest.fn();
+jest.mock('../../../../navigation', () => ({ useStackNavigate: () => mockEnterStack }));
 jest.mock('@chatic/design-system-components', () => ({ useInviteCountdown: () => null }));
 jest.mock('../hooks', () => ({
     useInviteAccept: () => acceptState,
@@ -148,6 +169,17 @@ describe('CloudInviteAccept — waiting for the invite lookup', () => {
 
         expect(screen.getByRole('alertdialog')).toHaveTextContent('inviteAccept.dialog.expired.title');
         expect(screen.queryByText('accept-screen')).not.toBeInTheDocument();
+    });
+
+    it('leaves for home once when the notice is confirmed, though the dialog also reports closing', () => {
+        mockEnterStack.mockClear();
+        inviteInfo = { data: undefined, error: new Error('404 NOT FOUND - invite') };
+        render(<CloudInviteAccept params={params} />);
+
+        act(() => screen.getByRole('button', { name: 'confirm' }).click());
+
+        expect(mockEnterStack).toHaveBeenCalledTimes(1);
+        expect(mockEnterStack).toHaveBeenCalledWith('deeplink', expect.any(String));
     });
 
     it('shows the generic notice when the lookup fails for any other reason', () => {
@@ -286,5 +318,13 @@ describe('CloudInviteAccept — phone check flag', () => {
         expect(screen.getByText('verified-accept-screen')).toBeInTheDocument();
         expect(verifiedProps?.invite).toBe(acceptState);
         expect(verifiedProps?.info).toEqual({ site$: { name: 'Invite copy' } });
+    });
+
+    it('X1: words an ended invite the way the phone check does when the flag is on', () => {
+        phoneVerifyEnabled = true;
+        inviteInfo = { data: undefined, error: new Error('404 NOT FOUND - invite') };
+        render(<CloudInviteAccept params={params} />);
+
+        expect(screen.getByRole('alertdialog')).toHaveTextContent('inviteAcceptVerify.dialog.expired.title');
     });
 });

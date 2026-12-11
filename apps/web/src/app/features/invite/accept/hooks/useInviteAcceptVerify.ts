@@ -20,6 +20,9 @@ import { isDevBuild } from '../../../../utils/buildEnv';
 const PHONE_INPUT_MAX = 20;
 const DEV_BYPASS_CODE = '#';
 
+type AcceptTokenReply = Awaited<ReturnType<runtime.data.PageRepositories['auth']['issueInviteAcceptToken']>> & {
+    linkable?: boolean;
+};
 type WireCountry = Parameters<runtime.data.PageRepositories['auth']['issueInviteAcceptToken']>[0]['countryCode'];
 const RESEND_LIMIT = 5;
 
@@ -36,8 +39,11 @@ export interface InviteAcceptVerifyController {
     fields: PhoneVerifyFieldsState;
     submit: PhoneVerifySubmitState;
     verifiedPhone?: { national: string; country: PhoneCountry };
+    failedDuringVerify: boolean;
     start: () => Promise<void>;
     retryAccept: () => Promise<void>;
+    retryVerify: () => void;
+    verifyAgain: () => void;
     dismissFailure: () => void;
 }
 
@@ -66,6 +72,9 @@ export const useInviteAcceptVerify = (options: InviteAcceptVerifyOptions): Invit
     const [resendCount, setResendCount] = useState(0);
     const [limit, setLimit] = useState<'resend' | 'extend' | null>(null);
     const [busy, setBusy] = useState<'idle' | 'sending' | 'verifying'>('idle');
+    const [failedDuringVerify, setFailedDuringVerify] = useState(false);
+    const tokenIssuedRef = useRef(false);
+    const linkableRef = useRef<boolean | undefined>(undefined);
     const [devDryRun, setDevDryRun] = useState(false);
     const [devSlack, setDevSlack] = useState(false);
     const devRef = useRef({ devDryRun, devSlack });
@@ -88,10 +97,17 @@ export const useInviteAcceptVerify = (options: InviteAcceptVerifyOptions): Invit
                         setExpiredAt(sent.expiredAt);
                         return sent;
                     },
-                    issueToken: input =>
-                        auth.issueInviteAcceptToken({ ...input, countryCode: input.countryCode as WireCountry }),
+                    issueToken: async input => {
+                        const token: AcceptTokenReply = await auth.issueInviteAcceptToken({
+                            ...input,
+                            countryCode: input.countryCode as WireCountry,
+                        });
+                        tokenIssuedRef.current = true;
+                        linkableRef.current = token.linkable;
+                        return token;
+                    },
                     accept: ({ acceptToken }) =>
-                        optionsRef.current.accept(acceptToken, flowRef.current?.state.linkable),
+                        optionsRef.current.accept(acceptToken, acceptToken ? linkableRef.current : undefined),
                 },
                 {
                     invite: { cloudId: options.cloudId, last4: options.last4 },
@@ -153,12 +169,11 @@ export const useInviteAcceptVerify = (options: InviteAcceptVerifyOptions): Invit
             return;
         }
         setPhoneError('');
+        setFailedDuringVerify(true);
         const next = await run(() => flow.sendCode(wirePhone, country), 'sending');
         if (next.step === 'code' && !next.failure) {
             setSentWith({ national: phoneInput, country });
             setOtp('');
-        } else if (next.failure && !runtime.session.isOtpFailure(next.failure)) {
-            setPhoneError(t('phoneVerify.sendFailed'));
         }
     };
 
@@ -167,6 +182,7 @@ export const useInviteAcceptVerify = (options: InviteAcceptVerifyOptions): Invit
             setLimit(origin);
             return;
         }
+        setFailedDuringVerify(true);
         const next = await run(() => flow.resendCode(), 'sending');
         if (!next.failure) {
             setOtp('');
@@ -175,7 +191,9 @@ export const useInviteAcceptVerify = (options: InviteAcceptVerifyOptions): Invit
     };
 
     const handleConfirm = async () => {
+        tokenIssuedRef.current = false;
         await run(() => flow.confirmCode(otp), 'verifying');
+        setFailedDuringVerify(!tokenIssuedRef.current);
     };
 
     const isLockedOut = state.failure === 'otpLocked' || state.failure === 'tokenExpired';
@@ -196,11 +214,25 @@ export const useInviteAcceptVerify = (options: InviteAcceptVerifyOptions): Invit
     return {
         state,
         verifiedPhone: sentWith ?? undefined,
+        failedDuringVerify,
         start: async () => {
+            setFailedDuringVerify(false);
             await run(() => flow.begin(), 'verifying');
         },
         retryAccept: async () => {
+            setFailedDuringVerify(false);
+            setState(current => ({ ...current, failure: undefined, step: 'accepting' }));
             await run(() => flow.retryAccept(), 'verifying');
+        },
+        retryVerify: () =>
+            setState(current => ({
+                ...current,
+                failure: undefined,
+                step: current.step === 'failed' ? (codeSent ? 'code' : 'phone') : current.step,
+            })),
+        verifyAgain: () => {
+            resetCode();
+            setState(current => ({ ...current, failure: undefined, step: 'phone', acceptToken: undefined }));
         },
         dismissFailure: () => setState(current => ({ ...current, failure: undefined })),
         fields: {
@@ -241,11 +273,7 @@ export const useInviteAcceptVerify = (options: InviteAcceptVerifyOptions): Invit
         },
         submit: {
             isRetry: false,
-            disabled:
-                otp.length !== VERIFICATION_CODE_LENGTH ||
-                isBusy ||
-                isExpired ||
-                isLockedOut,
+            disabled: otp.length !== VERIFICATION_CODE_LENGTH || isBusy || isExpired || isLockedOut,
             loading: busy === 'verifying' || state.step === 'accepting',
             onSubmit: () => void handleConfirm(),
         },

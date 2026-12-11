@@ -4,7 +4,7 @@ import { CLOUD, CLOUD_PLACE, CLOUD_ROOM, cloudInvitePath, installCloud } from '.
 import { currentPath } from '../support/app';
 import { expect, test } from '../support/test';
 
-const acceptButton = (page: Page) => page.getByRole('button', { name: 'Accept' });
+const acceptButton = (page: Page) => page.getByRole('button', { name: 'Accept without signing in' });
 const profileDialog = (page: Page) =>
     page.getByRole('dialog').getByRole('heading', { level: 2, name: `Create your profile for ${CLOUD_PLACE.name}` });
 

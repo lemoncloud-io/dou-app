@@ -47,8 +47,9 @@ stateDiagram-v2
   only the full `phone`, so the data source fills `last4` from it (`AuthHttpDataSource.fetchInviteInfo`).
 - **Wrong codes are counted here**, and the flow stops at five (`INVITE_ACCEPT_MAX_OTP_MISSES`), which is
   where the server stops too (`otp mis-matched`).
-- **A 503 on the accept is retried with the same token**; the code is not asked for again while the
-  token lives. An expired token (`invalid accept token`) goes back to the phone step with the number
+- **A 503 or a lost connection on the accept is retried with the same token**; the code is not asked
+  for again while the token lives. Neither says whether the server took the accept, and a repeated
+  accept with the same token is safe. An expired token (`invalid accept token`) goes back to the phone step with the number
   kept.
 - **Nothing of the proof is stored.** The accept token and the code live in the flow's memory only, so
   an app closed or reloaded after the proof and before the accept starts again at the invite screen,
@@ -63,7 +64,7 @@ What each failure becomes:
 | wrong code, expired code             | One line under the field; resend                          |
 | `invite phone mismatch`              | Not the invited number                                    |
 | `invalid accept token`               | Back to the phone step                                    |
-| 503                                  | Retry the same accept                                     |
+| 503, network error on the accept     | Retry the same accept                                     |
 | cloud ended or deleted               | The cloud no longer exists                                |
 | `accept token required`              | Update the app (an older build only)                      |
 | `invite account mismatch`            | This invite cannot be used; ask for a new one             |

@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
 let verify: Record<string, unknown>;
 let screenProps: Record<string, unknown> = {};
@@ -24,24 +24,24 @@ jest.mock('@chatic/design-system-patterns-mobile', () => ({
     ),
 }));
 jest.mock('../hooks/useCloudInviteVerify', () => ({ useCloudInviteVerify: () => verify }));
-jest.mock('./InviteAcceptScreen', () => ({
-    InviteAcceptScreen: (props: Record<string, unknown>) => {
+jest.mock('./InviteConfirmScreen', () => ({
+    InviteConfirmScreen: (props: Record<string, unknown>) => {
         screenProps = props;
         return (
             <div>
                 accept-screen
-                {props.signIn as React.ReactNode}
                 {props.overlay as React.ReactNode}
             </div>
         );
     },
 }));
-jest.mock('../../components/GuestSignInButtons', () => ({
-    GuestSignInButtons: ({ onSignedIn }: { onSignedIn: () => void }) => (
-        <button type="button" onClick={onSignedIn}>
-            sign-in-buttons
-        </button>
-    ),
+jest.mock('./InviteSignInSheet', () => ({
+    InviteSignInSheet: ({ open, onSignedIn }: { open: boolean; onSignedIn: () => void }) =>
+        open ? (
+            <button type="button" onClick={onSignedIn}>
+                sign-in-sheet
+            </button>
+        ) : null,
 }));
 jest.mock('./InvitePhoneVerifyScreen', () => ({
     InvitePhoneVerifyScreen: ({ last4 }: { last4?: string }) => <div>verify-screen {last4}</div>,
@@ -50,12 +50,15 @@ jest.mock('./InvitePhoneVerifyScreen', () => ({
 import { VerifiedInviteAcceptScreen } from './VerifiedInviteAcceptScreen';
 import type { InviteInfo } from '../types';
 
-const flowOf = (state: Record<string, unknown>) => ({
+const flowOf = (state: Record<string, unknown>, failedDuringVerify = false) => ({
+    failedDuringVerify,
     state: { otpMisses: 0, ...state },
     fields: {},
     submit: {},
     dismissFailure: jest.fn(),
     retryAccept: jest.fn(),
+    retryVerify: jest.fn(),
+    verifyAgain: jest.fn(),
 });
 
 const onLogout = jest.fn();
@@ -100,14 +103,58 @@ describe('VerifiedInviteAcceptScreen', () => {
         expect(screen.getByText('verify-screen 5678')).toBeInTheDocument();
     });
 
-    it('A6 X6: asks to check the number again and returns to the check', () => {
+    it('A6 X6: asks to verify the invited number again and returns to the number step', () => {
         verify.active = true;
-        verify.flow = flowOf({ step: 'failed', failure: 'phoneMismatch' });
+        verify.flow = flowOf({ step: 'failed', failure: 'phoneMismatch', acceptToken: 'tok' });
         renderScreen();
 
         expect(screen.getByText('inviteAcceptVerify.dialog.phoneMismatch.title')).toBeInTheDocument();
-        fireEvent.click(screen.getByText('inviteAcceptVerify.checkAgain'));
-        expect((verify.flow as ReturnType<typeof flowOf>).dismissFailure).toHaveBeenCalled();
+        fireEvent.click(screen.getByText('inviteAcceptVerify.verifyAgain'));
+        expect((verify.flow as ReturnType<typeof flowOf>).verifyAgain).toHaveBeenCalled();
+    });
+
+    it('says the check failed and retries it when the code or the token could not be had', () => {
+        verify.active = true;
+        verify.flow = flowOf({ step: 'failed', failure: 'network' }, true);
+        renderScreen();
+
+        expect(screen.getByText('inviteAcceptVerify.dialog.verifyFailed.title')).toBeInTheDocument();
+        fireEvent.click(screen.getByText('inviteAcceptVerify.retry'));
+        expect((verify.flow as ReturnType<typeof flowOf>).retryVerify).toHaveBeenCalled();
+    });
+
+    it('keeps the generic dialog for a failure after the token was issued', () => {
+        verify.active = true;
+        verify.flow = flowOf({ step: 'failed', failure: 'unknown', acceptToken: 'tok' });
+        renderScreen();
+
+        expect(screen.getByText('inviteAcceptVerify.dialog.generic.title')).toBeInTheDocument();
+    });
+
+    it('X10: opens the store from the update dialog in the app', () => {
+        const openStore = jest.fn();
+        const { runtime } = jest.requireMock('@chatic/runtime-react');
+        const previous = runtime.appShell.storeUpdate;
+        runtime.appShell.storeUpdate = { openStore };
+        verify.active = true;
+        verify.flow = flowOf({ step: 'failed', failure: 'updateApp', acceptToken: 'tok' });
+        try {
+            renderScreen();
+
+            fireEvent.click(screen.getByText('inviteAcceptVerify.update'));
+            expect(openStore).toHaveBeenCalled();
+        } finally {
+            runtime.appShell.storeUpdate = previous;
+        }
+    });
+
+    it('X10: offers no store button in a browser, where there is no store', () => {
+        verify.active = true;
+        verify.flow = flowOf({ step: 'failed', failure: 'updateApp', acceptToken: 'tok' });
+        renderScreen();
+
+        expect(screen.getByText('inviteAcceptVerify.dialog.updateApp.title')).toBeInTheDocument();
+        expect(screen.queryByText('inviteAcceptVerify.update')).not.toBeInTheDocument();
     });
 
     it('A8 X8: retries the same accept', () => {
@@ -149,7 +196,9 @@ describe('VerifiedInviteAcceptScreen', () => {
         verify.onSignedIn = jest.fn();
         renderScreen();
 
-        fireEvent.click(screen.getByText('sign-in-buttons'));
+        expect(screen.queryByText('sign-in-sheet')).not.toBeInTheDocument();
+        act(() => (screenProps.onSignInAccept as () => void)());
+        fireEvent.click(screen.getByText('sign-in-sheet'));
         expect(verify.onSignedIn).toHaveBeenCalled();
     });
 
@@ -164,7 +213,7 @@ describe('VerifiedInviteAcceptScreen', () => {
         verify.pairedBlocked = true;
         renderScreen();
 
-        expect(screenProps.signIn).toBeUndefined();
+        expect(screenProps.onSignInAccept).toBeUndefined();
         (screenProps.onPairedLogout as () => void)();
         expect(onLogout).toHaveBeenCalled();
     });
@@ -179,6 +228,6 @@ describe('VerifiedInviteAcceptScreen', () => {
         verify.signInFirst = false;
         renderScreen();
 
-        expect(screenProps.signIn).toBeUndefined();
+        expect(screenProps.onSignInAccept).toBeUndefined();
     });
 });

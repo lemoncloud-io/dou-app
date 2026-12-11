@@ -1988,10 +1988,26 @@
         "loading": "Checking your invitation",
         "invitedBy": " invited you to DoU",
         "description": "Accept the invitation to start chatting.",
+        "confirmScreen": {
+            "roomBy": "{{name}} invited you\nto a chat room",
+            "room": "You're invited to a chat room",
+            "cloudBy": "{{name}} invited you\nto a cloud",
+            "cloud": "You're invited to a cloud",
+            "cloudFallback": "Cloud",
+            "timeLeft": "{{time}} left"
+        },
         "accept": "Accept",
+        "acceptWithSignIn": "Sign in and accept",
         "acceptWithoutSignIn": "Accept without signing in",
         "signInFirst": {
-            "title": "Sign in and accept to see this chat on your other devices too"
+            "title": "Sign in to see this chat on your other devices too"
+        },
+        "signInSheet": {
+            "title": "Sign in and accept",
+            "google": "Continue with Google",
+            "apple": "Continue with Apple",
+            "phone": "Continue with phone number",
+            "phoneNote": "With a phone number you'll get one more code."
         },
         "pairedSession": {
             "title": "You're signed in through another device. Log out first to accept this invite."
@@ -2656,13 +2672,14 @@
     "inviteAcceptVerify": {
         "title": "Let's check this is the invited number",
         "subtitle": "This invite went to a number ending in {{last4}}.",
+        "subtitleRich": "This invite went to a number ending in <b>{{last4}}</b>.",
         "progress": "Accept invite · {{step}} / {{total}}",
+        "progressLabel": "Invite accept steps",
         "confirm": "Confirm",
         "note": "Accepting checks your phone number once",
-        "noteInfoLabel": "Why check the number?",
-        "noteInfo": "To make sure you are the person who was invited.",
         "retry": "Try again",
-        "checkAgain": "Check again",
+        "verifyAgain": "Verify again",
+        "update": "Update",
         "openCloud": "Open cloud",
         "error": {
             "otpWrong": "That code doesn't match. Please enter it again.",
@@ -2681,11 +2698,11 @@
             },
             "phoneMismatch": {
                 "title": "This isn't the invited number",
-                "description": "Please check again with the number the invite was sent to."
+                "description": "Please verify again with the invited number."
             },
             "retryAccept": {
                 "title": "We couldn't finish accepting",
-                "description": "Try again and it picks up where it stopped."
+                "description": "Try again and it finishes where it stopped."
             },
             "cloudGone": {
                 "title": "This cloud no longer exists",
@@ -2693,7 +2710,7 @@
             },
             "updateApp": {
                 "title": "Please update the app",
-                "description": "The latest app can accept this invite."
+                "description": "This invite can be accepted in the latest app."
             },
             "accountMismatch": {
                 "title": "This invite can't be used",
@@ -2706,8 +2723,17 @@
             "generic": {
                 "title": "We couldn't accept the invite",
                 "description": "Please try again in a moment."
+            },
+            "verifyFailed": {
+                "title": "We couldn't verify you",
+                "description": "If this keeps happening, tell the person who invited you."
+            },
+            "alreadyJoined": {
+                "title": "You've already joined with this invite",
+                "description": "Open the chat room from home."
             }
-        }
+        },
+        "alreadyIn": "You're already in this cloud"
     },
     "guestCloud": {
         "signIn": {
