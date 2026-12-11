@@ -13,10 +13,12 @@ import {
     $getSelection,
     $isElementNode,
     $isRangeSelection,
+    $isTextNode,
     CLEAR_HISTORY_COMMAND,
     COMMAND_PRIORITY_HIGH,
     type EditorState,
     INSERT_PARAGRAPH_COMMAND,
+    KEY_DOWN_COMMAND,
     KEY_ENTER_COMMAND,
     type LexicalEditor,
 } from 'lexical';
@@ -88,6 +90,23 @@ const registerPlainEmptyLine = (editor: LexicalEditor) =>
             { tag: 'history-merge' }
         );
     });
+
+const HANGUL = /[\u1100-\u11FF\u3130-\u318F\uA960-\uA97F\uAC00-\uD7FF\uFFA0-\uFFDC]$/;
+
+const $hangulBeforeCaret = (): boolean => {
+    const selection = $getSelection();
+    if (!$isRangeSelection(selection) || !selection.isCollapsed()) return false;
+    const node = selection.anchor.getNode();
+    if (!$isTextNode(node) || selection.anchor.offset === 0) return false;
+    return HANGUL.test(node.getTextContent().slice(0, selection.anchor.offset));
+};
+
+const registerKeyboardBackspace = (editor: LexicalEditor) =>
+    editor.registerCommand(
+        KEY_DOWN_COMMAND,
+        event => event.key === 'Backspace' && isAppleTouchWebKit() && $hangulBeforeCaret(),
+        COMMAND_PRIORITY_HIGH
+    );
 
 const registerEnterKey = (editor: LexicalEditor, onEnterKey: () => RichMessageInputProps['onEnterKey']) =>
     editor.registerCommand(
@@ -190,6 +209,7 @@ const Field = ({
                 registerMarkdownChange(editor, emitted, () => onChangeRef.current),
                 registerPlainEmptyLine(editor),
                 registerEnterKey(editor, () => onEnterKeyRef.current),
+                registerKeyboardBackspace(editor),
                 registerTextareaShim(editor, inputRef, emitted, latestValue, pendingValue)
             ),
         [editor, emitted, inputRef]

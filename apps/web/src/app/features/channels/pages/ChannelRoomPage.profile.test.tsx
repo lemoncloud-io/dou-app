@@ -84,7 +84,7 @@ jest.mock('../../../ui/hooks/useChromeInsets', () => ({
 }));
 jest.mock('../stores/useRecentEmojiStore', () => ({ useRecentEmojiStore: () => jest.fn() }));
 jest.mock('../components/ChannelMessageRow', () => ({
-    ChannelMessageRow: ({ message, onOpenProfile, ownerDisplayName, ownerAvatar }: any) => (
+    MemoChannelMessageRow: ({ message, onOpenProfile, ownerDisplayName, ownerAvatar }: any) => (
         <button
             data-testid={`sender-${message.id}`}
             onClick={() => onOpenProfile?.({ id: message.ownerId, name: ownerDisplayName, avatar: ownerAvatar })}

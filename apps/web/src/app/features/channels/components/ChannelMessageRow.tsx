@@ -1,5 +1,6 @@
 import { AlertCircle, Clock, Loader2, RotateCcw, X } from 'lucide-react';
 import {
+    memo,
     useEffect,
     useMemo,
     useRef,
@@ -490,3 +491,43 @@ export const ChannelMessageRow = ({
         </MessageRow>
     );
 };
+
+const sameRead = (a: MessageReadInfo, b: MessageReadInfo): boolean =>
+    a.show === b.show &&
+    a.isReady === b.isReady &&
+    a.readCount === b.readCount &&
+    a.unreadCount === b.unreadCount &&
+    a.mode === b.mode &&
+    (a.readers ?? []).join('\n') === (b.readers ?? []).join('\n');
+
+const ROW_ACTIONS = new Set<string>([
+    'onLongPress',
+    'onExpand',
+    'onRetry',
+    'onDelete',
+    'onToggleReaction',
+    'onAddReaction',
+    'onShowReactors',
+    'onOpenThread',
+    'onOpenProfile',
+]);
+
+const isRowAction = (key: string): boolean => ROW_ACTIONS.has(key);
+
+export const sameRowData = (prev: ChannelMessageRowProps, next: ChannelMessageRowProps): boolean => {
+    const keys = new Set([...Object.keys(prev), ...Object.keys(next)]) as Set<keyof ChannelMessageRowProps>;
+    for (const key of keys) {
+        const before = prev[key];
+        const after = next[key];
+        if (key === 'read') {
+            if (!sameRead(before as MessageReadInfo, after as MessageReadInfo)) return false;
+        } else if (isRowAction(key)) {
+            if (typeof before !== typeof after) return false;
+        } else if (!Object.is(before, after)) {
+            return false;
+        }
+    }
+    return true;
+};
+
+export const MemoChannelMessageRow = memo(ChannelMessageRow, sameRowData);

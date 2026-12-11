@@ -128,7 +128,7 @@ jest.mock('../../../ui/hooks/useChromeInsets', () => ({
 }));
 jest.mock('../stores/useRecentEmojiStore', () => ({ useRecentEmojiStore: () => jest.fn() }));
 jest.mock('../components/ChannelMessageRow', () => ({
-    ChannelMessageRow: ({ message, onRetry, onDelete, onLongPress }: any) => (
+    MemoChannelMessageRow: ({ message, onRetry, onDelete, onLongPress }: any) => (
         <div>
             <button data-testid={`retry-${message.id}`} onClick={onRetry} />
             <button data-testid={`delete-${message.id}`} onClick={onDelete} />

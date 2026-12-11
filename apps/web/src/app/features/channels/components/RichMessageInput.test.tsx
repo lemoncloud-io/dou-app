@@ -305,6 +305,63 @@ describe('RichMessageInput', () => {
         });
     });
 
+    describe('backspace', () => {
+        const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15';
+        const originalModify = Object.getOwnPropertyDescriptor(Selection.prototype, 'modify');
+        const backspace = (root: HTMLElement) => {
+            const event = new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true });
+            act(() => {
+                root.dispatchEvent(event);
+            });
+            return event;
+        };
+        const onIPhone = () => jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE);
+
+        beforeAll(() => {
+            Object.assign(Selection.prototype, { modify: () => undefined });
+        });
+        afterAll(() => {
+            if (originalModify) Object.defineProperty(Selection.prototype, 'modify', originalModify);
+            else delete (Selection.prototype as { modify?: unknown }).modify;
+        });
+        afterEach(() => jest.restoreAllMocks());
+
+        it('lets the key through after a Hangul letter on iOS and deletes nothing itself', () => {
+            onIPhone();
+            const box = mount();
+            box.type('안녕');
+
+            const event = backspace(box.root);
+
+            expect(event.defaultPrevented).toBe(false);
+            expect(box.value()).toBe('안녕');
+        });
+
+        it('cancels the key itself after a Latin letter that follows Hangul on iOS', () => {
+            onIPhone();
+            const box = mount();
+            box.type('안a');
+
+            expect(backspace(box.root).defaultPrevented).toBe(true);
+        });
+
+        it('cancels the key itself over a selection on iOS', () => {
+            onIPhone();
+            const box = mount();
+            box.type('안녕');
+            act(() => box.editor.update(() => $getRoot().select(0, $getRoot().getChildrenSize()), { discrete: true }));
+
+            expect(backspace(box.root).defaultPrevented).toBe(true);
+        });
+
+        it('cancels the key itself after Hangul off iOS', () => {
+            const box = mount();
+            box.type('안녕');
+
+            expect(backspace(box.root).defaultPrevented).toBe(true);
+        });
+    });
+
     it('reads the value once per editor state however often the page asks', () => {
         const box = mount({ initial: '**hi** @jo' });
         const field = box.inputRef.current;

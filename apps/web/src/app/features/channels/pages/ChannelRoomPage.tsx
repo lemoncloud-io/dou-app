@@ -38,13 +38,14 @@ import {
     UnreadDivider,
 } from '@chatic/design-system-chat-mobile';
 
-import { ChannelMessageRow, type MessageReadInfo, type MessageSender } from '../components/ChannelMessageRow';
+import { MemoChannelMessageRow, type MessageReadInfo, type MessageSender } from '../components/ChannelMessageRow';
 import { ComposerEditBar } from '../components/ComposerEditBar';
 import { RichMessageInput } from '../components/RichMessageInput';
 import { useChatImageAttach } from '../components/ChatImageAttach';
 import { COMPOSER_PADDING_BOTTOM } from '../hooks/useAttachPanelSlot';
 import { useVoiceMessage } from '../hooks/useVoiceMessage';
 import { useComposerDraft } from '../hooks/useComposerDraft';
+import { useLatestHandlers } from '../hooks/useLatestHandlers';
 import { useMentionComposer } from '../hooks/useMentionComposer';
 import { useSendImages } from '../hooks/useSendImages';
 import { isPendingImageChat } from '../utils/imageTiles';
@@ -859,13 +860,34 @@ export const ChannelRoomPage = () => {
               ),
           };
 
-    const formatTime = (date: Date) => {
-        const hours = date.getHours();
-        const minutes = date.getMinutes();
-        const period = hours < 12 ? t('chat.room.am') : t('chat.room.pm');
-        const displayHours = hours % 12 || 12;
-        return `${period} ${displayHours}:${minutes.toString().padStart(2, '0')}`;
-    };
+    const formatTime = useCallback(
+        (date: Date) => {
+            const hours = date.getHours();
+            const minutes = date.getMinutes();
+            const period = hours < 12 ? t('chat.room.am') : t('chat.room.pm');
+            const displayHours = hours % 12 || 12;
+            return `${period} ${displayHours}:${minutes.toString().padStart(2, '0')}`;
+        },
+        [t]
+    );
+
+    const rowActions = useLatestHandlers({
+        openActions: (message: ClientChatView) => handleOpenMessageActions(message),
+        expand: (message: ClientChatView) =>
+            setExpandedMessage({ content: chatPlainText(message), ownerName: message.ownerName }),
+        retry: (message: ClientChatView) => handleRetryMessage(message),
+        remove: (message: ClientChatView) => handleDeleteMessage(message),
+        toggleReaction: (messageId: string, emoji: string, isMine: boolean) => toggleReaction(messageId, emoji, isMine),
+        addReaction: (message: ClientChatView) => handleAddReaction(message),
+        showReactors: (messageId: string, key: string) => handleShowReactors(messageId, key),
+        openThread: (message: ClientChatView) => openThread(message),
+        openProfile: (sender: MessageSender) => openMemberProfile(sender),
+        emojiPickerOpenChange: (open: boolean) => {
+            setEmojiPickerOpen(open);
+            if (!open) setActionMessage(null);
+        },
+        pickEmoji: (emoji: string) => handlePickEmoji(emoji),
+    });
 
     const isSameGroup = useCallback(
         (msg1: ClientChatView, msg2: ClientChatView) => {
@@ -1311,7 +1333,7 @@ export const ChannelRoomPage = () => {
                                                             data-chat-no={message.chatNo}
                                                             enter={!!message.isPending && message.isOwner}
                                                         >
-                                                            <ChannelMessageRow
+                                                            <MemoChannelMessageRow
                                                                 message={message}
                                                                 mentionViewer={mentionViewer}
                                                                 hiddenMedia={hiddenMedia}
@@ -1331,21 +1353,16 @@ export const ChannelRoomPage = () => {
                                                                           }
                                                                         : groupReadOf(message.chatNo)
                                                                 }
-                                                                onLongPress={() => handleOpenMessageActions(message)}
-                                                                onExpand={() =>
-                                                                    setExpandedMessage({
-                                                                        content: chatPlainText(message),
-                                                                        ownerName: message.ownerName,
-                                                                    })
-                                                                }
-                                                                onRetry={() => handleRetryMessage(message)}
-                                                                onDelete={() => handleDeleteMessage(message)}
+                                                                onLongPress={() => rowActions.openActions(message)}
+                                                                onExpand={() => rowActions.expand(message)}
+                                                                onRetry={() => rowActions.retry(message)}
+                                                                onDelete={() => rowActions.remove(message)}
                                                                 reactions={
                                                                     message.id ? reactions.get(message.id) : undefined
                                                                 }
                                                                 onToggleReaction={(emoji, isMine) =>
                                                                     message.id &&
-                                                                    toggleReaction(message.id, emoji, isMine)
+                                                                    rowActions.toggleReaction(message.id, emoji, isMine)
                                                                 }
                                                                 reactionFailed={
                                                                     !!message.id && reactionFailedId === message.id
@@ -1353,11 +1370,12 @@ export const ChannelRoomPage = () => {
                                                                 nameOf={nameOfUser}
                                                                 onAddReaction={
                                                                     message.chatNo
-                                                                        ? () => handleAddReaction(message)
+                                                                        ? () => rowActions.addReaction(message)
                                                                         : undefined
                                                                 }
                                                                 onShowReactors={key =>
-                                                                    message.id && handleShowReactors(message.id, key)
+                                                                    message.id &&
+                                                                    rowActions.showReactors(message.id, key)
                                                                 }
                                                                 avatarOf={avatarOfUser}
                                                                 isEditTarget={editing.isEditTarget(message)}
@@ -1379,10 +1397,10 @@ export const ChannelRoomPage = () => {
                                                                 formatThreadTime={formatTime}
                                                                 onOpenThread={
                                                                     message.chatNo
-                                                                        ? () => openThread(message)
+                                                                        ? () => rowActions.openThread(message)
                                                                         : undefined
                                                                 }
-                                                                onOpenProfile={openMemberProfile}
+                                                                onOpenProfile={rowActions.openProfile}
                                                             />
                                                         </StackInRow>
                                                     );
@@ -1582,11 +1600,8 @@ export const ChannelRoomPage = () => {
             />
             <EmojiPickerSheet
                 open={emojiPickerOpen}
-                onOpenChange={open => {
-                    setEmojiPickerOpen(open);
-                    if (!open) setActionMessage(null);
-                }}
-                onPick={handlePickEmoji}
+                onOpenChange={rowActions.emojiPickerOpenChange}
+                onPick={rowActions.pickEmoji}
             />
         </div>
     );

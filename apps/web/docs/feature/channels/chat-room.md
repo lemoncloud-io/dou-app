@@ -96,6 +96,14 @@ like the body — see **Long press**), then the things that comment on it: the l
 derived, then the reaction chips, then the thread footer. Those three sit **outside** the long-press
 target, or the gesture would eat taps on them.
 
+**Rows redraw only when their data changes.** The room re-renders on every keystroke in the composer,
+so the room draws rows through `MemoChannelMessageRow`. Its comparator (`sameRowData`) compares the
+read receipt field by field and every other prop by identity, except the row actions listed in
+`ROW_ACTIONS`, whose identity it ignores. Those actions come from `useLatestHandlers`: each is a
+stable function that calls the page's latest handler, and the closure a row gets captures only its own
+message. A new row prop that is a handler and captures anything else stays out of `ROW_ACTIONS`, so it
+is compared by identity and a change redraws the row.
+
 **Block Kit or a bubble.** A webhook send arrives as a `stereo: 'webhook'` chat carrying Block Kit
 in `blocks$`, or as JSON in `content`. Only a webhook send is a card: a person who pastes a Block Kit
 payload into the composer wrote text, and a card from them would look exactly like an integration's
@@ -499,6 +507,15 @@ The room and the thread use
   it back on the next task; that ends the keyboard's syllable and keeps the keyboard up. It does this only
   on iOS WebKit, only when the field had the focus and can be edited, and it leaves the focus with
   whatever took it in between. Enter-to-send, which the phone keyboard never does, skips it.
+- **Backspace after Hangul on iOS is the keyboard's.** The iOS Korean keyboard takes one jamo off the
+  syllable it is building (`녕` → `녀`) and remembers the text before the caret. When the editor cancelled
+  the Backspace key and deleted the whole character itself, the keyboard's memory and the field drifted
+  apart: the next keys rebuilt the deleted text or its prediction came back. On iOS WebKit, with a
+  collapsed caret right after a Hangul letter, the editor no longer cancels the key at keydown, so the
+  keyboard's own delete, with its target range, reaches the editor. It stops the key at `KEY_DOWN_COMMAND`
+  rather than `KEY_BACKSPACE_COMMAND`: a handled Backspace command makes the editor drop the next
+  `insertText`, which is the keyboard's replacement syllable. Latin text, a selection and other
+  platforms keep the editor's own Backspace.
 - **The page's own changes are not undone.** A send that empties the field, an edit that fills it and a
   pick each clear the undo history, so undo never brings back a sent message.
 - **No menu formatting.** The OS text-selection menu is left as it is; styles come from typing only.
