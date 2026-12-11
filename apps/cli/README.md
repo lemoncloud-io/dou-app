@@ -134,7 +134,7 @@ The log (stderr) carries the token length and error codes, never a value. Both b
 
 `--profile <dir>` is one instance. Without it the profile follows the stage: `~/.dou/prod`, or `~/.dou/dev` with `--dev`. The first boot writes the stage to `<dir>/stage` and creates the folder with mode 0700; a profile of the other stage is refused (`<dir> is a prod profile; add --dev, or use another --profile`). The Node session files live in `<dir>/node` ([`storageFile`](../../libs/storage/file/README.md)).
 
-`src/profile/` holds the rules for a stage's profile folders. `dou profile`, the [hub](./docs/mcp/README.md#the-hub) and DoU Studio follow them, and only `dou` creates a numbered folder or writes a name:
+`src/profile/` holds the rules for a stage's profile folders. `dou profile`, the [hub](./docs/mcp/README.md#the-hub) and DoU Studio follow them, and only `dou` creates a numbered folder or writes a name ([ADR-0418](../../docs/adr/0418-the-dou-command-owns-profile-folders-engine-lifetimes-and-event-subscriptions.md)):
 
 - **Folders.** `~/.dou/<stage>` is the stage default; `~/.dou/<stage>-N` with N ≥ 2 and no leading zero is a numbered sibling. A folder whose `stage` file names another stage is not listed and cannot be deleted as this stage's.
 - **New folders.** The next number is one more than the larger of the highest listed folder and the last number created or deleted, kept in `~/.dou/<stage>.last`; a path that already exists is skipped. A deleted profile's number is never given out again, so a Claude registration or Studio storage left for it never points at a new profile. The folder gets mode 0700 and its `stage` file.
