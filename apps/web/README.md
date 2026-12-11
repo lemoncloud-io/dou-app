@@ -456,6 +456,9 @@ yarn web:deploy:dev
 yarn web:deploy:prod
 ```
 
+CI deploys by tag: `web-dev-v<version>` to dev, `web-prod-v<version>` to prod. The `web-cut` workflow bumps the
+version and pushes the dev tag; see [`scripts/web-release`](../../scripts/web-release/README.md).
+
 Then the traps:
 
 - Type checking must be `tsc -b`. `tsc --noEmit` inside an Nx project checks zero files and

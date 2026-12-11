@@ -4,10 +4,6 @@ on:
         branches:
             - develop
 
-# Serial runs: every run commits a version bump and pushes it, so two runs
-# overlapping on a merge burst push from the same base and the loser is
-# rejected (`fetch first`), skipping its deploy. Queued runs check out after
-# the previous bump landed and compute the next one — no replay, no conflict.
 concurrency:
     group: deploy-dev-develop
     cancel-in-progress: false
@@ -132,10 +128,6 @@ jobs:
             - name: Check out repository
               uses: actions/checkout@v4
               with:
-                  # The branch tip, not the triggering sha: a queued run's sha predates
-                  # the bump the previous run pushed, so bumping from it rewrites the
-                  # same CHANGELOG lines and the rebase below conflicts. The commits to
-                  # record still come from the triggering sha (COMMIT_SHA below).
                   ref: develop
                   fetch-depth: 0
                   token: ${{ secrets.LEMON_BOT_TOKEN }}
@@ -169,48 +161,13 @@ jobs:
                   git config user.name "github-actions[bot]"
                   git config user.email "github-actions[bot]@users.noreply.github.com"
 
-            - name: Update versions and changelog
+            - name: Read versions
               id: version-update
-              env:
-                  # Files are bumped from the branch tip (checkout above), but the changelog
-                  # records this run's own merge, not whatever landed last.
-                  COMMIT_SHA: ${{ github.sha }}
               run: |
                   set -e
-                  chmod +x scripts/version-update.js
-
-                  PROJECTS=()
-                  [[ "${{ needs.changes.outputs.web }}" == "true" ]] && PROJECTS+=("web")
-                  [[ "${{ needs.changes.outputs.desktopweb }}" == "true" ]] && PROJECTS+=("desktop-web")
-
-                  if [ ${#PROJECTS[@]} -eq 0 ]; then
-                    echo "No projects to update"
-                  else
-                    echo "Updating projects: ${PROJECTS[*]}"
-                    node scripts/version-update.js "${PROJECTS[@]}"
-                  fi
-
-                  # Export updated versions
-                  ROOT_VERSION=$(node -p "require('./package.json').version")
-                  echo "root-version=${ROOT_VERSION}" >> $GITHUB_OUTPUT
-
-                  WEB_VERSION=$(node -p "require('./apps/web/package.json').version")
-                  echo "web-version=${WEB_VERSION}" >> $GITHUB_OUTPUT
-
-                  DESKTOPWEB_VERSION=$(node -p "require('./apps/desktop-web/package.json').version")
-                  echo "desktopweb-version=${DESKTOPWEB_VERSION}" >> $GITHUB_OUTPUT
-
-            - name: Commit and push changes
-              env:
-                  ROOT_VERSION: ${{ steps.version-update.outputs.root-version }}
-              run: |
-                  set -e
-                  git add .
-                  git commit -m "chore(release): bump root version to ${ROOT_VERSION} [skip ci]" || echo "No changes to commit"
-                  # Residual cover for a push that lands between checkout and this
-                  # step (e.g. a direct push): rebase onto it instead of failing.
-                  git pull --rebase
-                  git push
+                  echo "root-version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+                  echo "web-version=$(node -p "require('./apps/web/package.json').version")" >> "$GITHUB_OUTPUT"
+                  echo "desktopweb-version=$(node -p "require('./apps/desktop-web/package.json').version")" >> "$GITHUB_OUTPUT"
 
     create-draft-release:
         needs: [changes, version-update]
@@ -234,6 +191,9 @@ jobs:
         if: ${{ needs.changes.outputs.has-changes == 'true' }}
         runs-on: ubuntu-latest
         name: Build and Deploy
+        concurrency:
+            group: web-release-${{ matrix.project }}-dev
+            cancel-in-progress: false
         strategy:
             fail-fast: false
             matrix:
