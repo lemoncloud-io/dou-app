@@ -26,7 +26,7 @@ test(
         await page.goBack();
         await myTab(page).click();
         await expect(page.getByRole('button', { name: 'Subscription', exact: true })).toBeVisible();
-        await expect(page.getByText('Not signed in', { exact: true })).toHaveCount(0);
+        await expect(page.getByText('Link to an account', { exact: true })).toHaveCount(0);
         await expect(page.getByRole('heading', { name: 'An Error Occurred' })).toHaveCount(0);
         await evidence.shot('MY opens');
     }

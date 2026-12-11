@@ -36,7 +36,7 @@ test.beforeEach(({ backend }) => signedInWithGoogleAndPhone(backend));
 test('S12: signed in, My page groups the account, the clouds and the other devices', async ({ page, evidence }) => {
     await openMyPage(page);
 
-    await expect(page.getByText('Not signed in', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Link to an account', { exact: true })).toHaveCount(0);
     await expect(page.getByText('Signed in with Google')).toBeVisible();
     await expect(page.getByText('Google · Phone number')).toBeVisible();
     await expect(page.getByText('Clouds', { exact: true })).toBeVisible();

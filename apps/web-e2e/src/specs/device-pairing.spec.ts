@@ -66,7 +66,7 @@ test('a code the app approves shows the done screen with the account, then start
     await expect(page.getByText('Signs out with the device that signed you in')).toBeVisible();
     await page.getByRole('button', { name: 'Why this signs out with that device' }).click();
     await expect(page.getByRole('tooltip')).toContainText('Signing out on the device that signed you in');
-    await expect(page.getByText('Not signed in', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Link to an account', { exact: true })).toHaveCount(0);
     await evidence.shot('the done screen');
 
     expect(pairing.claims).toEqual(['e2e-pairing-1', 'e2e-pairing-1']);
@@ -82,7 +82,7 @@ test('a code the app approves shows the done screen with the account, then start
 
     await page.getByTestId('pairing-done-start').click();
     await expect(page.getByText('Subscription')).toBeVisible();
-    await expect(page.getByText('Not signed in', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Link to an account', { exact: true })).toHaveCount(0);
 });
 
 test('an expired code is replaced with a new one on its own', async ({ page, backend }) => {

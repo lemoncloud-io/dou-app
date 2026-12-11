@@ -50,7 +50,7 @@ test('a Google sign-in the app completes promotes the guest and returns to MY', 
     expect(request.data).toEqual({ provider: 'google' });
     await expect.poll(() => verified).toMatchObject({ idToken: 'e2e-google-id-token' });
     await expect(page.getByText('Subscription')).toBeVisible();
-    await expect(page.getByText('Not signed in', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Link to an account', { exact: true })).toHaveCount(0);
 });
 
 test('a relay code from the virtual shell is exchanged and promotes the guest', async ({
@@ -80,7 +80,7 @@ test('a relay code from the virtual shell is exchanged and promotes the guest', 
 
     await expect.poll(() => exchanged).toEqual({ provider: 'google', code: 'e2e-relay-code' });
     await expect(page.getByText('Subscription')).toBeVisible();
-    await expect(page.getByText('Not signed in', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Link to an account', { exact: true })).toHaveCount(0);
     expect(backend.unexpected.filter(entry => entry.includes('verify-native-token'))).toEqual([]);
 });
 
