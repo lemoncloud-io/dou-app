@@ -14,6 +14,7 @@ interface FakeEngine {
     dir: string;
     calls: { name: string; arguments: Record<string, unknown> }[];
     push(text: string): void;
+    raw(line: string): void;
     close(): Promise<void>;
 }
 
@@ -78,6 +79,7 @@ const startEngine = (dir: string, delayMs = 0): Promise<FakeEngine> => {
                             `${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/claude/channel', params: { content: text, meta: { kind: 'mention' } } })}\n`
                         )
                     ),
+                raw: line => sockets.forEach(socket => socket.write(`${line}\n`)),
                 close: () =>
                     new Promise(done => {
                         sockets.forEach(socket => socket.destroy());
@@ -219,6 +221,21 @@ describe('the MCP hub', () => {
             content: '[Profile 2 · prod-2] Pong C mentioned you',
             meta: { kind: 'mention', profile: 'prod-2' },
         });
+    });
+
+    it("keeps the local apps' event notifications away from Claude", async () => {
+        await tool('profiles_list');
+        engines[1]?.raw(
+            JSON.stringify({
+                jsonrpc: '2.0',
+                method: 'notifications/dou/event',
+                params: { stream: 'rooms', seq: 1, at: 1, data: {} },
+            })
+        );
+        engines[1]?.push('after');
+        await new Promise(resolve => setTimeout(resolve, 50));
+        expect(sent.some(message => message.method === 'notifications/dou/event')).toBe(false);
+        expect(sent.some(message => message.method === 'notifications/claude/channel')).toBe(true);
     });
 
     it('creates the next numbered profile, starts its engine and signs it in as a guest', async () => {

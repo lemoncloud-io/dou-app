@@ -17,9 +17,15 @@ const LABEL: Record<EventKind, string> = {
     room: 'wrote',
 };
 
-export const channelNotice = (event: AgentEvent): ChannelNotice | null => {
-    const kinds = event.message.kinds.filter(kind => PUSHED_KINDS.includes(kind));
-    const kind = kinds[0];
+const kindOf = (event: AgentEvent, pushesRoom: (channelId: string) => boolean): EventKind | undefined =>
+    event.message.kinds.find(kind => PUSHED_KINDS.includes(kind)) ??
+    (event.message.kinds.includes('room') && pushesRoom(event.message.channelId) ? 'room' : undefined);
+
+export const channelNotice = (
+    event: AgentEvent,
+    pushesRoom: (channelId: string) => boolean = () => false
+): ChannelNotice | null => {
+    const kind = kindOf(event, pushesRoom);
     if (!kind) return null;
     const wrapped = wrapUntrusted(event.message) as { content: string; ownerName: string };
     const reply = event.message.parentId

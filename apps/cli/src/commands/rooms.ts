@@ -13,6 +13,7 @@ export interface RoomsOptions {
     tier?: string;
     allow?: string;
     write?: string;
+    push?: string;
     perMinute?: string;
     perHour?: string;
 }
@@ -57,10 +58,19 @@ export const nextSettings = (before: Settings, options: RoomsOptions, place = se
         if (after.writeRooms && !after.allowRooms.includes(ALL_ROOMS)) {
             after.writeRooms = after.writeRooms.filter(room => after.allowRooms.includes(room));
         }
+        if (after.pushRooms && !after.allowRooms.includes(ALL_ROOMS)) {
+            after.pushRooms = after.pushRooms.filter(room => after.allowRooms.includes(room));
+        }
     }
     if (options.write !== undefined) after.writeRooms = roomList(options.write);
-    if (after.allowRooms.length > MAX_ROOMS) throw new Error(`at most ${MAX_ROOMS} rooms may be allowed`);
-    if (after.allowRooms.some(room => room.length > MAX_ROOM_ID)) throw new Error('a room id is too long');
+    if (options.push !== undefined) after.pushRooms = roomList(options.push);
+    const pushed = after.pushRooms ?? [];
+    if (after.allowRooms.length > MAX_ROOMS || pushed.length > MAX_ROOMS) {
+        throw new Error(`at most ${MAX_ROOMS} rooms may be listed`);
+    }
+    if ([...after.allowRooms, ...pushed].some(room => room.length > MAX_ROOM_ID)) {
+        throw new Error('a room id is too long');
+    }
     const readsAll = after.allowRooms.includes(ALL_ROOMS);
     const outside = readsAll ? [] : (after.writeRooms ?? []).filter(room => !after.allowRooms.includes(room));
     if (outside.length > 0) throw new Error(`write rooms must also be allowed: ${outside.join(', ')}`);
@@ -75,7 +85,7 @@ export const nextSettings = (before: Settings, options: RoomsOptions, place = se
 const summary = (settings: Settings): string => {
     const writes =
         settings.tier === 'write' || settings.tier === 'full' ? (settings.writeRooms ?? settings.allowRooms) : [];
-    return `tier ${settings.tier}, read ${roomCount(settings.allowRooms)} rooms, write ${roomCount(writes)} rooms, ${settings.rateLimit.perMinute}/min and ${settings.rateLimit.perHour}/h`;
+    return `tier ${settings.tier}, read ${roomCount(settings.allowRooms)} rooms, write ${roomCount(writes)} rooms, push ${roomCount(settings.pushRooms ?? [])} rooms, ${settings.rateLimit.perMinute}/min and ${settings.rateLimit.perHour}/h`;
 };
 
 export const roomsCommand = async ({ io, profile, prompter, rooms }: CommandContext): Promise<number> => {

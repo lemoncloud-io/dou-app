@@ -1,7 +1,9 @@
 import { act, render, screen } from '@testing-library/react';
 
 import {
+    SNACKBAR_ERROR_DURATION_MS,
     SNACKBAR_OFFSET,
+    TOAST_DURATION_MS,
     TOAST_MIN_LIFT_PX,
     Toaster,
     useToastLift,
@@ -14,7 +16,7 @@ describe('snackbar (ui-kit Toaster in apps/web)', () => {
     afterEach(() => act(() => toast({}).dismiss()));
 
     it('anchors the region to the bottom, clear of the inset, keyboard and any pinned bar', () => {
-        render(<Toaster label="Notifications" />);
+        render(<Toaster label="Notifications" closeLabel="Close" />);
         raise();
 
         const viewport = screen.getByRole('region', { name: 'Notifications' }).querySelector('ol');
@@ -30,7 +32,7 @@ describe('snackbar (ui-kit Toaster in apps/web)', () => {
     });
 
     it("replaces the primitive's top-slide animations with the snackbar's own", () => {
-        render(<Toaster label="Notifications" />);
+        render(<Toaster label="Notifications" closeLabel="Close" />);
         raise();
 
         const item = screen.getByText('Place notifications are off.').closest('li');
@@ -48,6 +50,44 @@ describe('snackbar (ui-kit Toaster in apps/web)', () => {
                 'motion-reduce:data-[state=closed]:animate-none',
             ])
         );
+    });
+
+    it('gives an error a close button and leaves the others to their timer', () => {
+        render(<Toaster label="Notifications" closeLabel="Close" />);
+        act(
+            () =>
+                void toast({ variant: 'destructive', title: 'Message not sent', description: 'Check your connection.' })
+        );
+
+        const item = screen.getByText('Message not sent').closest('li');
+        expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy();
+        expect(screen.getByText('Check your connection.').className).toContain('line-clamp-2');
+        expect(item?.querySelector('.text-toast-danger')).not.toBeNull();
+
+        act(() => toast({}).dismiss());
+        raise();
+        expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+        expect(
+            screen.getByText('Place notifications are off.').closest('li')?.querySelector('.text-primary')
+        ).not.toBeNull();
+    });
+
+    it('keeps an error up longer than the default timer unless the caller sets one', () => {
+        jest.useFakeTimers();
+        try {
+            render(<Toaster label="Notifications" closeLabel="Close" />);
+            act(() => void toast({ variant: 'destructive', title: 'Message not sent' }));
+
+            act(() => void jest.advanceTimersByTime(TOAST_DURATION_MS + 500));
+            expect(screen.getByText('Message not sent').closest('li')?.getAttribute('data-state')).toBe('open');
+
+            act(() => void jest.advanceTimersByTime(SNACKBAR_ERROR_DURATION_MS - TOAST_DURATION_MS));
+            expect(screen.queryByText('Message not sent')?.closest('li')?.getAttribute('data-state') ?? 'closed').toBe(
+                'closed'
+            );
+        } finally {
+            jest.useRealTimers();
+        }
     });
 
     describe('useToastLift', () => {

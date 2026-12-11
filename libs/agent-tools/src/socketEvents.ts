@@ -40,6 +40,7 @@ export interface SocketEventLog {
     read(query: SocketEventQuery): SocketEventPage;
     wait(query: SocketEventQuery, timeoutMs: number): Promise<SocketEventPage>;
     latest(): number;
+    listen(listener: (entry: SocketEvent) => void): () => void;
 }
 
 export interface SocketEventLogOptions {
@@ -113,6 +114,7 @@ export const createSocketEventLog = (options: SocketEventLogOptions = {}): Socke
     const now = options.now ?? Date.now;
     const entries: SocketEvent[] = [];
     const waiters = new Set<() => void>();
+    const listeners = new Set<(entry: SocketEvent) => void>();
     let seq = 0;
     let waking = false;
 
@@ -150,10 +152,23 @@ export const createSocketEventLog = (options: SocketEventLogOptions = {}): Socke
                 waking = true;
                 queueMicrotask(wakeAll);
             }
+            for (const listener of [...listeners]) {
+                try {
+                    listener(entry);
+                } catch {
+                    listeners.delete(listener);
+                }
+            }
             return entry;
         },
         read,
         latest: () => seq,
+        listen(listener) {
+            listeners.add(listener);
+            return () => {
+                listeners.delete(listener);
+            };
+        },
         wait(query, timeoutMs) {
             const found = read(query);
             if (found.entries.length > 0 || timeoutMs <= 0) return Promise.resolve(found);
