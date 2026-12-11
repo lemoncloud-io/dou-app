@@ -32,8 +32,9 @@ import {
 } from './cloud-session';
 import { useDevicePairingEnabled } from '../../../hooks/useDevicePairingEnabled';
 import { useGuestCloudSaveEnabled } from '../../../hooks/useCloudAccess';
-import { InfoHint } from '../../invite/components/InfoHint';
-import { InvitedCloudSection, MergedInvitedCloudSection } from './cloud-session/InvitedCloudSection';
+import { CloudKindInfo } from './cloud-session/CloudKindTag';
+import { CLOUD_KINDS } from './cloud-session/cloudKinds';
+import { InvitedCloudSection, MergedJoinedCloudSection } from './cloud-session/InvitedCloudSection';
 
 interface CloudSessionSheetProps {
     open: boolean;
@@ -80,10 +81,6 @@ export const CloudSessionSheet = ({ open, onOpenChange, onAddCloud, cloudUnread 
     const invitedCloudIds = new Set(invitedClouds.map(c => c.id ?? ''));
     const clouds = catalogClouds.filter(c => !invitedCloudIds.has(c.id ?? ''));
     const guestSave = useGuestCloudSaveEnabled();
-    const kindInfo = (key: 'mine' | 'joined') =>
-        guestSave ? (
-            <InfoHint label={t('guestCloud.kind.infoLabel')} text={t(`guestCloud.kind.${key}Info`)} />
-        ) : undefined;
 
     useEffect(() => {
         if (open) refetchClouds();
@@ -153,8 +150,23 @@ export const CloudSessionSheet = ({ open, onOpenChange, onAddCloud, cloudUnread 
         isSwitching,
         hasUnread: (cloudId: string) => (cloudUnread[cloudId] ?? 0) > 0 || isBadged(cloudId),
         onSelectCloud: handleSelectCloud,
-        infoHint: kindInfo('joined'),
     };
+    const pairedRows = showPairedClouds
+        ? pairedCloudIds.map(cloudId => ({ cloudId, name: cachedCloudNames[cloudId] ?? pairedCloudNames[cloudId] }))
+        : [];
+    const pairingAddButton = pairingEnabled ? (
+        <button
+            type="button"
+            data-testid="paired-cloud-add"
+            onClick={() => {
+                handleClose();
+                navigate(ROUTES.mypage.pairing.code);
+            }}
+            className="w-full px-4 py-3 text-left text-[15px] font-medium text-primary"
+        >
+            {t('pairing.cloud.add')}
+        </button>
+    ) : undefined;
 
     const ownedBody = isLoading ? (
         <div className="flex flex-col gap-[15px] px-3 py-2">
@@ -198,14 +210,14 @@ export const CloudSessionSheet = ({ open, onOpenChange, onAddCloud, cloudUnread 
             <BottomSheet
                 open={open}
                 onOpenChange={open => !open && handleClose()}
-                title={t('cloudSessionSheet.title')}
+                title={guestSave ? t('guestCloud.list.title') : t('cloudSessionSheet.title')}
                 onClose={handleClose}
                 closeLabel={t('cloudSessionSheet.close')}
                 className="h-[90vh]"
             >
                 <div className="flex flex-col">
                     <CollapsibleSection
-                        title={t('cloudSessionSheet.sectionHome')}
+                        title={guestSave ? t('guestCloud.list.sectionHome') : t('cloudSessionSheet.sectionHome')}
                         toggleLabel={t('cloudSessionSheet.toggleSection')}
                     >
                         <div className="px-2">
@@ -220,18 +232,27 @@ export const CloudSessionSheet = ({ open, onOpenChange, onAddCloud, cloudUnread 
 
                     <Divider variant="block" className="my-[14px]" />
 
-                    <CollapsibleSection
-                        title={t('cloudSessionSheet.sectionMy')}
-                        toggleLabel={t('cloudSessionSheet.toggleSection')}
-                        count={clouds.length}
-                        actions={kindInfo('mine')}
-                        description={clouds.length > 0 ? t('cloudSessionSheet.myCloudsDescription') : undefined}
-                        footer={<AddAccountButton onClick={onAddCloud} />}
-                    >
-                        {ownedBody}
-                    </CollapsibleSection>
+                    {guestSave ? (
+                        <CollapsibleSection
+                            title={t(CLOUD_KINDS.owned.labelKey)}
+                            toggleLabel={t('cloudSessionSheet.toggleSection')}
+                            actions={<CloudKindInfo kind="owned" />}
+                        >
+                            {ownedBody}
+                        </CollapsibleSection>
+                    ) : (
+                        <CollapsibleSection
+                            title={t('cloudSessionSheet.sectionMy')}
+                            toggleLabel={t('cloudSessionSheet.toggleSection')}
+                            count={clouds.length}
+                            description={clouds.length > 0 ? t('cloudSessionSheet.myCloudsDescription') : undefined}
+                            footer={<AddAccountButton onClick={onAddCloud} />}
+                        >
+                            {ownedBody}
+                        </CollapsibleSection>
+                    )}
 
-                    {showPairedClouds && (
+                    {showPairedClouds && !guestSave && (
                         <>
                             <Divider variant="block" className="my-[14px]" />
                             <CollapsibleSection
@@ -239,21 +260,7 @@ export const CloudSessionSheet = ({ open, onOpenChange, onAddCloud, cloudUnread 
                                 toggleLabel={t('cloudSessionSheet.toggleSection')}
                                 count={pairedCloudIds.length}
                                 description={t('pairing.cloud.sectionDescription')}
-                                footer={
-                                    pairingEnabled ? (
-                                        <button
-                                            type="button"
-                                            data-testid="paired-cloud-add"
-                                            onClick={() => {
-                                                handleClose();
-                                                navigate(ROUTES.mypage.pairing.code);
-                                            }}
-                                            className="w-full px-4 py-3 text-left text-[15px] font-medium text-primary"
-                                        >
-                                            {t('pairing.cloud.add')}
-                                        </button>
-                                    ) : undefined
-                                }
+                                footer={pairingAddButton}
                             >
                                 <div className="flex flex-col px-2">
                                     {pairedCloudIds.map(cloudId => (
@@ -264,7 +271,6 @@ export const CloudSessionSheet = ({ open, onOpenChange, onAddCloud, cloudUnread 
                                             isSelected={selectedId === cloudId}
                                             isDisabled={isSwitching}
                                             onSelectCloud={handleSelectCloud}
-                                            label={guestSave ? t('guestCloud.kind.pairedOnly') : undefined}
                                         />
                                     ))}
                                 </div>
@@ -275,16 +281,19 @@ export const CloudSessionSheet = ({ open, onOpenChange, onAddCloud, cloudUnread 
                     <Divider variant="block" className="my-[14px]" />
 
                     {guestSave ? (
-                        <MergedInvitedCloudSection
-                            {...invitedSectionProps}
-                            deviceClouds={invitedClouds}
-                            catalogClouds={catalogClouds}
-                        />
+                        <>
+                            <MergedJoinedCloudSection
+                                {...invitedSectionProps}
+                                deviceClouds={invitedClouds}
+                                catalogClouds={catalogClouds}
+                                pairedRows={pairedRows}
+                                footer={showPairedClouds ? pairingAddButton : undefined}
+                            />
+                            <Divider variant="block" className="mt-[14px]" />
+                            <AddAccountButton onClick={onAddCloud} label={t('guestCloud.list.create')} />
+                        </>
                     ) : (
-                        <InvitedCloudSection
-                            {...invitedSectionProps}
-                            rows={sortedInvited.map(cloud => ({ cloud, deviceOnly: false }))}
-                        />
+                        <InvitedCloudSection {...invitedSectionProps} clouds={sortedInvited} />
                     )}
                 </div>
             </BottomSheet>

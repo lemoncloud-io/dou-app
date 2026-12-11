@@ -7,7 +7,7 @@ export type PairingRequestState =
     | { phase: 'requesting' }
     | { phase: 'waiting'; code: string; expiredAt: number; pairingId: string }
     | { phase: 'applying'; target: PairingTarget }
-    | { phase: 'done'; target: PairingTarget; approverName?: string }
+    | { phase: 'done'; target: PairingTarget; targets?: PairingTarget[]; approverName?: string }
     | { phase: 'expired'; code: string }
     | { phase: 'denied' }
     | { phase: 'lost' }
@@ -104,7 +104,12 @@ export class PairingRequestFlow {
                 if (!answer.sessionHandle) throw new Error('a relay approval without its session');
                 await this.deps.applySession(answer.sessionHandle);
             }
-            this.set({ phase: 'done', target: answer.target, approverName: answer.approver?.name });
+            this.set({
+                phase: 'done',
+                target: answer.target,
+                targets: answer.targets?.length ? answer.targets : [answer.target],
+                approverName: answer.approver?.name,
+            });
         } catch {
             this.set({ phase: 'lost' });
         }

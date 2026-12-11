@@ -65,8 +65,7 @@ const ClassicLoginPage = () => {
 
         const result = message.data.result;
         if (!result) {
-            logger.warn('AUTH', '[LoginPage] native oauth returned no credential');
-            toast({ title: t('mypageLogin.oauthFailed'), variant: 'destructive' });
+            logger.warn('AUTH', '[LoginPage] native oauth closed with no credential');
             return;
         }
 

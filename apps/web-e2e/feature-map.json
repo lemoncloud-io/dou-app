@@ -23,6 +23,7 @@
         "debug": [],
         "feedback": [],
         "home": [
+            "cloud-list-kinds.spec.ts",
             "cloud-switch.spec.ts",
             "home-thread-reply.spec.ts",
             "chaos/boot-http-faults.spec.ts",
@@ -32,9 +33,11 @@
         ],
         "help": ["login-entry.spec.ts"],
         "invite": [
+            "chaos/cloud-move-chaos.spec.ts",
             "chaos/invite-accept-chaos.spec.ts",
             "cloud-access.spec.ts",
             "cloud-invite-entry.spec.ts",
+            "cloud-move.spec.ts",
             "invite-accept-cases.spec.ts",
             "relay-invite-entry.spec.ts"
         ],
@@ -51,7 +54,7 @@
         ],
         "notifications": [],
         "onboarding": [],
-        "pairing": ["device-pairing.spec.ts"],
+        "pairing": ["device-pairing-scenarios.spec.ts", "device-pairing.spec.ts"],
         "place": [],
         "search": ["search-thread-source.spec.ts"],
         "share": [],

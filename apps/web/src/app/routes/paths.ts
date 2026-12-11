@@ -46,6 +46,7 @@ export const ROUTES = {
     invite: {
         accept: '/invite/accept',
         contact: '/invite/contact',
+        moveCloud: (cloudId: string) => `/invite/move/${encodeURIComponent(cloudId)}`,
         waiting: (inviteId: string) => `/invite/${inviteId}/waiting`,
         place: (placeId: string) => `/invite/place/${placeId}`,
         placeLink: (placeId: string) => `/invite/place/${placeId}/link`,

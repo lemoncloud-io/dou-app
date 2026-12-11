@@ -1,23 +1,28 @@
 import { useTranslation } from 'react-i18next';
 
-import { SubscriptionBadge } from '@chatic/design-system-components-mobile';
+import { Button, SubscriptionBadge } from '@chatic/design-system-components-mobile';
 import { IconPlus } from '@chatic/design-system-assets/icons';
 
-export const AddAccountButton = ({ onClick }: { onClick: () => void }) => {
+interface AddAccountButtonProps {
+    onClick: () => void;
+    label?: string;
+}
+
+export const AddAccountButton = ({ onClick, label }: AddAccountButtonProps) => {
     const { t } = useTranslation();
 
     return (
         <div className="p-4">
-            <button
+            <Button
+                variant="outline"
+                size="lg"
+                fullWidth
                 onClick={onClick}
-                className="flex w-full items-center justify-center gap-2 rounded-full border border-input-border px-[25px] py-[11px]"
+                icon={<IconPlus className="size-6" />}
+                trailingIcon={<SubscriptionBadge tier="pro" />}
             >
-                <IconPlus className="size-6 text-foreground" />
-                <span className="text-[16px] font-semibold leading-[1.375] tracking-[-0.005em] text-foreground">
-                    {t('cloudSessionSheet.addAccount')}
-                </span>
-                <SubscriptionBadge tier="pro" />
-            </button>
+                {label ?? t('cloudSessionSheet.addAccount')}
+            </Button>
         </div>
     );
 };

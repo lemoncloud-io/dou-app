@@ -42,8 +42,7 @@ export const useProviderSignIn = (onSignedIn: () => void) => {
         const result = message.data.result;
         if (!result) {
             setPending(null);
-            logger.warn('auth.provider_sign_in_empty', 'native sign-in returned no credential');
-            toast({ title: t('mypageLogin.oauthFailed'), variant: 'destructive' });
+            logger.warn('auth.provider_sign_in_empty', 'native sign-in closed with no credential');
             return;
         }
         try {

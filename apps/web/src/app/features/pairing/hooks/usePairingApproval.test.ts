@@ -77,6 +77,20 @@ describe('usePairingApproval', () => {
         expect(result.current.state).toEqual({ step: 'approved' });
     });
 
+    it('approves the account and its clouds in one call', async () => {
+        const { result } = renderHook(() => usePairingApproval());
+        await type(result, '07344168');
+        const targets = [{ type: 'relay' as const }, { type: 'cloud' as const, cloudId: '1000002' }];
+
+        await act(async () => {
+            await result.current.approve(targets);
+        });
+
+        expect(approvePairing).toHaveBeenCalledTimes(1);
+        expect(approvePairing).toHaveBeenCalledWith('p-1', targets);
+        expect(result.current.state).toEqual({ step: 'approved' });
+    });
+
     it('stays on the confirm step with the approve error', async () => {
         approvePairing.mockRejectedValueOnce(new Error('409'));
         classify.mockReturnValueOnce('alreadyHandled');

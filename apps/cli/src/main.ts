@@ -13,9 +13,13 @@ const pipe = mcpArgs(argv);
 const logFile = pipe ? undefined : logFileArgument(argv);
 if (logFile !== undefined) appendOutputTo(logFile);
 
-const run = pipe
-    ? mcpPipe({ io, host: defaultServiceHost(), input: process.stdin, output: process.stdout, ...pipe })
-    : import('./runMain').then(({ runMain }) => runMain(argv, io));
+const run = pipe?.hub
+    ? import('./hub/run').then(({ runHub }) =>
+          runHub({ io, host: defaultServiceHost(), input: process.stdin, output: process.stdout, ...pipe })
+      )
+    : pipe
+      ? mcpPipe({ io, host: defaultServiceHost(), input: process.stdin, output: process.stdout, ...pipe })
+      : import('./runMain').then(({ runMain }) => runMain(argv, io));
 
 run.catch(error => {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);

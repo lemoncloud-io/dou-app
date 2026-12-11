@@ -13,6 +13,8 @@ import {
     findRegistrations,
     grantClaudeCodePermissions,
     mcpCommandLine,
+    douServers,
+    registersHub,
     programFor,
     sameProfile,
     serverName,
@@ -131,6 +133,21 @@ describe('connecting Claude', () => {
             command: '/usr/bin/node',
             args: ['/w/main.mjs', 'mcp', '--profile', '/p/dev', '--dev'],
         });
+        expect(mcpCommandLine(['/bin/dou'], '/p/prod', 'prod', true).args).toEqual([
+            'mcp',
+            '--hub',
+            '--profile',
+            '/p/prod',
+        ]);
+    });
+
+    it('registers the hub only for the stage default profile', () => {
+        expect(registersHub('prod', `${home}/.dou/prod`, home, process.platform)).toBe(true);
+        expect(registersHub('dev', `${home}/.dou/dev`, home, process.platform)).toBe(true);
+        expect(registersHub('prod', `${home}/.dou/prod-2`, home, process.platform)).toBe(false);
+        expect(
+            douServers({ dou: { command: '/bin/dou', args: ['mcp', '--hub', '--profile', '/p'] } }, 'claude-code')
+        ).toEqual([{ where: 'claude-code', name: 'dou', command: '/bin/dou', profile: '/p', legacy: false }]);
     });
 
     it('registers with claude mcp add as an argument vector', async () => {
@@ -190,7 +207,7 @@ describe('connecting Claude', () => {
             theme: 'dark',
             mcpServers: {
                 other: { command: 'x' },
-                dou: { command: '/bin/dou', args: ['mcp', '--profile', prod] },
+                dou: { command: '/bin/dou', args: ['mcp', '--hub', '--profile', prod] },
                 'dou-prod-2': { command: '/bin/dou', args: ['mcp', '--profile', second] },
             },
         });
@@ -231,7 +248,7 @@ describe('connecting Claude', () => {
             ])
         );
         expect(saved.permissions.allow).not.toContain('mcp__dou__thread_reply');
-        expect(saved.permissions.ask).toEqual(['Bash(rm *)', 'mcp__dou__settings_update']);
+        expect(saved.permissions.ask).toEqual(['Bash(rm *)', 'mcp__dou__settings_update', 'mcp__dou__profile_delete']);
         expect(existsSync(`${claudeSettingsPath(env)}.dou-backup`)).toBe(true);
         expect(grantClaudeCodePermissions(env, 'dou')).toEqual({ added: [] });
     });
@@ -241,7 +258,7 @@ describe('connecting Claude', () => {
         expect('added' in grantClaudeCodePermissions(env, 'dou-dev')).toBe(true);
         const saved = JSON.parse(readFileSync(claudeSettingsPath(env), 'utf8'));
         expect(saved.permissions.allow[0]).toBe('mcp__dou-dev__clouds_list');
-        expect(saved.permissions.ask).toEqual(['mcp__dou-dev__settings_update']);
+        expect(saved.permissions.ask).toEqual(['mcp__dou-dev__settings_update', 'mcp__dou-dev__profile_delete']);
         writeFileSync(claudeSettingsPath(env), '{ nope');
         expect(grantClaudeCodePermissions(env, 'dou')).toMatchObject({ failed: expect.stringContaining('not a JSON') });
     });

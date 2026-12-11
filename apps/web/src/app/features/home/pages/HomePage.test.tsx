@@ -297,6 +297,12 @@ jest.mock('../lib', () => ({ resolveHeaderProfile: () => ({ kind: 'site', name: 
 jest.mock('../../invite/hooks/useInviteListRows', () => ({
     useInviteListRows: () => ({ invites: [], isLoading: false }),
 }));
+let cloudToMove: { id: string } | null = null;
+jest.mock('../../invite/components/HomeCloudMoveCard', () => ({
+    HomeCloudMoveCard: ({ cloud }: { cloud: unknown }) =>
+        cloud ? <div data-testid="home-cloud-move-card-slot" /> : null,
+}));
+jest.mock('../../invite/hooks/useCloudMove', () => ({ useHomeCloudMoveCard: () => cloudToMove }));
 
 beforeEach(() => {
     jest.clearAllMocks();
@@ -306,6 +312,7 @@ beforeEach(() => {
     selectedPlaceId = 'site-1';
     isSwitchingPlace = false;
     isProfileNudgeVisible = false;
+    cloudToMove = null;
     activeCloudChannels = [];
     scopedNotifications = [];
     homeChannels = [];
@@ -331,6 +338,16 @@ describe('HomePage — relay mode', () => {
         render(<HomePage />);
 
         expect(screen.queryByTestId('place-list')).not.toBeInTheDocument();
+    });
+
+    it('offers moving a cloud joined without sign-in, and the other banners give way to it', () => {
+        cloudToMove = { id: 'c1' };
+        isProfileNudgeVisible = true;
+        render(<HomePage />);
+
+        expect(screen.getByTestId('home-cloud-move-card-slot')).toBeInTheDocument();
+        expect(screen.queryByTestId('place-profile-banner')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('promo-banner')).not.toBeInTheDocument();
     });
 
     it('renders the cloud promo banner in the Place section slot', () => {

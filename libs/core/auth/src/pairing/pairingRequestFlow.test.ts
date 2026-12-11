@@ -91,9 +91,43 @@ describe('PairingRequestFlow', () => {
 
         expect(deps.applySession).toHaveBeenCalledTimes(1);
         expect(deps.applySession).toHaveBeenCalledWith('held-session');
-        expect(flow.getState()).toEqual({ phase: 'done', target: { type: 'relay' }, approverName: 'developer' });
+        expect(flow.getState()).toEqual({
+            phase: 'done',
+            target: { type: 'relay' },
+            targets: [{ type: 'relay' }],
+            approverName: 'developer',
+        });
         await advance(60_000);
         expect(deps.claim).toHaveBeenCalledTimes(2);
+    });
+
+    it('applies the session of an approval for the account and its clouds, and keeps every target', async () => {
+        const { flow, deps, settle, advance } = setup();
+        const targets = [
+            { type: 'relay' as const },
+            { type: 'cloud' as const, cloudId: '1000002' },
+            { type: 'cloud' as const, cloudId: '1000003' },
+        ];
+        deps.claim.mockResolvedValueOnce({
+            status: 'approved',
+            target: { type: 'relay' },
+            targets,
+            approver: { name: 'developer' },
+            sessionHandle: 'held-session',
+        });
+
+        flow.start();
+        await settle();
+        await advance(5000);
+
+        expect(deps.applySession).toHaveBeenCalledWith('held-session');
+        expect(deps.enterCloud).not.toHaveBeenCalled();
+        expect(flow.getState()).toEqual({
+            phase: 'done',
+            target: { type: 'relay' },
+            targets,
+            approverName: 'developer',
+        });
     });
 
     it('enters the cloud of a cloud approval instead of applying a session', async () => {

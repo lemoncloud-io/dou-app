@@ -495,11 +495,16 @@ describe('dou commands', () => {
 
     it('login and pair stop with the reason when the build has no server address', async () => {
         delete process.env.VITE_DOU_ENDPOINT;
-        for (const command of ['pair', 'login']) {
-            const h = harness();
-            await expect(runCli([command], { ...h, presets: {} })).resolves.toBe(2);
-            expect(h.err[0]).toContain('no server address for the prod stage');
-            expect(h.boot).not.toHaveBeenCalled();
+        const profile = mkdtempSync(join(tmpdir(), 'dou-empty-'));
+        try {
+            for (const command of ['pair', 'login']) {
+                const h = harness();
+                await expect(runCli(['--profile', profile, command], { ...h, presets: {} })).resolves.toBe(2);
+                expect(h.err[0]).toContain('no server address for the prod stage');
+                expect(h.boot).not.toHaveBeenCalled();
+            }
+        } finally {
+            rmSync(profile, { recursive: true, force: true });
         }
     });
 
@@ -537,6 +542,27 @@ describe('dou commands', () => {
             expect.objectContaining({
                 env: expect.objectContaining({ VITE_ENV: 'staging', VITE_OAUTH_ENDPOINT: 'https://oauth.example.com' }),
             })
+        );
+    });
+
+    it('reads the profile folder dou.env when no --env-file is given, and --env-file over it', async () => {
+        const directory = mkdtempSync(join(tmpdir(), 'dou-env-'));
+        writeFileSync(join(directory, 'dou.env'), 'VITE_ENV=from-profile\n');
+        const other = join(directory, 'other.env');
+        writeFileSync(other, 'VITE_ENV=from-flag\n');
+        const own = harness();
+        const flagged = harness();
+        try {
+            await runCli(['--profile', directory, 'whoami'], own);
+            await runCli(['--profile', directory, '--env-file', other, 'whoami'], flagged);
+        } finally {
+            rmSync(directory, { recursive: true, force: true });
+        }
+        expect(own.boot).toHaveBeenCalledWith(
+            expect.objectContaining({ env: expect.objectContaining({ VITE_ENV: 'from-profile' }) })
+        );
+        expect(flagged.boot).toHaveBeenCalledWith(
+            expect.objectContaining({ env: expect.objectContaining({ VITE_ENV: 'from-flag' }) })
         );
     });
 

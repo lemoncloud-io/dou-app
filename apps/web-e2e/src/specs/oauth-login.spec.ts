@@ -84,14 +84,16 @@ test('a relay code from the virtual shell is exchanged and promotes the guest', 
     expect(backend.unexpected.filter(entry => entry.includes('verify-native-token'))).toEqual([]);
 });
 
-test('a sign-in cancelled in the app says so and leaves the buttons usable', async ({ page, shell }) => {
+test('a sign-in cancelled in the app closes quietly and leaves the buttons usable', async ({ page, shell }) => {
     shell.handle('OAuthLogin', () => ({ result: null }));
 
     await openSignIn(page);
     await googleButton(page).click();
+    await shell.waitFor('OAuthLogin');
 
-    await expect(page.getByText('Social login failed.', { exact: true })).toBeVisible();
     await expect(googleButton(page)).toBeEnabled();
+    await expect(page.getByText('Social login failed.', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Sign in failed', { exact: true })).toHaveCount(0);
 });
 
 test('a sign-in the app fails says so and leaves the buttons usable', async ({ page, shell, backend }) => {

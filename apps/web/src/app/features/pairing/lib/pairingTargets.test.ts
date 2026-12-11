@@ -1,74 +1,67 @@
-import { pairingClouds, pairingTargetOptions } from './pairingTargets';
+import { accountTargets, cloudCounts, MAX_PAIRING_TARGETS, pairingClouds, singleCloudChoices } from './pairingTargets';
 
-const clouds = [
-    { id: '1000002', name: 'Lemon' },
-    { id: '1000004', name: '' },
-];
-
-describe('pairingTargetOptions', () => {
-    it('offers my account first, then each cloud, and starts on my account on the relay', () => {
-        const { options, defaultKey } = pairingTargetOptions({ isRelayGuest: false, clouds, activeCloudId: null });
-
-        expect(options).toEqual([
-            { key: 'relay', target: { type: 'relay' } },
-            { key: '1000002', target: { type: 'cloud', cloudId: '1000002' }, cloudName: 'Lemon' },
-            { key: '1000004', target: { type: 'cloud', cloudId: '1000004' }, cloudName: '1000004' },
-        ]);
-        expect(defaultKey).toBe('relay');
-    });
-
-    it('starts on the cloud the account is working in', () => {
-        expect(pairingTargetOptions({ isRelayGuest: false, clouds, activeCloudId: '1000004' }).defaultKey).toBe(
-            '1000004'
+describe('pairingClouds', () => {
+    it('lists owned clouds first, then invited ones, once each and without id-less rows', () => {
+        const clouds = pairingClouds(
+            [{ id: 'a', name: 'Alpha' }, { name: 'no id' }],
+            [
+                { id: 'a', name: 'Alpha again' },
+                { id: 'b', name: 'Beta' },
+            ],
+            [{ id: 'b' }, { id: 'c' }]
         );
+
+        expect(clouds).toEqual([
+            { id: 'a', name: 'Alpha', kind: 'owned' },
+            { id: 'b', name: 'Beta', kind: 'invited' },
+            { id: 'c', kind: 'invited' },
+        ]);
     });
+});
 
-    it('offers no relay option to a guest', () => {
-        const { options, defaultKey } = pairingTargetOptions({ isRelayGuest: true, clouds, activeCloudId: 'default' });
+describe('accountTargets', () => {
+    it('puts the account first and then every cloud, in order', () => {
+        const clouds = pairingClouds([{ id: 'a' }], [{ id: 'b' }]);
 
-        expect(options.map(option => option.key)).toEqual(['1000002', '1000004']);
-        expect(defaultKey).toBe('1000002');
-    });
-
-    it('carries where each cloud came from onto its option', () => {
-        const { options } = pairingTargetOptions({
-            isRelayGuest: false,
-            clouds: pairingClouds([{ id: '1000002', name: 'Lemon' }], [{ id: '1000009', name: 'Lime' }]),
-            activeCloudId: null,
-        });
-
-        expect(options.map(option => [option.key, option.cloudKind])).toEqual([
-            ['relay', undefined],
-            ['1000002', 'owned'],
-            ['1000009', 'invited'],
+        expect(accountTargets(clouds)).toEqual([
+            { type: 'relay' },
+            { type: 'cloud', cloudId: 'a' },
+            { type: 'cloud', cloudId: 'b' },
         ]);
     });
 
-    it('has nothing to offer a guest with no clouds', () => {
-        expect(pairingTargetOptions({ isRelayGuest: true, clouds: [], activeCloudId: null })).toEqual({
-            options: [],
-            defaultKey: null,
+    it('is the account alone with no cloud', () => {
+        expect(accountTargets([])).toEqual([{ type: 'relay' }]);
+    });
+
+    it('never sends more targets than the server takes', () => {
+        const clouds = pairingClouds(Array.from({ length: 30 }, (_, i) => ({ id: `c${i}` })));
+        const targets = accountTargets(clouds);
+
+        expect(targets).toHaveLength(MAX_PAIRING_TARGETS);
+        expect(targets[0]).toEqual({ type: 'relay' });
+        expect(targets.at(-1)).toEqual({ type: 'cloud', cloudId: `c${MAX_PAIRING_TARGETS - 2}` });
+    });
+});
+
+describe('cloudCounts', () => {
+    it('counts created and joined clouds apart', () => {
+        expect(cloudCounts(pairingClouds([{ id: 'a' }], [{ id: 'b' }, { id: 'c' }, { id: 'd' }]))).toEqual({
+            owned: 1,
+            invited: 3,
         });
     });
 });
 
-describe('pairingClouds', () => {
-    it('lists the owned clouds first, then the invited ones', () => {
-        expect(pairingClouds([{ id: '1000002', name: 'Lemon' }], [{ id: '1000009', name: 'Lime' }])).toEqual([
-            { id: '1000002', name: 'Lemon', kind: 'owned' },
-            { id: '1000009', name: 'Lime', kind: 'invited' },
-        ]);
+describe('singleCloudChoices', () => {
+    const clouds = pairingClouds([{ id: 'a' }], [{ id: 'b' }, { id: 'c' }]);
+
+    it('puts the active cloud first', () => {
+        expect(singleCloudChoices(clouds, 'c').map(cloud => cloud.id)).toEqual(['c', 'a', 'b']);
     });
 
-    it('keeps a cloud that is both owned and invited once, as owned', () => {
-        expect(pairingClouds([{ id: '1000002', name: 'Lemon' }], [{ id: '1000002', name: 'Old name' }])).toEqual([
-            { id: '1000002', name: 'Lemon', kind: 'owned' },
-        ]);
-    });
-
-    it('offers the invited clouds alone when the catalog has none', () => {
-        expect(pairingClouds([], [{ id: '1000009', name: 'Lime' }])).toEqual([
-            { id: '1000009', name: 'Lime', kind: 'invited' },
-        ]);
+    it('keeps the order when the active slot is not one of them', () => {
+        expect(singleCloudChoices(clouds, 'default').map(cloud => cloud.id)).toEqual(['a', 'b', 'c']);
+        expect(singleCloudChoices(clouds, null).map(cloud => cloud.id)).toEqual(['a', 'b', 'c']);
     });
 });

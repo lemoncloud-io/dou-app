@@ -5,6 +5,10 @@ describe('formatPairingCode', () => {
         expect(formatPairingCode('07344168')).toBe('0734-4168');
     });
 
+    it('takes the separator the screen shows', () => {
+        expect(formatPairingCode('07344168', ' ')).toBe('0734 4168');
+    });
+
     it('leaves anything else as it is', () => {
         expect(formatPairingCode('1234')).toBe('1234');
     });

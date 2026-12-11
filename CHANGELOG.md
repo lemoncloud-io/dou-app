@@ -1,5 +1,33 @@
 # Changelog
 
+## [2026-12-11] - root@0.187.2, @chatic/web@0.108.2
+
+### Features
+
+- (web/home) name cloud kinds once and move device-only clouds from the cloud list
+
+### Bug Fixes
+
+- (web) label a partial link as a result, not a sentence
+- (web) write cloud list descriptions in the formal register
+- (web) call the cloud a phone linked for this browser linked, not open
+- (web) call moving a device-only cloud into the account linking
+- (web/home) draw the move button with the gray outline
+- (web/home) call the cloud kinds my clouds and invited clouds
+
+### Other
+
+- test: (web-e2e) map the room search scenario to the search feature
+- test: (web-e2e) drive every cloud list kind, sign-in state and link reply
+- test: (web-e2e) render the cloud switcher baselines again for the new kind names
+- test: (web-e2e) render the cloud switcher baselines again for the cloud kinds sheet
+
+## [2026-12-11] - root@0.187.1, @chatic/web@0.108.1
+
+### Bug Fixes
+
+- (web) end the ios keyboard's syllable after a send and read the composer once per state
+
 ## [2026-12-11] - root@0.187.0, @chatic/web@0.108.0
 
 ### Features

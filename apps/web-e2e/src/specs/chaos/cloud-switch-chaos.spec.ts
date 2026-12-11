@@ -21,9 +21,7 @@ const placeRow = (page: Page, name: string) =>
 const isSelectedPlace = (page: Page, name: string) =>
     placeChips(page).getByRole('button', { name: new RegExp(`^${name}(, .*)?$`), pressed: true });
 const cloudEntry = (page: Page) =>
-    page
-        .getByRole('dialog', { name: 'Switch Cloud' })
-        .getByRole('button', { name: new RegExp(`^\\S ${CLOUD.name}\\b`) });
+    page.getByRole('dialog', { name: 'Clouds' }).getByRole('button', { name: new RegExp(`^\\S ${CLOUD.name}\\b`) });
 
 const expectRelayHome = async (page: Page) => {
     await expect(switcher(page).getByRole('img', { name: 'DoU' })).toBeVisible();

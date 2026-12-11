@@ -29,7 +29,7 @@ jest.mock('./useInviteAcceptVerify', () => ({
 jest.mock('./useEnterInvitedCloud', () => ({ useEnterInvitedCloud: () => ({ enterCloud: jest.fn() }) }));
 jest.mock('../../stores/useGuestCloudStore', () => ({
     useGuestCloudStore: (pick: (s: Record<string, unknown>) => unknown) =>
-        pick({ showCard: jest.fn(), rememberLinkable: jest.fn(), holdSheet: mockHoldSheet }),
+        pick({ rememberJoin: jest.fn(), rememberLinkable: jest.fn(), holdSheet: mockHoldSheet }),
 }));
 
 import { useCloudInviteVerify } from './useCloudInviteVerify';

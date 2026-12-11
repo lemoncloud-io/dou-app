@@ -24,7 +24,7 @@ import type { ServeHooks } from './commands/serve';
 import { sitesCommand } from './commands/sites';
 import { whoamiCommand } from './commands/whoami';
 import { PHONE_LOGIN_MESSAGES } from './login/phone';
-import { resolveProfile } from './profile';
+import { profileEnvFile, resolveProfile } from './profile';
 import { builtPresets, missingServer, stageEnv } from './stage/presets';
 import type { Prompter } from './tty/prompt';
 import type { Presets, Stage } from './stage/presets';
@@ -198,9 +198,9 @@ export const runCli = async (
         io.err(`--site needs a place id\n${USAGE}`);
         return 2;
     }
-    const envFile = parsed.values['env-file'];
     const stage: Stage = parsed.values.dev ? 'dev' : 'prod';
     const profile = resolveProfile(parsed.values.profile, stage);
+    const envFile = parsed.values['env-file'] ?? profileEnvFile(profile);
     let env: Record<string, string | undefined>;
     try {
         env = stageEnv({

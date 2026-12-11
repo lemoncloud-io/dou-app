@@ -5,3 +5,6 @@ export * from './DouHomeItem';
 export * from './InviteCloudItem';
 export * from './AddAccountButton';
 export * from './PairedCloudItem';
+export * from './cloudKinds';
+export * from './CloudKindTag';
+export * from './MoveCloudButton';

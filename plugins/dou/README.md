@@ -23,8 +23,10 @@ server with Claude. MCP works without this plugin.
 ## Why there is no MCP server here
 
 Where `dou` lives and which profile it serves differ per machine (`~/.local/bin` or another install folder; prod or dev
-profile). `dou connect claude` knows both and registers `dou mcp --profile <dir>` (as `dou` for the default profile,
-`dou-<folder>` for any other), so the plugin defines no `mcpServers`.
+profile). `dou connect claude` knows both and registers `dou mcp --hub --profile <dir>` as `dou` for the default profile
+(the [hub](https://github.com/lemoncloud-io/dou-app/blob/develop/apps/cli/docs/mcp/README.md#the-hub), which reaches every
+profile of the stage with a `profile` argument) and `dou mcp --profile <dir>` as `dou-<folder>` for any other, so the
+plugin defines no `mcpServers`.
 
 ## Layout
 
