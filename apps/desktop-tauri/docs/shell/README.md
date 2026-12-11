@@ -50,7 +50,7 @@ The runs overlap: on loopback the removed hop is cheap, and a first start after 
 | `shell.lock`                            | the single-instance lock                                                                                            |
 | `shell.sock`                            | the control socket (Windows: `shell.pipe` names the pipe)                                                           |
 | `mcp.sock`                              | the dou MCP server (Windows: `mcp.pipe` names the pipe)                                                             |
-| `dou.env`                               | optional `VITE_*` file passed to dou as `--env-file`                                                                |
+| `dou.env`                               | optional `VITE_*` file passed to dou as `--env-file`; dou also reads it on its own when started without one         |
 | `device-id`, `vault.key`, `secrets.bin` | identity and the vault, per profile                                                                                 |
 
 The folder is created with mode 0700; a folder that already holds a profile (or is empty) is tightened to 0700, any other existing folder is left as it is. The lock is an OS file lock on `shell.lock`, so a crash releases it and two profiles run side by side. A second start on a locked profile hands its deep-link arguments (`dou-studio://` and `dou-studio-dev://` only) to the running instance over `shell.sock` as `second_instance`, which selects that profile and shows the main window (opening a new one when it was closed), and exits. That is how the sign-in return reaches the running app on Windows.
