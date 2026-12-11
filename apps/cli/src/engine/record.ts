@@ -1,7 +1,7 @@
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { writeAtomic } from '../hub/profiles';
+import { writeAtomic } from '../profile/folders';
 import { PARENT_PIPE_FLAG } from '../parentPipe';
 import { logFileArgument } from '../serviceLog';
 import type { Stage } from '../stage/presets';

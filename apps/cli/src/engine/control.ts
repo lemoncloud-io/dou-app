@@ -3,8 +3,8 @@ import { basename } from 'node:path';
 
 import { profileKey } from '../connect/claude';
 import { studioShell } from '../hub/engineStart';
-import type { HubRoots } from '../hub/profiles';
-import { stageFolders } from '../hub/profiles';
+import type { ProfileRoots } from '../profile/folders';
+import { stageFolders } from '../profile/folders';
 import { engineAlive, openUpstream } from '../hub/upstream';
 import { shellLink } from '../mcp/shellLink';
 import { clearStopped, isStopped, markStopped } from '../service/agent';
@@ -49,7 +49,7 @@ export const describeEngine = async (
 };
 
 export const listEngines = (
-    roots: HubRoots,
+    roots: ProfileRoots,
     serves: (dir: string) => boolean,
     probe: EngineProbe = defaultProbe
 ): Promise<EngineEntry[]> => Promise.all(stageFolders(roots).map(dir => describeEngine(dir, serves, probe)));

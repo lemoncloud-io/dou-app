@@ -8,7 +8,7 @@ import { createHub, HUB_TOOLS, tagNotification, withProfileParam } from './hub';
 import type { EngineStarter } from './engineStart';
 import type { Hub } from './hub';
 import { HUB_ASK_TOOLS, HUB_READ_TOOLS } from './names';
-import { readDefault, rootsFor, writeName } from './profiles';
+import { readDefault, rootsFor, writeName } from '../profile/folders';
 
 interface FakeEngine {
     dir: string;

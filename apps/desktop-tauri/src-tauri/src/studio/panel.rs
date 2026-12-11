@@ -583,13 +583,15 @@ pub fn studio_profile(webview: Webview, app: AppHandle) -> Result<Value, String>
 }
 
 #[tauri::command]
-pub fn studio_profile_rename(
+pub async fn studio_profile_rename(
     webview: Webview,
     app: AppHandle,
     name: String,
 ) -> Result<Value, String> {
     from_studio(&webview)?;
-    super::profiles::rename(&app, &name)
+    tauri::async_runtime::spawn_blocking(move || super::profiles::rename(&app, &name))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[cfg(test)]

@@ -1,7 +1,7 @@
 import type { CliIo } from '../cli';
 import { listEngines } from '../engine/control';
 import type { EngineProbe } from '../engine/control';
-import { rootsFor } from '../hub/profiles';
+import { rootsFor } from '../profile/folders';
 import { serviceServes } from '../service/agent';
 import type { ServiceHost } from '../service/host';
 import type { EnginesArgs } from './enginesArgs';

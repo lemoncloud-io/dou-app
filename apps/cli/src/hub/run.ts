@@ -1,8 +1,7 @@
 import { createInterface } from 'node:readline';
 import type { Readable, Writable } from 'node:stream';
 
-import { defaultConnectEnv, disconnectProfile, profileKey } from '../connect/claude';
-import { disconnectCodex } from '../connect/codex';
+import { profileKey } from '../connect/claude';
 import { wakeEngine } from '../commands/mcp';
 import type { CliIo } from '../cli';
 import { stopEngine } from '../engine/control';
@@ -13,7 +12,8 @@ import type { Stage } from '../stage/presets';
 import { engineStarter, waitForEngine } from './engineStart';
 import type { Wake } from './engineStart';
 import { createHub } from './hub';
-import { removeFolder, rootsFor, stageFolders } from './profiles';
+import { removeProfile } from './profiles';
+import { rootsFor, stageFolders } from '../profile/folders';
 
 const versionOf = (): string => process.env.DOU_BUILD_VERSION || '0.0.0-dev';
 const SERVICE_WAIT_MS = 15_000;
@@ -62,12 +62,8 @@ export const runHub = async ({ io, host, input, output, profile, stage }: HubRun
         send: line => {
             if (!closed) output.write(`${line}\n`);
         },
-        remove: async dir => {
-            const env = defaultConnectEnv();
-            await disconnectProfile(env, dir).catch(() => []);
-            await disconnectCodex(env, dir).catch(() => undefined);
-            removeFolder(dir);
-        },
+        remove: removeProfile,
+        served: dir => serviceServes(host, stage, dir),
         stop: dir =>
             stopEngine(dir, {
                 serves: serviceServes(host, stage, dir),

@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { rootsFor } from '../hub/profiles';
+import { rootsFor } from '../profile/folders';
 import { runEngines } from '../commands/engines';
 import { enginesArgs } from '../commands/enginesArgs';
 import { engineStarter } from '../hub/engineStart';
