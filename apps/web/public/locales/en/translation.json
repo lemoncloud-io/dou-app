@@ -1855,8 +1855,11 @@
             "newer": "Newer match",
             "listTitle_one": "{{count}} in this room",
             "listTitle_other": "{{count}} in this room",
-            "listOnly_one": "{{count}} in threads, see the list",
-            "listOnly_other": "{{count}} in threads, see the list"
+            "listOnly_one": "{{count}} only in the list",
+            "listOnly_other": "{{count}} only in the list",
+            "threadReplyStep": "Thread reply",
+            "openInThread": "Open in thread",
+            "matchInThread": "In a reply"
         }
     },
     "search": {

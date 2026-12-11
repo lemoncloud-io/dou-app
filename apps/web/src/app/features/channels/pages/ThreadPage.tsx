@@ -249,11 +249,13 @@ export const ThreadPage = () => {
         if (!Number.isInteger(chatNo) || chatNo <= 0) return;
 
         followHeldRef.current = true;
-        useMessageJumpStore.getState().request(channelId, chatNo, { threadRootNo: rootNo });
+        const keyword = searchParams.get('q')?.trim() || undefined;
+        useMessageJumpStore.getState().request(channelId, chatNo, { threadRootNo: rootNo, keyword });
         setSearchParams(
             params => {
                 const next = new URLSearchParams(params);
                 next.delete('chatNo');
+                next.delete('q');
                 return next;
             },
             { replace: true, state: location.state }

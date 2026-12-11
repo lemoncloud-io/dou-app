@@ -790,14 +790,16 @@ outline (Figma 6002:40741). The box is a pseudo-element behind the row and the o
 ring, so nothing in the row moves when it comes and goes; the bubble reads the row's
 `data-highlight` attribute for it. Taking the highlight off removes only the classes it added.
 
-The box fades in over 150 ms, holds for 1.4 s and fades out over 600 ms, animated on the
-pseudo-element's opacity alone, so the row's layout never moves. Each stretch carries its own
+The box fades in over 150 ms while it scales up from 96% on a spring, holds for 1.4 s and fades out
+over 600 ms, animated on the pseudo-element alone, so the row's layout never moves. Each stretch carries its own
 easing on its keyframe; one easing over the whole run would bend the 150/1400/600 split. The
 `data-highlight` attribute comes off when the fade-out starts, and the bubble's ground and ring ease
 back over the same 600 ms, so the whole highlight leaves together. A target found within two screens
-of where the reader is, on the first look, is reached with a smooth scroll; anything further, or one
-that needed older pages first, jumps there at once. A long smooth scroll through pages still loading
-kept chasing a target that moved as rows arrived. With reduced motion asked for, the scroll is
+of where the reader is, on the first look, is reached with a smooth scroll. One found further away on
+the first look jumps without animation to three quarters of a screen from it, then scrolls smoothly the
+rest, so the move still reads as movement. One that needed older pages first jumps there at once: a long
+smooth scroll through pages still loading kept chasing a target that moved as rows arrived. The quiet
+room-entry landing (`quiet`) never glides. With reduced motion asked for, the scroll is
 instant and the box and ring simply appear and go.
 
 A target the surface never got to — the reader left while it was still loading — is dropped when the

@@ -13,10 +13,29 @@ export interface RoomSearchHit {
     createdAt?: number;
 }
 
+export interface RoomSearchStep extends RoomSearchHit {
+    landingNo: number;
+    rootNo?: number;
+}
+
 export interface RoomSearchHits {
     all: RoomSearchHit[];
-    steps: RoomSearchHit[];
+    steps: RoomSearchStep[];
 }
+
+export const threadRootNoOf = (parentId: string | undefined): number | undefined => {
+    if (!parentId) return undefined;
+    const rootNo = Number(parentId.includes(':') ? parentId.split(':').pop() : parentId);
+    return Number.isInteger(rootNo) && rootNo > 0 ? rootNo : undefined;
+};
+
+const toStep = (hit: RoomSearchHit, joinedNo: number | undefined): RoomSearchStep | null => {
+    if (hit.chatNo <= 0) return null;
+    if (!hit.parentId) return { ...hit, landingNo: hit.chatNo };
+    const rootNo = threadRootNoOf(hit.parentId);
+    if (rootNo === undefined || !isInJoinWindow({ chatNo: rootNo }, joinedNo)) return null;
+    return { ...hit, landingNo: rootNo, rootNo };
+};
 
 const newestFirst = (a: RoomSearchHit, b: RoomSearchHit) =>
     (b.createdAt ?? 0) - (a.createdAt ?? 0) || b.chatNo - a.chatNo;
@@ -39,7 +58,10 @@ export const roomSearchHits = (
         }))
         .sort(newestFirst);
 
-    const steps = all.filter(hit => !hit.parentId && hit.chatNo > 0).sort((a, b) => b.chatNo - a.chatNo);
+    const steps = all
+        .map(hit => toStep(hit, joinedNo))
+        .filter((step): step is RoomSearchStep => step !== null)
+        .sort((a, b) => b.chatNo - a.chatNo);
 
     return { all, steps };
 };

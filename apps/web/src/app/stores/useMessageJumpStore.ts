@@ -7,6 +7,7 @@ export interface MessageJumpTarget {
     highlight?: boolean;
     block?: 'center' | 'start';
     quiet?: boolean;
+    keyword?: string;
     nonce: number;
 }
 
@@ -15,6 +16,7 @@ export interface MessageJumpOptions {
     highlight?: boolean;
     block?: 'center' | 'start';
     quiet?: boolean;
+    keyword?: string;
 }
 
 interface MessageJumpState {

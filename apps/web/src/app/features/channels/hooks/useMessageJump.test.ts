@@ -159,17 +159,74 @@ describe('useMessageJump', () => {
             expect(node.hasAttribute('data-highlight')).toBe(false);
         });
 
-        it('jumps straight to a far target', () => {
+        it('jumps a far target to within three quarters of a screen, then glides the rest', () => {
             reduceMotion(false);
             const containerRef = setup(5);
             const node = containerRef.current.querySelector('[data-chat-no="5"]') as HTMLElement;
             node.scrollIntoView = jest.fn();
+            const scrollBy = jest.fn();
+            containerRef.current.scrollBy = scrollBy;
             layout(containerRef.current, node, -5000);
             useMessageJumpStore.getState().request('ch-1', 5);
 
             run(containerRef);
 
+            expect(scrollBy).toHaveBeenCalledWith({ top: -4830 });
+            expect(node.scrollIntoView).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
+        });
+
+        it('lands a quiet far jump at once, without the glide', () => {
+            reduceMotion(false);
+            const containerRef = setup(5);
+            const node = containerRef.current.querySelector('[data-chat-no="5"]') as HTMLElement;
+            node.scrollIntoView = jest.fn();
+            const scrollBy = jest.fn();
+            containerRef.current.scrollBy = scrollBy;
+            layout(containerRef.current, node, -5000);
+            useMessageJumpStore.getState().request('ch-1', 5, { quiet: true });
+
+            run(containerRef);
+
+            expect(scrollBy).not.toHaveBeenCalled();
             expect(node.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+        });
+
+        it('marks the search keyword inside the landed row when the jump carries one', () => {
+            const set = jest.fn();
+            const registry = { get: jest.fn(), set, delete: jest.fn() };
+            const globals = globalThis as unknown as { CSS?: unknown; Highlight?: unknown };
+            const saved = { CSS: globals.CSS, Highlight: globals.Highlight };
+            globals.CSS = { highlights: registry };
+            globals.Highlight = class {
+                ranges: Range[];
+                constructor(...ranges: Range[]) {
+                    this.ranges = ranges;
+                }
+            };
+            try {
+                const containerRef = setup(5);
+                const node = containerRef.current.querySelector('[data-chat-no="5"]') as HTMLElement;
+                node.scrollIntoView = jest.fn();
+                node.innerHTML =
+                    '<span>deploy bot</span><span data-search-text>Deploy on Thursday, deploy again</span>';
+                useMessageJumpStore.getState().request('ch-1', 5, { keyword: 'deploy' });
+
+                const { unmount } = run(containerRef);
+
+                expect(set).toHaveBeenCalledWith(
+                    'search-keyword',
+                    expect.objectContaining({ ranges: expect.any(Array) })
+                );
+                expect((set.mock.calls[0][1] as { ranges: Range[] }).ranges.map(range => range.toString())).toEqual([
+                    'Deploy',
+                    'deploy',
+                ]);
+                unmount();
+                expect(registry.delete).toHaveBeenCalledWith('search-keyword');
+            } finally {
+                globals.CSS = saved.CSS;
+                globals.Highlight = saved.Highlight;
+            }
         });
 
         it('neither glides nor fades when reduced motion is asked for', () => {

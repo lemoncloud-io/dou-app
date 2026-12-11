@@ -29,7 +29,7 @@ const junoRoom = () => {
     return room;
 };
 
-test('a room search steps through the room in place, lists its hits, and keeps the mode across other pages', async ({
+test('a room search steps through the room in place, thread replies through their root, and keeps the mode across other pages', async ({
     page,
     backend,
     evidence,
@@ -59,12 +59,40 @@ test('a room search steps through the room in place, lists its hits, and keeps t
     await box.fill('deploy');
     await expect(header.getByRole('button', { name: /List 3/ })).toBeVisible();
     await box.press('Enter');
-    await expect(nav).toContainText('1 of 2');
+    await expect(nav).toContainText('1 of 3');
+    await expect(nav).toContainText('Thread reply');
     await expect(page.locator('[data-chat-no="19"][data-highlight]')).toBeVisible();
-    await evidence.shot('search mode lands on the newest hit, the composer replaced by the result bar');
+    const match = page.locator('[data-chat-no="19"] [data-thread-search-match]');
+    await expect(match).toContainText(REPLY);
+    await evidence.shot('the newest hit is a thread reply: the feed lands on its root and outlines the thread');
+
+    await nav.getByRole('button', { name: /Open in thread/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/channels/${DM_CHANNEL.id}/thread/19$`));
+    await expect(page.locator('[data-chat-no="20"][data-highlight]')).toBeVisible();
+    await expect
+        .poll(() =>
+            page.evaluate(() =>
+                (CSS as unknown as { highlights?: Map<string, unknown> }).highlights?.has('search-keyword')
+            )
+        )
+        .toBe(true);
+    await evidence.shot('open in thread lands on the reply, highlighted, with the keyword marked');
+
+    await page.goBack();
+    await expect(page).toHaveURL(roomUrl);
+    await expect(box).toHaveValue('deploy');
+    await expect(nav).toContainText('1 of 3');
+    await expect(match).toBeVisible();
+    await evidence.shot('back from the thread, the room is in search mode on the same step');
 
     await nav.getByRole('button', { name: 'Older match' }).click();
-    await expect(nav).toContainText('2 of 2');
+    await expect(nav).toContainText('2 of 3');
+    await expect(nav).not.toContainText('Thread reply');
+    await expect(match).toHaveCount(0);
+    await expect(page.locator('[data-chat-no="19"][data-highlight]')).toBeVisible();
+
+    await nav.getByRole('button', { name: 'Older match' }).click();
+    await expect(nav).toContainText('3 of 3');
     await expect(page.locator('[data-chat-no="2"][data-highlight]')).toBeVisible();
     await expect(nav.getByRole('button', { name: 'Older match' })).toBeDisabled();
     await evidence.shot('the older hit scrolled to and highlighted, still in the room');
@@ -84,7 +112,7 @@ test('a room search steps through the room in place, lists its hits, and keeps t
     await page.goBack();
     await expect(page).toHaveURL(roomUrl);
     await expect(box).toHaveValue('deploy');
-    await evidence.shot('back from the thread, the room is still in search mode');
+    await expect(nav).toContainText('1 of 3');
 
     await header.getByRole('button', { name: /Search other rooms/ }).click();
     await expect(page).toHaveURL(/\/search\?q=deploy$/);
