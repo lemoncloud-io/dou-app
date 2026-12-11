@@ -11,16 +11,17 @@ import { waitForEngine, studioShell } from './engineStart';
 import type { EngineStarter } from './engineStart';
 import {
     createFolder,
-    deletable,
     labelOf,
     readDefault,
     removeFolder,
-    resolveRef,
+    retireFolder,
     stageFolders,
     writeDefault,
     writeName,
-} from './profiles';
-import type { HubRoots } from './profiles';
+} from '../profile/folders';
+import type { ProfileRoots } from '../profile/folders';
+import { deleteRefusal } from '../profile/remove';
+import { resolveRef } from './profiles';
 import { engineAlive, openUpstream, socketExists } from './upstream';
 import type { Upstream } from './upstream';
 
@@ -157,7 +158,7 @@ export const tagNotification = (
 };
 
 export interface HubOptions {
-    roots: HubRoots;
+    roots: ProfileRoots;
     home: string;
     version: string;
     starter: EngineStarter;
@@ -165,6 +166,7 @@ export interface HubOptions {
     shell?: (dir: string) => ShellCall;
     rescanMs?: number;
     remove?: (dir: string) => Promise<void>;
+    served?: (dir: string) => boolean;
     stop?: (dir: string) => Promise<StopOutcome>;
     firstListWaitMs?: number;
 }
@@ -203,6 +205,7 @@ export const createHub = ({
     shell = shellLink,
     rescanMs = RESCAN_MS,
     remove = async dir => removeFolder(dir),
+    served = () => false,
     stop = async () => ({ ok: false, reason: 'timeout', message: 'Stopping engines is not available here.' }),
     firstListWaitMs = FIRST_LIST_WAIT_MS,
 }: HubOptions): Hub => {
@@ -437,23 +440,19 @@ export const createHub = ({
         },
         profile_delete: async args => {
             const dir = target(args);
-            const refused = deletable(roots, dir);
-            if (refused) throw new AgentToolError('not_allowed', refused);
-            if (profileKey(dir) === profileKey(defaultDir())) {
-                throw new AgentToolError('not_allowed', 'Make another profile the default first.');
-            }
-            const { entries } = await refreshStudio();
-            if (entries.some(entry => entry.dir && profileKey(entry.dir) === profileKey(dir))) {
-                throw new AgentToolError('profile_running', `DoU Studio has ${folderOf(dir)} open. Quit Studio first.`);
-            }
-            if (await engineAlive(dir)) {
-                throw new AgentToolError(
-                    'profile_running',
-                    `The engine of ${folderOf(dir)} is running. Stop that dou serve first.`
-                );
-            }
+            const refused = await deleteRefusal(roots, dir, {
+                defaultDir: defaultDir(),
+                studioHosts: async candidate => {
+                    const { entries } = await refreshStudio();
+                    return entries.some(entry => entry.dir && profileKey(entry.dir) === profileKey(candidate));
+                },
+                engineRuns: engineAlive,
+                serviceServes: served,
+            });
+            if (refused) throw refused;
             upstreams.get(profileKey(dir))?.close();
             upstreams.delete(profileKey(dir));
+            retireFolder(roots, dir);
             await remove(dir);
             return { deleted: folderOf(dir), dir };
         },

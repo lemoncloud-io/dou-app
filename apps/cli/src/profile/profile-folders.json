@@ -1,0 +1,370 @@
+{
+    "folders": [
+        {
+            "stage": "prod",
+            "name": "prod",
+            "number": 1
+        },
+        {
+            "stage": "prod",
+            "name": "prod-2",
+            "number": 2
+        },
+        {
+            "stage": "prod",
+            "name": "prod-12",
+            "number": 12
+        },
+        {
+            "stage": "prod",
+            "name": "prod-4294967295",
+            "number": 4294967295
+        },
+        {
+            "stage": "prod",
+            "name": "prod-1",
+            "number": null
+        },
+        {
+            "stage": "prod",
+            "name": "prod-01",
+            "number": null
+        },
+        {
+            "stage": "prod",
+            "name": "prod-02",
+            "number": null
+        },
+        {
+            "stage": "prod",
+            "name": "prod-",
+            "number": null
+        },
+        {
+            "stage": "prod",
+            "name": "prod-x",
+            "number": null
+        },
+        {
+            "stage": "prod",
+            "name": "prod-2a",
+            "number": null
+        },
+        {
+            "stage": "prod",
+            "name": "prod-+2",
+            "number": null
+        },
+        {
+            "stage": "prod",
+            "name": "prod- 2",
+            "number": null
+        },
+        {
+            "stage": "prod",
+            "name": "prodx",
+            "number": null
+        },
+        {
+            "stage": "prod",
+            "name": "prod-4294967296",
+            "number": null
+        },
+        {
+            "stage": "prod",
+            "name": "dev",
+            "number": null
+        },
+        {
+            "stage": "prod",
+            "name": "dev-2",
+            "number": null
+        },
+        {
+            "stage": "dev",
+            "name": "dev",
+            "number": 1
+        },
+        {
+            "stage": "dev",
+            "name": "dev-3",
+            "number": 3
+        },
+        {
+            "stage": "dev",
+            "name": "prod-2",
+            "number": null
+        }
+    ],
+    "next": [
+        {
+            "stage": "prod",
+            "existing": [],
+            "listed": [],
+            "next": "prod-2"
+        },
+        {
+            "stage": "prod",
+            "existing": [
+                {
+                    "name": "prod"
+                }
+            ],
+            "listed": ["prod"],
+            "next": "prod-2"
+        },
+        {
+            "stage": "prod",
+            "existing": [
+                {
+                    "name": "prod"
+                },
+                {
+                    "name": "prod-2"
+                },
+                {
+                    "name": "prod-3"
+                }
+            ],
+            "listed": ["prod", "prod-2", "prod-3"],
+            "next": "prod-4"
+        },
+        {
+            "stage": "prod",
+            "existing": [
+                {
+                    "name": "prod"
+                },
+                {
+                    "name": "prod-3"
+                }
+            ],
+            "listed": ["prod", "prod-3"],
+            "next": "prod-4"
+        },
+        {
+            "stage": "prod",
+            "existing": [
+                {
+                    "name": "prod-10"
+                },
+                {
+                    "name": "prod-9"
+                },
+                {
+                    "name": "prod"
+                }
+            ],
+            "listed": ["prod", "prod-9", "prod-10"],
+            "next": "prod-11"
+        },
+        {
+            "stage": "prod",
+            "existing": [
+                {
+                    "name": "prod"
+                },
+                {
+                    "name": "prod-2"
+                },
+                {
+                    "name": "prod-5",
+                    "stage": "dev"
+                }
+            ],
+            "listed": ["prod", "prod-2"],
+            "next": "prod-3"
+        },
+        {
+            "stage": "prod",
+            "existing": [
+                {
+                    "name": "prod"
+                },
+                {
+                    "name": "prod-2"
+                },
+                {
+                    "name": "prod-3",
+                    "stage": "dev"
+                }
+            ],
+            "listed": ["prod", "prod-2"],
+            "next": "prod-4"
+        },
+        {
+            "stage": "prod",
+            "existing": [
+                {
+                    "name": "prod"
+                },
+                {
+                    "name": "prod-2"
+                },
+                {
+                    "name": "prod-3",
+                    "file": true
+                }
+            ],
+            "listed": ["prod", "prod-2"],
+            "next": "prod-4"
+        },
+        {
+            "stage": "prod",
+            "existing": [
+                {
+                    "name": "prod",
+                    "stage": "prod"
+                },
+                {
+                    "name": "prod-4",
+                    "stage": "prod"
+                }
+            ],
+            "listed": ["prod", "prod-4"],
+            "next": "prod-5"
+        },
+        {
+            "stage": "prod",
+            "existing": [
+                {
+                    "name": "prod"
+                },
+                {
+                    "name": "prod-02"
+                },
+                {
+                    "name": "prod-1"
+                },
+                {
+                    "name": "dev-9"
+                },
+                {
+                    "name": "notes"
+                }
+            ],
+            "listed": ["prod"],
+            "next": "prod-2"
+        },
+        {
+            "stage": "dev",
+            "existing": [
+                {
+                    "name": "dev"
+                },
+                {
+                    "name": "dev-2"
+                },
+                {
+                    "name": "prod-7"
+                },
+                {
+                    "name": "prod"
+                }
+            ],
+            "listed": ["dev", "dev-2"],
+            "next": "dev-3"
+        },
+        {
+            "stage": "prod",
+            "last": 7,
+            "existing": [
+                {
+                    "name": "prod"
+                },
+                {
+                    "name": "prod-2"
+                }
+            ],
+            "listed": ["prod", "prod-2"],
+            "next": "prod-8"
+        },
+        {
+            "stage": "prod",
+            "last": 3,
+            "existing": [
+                {
+                    "name": "prod"
+                },
+                {
+                    "name": "prod-5"
+                }
+            ],
+            "listed": ["prod", "prod-5"],
+            "next": "prod-6"
+        },
+        {
+            "stage": "dev",
+            "last": 4,
+            "existing": [],
+            "listed": [],
+            "next": "dev-5"
+        }
+    ],
+    "names": [
+        {
+            "raw": "  a \n\t b  ",
+            "clean": "a b"
+        },
+        {
+            "raw": " \u0007 ",
+            "clean": null
+        },
+        {
+            "raw": "",
+            "clean": null
+        },
+        {
+            "raw": "a\u0007b",
+            "clean": "ab"
+        },
+        {
+            "raw": "Work\nPhone",
+            "clean": "Work Phone"
+        },
+        {
+            "raw": "tab\tsep",
+            "clean": "tab sep"
+        },
+        {
+            "raw": "a\u00a0\u3000b",
+            "clean": "a b"
+        },
+        {
+            "raw": "a\u0085b",
+            "clean": "a b"
+        },
+        {
+            "raw": "a\u2028b",
+            "clean": "a b"
+        },
+        {
+            "raw": "\ufeffname",
+            "clean": "\ufeffname"
+        },
+        {
+            "raw": "a\u200bb",
+            "clean": "a\u200bb"
+        },
+        {
+            "raw": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "clean": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        {
+            "raw": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx y",
+            "clean": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        {
+            "raw": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+            "clean": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00"
+        },
+        {
+            "raw": "\uc5c5\ubb34 \ud504\ub85c\ud544",
+            "clean": "\uc5c5\ubb34 \ud504\ub85c\ud544"
+        },
+        {
+            "raw": "  Ping   B ",
+            "clean": "Ping B"
+        }
+    ]
+}

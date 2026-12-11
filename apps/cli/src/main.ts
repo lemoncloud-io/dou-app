@@ -1,6 +1,7 @@
 import './quietWarnings';
 import { enginesArgs } from './commands/enginesArgs';
 import { mcpArgs, mcpPipe } from './commands/mcp';
+import { profileArgs } from './commands/profileArgs';
 import { defaultServiceHost } from './service/host';
 import { appendOutputTo, logFileArgument } from './serviceLog';
 
@@ -11,19 +12,24 @@ const io = {
 
 const argv = process.argv.slice(2);
 const pipe = mcpArgs(argv);
-const engines = pipe ? null : enginesArgs(argv);
+const profile = pipe ? null : profileArgs(argv);
+const engines = pipe || profile ? null : enginesArgs(argv);
 const logFile = pipe ? undefined : logFileArgument(argv);
 if (logFile !== undefined) appendOutputTo(logFile);
 
-const run = engines
-    ? import('./commands/engines').then(({ runEngines }) => runEngines({ io, host: defaultServiceHost(), ...engines }))
-    : pipe?.hub
-      ? import('./hub/run').then(({ runHub }) =>
-            runHub({ io, host: defaultServiceHost(), input: process.stdin, output: process.stdout, ...pipe })
+const run = profile
+    ? import('./commands/profile').then(({ runProfile }) => runProfile({ io, host: defaultServiceHost(), ...profile }))
+    : engines
+      ? import('./commands/engines').then(({ runEngines }) =>
+            runEngines({ io, host: defaultServiceHost(), ...engines })
         )
-      : pipe
-        ? mcpPipe({ io, host: defaultServiceHost(), input: process.stdin, output: process.stdout, ...pipe })
-        : import('./runMain').then(({ runMain }) => runMain(argv, io));
+      : pipe?.hub
+        ? import('./hub/run').then(({ runHub }) =>
+              runHub({ io, host: defaultServiceHost(), input: process.stdin, output: process.stdout, ...pipe })
+          )
+        : pipe
+          ? mcpPipe({ io, host: defaultServiceHost(), input: process.stdin, output: process.stdout, ...pipe })
+          : import('./runMain').then(({ runMain }) => runMain(argv, io));
 
 run.catch(error => {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);

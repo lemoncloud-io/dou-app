@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import type { Stage } from './stage/presets';
+import type { Stage } from '../stage/presets';
 
 export const defaultProfile = (stage: Stage): string => join(homedir(), '.dou', stage);
 

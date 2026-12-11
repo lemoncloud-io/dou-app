@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync }
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { DEVICE_ID_FILE, STAGE_FILE, claimStage, defaultProfile, readProfileDeviceId, resolveProfile } from './profile';
+import { DEVICE_ID_FILE, STAGE_FILE, claimStage, defaultProfile, readProfileDeviceId, resolveProfile } from '.';
 
 describe('profiles', () => {
     let root: string;
