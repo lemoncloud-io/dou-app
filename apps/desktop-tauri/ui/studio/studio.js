@@ -31,7 +31,11 @@ const TEXT = {
         switchApp: '앱 바꾸기',
         profiles: '프로필',
         unread: count => `안 읽은 알림 ${count}건`,
-        selectedProfile: '선택한 프로필',
+        focusedProfile: '포커스',
+        onScreen: '화면에 있음',
+        split: '나란히 볼 프로필 수',
+        splitCount: count => `${count}개`,
+        appliesTo: name => `${name}에 적용`,
         profileName: '프로필 이름',
         profileHint: '비우면 기본 이름으로 돌아간다. Enter로 저장, Esc로 취소.',
         web: '웹',
@@ -73,7 +77,11 @@ const TEXT = {
         switchApp: 'Switch app',
         profiles: 'Profiles',
         unread: count => `${count} unread`,
-        selectedProfile: 'Selected profile',
+        focusedProfile: 'focused',
+        onScreen: 'on screen',
+        split: 'Profiles side by side',
+        splitCount: count => `${count} side by side`,
+        appliesTo: name => `Applies to ${name}`,
         profileName: 'Profile name',
         profileHint: 'Leave it empty for the default name. Enter saves, Esc cancels.',
         web: 'Web',
@@ -123,6 +131,7 @@ const S = {
     settingsOpen: false,
     profile: { name: '', custom: false, shown: false },
     profiles: [],
+    layout: null,
 };
 try {
     const saved = localStorage.getItem(TAB_KEY);
@@ -267,19 +276,13 @@ const applyLayout = layout => {
     const badge = $('build-badge');
     badge.textContent = layout.build || '';
     badge.dataset.build = layout.build || '';
-    const device = $('device');
     const size = $('device-size');
+    S.layout = layout;
+    paintPanes();
     if (S.expanded && layout.main && layout.stage) {
-        device.hidden = false;
-        device.dataset.view = layout.frame?.view || 'device';
-        device.style.left = layout.main.x - layout.stage.x + 'px';
-        device.style.top = layout.main.y - layout.stage.y + 'px';
-        device.style.width = layout.main.width + 'px';
-        device.style.height = layout.main.height + 'px';
         size.hidden = false;
         size.textContent = sizeText(layout);
     } else {
-        device.hidden = true;
         size.hidden = true;
         closeSettings();
     }
@@ -384,64 +387,177 @@ function closeSettings(focusButton = false) {
 const profileLabel = row => {
     const T = t();
     const parts = [row.name];
-    if (row.selected) parts.push(T.selectedProfile);
-    if (row.unread > 0) parts.push(T.unread(row.unread));
+    if (row.focused) parts.push(T.focusedProfile);
+    else if (row.shown) parts.push(T.onScreen);
+    if (!row.shown && row.unread > 0) parts.push(T.unread(row.unread));
     return parts.join(', ');
 };
 
-const paintProfiles = () => {
-    const T = t();
+const tint = (node, color) => {
+    node.style.setProperty('--profile-color', color);
+    return node;
+};
+
+const dot = color => tint(el('span', { class: 'profile-dot', 'aria-hidden': 'true' }), color);
+
+const paintTabs = () => {
     const rows = S.profiles;
-    const focused = document.activeElement?.closest?.('#profile-list [data-id]')?.dataset.id;
-    $('profiles').hidden = rows.length < 2;
-    $('profiles-title').textContent = T.profiles;
-    $('profile-list').replaceChildren(
-        ...rows.map(row =>
-            el(
-                'li',
-                {},
+    const tabs = $('profile-tabs');
+    const many = rows.length > 1;
+    tabs.hidden = !many;
+    tabs.setAttribute('aria-label', t().profiles);
+    const kept = document.activeElement?.closest?.('#profile-tabs [data-id]')?.dataset.id;
+    tabs.replaceChildren(
+        ...(many ? rows : []).map(row =>
+            tint(
                 el(
                     'button',
                     {
                         type: 'button',
-                        class: 'profile-row',
+                        class: 'profile-tab',
                         'data-id': row.id,
-                        'aria-current': row.selected ? 'true' : 'false',
+                        'data-shown': String(row.shown),
+                        'aria-current': row.focused ? 'true' : 'false',
                         'aria-label': profileLabel(row),
                         onclick: () => selectProfile(row.id),
                     },
-                    el('span', { class: 'profile-mark', 'aria-hidden': 'true' }),
-                    el('span', { class: 'profile-row-name' }, row.name),
-                    row.unread > 0
+                    dot(row.color),
+                    el('span', { class: 'profile-tab-name' }, row.name),
+                    !row.shown && row.unread > 0
                         ? el(
                               'span',
                               { class: 'profile-unread', 'aria-hidden': 'true' },
                               row.unread > 99 ? '99+' : String(row.unread)
                           )
                         : null
+                ),
+                row.color
+            )
+        )
+    );
+    if (kept) tabs.querySelector(`[data-id="${CSS.escape(kept)}"]`)?.focus();
+    $('app-profile').hidden = many || !S.profile.shown;
+};
+
+const paintSplit = () => {
+    const T = t();
+    const rows = S.profiles;
+    const box = $('split');
+    const most = Math.min(4, rows.length);
+    const shown = rows.filter(row => row.shown).length;
+    box.hidden = most < 2;
+    box.setAttribute('aria-label', T.split);
+    box.replaceChildren(
+        ...Array.from({ length: most < 2 ? 0 : most }, (_, at) => at + 1).map(count =>
+            el(
+                'button',
+                {
+                    type: 'button',
+                    role: 'radio',
+                    class: 'split-button',
+                    'aria-checked': String(count === shown),
+                    'aria-label': T.splitCount(count),
+                    'data-tip': T.splitCount(count),
+                    onclick: () => setSplit(count),
+                },
+                el(
+                    'span',
+                    { class: 'split-icon', 'aria-hidden': 'true' },
+                    ...Array.from({ length: count }, () => el('span'))
                 )
             )
         )
     );
-    if (focused) {
-        for (const button of $('profile-list').querySelectorAll('[data-id]')) {
-            if (button.dataset.id === focused) button.focus();
-        }
-    }
 };
 
-const applyProfiles = list => {
+const paintApplies = () => {
+    const focused = S.profiles.find(row => row.focused);
+    const box = $('applies');
+    box.hidden = S.profiles.length < 2 || !focused;
+    if (!focused) return;
+    $('applies-dot').style.setProperty('--profile-color', focused.color);
+    $('applies-name').textContent = t().appliesTo(focused.name);
+};
+
+const paintPanes = () => {
+    const layout = S.layout;
+    const stage = $('stage');
+    const panes = Array.isArray(layout?.panes) ? layout.panes : [];
+    const many = panes.length > 1;
+    const origin = layout?.stage || { x: 0, y: 0 };
+    const place = (node, rect) => {
+        node.style.left = rect.x - origin.x + 'px';
+        node.style.top = rect.y - origin.y + 'px';
+        node.style.width = rect.width + 'px';
+        node.style.height = rect.height + 'px';
+    };
+    stage.replaceChildren(
+        ...panes.map(pane => {
+            const row = S.profiles.find(item => item.id === pane.id);
+            const color = pane.color || row?.color || 'var(--accent)';
+            const box = tint(
+                el('div', {
+                    class: 'pane',
+                    'data-split': String(many),
+                    'data-focused': String(many && pane.focused === true),
+                }),
+                color
+            );
+            if (pane.area) place(box, pane.area);
+            if (S.expanded && pane.main) {
+                const device = el('div', { class: 'device', 'data-view': pane.frame?.view || 'device' });
+                place(device, {
+                    x: pane.main.x - (pane.area?.x ?? 0) + origin.x,
+                    y: pane.main.y - (pane.area?.y ?? 0) + origin.y,
+                    width: pane.main.width,
+                    height: pane.main.height,
+                });
+                box.append(device);
+            }
+            if (many) {
+                box.append(
+                    el(
+                        'button',
+                        {
+                            type: 'button',
+                            class: 'pane-head',
+                            'aria-label': row ? profileLabel(row) : pane.id,
+                            onclick: () => pane.id && selectProfile(pane.id),
+                        },
+                        dot(color),
+                        el('span', { class: 'pane-name' }, row?.name || pane.id || '')
+                    )
+                );
+            }
+            return box;
+        })
+    );
+};
+
+const paintProfiles = () => {
+    paintTabs();
+    paintSplit();
+    paintApplies();
+    paintPanes();
+};
+
+const rowsOf = listing => (Array.isArray(listing) ? listing : listing?.profiles);
+
+const applyProfiles = listing => {
+    const list = rowsOf(listing);
     if (!Array.isArray(list)) return;
     S.profiles = list
         .filter(row => row && typeof row.id === 'string')
         .map(row => ({
             id: row.id,
             name: String(row.name || row.id),
-            selected: row.selected === true,
+            color: typeof row.color === 'string' && /^#[0-9a-f]{6}$/i.test(row.color) ? row.color : '#888888',
+            focused: row.focused === true,
+            shown: row.shown === true,
             unread: Number.isFinite(row.unread) ? Math.max(0, Math.floor(row.unread)) : 0,
         }));
     paintProfiles();
-    const chosen = S.profiles.find(row => row.selected)?.id ?? null;
+    const chosen = S.profiles.find(row => row.focused)?.id ?? null;
     if (!agent.setProfile(chosen)) return;
     refreshProfile();
     if (S.expanded) {
@@ -456,17 +572,22 @@ const refreshProfiles = () =>
         .catch(() => null);
 
 const selectProfile = id => {
-    if (S.profiles.find(row => row.selected)?.id === id) return;
+    if (S.profiles.find(row => row.focused)?.id === id) return;
     invoke('studio_profile_select', { id })
-        .then(list => (Array.isArray(list) ? applyProfiles(list) : refreshProfiles()))
+        .then(listing => (rowsOf(listing) ? applyProfiles(listing) : refreshProfiles()))
         .catch(agent.fail);
 };
+
+const setSplit = count =>
+    invoke('studio_split', { count })
+        .then(listing => (rowsOf(listing) ? applyProfiles(listing) : refreshProfiles()))
+        .catch(agent.fail);
 
 const paintProfile = profile => {
     S.profile = profile || S.profile;
     const label = $('app-profile');
     label.textContent = S.profile.name;
-    label.hidden = !S.profile.shown;
+    label.hidden = !S.profile.shown || S.profiles.length > 1;
     labelSwitch();
 };
 

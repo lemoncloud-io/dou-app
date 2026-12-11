@@ -14,6 +14,7 @@ mod logs;
 pub mod mcp_pipe;
 pub mod profile;
 mod profile_host;
+pub use profile_host::MAX_PANES;
 mod profile_open;
 mod runtime_link;
 pub mod shell_client;
@@ -198,6 +199,8 @@ pub fn run() {
             studio::studio_profile_rename,
             studio::switcher::studio_profiles,
             studio::switcher::studio_profile_select,
+            studio::switcher::studio_split,
+            studio::switcher::pane_pointer,
             start_page::start_state,
             start_page::start_retry,
             studio::commands::studio_get,

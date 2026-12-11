@@ -26,6 +26,44 @@ pub trait Host: Send + Sync + 'static {
     fn push_message(&self, push: crate::fcm::Push);
     fn permit(&self, area: &str) -> Result<(), String>;
     fn studio(&self, method: &str, params: &Value) -> Result<Value, Value>;
+    fn profiles_list(&self) -> Value;
+    fn profiles_show(&self, dir: &str) -> Result<Value, String>;
+    fn profiles_split(&self, dirs: Vec<String>) -> Result<Value, String>;
+}
+
+use crate::profile_host::MAX_PANES;
+
+fn absolute_dir(value: &Value) -> Option<String> {
+    value
+        .as_str()
+        .filter(|dir| std::path::Path::new(dir).is_absolute())
+        .map(str::to_string)
+}
+
+fn profiles_call(host: &dyn Host, method: &str, params: &Value) -> Result<Value, (i64, String)> {
+    let checked = match method {
+        "profiles.list" => Ok(None),
+        "profiles.show" => absolute_dir(&params["dir"])
+            .map(|dir| Some(vec![dir]))
+            .ok_or((-32602, "dir must be an absolute folder".to_string())),
+        "profiles.split" => params["dirs"]
+            .as_array()
+            .filter(|dirs| (1..=MAX_PANES).contains(&dirs.len()))
+            .and_then(|dirs| dirs.iter().map(absolute_dir).collect::<Option<Vec<_>>>())
+            .map(Some)
+            .ok_or((
+                -32602,
+                format!("dirs must be 1 to {MAX_PANES} absolute folders"),
+            )),
+        _ => return Err((-32601, format!("unknown method {method}"))),
+    }?;
+    host.permit("screen").map_err(|e| (-32000, e))?;
+    match (method, checked) {
+        ("profiles.show", Some(mut dirs)) => host.profiles_show(&dirs.remove(0)),
+        ("profiles.split", Some(dirs)) => host.profiles_split(dirs),
+        _ => Ok(host.profiles_list()),
+    }
+    .map_err(|e| (-32000, e))
 }
 
 pub const STUDIO_ERROR: i64 = -32010;
@@ -71,6 +109,12 @@ pub fn dispatch(host: &dyn Host, line: &str) -> Value {
         return match host.studio(method, params) {
             Ok(result) => success(&id, result),
             Err(error) => studio_failure(&id, error),
+        };
+    }
+    if method.starts_with("profiles.") {
+        return match profiles_call(host, method, params) {
+            Ok(result) => success(&id, result),
+            Err((code, message)) => failure(&id, code, &message),
         };
     }
     let outcome: Result<Value, (i64, String)> = match method {
@@ -372,6 +416,23 @@ mod tests {
             }
             Ok(json!({ "method": method, "params": params }))
         }
+        fn profiles_list(&self) -> Value {
+            json!({ "profiles": [], "panes": ["/h/prod"], "focused": "/h/prod" })
+        }
+        fn profiles_show(&self, dir: &str) -> Result<Value, String> {
+            self.calls.lock().expect("lock").push(format!("show:{dir}"));
+            Ok(json!({ "panes": [dir], "focused": dir }))
+        }
+        fn profiles_split(&self, dirs: Vec<String>) -> Result<Value, String> {
+            if dirs.iter().any(|dir| dir == "/elsewhere") {
+                return Err("/elsewhere runs in another process".into());
+            }
+            self.calls
+                .lock()
+                .expect("lock")
+                .push(format!("split:{}", dirs.join(",")));
+            Ok(json!({ "panes": dirs, "focused": dirs[0] }))
+        }
     }
 
     fn ask(host: &Fake, request: Value) -> Value {
@@ -486,6 +547,67 @@ mod tests {
             host.calls.lock().expect("lock").as_slice(),
             ["profile:/h/dev-2"]
         );
+    }
+
+    #[test]
+    fn the_profile_methods_list_show_and_split_within_the_screen_area() {
+        let host = Fake::default();
+        let list = ask(&host, json!({ "id": 1, "method": "profiles.list" }));
+        assert_eq!(list["result"]["focused"], "/h/prod");
+        let show = ask(
+            &host,
+            json!({ "id": 2, "method": "profiles.show", "params": { "dir": "/h/prod-2" } }),
+        );
+        assert_eq!(show["result"]["focused"], "/h/prod-2");
+        let split = ask(
+            &host,
+            json!({ "id": 3, "method": "profiles.split", "params": { "dirs": ["/h/a", "/h/b"] } }),
+        );
+        assert_eq!(split["result"]["panes"], json!(["/h/a", "/h/b"]));
+        assert_eq!(
+            *host.calls.lock().expect("lock"),
+            vec!["show:/h/prod-2", "split:/h/a,/h/b"]
+        );
+        for params in [json!({}), json!({ "dir": "relative" }), json!({ "dir": 3 })] {
+            let reply = ask(
+                &host,
+                json!({ "id": 4, "method": "profiles.show", "params": params }),
+            );
+            assert_eq!(reply["error"]["code"], -32602, "{params}");
+        }
+        for dirs in [
+            json!([]),
+            json!(["/a", "/b", "/c", "/d", "/e"]),
+            json!(["/a", "b"]),
+            json!("/a"),
+        ] {
+            let reply = ask(
+                &host,
+                json!({ "id": 5, "method": "profiles.split", "params": { "dirs": dirs } }),
+            );
+            assert_eq!(reply["error"]["code"], -32602, "{dirs}");
+        }
+        let held = ask(
+            &host,
+            json!({ "id": 6, "method": "profiles.split", "params": { "dirs": ["/elsewhere"] } }),
+        );
+        assert_eq!(held["error"]["code"], -32000);
+        let unknown = ask(&host, json!({ "id": 7, "method": "profiles.close" }));
+        assert_eq!(unknown["error"]["code"], -32601);
+        host.calls.lock().expect("lock").push("deny-screen".into());
+        for method in ["profiles.list", "profiles.show", "profiles.split"] {
+            let refused = ask(
+                &host,
+                json!({ "id": 8, "method": method, "params": { "dir": "/h/x", "dirs": ["/h/x"] } }),
+            );
+            assert_eq!(refused["error"]["code"], -32000, "{method}");
+            assert!(
+                refused["error"]["message"]
+                    .as_str()
+                    .is_some_and(|m| m.contains("screen")),
+                "{method}"
+            );
+        }
     }
 
     #[test]

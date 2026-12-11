@@ -37,32 +37,52 @@ fn png_width(png: &[u8]) -> Option<u32> {
 
 pub fn whole_window_png(host: &ProfileHost) -> Result<Vec<u8>, String> {
     let app = host.app();
-    let page = main_window_png(host)?;
-    if !host.is_selected() {
-        return Ok(page);
+    if !host.is_shown() {
+        return main_window_png(host);
     }
     let Some(studio) = app.get_webview(crate::window::STUDIO) else {
-        return Ok(page);
+        return main_window_png(host);
     };
     let window = crate::window::main_window(app).ok_or("the main window is gone")?;
-    let layout = crate::studio::current_layout(&window, crate::studio::is_expanded(app));
-    let base = capture::png_of(&studio)?;
-    let width = png_width(&base).ok_or("the window snapshot has no size")?;
-    let hidden = [Area::Logs, Area::Events]
-        .into_iter()
-        .any(|area| crate::studio::agent_may(host, area).is_err());
-    let covers: Vec<capture::Placement> = layout
+    let shown = crate::studio::shown(app);
+    let layout = crate::studio::layout_for(&window, crate::studio::is_expanded(app), &shown);
+    let mut canvas = capture::png_of(&studio)?;
+    let width = png_width(&canvas).ok_or("the window snapshot has no size")?;
+    let place = |rect: &crate::studio::Rect| placement(rect, layout.studio.width, width);
+    let focused = crate::profile_host::focused(app);
+    let readers = std::iter::once(host).chain(focused.as_deref());
+    let mut hidden = false;
+    for reader in readers {
+        hidden |= [Area::Logs, Area::Events]
+            .into_iter()
+            .any(|area| crate::studio::agent_may(reader, area).is_err());
+    }
+    let mut covers: Vec<capture::Placement> = layout
         .panel
         .filter(|_| hidden)
-        .map(|panel| placement(&panel, layout.studio.width, width))
+        .map(|panel| place(&panel))
         .into_iter()
         .collect();
-    capture::overlay(
-        &base,
-        &page,
-        &placement(&layout.main, layout.studio.width, width),
-        &covers,
-    )
+    let mut pages = Vec::new();
+    for (pane, other) in layout.panes.iter().zip(&shown.hosts) {
+        let own = other.id == host.id;
+        let page = if own {
+            Some(main_window_png(other)?)
+        } else if crate::studio::agent_may(other, Area::Shot).is_ok() {
+            main_window_png(other).ok()
+        } else {
+            None
+        };
+        match page {
+            Some(page) => pages.push((page, place(&pane.main))),
+            None => covers.push(place(&pane.main)),
+        }
+    }
+    for (page, at) in pages {
+        canvas = capture::overlay(&canvas, &page, &at, &covers)?;
+        covers.clear();
+    }
+    Ok(canvas)
 }
 
 pub fn png(host: &ProfileHost, scope: &str) -> Result<Vec<u8>, String> {

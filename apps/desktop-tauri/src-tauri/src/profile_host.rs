@@ -133,16 +133,87 @@ struct Entry<H> {
     host: Arc<H>,
 }
 
+pub const MAX_PANES: usize = 4;
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Panes {
+    pub shown: Vec<ProfileId>,
+    pub focused: Option<ProfileId>,
+}
+
+impl Panes {
+    pub fn is_shown(&self, id: &ProfileId) -> bool {
+        self.shown.contains(id)
+    }
+
+    pub fn show(&mut self, id: &ProfileId) -> bool {
+        let before = self.clone();
+        if !self.is_shown(id) {
+            let at = self
+                .focused
+                .as_ref()
+                .and_then(|focused| self.shown.iter().position(|shown| shown == focused));
+            match at {
+                Some(at) => self.shown[at] = id.clone(),
+                None if self.shown.len() < MAX_PANES => self.shown.push(id.clone()),
+                None => self.shown[0] = id.clone(),
+            }
+        }
+        self.focused = Some(id.clone());
+        *self != before
+    }
+
+    pub fn split(&mut self, ids: &[ProfileId]) -> bool {
+        let mut shown: Vec<ProfileId> = Vec::new();
+        for id in ids {
+            if !shown.contains(id) && shown.len() < MAX_PANES {
+                shown.push(id.clone());
+            }
+        }
+        if shown.is_empty() {
+            return false;
+        }
+        let before = self.clone();
+        let focused = self
+            .focused
+            .clone()
+            .filter(|focused| shown.contains(focused))
+            .or_else(|| shown.first().cloned());
+        self.shown = shown;
+        self.focused = focused;
+        *self != before
+    }
+
+    pub fn remove(&mut self, id: &ProfileId, fallback: Option<ProfileId>) {
+        self.shown.retain(|shown| shown != id);
+        if self.shown.is_empty() {
+            self.shown.extend(fallback);
+        }
+        if self.focused.as_ref() == Some(id) || self.focused.is_none() {
+            self.focused = self.shown.first().cloned();
+        }
+    }
+
+    pub fn ordered(&self, all: &[ProfileId]) -> Vec<ProfileId> {
+        self.shown
+            .iter()
+            .filter(|id| all.contains(id))
+            .chain(all.iter().filter(|id| !self.shown.contains(id)))
+            .cloned()
+            .collect()
+    }
+}
+
 pub struct Registry<H> {
     entries: RwLock<Vec<Entry<H>>>,
-    selected: RwLock<Option<ProfileId>>,
+    panes: RwLock<Panes>,
 }
 
 impl<H> Default for Registry<H> {
     fn default() -> Self {
         Self {
             entries: RwLock::new(Vec::new()),
-            selected: RwLock::new(None),
+            panes: RwLock::new(Panes::default()),
         }
     }
 }
@@ -150,6 +221,10 @@ impl<H> Default for Registry<H> {
 impl<H> Registry<H> {
     fn read(&self) -> std::sync::RwLockReadGuard<'_, Vec<Entry<H>>> {
         self.entries.read().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn panes_mut(&self) -> std::sync::RwLockWriteGuard<'_, Panes> {
+        self.panes.write().unwrap_or_else(|e| e.into_inner())
     }
 
     pub fn insert(
@@ -169,9 +244,9 @@ impl<H> Registry<H> {
             host: Arc::clone(&host),
         });
         drop(entries);
-        let mut selected = self.selected.write().unwrap_or_else(|e| e.into_inner());
-        if selected.is_none() {
-            *selected = Some(id);
+        let mut panes = self.panes_mut();
+        if panes.shown.is_empty() {
+            panes.show(&id);
         }
         Ok(host)
     }
@@ -190,21 +265,34 @@ impl<H> Registry<H> {
             .collect()
     }
 
-    pub fn selected_id(&self) -> Option<ProfileId> {
-        self.selected
-            .read()
-            .unwrap_or_else(|e| e.into_inner())
-            .clone()
+    pub fn ids(&self) -> Vec<ProfileId> {
+        self.read().iter().map(|entry| entry.id.clone()).collect()
     }
 
-    pub fn selected(&self) -> Option<Arc<H>> {
-        self.get(&self.selected_id()?)
+    pub fn panes(&self) -> Panes {
+        self.panes.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    pub fn ordered(&self) -> Vec<ProfileId> {
+        self.panes().ordered(&self.ids())
+    }
+
+    pub fn focused_id(&self) -> Option<ProfileId> {
+        self.panes().focused
+    }
+
+    pub fn focused(&self) -> Option<Arc<H>> {
+        self.get(&self.focused_id()?)
+    }
+
+    pub fn is_shown(&self, id: &ProfileId) -> bool {
+        self.panes().is_shown(id)
     }
 
     pub fn for_label(&self, label: &str) -> Option<Arc<H>> {
         match ViewAddress::parse(label) {
             Some(address) => self.get(&address.profile),
-            None if label == STUDIO_VIEW => self.selected(),
+            None if label == STUDIO_VIEW => self.focused(),
             None => None,
         }
     }
@@ -222,10 +310,7 @@ impl<H> Registry<H> {
         let removed = entries.remove(at);
         let next = entries.first().map(|entry| entry.id.clone());
         drop(entries);
-        let mut selected = self.selected.write().unwrap_or_else(|e| e.into_inner());
-        if selected.as_ref() == Some(id) {
-            *selected = next;
-        }
+        self.panes_mut().remove(id, next);
         Some(removed.host)
     }
 
@@ -236,12 +321,17 @@ impl<H> Registry<H> {
             .map(|entry| Arc::clone(&entry.host))
     }
 
-    pub fn select(&self, id: &ProfileId) -> bool {
-        if self.get(id).is_none() {
-            return false;
-        }
-        *self.selected.write().unwrap_or_else(|e| e.into_inner()) = Some(id.clone());
-        true
+    pub fn show(&self, id: &ProfileId) -> bool {
+        self.get(id).is_some() && self.panes_mut().show(id)
+    }
+
+    pub fn split(&self, ids: &[ProfileId]) -> bool {
+        let hosted: Vec<ProfileId> = ids
+            .iter()
+            .filter(|id| self.get(id).is_some())
+            .cloned()
+            .collect();
+        self.panes_mut().split(&hosted)
     }
 }
 
@@ -306,8 +396,12 @@ impl ProfileHost {
         self.app.get_webview(&self.main_label())
     }
 
-    pub fn is_selected(&self) -> bool {
-        profiles(&self.app).is_some_and(|all| all.selected_id().as_ref() == Some(&self.id))
+    pub fn is_focused(&self) -> bool {
+        profiles(&self.app).is_some_and(|all| all.focused_id().as_ref() == Some(&self.id))
+    }
+
+    pub fn is_shown(&self) -> bool {
+        profiles(&self.app).is_some_and(|all| all.is_shown(&self.id))
     }
 
     pub fn log(&self, message: &str) {
@@ -336,8 +430,8 @@ pub fn profiles(app: &AppHandle) -> Option<tauri::State<'_, Profiles>> {
     app.try_state::<Profiles>()
 }
 
-pub fn selected(app: &AppHandle) -> Option<Arc<ProfileHost>> {
-    profiles(app)?.selected()
+pub fn focused(app: &AppHandle) -> Option<Arc<ProfileHost>> {
+    profiles(app)?.focused()
 }
 
 pub fn find(app: &AppHandle, id: &ProfileId) -> Option<Arc<ProfileHost>> {
@@ -366,7 +460,7 @@ pub fn all(app: &AppHandle) -> Vec<Arc<ProfileHost>> {
 }
 
 pub fn slot<T: Send + Sync + 'static>(app: &AppHandle) -> Option<Arc<T>> {
-    selected(app)?.get::<T>()
+    focused(app)?.get::<T>()
 }
 
 #[derive(Clone)]
@@ -513,25 +607,99 @@ mod tests {
     }
 
     #[test]
-    fn the_first_profile_is_selected() {
+    fn the_first_profile_is_shown_and_focused() {
         let registry = Registry::<Fake>::default();
-        assert!(registry.selected().is_none());
+        assert!(registry.focused().is_none());
         let a = insert(&registry, "/h/prod");
-        insert(&registry, "/h/prod-2");
-        assert_eq!(registry.selected_id(), Some(a.clone()));
+        let b = insert(&registry, "/h/prod-2");
+        assert_eq!(registry.focused_id(), Some(a.clone()));
+        assert_eq!(registry.panes().shown, vec![a.clone()]);
         assert_eq!(registry.all().len(), 2);
-        let b = registry
-            .selected_id()
-            .map(|_| ProfileId::parse("prod-2").expect("id"));
-        assert!(registry.select(b.as_ref().expect("b")));
-        assert_eq!(registry.selected_id(), b);
-        assert!(!registry.select(&ProfileId::parse("gone").expect("id")));
-        assert_eq!(registry.selected_id(), b);
+        assert!(registry.show(&b));
+        assert_eq!(registry.focused_id(), Some(b.clone()));
+        assert_eq!(registry.panes().shown, vec![b.clone()]);
+        assert!(!registry.show(&b));
+        assert!(!registry.show(&ProfileId::parse("gone").expect("id")));
+        assert_eq!(registry.focused_id(), Some(b.clone()));
         assert!(registry.by_root(Path::new("/h/prod")).is_some());
         assert!(registry.by_root(Path::new("/h/prod-3")).is_none());
-        assert!(registry.remove(b.as_ref().expect("b")).is_some());
-        assert_eq!(registry.selected_id(), Some(a));
+        assert!(registry.remove(&b).is_some());
+        assert_eq!(registry.focused_id(), Some(a.clone()));
+        assert_eq!(registry.panes().shown, vec![a]);
         assert_eq!(registry.all().len(), 1);
+    }
+
+    fn ids(names: &[&str]) -> Vec<ProfileId> {
+        names
+            .iter()
+            .map(|name| ProfileId::parse(name).expect("id"))
+            .collect()
+    }
+
+    #[test]
+    fn showing_a_profile_off_screen_swaps_it_into_the_focused_pane() {
+        let [a, b, c, d] = <[ProfileId; 4]>::try_from(ids(&["a", "b", "c", "d"])).expect("4");
+        let mut panes = Panes::default();
+        assert!(panes.show(&a));
+        assert!(panes.split(&[a.clone(), b.clone()]));
+        assert_eq!(panes.focused, Some(a.clone()));
+        assert!(panes.show(&b));
+        assert_eq!(panes.shown, vec![a.clone(), b.clone()]);
+        assert_eq!(panes.focused, Some(b.clone()));
+        assert!(panes.show(&c));
+        assert_eq!(panes.shown, vec![a.clone(), c.clone()]);
+        assert_eq!(panes.focused, Some(c.clone()));
+        assert_eq!(
+            panes.ordered(&[a.clone(), b.clone(), c.clone(), d.clone()]),
+            vec![a.clone(), c.clone(), b.clone(), d.clone()]
+        );
+        assert!(!panes.show(&c));
+    }
+
+    #[test]
+    fn a_split_keeps_the_focus_on_screen_and_holds_at_most_four_panes() {
+        let all = ids(&["a", "b", "c", "d", "e"]);
+        let mut panes = Panes::default();
+        panes.show(&all[2]);
+        assert!(panes.split(&[all[0].clone(), all[2].clone(), all[0].clone()]));
+        assert_eq!(panes.shown, vec![all[0].clone(), all[2].clone()]);
+        assert_eq!(panes.focused, Some(all[2].clone()));
+        assert!(panes.split(&all));
+        assert_eq!(panes.shown, all[..MAX_PANES].to_vec());
+        assert!(panes.split(&[all[1].clone()]));
+        assert_eq!(panes.shown, vec![all[1].clone()]);
+        assert_eq!(panes.focused, Some(all[1].clone()));
+        assert!(!panes.split(&[]));
+        assert_eq!(panes.shown, vec![all[1].clone()]);
+    }
+
+    #[test]
+    fn closing_a_shown_profile_moves_the_focus_to_a_pane_left() {
+        let all = ids(&["a", "b", "c"]);
+        let mut panes = Panes::default();
+        panes.split(&all);
+        panes.show(&all[1]);
+        panes.remove(&all[1], Some(all[0].clone()));
+        assert_eq!(panes.shown, vec![all[0].clone(), all[2].clone()]);
+        assert_eq!(panes.focused, Some(all[0].clone()));
+        panes.remove(&all[0], Some(all[1].clone()));
+        panes.remove(&all[2], Some(all[1].clone()));
+        assert_eq!(panes.shown, vec![all[1].clone()]);
+        assert_eq!(panes.focused, Some(all[1].clone()));
+    }
+
+    #[test]
+    fn a_registry_split_skips_folders_it_does_not_host() {
+        let registry = Registry::<Fake>::default();
+        let a = insert(&registry, "/h/prod");
+        let b = insert(&registry, "/h/prod-2");
+        let gone = ProfileId::parse("gone").expect("id");
+        assert!(registry.split(&[gone.clone(), b.clone(), a.clone()]));
+        assert_eq!(registry.panes().shown, vec![b.clone(), a.clone()]);
+        assert_eq!(registry.focused_id(), Some(a.clone()));
+        assert!(registry.is_shown(&b));
+        assert!(!registry.split(&[gone]));
+        assert_eq!(registry.ordered(), vec![b, a]);
     }
 
     #[test]
@@ -551,7 +719,7 @@ mod tests {
     }
 
     #[test]
-    fn a_label_routes_to_its_profile_and_only_the_studio_to_the_selected_one() {
+    fn a_label_routes_to_its_profile_and_only_the_studio_to_the_focused_one() {
         let registry = Registry::<Fake>::default();
         let a = insert(&registry, "/h/prod");
         let b = insert(&registry, "/h/prod-2");

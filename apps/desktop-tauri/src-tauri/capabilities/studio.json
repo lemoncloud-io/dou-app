@@ -15,6 +15,7 @@
         "allow-studio-profile-rename",
         "allow-studio-profiles",
         "allow-studio-profile-select",
+        "allow-studio-split",
         "allow-studio-get",
         "allow-studio-set",
         "allow-studio-events",

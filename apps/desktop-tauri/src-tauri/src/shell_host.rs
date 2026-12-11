@@ -292,6 +292,73 @@ impl Host for ShellHost {
         })?;
         crate::studio::handle_sock(&host, method, params).map_err(|e| e.to_json())
     }
+
+    fn profiles_list(&self) -> Value {
+        crate::studio::switcher::listing(&self.app)
+    }
+
+    fn profiles_show(&self, dir: &str) -> Result<Value, String> {
+        let root = PathBuf::from(dir);
+        on_main(&self.app, move |app| {
+            let host =
+                crate::studio::profiles::host_for(app, &root).inspect_err(|_| settle(app))?;
+            crate::studio::profiles::show(&host);
+            crate::shell_ui::panes_changed(app);
+            Ok(crate::studio::switcher::panes(app))
+        })
+    }
+
+    fn profiles_split(&self, dirs: Vec<String>) -> Result<Value, String> {
+        on_main(&self.app, move |app| {
+            let ids = dirs
+                .iter()
+                .map(|dir| {
+                    crate::studio::profiles::host_for(app, std::path::Path::new(dir))
+                        .map(|host| host.id.clone())
+                })
+                .collect::<Result<Vec<_>, String>>()
+                .inspect_err(|_| settle(app))?;
+            crate::studio::profiles::split(app, &ids);
+            crate::shell_ui::panes_changed(app);
+            Ok(crate::studio::switcher::panes(app))
+        })
+    }
+}
+
+fn settle(app: &AppHandle) {
+    if let Some(window) = crate::window::main_window(app) {
+        if let Err(error) = crate::window::recreate_main(app) {
+            logs::shell_warn(&format!(
+                "a profile's DoU view could not be added again: {error}"
+            ));
+        }
+        crate::studio::apply(&window);
+    }
+    crate::shell_ui::panes_changed(app);
+}
+
+const MAIN_THREAD_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
+
+fn on_main<T: Send + 'static>(
+    app: &AppHandle,
+    work: impl FnOnce(&AppHandle) -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    let (sender, receiver) = std::sync::mpsc::channel();
+    let handle = app.clone();
+    app.run_on_main_thread(move || {
+        let _ = sender.send(work(&handle));
+    })
+    .map_err(|e| e.to_string())?;
+    receiver
+        .recv_timeout(MAIN_THREAD_WAIT)
+        .map_err(|error| match error {
+            std::sync::mpsc::RecvTimeoutError::Timeout => {
+                "the window did not answer in time; the change may still apply".to_string()
+            }
+            std::sync::mpsc::RecvTimeoutError::Disconnected => {
+                "the window dropped the change before it ran".to_string()
+            }
+        })?
 }
 
 fn focus_route(app: &AppHandle) -> Route {
@@ -318,7 +385,7 @@ pub fn deliver_push(host: &ProfileHost, push: Push, test: bool) -> &'static str 
             return "off";
         }
     };
-    let route = crate::fcm::for_profile(route, host.is_selected());
+    let route = crate::fcm::for_profile(route, host.is_shown());
     crate::studio::switcher::count_hidden(host);
     match route {
         Route::InApp => {
