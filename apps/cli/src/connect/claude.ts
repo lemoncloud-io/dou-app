@@ -6,6 +6,7 @@ import { basename, dirname, join, posix, win32 } from 'node:path';
 import { POST_TOOL_NAMES, READ_TOOL_NAMES } from '@chatic/agent-tools';
 
 import { findClaude, findCodex, withPath } from '../ask/claudeBinary';
+import { HUB_ASK_TOOLS, HUB_READ_TOOLS } from '../hub/names';
 import { HARNESS_READ_TOOLS } from '../mcp/harnessTools';
 import { SETTINGS_UPDATE } from '../mcp/settingsTools';
 import type { Stage } from '../stage/presets';
@@ -199,10 +200,16 @@ export interface McpCommandLine {
     args: string[];
 }
 
-export const mcpCommandLine = (program: string[], profile: string, stage: Stage): McpCommandLine => {
+export const mcpCommandLine = (program: string[], profile: string, stage: Stage, hub = false): McpCommandLine => {
     const [command = 'dou', ...rest] = program;
-    return { command, args: [...rest, 'mcp', '--profile', profile, ...(stage === 'dev' ? ['--dev'] : [])] };
+    return {
+        command,
+        args: [...rest, 'mcp', ...(hub ? ['--hub'] : []), '--profile', profile, ...(stage === 'dev' ? ['--dev'] : [])],
+    };
 };
+
+export const registersHub = (stage: Stage, profile: string, home: string, platform: NodeJS.Platform): boolean =>
+    isDefaultProfile(stage, profile, home, platform);
 
 export type ConnectResult =
     | { connected: 'claude-code' | 'claude-desktop' | 'codex'; name: string }
@@ -245,9 +252,9 @@ export interface PermissionRules {
 }
 
 export const permissionRules = (name: string): PermissionRules => ({
-    allow: [...READ_TOOL_NAMES, ...HARNESS_READ_TOOLS].map(tool => `mcp__${name}__${tool}`),
+    allow: [...READ_TOOL_NAMES, ...HARNESS_READ_TOOLS, ...HUB_READ_TOOLS].map(tool => `mcp__${name}__${tool}`),
     posts: POST_TOOL_NAMES.map(tool => `mcp__${name}__${tool}`),
-    ask: [`mcp__${name}__${SETTINGS_UPDATE}`],
+    ask: [SETTINGS_UPDATE, ...HUB_ASK_TOOLS].map(tool => `mcp__${name}__${tool}`),
 });
 
 const strings = (value: unknown): string[] =>
@@ -287,7 +294,12 @@ export const connectClaude = async (env: ConnectEnv, request: ConnectRequest): P
     const sameName = registrations.filter(registration => registration.where === target && registration.name === name);
     const clashes = conflicts(registrations, target, name, request.profile, env.platform);
     if (clashes.length > 0 && !request.replace) return { conflict: clashes };
-    const line = mcpCommandLine(request.program, request.profile, request.stage);
+    const line = mcpCommandLine(
+        request.program,
+        request.profile,
+        request.stage,
+        registersHub(request.stage, request.profile, env.home, env.platform)
+    );
     if (!code) {
         const failed = writeDesktopConfig(env, servers => {
             servers[name] = { command: line.command, args: line.args };

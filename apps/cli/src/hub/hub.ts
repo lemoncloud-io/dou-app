@@ -1,0 +1,548 @@
+import { basename } from 'node:path';
+
+import { AgentToolError, toolErrorBody } from '@chatic/agent-tools';
+
+import { profileKey } from '../connect/claude';
+import { shellLink } from '../mcp/shellLink';
+import type { ShellCall } from '../mcp/shellLink';
+import { waitForEngine, studioShell } from './engineStart';
+import type { EngineStarter } from './engineStart';
+import {
+    createFolder,
+    deletable,
+    labelOf,
+    readDefault,
+    removeFolder,
+    resolveRef,
+    stageFolders,
+    writeDefault,
+    writeName,
+} from './profiles';
+import type { HubRoots } from './profiles';
+import { engineAlive, openUpstream, socketExists } from './upstream';
+import type { Upstream } from './upstream';
+
+export const HUB_NAME = 'dou';
+export const CHANNEL_METHOD = 'notifications/claude/channel';
+export const PROFILE_PARAM = 'profile';
+const DEFAULT_PROTOCOL = '2025-06-18';
+const RESCAN_MS = 15_000;
+const ENGINE_WAIT_MS = 20_000;
+const STATUS_TIMEOUT_MS = 3_000;
+const FIRST_LIST_WAIT_MS = 5_000;
+
+export const HUB_INSTRUCTIONS_SUFFIX = [
+    'This server reaches every DoU profile on this computer (each profile is its own account, device and storage).',
+    'Every DoU tool takes an optional profile argument: the folder name (prod, prod-2), the profile name, or its folder path; without it the call goes to the default profile.',
+    'profiles_list shows the profiles, which one is the default and which ones DoU Studio shows; profile_update changes the default.',
+    'Calls to different profiles run at the same time. Channel notifications carry the profile they came from in meta.profile.',
+].join(' ');
+
+interface ToolSpec {
+    name: string;
+    description: string;
+    inputSchema: Record<string, unknown>;
+    annotations?: Record<string, unknown>;
+}
+
+const PROFILE_PROPERTY = {
+    type: 'string',
+    description:
+        'The profile to act in: its folder name (prod, prod-2), its name, or its folder path. Default: the default profile (see profiles_list).',
+};
+
+const object = (properties: Record<string, unknown>, required: string[] = []): Record<string, unknown> => ({
+    type: 'object',
+    properties,
+    required,
+});
+
+export const HUB_TOOLS: ToolSpec[] = [
+    {
+        name: 'profiles_list',
+        description:
+            'List the DoU profiles on this computer: folder, name, whether it is the default, whether its engine runs, the account it is signed in to, and whether DoU Studio shows it.',
+        inputSchema: object({}),
+        annotations: { readOnlyHint: true },
+    },
+    {
+        name: 'profile_create',
+        description:
+            'Create a new profile: the next numbered folder, signed in as a new device guest. DoU Studio opens it when Studio runs. Connecting an account needs the person to approve a pairing code.',
+        inputSchema: object({
+            name: { type: 'string', description: 'A name for the profile (at most 40 characters).' },
+            default: { type: 'boolean', description: 'Make it the default profile.' },
+        }),
+    },
+    {
+        name: 'profile_update',
+        description:
+            'Change a profile: its name (empty removes it), whether it is the default profile, or the cloud and place its engine works in.',
+        inputSchema: object(
+            {
+                profile: PROFILE_PROPERTY,
+                name: { type: 'string' },
+                default: { type: 'boolean', description: 'true makes this the default profile.' },
+                cloudId: { type: 'string', description: 'Switch the engine to this cloud (see clouds_list).' },
+                siteId: { type: 'string', description: 'Switch the engine to this place of the cloud.' },
+            },
+            ['profile']
+        ),
+    },
+    {
+        name: 'profile_delete',
+        description:
+            'Delete a numbered profile folder (prod-2, dev-3) and everything in it: its sign-in, storage and settings. It cannot be undone. Its engine must not be running, DoU Studio must not host it, and neither the stage default nor the default profile can be deleted. Its Claude and Codex registrations are removed too.',
+        inputSchema: object({ profile: PROFILE_PROPERTY }, ['profile']),
+        annotations: { destructiveHint: true },
+    },
+    {
+        name: 'activity_list',
+        description:
+            'What the agent read, posted or did, newest first, per profile or across all connected profiles. Each entry carries its profile.',
+        inputSchema: object({
+            profile: { ...PROFILE_PROPERTY, description: 'One profile; without it, every connected profile.' },
+            limit: { type: 'integer', description: '1-200, default 50.' },
+        }),
+        annotations: { readOnlyHint: true },
+    },
+    {
+        name: 'profile_show',
+        description:
+            'Show a profile in DoU Studio: puts it in the focused pane and focuses it, opening it in Studio when needed. Changes what the person sees; use it when asked.',
+        inputSchema: object({ profile: PROFILE_PROPERTY }, ['profile']),
+    },
+    {
+        name: 'split_set',
+        description:
+            'Show 1 to 4 profiles side by side in DoU Studio, in this order. Changes what the person sees; use it when asked.',
+        inputSchema: object({ profiles: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 4 } }, [
+            'profiles',
+        ]),
+    },
+];
+
+export const withProfileParam = (tool: ToolSpec): ToolSpec => {
+    const schema = tool.inputSchema ?? object({});
+    const properties = (schema.properties as Record<string, unknown> | undefined) ?? {};
+    if (PROFILE_PARAM in properties) {
+        throw new Error(`The engine tool ${tool.name} already takes ${PROFILE_PARAM}; the hub cannot route it.`);
+    }
+    return { ...tool, inputSchema: { ...schema, properties: { ...properties, [PROFILE_PARAM]: PROFILE_PROPERTY } } };
+};
+
+export const tagNotification = (
+    message: Record<string, unknown>,
+    profile: string,
+    label: string
+): Record<string, unknown> => {
+    const params = (message.params ?? {}) as Record<string, unknown>;
+    const meta = (params.meta ?? {}) as Record<string, unknown>;
+    const content = typeof params.content === 'string' ? `[${label} · ${profile}] ${params.content}` : params.content;
+    return { ...message, params: { ...params, content, meta: { ...meta, profile } } };
+};
+
+export interface HubOptions {
+    roots: HubRoots;
+    home: string;
+    version: string;
+    starter: EngineStarter;
+    send: (line: string) => void;
+    shell?: (dir: string) => ShellCall;
+    rescanMs?: number;
+    remove?: (dir: string) => Promise<void>;
+    firstListWaitMs?: number;
+}
+
+type StudioEntry = { dir?: string; shown?: boolean; focused?: boolean };
+
+interface StudioView {
+    studio: string | null;
+    entries: StudioEntry[];
+}
+
+export interface Hub {
+    handle(line: string): Promise<void>;
+    dispose(): void;
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const textOf = (value: unknown): string | undefined =>
+    typeof value === 'string' && value.trim() ? value.trim() : undefined;
+
+const toolResult = (value: unknown): unknown => ({ content: [{ type: 'text', text: JSON.stringify(value ?? null) }] });
+
+const toolError = (error: unknown): unknown => ({
+    isError: true,
+    content: [{ type: 'text', text: JSON.stringify(toolErrorBody(error)) }],
+});
+
+export const createHub = ({
+    roots,
+    home,
+    version,
+    starter,
+    send,
+    shell = shellLink,
+    rescanMs = RESCAN_MS,
+    remove = async dir => removeFolder(dir),
+    firstListWaitMs = FIRST_LIST_WAIT_MS,
+}: HubOptions): Hub => {
+    const upstreams = new Map<string, Upstream>();
+    const opening = new Map<string, Promise<Upstream>>();
+    let studioDirs: string[] = [];
+    let engineTools: ToolSpec[] | null = null;
+    let loadingTools: Promise<ToolSpec[]> | null = null;
+    let listedWithoutEngine = false;
+    let instructions: string | undefined;
+    let timer: NodeJS.Timeout | null = null;
+    let disposed = false;
+
+    const write = (payload: Record<string, unknown>): void => {
+        if (!disposed) send(JSON.stringify({ jsonrpc: '2.0', ...payload }));
+    };
+
+    const known = (): string[] => {
+        const all = [home, ...stageFolders(roots), ...studioDirs];
+        const seen = new Set<string>();
+        return all.filter(dir => {
+            const key = profileKey(dir);
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+        });
+    };
+
+    const defaultDir = (): string => {
+        const chosen = readDefault(home);
+        if (!chosen) return home;
+        return known().find(dir => profileKey(dir) === profileKey(chosen)) ?? home;
+    };
+
+    const folderOf = (dir: string): string => basename(dir);
+
+    const onNotification = (dir: string, message: Record<string, unknown>): void => {
+        if (message.method !== CHANNEL_METHOD) return;
+        write(tagNotification(message, folderOf(dir), labelOf(dir, roots)));
+    };
+
+    const upstreamFor = async (dir: string, start: boolean): Promise<Upstream> => {
+        const key = profileKey(dir);
+        const open = upstreams.get(key);
+        if (open && !open.closed) return open;
+        const inFlight = opening.get(key);
+        if (inFlight) return inFlight;
+        const attempt = (async () => {
+            if (!(await engineAlive(dir))) {
+                if (!start) {
+                    throw new AgentToolError('engine_stopped', `The engine of ${folderOf(dir)} is not running.`);
+                }
+                await starter.start(dir);
+                if (!(await waitForEngine(dir, ENGINE_WAIT_MS))) {
+                    throw new AgentToolError('engine_unavailable', `The engine of ${folderOf(dir)} did not start.`);
+                }
+            }
+            const upstream = await openUpstream(dir, onNotification, { name: 'dou-hub', version });
+            try {
+                const init = await upstream.initialized();
+                instructions ??= textOf(init.instructions);
+            } catch (error) {
+                upstream.close();
+                throw error;
+            }
+            upstreams.set(key, upstream);
+            return upstream;
+        })();
+        opening.set(key, attempt);
+        try {
+            return await attempt;
+        } finally {
+            opening.delete(key);
+        }
+    };
+
+    const refreshStudio = async (): Promise<StudioView> => {
+        const studio = await studioShell(known());
+        if (!studio) {
+            studioDirs = [];
+            return { studio: null, entries: [] };
+        }
+        let entries: StudioEntry[] = [];
+        try {
+            const listed = (await shell(studio)('profiles.list')) as { profiles?: StudioEntry[] };
+            entries = listed.profiles ?? [];
+        } catch {
+            entries = [];
+        }
+        studioDirs = entries.map(entry => entry.dir).filter((dir): dir is string => typeof dir === 'string' && !!dir);
+        return { studio, entries };
+    };
+
+    const loadEngineTools = (): Promise<ToolSpec[]> => {
+        if (engineTools) return Promise.resolve(engineTools);
+        loadingTools ??= (async () => {
+            const upstream = await upstreamFor(defaultDir(), true);
+            const listed = (await upstream.request('tools/list')) as { tools?: ToolSpec[] };
+            engineTools = (listed.tools ?? []).map(withProfileParam);
+            if (listedWithoutEngine) write({ method: 'notifications/tools/list_changed' });
+            return engineTools;
+        })().finally(() => {
+            loadingTools = null;
+        });
+        return loadingTools;
+    };
+
+    const toolsWithin = async (waitMs: number): Promise<ToolSpec[] | null> => {
+        const loading = loadEngineTools().catch(() => null);
+        const timeout = new Promise<null>(resolve => {
+            setTimeout(() => resolve(null), waitMs).unref?.();
+        });
+        return Promise.race([loading, timeout]);
+    };
+
+    const connectAll = async (): Promise<StudioView> => {
+        const view = await refreshStudio().catch((): StudioView => ({ studio: null, entries: [] }));
+        await Promise.all(
+            known()
+                .filter(socketExists)
+                .map(dir => upstreamFor(dir, false).catch(() => undefined))
+        );
+        if (!engineTools) void loadEngineTools().catch(() => undefined);
+        return view;
+    };
+
+    const target = (args: Record<string, unknown>): string => {
+        const ref = textOf(args[PROFILE_PARAM]);
+        return ref ? resolveRef(ref, known(), roots) : defaultDir();
+    };
+
+    const studioCall = async (method: string, params: Record<string, unknown>): Promise<unknown> => {
+        const { studio } = await refreshStudio();
+        if (!studio) {
+            throw new AgentToolError('shell_unavailable', 'DoU Studio is not running, so this tool cannot run.');
+        }
+        try {
+            return await shell(studio)(method, params);
+        } catch (error) {
+            if (error instanceof AgentToolError && /unknown method/i.test(error.message)) {
+                throw new AgentToolError('studio_outdated', 'This DoU Studio has no split view yet; update it.');
+            }
+            throw error;
+        }
+    };
+
+    const status = async (dir: string): Promise<Record<string, unknown> | null> => {
+        const upstream = upstreams.get(profileKey(dir));
+        if (!upstream || upstream.closed) return null;
+        try {
+            const answer = (await upstream.request('dou/status', {}, STATUS_TIMEOUT_MS)) as Record<string, unknown>;
+            return {
+                signedIn: answer.signedIn === true,
+                guest: answer.guest === true,
+                userName: answer.userName ?? null,
+                cloudName: answer.cloudName ?? null,
+            };
+        } catch {
+            return null;
+        }
+    };
+
+    const hubTools: Record<string, (args: Record<string, unknown>) => Promise<unknown>> = {
+        profiles_list: async () => {
+            const { studio, entries } = await connectAll();
+            const chosen = profileKey(defaultDir());
+            const profiles = await Promise.all(
+                known().map(async dir => {
+                    const inStudio = entries.find(entry => entry.dir && profileKey(entry.dir) === profileKey(dir));
+                    const connected = upstreams.get(profileKey(dir));
+                    return {
+                        profile: folderOf(dir),
+                        dir,
+                        name: labelOf(dir, roots),
+                        default: profileKey(dir) === chosen,
+                        engine: connected && !connected.closed ? 'running' : 'stopped',
+                        account: await status(dir),
+                        studio: inStudio
+                            ? { hosted: true, shown: inStudio.shown === true, focused: inStudio.focused === true }
+                            : { hosted: false },
+                    };
+                })
+            );
+            return { profiles, studio: studio !== null };
+        },
+        profile_create: async args => {
+            const dir = createFolder(roots, textOf(args.name));
+            const via = await starter.start(dir);
+            if (!(await waitForEngine(dir, ENGINE_WAIT_MS))) {
+                throw new AgentToolError(
+                    'engine_unavailable',
+                    `${folderOf(dir)} was created but its engine did not start.`
+                );
+            }
+            const upstream = await upstreamFor(dir, false);
+            let signedIn: Record<string, unknown>;
+            try {
+                await upstream.request('dou/session/guest', {});
+                signedIn = { signedIn: true };
+            } catch (error) {
+                signedIn = { signedIn: false, reason: toolErrorBody(error).message };
+            }
+            if (args.default === true) writeDefault(home, dir);
+            return {
+                profile: folderOf(dir),
+                dir,
+                name: labelOf(dir, roots),
+                via,
+                default: args.default === true,
+                ...signedIn,
+            };
+        },
+        profile_update: async args => {
+            const dir = target(args);
+            const changed: Record<string, unknown> = {};
+            if (typeof args.name === 'string') changed.name = writeName(dir, args.name);
+            if (args.default === true) {
+                writeDefault(home, dir);
+                changed.default = true;
+            }
+            const cloudId = textOf(args.cloudId);
+            const siteId = textOf(args.siteId);
+            if (cloudId || siteId) {
+                const upstream = await upstreamFor(dir, true);
+                if (cloudId) changed.cloud = await upstream.request('dou/cloud/switch', { cloudId });
+                if (siteId) changed.site = await upstream.request('dou/site/switch', { siteId });
+            }
+            if (Object.keys(changed).length === 0) {
+                throw new AgentToolError('bad_params', 'Give name, default: true, cloudId or siteId.');
+            }
+            return { profile: folderOf(dir), ...changed };
+        },
+        profile_delete: async args => {
+            const dir = target(args);
+            const refused = deletable(roots, dir);
+            if (refused) throw new AgentToolError('not_allowed', refused);
+            if (profileKey(dir) === profileKey(defaultDir())) {
+                throw new AgentToolError('not_allowed', 'Make another profile the default first.');
+            }
+            const { entries } = await refreshStudio();
+            if (entries.some(entry => entry.dir && profileKey(entry.dir) === profileKey(dir))) {
+                throw new AgentToolError('profile_running', `DoU Studio has ${folderOf(dir)} open. Quit Studio first.`);
+            }
+            if (await engineAlive(dir)) {
+                throw new AgentToolError(
+                    'profile_running',
+                    `The engine of ${folderOf(dir)} is running. Stop that dou serve first.`
+                );
+            }
+            upstreams.get(profileKey(dir))?.close();
+            upstreams.delete(profileKey(dir));
+            await remove(dir);
+            return { deleted: folderOf(dir), dir };
+        },
+        activity_list: async args => {
+            const limit = typeof args.limit === 'number' ? Math.min(Math.max(Math.floor(args.limit), 1), 200) : 50;
+            const dirs = textOf(args[PROFILE_PARAM]) ? [target(args)] : known().filter(socketExists);
+            const lists = await Promise.all(
+                dirs.map(async (dir): Promise<Record<string, unknown>[]> => {
+                    try {
+                        const upstream = await upstreamFor(dir, false);
+                        const answer = (await upstream.request('dou/activity', { limit })) as {
+                            entries?: Record<string, unknown>[];
+                        };
+                        return (answer.entries ?? []).map(entry => ({ ...entry, profile: folderOf(dir) }));
+                    } catch {
+                        return [];
+                    }
+                })
+            );
+            const entries = lists
+                .flat()
+                .sort((a, b) => Number(b.at ?? 0) - Number(a.at ?? 0))
+                .slice(0, limit);
+            return { entries };
+        },
+        profile_show: async args => studioCall('profiles.show', { dir: target(args) }),
+        split_set: async args => {
+            const list = Array.isArray(args.profiles) ? args.profiles : [];
+            if (list.length < 1 || list.length > 4 || list.some(ref => typeof ref !== 'string')) {
+                throw new AgentToolError('bad_params', 'profiles holds 1 to 4 profiles.');
+            }
+            const dirs = (list as string[]).map(ref => resolveRef(ref, known(), roots));
+            return studioCall('profiles.split', { dirs });
+        },
+    };
+
+    const callTool = async (params: Record<string, unknown>): Promise<unknown> => {
+        const name = typeof params.name === 'string' ? params.name : '';
+        const args = isRecord(params.arguments) ? params.arguments : {};
+        const own = Object.hasOwn(hubTools, name) ? hubTools[name] : undefined;
+        if (own) {
+            try {
+                return toolResult(await own(args));
+            } catch (error) {
+                return toolError(error);
+            }
+        }
+        try {
+            const dir = target(args);
+            const upstream = await upstreamFor(dir, true);
+            const { [PROFILE_PARAM]: _dropped, ...rest } = args;
+            return await upstream.request('tools/call', { name, arguments: rest }, 0);
+        } catch (error) {
+            return toolError(error);
+        }
+    };
+
+    const answer = async (id: unknown, method: string, params: unknown): Promise<void> => {
+        const input = isRecord(params) ? params : {};
+        if (method === 'initialize') {
+            await toolsWithin(firstListWaitMs);
+            const asked = input.protocolVersion;
+            write({
+                id,
+                result: {
+                    protocolVersion: typeof asked === 'string' ? asked : DEFAULT_PROTOCOL,
+                    capabilities: { tools: { listChanged: true }, experimental: { 'claude/channel': {} } },
+                    serverInfo: { name: HUB_NAME, version },
+                    instructions: [instructions, HUB_INSTRUCTIONS_SUFFIX].filter(Boolean).join(' '),
+                },
+            });
+            void connectAll();
+            timer ??= setInterval(() => void connectAll(), rescanMs);
+            timer.unref?.();
+            return;
+        }
+        if (method === 'ping') return write({ id, result: {} });
+        if (method === 'tools/list') {
+            const tools = engineTools ?? (await toolsWithin(firstListWaitMs));
+            if (!tools) listedWithoutEngine = true;
+            return write({ id, result: { tools: [...(tools ?? []), ...HUB_TOOLS] } });
+        }
+        if (method === 'tools/call') return write({ id, result: await callTool(input) });
+        write({ id, error: { code: -32601, message: `unknown method ${method}` } });
+    };
+
+    return {
+        handle: async line => {
+            let request: unknown;
+            try {
+                request = JSON.parse(line);
+            } catch {
+                return write({ id: null, error: { code: -32700, message: 'parse error' } });
+            }
+            if (!isRecord(request) || typeof request.method !== 'string') {
+                return write({ id: null, error: { code: -32600, message: 'invalid request' } });
+            }
+            if (!('id' in request)) return;
+            await answer(request.id ?? null, request.method, request.params);
+        },
+        dispose: () => {
+            disposed = true;
+            if (timer) clearInterval(timer);
+            for (const upstream of upstreams.values()) upstream.close();
+            upstreams.clear();
+        },
+    };
+};

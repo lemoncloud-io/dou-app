@@ -111,16 +111,19 @@ export const mcpPipe = async ({
 export interface McpArgs {
     profile: string;
     stage: Stage;
+    hub: boolean;
 }
 
 export const mcpArgs = (argv: string[]): McpArgs | null => {
     let profile: string | undefined;
     let dev = false;
     let command = false;
+    let hub = false;
     for (let index = 0; index < argv.length; index += 1) {
         const arg = argv[index] ?? '';
         if (arg === 'mcp' && !command) command = true;
         else if (arg === '--dev' && !dev) dev = true;
+        else if (arg === '--hub' && !hub) hub = true;
         else if (arg === '--profile' && profile === undefined && argv[index + 1] !== undefined) {
             profile = argv[index + 1];
             index += 1;
@@ -129,5 +132,5 @@ export const mcpArgs = (argv: string[]): McpArgs | null => {
     }
     if (!command || profile === '') return null;
     const stage: Stage = dev ? 'dev' : 'prod';
-    return { profile: resolveProfile(profile, stage), stage };
+    return { profile: resolveProfile(profile, stage), stage, hub };
 };

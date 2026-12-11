@@ -16,6 +16,7 @@ import {
     findRegistrations,
     grantClaudeCodePermissions,
     mcpCommandLine,
+    registersHub,
     sameProfile,
     serverName,
 } from '../connect/claude';
@@ -157,7 +158,12 @@ export const registerMethods = ({
             ];
             const claude = claudeVersion.code === 0;
             const desktopInstalled = env.exists(dirname(desktopConfigPath(env)));
-            const line = mcpCommandLine(registered(), profile, stage);
+            const line = mcpCommandLine(
+                registered(),
+                profile,
+                stage,
+                registersHub(stage, profile, env.home, env.platform)
+            );
             return {
                 name,
                 profile,

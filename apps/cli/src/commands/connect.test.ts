@@ -65,6 +65,7 @@ describe('dou connect claude', () => {
             '--',
             '/opt/homebrew/bin/dou',
             'mcp',
+            '--hub',
             '--profile',
             prod,
         ]);
