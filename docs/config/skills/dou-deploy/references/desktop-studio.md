@@ -42,7 +42,7 @@ update feeds: `desktop-studio-<env>-updates`, which builds from this route read,
 `dou-studio-<env>-updates`, which installed v0.1.0 and v0.2.0 apps read until they update. A release that already
 exists stops the run. The release body starts with `<!-- desktop-studio-release status=success -->`.
 
-A prod tag runs the prod guard (`node scripts/web-release product-guard`) before any build, and stops when the
+A prod tag runs the prod guard (`node scripts/web-release guard --product desktop-studio --strict true`) before any build, and stops when the
 same-version dev tag is missing or on another commit, the dev release lacks that success marker, or the version
 is not above the highest `desktop-studio-prod-v*` release. Prod runs queue and never overlap. A manual run
 (`gh workflow run build-desktop-studio.yml -f stage=<env>`) builds run artifacts only and never releases.

@@ -62,7 +62,7 @@ jobs:
               if: github.event_name == 'push'
               shell: bash
               run: |
-                  node scripts/web-release product-resolve --product desktop-studio --tag "$GITHUB_REF_NAME" | tee -a "$GITHUB_OUTPUT"
+                  node scripts/web-release product-tag --ref "$GITHUB_REF" --product desktop-studio | tee -a "$GITHUB_OUTPUT"
 
             - name: prod guard
               if: github.event_name == 'push' && steps.tag.outputs.env == 'prod'
@@ -73,8 +73,8 @@ jobs:
                   git fetch --no-tags --force origin \
                       'refs/tags/desktop-studio-dev-v*:refs/tags/desktop-studio-dev-v*' \
                       'refs/tags/desktop-studio-prod-v*:refs/tags/desktop-studio-prod-v*'
-                  node scripts/web-release product-guard --product desktop-studio --marker desktop-studio-release \
-                      --tag "$GITHUB_REF_NAME" | tee -a "$GITHUB_STEP_SUMMARY"
+                  node scripts/web-release guard --tag "$GITHUB_REF_NAME" --product desktop-studio \
+                      --marker desktop-studio-release --strict true | tee -a "$GITHUB_STEP_SUMMARY"
 
             - name: check the version, the tag and the secrets
               id: plan
