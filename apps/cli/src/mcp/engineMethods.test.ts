@@ -88,7 +88,7 @@ describe('register methods', () => {
             name: 'dou',
             claudeCode: 'not-installed',
             claudeDesktop: 'not-installed',
-            command: `/usr/local/bin/node /usr/local/lib/dou/main.mjs mcp --profile ${prod}`,
+            command: `/usr/local/bin/node /usr/local/lib/dou/main.mjs mcp --hub --profile ${prod}`,
         });
 
         const config = desktopConfigPath(env);

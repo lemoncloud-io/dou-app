@@ -6,6 +6,7 @@ import {
     EXIT_NOT_FOUND,
     EXIT_TIMED_OUT,
     mcpCommandLine,
+    registersHub,
     sameProfile,
     serverName,
 } from './claude';
@@ -98,7 +99,12 @@ export const connectCodex = async (env: ConnectEnv, request: CodexConnectRequest
     }
     const clashes = conflicts(registrations, 'codex', name, request.profile, env.platform);
     if (clashes.length > 0 && !request.replace) return { conflict: clashes };
-    const line = mcpCommandLine(request.program, request.profile, request.stage);
+    const line = mcpCommandLine(
+        request.program,
+        request.profile,
+        request.stage,
+        registersHub(request.stage, request.profile, env.home, env.platform)
+    );
     if (ours) {
         const removed = await run(env, ['mcp', 'remove', name]);
         if (removed.code !== 0) return { failed: failureOf('remove', removed) };

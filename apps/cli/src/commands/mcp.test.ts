@@ -34,8 +34,18 @@ const capture = () => {
 
 describe('mcpArgs', () => {
     it('takes only the registered shape and leaves everything else to the full cli', () => {
-        expect(mcpArgs(['mcp', '--profile', '/p/x'])).toEqual({ profile: resolve('/p/x'), stage: 'prod' });
-        expect(mcpArgs(['--profile=/p/x', '--dev', 'mcp'])).toEqual({ profile: resolve('/p/x'), stage: 'dev' });
+        expect(mcpArgs(['mcp', '--profile', '/p/x'])).toEqual({ profile: resolve('/p/x'), stage: 'prod', hub: false });
+        expect(mcpArgs(['--profile=/p/x', '--dev', 'mcp'])).toEqual({
+            profile: resolve('/p/x'),
+            stage: 'dev',
+            hub: false,
+        });
+        expect(mcpArgs(['mcp', '--hub', '--profile', '/p/x'])).toEqual({
+            profile: resolve('/p/x'),
+            stage: 'prod',
+            hub: true,
+        });
+        expect(mcpArgs(['mcp', '--hub', '--hub'])).toBeNull();
         expect(mcpArgs(['--dev', 'mcp'])?.profile).toMatch(/\.dou[\\/]dev$/);
         expect(mcpArgs(['mcp', '--help'])).toBeNull();
         expect(mcpArgs(['rooms', '--allow', 'mcp'])).toBeNull();
