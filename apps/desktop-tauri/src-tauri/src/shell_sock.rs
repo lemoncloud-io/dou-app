@@ -424,8 +424,8 @@ mod tests {
             Ok(json!({ "panes": [dir], "focused": dir }))
         }
         fn profiles_split(&self, dirs: Vec<String>) -> Result<Value, String> {
-            if dirs.iter().any(|dir| dir == "/elsewhere") {
-                return Err("/elsewhere runs in another process".into());
+            if dirs.iter().any(|dir| dir.ends_with("elsewhere")) {
+                return Err("elsewhere runs in another process".into());
             }
             self.calls
                 .lock()
@@ -549,6 +549,14 @@ mod tests {
         );
     }
 
+    fn at(name: &str) -> String {
+        if cfg!(windows) {
+            format!("C:\\h\\{name}")
+        } else {
+            format!("/h/{name}")
+        }
+    }
+
     #[test]
     fn the_profile_methods_list_show_and_split_within_the_screen_area() {
         let host = Fake::default();
@@ -556,17 +564,20 @@ mod tests {
         assert_eq!(list["result"]["focused"], "/h/prod");
         let show = ask(
             &host,
-            json!({ "id": 2, "method": "profiles.show", "params": { "dir": "/h/prod-2" } }),
+            json!({ "id": 2, "method": "profiles.show", "params": { "dir": at("prod-2") } }),
         );
-        assert_eq!(show["result"]["focused"], "/h/prod-2");
+        assert_eq!(show["result"]["focused"], at("prod-2"));
         let split = ask(
             &host,
-            json!({ "id": 3, "method": "profiles.split", "params": { "dirs": ["/h/a", "/h/b"] } }),
+            json!({ "id": 3, "method": "profiles.split", "params": { "dirs": [at("a"), at("b")] } }),
         );
-        assert_eq!(split["result"]["panes"], json!(["/h/a", "/h/b"]));
+        assert_eq!(split["result"]["panes"], json!([at("a"), at("b")]));
         assert_eq!(
             *host.calls.lock().expect("lock"),
-            vec!["show:/h/prod-2", "split:/h/a,/h/b"]
+            vec![
+                format!("show:{}", at("prod-2")),
+                format!("split:{},{}", at("a"), at("b"))
+            ]
         );
         for params in [json!({}), json!({ "dir": "relative" }), json!({ "dir": 3 })] {
             let reply = ask(
@@ -577,9 +588,9 @@ mod tests {
         }
         for dirs in [
             json!([]),
-            json!(["/a", "/b", "/c", "/d", "/e"]),
-            json!(["/a", "b"]),
-            json!("/a"),
+            json!([at("a"), at("b"), at("c"), at("d"), at("e")]),
+            json!([at("a"), "b"]),
+            json!(at("a")),
         ] {
             let reply = ask(
                 &host,
@@ -589,7 +600,7 @@ mod tests {
         }
         let held = ask(
             &host,
-            json!({ "id": 6, "method": "profiles.split", "params": { "dirs": ["/elsewhere"] } }),
+            json!({ "id": 6, "method": "profiles.split", "params": { "dirs": [at("elsewhere")] } }),
         );
         assert_eq!(held["error"]["code"], -32000);
         let unknown = ask(&host, json!({ "id": 7, "method": "profiles.close" }));
@@ -598,7 +609,7 @@ mod tests {
         for method in ["profiles.list", "profiles.show", "profiles.split"] {
             let refused = ask(
                 &host,
-                json!({ "id": 8, "method": method, "params": { "dir": "/h/x", "dirs": ["/h/x"] } }),
+                json!({ "id": 8, "method": method, "params": { "dir": at("x"), "dirs": [at("x")] } }),
             );
             assert_eq!(refused["error"]["code"], -32000, "{method}");
             assert!(

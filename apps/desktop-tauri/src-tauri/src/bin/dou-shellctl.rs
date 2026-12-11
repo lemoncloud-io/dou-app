@@ -273,11 +273,14 @@ mod tests {
         );
         assert_eq!(
             call(&["profiles", "show", "/h/prod-2"]),
-            Ok(("profiles.show", json!({ "dir": "/h/prod-2" })))
+            Ok((
+                "profiles.show",
+                json!({ "dir": folder("/h/prod-2").expect("folder") })
+            ))
         );
         let (method, params) = call(&["profiles", "split", "/h/a", "b"]).expect("split");
         assert_eq!(method, "profiles.split");
-        assert_eq!(params["dirs"][0], "/h/a");
+        assert_eq!(params["dirs"][0], folder("/h/a").expect("folder"));
         assert!(
             params["dirs"][1]
                 .as_str()
