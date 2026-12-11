@@ -32,7 +32,7 @@ pub fn present(host: &ProfileHost, title: &str, body: &str, path: Option<&str>) 
 pub fn tapped_profile(app: &AppHandle, id: Option<&str>) -> Option<std::sync::Arc<ProfileHost>> {
     match id.and_then(ProfileId::parse) {
         Some(id) => crate::profile_host::find(app, &id),
-        None => crate::profile_host::selected(app),
+        None => crate::profile_host::focused(app),
     }
 }
 

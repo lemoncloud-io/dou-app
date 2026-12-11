@@ -9,6 +9,7 @@
         'studio_profile_select',
         'studio_profiles',
         'studio_set_expanded',
+        'studio_split',
     ]);
     let profile = null;
     const scoped = (command, args) =>

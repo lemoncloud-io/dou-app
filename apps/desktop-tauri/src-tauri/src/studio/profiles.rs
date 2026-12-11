@@ -287,7 +287,7 @@ fn default_root(app: &AppHandle) -> Option<PathBuf> {
 }
 
 fn current_root(app: &AppHandle) -> Option<PathBuf> {
-    crate::profile_host::selected(app).map(|host| host.paths.root().to_path_buf())
+    crate::profile_host::focused(app).map(|host| host.paths.root().to_path_buf())
 }
 
 pub fn names_of(app: &AppHandle, roots: &[PathBuf]) -> Vec<Option<String>> {
@@ -427,17 +427,26 @@ fn spawn(root: &Path, default_root: &Path) -> Result<(), String> {
 }
 
 pub fn show(host: &Arc<ProfileHost>) {
-    let app = host.app();
-    let changed = crate::profile_host::profiles(app)
-        .is_some_and(|all| all.selected_id().as_ref() != Some(&host.id) && all.select(&host.id));
-    if !changed {
+    present(host.app(), |all| all.show(&host.id));
+}
+
+pub fn split(app: &AppHandle, ids: &[crate::profile_host::ProfileId]) {
+    present(app, |all| all.split(ids));
+}
+
+fn present(app: &AppHandle, change: impl FnOnce(&crate::profile_host::Profiles) -> bool) {
+    let Some(all) = crate::profile_host::profiles(app) else {
+        return;
+    };
+    let before = all.panes();
+    if !change(&all) {
         return;
     }
-    super::switcher::shown(host);
-    super::forget_insets();
+    let after = all.panes();
+    super::switcher::shown(app);
     if let Some(window) = crate::window::main_window(app) {
         if let Err(error) = crate::window::recreate_main(app) {
-            host.warn(&format!(
+            crate::logs::shell_warn(&format!(
                 "a profile's DoU view could not be added again: {error}"
             ));
         }
@@ -445,26 +454,68 @@ pub fn show(host: &Arc<ProfileHost>) {
     }
     for (label, view) in app.webview_windows() {
         match crate::profile_host::ViewAddress::parse(&label) {
-            Some(address) if address.profile == host.id => {
+            Some(address)
+                if after.is_shown(&address.profile) && !before.is_shown(&address.profile) =>
+            {
                 let _ = view.show();
             }
-            Some(_) => {
+            Some(address)
+                if before.is_shown(&address.profile) && !after.is_shown(&address.profile) =>
+            {
                 let _ = view.hide();
             }
-            None => {}
+            _ => {}
         }
     }
+    let Some(host) = crate::profile_host::focused(app) else {
+        return;
+    };
     if let Some(view) = host.main_webview() {
         let _ = view.set_focus();
+    }
+    if before.focused == after.focused {
+        return;
     }
     let _ = app.emit_to(
         crate::window::STUDIO,
         super::CHANGED_EVENT,
-        super::view(host),
+        super::view(&host),
     );
     apply_title(app);
     let _ = app.emit_to(crate::window::STUDIO, CHANGED_EVENT, view(app));
-    host.log("this profile is now shown in the window");
+    host.log("this profile now has the focus in the window");
+}
+
+pub fn host_for(app: &AppHandle, root: &Path) -> Result<Arc<ProfileHost>, String> {
+    if let Some(host) = crate::profile_host::all(app)
+        .into_iter()
+        .find(|host| same(host.paths.root(), root))
+    {
+        return Ok(host);
+    }
+    if hosts_one_profile() {
+        return Err("this macOS shows one profile per window".to_string());
+    }
+    if running(root) {
+        return Err(format!(
+            "{} runs in another process; quit it there first",
+            root.display()
+        ));
+    }
+    let default_root = default_root(app).ok_or("no home folder")?;
+    let opening = crate::profile_open::Opening {
+        custom: !same(root, &default_root),
+        root: root.to_path_buf(),
+        ..Default::default()
+    };
+    match ProfileHost::open(app, opening) {
+        Ok(host) => {
+            crate::logs::shell(&format!("opened profile {} here", root.display()));
+            Ok(host)
+        }
+        Err(crate::profile_open::OpenError::Hosted(host)) => Ok(host),
+        Err(error) => Err(error.to_string()),
+    }
 }
 
 pub fn rename(app: &AppHandle, name: &str) -> Result<Value, String> {
@@ -473,7 +524,7 @@ pub fn rename(app: &AppHandle, name: &str) -> Result<Value, String> {
     apply_title(app);
     let value = view(app);
     let _ = app.emit_to(crate::window::STUDIO, CHANGED_EVENT, value.clone());
-    if let Some(host) = crate::profile_host::selected(app) {
+    if let Some(host) = crate::profile_host::focused(app) {
         host.log(&format!("renamed profile {}", current.display()));
     }
     Ok(value)

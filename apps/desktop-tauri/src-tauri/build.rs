@@ -32,6 +32,8 @@ fn main() {
         "studio_profile_rename",
         "studio_profiles",
         "studio_profile_select",
+        "studio_split",
+        "pane_pointer",
         "start_state",
         "start_retry",
         "studio_get",

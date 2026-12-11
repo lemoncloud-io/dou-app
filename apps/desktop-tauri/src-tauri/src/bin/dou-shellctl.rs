@@ -9,6 +9,9 @@ const USAGE: &str = "usage: dou-shellctl --profile <dir> <command>
   reload
   focus
   profile-open <folder>           (host that profile in this window and show it)
+  profiles list
+  profiles show <folder>          (put it in the focused pane and focus it)
+  profiles split <folder>...      (1 to 4 folders, one pane each, in order)
   app-source [<folder|url|default>]
   mini-app open <folder|url>
   mini-app list
@@ -55,6 +58,36 @@ fn studio_call(rest: &[String]) -> Result<(&'static str, Value), String> {
             ))
         }
         _ => Err("studio takes get, set, events or push".to_string()),
+    }
+}
+
+fn folder(text: &str) -> Result<String, String> {
+    std::path::absolute(text)
+        .map(|dir| dir.display().to_string())
+        .map_err(|e| format!("{text}: {e}"))
+}
+
+fn profiles_call(rest: &[String]) -> Result<(&'static str, Value), String> {
+    match rest.get(1).map(String::as_str) {
+        Some("list") => Ok(("profiles.list", json!({}))),
+        Some("show") => {
+            let dir = rest.get(2).ok_or("profiles show needs a folder")?;
+            Ok(("profiles.show", json!({ "dir": folder(dir)? })))
+        }
+        Some("split") => {
+            let dirs = rest[2..]
+                .iter()
+                .map(|dir| folder(dir))
+                .collect::<Result<Vec<_>, _>>()?;
+            if !(1..=dou_studio::MAX_PANES).contains(&dirs.len()) {
+                return Err(format!(
+                    "profiles split takes 1 to {} folders",
+                    dou_studio::MAX_PANES
+                ));
+            }
+            Ok(("profiles.split", json!({ "dirs": dirs })))
+        }
+        _ => Err("profiles takes list, show or split".to_string()),
     }
 }
 
@@ -158,6 +191,10 @@ fn run(args: &[String]) -> Result<String, String> {
                 })
                 .unwrap_or_default())
         }
+        "profiles" => {
+            let (method, params) = profiles_call(&rest)?;
+            show(call(&paths, method, params)?)
+        }
         "studio" => {
             let (method, params) = studio_call(&rest)?;
             show(call(&paths, method, params)?)
@@ -225,6 +262,34 @@ mod tests {
         );
         assert!(call(&["studio", "set", "net.offline"]).is_err());
         assert!(call(&["studio"]).is_err());
+    }
+
+    #[test]
+    fn profiles_commands_send_absolute_folders() {
+        let call = |items: &[&str]| profiles_call(&list(items));
+        assert_eq!(
+            call(&["profiles", "list"]),
+            Ok(("profiles.list", json!({})))
+        );
+        assert_eq!(
+            call(&["profiles", "show", "/h/prod-2"]),
+            Ok((
+                "profiles.show",
+                json!({ "dir": folder("/h/prod-2").expect("folder") })
+            ))
+        );
+        let (method, params) = call(&["profiles", "split", "/h/a", "b"]).expect("split");
+        assert_eq!(method, "profiles.split");
+        assert_eq!(params["dirs"][0], folder("/h/a").expect("folder"));
+        assert!(
+            params["dirs"][1]
+                .as_str()
+                .is_some_and(|dir| std::path::Path::new(dir).is_absolute())
+        );
+        assert!(call(&["profiles", "split"]).is_err());
+        assert!(call(&["profiles", "split", "/a", "/b", "/c", "/d", "/e"]).is_err());
+        assert!(call(&["profiles", "show"]).is_err());
+        assert!(call(&["profiles"]).is_err());
     }
 
     #[test]

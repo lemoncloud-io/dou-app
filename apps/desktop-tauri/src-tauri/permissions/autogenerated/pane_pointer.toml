@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-pane-pointer"
+description = "Enables the pane_pointer command without any pre-configured scope."
+commands.allow = ["pane_pointer"]
+
+[[permission]]
+identifier = "deny-pane-pointer"
+description = "Denies the pane_pointer command without any pre-configured scope."
+commands.deny = ["pane_pointer"]
