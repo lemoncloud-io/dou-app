@@ -227,8 +227,8 @@ No relay user counts as a guest, as on the account hub.
 
 ## Cloud invites: the phone check and saving to the account
 
-Behind `feature.auth.inviteAcceptPhoneVerify` and `feature.auth.guestCloudSave` (off by default, on in
-LOCAL and DEV), desktop follows the same rules as apps/web, and takes the decisions from the same flows in
+Behind `feature.auth.inviteAcceptPhoneVerify` (off by default, on in LOCAL and DEV) and
+`feature.auth.guestCloudSave` (on in every stage), desktop follows the same rules as apps/web, and takes the decisions from the same flows in
 [libs/core/auth docs/invite](../../../../libs/core/auth/docs/invite/README.md). The reasoning is
 [ADR-0401](../../../../docs/adr/0401-cloud-invites-check-the-phone-and-clouds-joined-without-sign-in-save-to-the-account.md).
 

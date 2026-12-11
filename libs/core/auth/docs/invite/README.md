@@ -8,7 +8,8 @@ the joined list) are `AuthRepository`'s; this package decides the order, the sta
 means. Why the flows look like this is
 [ADR-0401](../../../../../docs/adr/0401-cloud-invites-check-the-phone-and-clouds-joined-without-sign-in-save-to-the-account.md).
 
-Both flows are behind flags in `@chatic/config`, off by default and on in LOCAL and DEV:
+Both flows are behind flags in `@chatic/config`. The phone check is off by default and on in LOCAL and DEV;
+the cloud save is on in every stage, and the server can turn it off:
 
 | Flag                                   | Turns on                                                                                                                                                                                                                             |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
