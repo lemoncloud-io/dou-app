@@ -17,11 +17,7 @@ jobs:
         name: Check changed projects
         runs-on: ubuntu-latest
         outputs:
-            # admin and landing moved to their own repository and deploy from there —
-            # force-skip both here. Downstream jobs read these outputs.
-            admin: 'false'
             web: ${{ steps.filter.outputs.web == 'true' && 'true' || 'false' }}
-            landing: 'false'
             desktopweb: ${{ steps.filter.outputs.desktopweb == 'true' && 'true' || 'false' }}
             blockkitbuilder: ${{ steps.filter.outputs.blockkitbuilder == 'true' && 'true' || 'false' }}
             projects: ${{ steps.filter.outputs.changes }}
@@ -37,28 +33,6 @@ jobs:
               with:
                   base: 'develop'
                   filters: |
-                      admin:
-                          - 'apps/admin/src/**'
-                          - 'apps/admin/public/**'
-                          - 'apps/admin/index.html'
-                          - 'apps/admin/vite.config.mts'
-                          - 'apps/admin/project.json'
-                          - 'apps/admin/tsconfig*.json'
-                          - 'apps/admin/tailwind.config.js'
-                          - 'apps/admin/postcss.config.js'
-                          # Shared sources. Every deployable app compiles these in, so a change
-                          # confined to one of them has to redeploy the app that carries it.
-                          #
-                          # `libs/**` deliberately, not the specific libs this app imports. A
-                          # hand-maintained list is what produced the bug this replaces: the
-                          # filters listed only `apps/<name>/**`, so a change to libs/data,
-                          # libs/shared or libs/policy-content set has-changes=false and shipped
-                          # nothing — a legal-text fix would sit on the branch until an unrelated
-                          # app change carried it out. Over-deploying costs a build; under-deploying
-                          # is silent. If the wasted builds ever matter, derive the set from
-                          # `nx affected` rather than by hand.
-                          - 'libs/**'
-                          - 'assets/**'
                       web:
                           - 'apps/web/src/**'
                           - 'apps/web/public/**'
@@ -68,31 +42,6 @@ jobs:
                           - 'apps/web/tsconfig*.json'
                           - 'apps/web/tailwind.config.js'
                           - 'apps/web/postcss.config.js'
-                          # Shared sources. Every deployable app compiles these in, so a change
-                          # confined to one of them has to redeploy the app that carries it.
-                          #
-                          # `libs/**` deliberately, not the specific libs this app imports. A
-                          # hand-maintained list is what produced the bug this replaces: the
-                          # filters listed only `apps/<name>/**`, so a change to libs/data,
-                          # libs/shared or libs/policy-content set has-changes=false and shipped
-                          # nothing — a legal-text fix would sit on the branch until an unrelated
-                          # app change carried it out. Over-deploying costs a build; under-deploying
-                          # is silent. If the wasted builds ever matter, derive the set from
-                          # `nx affected` rather than by hand.
-                          - 'libs/**'
-                          - 'assets/**'
-                      landing:
-                          - 'apps/landing/src/**'
-                          - 'apps/landing/public/**'
-                          - 'apps/landing/index.html'
-                          - 'apps/landing/prerender/**'
-                          - 'scripts/deploy-landing.sh'
-                          - 'scripts/noindex-dev-build.mjs'
-                          - 'apps/landing/vite.config.mts'
-                          - 'apps/landing/project.json'
-                          - 'apps/landing/tsconfig*.json'
-                          - 'apps/landing/tailwind.config.js'
-                          - 'apps/landing/postcss.config.js'
                           # Shared sources. Every deployable app compiles these in, so a change
                           # confined to one of them has to redeploy the app that carries it.
                           #
@@ -169,7 +118,7 @@ jobs:
 
     version-update:
         needs: changes
-        if: ${{ needs.changes.outputs.admin == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.landing == 'true' || needs.changes.outputs.desktopweb == 'true' || needs.changes.outputs.blockkitbuilder == 'true' }}
+        if: ${{ needs.changes.outputs.web == 'true' || needs.changes.outputs.desktopweb == 'true' || needs.changes.outputs.blockkitbuilder == 'true' }}
         name: Update Versions
         runs-on: ubuntu-latest
         permissions:
@@ -177,9 +126,7 @@ jobs:
             pull-requests: write
         outputs:
             root-version: ${{ steps.version-update.outputs.root-version }}
-            admin-version: ${{ steps.version-update.outputs.admin-version }}
             web-version: ${{ steps.version-update.outputs.web-version }}
-            landing-version: ${{ steps.version-update.outputs.landing-version }}
             desktopweb-version: ${{ steps.version-update.outputs.desktopweb-version }}
         steps:
             - name: Check out repository
@@ -234,8 +181,6 @@ jobs:
 
                   PROJECTS=()
                   [[ "${{ needs.changes.outputs.web }}" == "true" ]] && PROJECTS+=("web")
-                  [[ "${{ needs.changes.outputs.admin }}" == "true" ]] && PROJECTS+=("admin")
-                  [[ "${{ needs.changes.outputs.landing }}" == "true" ]] && PROJECTS+=("landing")
                   [[ "${{ needs.changes.outputs.desktopweb }}" == "true" ]] && PROJECTS+=("desktop-web")
 
                   if [ ${#PROJECTS[@]} -eq 0 ]; then
@@ -251,12 +196,6 @@ jobs:
 
                   WEB_VERSION=$(node -p "require('./apps/web/package.json').version")
                   echo "web-version=${WEB_VERSION}" >> $GITHUB_OUTPUT
-
-                  ADMIN_VERSION=$(node -p "require('./apps/admin/package.json').version")
-                  echo "admin-version=${ADMIN_VERSION}" >> $GITHUB_OUTPUT
-
-                  LANDING_VERSION=$(node -p "require('./apps/landing/package.json').version")
-                  echo "landing-version=${LANDING_VERSION}" >> $GITHUB_OUTPUT
 
                   DESKTOPWEB_VERSION=$(node -p "require('./apps/desktop-web/package.json').version")
                   echo "desktopweb-version=${DESKTOPWEB_VERSION}" >> $GITHUB_OUTPUT
@@ -275,7 +214,7 @@ jobs:
 
     create-draft-release:
         needs: [changes, version-update]
-        if: ${{ needs.changes.outputs.admin == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.landing == 'true' }}
+        if: ${{ needs.changes.outputs.web == 'true' }}
         runs-on: ubuntu-latest
         permissions:
             contents: write
@@ -301,13 +240,6 @@ jobs:
                 project: ${{ fromJson(needs.changes.outputs.matrix) }}
                 include:
                     - project: web
-                      prefix: WEB
-                    - project: admin
-                      prefix: ADMIN
-                    # landing reuses WEB_* env secrets too: its account surface signs in to the web app's
-                    # relay session, so every address must match the web app's. Only its S3/CloudFront
-                    # target differs (LANDING_* in the deploy step).
-                    - project: landing
                       prefix: WEB
                     # desktop-web reuses WEB_* env secrets (same backend/firebase config);
                     # only its S3/CloudFront target differs (DESKTOP_* in the deploy step).
@@ -348,10 +280,6 @@ jobs:
               if: ${{ steps.cache-dependencies.outputs.cache-hit != 'true' }}
               run: yarn install --frozen-lockfile
 
-            - name: Install Chromium for the landing prerender
-              if: ${{ matrix.project == 'landing' }}
-              run: npx playwright install --with-deps chromium
-
             - name: Configure AWS Credentials
               uses: aws-actions/configure-aws-credentials@v4
               with:
@@ -362,10 +290,7 @@ jobs:
             - name: Generate env file
               # Skipped for the builder: it has no `import.meta.env` reference to feed, and
               # every VITE_* line would come out empty.
-              # The VITE_D1_*/VITE_V1_* lines are admin's per-stage targets, one value for every
-              # build. Relay, archive and socket are the web app's own servers, so they reuse its
-              # DEV/PROD secrets; goods and presence have ADMIN_<STAGE>_* secrets of their own.
-              # Other apps get empty values. finish-deploy-env drops the empty lines, then stops the
+              # Lines an app does not use come out empty. finish-deploy-env drops those, then stops the
               # job when a backend key the app carries (scripts/env-keys.js) is missing or VITE_ENV
               # is not this stage, and prints only key names.
               if: ${{ matrix.project != 'block-kit-builder' }}
@@ -389,16 +314,6 @@ jobs:
                   VITE_DEBUG_CODE=${{ secrets[format('{0}_DEV_DEBUG_CODE', matrix.prefix)] }}
                   VITE_APP_SESSION_OWNER=${{ matrix.project == 'web' && vars.WEB_DEV_APP_SESSION_OWNER || '' }}
                   VITE_SESSION_MIRROR_DISABLED=${{ matrix.project == 'web' && vars.WEB_DEV_SESSION_MIRROR_DISABLED || '' }}
-                  VITE_D1_RELAY_ENDPOINT=${{ matrix.prefix == 'ADMIN' && secrets.WEB_DEV_DOU_ENDPOINT || '' }}
-                  VITE_V1_RELAY_ENDPOINT=${{ matrix.prefix == 'ADMIN' && secrets.WEB_PROD_DOU_ENDPOINT || '' }}
-                  VITE_D1_GOODS_ENDPOINT=${{ secrets[format('{0}_D1_GOODS_ENDPOINT', matrix.prefix)] }}
-                  VITE_V1_GOODS_ENDPOINT=${{ secrets[format('{0}_V1_GOODS_ENDPOINT', matrix.prefix)] }}
-                  VITE_D1_ARCHIVE_ENDPOINT=${{ matrix.prefix == 'ADMIN' && secrets.WEB_DEV_ARCHIVE_ENDPOINT || '' }}
-                  VITE_V1_ARCHIVE_ENDPOINT=${{ matrix.prefix == 'ADMIN' && secrets.WEB_PROD_ARCHIVE_ENDPOINT || '' }}
-                  VITE_D1_PRESENCE_ENDPOINT=${{ secrets[format('{0}_D1_PRESENCE_ENDPOINT', matrix.prefix)] }}
-                  VITE_V1_PRESENCE_ENDPOINT=${{ secrets[format('{0}_V1_PRESENCE_ENDPOINT', matrix.prefix)] }}
-                  VITE_D1_WS_ENDPOINT=${{ matrix.prefix == 'ADMIN' && secrets.WEB_DEV_WS_ENDPOINT || '' }}
-                  VITE_V1_WS_ENDPOINT=${{ matrix.prefix == 'ADMIN' && secrets.WEB_PROD_WS_ENDPOINT || '' }}
                   EOF
                   sed -i 's/^ *//' "$ENV_FILE"
                   node scripts/finish-deploy-env.js ${{ matrix.project }} dev
@@ -411,11 +326,6 @@ jobs:
                   DESKTOP_CF_DEV_DISTRIBUTION_ID: ${{ secrets.DESKTOP_CF_DEV_DISTRIBUTION_ID }}
                   BLOCK_KIT_BUILDER_S3_BUCKET: ${{ secrets.BLOCK_KIT_BUILDER_S3_BUCKET }}
                   BLOCK_KIT_BUILDER_CF_DEV_DISTRIBUTION_ID: ${{ secrets.BLOCK_KIT_BUILDER_CF_DEV_DISTRIBUTION_ID }}
-                  ADMIN_S3_BUCKET: ${{ secrets.ADMIN_S3_BUCKET }}
-                  ADMIN_CF_DEV_DISTRIBUTION_ID: ${{ secrets.ADMIN_CF_DEV_DISTRIBUTION_ID }}
-                  LANDING_S3_DEV_BUCKET: ${{ secrets.LANDING_S3_DEV_BUCKET }}
-                  LANDING_S3_PROD_BUCKET: ${{ secrets.LANDING_S3_PROD_BUCKET }}
-                  LANDING_CF_DEV_DISTRIBUTION_ID: ${{ secrets.LANDING_CF_DEV_DISTRIBUTION_ID }}
                   APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
                   VITE_FIREBASE_API_KEY: ${{ secrets.FIREBASE_DEV_API_KEY }}
                   VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.FIREBASE_DEV_AUTH_DOMAIN }}
@@ -449,7 +359,7 @@ jobs:
 
     notify-dou:
         needs: [changes, version-update, build-and-deploy]
-        if: ${{ success() && (needs.changes.outputs.web == 'true' || needs.changes.outputs.admin == 'true' || needs.changes.outputs.landing == 'true' || needs.changes.outputs.desktopweb == 'true' || needs.changes.outputs.blockkitbuilder == 'true') }}
+        if: ${{ success() && (needs.changes.outputs.web == 'true' || needs.changes.outputs.desktopweb == 'true' || needs.changes.outputs.blockkitbuilder == 'true') }}
         name: Notify DoU
         runs-on: ubuntu-latest
         permissions:
@@ -464,14 +374,6 @@ jobs:
 
                   if [[ "${{ needs.changes.outputs.web }}" == "true" ]]; then
                       DEPLOY_MESSAGES+=("• *웹* <https://dou-dev.chatic.io/|개발 서버> \`v${{ needs.version-update.outputs.web-version }}\`")
-                  fi
-
-                  if [[ "${{ needs.changes.outputs.admin }}" == "true" ]]; then
-                      DEPLOY_MESSAGES+=("• *어드민* <https://admin-dev.chatic.io/|개발 서버> \`v${{ needs.version-update.outputs.admin-version }}\`")
-                  fi
-
-                  if [[ "${{ needs.changes.outputs.landing }}" == "true" ]]; then
-                      DEPLOY_MESSAGES+=("• *랜딩* <https://app-dev.chatic.io/|개발 서버> \`v${{ needs.version-update.outputs.landing-version }}\`")
                   fi
 
                   if [[ "${{ needs.changes.outputs.desktopweb }}" == "true" ]]; then
@@ -510,7 +412,7 @@ jobs:
 
     notify-dou-failure:
         needs: [changes, version-update, create-draft-release, build-and-deploy]
-        if: ${{ failure() && (needs.changes.outputs.web == 'true' || needs.changes.outputs.admin == 'true' || needs.changes.outputs.landing == 'true' || needs.changes.outputs.desktopweb == 'true') }}
+        if: ${{ failure() && (needs.changes.outputs.web == 'true' || needs.changes.outputs.desktopweb == 'true') }}
         name: Notify DoU - Failure
         runs-on: ubuntu-latest
         steps:
@@ -522,14 +424,6 @@ jobs:
 
                   if [[ "${{ needs.changes.outputs.web }}" == "true" ]]; then
                       DEPLOY_MESSAGES+=("• *웹* 개발 서버")
-                  fi
-
-                  if [[ "${{ needs.changes.outputs.admin }}" == "true" ]]; then
-                      DEPLOY_MESSAGES+=("• *어드민* 개발 서버")
-                  fi
-
-                  if [[ "${{ needs.changes.outputs.landing }}" == "true" ]]; then
-                      DEPLOY_MESSAGES+=("• *랜딩* 개발 서버")
                   fi
 
                   if [[ "${{ needs.changes.outputs.desktopweb }}" == "true" ]]; then
