@@ -14,7 +14,7 @@ between the two is [the first thing to get right](#the-boundary-with-the-mobile-
 This lib decides **behaviour** — focus trap, portal, dismiss, ARIA wiring, keyboard nav — and leaves
 **appearance** to whoever renders it. It owns no state, no data and no copy. The strings a user
 hears on every screen are required from the caller — the dialog and sheet close button's
-`closeLabel` and the `Toaster` region's `label` — because an English default there was the one
+`closeLabel`, and the `Toaster` region's `label` and error close button's `closeLabel` — because an English default there was the one
 English word a Korean screen reader still read out. Open/selected state belongs to the host.
 
 **The package has two import paths, and they are moving to one.** The entry, `@chatic/design-system-primitives`

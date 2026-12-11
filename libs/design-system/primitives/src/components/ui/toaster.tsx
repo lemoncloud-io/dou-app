@@ -1,11 +1,13 @@
 import { type CSSProperties, useLayoutEffect, useRef } from 'react';
-import { AlertCircle, Check, Info } from 'lucide-react';
+import { AlertTriangle, Check, Info, X } from 'lucide-react';
 
 import { cn } from '../../utils';
-import { Toast, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from './toast';
+import { Toast, ToastClose, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from './toast';
 import { useToast } from './use-toast';
 
 export const TOAST_DURATION_MS = 3000;
+
+export const SNACKBAR_ERROR_DURATION_MS = 6000;
 
 export const TOAST_MIN_LIFT_PX = 80;
 
@@ -44,39 +46,73 @@ const VIEWPORT_STYLE = {
 interface ToasterProps {
     viewportClassName?: string;
     label: string;
+    closeLabel: string;
 }
 
+const BADGE = 'flex size-[26px] shrink-0 items-center justify-center rounded-full';
+
 const ICONS = {
-    default: <Check className="size-[22px] shrink-0 text-primary" strokeWidth={2.5} aria-hidden />,
-    destructive: <AlertCircle className="size-[22px] shrink-0 text-destructive" aria-hidden />,
-    info: <Info className="size-[22px] shrink-0 text-toast-muted" aria-hidden />,
+    default: (
+        <span className={cn(BADGE, 'bg-primary/15 text-primary')} aria-hidden>
+            <Check className="size-4" strokeWidth={2.75} />
+        </span>
+    ),
+    destructive: (
+        <span className={cn(BADGE, 'bg-toast-danger/15 text-toast-danger')} aria-hidden>
+            <AlertTriangle className="size-4" strokeWidth={2.25} />
+        </span>
+    ),
+    info: (
+        <span className={cn(BADGE, 'bg-toast-foreground/10 text-toast-muted')} aria-hidden>
+            <Info className="size-4" strokeWidth={2.25} />
+        </span>
+    ),
 };
 
-export const Toaster = ({ viewportClassName, label }: ToasterProps) => {
+const ACTION_SLOT =
+    'flex shrink-0 items-center self-center [&>button]:rounded-full [&>button]:bg-primary/15 [&>button]:px-3 [&>button]:py-1.5 [&>button]:text-[13px] [&>button]:tracking-normal [&>button]:text-primary';
+
+export const Toaster = ({ viewportClassName, label, closeLabel }: ToasterProps) => {
     const { toasts } = useToast();
 
     return (
         <ToastProvider duration={TOAST_DURATION_MS} swipeDirection="down">
-            {toasts.map(({ id, title, description, action, variant, className, ...props }) => {
+            {toasts.map(({ id, title, description, action, variant, className, duration, ...props }) => {
+                const isError = variant === 'destructive';
                 return (
                     <Toast
                         key={id}
                         variant={variant}
                         className={cn(
-                            'touch-none items-center gap-[9px] rounded-[8px] border-l-0 px-4 py-[13px]',
+                            'touch-none items-start gap-2.5 rounded-[14px] border-l-0 p-3',
                             'shadow-[0px_4px_4px_rgba(0,0,0,0.15),0px_1px_1.5px_rgba(0,0,0,0.3)]',
                             'data-[state=open]:animate-snackbar-in data-[state=closed]:animate-snackbar-out',
                             'motion-reduce:data-[state=closed]:animate-none motion-reduce:data-[state=open]:animate-none',
                             className
                         )}
+                        duration={duration ?? (isError ? SNACKBAR_ERROR_DURATION_MS : undefined)}
                         {...props}
                     >
                         {ICONS[variant ?? 'default']}
-                        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                            {title && <ToastTitle className="leading-normal">{title}</ToastTitle>}
-                            {description && <ToastDescription>{description}</ToastDescription>}
+                        <div className="flex min-h-[26px] min-w-0 flex-1 flex-col justify-center gap-0.5">
+                            {title && (
+                                <ToastTitle className="text-[14px] leading-snug tracking-normal">{title}</ToastTitle>
+                            )}
+                            {description && (
+                                <ToastDescription className="line-clamp-2 text-[12.5px] leading-[1.45] tracking-normal">
+                                    {description}
+                                </ToastDescription>
+                            )}
                         </div>
-                        {action}
+                        {action && <div className={ACTION_SLOT}>{action}</div>}
+                        {isError && (
+                            <ToastClose
+                                aria-label={closeLabel}
+                                className="-m-1 flex size-[34px] items-center justify-center rounded-full text-toast-muted"
+                            >
+                                <X className="size-[18px]" aria-hidden />
+                            </ToastClose>
+                        )}
                     </Toast>
                 );
             })}

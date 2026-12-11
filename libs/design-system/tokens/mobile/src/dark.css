@@ -70,6 +70,7 @@
     --toast: 220 5% 24%; /* #3A3C40 - BK_800 */
     --toast-foreground: 210 6% 96%; /* #F4F5F5 - same as light */
     --toast-muted: 220 3% 81%; /* #CFD0D3 - same as light */
+    --toast-danger: 0 100% 74%; /* #FF7A7A - same as light */
 
     /* Dialog */
     --dialog-subtitle: 216 3% 64%; /* #9FA2A7 */

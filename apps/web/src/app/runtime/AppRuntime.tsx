@@ -69,7 +69,7 @@ export const AppRuntime = () => {
                     <Router />
                     <GlobalLoader />
                     <SonnerToaster offset={SONNER_SAFE_OFFSET} mobileOffset={SONNER_SAFE_OFFSET} />
-                    <Toaster label={t('common.toastRegion')} />
+                    <Toaster label={t('common.toastRegion')} closeLabel={t('common.close')} />
                 </OtherCloudUnreadProvider>
             </ActiveCloudDataProvider>
         </runtime.connection.RuntimeConnectionHost>
