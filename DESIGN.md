@@ -405,10 +405,13 @@ project CLAUDE.md). Optimistic writes render at once; nothing flashes a stale va
   pins `colorScheme: light` on the layout root.
 - Every token is defined in both blocks. A colour that exists only in one theme is a bug.
 - Desktop toasts invert: dark card on light theme, light card on dark theme. The mobile web
-  snackbar stays dark in both — navy `#081837` on light, BK_800 `#3A3C40` on dark — so its lime
-  check keeps its contrast.
+  snackbar is one grey in both themes — BK_800 `#3A3C40` — so it reads as the same bar on a light
+  page and stays raised over the dark `#121212` background (ADR-0418).
 - The mobile web snackbar (`Toaster`) is bottom-anchored, 16px above the safe area, the keyboard or
   any bar a screen pins to the bottom (`--toast-lift`), and is swiped down to dismiss (ADR-0160).
+- Its tone sits in a 26px tinted badge: lime check for done, `--toast-danger` `#FF7A7A` warning for
+  an error, grey info otherwise. An error stays 6 seconds instead of 3, shows a close button, and
+  clips its description at two lines. An action reads as a lime chip (ADR-0418).
 - Desktop toasts (`AppToaster`) drop the kit's edge bar: a capsule sized to its text, 12px from
   the top over the header's empty middle, with the icon alone carrying the tone.
 

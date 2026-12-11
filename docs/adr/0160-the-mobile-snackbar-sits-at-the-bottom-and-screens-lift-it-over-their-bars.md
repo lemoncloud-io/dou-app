@@ -1,6 +1,8 @@
 # ADR-0160: The mobile snackbar sits at the bottom, and screens lift it over their bars
 
 > Status: Accepted · Decided: 2026-10-02
+> · Amended by: [ADR-0418](./0418-the-mobile-snackbar-is-one-grey-and-an-error-stays-until-read.md) — decision 3's
+> light-theme navy gives way to the same BK_800 grey in both themes
 > · Scope: `libs/ui-kit/src/components/ui/toaster.tsx` · `libs/ui-kit/src/utils/index.ts` ·
 > `apps/web/tailwind.config.js` · `apps/web/src/styles.css` ·
 > `apps/web/src/app/ui/components/BottomNavigation.tsx` ·
