@@ -892,11 +892,11 @@
         },
         "accountScreens": {
             "profile": {
-                "signedOut": "Not signed in",
+                "signedOut": "Link to an account",
                 "onlyThisPhone": "Using it on this phone only",
                 "onlyThisDevice": "Using it on this device only",
                 "benefitPhone": "Your chats stay when you change phones",
-                "benefitComputer": "Pick up where you left off on a computer",
+                "benefitComputer": "Pick up where you left off on another device",
                 "signIn": "Sign in",
                 "signedInWith": "Signed in with {{method}}",
                 "paired": "Signed in from another device",
