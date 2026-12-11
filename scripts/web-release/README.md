@@ -73,11 +73,16 @@ with no scope or the app's scope, `major` for a breaking change with that scope,
 
 ## Other products
 
-Products released by their own workflow with the same `<product>-<env>-v<x.y.z>` tags reuse the prod guard
-through `product-resolve` and `product-guard`. `--product` names the tag prefix and `--marker` the source of the
-`<!-- <marker> status=<status> -->` line the product's dev release body carries. The guard is the one above
-with two differences: there is no rollback, and a version equal to the current prod release also stops.
-`build-desktop-studio` uses it with `--product desktop-studio --marker desktop-studio-release`.
+The CLI (`release-cli`) uses the same tags and guard under its own name: `cli-dev-v<x.y.z>` and
+`cli-prod-v<x.y.z>`. `product-tag` reads such a tag, and `guard --product <name>` checks it against the
+`<!-- <marker> status=success -->` line of the dev release (`--marker`, `web-release` by default). With
+`--strict true` the version must be higher than the product's current prod: one immutable release per tag, so
+the same version is never run again and there is no rollback.
+
+```bash
+node scripts/web-release product-tag --ref refs/tags/cli-prod-v0.4.0 --product cli
+node scripts/web-release guard --tag cli-prod-v0.4.0 --product cli --marker release-cli --strict true
+```
 
 ## Commands
 
@@ -85,8 +90,6 @@ with two differences: there is no rollback, and a version equal to the current p
 node scripts/web-release resolve --ref refs/tags/web-dev-v0.106.0
 node scripts/web-release latest-tag --app web --env dev
 node scripts/web-release guard --tag web-prod-v0.106.0 [--rollback true]
-node scripts/web-release product-resolve --product desktop-studio --tag desktop-studio-prod-v0.3.0
-node scripts/web-release product-guard --product desktop-studio --marker desktop-studio-release --tag desktop-studio-prod-v0.3.0
 node scripts/version-update.js --since web-dev-v0.105.0 --bump auto --output plan.json web
 ```
 

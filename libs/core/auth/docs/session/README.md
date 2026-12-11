@@ -281,6 +281,8 @@ vault refused):
   unreadable) keeps its plain value when it has one. The plain copies are then rewritten to match, for an older
   build that reads only them. An older build sees the values as of the last launch the page owned: what an
   engine changed after that is invisible to it, so only a change it makes to its own plain copy is carried over.
+  Such a change is judged by what the copy holds at the next settle: a copy it changed and then changed back
+  (set, then removed again, included) cannot be told from an untouched one, so the engine's value stands.
   The record holds a digest of each value, never the value, and a finished logout drops it.
 - **After the move the vault is read first.** Writes go to both stores; the vault's goes as `tryWrite`, so a
   refusal never switches the run (tokens included) to the tab, as a refused `set` would. A refused write makes

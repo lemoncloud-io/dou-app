@@ -11,28 +11,31 @@ function tagPrefix(app, env) {
     return `${app}-${env}-v`;
 }
 
-function parseTag(name) {
-    const match = TAG_PATTERN.exec(name || '');
+function escapeRegExp(text) {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function productTagPattern(product) {
+    return new RegExp(`^(${escapeRegExp(product)})-(${ENVS.join('|')})-v(\\d+\\.\\d+\\.\\d+)$`);
+}
+
+function parseTag(name, product) {
+    const pattern = product ? productTagPattern(product) : TAG_PATTERN;
+    const match = pattern.exec(name || '');
     if (!match) return null;
     return { tag: name, app: match[1], env: match[2], version: match[3] };
 }
 
-const PRODUCT_NAME = /^[a-z][a-z0-9-]*$/;
-
-function parseProductTag(name, product) {
-    if (!PRODUCT_NAME.test(product || '')) throw new Error(`"${product || ''}" is not a product name`);
-    const match = new RegExp(`^${product}-(${ENVS.join('|')})-v(\\d+\\.\\d+\\.\\d+)$`).exec(name || '');
-    return match ? { tag: name, app: product, env: match[1], version: match[2] } : null;
-}
-
-function parseRef(ref) {
+function parseRef(ref, product) {
     if (!ref || !ref.startsWith(TAG_REF_PREFIX)) {
         throw new Error(`web-release runs on a tag ref (refs/tags/<app>-<env>-v<version>), got "${ref || ''}"`);
     }
     const name = ref.slice(TAG_REF_PREFIX.length);
-    const parsed = parseTag(name);
+    const parsed = parseTag(name, product);
     if (!parsed) {
-        throw new Error(`"${name}" is not a web release tag (<${APP_NAMES.join('|')}>-<dev|prod>-v<x.y.z>)`);
+        const kind = product || 'web';
+        const apps = product || APP_NAMES.join('|');
+        throw new Error(`"${name}" is not a ${kind} release tag (<${apps}>-<dev|prod>-v<x.y.z>)`);
     }
     return parsed;
 }
@@ -48,7 +51,7 @@ function compareVersions(a, b) {
 
 function tagsFor(names, app, env) {
     return names
-        .map(parseTag)
+        .map(name => parseTag(name))
         .filter(parsed => parsed && parsed.app === app && parsed.env === env)
         .sort((a, b) => compareVersions(a.version, b.version));
 }
@@ -60,14 +63,4 @@ function previousTag(names, current) {
     return older.length ? older[older.length - 1].tag : null;
 }
 
-module.exports = {
-    TAG_PATTERN,
-    tagName,
-    tagPrefix,
-    parseTag,
-    parseProductTag,
-    parseRef,
-    compareVersions,
-    tagsFor,
-    previousTag,
-};
+module.exports = { TAG_PATTERN, tagName, tagPrefix, parseTag, parseRef, compareVersions, tagsFor, previousTag };

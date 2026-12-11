@@ -154,6 +154,19 @@ describe('sessionPlainVault', () => {
         expect(next.get(SELECTED)).toBe('chosen-on-old-build');
     });
 
+    it('keeps what the engine wrote when an older build sets a plain copy and then removes it again', async () => {
+        const vault = new FakeVault();
+        const plain = new MemoryStore();
+        await boot(vault, plain).settle();
+        vault.values.set(PAIRED, '');
+        plain.set(PAIRED, '');
+        plain.remove(PAIRED);
+        const next = boot(vault, plain);
+        expect(await next.settle()).toBe('unchanged');
+        expect(next.get(PAIRED)).toBe('');
+        expect(plain.get(PAIRED)).toBe('');
+    });
+
     it('keeps a plain value the synced record does not know, such as a key a later release adds', async () => {
         const vault = new FakeVault();
         const plain = new MemoryStore();
@@ -235,7 +248,7 @@ describe('sessionPlainVault', () => {
         expect(vault.get(APP_KEY)).toBeNull();
     });
 
-    it('reads, after any history of page, engine and older-build writes, what was written last (an older build counts only when it changes its plain copy)', async () => {
+    it('reads, after any history of page, engine and older-build writes, what was written last, and leaves it in the plain copies (an older build counts only when its plain copy differs from the last sync)', async () => {
         const key = fc.constantFrom(...SESSION_KEYS.plain);
         const value = fc.option(fc.string({ maxLength: 4 }), { nil: null });
         const step = fc.record({
@@ -248,30 +261,44 @@ describe('sessionPlainVault', () => {
                 const vault = new FakeVault();
                 const plain = new MemoryStore();
                 const model = new Map<string, string | null>();
+                const expected = () =>
+                    new Map<string, string | null>(SESSION_KEYS.plain.map(k => [k, model.get(k) ?? null]));
+                const changedByOldBuild = new Set<string>();
+                let synced = expected();
+                let copiesRewritten = true;
                 let store = boot(vault, plain);
-                await store.settle();
+                const bootPage = async (): Promise<void> => {
+                    changedByOldBuild.forEach(k => {
+                        if (plain.get(k) !== synced.get(k)) model.set(k, plain.get(k));
+                    });
+                    changedByOldBuild.clear();
+                    store = boot(vault, plain);
+                    await store.settle();
+                    synced = expected();
+                    if ([...synced].some(([k, v]) => plain.get(k) !== v)) copiesRewritten = false;
+                };
+                await bootPage();
                 for (const { by, key: k, value: v } of steps) {
                     if (by === 'page') {
-                        store = boot(vault, plain);
-                        await store.settle();
+                        await bootPage();
                         if (v === null) store.remove(k);
                         else store.set(k, v);
                         await flush();
+                        model.set(k, v);
+                        synced = expected();
                     } else if (by === 'engine') {
-                        store = boot(vault, plain);
-                        await store.settle();
+                        await bootPage();
                         if (v === null) vault.values.delete(k);
                         else vault.values.set(k, v);
+                        model.set(k, v);
                     } else {
-                        if (plain.get(k) === v) continue;
                         if (v === null) plain.remove(k);
                         else plain.set(k, v);
+                        changedByOldBuild.add(k);
                     }
-                    model.set(k, v);
                 }
-                store = boot(vault, plain);
-                await store.settle();
-                return [...model].every(([k, v]) => store.get(k) === v);
+                await bootPage();
+                return copiesRewritten && [...model].every(([k, v]) => store.get(k) === v);
             }),
             { numRuns: 200 }
         );

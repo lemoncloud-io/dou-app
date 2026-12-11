@@ -12,8 +12,8 @@ git tag -l '<prefix>*' --sort=-v:refname | head -3
 gh release list --limit 20
 ```
 
-Filter by the whole prefix up to `-v` (`web-dev-v`, `desktop-web-dev-v`): `desktop-web-` and the older
-`desktop-dev` share their first letters with other prefixes.
+Filter by the whole prefix up to `-v` (`web-dev-v`, `desktop-web-dev-v`, `cli-prod-v`): `desktop-web-` and the older
+`desktop-dev` share their first letters with other prefixes, and the old `cli-v*` does not match the new CLI tags.
 
 ## Pick the commit
 

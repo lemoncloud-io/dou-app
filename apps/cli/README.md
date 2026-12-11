@@ -10,6 +10,8 @@ Install or update on macOS ([docs/release](./docs/release/README.md)):
 curl -fsSL https://github.com/lemoncloud-io/dou-app/releases/download/cli/install.sh | sh
 ```
 
+That installs the latest prod release. A version ships as a `cli-dev-v<x.y.z>` pre-release and then a `cli-prod-v<x.y.z>` release on the same commit; `DOU_RELEASE_TAG=<tag>` before `sh` installs a given one.
+
 From this repository:
 
 ```sh
