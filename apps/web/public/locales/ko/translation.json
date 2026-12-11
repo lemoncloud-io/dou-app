@@ -180,7 +180,8 @@
                 "notification": "알림",
                 "app": "앱 설정",
                 "support": "지원 및 정보"
-            }
+            },
+            "help": "도움말"
         },
         "lab": {
             "title": "실험실",
@@ -888,6 +889,93 @@
             "howTo": "Claude Code에서 쓰기\ndou login → dou start → dou connect claude",
             "partial": "일부 클라우드의 접속 키를 불러오지 못했습니다.",
             "intro": "내가 받은 접속 키입니다. 클라우드 관리자가 발급하고 폐기합니다."
+        },
+        "accountScreens": {
+            "profile": {
+                "signedOut": "로그인 안 함",
+                "onlyThisPhone": "이 휴대폰에서만 사용 중",
+                "onlyThisDevice": "이 기기에서만 사용 중",
+                "benefitPhone": "휴대폰을 바꿔도 대화 유지",
+                "benefitComputer": "컴퓨터에서도 이어서 보기",
+                "signIn": "로그인",
+                "signedInWith": "{{method}}로 로그인 중",
+                "paired": "다른 기기로 로그인됨",
+                "pairedNotice": "이 기기는 다른 기기에서 로그인되었습니다. 그 기기에서 로그아웃하면 여기도 함께 로그아웃됩니다."
+            },
+            "section": {
+                "account": "내 계정",
+                "clouds": "클라우드",
+                "devices": "다른 기기"
+            },
+            "row": {
+                "signIns": "로그인 방법",
+                "clouds": "내 클라우드 · 초대받은 클라우드",
+                "cloudCounts": "내 클라우드 {{owned}} · 초대받은 클라우드 {{joined}}",
+                "cloudOwnedCount": "내 클라우드 {{owned}}",
+                "moveToAccount": "계정에 연동하기",
+                "qrSignIn": "다른 기기에서 로그인하기",
+                "qrSignInHint": "QR 또는 코드로 연결",
+                "devices": "로그인된 기기"
+            },
+            "deviceOnly": {
+                "title_one": "로그인 없이 참여한 클라우드 {{count}}곳",
+                "title_other": "로그인 없이 참여한 클라우드 {{count}}곳",
+                "infoLabel": "로그인 없이 참여한 클라우드란",
+                "info": "로그인하지 않고 초대받은 곳이라 이 휴대폰에만 있습니다. 휴대폰을 잃어버리면 다시 들어올 수 없으니 로그인해서 계정에 연동해 두는 것이 좋습니다.",
+                "move": "연동",
+                "leaveHint": "클라우드에서 빠지려면 그 클라우드의 설정에서 \"나가기\"를 누릅니다."
+            },
+            "signIns": {
+                "title": "로그인 방법",
+                "intro": "아래 방법 중 어느 것으로 로그인해도 같은 계정이에요.",
+                "introHint": "여러 개 연동해 두면 하나가 안 될 때 다른 걸로 로그인 가능",
+                "method": {
+                    "google": "Google",
+                    "apple": "Apple",
+                    "phone": "휴대폰 번호",
+                    "email": "이메일"
+                },
+                "phoneHint": "{{last4}}",
+                "notAttached": "연동 안 됨",
+                "attached": "연동 완료",
+                "attach": "연동",
+                "mobileOnly": "휴대폰 앱에서 연동 가능",
+                "otherSocial": "{{provider}}과 함께 연동할 수 없음",
+                "failed": "연동하지 못했어요. 잠시 뒤에 다시 해 주세요."
+            },
+            "attach": {
+                "beforeTitle": {
+                    "google": "Google을 이 계정에 연동할까요?",
+                    "apple": "Apple을 이 계정에 연동할까요?",
+                    "phone": "휴대폰 번호를 이 계정에 연동할까요?"
+                },
+                "beforeBody": "{{method}}로 로그인해도 이 계정으로 들어옵니다.",
+                "beforeNote": "한 번 연동하면 해제할 수 없습니다.",
+                "continue": "{{method}}로 계속",
+                "doneTitle": "이제 {{method}}로도 들어올 수 있어요",
+                "doneNote": "{{methods}} 어느 걸로 들어와도 같은 계정입니다.",
+                "blockedTitle": {
+                    "google": "이 Google은 이미 다른 DoU 계정에 있어요",
+                    "apple": "이 Apple은 이미 다른 DoU 계정에 있어요",
+                    "phone": "이 번호는 이미 다른 DoU 계정에 있어요"
+                },
+                "blockedBody": "전에 {{method}}로 로그인해서 계정이 따로 생겼습니다.",
+                "blockedNote": "두 계정은 합칠 수 없습니다.",
+                "blockedTip": "대화가 더 많은 쪽 계정으로 쓰는 것이 좋습니다.",
+                "keep": "그대로 두기",
+                "switch": "{{method}} 계정으로 바꿔 로그인"
+            },
+            "logout": {
+                "title": "이 기기에서 로그아웃할까요?",
+                "keepsAccount": "대화와 클라우드는 다시 로그인하면 그대로 유지",
+                "keepsDeviceOnly_one": "\"로그인 없이 참여\" 클라우드 {{count}}곳은 로그아웃해도 계속 사용 가능",
+                "keepsDeviceOnly_other": "\"로그인 없이 참여\" 클라우드 {{count}}곳은 로그아웃해도 계속 사용 가능",
+                "pairedDevices_one": "다른 기기로 로그인시킨 기기 {{count}}대도 같이 로그아웃됩니다",
+                "pairedDevices_other": "다른 기기로 로그인시킨 기기 {{count}}대도 같이 로그아웃됩니다",
+                "onlyThisDevice": "이 기기만 로그아웃됩니다. 휴대폰은 그대로입니다.",
+                "done": "로그아웃했어요",
+                "cloudNote": "이미 열린 클라우드 화면은 그 기기가 다시 확인할 때까지 남을 수 있습니다."
+            }
         }
     },
     "notifications": {

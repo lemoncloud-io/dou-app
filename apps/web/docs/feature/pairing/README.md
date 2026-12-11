@@ -160,7 +160,8 @@ flag is on: an approving app with approvals still standing shows `mypage/compone
 ("the N sign-ins this device approved end too", each with requester and scope, plus a caveat when a
 cloud approval is among them), revokes them all on confirm and then opens `/auth/logout` as before. With
 nothing approved, in a browser, on a secondary device, or when the list cannot be read, the logout
-happens at once.
+happens at once. With `feature.auth.accountScreens` on, Settings shows mypage's `AccountLogoutDialog`
+instead, which lists those devices in its summary and revokes the approvals it showed before logging out.
 
 ## Naming a cloud
 

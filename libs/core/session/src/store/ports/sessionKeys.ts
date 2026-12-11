@@ -2,6 +2,8 @@ export const PAIRED_CLOUDS_KEY = 'chatic-paired-cloud-ids';
 
 export const PAIRED_CLOUD_NAMES_KEY = 'chatic-paired-cloud-names';
 
+export const SIGN_IN_METHOD_KEY = 'chatic-sign-in-method';
+
 export const SECRET_LOGOUT_PENDING_KEY = 'chatic-secret-logout-pending';
 
 export const DELEGATOR_ID_KEY = 'chatic-delegator-id';
@@ -26,6 +28,7 @@ export const SESSION_KEYS = {
         DEVICE_ID_KEY,
         PAIRED_CLOUDS_KEY,
         PAIRED_CLOUD_NAMES_KEY,
+        SIGN_IN_METHOD_KEY,
         SECRET_LOGOUT_PENDING_KEY,
     ],
 } as const;

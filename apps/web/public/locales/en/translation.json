@@ -180,7 +180,8 @@
                 "notification": "Notifications",
                 "app": "App Settings",
                 "support": "Support & Info"
-            }
+            },
+            "help": "Help"
         },
         "lab": {
             "title": "Lab",
@@ -888,6 +889,93 @@
             "howTo": "Use from Claude Code\ndou login → dou start → dou connect claude",
             "partial": "Some clouds could not be loaded.",
             "intro": "Access keys you received. The cloud admin issues and revokes them."
+        },
+        "accountScreens": {
+            "profile": {
+                "signedOut": "Not signed in",
+                "onlyThisPhone": "Using it on this phone only",
+                "onlyThisDevice": "Using it on this device only",
+                "benefitPhone": "Your chats stay when you change phones",
+                "benefitComputer": "Pick up where you left off on a computer",
+                "signIn": "Sign in",
+                "signedInWith": "Signed in with {{method}}",
+                "paired": "Signed in from another device",
+                "pairedNotice": "This device signed in from another device. If you log out there, it logs out here too."
+            },
+            "section": {
+                "account": "My account",
+                "clouds": "Clouds",
+                "devices": "Other devices"
+            },
+            "row": {
+                "signIns": "Sign-in methods",
+                "clouds": "My clouds · Invited clouds",
+                "cloudCounts": "My clouds {{owned}} · Invited clouds {{joined}}",
+                "cloudOwnedCount": "My clouds {{owned}}",
+                "moveToAccount": "Link to account",
+                "qrSignIn": "Sign in on another device",
+                "qrSignInHint": "Connect with a QR or a code",
+                "devices": "Signed-in devices"
+            },
+            "deviceOnly": {
+                "title_one": "{{count}} cloud joined without signing in",
+                "title_other": "{{count}} clouds joined without signing in",
+                "infoLabel": "About clouds joined without signing in",
+                "info": "You were invited without signing in, so it only lives on this phone. If you lose the phone you can't get back in, so sign in and link it to your account.",
+                "move": "Link",
+                "leaveHint": "To leave a cloud, tap \"Leave\" in that cloud's settings."
+            },
+            "signIns": {
+                "title": "Sign-in methods",
+                "intro": "Whichever of these you sign in with, it's the same account.",
+                "introHint": "Link more than one, so you can still get in if one stops working.",
+                "method": {
+                    "google": "Google",
+                    "apple": "Apple",
+                    "phone": "Phone number",
+                    "email": "Email"
+                },
+                "phoneHint": "{{last4}}",
+                "notAttached": "Not linked",
+                "attached": "Linked",
+                "attach": "Link",
+                "mobileOnly": "You can link it in the phone app",
+                "otherSocial": "Can't link alongside {{provider}}",
+                "failed": "Couldn't link it. Please try again in a moment."
+            },
+            "attach": {
+                "beforeTitle": {
+                    "google": "Link Google to this account?",
+                    "apple": "Link Apple to this account?",
+                    "phone": "Link a phone number to this account?"
+                },
+                "beforeBody": "Signing in with {{method}} brings you to this account too.",
+                "beforeNote": "Once linked, it can't be unlinked.",
+                "continue": "Continue with {{method}}",
+                "doneTitle": "You can now sign in with {{method}} too",
+                "doneNote": "Whichever of {{methods}} you use, it's the same account.",
+                "blockedTitle": {
+                    "google": "This Google account is already in another DoU account",
+                    "apple": "This Apple ID is already in another DoU account",
+                    "phone": "This number is already in another DoU account"
+                },
+                "blockedBody": "You signed in with {{method}} before, so it has its own account.",
+                "blockedNote": "The two accounts can't be merged.",
+                "blockedTip": "It's best to keep using the account with more chats.",
+                "keep": "Leave it",
+                "switch": "Sign in with the {{method}} account instead"
+            },
+            "logout": {
+                "title": "Log out on this device?",
+                "keepsAccount": "Your chats and clouds are still there when you sign back in.",
+                "keepsDeviceOnly_one": "You can keep using {{count}} cloud joined without signing in after you log out.",
+                "keepsDeviceOnly_other": "You can keep using {{count}} clouds joined without signing in after you log out.",
+                "pairedDevices_one": "{{count}} device you signed in from this one logs out too.",
+                "pairedDevices_other": "{{count}} devices you signed in from this one log out too.",
+                "onlyThisDevice": "Only this device logs out. Your phone stays signed in.",
+                "done": "Logged out",
+                "cloudNote": "A cloud screen already open there may stay until that device checks again."
+            }
         }
     },
     "notifications": {

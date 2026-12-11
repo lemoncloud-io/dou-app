@@ -49,6 +49,7 @@ describe('session storage ports', () => {
             'chatic-paired-cloud-ids',
             'chatic-paired-cloud-names',
             'chatic-secret-logout-pending',
+            'chatic-sign-in-method',
         ];
         const plainWrittenHere = SESSION_KEYS.plain.filter(key => !writtenByAuth.includes(key));
         expect(secret.keys().sort()).toEqual([...SESSION_KEYS.secret, DELEGATOR_ID_KEY].sort());

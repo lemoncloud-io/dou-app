@@ -10,6 +10,7 @@ and sign-in before the accept is [ADR-0407](../../../../../docs/adr/0407-the-clo
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `feature.auth.inviteAcceptPhoneVerify` | Invite confirm with the phone step, its error dialogs, the sign-in card                                                          |
 | `feature.auth.guestCloudSave`          | The save screen, the Save button on list rows, the My page save row, sign-in first on invite confirm (with the phone-check flag) |
+| `feature.auth.accountScreens`          | With the save flag, My page's card of clouds joined without sign-in with Link per row, and the move row in the clouds group      |
 
 Both are off by default and on in LOCAL and DEV. With a flag off, the screens it gates are the ones
 [the cloud accept pipeline](./README.md#accepting-a-cloud-invite) describes.
@@ -111,7 +112,8 @@ flowchart LR
   that is open. Signed out, My page lists the clouds joined without sign-in under
   "로그인 없이 참여한 클라우드 N곳", each with Save, and Settings has no logout. Logout ends only the account sign-in: the
   account tokens go, clouds saved to the account are hidden, and the device's records of clouds joined
-  without sign-in stay. The logout confirm adds one line saying how many of those stay usable.
+  without sign-in stay. The logout confirm adds one line saying how many of those stay usable. With `feature.auth.accountScreens` on,
+  My page draws them as described in [mypage](../mypage/README.md#the-account-screens-split-my-page-by-sign-in-state), and the action is "연동".
 - A cloud opened by QR on a computer is tagged as the only one open there and is never a candidate.
 
 The words on these screens never say "guest".

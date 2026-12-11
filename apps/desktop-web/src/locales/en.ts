@@ -982,6 +982,7 @@ export const en = {
         'Claude posts only in these rooms, and still asks in the chat every time. Only rooms it may read are listed.',
     'agent.everyReadableRoom': 'Every room it may read',
     'agent.noRooms': 'No rooms.',
+    'agent.untitledRoom': 'Untitled room',
     'agent.roomsUnavailable': 'Allow reading and save to see your rooms.',
     'agent.more': 'Posting limit',
     'agent.speedHelp': 'Keeps Claude from posting too often.',

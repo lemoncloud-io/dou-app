@@ -9,6 +9,7 @@ export interface MentionItem {
     cloudId: string;
     channelId: string;
     chatNo?: number;
+    targetChatNo?: number;
     content: string;
     ownerName: string;
     avatar?: string;

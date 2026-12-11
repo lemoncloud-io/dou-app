@@ -9,7 +9,7 @@ const codeOnScreen = (page: Page) => page.getByTestId('pairing-code');
 const openCodeScreen = async (page: Page): Promise<void> => {
     await page.goto('/');
     await myTab(page).click();
-    await page.getByText('Sign in required').click();
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await page.getByRole('button', { name: 'Sign in with another device' }).click();
 };
 
@@ -49,7 +49,7 @@ test('a code the app approves signs this device in as that account and returns t
         )
     ).toBeVisible();
     await expect(page.getByText('Subscription')).toBeVisible();
-    await expect(page.getByText('Sign in required')).toHaveCount(0);
+    await expect(page.getByText('Not signed in', { exact: true })).toHaveCount(0);
 
     expect(pairing.claims).toEqual(['e2e-pairing-1', 'e2e-pairing-1']);
     expect(pairing.maxInFlight).toBe(1);

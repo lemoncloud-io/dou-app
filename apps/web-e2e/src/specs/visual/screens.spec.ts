@@ -75,7 +75,7 @@ test('MY', { tag: '@visual' }, async ({ page, backend }) => {
     await page.goto('/');
     await expect(home(page)).toBeVisible();
     await myTab(page).click();
-    await expect(page.getByText('Sign in required')).toBeVisible();
+    await expect(page.getByText('Not signed in', { exact: true })).toBeVisible();
     await snap(page, backend, 'my');
 });
 

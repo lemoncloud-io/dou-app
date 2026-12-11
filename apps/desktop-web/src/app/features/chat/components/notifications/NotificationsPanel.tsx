@@ -170,7 +170,8 @@ export const NotificationsPanel = ({
             }
             markOpened(id);
             useMentionsStore.getState().markRead(id);
-            onSelectRef.current(item.channelId, item.chatNo, item.placeId, item.parentId);
+            const jumpChatNo = item.kind === 'reaction' ? item.targetChatNo : item.chatNo;
+            onSelectRef.current(item.channelId, jumpChatNo, item.placeId, item.parentId);
         },
         [markOpened]
     );
