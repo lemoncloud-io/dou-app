@@ -21,9 +21,9 @@ on:
                     - patch
                     - minor
                     - major
-    # Off until the first tag-driven dev deploy passes (scripts/web-release/README.md).
-    # schedule:
-    #     - cron: '0 1,5,8 * * 1-5'
+    # On for web only: its first tag-driven dev and prod deploys passed (scripts/web-release/README.md).
+    schedule:
+        - cron: '0 1,5,8 * * 1-5'
 
 permissions:
     contents: read
@@ -38,7 +38,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                app: ${{ fromJSON(github.event_name == 'schedule' && '["web","desktop-web","block-kit-builder"]' || format('["{0}"]', inputs.app)) }}
+                app: ${{ fromJSON(github.event_name == 'schedule' && '["web"]' || format('["{0}"]', inputs.app)) }}
         concurrency:
             group: web-cut-${{ matrix.app }}
             cancel-in-progress: false

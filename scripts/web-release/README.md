@@ -16,8 +16,9 @@ Pushing a tag is the deploy, so a tag is never moved, deleted or pushed again.
   `scripts/version-update.js --since <last dev tag>`, commits the bump to `develop` (no `[skip ci]`: a tag on a
   skip-ci commit wakes no workflow) and pushes the commit and an annotated `<app>-dev-v<version>` tag together.
   Inputs: `app`, and `bump` (`auto` follows the commit types). It skips, with the reason in the run summary
-  only, when no commit since the last dev tag touches the app. The weekday schedule (`0 1,5,8 * * 1-5`,
-  10:00 · 14:00 · 17:00 KST) is not on yet; a scheduled run cuts every app and also skips when `verify` on the
+  only, when no commit since the last dev tag touches the app. The first tag-driven dev and prod deploys of
+  `web` passed, so the weekday schedule (`0 1,5,8 * * 1-5`, 10:00 · 14:00 · 17:00 KST) is on for `web`; the
+  other apps are cut by hand until their own first tag deploy. A scheduled run also skips when `verify` on the
   tip of `develop` has not succeeded. Runs for one app queue behind each other (`web-cut-<app>`).
 - **`web-release`** runs on those tags. It reads app, environment and version from the tag, runs the prod
   guard for a prod tag, builds and deploys with `yarn <app>:deploy:<env>` (the `scripts/deploy-*.sh` scripts),
@@ -29,8 +30,9 @@ The last dev tag is the highest one `develop` contains. The new version counts u
 `package.json` and its highest dev tag anywhere, so a hotfix tag on a release branch is never cut again.
 
 GitHub keeps only one waiting run per concurrency group: a third run cancels the one waiting. A cancelled
-deploy gets a "cancelled" card and no release row; redeploy it with `--ref <tag>`. Until the `develop` push
-deploy is removed, `deploy-dev` deploys to dev in the same `web-release-<app>-dev` group.
+deploy gets a "cancelled" card and no release row; redeploy it with `--ref <tag>`. A `develop` push no longer
+deploys `web`; `deploy-dev` still deploys `desktop-web` and `block-kit-builder` to dev, in the same
+`web-release-<app>-dev` group.
 
 ## Redeploy and rollback
 

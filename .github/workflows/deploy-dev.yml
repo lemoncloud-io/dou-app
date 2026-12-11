@@ -13,7 +13,6 @@ jobs:
         name: Check changed projects
         runs-on: ubuntu-latest
         outputs:
-            web: ${{ steps.filter.outputs.web == 'true' && 'true' || 'false' }}
             desktopweb: ${{ steps.filter.outputs.desktopweb == 'true' && 'true' || 'false' }}
             blockkitbuilder: ${{ steps.filter.outputs.blockkitbuilder == 'true' && 'true' || 'false' }}
             projects: ${{ steps.filter.outputs.changes }}
@@ -29,28 +28,6 @@ jobs:
               with:
                   base: 'develop'
                   filters: |
-                      web:
-                          - 'apps/web/src/**'
-                          - 'apps/web/public/**'
-                          - 'apps/web/index.html'
-                          - 'apps/web/vite.config.mts'
-                          - 'apps/web/project.json'
-                          - 'apps/web/tsconfig*.json'
-                          - 'apps/web/tailwind.config.js'
-                          - 'apps/web/postcss.config.js'
-                          # Shared sources. Every deployable app compiles these in, so a change
-                          # confined to one of them has to redeploy the app that carries it.
-                          #
-                          # `libs/**` deliberately, not the specific libs this app imports. A
-                          # hand-maintained list is what produced the bug this replaces: the
-                          # filters listed only `apps/<name>/**`, so a change to libs/data,
-                          # libs/shared or libs/policy-content set has-changes=false and shipped
-                          # nothing — a legal-text fix would sit on the branch until an unrelated
-                          # app change carried it out. Over-deploying costs a build; under-deploying
-                          # is silent. If the wasted builds ever matter, derive the set from
-                          # `nx affected` rather than by hand.
-                          - 'libs/**'
-                          - 'assets/**'
                       desktopweb:
                           - 'apps/desktop-web/src/**'
                           - 'apps/desktop-web/index.html'
@@ -99,7 +76,6 @@ jobs:
               id: set-matrix
               run: |
                   PROJECTS=()
-                  [[ "${{ steps.filter.outputs.web }}" == "true" ]] && PROJECTS+=('"web"')
                   [[ "${{ steps.filter.outputs.desktopweb }}" == "true" ]] && PROJECTS+=('"desktop-web"')
                   [[ "${{ steps.filter.outputs.blockkitbuilder }}" == "true" ]] && PROJECTS+=('"block-kit-builder"')
 
@@ -114,7 +90,7 @@ jobs:
 
     version-update:
         needs: changes
-        if: ${{ needs.changes.outputs.web == 'true' || needs.changes.outputs.desktopweb == 'true' || needs.changes.outputs.blockkitbuilder == 'true' }}
+        if: ${{ needs.changes.outputs.desktopweb == 'true' || needs.changes.outputs.blockkitbuilder == 'true' }}
         name: Update Versions
         runs-on: ubuntu-latest
         permissions:
@@ -122,7 +98,6 @@ jobs:
             pull-requests: write
         outputs:
             root-version: ${{ steps.version-update.outputs.root-version }}
-            web-version: ${{ steps.version-update.outputs.web-version }}
             desktopweb-version: ${{ steps.version-update.outputs.desktopweb-version }}
         steps:
             - name: Check out repository
@@ -166,25 +141,7 @@ jobs:
               run: |
                   set -e
                   echo "root-version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
-                  echo "web-version=$(node -p "require('./apps/web/package.json').version")" >> "$GITHUB_OUTPUT"
                   echo "desktopweb-version=$(node -p "require('./apps/desktop-web/package.json').version")" >> "$GITHUB_OUTPUT"
-
-    create-draft-release:
-        needs: [changes, version-update]
-        if: ${{ needs.changes.outputs.web == 'true' }}
-        runs-on: ubuntu-latest
-        permissions:
-            contents: write
-            pull-requests: write
-        steps:
-            - uses: release-drafter/release-drafter@v5
-              id: draft
-              with:
-                  publish: false
-                  version: ${{ needs.version-update.outputs.root-version }}
-                  tag: ${{ needs.version-update.outputs.root-version }}
-              env:
-                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     build-and-deploy:
         needs: [changes, version-update]
@@ -199,8 +156,6 @@ jobs:
             matrix:
                 project: ${{ fromJson(needs.changes.outputs.matrix) }}
                 include:
-                    - project: web
-                      prefix: WEB
                     # desktop-web reuses WEB_* env secrets (same backend/firebase config);
                     # only its S3/CloudFront target differs (DESKTOP_* in the deploy step).
                     - project: desktop-web
@@ -272,16 +227,12 @@ jobs:
                   VITE_IAP_ENDPOINT=${{ secrets[format('{0}_DEV_IAP_ENDPOINT', matrix.prefix)] }}
                   VITE_FRONT_ENDPOINT=${{ secrets[format('{0}_DEV_FRONT_ENDPOINT', matrix.prefix)] }}
                   VITE_DEBUG_CODE=${{ secrets[format('{0}_DEV_DEBUG_CODE', matrix.prefix)] }}
-                  VITE_APP_SESSION_OWNER=${{ matrix.project == 'web' && vars.WEB_DEV_APP_SESSION_OWNER || '' }}
-                  VITE_SESSION_MIRROR_DISABLED=${{ matrix.project == 'web' && vars.WEB_DEV_SESSION_MIRROR_DISABLED || '' }}
                   EOF
                   sed -i 's/^ *//' "$ENV_FILE"
                   node scripts/finish-deploy-env.js ${{ matrix.project }} dev
 
             - name: Deploy to DEV
               env:
-                  WEB_S3_BUCKET: ${{ secrets.WEB_S3_BUCKET }}
-                  WEB_CF_DEV_DISTRIBUTION_ID: ${{ secrets.WEB_CF_DEV_DISTRIBUTION_ID }}
                   DESKTOP_S3_BUCKET: ${{ secrets.DESKTOP_S3_BUCKET }}
                   DESKTOP_CF_DEV_DISTRIBUTION_ID: ${{ secrets.DESKTOP_CF_DEV_DISTRIBUTION_ID }}
                   BLOCK_KIT_BUILDER_S3_BUCKET: ${{ secrets.BLOCK_KIT_BUILDER_S3_BUCKET }}
@@ -319,7 +270,7 @@ jobs:
 
     notify-dou:
         needs: [changes, version-update, build-and-deploy]
-        if: ${{ success() && (needs.changes.outputs.web == 'true' || needs.changes.outputs.desktopweb == 'true' || needs.changes.outputs.blockkitbuilder == 'true') }}
+        if: ${{ success() && (needs.changes.outputs.desktopweb == 'true' || needs.changes.outputs.blockkitbuilder == 'true') }}
         name: Notify DoU
         runs-on: ubuntu-latest
         permissions:
@@ -331,10 +282,6 @@ jobs:
               run: |
                   set -e
                   DEPLOY_MESSAGES=()
-
-                  if [[ "${{ needs.changes.outputs.web }}" == "true" ]]; then
-                      DEPLOY_MESSAGES+=("• *웹* <https://dou-dev.chatic.io/|개발 서버> \`v${{ needs.version-update.outputs.web-version }}\`")
-                  fi
 
                   if [[ "${{ needs.changes.outputs.desktopweb }}" == "true" ]]; then
                       DEPLOY_MESSAGES+=("• *데스크톱* <https://desktop.dou-dev.chatic.io/|개발 서버>")
@@ -371,8 +318,8 @@ jobs:
                   text: ${{ steps.deploy-message.outputs.deploy_info }}
 
     notify-dou-failure:
-        needs: [changes, version-update, create-draft-release, build-and-deploy]
-        if: ${{ failure() && (needs.changes.outputs.web == 'true' || needs.changes.outputs.desktopweb == 'true') }}
+        needs: [changes, version-update, build-and-deploy]
+        if: ${{ failure() && needs.changes.outputs.desktopweb == 'true' }}
         name: Notify DoU - Failure
         runs-on: ubuntu-latest
         steps:
@@ -381,10 +328,6 @@ jobs:
               run: |
                   set -e
                   DEPLOY_MESSAGES=()
-
-                  if [[ "${{ needs.changes.outputs.web }}" == "true" ]]; then
-                      DEPLOY_MESSAGES+=("• *웹* 개발 서버")
-                  fi
 
                   if [[ "${{ needs.changes.outputs.desktopweb }}" == "true" ]]; then
                       DEPLOY_MESSAGES+=("• *데스크톱* 개발 서버")
