@@ -88,7 +88,7 @@ test('the home card stays closed once closed, and My page still offers the cloud
     await expect(moveCard(page)).toHaveCount(0);
 
     shell.push('OnNavigate', { path: '/mypage', replace: false });
-    await expect(page.getByTestId('guest-cloud-signed-out-list').getByText(CLOUD.name)).toBeVisible();
+    await expect(page.getByTestId('device-only-clouds').getByText(CLOUD.name)).toBeVisible();
 });
 
 test('A14: going back from the number check returns to the invite and keeps the number typed', async ({

@@ -20,9 +20,11 @@ jest.mock('../../../hooks/useCloudAccess', () => ({
 jest.mock('../hooks/useGuestCloudSave', () => ({
     useGuestCloudSave: () => ({ enabled: true, candidates, save, joinedFetched: true }),
 }));
-jest.mock('./GuestCloudSaveSheet', () => ({
-    GuestCloudSaveSheet: ({ candidates: rows }: { candidates: { id: string }[] }) => (
-        <div>save-sheet {rows.map(row => row.id).join(',')}</div>
+jest.mock('../../auth/components/LinkCloudsScreen', () => ({
+    LinkCloudsScreen: ({ candidates: rows, justSignedIn }: { candidates: { id: string }[]; justSignedIn: boolean }) => (
+        <div>
+            {justSignedIn ? 'save-sheet after sign-in' : 'save-sheet'} {rows.map(row => row.id).join(',')}
+        </div>
     ),
 }));
 
@@ -56,7 +58,7 @@ describe('GuestCloudSaveRunner', () => {
         expect(save).toHaveBeenCalledWith(['c1']);
         expect(toast).toHaveBeenCalledWith({ title: 'guestCloud.move.linked' });
         expect(useGuestCloudStore.getState().joins.c1).toBeUndefined();
-        expect(screen.queryByText('save-sheet')).not.toBeInTheDocument();
+        expect(screen.queryByText(/save-sheet/)).not.toBeInTheDocument();
     });
 
     it('B9: opens the picker for the other device clouds after the automatic save', async () => {
@@ -68,6 +70,16 @@ describe('GuestCloudSaveRunner', () => {
         const { rerender } = render(<GuestCloudSaveRunner />);
 
         await signIn(rerender);
+
+        expect(screen.getByText('save-sheet after sign-in c2')).toBeInTheDocument();
+    });
+
+    it('opens the move screen without the signed-in badge when asked from elsewhere later', async () => {
+        accountId = 'A';
+        candidates = [{ id: 'c2', checked: true }];
+        render(<GuestCloudSaveRunner />);
+
+        await act(async () => useGuestCloudStore.setState({ sheetOpen: true }));
 
         expect(screen.getByText('save-sheet c2')).toBeInTheDocument();
     });
@@ -83,6 +95,18 @@ describe('GuestCloudSaveRunner', () => {
         await signIn(rerender);
 
         expect(save).toHaveBeenCalledTimes(1);
+        expect(screen.getByText('save-sheet after sign-in c2')).toBeInTheDocument();
+    });
+
+    it('keeps the move screen up with its rows after every row has a result and none is left to offer', async () => {
+        accountId = 'A';
+        candidates = [{ id: 'c2', checked: true }];
+        const { rerender } = render(<GuestCloudSaveRunner />);
+        await act(async () => useGuestCloudStore.setState({ sheetOpen: true }));
+
+        candidates = [];
+        await act(async () => rerender(<GuestCloudSaveRunner />));
+
         expect(screen.getByText('save-sheet c2')).toBeInTheDocument();
     });
 

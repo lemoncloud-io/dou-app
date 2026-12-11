@@ -6,7 +6,7 @@ import { useToast } from '@chatic/design-system-primitives/components/ui/use-toa
 import { useGuestCloudSaveEnabled, useSignedInAccountId } from '../../../hooks/useCloudAccess';
 import { useGuestCloudSave } from '../hooks/useGuestCloudSave';
 import { useGuestCloudStore } from '../stores/useGuestCloudStore';
-import { GuestCloudSaveSheet } from './GuestCloudSaveSheet';
+import { LinkCloudsScreen } from '../../auth/components/LinkCloudsScreen';
 
 const GuestCloudSaveRunnerBody = () => {
     const { t } = useTranslation();
@@ -22,6 +22,8 @@ const GuestCloudSaveRunnerBody = () => {
     const signedInBefore = useRef(accountId);
     const armed = useRef(false);
     const [handled, setHandled] = useState<string | null>(null);
+    const [openedBySignIn, setOpenedBySignIn] = useState(false);
+    const [opened, setOpened] = useState<typeof candidates | null>(null);
 
     // ratchet-allow useEffect -- reacts once to a sign-in finishing anywhere in the app
     useEffect(() => {
@@ -44,18 +46,30 @@ const GuestCloudSaveRunnerBody = () => {
             }
             const others = candidates.filter(c => c.id !== target?.cloudId);
             setHandled(target?.cloudId ?? null);
-            if (others.length > 0) setSheetOpen(true);
+            if (others.length > 0) {
+                setOpenedBySignIn(true);
+                setSheetOpen(true);
+            }
         })();
     }, [accountId, enabled, joinedFetched]);
 
     const shown = candidates.filter(c => c.id !== handled);
-    if (!enabled || !accountId || !sheetOpen || sheetHeld || shown.length === 0) return null;
+    if (!enabled || !accountId || !sheetOpen || sheetHeld) {
+        if (opened) setOpened(null);
+        return null;
+    }
+    const rows = opened ?? shown;
+    if (rows.length === 0) return null;
+    if (!opened) setOpened(rows);
     return (
-        <GuestCloudSaveSheet
-            candidates={shown}
+        <LinkCloudsScreen
+            candidates={rows}
             save={save}
+            justSignedIn={openedBySignIn}
             onClose={() => {
                 setHandled(null);
+                setOpenedBySignIn(false);
+                setOpened(null);
                 setSheetOpen(false);
             }}
         />

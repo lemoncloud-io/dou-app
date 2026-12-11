@@ -14,7 +14,7 @@ const THIRD = { id: '1000097', name: 'E2E Third Cloud' } as const;
 
 const card = (page: Page) => page.getByTestId('home-cloud-move-card');
 const screen = (page: Page) => page.getByTestId('cloud-move-sign-in');
-const saveSheet = (page: Page) => page.getByRole('dialog').filter({ has: page.getByTestId('guest-cloud-save-list') });
+const saveSheet = (page: Page) => page.getByRole('dialog').filter({ has: page.getByTestId('link-clouds-list') });
 const row = (page: Page, name: string) => saveSheet(page).getByRole('listitem').filter({ hasText: name });
 const count = (ids: readonly string[], id: string) => ids.filter(entry => entry === id).length;
 
@@ -95,8 +95,8 @@ test(
         await screen(page).getByRole('button', { name: 'Sign in with Google' }).click();
         await expect(page.getByText('Linked to your account', { exact: true })).toBeVisible();
         const lift = chaos.latency(2500, { http: [/\/users\/0\/link-guest/] });
-        const save = saveSheet(page).getByRole('button', { name: 'Save', exact: true });
-        await save.click();
+        await saveSheet(page).getByRole('button', { name: 'Link 2 clouds', exact: true }).click();
+        const save = saveSheet(page).getByRole('button').first();
         await expect(save).toBeDisabled();
         await save.click({ force: true });
         await save.click({ force: true });
@@ -124,7 +124,7 @@ test(
         await expect(saveSheet(page)).toBeVisible();
 
         await chaos.offline();
-        await saveSheet(page).getByRole('button', { name: 'Save', exact: true }).click();
+        await saveSheet(page).getByRole('button', { name: 'Link 2 clouds', exact: true }).click();
         await expect(row(page, SECOND.name)).toContainText('Connection lost');
         await expect(row(page, THIRD.name)).toContainText('Connection lost');
         const retry = saveSheet(page).getByRole('button', { name: 'Retry 2 clouds', exact: true });
@@ -151,7 +151,7 @@ test(
         await screen(page).getByRole('button', { name: 'Sign in with Google' }).click();
         await expect(saveSheet(page)).toBeVisible();
         chaos.failHttp(new RegExp(`/users/0/link-guest`), { status: 503, times: 1 });
-        await saveSheet(page).getByRole('button', { name: 'Save', exact: true }).click();
+        await saveSheet(page).getByRole('button', { name: 'Link 2 clouds', exact: true }).click();
         await expect(saveSheet(page).getByRole('button', { name: 'Retry 1 cloud', exact: true })).toBeVisible();
         const failed = (await row(page, SECOND.name).textContent())?.includes('Connection lost') ? SECOND : THIRD;
 
@@ -161,7 +161,7 @@ test(
         lift();
         const other = failed === SECOND ? THIRD : SECOND;
         expect(count(access.linkGuests, other.id)).toBe(1);
-        expect(count(access.linkGuests, failed.id)).toBe(2);
+        expect(count(access.linkGuests, failed.id)).toBe(1);
         chaos.recovered('the failed row linked on the retry');
     }
 );

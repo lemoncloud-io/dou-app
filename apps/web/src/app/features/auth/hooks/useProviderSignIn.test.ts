@@ -61,7 +61,7 @@ describe('useProviderSignIn', () => {
         }
     );
 
-    it('treats a sheet the person closed as a cancel: no toast, buttons usable again', async () => {
+    it('treats a sheet closed with no credential as a cancel: no toast, buttons usable again', async () => {
         const onSignedIn = jest.fn();
         const hook = renderHook(() => useProviderSignIn(onSignedIn));
         act(() => hook.result.current.start('google'));

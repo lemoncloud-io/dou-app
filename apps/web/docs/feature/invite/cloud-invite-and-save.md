@@ -82,11 +82,13 @@ flowchart LR
 
 ## Saving
 
-- **The save screen** opens once, right after a sign-in, when there are candidates. Rows start
-  checked. Save calls `link-guest` for each in turn and marks every row with its outcome. All saved
-  closes the screen and goes to the cloud list; any failure shows the partial result ("1 of 2 saved")
-  with a retry for the rows that lost the connection. "Later" closes it; My page keeps a row that
-  counts the clouds only on this phone and reopens the screen.
+- **The move screen** (`features/auth/components/LinkCloudsScreen.tsx`, a full screen) opens once,
+  right after a sign-in, when there are candidates. Its copy says "연동" (link): "2곳 연동하기" on the
+  button, "나중에" (Later) under it. Rows start checked. The button calls `link-guest` for each in turn
+  and marks every row with its outcome; a blocked row shows its reason in place. All moved closes the
+  screen; any failure shows the partial result ("2곳 중 1곳 연동됨") with a retry for the rows that
+  lost the connection. "Later" closes it; My page keeps a row that counts the clouds only on this phone
+  and reopens the screen. Details are in [auth/login-entry.md](../auth/login-entry.md#move-screen).
 - **The cloud list** (`CloudSessionSheet`) has three sections: the default home, clouds I made, and
   joined. Joined is the server's joined list merged with the device records the current sign-in state
   may see. A row only this device holds carries the "로그인 없이 참여" tag (en `Joined without

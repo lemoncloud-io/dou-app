@@ -58,8 +58,9 @@ machine and its shells, the account-split banner, and the login entry hook.
   [`libs/runtime/core`](../../../../../libs/runtime/core/docs/session/README.md).
 - Email sign-up and password reset — [account](../account/README.md).
 - The relay invite flows, deeplink parsing and cloud entry — [invite](../invite/README.md).
-- The login **screen** — it lives in [mypage](../mypage/README.md); this feature owns how users get
-  there and where they return to.
+- The earlier login **screen** — it lives in [mypage](../mypage/README.md). The one-screen login that
+  replaces it behind `feature.auth.oneScreenLogin`, the question before a phone sign-in and the move screen
+  live here → [login-entry.md](./login-entry.md). The help screen it links to is [help](../help/README.md).
 
 ## Structure
 
@@ -72,9 +73,9 @@ Two things are worth knowing before you grep for a caller:
 
 - `useClearCache` clears all seven repository caches, is exported from the barrel, and **nothing
   calls it today** — including logout.
-- The folder has no `utils/`. Phone parsing and validation come from `@chatic/format/phone`, as
-  [international-phone-input.md](./international-phone-input.md) describes; the Korean-only helper
-  that used to sit in `utils/phone.ts`, tested and called by nobody, was deleted.
+- Phone parsing and validation come from `@chatic/format/phone`, as
+  [international-phone-input.md](./international-phone-input.md) describes. `utils/` holds only the
+  rule for asking before a phone sign-in (`newAccountCheck.ts`).
 
 `PhoneVerifyFields` is deliberately absent from `components/index.ts`, and two files here import
 concrete modules rather than barrels, for the same reason: a barrel pulls the whole runtime surface,
@@ -91,7 +92,7 @@ Open verification by rendering a shell with the `mode` the caller derived (`'log
 (`'invite-accept'` | `'invite-create'`), which picks its hero copy →
 [phone-verification.md](./phone-verification.md).
 
-The feature's two routes are plumbing: `/auth/login` forwards to the root route, `/auth/logout`
+Two of the feature's routes are plumbing: `/auth/login` forwards to the root route, `/auth/logout`
 runs the logout, and anything else falls back to the first.
 
 There is no OAuth callback route. Social login on the web goes through the native app — the login
@@ -181,8 +182,9 @@ screen, which is where a guest is asked. The list is not fixed by a test; the in
 
 ### 4. A login fails or is cancelled
 
-Nothing navigates. The user stays on the login screen with a toast, and pressing back returns them
-where they came from, because the history was never rewound.
+Nothing navigates. A failure leaves the user on the login screen with a toast; closing the Google or
+Apple sheet is a cancel, not a failure, so it shows nothing and the buttons are usable again. Either
+way pressing back returns them where they came from, because the history was never rewound.
 
 ### 5. A guest proves a number
 
@@ -194,6 +196,7 @@ the confirm, and the two guards around the session switch the runtime makes with
 | File                                                           | What it covers                                                                      |
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | [account-linking.md](./account-linking.md)                     | The `auth.link-account` contract — type, mode, step, the relay pin, reading `link$` |
+| [login-entry.md](./login-entry.md)                             | One-screen login, the question before a phone sign-in, the move screen, help page   |
 | [phone-verification.md](./phone-verification.md)               | The verification machine, both shells, error copy, and the session switch           |
 | [international-phone-input.md](./international-phone-input.md) | Country selection, mobile-only validation, E.164 on the wire, keeping metadata lazy |
 

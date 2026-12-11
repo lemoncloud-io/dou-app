@@ -170,6 +170,7 @@ describe('LoginPage — 네이티브 OAuth 결과 수신', () => {
 
         expect(loginRelaySocial).not.toHaveBeenCalled();
         expect(navigate).not.toHaveBeenCalled();
+        expect(mockToast).not.toHaveBeenCalled();
     });
 
     it('로그인이 실패하면 이동하지 않는다', async () => {
@@ -309,7 +310,7 @@ describe('LoginPage — 로그인 후 복귀', () => {
 
         await waitFor(() => expect(navigate).toHaveBeenCalled());
         const info = (logger.info as jest.Mock).mock.calls.find(call => String(call[1]).includes('leaving login'));
-        expect(info?.[0]).toBe('AUTH');
+        expect(info?.[0]).toBe('auth.login_leave');
         expect(info?.[1]).toContain('back to origin');
         expect(info?.[2]).toEqual({ hadReturnTo: true, depth: 3, wentBack: true });
     });

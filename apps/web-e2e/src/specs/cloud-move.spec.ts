@@ -39,16 +39,18 @@ const COPY = {
         linked: 'Linked to your account',
         failed: "We couldn't link it to your account. You can keep using it on this phone.",
         signInFailed: 'Sign in failed',
+        oauthFailed: 'Social login failed.',
         deviceOnlyTag: 'Joined without signing in',
         switcher: 'Switch Cloud',
         signedOutList: '1 cloud joined without signing in',
-        listSave: 'Save',
-        sheetSave: 'Save',
-        rowSaved: 'Saved',
-        rowBlocked: "Can't save",
+        listSave: 'Link',
+        sheetSave: (count: number) => (count === 1 ? 'Link 1 cloud' : `Link ${count} clouds`),
+        rowSaved: 'Linked',
+        rowBlocked:
+            "Your account is already in this cloud, so it can't be linked. You can keep using it on this phone as before.",
         rowRetry: 'Connection lost',
         retryOne: 'Retry 1 cloud',
-        partial: (done: number, total: number) => `Saved ${done} of ${total}`,
+        partial: (done: number, total: number) => `Linked ${done} of ${total}`,
     },
     ko: {
         acceptWithout: '로그인 없이 수락',
@@ -70,16 +72,17 @@ const COPY = {
         linked: '계정에 연동했어요',
         failed: '계정에 연동하지 못했어요. 이 휴대폰에서는 그대로 쓸 수 있어요.',
         signInFailed: '로그인 실패',
+        oauthFailed: '소셜 로그인에 실패했습니다.',
         deviceOnlyTag: '로그인 없이 참여',
         switcher: '클라우드 전환',
         signedOutList: '로그인 없이 참여한 클라우드 1곳',
-        listSave: '저장',
-        sheetSave: '저장',
-        rowSaved: '저장됨',
-        rowBlocked: '저장할 수 없음',
+        listSave: '연동',
+        sheetSave: (count: number) => `${count}곳 연동하기`,
+        rowSaved: '연동 완료',
+        rowBlocked: '내 계정으로 이미 들어가 있는 곳이라 연동할 수 없습니다. 이 휴대폰에서는 지금처럼 쓰면 됩니다.',
         rowRetry: '연결 끊김',
         retryOne: '1곳 다시 시도',
-        partial: (done: number, total: number) => `${total}곳 중 ${done}곳만 저장했어요`,
+        partial: (done: number, total: number) => `${total}곳 중 ${done}곳 연동됨`,
     },
 } as const;
 
@@ -157,7 +160,7 @@ for (const { lang, locale } of LANGS) {
             const screen = (page: Page) => page.getByTestId('cloud-move-sign-in');
             const toast = (page: Page, text: string) => page.getByText(text, { exact: true });
             const saveSheet = (page: Page) =>
-                page.getByRole('dialog').filter({ has: page.getByTestId('guest-cloud-save-list') });
+                page.getByRole('dialog').filter({ has: page.getByTestId('link-clouds-list') });
 
             const joinWithoutSignIn = async (page: Page, shell: FakeShell) => {
                 shell.push('OnNavigate', { path: cloudInvitePath('E2EMOVE'), replace: false });
@@ -292,11 +295,12 @@ for (const { lang, locale } of LANGS) {
                 await screen(page).getByTestId('guest-sign-in-phone').click();
                 const field = page.getByPlaceholder(c.phonePlaceholder).last();
                 await expect(field).not.toHaveValue('');
-                await page.getByRole('button', { name: c.sendCode }).last().click();
+                await expect.poll(() => logins.some(login => login.step === 'send')).toBe(true);
                 await page.getByPlaceholder(c.codePlaceholder).last().fill('654321');
 
-                await expect.poll(() => logins.map(login => login.step)).toEqual(['send', 'confirm']);
-                expect(logins[1]).toMatchObject({ type: 'phone', mode: 'login', otp: '654321' });
+                const confirms = () => logins.filter(login => login.step === 'confirm');
+                await expect.poll(() => confirms().length).toBe(1);
+                expect(confirms()[0]).toMatchObject({ type: 'phone', mode: 'login', otp: '654321' });
                 await expectLinkedHome(page, shell, access);
             });
 
@@ -326,7 +330,7 @@ for (const { lang, locale } of LANGS) {
                 await expect(card(page)).toHaveCount(0);
 
                 await myTab(page).click();
-                const list = page.getByTestId('guest-cloud-signed-out-list');
+                const list = page.getByTestId('device-only-clouds');
                 await expect(list.getByText(c.signedOutList, { exact: true })).toBeVisible();
                 await expect(list.getByText(CLOUD.name)).toBeVisible();
                 await expect(list.getByRole('button', { name: c.listSave, exact: true })).toBeVisible();
@@ -358,7 +362,7 @@ for (const { lang, locale } of LANGS) {
                 expect((await memoryStore(page)).pendingSave).toBeNull();
             });
 
-            test('B cancel: closing the Google sheet keeps the screen usable with no error, and a later sign-in elsewhere links nothing by itself', async ({
+            test('B cancel: closing the Google sheet keeps the screen usable with no toast, and a later sign-in elsewhere links nothing by itself', async ({
                 page,
                 shell,
                 backend,
@@ -376,6 +380,7 @@ for (const { lang, locale } of LANGS) {
 
                 await expect(screen(page).getByRole('button', { name: c.google })).toBeEnabled();
                 await expect(page.getByRole('alertdialog')).toHaveCount(0);
+                await expect(page.getByText(c.oauthFailed, { exact: true })).toHaveCount(0);
                 await expect(page.getByText(c.signInFailed, { exact: true })).toHaveCount(0);
                 await screen(page).getByRole('button', { name: c.back, exact: true }).click();
                 await expect.poll(() => currentPath(page)).toBe('/');
@@ -385,7 +390,7 @@ for (const { lang, locale } of LANGS) {
                 googleSignIn(shell, backend, shellPlatform);
                 await myTab(page).click();
                 await page
-                    .getByTestId('guest-cloud-signed-out-list')
+                    .getByTestId('device-only-clouds')
                     .getByRole('button', { name: c.listSave, exact: true })
                     .click();
                 await expect(page.getByRole('dialog').getByRole('button', { name: c.google })).toBeVisible();
@@ -418,7 +423,7 @@ for (const { lang, locale } of LANGS) {
                 await expect(sheet.getByText(SECOND.name)).toBeVisible();
                 await expect(sheet.getByText(THIRD.name)).toBeVisible();
                 await expect(sheet.getByText(CLOUD.name)).toHaveCount(0);
-                await sheet.getByRole('button', { name: c.sheetSave, exact: true }).click();
+                await sheet.getByRole('button', { name: c.sheetSave(2), exact: true }).click();
 
                 await expect(sheet.getByText(c.partial(1, 2), { exact: true }).first()).toBeVisible();
                 await expect(sheet.getByRole('listitem').filter({ hasText: SECOND.name })).toContainText(c.rowSaved);
@@ -456,7 +461,7 @@ for (const { lang, locale } of LANGS) {
 
                 await expect(toast(page, c.linked)).toBeVisible();
                 const sheet = saveSheet(page);
-                await sheet.getByRole('button', { name: c.sheetSave, exact: true }).click();
+                await sheet.getByRole('button', { name: c.sheetSave(2), exact: true }).click();
                 await expect(sheet.getByRole('listitem').filter({ hasText: SECOND.name })).toContainText(c.rowRetry);
                 await expect(sheet.getByRole('listitem').filter({ hasText: THIRD.name })).toContainText(c.rowSaved);
                 const retry = sheet.getByRole('button', { name: c.retryOne, exact: true });
