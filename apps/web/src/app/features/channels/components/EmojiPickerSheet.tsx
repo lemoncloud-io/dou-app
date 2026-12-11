@@ -1,4 +1,5 @@
 import {
+    memo,
     type MouseEvent as ReactMouseEvent,
     type PointerEvent as ReactPointerEvent,
     useEffect,
@@ -22,7 +23,7 @@ interface EmojiPickerSheetProps {
     onPick: (emoji: string) => void;
 }
 
-export const EmojiPickerSheet = ({ open, onOpenChange, onPick }: EmojiPickerSheetProps) => {
+const EmojiPickerSheetBody = ({ open, onOpenChange, onPick }: EmojiPickerSheetProps) => {
     const { t } = useTranslation();
     const { t: tEmoji } = useTranslation('emoji', { useSuspense: false });
     const recent = useRecentEmojiStore(s => s.recent);
@@ -175,6 +176,8 @@ export const EmojiPickerSheet = ({ open, onOpenChange, onPick }: EmojiPickerShee
         </BottomSheet>
     );
 };
+
+export const EmojiPickerSheet = memo(EmojiPickerSheetBody);
 
 interface HeldEmoji {
     emoji: string;
