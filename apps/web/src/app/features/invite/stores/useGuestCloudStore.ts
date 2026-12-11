@@ -21,12 +21,15 @@ export interface PendingGuestSave {
     via?: 'move';
 }
 
+const SIGN_IN_START_WINDOW_MS = 10 * 60 * 1000;
+
 interface GuestCloudState {
     joins: Record<string, GuestJoin>;
     homeCardDismissed: boolean;
     skipped: Record<string, true>;
     linkable: Record<string, boolean>;
     pendingSave: PendingGuestSave | null;
+    signInStartedAt: number | null;
     sheetOpen: boolean;
     sheetHeld: boolean;
     hiddenPrompt: HiddenCloudPrompt | null;
@@ -36,6 +39,8 @@ interface GuestCloudState {
     skip: (cloudId: string) => void;
     rememberLinkable: (cloudId: string, linkable: boolean | undefined) => void;
     setPendingSave: (pending: PendingGuestSave | null) => void;
+    startSignIn: () => void;
+    takeSignInStart: () => boolean;
     setSheetOpen: (open: boolean) => void;
     holdSheet: (held: boolean) => void;
     setHiddenPrompt: (prompt: HiddenCloudPrompt | null) => void;
@@ -43,12 +48,13 @@ interface GuestCloudState {
 
 export const useGuestCloudStore = create<GuestCloudState>()(
     persist(
-        set => ({
+        (set, get) => ({
             joins: {},
             homeCardDismissed: false,
             skipped: {},
             linkable: {},
             pendingSave: null,
+            signInStartedAt: null,
             sheetOpen: false,
             sheetHeld: false,
             hiddenPrompt: null,
@@ -67,6 +73,12 @@ export const useGuestCloudStore = create<GuestCloudState>()(
                     linkable === undefined ? state : { linkable: { ...state.linkable, [cloudId]: linkable } }
                 ),
             setPendingSave: pendingSave => set({ pendingSave }),
+            startSignIn: () => set({ signInStartedAt: Date.now() }),
+            takeSignInStart: () => {
+                const startedAt = get().signInStartedAt;
+                if (startedAt !== null) set({ signInStartedAt: null });
+                return startedAt !== null && Date.now() - startedAt < SIGN_IN_START_WINDOW_MS;
+            },
             setSheetOpen: sheetOpen => set({ sheetOpen }),
             holdSheet: sheetHeld => set({ sheetHeld }),
             setHiddenPrompt: hiddenPrompt => set({ hiddenPrompt }),
@@ -80,6 +92,7 @@ export const useGuestCloudStore = create<GuestCloudState>()(
                 skipped: state.skipped,
                 linkable: state.linkable,
                 pendingSave: state.pendingSave?.via === 'move' ? null : state.pendingSave,
+                signInStartedAt: state.signInStartedAt,
             }),
         }
     )
