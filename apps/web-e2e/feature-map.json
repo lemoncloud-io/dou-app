@@ -45,7 +45,7 @@
         ],
         "notifications": [],
         "onboarding": [],
-        "pairing": ["device-pairing.spec.ts"],
+        "pairing": ["device-pairing-scenarios.spec.ts", "device-pairing.spec.ts"],
         "place": [],
         "search": ["search-thread-source.spec.ts"],
         "share": [],

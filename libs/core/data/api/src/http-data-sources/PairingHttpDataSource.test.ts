@@ -37,6 +37,13 @@ describe('PairingHttpDataSource', () => {
         expect(gateway.check).toHaveBeenCalledWith({ code: '07344168' });
     });
 
+    it('approvePairing sends several targets as one array', async () => {
+        const targets = [{ type: 'relay' as const }, { type: 'cloud' as const, cloudId: '1000002' }];
+        await dataSource.approvePairing('p-1', targets);
+
+        expect(gateway.approve).toHaveBeenCalledWith('p-1', { target: targets });
+    });
+
     it('approvePairing wraps the target in the approve body', async () => {
         await dataSource.approvePairing('p-1', { type: 'cloud', cloudId: '1000002' });
 

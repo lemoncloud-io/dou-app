@@ -171,6 +171,10 @@ Some domains have no `local` and some have no `socket`. Which domain receives wh
 - **Remote-only and HTTP-only**, like `Report`. Every call is a signed request to the relay, whichever
   cloud is active → [http.md's pairing lane](../remote/http.md#the-pairing-lane).
 - `checkPairing` sends the code's digits alone: people paste it as it is shown (`0734-4168`).
+- `approvePairing` takes one target or several. Several go out as one array in the body's `target` (the
+  relay takes 1 to 20, in order): the account together with each cloud is one approval, not one per cloud.
+  The list and the claim answer carry them back as `targets`; `target` stays the representative one
+  (the relay when it is among them).
 - `claimPairing` returns the server's answer exactly as it came. The session in a relay approval's first
   `approved` answer is applied by `@chatic/runtime`, never here.
 

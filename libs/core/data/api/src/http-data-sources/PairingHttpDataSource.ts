@@ -5,14 +5,14 @@ import type {
     PairingListView,
     PairingRequestBody,
     PairingRequestView,
-    PairingTarget,
+    PairingApproveTarget,
 } from '@chatic/http';
 import type { PairingHttpDomainGateway } from '../gateways';
 
 export interface IPairingHttpDataSource {
     requestPairing(body: PairingRequestBody): Promise<PairingRequestView>;
     checkPairing(code: string): Promise<PairingCheckView>;
-    approvePairing(pairingId: string, target: PairingTarget): Promise<PairingDecisionView>;
+    approvePairing(pairingId: string, target: PairingApproveTarget): Promise<PairingDecisionView>;
     denyPairing(pairingId: string): Promise<PairingDecisionView>;
     claimPairing(pairingId: string): Promise<PairingClaimView>;
     revokePairing(pairingId: string): Promise<PairingDecisionView>;
@@ -30,7 +30,7 @@ export class PairingHttpDataSource implements IPairingHttpDataSource {
         return this.gateway.check({ code });
     }
 
-    approvePairing(pairingId: string, target: PairingTarget): Promise<PairingDecisionView> {
+    approvePairing(pairingId: string, target: PairingApproveTarget): Promise<PairingDecisionView> {
         return this.gateway.approve(pairingId, { target });
     }
 
