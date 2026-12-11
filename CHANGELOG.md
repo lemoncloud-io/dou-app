@@ -2,6 +2,12 @@
 
 ## [2026-12-11] - No version updates
 
+### Bug Fixes
+
+- (web/invite) open the link screen only after a sign-in a screen started
+
+## [2026-12-11] - No version updates
+
 ### Features
 
 - (web/invite) offer moving a cloud joined without sign-in from a home card (ADR-0409)
