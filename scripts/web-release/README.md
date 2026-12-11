@@ -71,12 +71,22 @@ A commit counts for an app when it changes one of the app's deploy paths (`apps/
 `libs/**`, `assets/**`; the list is in `apps.js`). The bump level is `minor` when a counted commit is a `feat`
 with no scope or the app's scope, `major` for a breaking change with that scope, `patch` otherwise.
 
+## Other products
+
+Products released by their own workflow with the same `<product>-<env>-v<x.y.z>` tags reuse the prod guard
+through `product-resolve` and `product-guard`. `--product` names the tag prefix and `--marker` the source of the
+`<!-- <marker> status=<status> -->` line the product's dev release body carries. The guard is the one above
+with two differences: there is no rollback, and a version equal to the current prod release also stops.
+`build-desktop-studio` uses it with `--product desktop-studio --marker desktop-studio-release`.
+
 ## Commands
 
 ```bash
 node scripts/web-release resolve --ref refs/tags/web-dev-v0.106.0
 node scripts/web-release latest-tag --app web --env dev
 node scripts/web-release guard --tag web-prod-v0.106.0 [--rollback true]
+node scripts/web-release product-resolve --product desktop-studio --tag desktop-studio-prod-v0.3.0
+node scripts/web-release product-guard --product desktop-studio --marker desktop-studio-release --tag desktop-studio-prod-v0.3.0
 node scripts/version-update.js --since web-dev-v0.105.0 --bump auto --output plan.json web
 ```
 

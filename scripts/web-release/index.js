@@ -5,7 +5,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const { appOf } = require('./apps');
-const { parseRef, parseTag, tagName, tagPrefix, tagsFor, previousTag } = require('./tags');
+const { parseRef, parseTag, parseProductTag, tagName, tagPrefix, tagsFor, previousTag } = require('./tags');
 const { readRange, basisCommits } = require('./commits');
 const { checkProd } = require('./guard');
 const release = require('./release');
@@ -75,9 +75,10 @@ function latestTag(options, deps) {
     return tags.length ? tags[tags.length - 1].tag : '';
 }
 
-function guard(options, deps) {
+function guard(options, deps, { parse = parseTag, marker, strict = false } = {}) {
     required(options, 'tag');
-    const target = targetOf(options.tag);
+    const target = parse(options.tag);
+    if (!target) throw new Error(`"${options.tag}" is not a web release tag`);
     const devTag = tagName(target.app, 'dev', target.version);
     const shaOf = tag =>
         deps.git(['rev-parse', '--verify', '--quiet', `refs/tags/${tag}^{commit}`], { allowFail: true });
@@ -87,10 +88,33 @@ function guard(options, deps) {
     );
     return checkProd({
         target,
-        rollback: options.rollback === 'true',
+        rollback: !strict && options.rollback === 'true',
         tagShas: { [devTag]: shaOf(devTag), [target.tag]: shaOf(target.tag) },
-        devStatus: devRelease ? release.parseStatus(devRelease.body) : null,
+        devStatus: devRelease ? release.parseStatus(devRelease.body, marker) : null,
         releases,
+        parse,
+        strict,
+    });
+}
+
+function productTag(options) {
+    required(options, 'product', 'tag');
+    const target = parseProductTag(options.tag, options.product);
+    if (!target) {
+        throw new Error(
+            `"${options.tag}" is not a ${options.product} release tag (${options.product}-<dev|prod>-v<x.y.z>)`
+        );
+    }
+    return target;
+}
+
+function productGuard(options, deps) {
+    required(options, 'product', 'marker', 'tag');
+    const target = productTag(options);
+    return guard({ tag: target.tag }, deps, {
+        parse: name => parseProductTag(name, options.product),
+        marker: options.marker,
+        strict: true,
     });
 }
 
@@ -174,6 +198,15 @@ function outputLines(values) {
         .join('\n');
 }
 
+function report(tag, result, write) {
+    if (result.ok) {
+        write(`Guard passed for ${tag}: ${result.devTag} on the same commit, dev deploy succeeded.`);
+        return 0;
+    }
+    write(`Guard stopped ${tag}:\n${result.failures.map(failure => `- ${failure}`).join('\n')}`);
+    return 1;
+}
+
 function main(argv, deps = defaultDeps, write = text => process.stdout.write(`${text}\n`)) {
     const { command, options } = parseArgs(argv);
     switch (command) {
@@ -195,15 +228,15 @@ function main(argv, deps = defaultDeps, write = text => process.stdout.write(`${
                 })
             );
             return 0;
-        case 'guard': {
-            const result = guard(options, deps);
-            if (result.ok) {
-                write(`Guard passed for ${options.tag}: ${result.devTag} on the same commit, dev deploy succeeded.`);
-                return 0;
-            }
-            write(`Guard stopped ${options.tag}:\n${result.failures.map(failure => `- ${failure}`).join('\n')}`);
-            return 1;
+        case 'guard':
+            return report(options.tag, guard(options, deps), write);
+        case 'product-resolve': {
+            const target = productTag(options);
+            write(outputLines({ env: target.env, version: target.version, tag: target.tag }));
+            return 0;
         }
+        case 'product-guard':
+            return report(options.tag, productGuard(options, deps), write);
         case 'release': {
             const result = publish(options, deps);
             write(outputLines({ url: result.url, kind: result.kind, actor: result.actor }));
@@ -226,4 +259,4 @@ if (require.main === module) {
     }
 }
 
-module.exports = { main, parseArgs, resolve, guard, publish, kindOf };
+module.exports = { main, parseArgs, resolve, guard, productGuard, publish, kindOf };

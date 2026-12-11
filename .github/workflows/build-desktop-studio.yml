@@ -4,13 +4,15 @@ name: build-desktop-studio
 #
 # Runs only to release, like release-cli: never on a pull request or a branch push.
 #
-# - Tag push dou-studio-dev-vX.Y.Z or dou-studio-prod-vX.Y.Z: a GitHub Release of that
-#   stage and version, built from the tagged commit.
-# - Manual run without a version: macOS arm64, macOS x64 and Windows as run artifacts.
-# - Manual run with a version: a GitHub Release. macOS is signed with the Developer ID and
+# - Tag push desktop-studio-dev-vX.Y.Z or desktop-studio-prod-vX.Y.Z: a GitHub Release of that
+#   stage and version, built from the tagged commit. A prod tag first passes the prod guard:
+#   the same-version dev tag on the same commit, its release marked successful, and a version
+#   above the highest desktop-studio-prod-v* release. macOS is signed with the Developer ID and
 #   notarized when the Apple secrets exist (prod fails without them); Windows is unsigned.
-#   Updater artifacts are signed with the updater key, and the stage's latest.json goes to
-#   the release and to the stage's update feed release.
+#   Updater artifacts are signed with the updater key, and the stage's latest.json goes to the
+#   release, to the stage's desktop-studio update feed and to the old dou-studio feed that
+#   installed v0.1.0 and v0.2.0 apps read.
+# - Manual run: macOS arm64, macOS x64 and Windows as run artifacts, never a release.
 on:
     workflow_dispatch:
         inputs:
@@ -21,26 +23,22 @@ on:
                     - dev
                     - prod
                 default: dev
-            version:
-                description: Release version (X.Y.Z). Empty builds run artifacts only, without a release
-                type: string
-                default: ''
     push:
         tags:
-            - 'dou-studio-dev-v*'
-            - 'dou-studio-prod-v*'
+            - 'desktop-studio-dev-v*'
+            - 'desktop-studio-prod-v*'
 
 permissions:
     contents: read
 
-# Runs queue per stage and never cancel.
+# Runs queue per stage and never cancel, so two prod runs never overlap.
 concurrency:
-    group: build-desktop-studio-stage-${{ inputs.stage || (startsWith(github.ref_name, 'dou-studio-prod-') && 'prod' || 'dev') }}
+    group: build-desktop-studio-stage-${{ inputs.stage || (startsWith(github.ref_name, 'desktop-studio-prod-') && 'prod' || 'dev') }}
     cancel-in-progress: false
 
 env:
     SKIP_MOBILE_POD: '1'
-    BUILD_STAGE: ${{ inputs.stage || (startsWith(github.ref_name, 'dou-studio-prod-') && 'prod' || 'dev') }}
+    BUILD_STAGE: ${{ inputs.stage || (startsWith(github.ref_name, 'desktop-studio-prod-') && 'prod' || 'dev') }}
 
 jobs:
     plan:
@@ -50,10 +48,33 @@ jobs:
             matrix: ${{ steps.plan.outputs.matrix }}
             release: ${{ steps.plan.outputs.release }}
             tag: ${{ steps.plan.outputs.tag }}
-            feed_tag: ${{ steps.plan.outputs.feed_tag }}
+            feed_tags: ${{ steps.plan.outputs.feed_tags }}
             version: ${{ steps.plan.outputs.version }}
         steps:
             - uses: actions/checkout@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: .nvmrc
+
+            - name: read the tag
+              id: tag
+              if: github.event_name == 'push'
+              shell: bash
+              run: |
+                  node scripts/web-release product-resolve --product desktop-studio --tag "$GITHUB_REF_NAME" | tee -a "$GITHUB_OUTPUT"
+
+            - name: prod guard
+              if: github.event_name == 'push' && steps.tag.outputs.env == 'prod'
+              shell: bash
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  git fetch --no-tags --force origin \
+                      'refs/tags/desktop-studio-dev-v*:refs/tags/desktop-studio-dev-v*' \
+                      'refs/tags/desktop-studio-prod-v*:refs/tags/desktop-studio-prod-v*'
+                  node scripts/web-release product-guard --product desktop-studio --marker desktop-studio-release \
+                      --tag "$GITHUB_REF_NAME" | tee -a "$GITHUB_STEP_SUMMARY"
 
             - name: check the version, the tag and the secrets
               id: plan
@@ -61,7 +82,8 @@ jobs:
               env:
                   GH_TOKEN: ${{ github.token }}
                   EVENT: ${{ github.event_name }}
-                  INPUT_VERSION: ${{ inputs.version }}
+                  TAG_ENV: ${{ steps.tag.outputs.env }}
+                  TAG_VERSION: ${{ steps.tag.outputs.version }}
                   HAS_MAC_CERT: ${{ secrets.MAC_CSC_LINK != '' && secrets.MAC_CSC_KEY_PASSWORD != '' }}
                   HAS_NOTARY: ${{ secrets.APPLE_API_KEY != '' && secrets.APPLE_API_KEY_ID != '' && secrets.APPLE_API_ISSUER != '' }}
                   HAS_UPDATER_KEY: ${{ secrets.DOU_STUDIO_UPDATER_KEY != '' && secrets.DOU_STUDIO_UPDATER_KEY_PASSWORD != '' }}
@@ -70,28 +92,19 @@ jobs:
                   x64='{"os":"macos-15-intel","platform":"macos-x64"}'
                   win='{"os":"windows-latest","platform":"windows-x64"}'
                   echo "matrix={\"include\":[$arm,$x64,$win]}" >>"$GITHUB_OUTPUT"
-                  if [ "$EVENT" = push ]; then
-                      RELEASE_VERSION="${GITHUB_REF_NAME#dou-studio-"$BUILD_STAGE"-v}"
-                  else
-                      RELEASE_VERSION="$INPUT_VERSION"
-                  fi
-                  echo "version=$RELEASE_VERSION" >>"$GITHUB_OUTPUT"
-                  if [ -z "$RELEASE_VERSION" ]; then
+                  if [ "$EVENT" != push ]; then
                       echo 'release=false' >>"$GITHUB_OUTPUT"
                       exit 0
                   fi
-                  if ! grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' <<<"$RELEASE_VERSION"; then
-                      echo "::error::version '$RELEASE_VERSION' is not X.Y.Z"
+                  if [ "$TAG_ENV" != "$BUILD_STAGE" ]; then
+                      echo "::error::the tag stage '$TAG_ENV' does not match the build stage '$BUILD_STAGE'"
                       exit 1
                   fi
-                  tag="dou-studio-$BUILD_STAGE-v$RELEASE_VERSION"
-                  # A tag push brings its own tag; a manual run must not reuse one.
+                  RELEASE_VERSION="$TAG_VERSION"
+                  echo "version=$RELEASE_VERSION" >>"$GITHUB_OUTPUT"
+                  tag="desktop-studio-$BUILD_STAGE-v$RELEASE_VERSION"
                   if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
                       echo "::error::the release $tag already exists; pick a higher version"
-                      exit 1
-                  fi
-                  if [ "$EVENT" != push ] && git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
-                      echo "::error::$tag already exists; pick a higher version"
                       exit 1
                   fi
                   missing=()
@@ -109,7 +122,7 @@ jobs:
                   {
                       echo 'release=true'
                       echo "tag=$tag"
-                      echo "feed_tag=dou-studio-$BUILD_STAGE-updates"
+                      echo "feed_tags=desktop-studio-$BUILD_STAGE-updates dou-studio-$BUILD_STAGE-updates"
                   } >>"$GITHUB_OUTPUT"
 
     installer:
@@ -383,7 +396,7 @@ jobs:
             GH_TOKEN: ${{ github.token }}
             TAG: ${{ needs.plan.outputs.tag }}
             RELEASE_VERSION: ${{ needs.plan.outputs.version }}
-            FEED_TAG: ${{ needs.plan.outputs.feed_tag }}
+            FEED_TAGS: ${{ needs.plan.outputs.feed_tags }}
         steps:
             - uses: actions/download-artifact@v4
               with:
@@ -434,28 +447,30 @@ jobs:
                   mac_note='macOS: open the .dmg and drag the app to Applications. arm64 is for Apple silicon, x64 for Intel Macs.'
                   windows_note='Windows: the installer is not signed yet. At the SmartScreen screen click More info, then Run anyway.'
                   if [ -f dist/latest.json ]; then
-                      update_note="Installed $BUILD_STAGE apps update to it from $FEED_TAG."
+                      update_note="Installed $BUILD_STAGE apps update to it from ${FEED_TAGS// / and }."
                   else
                       update_note='It carries no update signature, so installed apps do not update to it.'
                   fi
-                  notes="$(printf '%s\n\n- %s\n- %s\n- %s\n\nBuild %s, commit %s.' \
-                      "DoU Studio for the $BUILD_STAGE stage." "$mac_note" "$windows_note" "$update_note" \
+                  notes="$(printf '%s\n%s\n\n- %s\n- %s\n- %s\n\nBuild %s, commit %s.' \
+                      '<!-- desktop-studio-release status=success -->' "DoU Studio for the $BUILD_STAGE stage." "$mac_note" "$windows_note" "$update_note" \
                       "$GITHUB_RUN_NUMBER" "${GITHUB_SHA:0:7}")"
                   gh release create "$TAG" "${files[@]}" -R "$GITHUB_REPOSITORY" \
                       --target "$GITHUB_SHA" --latest=false "${pre[@]}" \
                       --title "DoU Studio ($BUILD_STAGE) v$RELEASE_VERSION" --notes "$notes"
                   gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json url -q .url
 
-            - name: point the update feed at the release
+            - name: point the update feeds at the release
               if: hashFiles('dist/latest.json') != ''
               shell: bash
               run: |
                   set -e
-                  if ! gh release view "$FEED_TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-                      pre=()
-                      if [ "$BUILD_STAGE" = dev ]; then pre=(--prerelease); fi
-                      gh release create "$FEED_TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false "${pre[@]}" \
-                          --title "DoU Studio ($BUILD_STAGE) update feed" \
-                          --notes "Holds latest.json, the update feed of installed $BUILD_STAGE apps. It points at the newest dou-studio-$BUILD_STAGE-v* release. Do not delete it."
-                  fi
-                  gh release upload "$FEED_TAG" dist/latest.json --clobber -R "$GITHUB_REPOSITORY"
+                  for feed in $FEED_TAGS; do
+                      if ! gh release view "$feed" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+                          pre=()
+                          if [ "$BUILD_STAGE" = dev ]; then pre=(--prerelease); fi
+                          gh release create "$feed" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false "${pre[@]}" \
+                              --title "DoU Studio ($BUILD_STAGE) update feed" \
+                              --notes "Holds latest.json, the update feed of installed $BUILD_STAGE apps. It points at the newest desktop-studio-$BUILD_STAGE-v* release. Do not delete it."
+                      fi
+                      gh release upload "$feed" dist/latest.json --clobber -R "$GITHUB_REPOSITORY"
+                  done

@@ -12,16 +12,17 @@ function releaseTitle({ app, env, version }) {
     return env === 'dev' ? `${title} ${version} (dev)` : `${title} ${version}`;
 }
 
-function statusMarker(status) {
-    return `<!-- web-release status=${status} -->`;
+function statusMarker(status, source = 'web-release') {
+    return `<!-- ${source} status=${status} -->`;
 }
 
 function unixLines(body) {
     return (body || '').replace(/\r\n/g, '\n');
 }
 
-function parseStatus(body) {
-    const match = STATUS_MARKER.exec(unixLines(body));
+function parseStatus(body, source = 'web-release') {
+    const pattern = source === 'web-release' ? STATUS_MARKER : new RegExp(`^<!-- ${source} status=([a-z]+) -->$`, 'm');
+    const match = pattern.exec(unixLines(body));
     return match ? match[1] : null;
 }
 

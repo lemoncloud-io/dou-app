@@ -21,7 +21,7 @@
         "updater": {
             "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDZCM0E5Q0UxQzcyMEE4QUMKUldTc3FDREg0Wnc2YStoYUFISEIydiszdVNnRjdkMmp5Y0pVUnJqS0xFUlhTZTlxNDBhZlpoVXcK",
             "endpoints": [
-                "https://github.com/lemoncloud-io/dou-app/releases/download/dou-studio-dev-updates/latest.json"
+                "https://github.com/lemoncloud-io/dou-app/releases/download/desktop-studio-dev-updates/latest.json"
             ],
             "requireSignedVersion": true
         }

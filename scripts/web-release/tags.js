@@ -17,6 +17,14 @@ function parseTag(name) {
     return { tag: name, app: match[1], env: match[2], version: match[3] };
 }
 
+const PRODUCT_NAME = /^[a-z][a-z0-9-]*$/;
+
+function parseProductTag(name, product) {
+    if (!PRODUCT_NAME.test(product || '')) throw new Error(`"${product || ''}" is not a product name`);
+    const match = new RegExp(`^${product}-(${ENVS.join('|')})-v(\\d+\\.\\d+\\.\\d+)$`).exec(name || '');
+    return match ? { tag: name, app: product, env: match[1], version: match[2] } : null;
+}
+
 function parseRef(ref) {
     if (!ref || !ref.startsWith(TAG_REF_PREFIX)) {
         throw new Error(`web-release runs on a tag ref (refs/tags/<app>-<env>-v<version>), got "${ref || ''}"`);
@@ -52,4 +60,14 @@ function previousTag(names, current) {
     return older.length ? older[older.length - 1].tag : null;
 }
 
-module.exports = { TAG_PATTERN, tagName, tagPrefix, parseTag, parseRef, compareVersions, tagsFor, previousTag };
+module.exports = {
+    TAG_PATTERN,
+    tagName,
+    tagPrefix,
+    parseTag,
+    parseProductTag,
+    parseRef,
+    compareVersions,
+    tagsFor,
+    previousTag,
+};
