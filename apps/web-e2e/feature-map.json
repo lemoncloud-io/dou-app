@@ -18,6 +18,7 @@
             "load/image-room.spec.ts",
             "load/long-room.spec.ts",
             "load/message-burst.spec.ts",
+            "load/typing-room.spec.ts",
             "visual/screens.spec.ts"
         ],
         "debug": [],
