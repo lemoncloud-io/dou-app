@@ -50,6 +50,7 @@ export {
     defaultSettings,
     openSettings,
     parseSettings,
+    pushesRoom,
     roomCount,
     scopedSettings,
 } from './settings';
