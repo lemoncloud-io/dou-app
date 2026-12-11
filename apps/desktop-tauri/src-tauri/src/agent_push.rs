@@ -35,7 +35,7 @@ pub fn start(app: &AppHandle) {
                 last = None;
                 continue;
             }
-            let Some(host) = crate::profile_host::selected(&app) else {
+            let Some(host) = crate::profile_host::focused(&app) else {
                 continue;
             };
             let Some(agent) = host.get::<Agent>() else {

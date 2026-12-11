@@ -52,7 +52,11 @@ describe('parseSettings', () => {
             scope: { cloudId: 'c1', siteId: 's1' },
         });
         expect(scopedSettings(base, { cloudId: 'c1', siteId: 's1' })).toBe(base);
-        expect(scopedSettings(base, { cloudId: 'c2', siteId: 's1' })).toMatchObject({ allowRooms: [], writeRooms: [] });
+        expect(scopedSettings(base, { cloudId: 'c2', siteId: 's1' })).toMatchObject({
+            allowRooms: [],
+            writeRooms: [],
+            pushRooms: [],
+        });
         expect(scopedSettings(base, { cloudId: 'c1', siteId: null })).toMatchObject({ allowRooms: [] });
         const unscoped = parseSettings({ tier: 'write', allowRooms: ['r1'] });
         expect(scopedSettings(unscoped, { cloudId: 'c9', siteId: null })).toBe(unscoped);

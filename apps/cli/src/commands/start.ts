@@ -9,11 +9,11 @@ export const startCommand = async (
     { io, profile, stage }: CommandContext,
     host: ServiceHost = defaultServiceHost()
 ): Promise<number> => {
+    clearStopped(resolve(profile));
     if (!runsInBackground(host.platform)) {
         io.err(UNSUPPORTED_PLATFORM);
         return 2;
     }
-    clearStopped(resolve(profile));
     const result = await startAgent(host, { profile: resolve(profile), stage });
     if (!result.ok) {
         io.err(result.message);

@@ -194,6 +194,10 @@ describe('classifyInviteAcceptError', () => {
         ['token', failure(400, '400 otp required (send first)'), 'otpResend'],
         ['token', failure(403, '403 paired session cannot accept invite'), 'unavailable'],
         ['token', new Error('Network Error'), 'network'],
+        ['accept', new Error('Network Error'), 'retryAccept'],
+        ['accept', new Error('timeout: 15000ms'), 'retryAccept'],
+        ['accept', Object.assign(new Error('timeout exceeded'), { code: 'ECONNABORTED' }), 'retryAccept'],
+        ['token', Object.assign(new Error('timeout exceeded'), { code: 'ECONNABORTED' }), 'network'],
     ] as const)('A5 A9 X1 X9 X10: classifies a %s failure', (stage, error, expected) => {
         expect(classifyInviteAcceptError(stage, error)).toBe(expected);
     });

@@ -1,0 +1,274 @@
+name: web-release
+
+on:
+    push:
+        tags:
+            - 'web-dev-v*'
+            - 'web-prod-v*'
+            - 'desktop-web-dev-v*'
+            - 'desktop-web-prod-v*'
+            - 'block-kit-builder-dev-v*'
+            - 'block-kit-builder-prod-v*'
+    workflow_dispatch:
+        inputs:
+            rollback:
+                description: Allow a prod version lower than the current prod (run with --ref <prod tag>)
+                type: boolean
+                default: false
+
+permissions:
+    contents: read
+
+jobs:
+    resolve:
+        name: Resolve the tag
+        runs-on: ubuntu-latest
+        outputs:
+            app: ${{ steps.tag.outputs.app }}
+            env: ${{ steps.tag.outputs.env }}
+            version: ${{ steps.tag.outputs.version }}
+            tag: ${{ steps.tag.outputs.tag }}
+            prefix: ${{ steps.tag.outputs.prefix }}
+            stage: ${{ steps.tag.outputs.stage }}
+        steps:
+            - name: Check out the tag
+              uses: actions/checkout@v4
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version-file: '.nvmrc'
+
+            - name: Read app, env and version from the tag
+              id: tag
+              run: node scripts/web-release resolve --ref "$GITHUB_REF" >> "$GITHUB_OUTPUT"
+
+    deploy-dev:
+        name: Deploy ${{ needs.resolve.outputs.tag }}
+        needs: resolve
+        if: ${{ needs.resolve.outputs.env == 'dev' }}
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        concurrency:
+            group: web-release-${{ needs.resolve.outputs.app }}-dev
+            cancel-in-progress: false
+        env:
+            APP: ${{ needs.resolve.outputs.app }}
+            TAG: ${{ needs.resolve.outputs.tag }}
+            STAGE: dev
+            STAGE_UPPER: DEV
+            PREFIX: ${{ needs.resolve.outputs.prefix }}
+            ROLLBACK: 'false'
+        steps: &deploy-steps
+            - name: Check out the tag
+              id: checkout
+              uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+
+            - name: Fetch the tag annotation
+              run: git fetch --force origin "refs/tags/${TAG}:refs/tags/${TAG}"
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version-file: '.nvmrc'
+
+            - name: Prod guard
+              id: guard
+              if: ${{ env.STAGE == 'prod' }}
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  set -o pipefail
+                  node scripts/web-release guard --tag "$TAG" --rollback "$ROLLBACK" | tee -a "$GITHUB_STEP_SUMMARY"
+
+            - name: Get Yarn cache path
+              id: yarn-cache-dir-path
+              run: echo "dir=$(yarn cache dir)" >> "$GITHUB_OUTPUT"
+
+            - name: Cache dependencies
+              id: cache-dependencies
+              uses: actions/cache@v4
+              with:
+                  path: |
+                      ${{ steps.yarn-cache-dir-path.outputs.dir }}
+                      node_modules
+                  key: ${{ runner.os }}-yarn-${{ hashFiles('**/yarn.lock') }}
+                  restore-keys: |
+                      ${{ runner.os }}-yarn-
+
+            - name: Install dependencies
+              if: ${{ steps.cache-dependencies.outputs.cache-hit != 'true' }}
+              run: yarn install --frozen-lockfile
+
+            - name: Configure AWS Credentials
+              uses: aws-actions/configure-aws-credentials@v4
+              with:
+                  aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+                  aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+                  aws-region: ${{ secrets.AWS_DEFAULT_REGION }}
+
+            - name: Generate env file
+              if: ${{ env.PREFIX != '' }}
+              run: |
+                  set -e
+                  ENV_FILE="apps/${APP}/.env"
+                  cat > "$ENV_FILE" << 'EOF'
+                  VITE_ENV=${{ secrets[format('{0}_{1}_ENV', env.PREFIX, env.STAGE_UPPER)] }}
+                  VITE_PROJECT=${{ secrets[format('{0}_{1}_PROJECT', env.PREFIX, env.STAGE_UPPER)] }}
+                  VITE_OAUTH_ENDPOINT=${{ secrets[format('{0}_{1}_OAUTH_ENDPOINT', env.PREFIX, env.STAGE_UPPER)] }}
+                  VITE_HOST=${{ secrets[format('{0}_{1}_HOST', env.PREFIX, env.STAGE_UPPER)] }}
+                  VITE_SOCIAL_OAUTH_ENDPOINT=${{ secrets[format('{0}_{1}_SOCIAL_OAUTH_ENDPOINT', env.PREFIX, env.STAGE_UPPER)] }}
+                  VITE_IMAGE_API_ENDPOINT=${{ secrets[format('{0}_{1}_IMAGE_API_ENDPOINT', env.PREFIX, env.STAGE_UPPER)] }}
+                  VITE_BACKEND_ENDPOINT=${{ secrets[format('{0}_{1}_BACKEND_ENDPOINT', env.PREFIX, env.STAGE_UPPER)] }}
+                  VITE_WS_ENDPOINT=${{ secrets[format('{0}_{1}_WS_ENDPOINT', env.PREFIX, env.STAGE_UPPER)] }}
+                  VITE_DOU_ENDPOINT=${{ secrets[format('{0}_{1}_DOU_ENDPOINT', env.PREFIX, env.STAGE_UPPER)] }}
+                  VITE_ARCHIVE_ENDPOINT=${{ secrets[format('{0}_{1}_ARCHIVE_ENDPOINT', env.PREFIX, env.STAGE_UPPER)] }}
+                  VITE_SOC_ENDPOINT=${{ secrets[format('{0}_{1}_SOC_ENDPOINT', env.PREFIX, env.STAGE_UPPER)] }}
+                  VITE_IAP_ENDPOINT=${{ secrets[format('{0}_{1}_IAP_ENDPOINT', env.PREFIX, env.STAGE_UPPER)] }}
+                  VITE_FRONT_ENDPOINT=${{ secrets[format('{0}_{1}_FRONT_ENDPOINT', env.PREFIX, env.STAGE_UPPER)] }}
+                  VITE_DEBUG_CODE=${{ secrets[format('{0}_{1}_DEBUG_CODE', env.PREFIX, env.STAGE_UPPER)] }}
+                  VITE_APP_SESSION_OWNER=${{ env.APP == 'web' && vars[format('WEB_{0}_APP_SESSION_OWNER', env.STAGE_UPPER)] || '' }}
+                  VITE_SESSION_MIRROR_DISABLED=${{ env.APP == 'web' && vars[format('WEB_{0}_SESSION_MIRROR_DISABLED', env.STAGE_UPPER)] || '' }}
+                  EOF
+                  sed -i 's/^ *//' "$ENV_FILE"
+                  node scripts/finish-deploy-env.js "$APP" "$STAGE"
+
+            - name: Build and deploy
+              id: deploy
+              env:
+                  WEB_S3_BUCKET: ${{ secrets.WEB_S3_BUCKET }}
+                  WEB_CF_DEV_DISTRIBUTION_ID: ${{ env.STAGE == 'dev' && secrets.WEB_CF_DEV_DISTRIBUTION_ID || '' }}
+                  WEB_CF_PROD_DISTRIBUTION_ID: ${{ env.STAGE == 'prod' && secrets.WEB_CF_PROD_DISTRIBUTION_ID || '' }}
+                  DESKTOP_S3_BUCKET: ${{ secrets.DESKTOP_S3_BUCKET }}
+                  DESKTOP_CF_DEV_DISTRIBUTION_ID: ${{ env.STAGE == 'dev' && secrets.DESKTOP_CF_DEV_DISTRIBUTION_ID || '' }}
+                  DESKTOP_CF_PROD_DISTRIBUTION_ID: ${{ env.STAGE == 'prod' && secrets.DESKTOP_CF_PROD_DISTRIBUTION_ID || '' }}
+                  BLOCK_KIT_BUILDER_S3_BUCKET: ${{ secrets.BLOCK_KIT_BUILDER_S3_BUCKET }}
+                  BLOCK_KIT_BUILDER_CF_DEV_DISTRIBUTION_ID: ${{ env.STAGE == 'dev' && secrets.BLOCK_KIT_BUILDER_CF_DEV_DISTRIBUTION_ID || '' }}
+                  BLOCK_KIT_BUILDER_CF_PROD_DISTRIBUTION_ID: ${{ env.STAGE == 'prod' && secrets.BLOCK_KIT_BUILDER_CF_PROD_DISTRIBUTION_ID || '' }}
+                  APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+                  VITE_FIREBASE_API_KEY: ${{ secrets[format('FIREBASE_{0}_API_KEY', env.STAGE_UPPER)] }}
+                  VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets[format('FIREBASE_{0}_AUTH_DOMAIN', env.STAGE_UPPER)] }}
+                  VITE_FIREBASE_PROJECT_ID: ${{ secrets[format('FIREBASE_{0}_PROJECT_ID', env.STAGE_UPPER)] }}
+                  VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets[format('FIREBASE_{0}_STORAGE_BUCKET', env.STAGE_UPPER)] }}
+                  VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets[format('FIREBASE_{0}_MESSAGING_SENDER_ID', env.STAGE_UPPER)] }}
+                  VITE_FIREBASE_APP_ID: ${{ secrets[format('FIREBASE_{0}_APP_ID', env.STAGE_UPPER)] }}
+                  VITE_FIREBASE_MEASUREMENT_ID: ${{ secrets[format('FIREBASE_{0}_MEASUREMENT_ID', env.STAGE_UPPER)] }}
+              run: |
+                  set -e
+                  chmod +x "scripts/deploy-${APP}.sh"
+                  yarn "${APP}:deploy:${STAGE}"
+
+            - name: Archive source maps
+              uses: actions/upload-artifact@v4
+              with:
+                  name: sourcemaps-${{ env.APP }}-${{ github.sha }}
+                  path: dist/apps/${{ env.APP }}/**/*.map
+                  if-no-files-found: warn
+                  retention-days: 90
+
+            - name: Create or update the release
+              id: release
+              if: ${{ !cancelled() && steps.checkout.outcome == 'success' && (env.STAGE == 'dev' || steps.guard.outcome == 'success') }}
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  STATUS: ${{ steps.deploy.outcome == 'success' && 'success' || 'failure' }}
+              run: |
+                  node scripts/web-release release --tag "$TAG" --status "$STATUS" --event "$GITHUB_EVENT_NAME" \
+                      --rollback "$ROLLBACK" --actor "$GITHUB_ACTOR" --sha "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" \
+                      --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
+
+            - name: Build the channel card
+              id: card
+              if: ${{ always() && steps.checkout.outcome == 'success' }}
+              env:
+                  STATUS: ${{ steps.deploy.outcome == 'success' && 'success' || (steps.deploy.outcome == 'cancelled' && 'cancelled' || 'failure') }}
+                  KIND: ${{ steps.release.outputs.kind || (github.event_name == 'workflow_dispatch' && (env.ROLLBACK == 'true' && 'rollback' || 'redeploy') || 'tag push') }}
+                  BY: ${{ steps.release.outputs.actor || github.actor }}
+                  RELEASE_URL: ${{ steps.release.outputs.url }}
+              run: |
+                  set -e
+                  {
+                      echo "status=${STATUS}"
+                      echo "blocks<<CARD_EOF"
+                      node scripts/web-release card --tag "$TAG" --status "$STATUS" --kind "$KIND" --actor "$BY" \
+                          --sha "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" \
+                          --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+                          --release-url "$RELEASE_URL"
+                      echo "CARD_EOF"
+                  } >> "$GITHUB_OUTPUT"
+
+            - name: Notify DoU
+              if: ${{ always() && steps.card.outcome == 'success' }}
+              uses: lemoncloud-io/actions/notify-dou@v1
+              with:
+                  url: ${{ secrets.DOU_WEBHOOK_URL }}
+                  token: ${{ secrets.DOU_WEBHOOK_TOKEN }}
+                  channel-id: ${{ secrets.DOU_CHANNEL_ID }}
+                  status: ${{ steps.card.outputs.status == 'success' && 'success' || 'failure' }}
+                  stage: ${{ env.STAGE }}
+                  blocks: ${{ steps.card.outputs.blocks }}
+
+    deploy-prod:
+        name: Deploy ${{ needs.resolve.outputs.tag }}
+        needs: resolve
+        if: ${{ needs.resolve.outputs.env == 'prod' }}
+        runs-on: ubuntu-latest
+        environment: web-prod
+        permissions:
+            contents: write
+        concurrency:
+            group: web-release-${{ needs.resolve.outputs.app }}-prod
+            cancel-in-progress: false
+        env:
+            APP: ${{ needs.resolve.outputs.app }}
+            TAG: ${{ needs.resolve.outputs.tag }}
+            STAGE: prod
+            STAGE_UPPER: PROD
+            PREFIX: ${{ needs.resolve.outputs.prefix }}
+            ROLLBACK: ${{ github.event_name == 'workflow_dispatch' && inputs.rollback && 'true' || 'false' }}
+        steps: *deploy-steps
+
+    notify-cancelled:
+        name: Notify a cancelled deploy
+        needs: [resolve, deploy-dev, deploy-prod]
+        if: ${{ always() && (needs.deploy-dev.result == 'cancelled' || needs.deploy-prod.result == 'cancelled') }}
+        runs-on: ubuntu-latest
+        env:
+            TAG: ${{ needs.resolve.outputs.tag }}
+            STAGE: ${{ needs.resolve.outputs.env }}
+        steps:
+            - name: Check out the tag
+              uses: actions/checkout@v4
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version-file: '.nvmrc'
+
+            - name: Build the channel card
+              id: card
+              env:
+                  KIND: ${{ github.event_name == 'workflow_dispatch' && (inputs.rollback && 'rollback' || 'redeploy') || 'tag push' }}
+              run: |
+                  set -e
+                  {
+                      echo "blocks<<CARD_EOF"
+                      node scripts/web-release card --tag "$TAG" --status cancelled --kind "$KIND" --actor "$GITHUB_ACTOR" \
+                          --sha "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" \
+                          --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+                      echo "CARD_EOF"
+                  } >> "$GITHUB_OUTPUT"
+                  echo "${TAG} was cancelled before it deployed. Redeploy with: gh workflow run web-release --ref ${TAG}" >> "$GITHUB_STEP_SUMMARY"
+
+            - name: Notify DoU
+              uses: lemoncloud-io/actions/notify-dou@v1
+              with:
+                  url: ${{ secrets.DOU_WEBHOOK_URL }}
+                  token: ${{ secrets.DOU_WEBHOOK_TOKEN }}
+                  channel-id: ${{ secrets.DOU_CHANNEL_ID }}
+                  status: failure
+                  stage: ${{ env.STAGE }}
+                  blocks: ${{ steps.card.outputs.blocks }}

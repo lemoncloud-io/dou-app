@@ -7,6 +7,7 @@ import type { GoogleOAuthTokenResult } from '@chatic/bridge-messages';
 
 import { HttpStatusError, type FakeBackend } from '../fixtures/backend';
 import { CLOUD_ROOM, cloudInvitePath, installCloud } from '../fixtures/cloud';
+import { INVITED_PHONE, installCloudAccess } from '../fixtures/cloudAccess';
 import { registerDeviceAnswer } from '../fixtures/guest';
 import { installPairing, PAIRED_ACCOUNT, PAIRING_CODES, pairedSession, type ClaimAnswer } from '../fixtures/pairing';
 import { PAIRING_QR_GIF } from '../fixtures/pairingQrImages';
@@ -403,11 +404,19 @@ for (const lang of ['en', 'ko'] as const) {
             evidence,
         }) => {
             installCloud(backend, { profileInPlace: true });
+            installCloudAccess(backend);
             const pairing = installPairing(backend, { claim: () => ({ status: 'pending' }) });
 
             shell.push('OnNavigate', { path: cloudInvitePath('E2EFIRST'), replace: false });
             await page.goto('/');
-            await page.getByRole('button', { name: t('inviteAccept.accept') }).click();
+            await page.getByRole('button', { name: t('inviteAccept.acceptWithoutSignIn'), exact: true }).click();
+            await page.getByPlaceholder(t('phoneVerify.phonePlaceholder')).fill(INVITED_PHONE);
+            await page.getByRole('button', { name: t('phoneVerify.sendCode') }).click();
+            await page.getByPlaceholder(t('phoneVerify.codePlaceholder')).fill('123456');
+            await page
+                .getByRole('dialog')
+                .getByRole('button', { name: t('inviteAcceptVerify.confirm'), exact: true })
+                .click();
             await expect.poll(() => pathOf(page)).toBe(`/channels/${CLOUD_ROOM.id}/room`);
 
             await openInApp(page, '/mypage');
@@ -800,7 +809,12 @@ for (const lang of ['en', 'ko'] as const) {
             await expect(page.getByTestId('device-row-me')).toContainText(t('pairing.devices.kind.phone'));
             await expect(page.getByTestId('device-row-me')).toContainText(t('pairing.devices.thisDevice'));
             await expect(page.getByTestId('device-row-tab')).toContainText(t('pairing.devices.kind.tablet'));
+            await expect(page.getByTestId('device-row-tab')).toContainText('iPad');
+            await expect(page.getByTestId('device-row-tab')).toContainText(
+                t('pairing.devices.deviceNumber', { id: 'tab' })
+            );
             await expect(page.getByTestId('device-row-mac')).toContainText(t('pairing.devices.kind.desktop'));
+            await expect(page.getByTestId('device-row-mac')).toContainText('MacBook');
             await expect(page.getByTestId('pairing-row-p-web')).toContainText(t('pairing.devices.kind.web'));
             await expect(page.getByTestId('pairing-row-p-web')).toContainText(t('pairing.devices.viaQr'));
             await expect(page.getByTestId('pairing-row-p-waiting')).toContainText(t('pairing.devices.waiting'));

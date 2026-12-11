@@ -26,6 +26,11 @@ impl Bridge {
             .admit(kind, 0)
             .map_err(|refusal| refusal.message().to_string())
     }
+
+    pub(crate) fn admit_web(&self, webview: &Webview) -> Result<(), String> {
+        let url = webview.url().map_err(|e| e.to_string())?;
+        caller_is_web(&url, &self.origin)
+    }
 }
 
 pub fn origin_of(address: &str) -> Option<String> {
@@ -149,9 +154,10 @@ pub fn install(
     };
     let studio = host.get::<crate::studio::Studio>();
     let script = format!(
-        "{}\n{}",
+        "{}\n{}\n{}",
         init_script(&info, &origin, studio.as_deref()),
-        crate::handlers::back::input_script(&origin)
+        crate::handlers::back::input_script(&origin),
+        crate::studio::switcher::pane_script(&origin)
     );
 
     let sender = host.weak();
@@ -196,7 +202,8 @@ pub fn install(
             .webview(host.main_label())
             .permission("allow-bridge-request")
             .permission("allow-log-event")
-            .permission("allow-back-pressed"),
+            .permission("allow-back-pressed")
+            .permission("allow-pane-pointer"),
     )
     .map_err(|e| e.to_string())?;
 

@@ -75,7 +75,7 @@ test('MY', { tag: '@visual' }, async ({ page, backend }) => {
     await page.goto('/');
     await expect(home(page)).toBeVisible();
     await myTab(page).click();
-    await expect(page.getByText('Not signed in', { exact: true })).toBeVisible();
+    await expect(page.getByText('Link to an account', { exact: true })).toBeVisible();
     await snap(page, backend, 'my');
 });
 
@@ -89,7 +89,7 @@ test('the cloud switcher and a cloud home', { tag: '@visual' }, async ({ page, b
 
     const switcher = page.getByRole('banner').getByRole('button', { name: 'Switch Cloud', exact: true });
     await switcher.click();
-    const dialog = page.getByRole('dialog', { name: 'Switch Cloud' });
+    const dialog = page.getByRole('dialog', { name: 'Clouds' });
     const entry = dialog.getByRole('button', { name: new RegExp(`^\\S ${CLOUD.name}\\b`) });
     await expect(entry).toBeVisible();
     await snap(page, backend, 'cloud-switcher', { soft: true });

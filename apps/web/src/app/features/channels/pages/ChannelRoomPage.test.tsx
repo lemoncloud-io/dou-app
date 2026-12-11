@@ -128,7 +128,7 @@ jest.mock('../../../ui/hooks/useChromeInsets', () => ({
 }));
 jest.mock('../stores/useRecentEmojiStore', () => ({ useRecentEmojiStore: () => jest.fn() }));
 jest.mock('../components/ChannelMessageRow', () => ({
-    ChannelMessageRow: ({ message, onRetry, onDelete, onLongPress }: any) => (
+    MemoChannelMessageRow: ({ message, onRetry, onDelete, onLongPress }: any) => (
         <div>
             <button data-testid={`retry-${message.id}`} onClick={onRetry} />
             <button data-testid={`delete-${message.id}`} onClick={onDelete} />
@@ -352,6 +352,12 @@ describe('ChannelRoomPage — a room whose first page did not load', () => {
         fireEvent.click(retry);
 
         expect(mockRetryLoad).toHaveBeenCalledTimes(1);
+    });
+
+    it('offers no sign-in card in the room, which home offers instead', () => {
+        render(<ChannelRoomPage />);
+
+        expect(screen.queryByText('guestCloud.card.title')).not.toBeInTheDocument();
     });
 
     it('shows the empty-room intro, not the retry, for a room that loaded empty', () => {

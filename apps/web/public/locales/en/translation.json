@@ -892,11 +892,11 @@
         },
         "accountScreens": {
             "profile": {
-                "signedOut": "Not signed in",
+                "signedOut": "Link to an account",
                 "onlyThisPhone": "Using it on this phone only",
                 "onlyThisDevice": "Using it on this device only",
                 "benefitPhone": "Your chats stay when you change phones",
-                "benefitComputer": "Pick up where you left off on a computer",
+                "benefitComputer": "Pick up where you left off on another device",
                 "signIn": "Sign in",
                 "signedInWith": "Signed in with {{method}}",
                 "paired": "Signed in from another device",
@@ -1855,8 +1855,11 @@
             "newer": "Newer match",
             "listTitle_one": "{{count}} in this room",
             "listTitle_other": "{{count}} in this room",
-            "listOnly_one": "{{count}} in threads, see the list",
-            "listOnly_other": "{{count}} in threads, see the list"
+            "listOnly_one": "{{count}} only in the list",
+            "listOnly_other": "{{count}} only in the list",
+            "threadReplyStep": "Thread reply",
+            "openInThread": "Open in thread",
+            "matchInThread": "In a reply"
         }
     },
     "search": {
@@ -2380,10 +2383,26 @@
         "loading": "Checking your invitation",
         "invitedBy": " invited you to DoU",
         "description": "Accept the invitation to start chatting.",
+        "confirmScreen": {
+            "roomBy": "{{name}} invited you\nto a chat room",
+            "room": "You're invited to a chat room",
+            "cloudBy": "{{name}} invited you\nto a cloud",
+            "cloud": "You're invited to a cloud",
+            "cloudFallback": "Cloud",
+            "timeLeft": "{{time}} left"
+        },
         "accept": "Accept",
+        "acceptWithSignIn": "Sign in and accept",
         "acceptWithoutSignIn": "Accept without signing in",
         "signInFirst": {
-            "title": "Sign in and accept to see this chat on your other devices too"
+            "title": "Sign in to see this chat on your other devices too"
+        },
+        "signInSheet": {
+            "title": "Sign in and accept",
+            "google": "Continue with Google",
+            "apple": "Continue with Apple",
+            "phone": "Continue with phone number",
+            "phoneNote": "With a phone number you'll get one more code."
         },
         "pairedSession": {
             "title": "You're signed in through another device. Log out first to accept this invite."
@@ -2917,6 +2936,7 @@
             "cloudIntro": "Devices signed in to this cloud. If you didn't add one yourself, sign it out.",
             "footer": "Tapping it signs that device out right away.",
             "thisDevice": "This device",
+            "deviceNumber": "Device no. {{id}}",
             "online": "Online",
             "viaQr": "Signed in with another device",
             "waiting": "Not signed in yet",
@@ -3059,13 +3079,14 @@
     "inviteAcceptVerify": {
         "title": "Let's check this is the invited number",
         "subtitle": "This invite went to a number ending in {{last4}}.",
+        "subtitleRich": "This invite went to a number ending in <b>{{last4}}</b>.",
         "progress": "Accept invite · {{step}} / {{total}}",
+        "progressLabel": "Invite accept steps",
         "confirm": "Confirm",
         "note": "Accepting checks your phone number once",
-        "noteInfoLabel": "Why check the number?",
-        "noteInfo": "To make sure you are the person who was invited.",
         "retry": "Try again",
-        "checkAgain": "Check again",
+        "verifyAgain": "Verify again",
+        "update": "Update",
         "openCloud": "Open cloud",
         "error": {
             "otpWrong": "That code doesn't match. Please enter it again.",
@@ -3084,11 +3105,11 @@
             },
             "phoneMismatch": {
                 "title": "This isn't the invited number",
-                "description": "Please check again with the number the invite was sent to."
+                "description": "Please verify again with the invited number."
             },
             "retryAccept": {
                 "title": "We couldn't finish accepting",
-                "description": "Try again and it picks up where it stopped."
+                "description": "Try again and it finishes where it stopped."
             },
             "cloudGone": {
                 "title": "This cloud no longer exists",
@@ -3096,7 +3117,7 @@
             },
             "updateApp": {
                 "title": "Please update the app",
-                "description": "The latest app can accept this invite."
+                "description": "This invite can be accepted in the latest app."
             },
             "accountMismatch": {
                 "title": "This invite can't be used",
@@ -3109,8 +3130,17 @@
             "generic": {
                 "title": "We couldn't accept the invite",
                 "description": "Please try again in a moment."
+            },
+            "verifyFailed": {
+                "title": "We couldn't verify you",
+                "description": "If this keeps happening, tell the person who invited you."
+            },
+            "alreadyJoined": {
+                "title": "You've already joined with this invite",
+                "description": "Open the chat room from home."
             }
-        }
+        },
+        "alreadyIn": "You're already in this cloud"
     },
     "guestCloud": {
         "signIn": {
@@ -3121,48 +3151,72 @@
             "phoneInfo": "Signing in with your phone number sends you one more code."
         },
         "card": {
-            "title": "Sign in to see this chat on your other devices too"
+            "title": "Sign in to see these chats on your other devices too",
+            "signIn": "Sign in"
+        },
+        "move": {
+            "title": "Sign in",
+            "description": "Signing in links the cloud below to your account.",
+            "cloudLabel": "Cloud to link",
+            "phoneNote": "With a phone number, you'll get one more code.",
+            "linked": "Linked to your account",
+            "failed": "We couldn't link it to your account. You can keep using it on this phone."
         },
         "autoSave": {
-            "saved": "Saved to your account",
-            "failed": "We couldn't save it to your account. You can keep using it on this phone as before.",
-            "retryInfo": "The connection dropped. You can save it again from the cloud list."
+            "saved": "Linked to your account",
+            "failed": "We couldn't link it to your account. You can keep using it on this phone as before.",
+            "retryInfo": "The connection dropped. You can link it again from the cloud list."
         },
         "kind": {
             "infoLabel": "More info",
             "mineInfo": "A cloud you made. You can invite other people here.",
             "joinedInfo": "A cloud you were invited to. It shows up on any device once you sign in.",
             "deviceOnly": "Joined without signing in",
-            "deviceOnlyInfo": "You were invited without signing in, so it only shows on this phone. Save it to your account to see it on other devices.",
-            "blockedInfo": "Your account is already in this cloud, so it can't be moved. You can keep using it on this phone as before.",
-            "pairedOnly": "Only this one is open"
+            "deviceOnlyInfo": "You were invited without signing in, so it only shows on this phone. Link it to your account to see it on other devices.",
+            "blockedInfo": "Your account is already in this cloud, so it can't be linked. You can keep using it on this phone as before.",
+            "pairedOnly": "Only this one is linked",
+            "joined": "Invited clouds",
+            "pairedOnlyInfo": "Your phone linked only this cloud. To see others, connect with your phone again.",
+            "blocked": "Can't link",
+            "infoAbout": "About {{kind}}",
+            "mine": "My clouds"
         },
         "loginSheet": {
-            "title": "Save {{name}} to your account?",
-            "description": "Signing in saves this cloud to that account. It shows on your other devices too."
+            "title": "Link {{name}} to your account?",
+            "description": "Signing in links this cloud to that account. It shows on your other devices too."
         },
         "save": {
             "row": {
-                "saved": "Saved",
-                "blocked": "Can't save",
+                "saved": "Linked",
+                "blocked": "Can't link",
                 "retry": "Connection lost"
             }
         },
         "list": {
-            "save": "Save",
-            "hiddenSaved_one": "{{count}} cloud saved to an account shows again when you sign in",
-            "hiddenSaved_other": "{{count}} clouds saved to an account show again when you sign in"
+            "save": "Link",
+            "hiddenSaved_one": "{{count}} cloud linked to an account shows again when you sign in.",
+            "hiddenSaved_other": "{{count}} clouds linked to an account show again when you sign in.",
+            "emptyJoined": "You have no invited clouds",
+            "title": "Clouds",
+            "sectionHome": "Default",
+            "moved": "Linked to your account",
+            "move": "Link",
+            "moveBlocked": "This cloud can't be linked. You can keep using it on this phone as before.",
+            "moveFailed": "We couldn't link it to your account. Try again in a moment.",
+            "moveUnavailable": "This cloud can't be linked right now.",
+            "create": "Create a cloud",
+            "emptyJoinedDescription": "Clouds you are invited to show up here"
         },
-        "myPageRow_one": "{{count}} cloud only on this phone · Save to account",
-        "myPageRow_other": "{{count}} clouds only on this phone · Save to account",
+        "myPageRow_one": "{{count}} cloud only on this phone · Link to account",
+        "myPageRow_other": "{{count}} clouds only on this phone · Link to account",
         "hidden": {
             "signIn": {
                 "title": "Sign in to open this cloud",
-                "description": "This cloud is saved to an account. Sign in with that account."
+                "description": "This cloud is linked to an account. Sign in with that account."
             },
             "otherAccount": {
                 "title": "This account can't open it",
-                "description": "Sign in with the account that saved this cloud."
+                "description": "Sign in with the account this cloud is linked to."
             }
         },
         "myPageSignedOut_one": "{{count}} cloud joined without signing in",

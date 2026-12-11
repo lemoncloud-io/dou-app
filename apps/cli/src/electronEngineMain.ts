@@ -1,4 +1,5 @@
 import './quietWarnings';
+import './keepAliveOnRejection';
 import { runElectronEngine } from './electronEngine';
 import type { ParentPortLike } from './electronEngine';
 

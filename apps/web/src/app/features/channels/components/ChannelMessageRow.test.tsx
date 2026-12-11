@@ -2,7 +2,7 @@ import '@testing-library/jest-dom';
 
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
-import { ChannelMessageRow, type MessageReadInfo } from './ChannelMessageRow';
+import { ChannelMessageRow, type MessageReadInfo, sameRowData } from './ChannelMessageRow';
 import type { ClientChatView } from '../types';
 import { openExternalUrl } from '../utils/openExternalUrl';
 
@@ -1300,5 +1300,24 @@ describe('ChannelMessageRow — a failed audio message of mine', () => {
         render(<ChannelMessageRow {...baseProps} message={withText} />);
 
         expect(screen.getByTitle('chat.room.retry')).toBeInTheDocument();
+    });
+});
+
+describe('sameRowData', () => {
+    it('keeps a row whose handlers are new functions but whose data is the same', () => {
+        const next = { ...baseProps, read: { ...read }, onRetry: jest.fn(), onDelete: jest.fn() };
+
+        expect(sameRowData(baseProps, next)).toBe(true);
+    });
+
+    it('redraws a row whose message, time or read counts changed', () => {
+        expect(sameRowData(baseProps, { ...baseProps, message: { ...message } })).toBe(false);
+        expect(sameRowData(baseProps, { ...baseProps, time: '오후 12:00' })).toBe(false);
+        expect(sameRowData(baseProps, { ...baseProps, read: { ...read, readCount: 2 } })).toBe(false);
+        expect(sameRowData(baseProps, { ...baseProps, read: { ...read, readers: ['민수'] } })).toBe(false);
+    });
+
+    it('redraws a row that gains or loses a handler', () => {
+        expect(sameRowData(baseProps, { ...baseProps, onOpenThread: jest.fn() })).toBe(false);
     });
 });

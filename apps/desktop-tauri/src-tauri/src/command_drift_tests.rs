@@ -145,6 +145,7 @@ fn the_web_bridge_is_granted_to_the_dou_webview_only() {
         "allow-bridge-request",
         "allow-log-event",
         "allow-back-pressed",
+        "allow-pane-pointer",
     ] {
         assert!(
             capability.contains(permission),

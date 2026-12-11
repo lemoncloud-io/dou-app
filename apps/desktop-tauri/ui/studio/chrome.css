@@ -129,6 +129,146 @@ body {
 :root[data-expanded='true'] .stage {
     right: var(--panel-width);
 }
+.pane {
+    position: absolute;
+    box-sizing: border-box;
+}
+.pane[data-split='true'] {
+    box-shadow: inset 0 0 0 1px var(--line);
+}
+.pane[data-focused='true'] {
+    box-shadow: inset 0 0 0 2px var(--profile-color);
+}
+.pane-head {
+    position: absolute;
+    inset: 2px 2px auto 2px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 22px;
+    padding: 0 8px;
+    border: 0;
+    background: transparent;
+    color: var(--label);
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+}
+.pane[data-focused='true'] .pane-head {
+    color: var(--text);
+    font-weight: 600;
+}
+.pane-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.profile-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--profile-color, var(--accent));
+}
+.profile-tabs {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.profile-tabs::-webkit-scrollbar {
+    display: none;
+}
+.profile-tab {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    max-width: 180px;
+    height: 28px;
+    padding: 0 9px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--label);
+    font-size: 12px;
+    cursor: pointer;
+}
+.profile-tab:hover {
+    background: var(--hover);
+}
+.profile-tab[data-shown='true'] {
+    color: var(--text);
+}
+.profile-tab[aria-current='true'] {
+    background: var(--nav-on);
+    font-weight: 700;
+}
+.profile-tab[aria-current='true']::after {
+    content: '';
+    position: absolute;
+    inset: auto 8px 2px 8px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--profile-color);
+}
+.profile-tab-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.split {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--hover);
+}
+.split-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 24px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--label);
+    cursor: pointer;
+}
+.split-button[aria-checked='true'] {
+    background: var(--bg);
+    color: var(--text);
+}
+.split-icon {
+    display: inline-flex;
+    gap: 1px;
+    width: 16px;
+    height: 12px;
+}
+.split-icon span {
+    flex: 1;
+    border: 1.2px solid currentColor;
+    border-radius: 2px;
+}
+.applies {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    color: var(--label);
+    font-size: 12px;
+}
+.applies-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 .device {
     position: absolute;
     border-radius: 6px;
@@ -185,70 +325,6 @@ body {
     fill: none;
     stroke: currentColor;
     stroke-width: 1.4;
-}
-.profiles {
-    flex: none;
-    padding: 8px 8px 6px;
-    border-bottom: 1px solid var(--line);
-}
-.profiles-title {
-    margin: 0 0 4px;
-    padding: 0 8px;
-    color: var(--muted);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-}
-.profile-list {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    max-height: 136px;
-    margin: 0;
-    padding: 0;
-    overflow-y: auto;
-    list-style: none;
-}
-.profile-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    min-height: 30px;
-    padding: 0 8px;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--label);
-    font-size: 13px;
-    text-align: left;
-    cursor: pointer;
-}
-.profile-row:hover {
-    background: var(--hover);
-}
-.profile-row[aria-current='true'] {
-    background: var(--nav-on);
-    color: var(--text);
-    font-weight: 700;
-}
-.profile-mark {
-    flex: none;
-    width: 7px;
-    height: 7px;
-    border: 1.5px solid var(--line-strong);
-    border-radius: 50%;
-}
-.profile-row[aria-current='true'] .profile-mark {
-    border-color: var(--accent);
-    background: var(--accent);
-}
-.profile-row-name {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 .profile-unread {
     flex: none;

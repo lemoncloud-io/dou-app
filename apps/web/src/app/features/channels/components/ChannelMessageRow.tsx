@@ -1,5 +1,6 @@
 import { AlertCircle, Clock, Loader2, RotateCcw, X } from 'lucide-react';
 import {
+    memo,
     useEffect,
     useMemo,
     useRef,
@@ -32,7 +33,7 @@ import { MessageText } from './MessageText';
 import { MessageImages } from './MessageImages';
 import { MessageLinkPreview } from './MessageLinkPreview';
 import { ReactionChips } from './ReactionChips';
-import { ThreadFooter } from './ThreadFooter';
+import { ThreadFooter, type ThreadSearchMatch } from './ThreadFooter';
 
 const MAX_MESSAGE_LENGTH = 200;
 const EDITED_MARK_CLASS = 'shrink-0 self-end pb-0.5 text-[11px] leading-none text-muted-foreground';
@@ -66,6 +67,7 @@ export interface ChannelMessageRowProps {
     onShowReactors?: (key: string) => void;
     avatarOf?: (userId: string) => string | undefined;
     threadMeta?: ThreadMeta;
+    threadSearchMatch?: ThreadSearchMatch;
     unseenReplyCount?: number;
     unseenRepliesMentionMe?: boolean;
     formatThreadTime?: (date: Date) => string;
@@ -103,6 +105,7 @@ export const ChannelMessageRow = ({
     onShowReactors,
     avatarOf,
     threadMeta,
+    threadSearchMatch,
     unseenReplyCount,
     unseenRepliesMentionMe,
     formatThreadTime,
@@ -397,6 +400,7 @@ export const ChannelMessageRow = ({
                     <span
                         className="inline-flex min-w-0 max-w-full select-none [-webkit-touch-callout:none]"
                         ref={pressTargetRef}
+                        data-search-text
                         data-edit-target={isEditTarget || undefined}
                         {...pressHandlers}
                     >
@@ -475,6 +479,7 @@ export const ChannelMessageRow = ({
                     meta={threadMeta}
                     unseenCount={unseenReplyCount ?? 0}
                     mentionsMe={unseenRepliesMentionMe}
+                    searchMatch={threadSearchMatch}
                     nameOf={nameOf}
                     onOpen={onOpenThread}
                     avatarOf={avatarOf}
@@ -486,3 +491,43 @@ export const ChannelMessageRow = ({
         </MessageRow>
     );
 };
+
+const sameRead = (a: MessageReadInfo, b: MessageReadInfo): boolean =>
+    a.show === b.show &&
+    a.isReady === b.isReady &&
+    a.readCount === b.readCount &&
+    a.unreadCount === b.unreadCount &&
+    a.mode === b.mode &&
+    (a.readers ?? []).join('\n') === (b.readers ?? []).join('\n');
+
+const ROW_ACTIONS = new Set<string>([
+    'onLongPress',
+    'onExpand',
+    'onRetry',
+    'onDelete',
+    'onToggleReaction',
+    'onAddReaction',
+    'onShowReactors',
+    'onOpenThread',
+    'onOpenProfile',
+]);
+
+const isRowAction = (key: string): boolean => ROW_ACTIONS.has(key);
+
+export const sameRowData = (prev: ChannelMessageRowProps, next: ChannelMessageRowProps): boolean => {
+    const keys = new Set([...Object.keys(prev), ...Object.keys(next)]) as Set<keyof ChannelMessageRowProps>;
+    for (const key of keys) {
+        const before = prev[key];
+        const after = next[key];
+        if (key === 'read') {
+            if (!sameRead(before as MessageReadInfo, after as MessageReadInfo)) return false;
+        } else if (isRowAction(key)) {
+            if (typeof before !== typeof after) return false;
+        } else if (!Object.is(before, after)) {
+            return false;
+        }
+    }
+    return true;
+};
+
+export const MemoChannelMessageRow = memo(ChannelMessageRow, sameRowData);

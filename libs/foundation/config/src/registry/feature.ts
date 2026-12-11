@@ -73,8 +73,7 @@ export const featureModule: ConfigRegistryModule = {
         description:
             'Offers to save clouds joined without signing in to the account, and marks them in the cloud list.',
         type: 'boolean',
-        defaultValue: false,
-        byStage: { LOCAL: true, DEV: true },
+        defaultValue: true,
         surface: 'dev',
         writableBy: ['local', 'server'],
         persist: 'session',

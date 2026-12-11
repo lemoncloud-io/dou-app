@@ -5,6 +5,7 @@ import { readEnvFile } from './boot';
 import type { Boot, Booted } from './boot';
 import { cloudsCommand } from './commands/clouds';
 import { connectCommand } from './commands/connect';
+import { eventsCommand } from './commands/events';
 import { loginCommand } from './commands/login';
 import { mcpPipe } from './commands/mcp';
 import { pairCommand } from './commands/pair';
@@ -24,7 +25,8 @@ import type { ServeHooks } from './commands/serve';
 import { sitesCommand } from './commands/sites';
 import { whoamiCommand } from './commands/whoami';
 import { PHONE_LOGIN_MESSAGES } from './login/phone';
-import { resolveProfile } from './profile';
+import { EVENT_STREAMS } from './mcp/eventStreams';
+import { profileEnvFile, resolveProfile } from './profile';
 import { builtPresets, missingServer, stageEnv } from './stage/presets';
 import type { Prompter } from './tty/prompt';
 import type { Presets, Stage } from './stage/presets';
@@ -95,7 +97,7 @@ const COMMANDS = {
 type CommandName = keyof typeof COMMANDS;
 
 const USAGE =
-    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] [--log-file <file>] <setup [--json]|login [--method pair|phone] [--phone n [--code c]] [--country cc] [--dry-run] [--slack] [--skip-code] [--json]|status [--json]|cloud [--id id]|place [--id id]|connect claude|mcp|logout|rooms [--tier t] [--allow ids] [--write ids]|pair|whoami|clouds|sites|serve [--site <id>]>';
+    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] [--log-file <file>] <setup [--json]|login [--method pair|phone] [--phone n [--code c]] [--country cc] [--dry-run] [--slack] [--skip-code] [--json]|status [--json]|cloud [--id id]|place [--id id]|connect claude|mcp|events [--rooms] [--socket] [--state] [--json]|logout|rooms [--tier t] [--allow ids] [--write ids] [--push ids]|pair|whoami|clouds|sites|stop|start|serve [--site <id>]>';
 
 const SOCKET_COMMANDS: ReadonlySet<CommandName> = new Set(['serve', 'sites', 'cloud', 'place']);
 
@@ -157,6 +159,29 @@ export const runCli = async (
         const profile = resolveProfile(parsed.values.profile, stage);
         return mcpPipe({ io, host: service, ...stdio, profile, stage });
     }
+    if (name === 'events' && !parsed.values.help) {
+        if (
+            parsed.values.profile === '' ||
+            parsed.values['env-file'] !== undefined ||
+            parsed.values['log-file'] !== undefined ||
+            parsed.values['parent-pipe']
+        ) {
+            io.err(`events takes only --profile <dir>, --dev, --rooms, --socket, --state and --json\n${USAGE}`);
+            return 2;
+        }
+        const stage: Stage = parsed.values.dev ? 'dev' : 'prod';
+        const flagged = EVENT_STREAMS.filter(stream => parsed.values[stream] === true);
+        return eventsCommand({
+            io,
+            host: service,
+            output: stdio.output,
+            profile: resolveProfile(parsed.values.profile, stage),
+            stage,
+            streams: flagged.length > 0 ? flagged : [...EVENT_STREAMS],
+            json: parsed.values.json === true,
+            ...(signal ? { signal } : {}),
+        });
+    }
     if (name === 'setup' && !parsed.values.help) {
         const global = [
             ...(parsed.values.dev ? ['--dev'] : []),
@@ -198,9 +223,9 @@ export const runCli = async (
         io.err(`--site needs a place id\n${USAGE}`);
         return 2;
     }
-    const envFile = parsed.values['env-file'];
     const stage: Stage = parsed.values.dev ? 'dev' : 'prod';
     const profile = resolveProfile(parsed.values.profile, stage);
+    const envFile = parsed.values['env-file'] ?? profileEnvFile(profile);
     let env: Record<string, string | undefined>;
     try {
         env = stageEnv({
@@ -265,10 +290,10 @@ export const runCli = async (
                   ...withPrompter(prompt),
               }
             : undefined;
-    const { tier, allow, write } = parsed.values;
+    const { tier, allow, write, push } = parsed.values;
     const rooms: RoomsOptions | undefined =
         name === 'rooms'
-            ? { tier, allow, write, perMinute: parsed.values['per-minute'], perHour: parsed.values['per-hour'] }
+            ? { tier, allow, write, push, perMinute: parsed.values['per-minute'], perHour: parsed.values['per-hour'] }
             : undefined;
     const paused =
         SESSION_WRITERS.has(name) && serviceServes(service, stage, profile) && (await loaded(service, stage)) === true;
@@ -333,8 +358,12 @@ const parse = (argv: string[]) =>
             tier: { type: 'string' },
             allow: { type: 'string' },
             write: { type: 'string' },
+            push: { type: 'string' },
             'per-minute': { type: 'string' },
             'per-hour': { type: 'string' },
+            rooms: { type: 'boolean' },
+            socket: { type: 'boolean' },
+            state: { type: 'boolean' },
             help: { type: 'boolean', short: 'h' },
         },
     });

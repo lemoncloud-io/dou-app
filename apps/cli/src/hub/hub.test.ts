@@ -8,12 +8,13 @@ import { createHub, HUB_TOOLS, tagNotification, withProfileParam } from './hub';
 import type { EngineStarter } from './engineStart';
 import type { Hub } from './hub';
 import { HUB_ASK_TOOLS, HUB_READ_TOOLS } from './names';
-import { readDefault, rootsFor, writeName } from './profiles';
+import { readDefault, rootsFor, writeName } from '../profile/folders';
 
 interface FakeEngine {
     dir: string;
     calls: { name: string; arguments: Record<string, unknown> }[];
     push(text: string): void;
+    raw(line: string): void;
     close(): Promise<void>;
 }
 
@@ -78,6 +79,7 @@ const startEngine = (dir: string, delayMs = 0): Promise<FakeEngine> => {
                             `${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/claude/channel', params: { content: text, meta: { kind: 'mention' } } })}\n`
                         )
                     ),
+                raw: line => sockets.forEach(socket => socket.write(`${line}\n`)),
                 close: () =>
                     new Promise(done => {
                         sockets.forEach(socket => socket.destroy());
@@ -221,6 +223,21 @@ describe('the MCP hub', () => {
         });
     });
 
+    it("keeps the local apps' event notifications away from Claude", async () => {
+        await tool('profiles_list');
+        engines[1]?.raw(
+            JSON.stringify({
+                jsonrpc: '2.0',
+                method: 'notifications/dou/event',
+                params: { stream: 'rooms', seq: 1, at: 1, data: {} },
+            })
+        );
+        engines[1]?.push('after');
+        await new Promise(resolve => setTimeout(resolve, 50));
+        expect(sent.some(message => message.method === 'notifications/dou/event')).toBe(false);
+        expect(sent.some(message => message.method === 'notifications/claude/channel')).toBe(true);
+    });
+
     it('creates the next numbered profile, starts its engine and signs it in as a guest', async () => {
         const created = (await tool('profile_create', { name: 'Ping B' })).body;
         expect(created).toEqual({
@@ -245,6 +262,37 @@ describe('the MCP hub', () => {
             dir: join(root, '.dou', 'prod-4'),
         });
         expect(existsSync(join(root, '.dou', 'prod-4'))).toBe(false);
+    });
+
+    it('stops a profile through the stop routine and starts it again', async () => {
+        hub.dispose();
+        const second = join(root, '.dou', 'prod-2');
+        hub = createHub({
+            roots: rootsFor(root, 'prod'),
+            home,
+            version: 'test',
+            starter: { start: spawnInto },
+            send: line => sent.push(JSON.parse(line) as Record<string, unknown>),
+            rescanMs: 60_000,
+            stop: async dir => {
+                if (dir === home) return { ok: false, reason: 'studio', message: 'Studio runs it.' };
+                await engines[1]?.close();
+                writeFileSync(join(dir, 'stopped'), 'x');
+                return { ok: true, service: false, engine: 'shutdown' };
+            },
+        });
+        await call('initialize', {});
+        expect((await tool('message_send', { profile: 'prod-2' })).body).toEqual({ from: 'prod-2' });
+        expect((await tool('profile_stop', { profile: 'prod-2' })).body).toEqual({
+            profile: 'prod-2',
+            stopped: true,
+            service: false,
+            engine: 'shutdown',
+        });
+        expect((await tool('profile_stop', { profile: 'prod' })).body.code).toBe('not_allowed');
+        expect((await tool('profile_start', { profile: 'prod-2' })).body).toEqual({ profile: 'prod-2', running: true });
+        expect(existsSync(join(second, 'stopped'))).toBe(false);
+        expect((await tool('message_send', { profile: 'prod-2' })).body).toEqual({ from: 'prod-2' });
     });
 
     it('merges the activity of every connected profile, newest first', async () => {

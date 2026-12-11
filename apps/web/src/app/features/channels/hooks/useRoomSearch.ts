@@ -8,7 +8,8 @@ import type { CacheChatView } from '@chatic/bridge-messages';
 import { isEventChat } from '../../../utils/chat';
 import { useMessageJumpStore } from '../../../stores/useMessageJumpStore';
 import { roomSearchKey, useRoomSearchStore } from '../../../stores/useRoomSearchStore';
-import { roomSearchHits, type RoomSearchHit } from '../utils/roomSearchHits';
+import { clearSearchKeyword } from '../utils/searchKeywordMarks';
+import { roomSearchHits, type RoomSearchHit, type RoomSearchStep } from '../utils/roomSearchHits';
 
 const DEBOUNCE_MS = 300;
 const MIN_QUERY_LENGTH = 2;
@@ -42,6 +43,7 @@ export const useRoomSearch = ({ channelId, cid, uid, joinedNo, entryKey, restori
     const [index, setIndex] = useState<number | null>(null);
     const [submitPending, setSubmitPending] = useState(false);
     const [isListOpen, setListOpen] = useState(false);
+    const [restoreStepId, setRestoreStepId] = useState(held?.stepId);
     if (boundTo !== channelId) {
         setBoundTo(channelId);
         setOpen(false);
@@ -49,10 +51,15 @@ export const useRoomSearch = ({ channelId, cid, uid, joinedNo, entryKey, restori
         setIndex(null);
         setListOpen(false);
         setSubmitPending(false);
+        setRestoreStepId(undefined);
     }
 
-    const live = useRef({ isOpen, channelId, entryKey, query });
-    live.current = { isOpen, channelId, entryKey, query };
+    const live = useRef<{ isOpen: boolean; channelId: string; entryKey: string; query: string; stepId?: string }>({
+        isOpen,
+        channelId,
+        entryKey,
+        query,
+    });
     // ratchet-allow useEffect -- leaving the room while searching holds the mode for a back return to this entry
     useEffect(
         () => () => {
@@ -108,13 +115,21 @@ export const useRoomSearch = ({ channelId, cid, uid, joinedNo, entryKey, restori
 
     const jumpTo = useCallback(
         (next: number) => {
-            const hit = steps[next];
-            if (!hit) return;
+            const step = steps[next];
+            if (!step) return;
             setIndex(next);
-            useMessageJumpStore.getState().request(channelId, hit.chatNo);
+            useMessageJumpStore.getState().request(channelId, step.landingNo, { keyword: trimmed });
         },
-        [steps, channelId]
+        [steps, channelId, trimmed]
     );
+
+    // ratchet-allow useEffect -- a back return lands on the step that was open when the room was left
+    useEffect(() => {
+        if (!isOpen || restoreStepId === undefined || answeredQuery !== trimmed) return;
+        setRestoreStepId(undefined);
+        const at = steps.findIndex(step => step.id === restoreStepId);
+        if (at >= 0) jumpTo(at);
+    }, [isOpen, restoreStepId, answeredQuery, trimmed, steps, jumpTo]);
 
     // ratchet-allow useEffect -- the search key lands on the newest hit once the debounced scan answers
     useEffect(() => {
@@ -124,6 +139,7 @@ export const useRoomSearch = ({ channelId, cid, uid, joinedNo, entryKey, restori
     }, [isOpen, submitPending, answeredQuery, trimmed, steps.length, jumpTo]);
 
     const open = useCallback(() => {
+        setRestoreStepId(undefined);
         setQueryState(useRoomSearchStore.getState().lastQueryByRoom[key] ?? '');
         setIndex(null);
         setListOpen(false);
@@ -133,16 +149,24 @@ export const useRoomSearch = ({ channelId, cid, uid, joinedNo, entryKey, restori
 
     const close = useCallback(() => {
         useRoomSearchStore.getState().release();
+        clearSearchKeyword();
+        const pending = useMessageJumpStore.getState().target;
+        if (pending?.keyword && pending.channelId === channelId && !pending.threadRootNo) {
+            useMessageJumpStore.getState().clear();
+        }
+        setRestoreStepId(undefined);
         setOpen(false);
         setIndex(null);
         setListOpen(false);
         setSubmitPending(false);
-    }, []);
+    }, [channelId]);
 
     const setQuery = useCallback(
         (value: string) => {
             setQueryState(value);
             setIndex(null);
+            setRestoreStepId(undefined);
+            clearSearchKeyword();
             setSubmitPending(false);
             remember({ channelId, cid, uid }, value);
         },
@@ -155,6 +179,8 @@ export const useRoomSearch = ({ channelId, cid, uid, joinedNo, entryKey, restori
     }, [trimmed]);
 
     const current = index !== null && index < steps.length ? index : null;
+    const step: RoomSearchStep | null = current === null ? null : (steps[current] ?? null);
+    live.current = { isOpen, channelId, entryKey, query, stepId: step?.id };
 
     const older = useCallback(() => jumpTo(current === null ? 0 : current + 1), [current, jumpTo]);
     const newer = useCallback(() => {
@@ -170,6 +196,15 @@ export const useRoomSearch = ({ channelId, cid, uid, joinedNo, entryKey, restori
         [steps, jumpTo]
     );
 
+    const holdStep = useCallback(
+        (hit: RoomSearchHit) => {
+            const at = steps.findIndex(entry => entry.id === hit.id);
+            setIndex(at < 0 ? null : at);
+            live.current = { ...live.current, stepId: at < 0 ? undefined : hit.id };
+        },
+        [steps]
+    );
+
     return {
         isOpen,
         open,
@@ -180,6 +215,7 @@ export const useRoomSearch = ({ channelId, cid, uid, joinedNo, entryKey, restori
         hits: all,
         steps,
         index: current,
+        step,
         older,
         newer,
         canGoOlder: steps.length > 0 && (current === null || current < steps.length - 1),
@@ -189,6 +225,7 @@ export const useRoomSearch = ({ channelId, cid, uid, joinedNo, entryKey, restori
         isListOpen,
         setListOpen,
         pickHit,
+        holdStep,
     };
 };
 

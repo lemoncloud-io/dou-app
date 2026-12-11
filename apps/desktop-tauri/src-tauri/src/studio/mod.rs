@@ -34,11 +34,11 @@ pub struct Studio {
     state: Mutex<State>,
     launch: String,
     generation: AtomicU64,
+    insets_sent: Mutex<[u32; 2]>,
     pub events: Events,
 }
 
 static INSETS_SHOWN: AtomicBool = AtomicBool::new(false);
-static INSETS_SENT: Mutex<[u32; 2]> = Mutex::new([0, 0]);
 
 fn shown_insets(state: &State) -> [u32; 2] {
     if INSETS_SHOWN.load(Ordering::SeqCst) {
@@ -77,6 +77,7 @@ impl Studio {
             state: Mutex::new(state),
             launch: uuid::Uuid::new_v4().simple().to_string(),
             generation: AtomicU64::new(0),
+            insets_sent: Mutex::new([0, 0]),
             events: Events::default(),
         }
     }
@@ -86,6 +87,7 @@ impl Studio {
         let state = self.snapshot();
         let mut mirror = page::mirror(&state, &self.launch, rev, bag);
         mirror.safe = shown_insets(&state);
+        self.sent_insets(mirror.safe);
         mirror
     }
 
@@ -93,7 +95,12 @@ impl Studio {
         let state = self.snapshot();
         let mut mirror = page::mirror(&state, &self.launch, 0, self.startup_bag());
         mirror.safe = shown_insets(&state);
+        self.sent_insets(mirror.safe);
         mirror
+    }
+
+    fn sent_insets(&self, safe: [u32; 2]) {
+        *self.insets_sent.lock().unwrap_or_else(|e| e.into_inner()) = safe;
     }
 
     pub fn snapshot(&self) -> State {
@@ -169,12 +176,6 @@ fn studio(host: &ProfileHost) -> Option<Arc<Studio>> {
     host.get::<Studio>()
 }
 
-fn selected(app: &AppHandle) -> Option<(Arc<ProfileHost>, Arc<Studio>)> {
-    let host = crate::profile_host::selected(app)?;
-    let studio = studio(&host)?;
-    Some((host, studio))
-}
-
 pub fn install(host: &ProfileHost) {
     let paths = &host.paths;
     host.put(Arc::new(Studio::open(
@@ -183,31 +184,22 @@ pub fn install(host: &ProfileHost) {
     )));
 }
 
-pub fn screen(app: &AppHandle) -> state::Screen {
-    selected(app).map_or_else(state::Screen::default, |(_, s)| s.snapshot().screen)
+pub fn screen_of(host: &ProfileHost) -> state::Screen {
+    studio(host).map_or_else(state::Screen::default, |s| s.snapshot().screen)
 }
 
 pub fn show_insets(app: &AppHandle, expanded: bool) {
     INSETS_SHOWN.store(expanded, Ordering::SeqCst);
-    let Some((host, studio)) = selected(app) else {
-        return;
-    };
-    if insets_changed(&INSETS_SENT, shown_insets(&studio.snapshot())) {
-        let _ = eval_on_target(&host, page::live(&current_mirror(&host, &studio)));
+    for host in panel::shown(app).hosts {
+        let Some(studio) = studio(&host) else {
+            continue;
+        };
+        if *studio.insets_sent.lock().unwrap_or_else(|e| e.into_inner())
+            != shown_insets(&studio.snapshot())
+        {
+            let _ = eval_on_target(&host, page::live(&current_mirror(&host, &studio)));
+        }
     }
-}
-
-pub fn forget_insets() {
-    *INSETS_SENT.lock().unwrap_or_else(|e| e.into_inner()) = [u32::MAX, u32::MAX];
-}
-
-fn insets_changed(sent: &Mutex<[u32; 2]>, wanted: [u32; 2]) -> bool {
-    let mut sent = sent.lock().unwrap_or_else(|e| e.into_inner());
-    if *sent == wanted {
-        return false;
-    }
-    *sent = wanted;
-    true
 }
 
 pub fn target(host: &ProfileHost) -> Option<Webview> {
@@ -304,7 +296,7 @@ pub fn view(host: &ProfileHost) -> Value {
 }
 
 fn emit_changed(host: &ProfileHost) {
-    if host.is_selected() {
+    if host.is_focused() {
         let _ = host
             .app()
             .emit_to(crate::window::STUDIO, CHANGED_EVENT, view(host));
@@ -664,13 +656,14 @@ mod tests {
     }
 
     #[test]
-    fn insets_are_sent_only_when_they_change() {
-        let sent = Mutex::new([0, 0]);
-        assert!(!insets_changed(&sent, [0, 0]));
-        assert!(insets_changed(&sent, [59, 34]));
-        assert!(!insets_changed(&sent, [59, 34]));
-        assert!(insets_changed(&sent, [0, 0]));
-        assert!(!insets_changed(&sent, [0, 0]));
+    fn a_mirror_records_the_insets_it_carries() {
+        let (_dir, studio) = opened();
+        *studio.insets_sent.lock().expect("lock") = [u32::MAX, u32::MAX];
+        let mirror = studio.mirror(Map::new());
+        assert_eq!(*studio.insets_sent.lock().expect("lock"), mirror.safe);
+        *studio.insets_sent.lock().expect("lock") = [u32::MAX, u32::MAX];
+        let first = studio.startup_mirror();
+        assert_eq!(*studio.insets_sent.lock().expect("lock"), first.safe);
     }
 
     #[test]

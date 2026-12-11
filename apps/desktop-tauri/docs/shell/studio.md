@@ -82,19 +82,19 @@ Every change emits the event `studio-changed` to the `studio` webview only, with
 
 Calls from the Studio view may change anything, the table included. Calls from `shell.sock` (an agent, the MCP tools, `dou-shellctl`) act only inside allowed areas and may turn an area off but never on. `chat` stays off for everyone, the Studio view included, until it has a method: turning it on answers `unavailable`, and a stored `true` is read as off. A refusal answers `not_allowed` with the area (`the agent may not change net`, or `may not read` for `logs`, `events` and `shot`).
 
-| Area       | Default | Covers                                                                 |
-| ---------- | ------- | ---------------------------------------------------------------------- |
-| `screen`   | allowed | `screen.*`, `panel.expanded`                                           |
-| `net`      | allowed | `net.*`                                                                |
-| `notify`   | allowed | `notify.*`, `studio.push`                                              |
-| `logs`     | allowed | `logs_tail`                                                            |
-| `events`   | allowed | `studio.events`                                                        |
-| `shot`     | allowed | `screenshot`, the panel covered unless `logs` and `events` are allowed |
-| `theme`    | off     | `theme.*`                                                              |
-| `app`      | off     | `app.*`                                                                |
-| `checkout` | off     | `checkout.*`                                                           |
-| `env`      | off     | `env.source`, `app_source` with `set`                                  |
-| `chat`     | off     | sending chat from the page (no method yet)                             |
+| Area       | Default | Covers                                                                           |
+| ---------- | ------- | -------------------------------------------------------------------------------- |
+| `screen`   | allowed | `screen.*`, `panel.expanded`, `profiles.list`, `profiles.show`, `profiles.split` |
+| `net`      | allowed | `net.*`                                                                          |
+| `notify`   | allowed | `notify.*`, `studio.push`                                                        |
+| `logs`     | allowed | `logs_tail`                                                                      |
+| `events`   | allowed | `studio.events`                                                                  |
+| `shot`     | allowed | `screenshot`, the panel covered unless `logs` and `events` are allowed           |
+| `theme`    | off     | `theme.*`                                                                        |
+| `app`      | off     | `app.*`                                                                          |
+| `checkout` | off     | `checkout.*`                                                                     |
+| `env`      | off     | `env.source`, `app_source` with `set`                                            |
+| `chat`     | off     | sending chat from the page (no method yet)                                       |
 
 `studio.get` is always allowed.
 

@@ -1,7 +1,11 @@
-import { GuestSignInButtons } from '../../components/GuestSignInButtons';
+import { useState } from 'react';
+
+import { runtime } from '@chatic/runtime-react';
+
 import { InviteAcceptFailureDialog, isDialogFailure } from './InviteAcceptFailureDialog';
-import { InviteAcceptScreen, type InviteAcceptScreenProps } from './InviteAcceptScreen';
+import { InviteConfirmScreen, type InviteConfirmScreenProps } from './InviteConfirmScreen';
 import { InvitePhoneVerifyScreen } from './InvitePhoneVerifyScreen';
+import { InviteSignInSheet } from './InviteSignInSheet';
 import { useCloudInviteVerify } from '../hooks/useCloudInviteVerify';
 import type { useInviteAccept } from '../hooks/useInviteAccept';
 import type { InviteInfo } from '../types';
@@ -9,7 +13,10 @@ import type { InviteInfo } from '../types';
 interface VerifiedInviteAcceptScreenProps {
     info: InviteInfo;
     invite: ReturnType<typeof useInviteAccept>;
-    screen: Omit<InviteAcceptScreenProps, 'onAccept' | 'overlay' | 'phoneCheckNote' | 'signIn' | 'onPairedLogout'>;
+    screen: Omit<
+        InviteConfirmScreenProps,
+        'onAccept' | 'overlay' | 'phoneCheckNote' | 'onSignInAccept' | 'onPairedLogout'
+    >;
     onLeave: () => void;
     onLogout: () => void;
 }
@@ -25,10 +32,19 @@ export const VerifiedInviteAcceptScreen = ({
     const { flow } = verify;
     const failure = flow.state.failure;
     const verifying = flow.state.step === 'phone' || flow.state.step === 'code' || flow.state.step === 'accepting';
+    const storeUpdate = runtime.appShell.storeUpdate;
+    const [signInOpen, setSignInOpen] = useState(false);
 
-    const overlay = verify.active ? (
+    const overlay = (
         <>
-            {verifying && (
+            {verify.signInFirst && (
+                <InviteSignInSheet
+                    open={signInOpen}
+                    onClose={() => setSignInOpen(false)}
+                    onSignedIn={verify.onSignedIn}
+                />
+            )}
+            {verify.active && verifying && (
                 <InvitePhoneVerifyScreen
                     last4={info.last4}
                     fields={flow.fields}
@@ -36,31 +52,31 @@ export const VerifiedInviteAcceptScreen = ({
                     onBack={verify.cancel}
                 />
             )}
-            {isDialogFailure(failure) && (
+            {verify.active && isDialogFailure(failure) && (
                 <InviteAcceptFailureDialog
                     failure={failure}
+                    key={failure}
+                    duringVerify={flow.failedDuringVerify}
                     onClose={onLeave}
-                    onCheckAgain={flow.dismissFailure}
+                    onVerifyAgain={flow.verifyAgain}
+                    onRetryVerify={flow.retryVerify}
                     onRetry={() => void flow.retryAccept()}
+                    onUpdateApp={storeUpdate ? () => storeUpdate.openStore() : undefined}
                     onOpenOwnCloud={() => void verify.openOwnCloud().finally(onLeave)}
                 />
             )}
         </>
-    ) : undefined;
+    );
 
     return (
-        <InviteAcceptScreen
+        <InviteConfirmScreen
             {...screen}
             isAccepting={screen.isAccepting || verify.resuming}
             onPairedLogout={verify.pairedBlocked ? onLogout : undefined}
             phoneCheckNote={verify.needsPhone}
             onAccept={verify.accept}
             overlay={overlay}
-            signIn={
-                verify.signInFirst ? (
-                    <GuestSignInButtons onStart={() => undefined} onSignedIn={verify.onSignedIn} />
-                ) : undefined
-            }
+            onSignInAccept={verify.signInFirst ? () => setSignInOpen(true) : undefined}
         />
     );
 };

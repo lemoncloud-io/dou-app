@@ -44,3 +44,13 @@ export const relativeTime = (at: number, now: number, locale: string): string =>
     if (ago < DAY) return format.format(-Math.floor(ago / HOUR), 'hour');
     return format.format(-Math.floor(ago / DAY), 'day');
 };
+
+const SHORT_NUMBER = 8;
+const READABLE_MAX = 24;
+const GENERATED = /^[0-9a-f-]{12,}$/i;
+
+export const deviceNumber = (id: string): string => {
+    const head = id.split(':')[0].trim();
+    if (GENERATED.test(head)) return head.slice(0, SHORT_NUMBER);
+    return head.length > READABLE_MAX ? `${head.slice(0, READABLE_MAX)}…` : head;
+};

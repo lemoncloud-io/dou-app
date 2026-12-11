@@ -12,12 +12,14 @@ const CONFIG = {
         admin: 'apps/admin/package.json',
         landing: 'apps/landing/package.json',
         'desktop-web': 'apps/desktop-web/package.json',
+        'block-kit-builder': 'apps/block-kit-builder/package.json',
     },
     scopeMap: {
         web: 'web',
         admin: 'admin',
         landing: 'landing',
         'desktop-web': 'desktop-web',
+        'block-kit-builder': 'block-kit-builder',
     },
 };
 
@@ -276,7 +278,69 @@ function incrementVersion(version, type) {
     }
 }
 
+function parseRangeArgs(argv) {
+    const options = { since: null, bump: 'auto', output: null, projects: [] };
+    for (let i = 0; i < argv.length; i += 1) {
+        const flag = argv[i];
+        if (flag === '--since' || flag === '--bump' || flag === '--output') {
+            options[flag.slice(2)] = argv[i + 1];
+            i += 1;
+        } else {
+            options.projects.push(flag);
+        }
+    }
+    return options;
+}
+
+function rangeMain(argv) {
+    const webRelease = require('./web-release/commits');
+    const { APP_NAMES } = require('./web-release/apps');
+    const options = parseRangeArgs(argv);
+    if (!options.since) throw new Error('--since needs the last dev tag of the app');
+    if (options.projects.length !== 1 || !APP_NAMES.includes(options.projects[0])) {
+        throw new Error(`--since bumps exactly one of ${APP_NAMES.join(', ')}`);
+    }
+    const app = options.projects[0];
+    const projectPath = CONFIG.projectPaths[app];
+    const { version: packageVersion } = JSON.parse(fs.readFileSync(projectPath, 'utf8'));
+    const { tagsFor, compareVersions } = require('./web-release/tags');
+    const tagged = tagsFor(
+        spawnSync('git', ['tag', '--list', `${app}-dev-v*`], { encoding: 'utf8' }).stdout.split('\n'),
+        app,
+        'dev'
+    );
+    const highestTag = tagged.length ? tagged[tagged.length - 1].version : packageVersion;
+    const version = compareVersions(highestTag, packageVersion) > 0 ? highestTag : packageVersion;
+    const commits = webRelease.readRange(options.since, 'HEAD');
+    const plan = { since: options.since, ...webRelease.planBump({ app, version, commits, bump: options.bump }) };
+
+    console.log(`Commits since ${options.since} that count for ${app}: ${plan.basis.length}`);
+    plan.basis.forEach(({ sha, subject }) => console.log(`  ${sha.slice(0, 9)} ${subject}`));
+    if (plan.newVersion) {
+        const text = fs.readFileSync(projectPath, 'utf8');
+        const indent = (/^\{\n( +)"/.exec(text) || [null, '  '])[1];
+        fs.writeFileSync(
+            projectPath,
+            JSON.stringify({ ...JSON.parse(text), version: plan.newVersion }, null, indent) + '\n'
+        );
+        console.log(`Updated ${app} from ${plan.oldVersion} to ${plan.newVersion} (${plan.level})`);
+    } else {
+        console.log(`Skipping version update for ${app}: no commit since ${options.since} touches it`);
+    }
+    if (options.output) fs.writeFileSync(options.output, JSON.stringify(plan, null, 2) + '\n');
+    return plan;
+}
+
 function main() {
+    if (process.argv.includes('--since')) {
+        try {
+            rangeMain(process.argv.slice(2));
+        } catch (error) {
+            console.error(`Error: ${error.message}`);
+            process.exit(1);
+        }
+        return;
+    }
     try {
         const currentBranch = spawnSync('git', ['rev-parse', '--abbrev-ref', 'HEAD']).stdout.toString().trim();
 
@@ -293,7 +357,7 @@ function main() {
         }
 
         let updatedAnyProject = false;
-        let updatedVersions = [];
+        const updatedVersions = [];
         let highestReleaseType = 'none';
 
         const projectsToProcess = getProjectsToProcess();

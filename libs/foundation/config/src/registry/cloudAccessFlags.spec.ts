@@ -32,42 +32,42 @@ const build = (stage: Stage) => {
 };
 
 describe('cloud access flags', () => {
-    it('H1: are both off in production when nothing turns them on', () => {
-        expect(build('PROD').flags()).toEqual({ phoneVerify: false, guestSave: false });
+    it('H1: checks no phone but offers the cloud save in production when nothing changes them', () => {
+        expect(build('PROD').flags()).toEqual({ phoneVerify: false, guestSave: true });
     });
 
-    it('H2: turns on the phone check alone when the server sends only it', () => {
+    it('H2: turns on the phone check when the server sends it', () => {
         const { serverSends, flags } = build('PROD');
 
         serverSends({ [PHONE_VERIFY]: true });
 
-        expect(flags()).toEqual({ phoneVerify: true, guestSave: false });
+        expect(flags()).toEqual({ phoneVerify: true, guestSave: true });
     });
 
-    it('H3: turns on the cloud save alone when the server sends only it', () => {
+    it('H3: turns off the cloud save alone when the server sends only that', () => {
         const { serverSends, flags } = build('PROD');
 
-        serverSends({ [GUEST_SAVE]: true });
+        serverSends({ [GUEST_SAVE]: false });
+
+        expect(flags()).toEqual({ phoneVerify: false, guestSave: false });
+    });
+
+    it('H4: goes back to the defaults when the server stops sending them', () => {
+        const { serverSends, flags } = build('PROD');
+        serverSends({ [PHONE_VERIFY]: true, [GUEST_SAVE]: false });
+
+        serverSends({});
 
         expect(flags()).toEqual({ phoneVerify: false, guestSave: true });
     });
 
-    it('H4: goes back to off when the server stops sending them', () => {
+    it('H4: follows the server when it flips both', () => {
         const { serverSends, flags } = build('PROD');
-        serverSends({ [PHONE_VERIFY]: true, [GUEST_SAVE]: true });
+        serverSends({ [PHONE_VERIFY]: true, [GUEST_SAVE]: false });
 
-        serverSends({});
+        serverSends({ [PHONE_VERIFY]: false, [GUEST_SAVE]: true });
 
-        expect(flags()).toEqual({ phoneVerify: false, guestSave: false });
-    });
-
-    it('H4: goes back to off when the server turns them off', () => {
-        const { serverSends, flags } = build('PROD');
-        serverSends({ [PHONE_VERIFY]: true, [GUEST_SAVE]: true });
-
-        serverSends({ [PHONE_VERIFY]: false, [GUEST_SAVE]: false });
-
-        expect(flags()).toEqual({ phoneVerify: false, guestSave: false });
+        expect(flags()).toEqual({ phoneVerify: false, guestSave: true });
     });
 
     it.each<[string, string]>([

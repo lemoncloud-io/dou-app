@@ -4,10 +4,6 @@ on:
         branches:
             - develop
 
-# Serial runs: every run commits a version bump and pushes it, so two runs
-# overlapping on a merge burst push from the same base and the loser is
-# rejected (`fetch first`), skipping its deploy. Queued runs check out after
-# the previous bump landed and compute the next one — no replay, no conflict.
 concurrency:
     group: deploy-dev-develop
     cancel-in-progress: false
@@ -17,7 +13,6 @@ jobs:
         name: Check changed projects
         runs-on: ubuntu-latest
         outputs:
-            web: ${{ steps.filter.outputs.web == 'true' && 'true' || 'false' }}
             desktopweb: ${{ steps.filter.outputs.desktopweb == 'true' && 'true' || 'false' }}
             blockkitbuilder: ${{ steps.filter.outputs.blockkitbuilder == 'true' && 'true' || 'false' }}
             projects: ${{ steps.filter.outputs.changes }}
@@ -33,28 +28,6 @@ jobs:
               with:
                   base: 'develop'
                   filters: |
-                      web:
-                          - 'apps/web/src/**'
-                          - 'apps/web/public/**'
-                          - 'apps/web/index.html'
-                          - 'apps/web/vite.config.mts'
-                          - 'apps/web/project.json'
-                          - 'apps/web/tsconfig*.json'
-                          - 'apps/web/tailwind.config.js'
-                          - 'apps/web/postcss.config.js'
-                          # Shared sources. Every deployable app compiles these in, so a change
-                          # confined to one of them has to redeploy the app that carries it.
-                          #
-                          # `libs/**` deliberately, not the specific libs this app imports. A
-                          # hand-maintained list is what produced the bug this replaces: the
-                          # filters listed only `apps/<name>/**`, so a change to libs/data,
-                          # libs/shared or libs/policy-content set has-changes=false and shipped
-                          # nothing — a legal-text fix would sit on the branch until an unrelated
-                          # app change carried it out. Over-deploying costs a build; under-deploying
-                          # is silent. If the wasted builds ever matter, derive the set from
-                          # `nx affected` rather than by hand.
-                          - 'libs/**'
-                          - 'assets/**'
                       desktopweb:
                           - 'apps/desktop-web/src/**'
                           - 'apps/desktop-web/index.html'
@@ -103,7 +76,6 @@ jobs:
               id: set-matrix
               run: |
                   PROJECTS=()
-                  [[ "${{ steps.filter.outputs.web }}" == "true" ]] && PROJECTS+=('"web"')
                   [[ "${{ steps.filter.outputs.desktopweb }}" == "true" ]] && PROJECTS+=('"desktop-web"')
                   [[ "${{ steps.filter.outputs.blockkitbuilder }}" == "true" ]] && PROJECTS+=('"block-kit-builder"')
 
@@ -118,7 +90,7 @@ jobs:
 
     version-update:
         needs: changes
-        if: ${{ needs.changes.outputs.web == 'true' || needs.changes.outputs.desktopweb == 'true' || needs.changes.outputs.blockkitbuilder == 'true' }}
+        if: ${{ needs.changes.outputs.desktopweb == 'true' || needs.changes.outputs.blockkitbuilder == 'true' }}
         name: Update Versions
         runs-on: ubuntu-latest
         permissions:
@@ -126,16 +98,11 @@ jobs:
             pull-requests: write
         outputs:
             root-version: ${{ steps.version-update.outputs.root-version }}
-            web-version: ${{ steps.version-update.outputs.web-version }}
             desktopweb-version: ${{ steps.version-update.outputs.desktopweb-version }}
         steps:
             - name: Check out repository
               uses: actions/checkout@v4
               with:
-                  # The branch tip, not the triggering sha: a queued run's sha predates
-                  # the bump the previous run pushed, so bumping from it rewrites the
-                  # same CHANGELOG lines and the rebase below conflicts. The commits to
-                  # record still come from the triggering sha (COMMIT_SHA below).
                   ref: develop
                   fetch-depth: 0
                   token: ${{ secrets.LEMON_BOT_TOKEN }}
@@ -169,78 +136,26 @@ jobs:
                   git config user.name "github-actions[bot]"
                   git config user.email "github-actions[bot]@users.noreply.github.com"
 
-            - name: Update versions and changelog
+            - name: Read versions
               id: version-update
-              env:
-                  # Files are bumped from the branch tip (checkout above), but the changelog
-                  # records this run's own merge, not whatever landed last.
-                  COMMIT_SHA: ${{ github.sha }}
               run: |
                   set -e
-                  chmod +x scripts/version-update.js
-
-                  PROJECTS=()
-                  [[ "${{ needs.changes.outputs.web }}" == "true" ]] && PROJECTS+=("web")
-                  [[ "${{ needs.changes.outputs.desktopweb }}" == "true" ]] && PROJECTS+=("desktop-web")
-
-                  if [ ${#PROJECTS[@]} -eq 0 ]; then
-                    echo "No projects to update"
-                  else
-                    echo "Updating projects: ${PROJECTS[*]}"
-                    node scripts/version-update.js "${PROJECTS[@]}"
-                  fi
-
-                  # Export updated versions
-                  ROOT_VERSION=$(node -p "require('./package.json').version")
-                  echo "root-version=${ROOT_VERSION}" >> $GITHUB_OUTPUT
-
-                  WEB_VERSION=$(node -p "require('./apps/web/package.json').version")
-                  echo "web-version=${WEB_VERSION}" >> $GITHUB_OUTPUT
-
-                  DESKTOPWEB_VERSION=$(node -p "require('./apps/desktop-web/package.json').version")
-                  echo "desktopweb-version=${DESKTOPWEB_VERSION}" >> $GITHUB_OUTPUT
-
-            - name: Commit and push changes
-              env:
-                  ROOT_VERSION: ${{ steps.version-update.outputs.root-version }}
-              run: |
-                  set -e
-                  git add .
-                  git commit -m "chore(release): bump root version to ${ROOT_VERSION} [skip ci]" || echo "No changes to commit"
-                  # Residual cover for a push that lands between checkout and this
-                  # step (e.g. a direct push): rebase onto it instead of failing.
-                  git pull --rebase
-                  git push
-
-    create-draft-release:
-        needs: [changes, version-update]
-        if: ${{ needs.changes.outputs.web == 'true' }}
-        runs-on: ubuntu-latest
-        permissions:
-            contents: write
-            pull-requests: write
-        steps:
-            - uses: release-drafter/release-drafter@v5
-              id: draft
-              with:
-                  publish: false
-                  version: ${{ needs.version-update.outputs.root-version }}
-                  tag: ${{ needs.version-update.outputs.root-version }}
-              env:
-                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  echo "root-version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+                  echo "desktopweb-version=$(node -p "require('./apps/desktop-web/package.json').version")" >> "$GITHUB_OUTPUT"
 
     build-and-deploy:
         needs: [changes, version-update]
         if: ${{ needs.changes.outputs.has-changes == 'true' }}
         runs-on: ubuntu-latest
         name: Build and Deploy
+        concurrency:
+            group: web-release-${{ matrix.project }}-dev
+            cancel-in-progress: false
         strategy:
             fail-fast: false
             matrix:
                 project: ${{ fromJson(needs.changes.outputs.matrix) }}
                 include:
-                    - project: web
-                      prefix: WEB
                     # desktop-web reuses WEB_* env secrets (same backend/firebase config);
                     # only its S3/CloudFront target differs (DESKTOP_* in the deploy step).
                     - project: desktop-web
@@ -312,16 +227,12 @@ jobs:
                   VITE_IAP_ENDPOINT=${{ secrets[format('{0}_DEV_IAP_ENDPOINT', matrix.prefix)] }}
                   VITE_FRONT_ENDPOINT=${{ secrets[format('{0}_DEV_FRONT_ENDPOINT', matrix.prefix)] }}
                   VITE_DEBUG_CODE=${{ secrets[format('{0}_DEV_DEBUG_CODE', matrix.prefix)] }}
-                  VITE_APP_SESSION_OWNER=${{ matrix.project == 'web' && vars.WEB_DEV_APP_SESSION_OWNER || '' }}
-                  VITE_SESSION_MIRROR_DISABLED=${{ matrix.project == 'web' && vars.WEB_DEV_SESSION_MIRROR_DISABLED || '' }}
                   EOF
                   sed -i 's/^ *//' "$ENV_FILE"
                   node scripts/finish-deploy-env.js ${{ matrix.project }} dev
 
             - name: Deploy to DEV
               env:
-                  WEB_S3_BUCKET: ${{ secrets.WEB_S3_BUCKET }}
-                  WEB_CF_DEV_DISTRIBUTION_ID: ${{ secrets.WEB_CF_DEV_DISTRIBUTION_ID }}
                   DESKTOP_S3_BUCKET: ${{ secrets.DESKTOP_S3_BUCKET }}
                   DESKTOP_CF_DEV_DISTRIBUTION_ID: ${{ secrets.DESKTOP_CF_DEV_DISTRIBUTION_ID }}
                   BLOCK_KIT_BUILDER_S3_BUCKET: ${{ secrets.BLOCK_KIT_BUILDER_S3_BUCKET }}
@@ -359,7 +270,7 @@ jobs:
 
     notify-dou:
         needs: [changes, version-update, build-and-deploy]
-        if: ${{ success() && (needs.changes.outputs.web == 'true' || needs.changes.outputs.desktopweb == 'true' || needs.changes.outputs.blockkitbuilder == 'true') }}
+        if: ${{ success() && (needs.changes.outputs.desktopweb == 'true' || needs.changes.outputs.blockkitbuilder == 'true') }}
         name: Notify DoU
         runs-on: ubuntu-latest
         permissions:
@@ -371,10 +282,6 @@ jobs:
               run: |
                   set -e
                   DEPLOY_MESSAGES=()
-
-                  if [[ "${{ needs.changes.outputs.web }}" == "true" ]]; then
-                      DEPLOY_MESSAGES+=("• *웹* <https://dou-dev.chatic.io/|개발 서버> \`v${{ needs.version-update.outputs.web-version }}\`")
-                  fi
 
                   if [[ "${{ needs.changes.outputs.desktopweb }}" == "true" ]]; then
                       DEPLOY_MESSAGES+=("• *데스크톱* <https://desktop.dou-dev.chatic.io/|개발 서버>")
@@ -411,8 +318,8 @@ jobs:
                   text: ${{ steps.deploy-message.outputs.deploy_info }}
 
     notify-dou-failure:
-        needs: [changes, version-update, create-draft-release, build-and-deploy]
-        if: ${{ failure() && (needs.changes.outputs.web == 'true' || needs.changes.outputs.desktopweb == 'true') }}
+        needs: [changes, version-update, build-and-deploy]
+        if: ${{ failure() && needs.changes.outputs.desktopweb == 'true' }}
         name: Notify DoU - Failure
         runs-on: ubuntu-latest
         steps:
@@ -421,10 +328,6 @@ jobs:
               run: |
                   set -e
                   DEPLOY_MESSAGES=()
-
-                  if [[ "${{ needs.changes.outputs.web }}" == "true" ]]; then
-                      DEPLOY_MESSAGES+=("• *웹* 개발 서버")
-                  fi
 
                   if [[ "${{ needs.changes.outputs.desktopweb }}" == "true" ]]; then
                       DEPLOY_MESSAGES+=("• *데스크톱* 개발 서버")

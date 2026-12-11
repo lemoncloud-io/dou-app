@@ -19,6 +19,7 @@ import { useLeaveLogin } from '../../auth/hooks/useLeaveLogin';
 import { useOneScreenLoginEnabled } from '../../../hooks/useOneScreenLoginEnabled';
 import { signInFailureDescriptionKey } from '../../auth/hooks/useProviderSignIn';
 import { ROUTES } from '../../../routes/paths';
+import { useGuestCloudStore } from '../../invite/stores/useGuestCloudStore';
 import { AppleIcon, GoogleIcon } from '../components';
 import { useDevicePairingEnabled } from '../../../hooks/useDevicePairingEnabled';
 
@@ -65,8 +66,7 @@ const ClassicLoginPage = () => {
 
         const result = message.data.result;
         if (!result) {
-            logger.warn('AUTH', '[LoginPage] native oauth returned no credential');
-            toast({ title: t('mypageLogin.oauthFailed'), variant: 'destructive' });
+            logger.warn('AUTH', '[LoginPage] native oauth closed with no credential');
             return;
         }
 
@@ -242,4 +242,12 @@ const ClassicLoginPage = () => {
     );
 };
 
-export const LoginPage = () => (useOneScreenLoginEnabled() ? <OneScreenLogin /> : <ClassicLoginPage />);
+export const LoginPage = () => {
+    const startSignIn = useGuestCloudStore(state => state.startSignIn);
+    const oneScreen = useOneScreenLoginEnabled();
+
+    // ratchet-allow useEffect -- a sign-in that lands after this screen opens is one the person started
+    useEffect(() => startSignIn(), [startSignIn]);
+
+    return oneScreen ? <OneScreenLogin /> : <ClassicLoginPage />;
+};

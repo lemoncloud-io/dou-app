@@ -84,7 +84,7 @@ describe('useRoomSearch', () => {
         expect(useMessageJumpStore.getState().target).toMatchObject({ channelId: 'room', chatNo: 12 });
         expect(result.current.index).toBe(0);
         expect(result.current.hits).toHaveLength(3);
-        expect(result.current.steps).toHaveLength(2);
+        expect(result.current.steps).toHaveLength(3);
     });
 
     it('steps older and newer through the feed without running past either end', async () => {
@@ -103,6 +103,72 @@ describe('useRoomSearch', () => {
         act(() => result.current.newer());
         expect(useMessageJumpStore.getState().target?.chatNo).toBe(12);
         expect(result.current.index).toBe(0);
+    });
+
+    it('steps onto a thread reply by landing on its root and carries the keyword', async () => {
+        answer([chat(4), chat(9, { parentId: 'room:4' })]);
+        const { result } = renderHook(() => useRoomSearch(params));
+        act(() => result.current.open());
+        act(() => result.current.setQuery('deploy'));
+        await settle();
+
+        act(() => result.current.older());
+
+        expect(useMessageJumpStore.getState().target).toMatchObject({ chatNo: 4, keyword: 'deploy' });
+        expect(result.current.step).toMatchObject({ chatNo: 9, rootNo: 4 });
+    });
+
+    it('comes back from a thread on the step it was left on', async () => {
+        answer([chat(4), chat(9, { parentId: 'room:4' }), chat(12)]);
+        const first = renderHook(() => useRoomSearch(params));
+        act(() => first.result.current.open());
+        act(() => first.result.current.setQuery('deploy'));
+        await settle();
+        act(() => first.result.current.older());
+        act(() => first.result.current.older());
+        expect(first.result.current.step?.chatNo).toBe(9);
+        first.unmount();
+        expect(useRoomSearchStore.getState().resume).toMatchObject({ query: 'deploy', stepId: 'room:9' });
+        useMessageJumpStore.setState({ target: null });
+
+        const { result } = renderHook(() => useRoomSearch({ ...params, restoring: true }));
+        await settle();
+
+        expect(result.current.index).toBe(1);
+        expect(useMessageJumpStore.getState().target).toMatchObject({ chatNo: 4 });
+    });
+
+    it('holds the reply a list pick leaves for, even when the room unmounts in the same tick', async () => {
+        answer([chat(4), chat(9, { parentId: 'room:4' }), chat(12)]);
+        const first = renderHook(() => useRoomSearch(params));
+        act(() => first.result.current.open());
+        act(() => first.result.current.setQuery('deploy'));
+        await settle();
+
+        const reply = first.result.current.hits.find(hit => hit.chatNo === 9);
+        if (!reply) throw new Error('reply hit missing');
+        first.result.current.holdStep(reply);
+        first.unmount();
+
+        expect(useRoomSearchStore.getState().resume?.stepId).toBe('room:9');
+    });
+
+    it("drops a keyword jump still loading when the mode closes, and keeps other rooms' jumps", async () => {
+        answer([chat(4)]);
+        const { result } = renderHook(() => useRoomSearch(params));
+        act(() => result.current.open());
+        act(() => result.current.setQuery('deploy'));
+        await settle();
+        act(() => result.current.older());
+        expect(useMessageJumpStore.getState().target).toMatchObject({ chatNo: 4, keyword: 'deploy' });
+
+        act(() => result.current.close());
+        expect(useMessageJumpStore.getState().target).toBeNull();
+
+        act(() => result.current.open());
+        useMessageJumpStore.getState().request('other', 9, { keyword: 'deploy' });
+        act(() => result.current.close());
+        expect(useMessageJumpStore.getState().target).toMatchObject({ channelId: 'other' });
     });
 
     it('stays open with its keyword when the room comes back from a page it was left for', () => {

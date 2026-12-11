@@ -37,6 +37,15 @@ describe('settings_update', () => {
         });
     });
 
+    it('saves pushRooms without counting it as wider access', async () => {
+        await tool().handler({ tier: 'read', allowRooms: ['r1', 'r2'] });
+        const result = (await tool().handler({ pushRooms: ['r1', 'r1'] })) as { widened: boolean };
+        expect(result.widened).toBe(false);
+        expect(saved()).toMatchObject({ allowRooms: ['r1', 'r2'], pushRooms: ['r1'] });
+        await expect(tool().handler({ pushRooms: 'r1' })).rejects.toMatchObject({ code: 'bad_params' });
+        expect(tool().inputSchema).toMatchObject({ properties: { pushRooms: { type: 'array' } } });
+    });
+
     it('refuses bad input and leaves the file alone', async () => {
         await expect(tool().handler({})).rejects.toMatchObject({ code: 'bad_params' });
         await expect(tool().handler({ tier: 'root' })).rejects.toMatchObject({ code: 'bad_params' });

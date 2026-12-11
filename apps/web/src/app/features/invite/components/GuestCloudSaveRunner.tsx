@@ -15,18 +15,21 @@ const GuestCloudSaveRunnerBody = () => {
     const { enabled, candidates, save, joinedFetched } = useGuestCloudSave();
     const pendingSave = useGuestCloudStore(state => state.pendingSave);
     const setPendingSave = useGuestCloudStore(state => state.setPendingSave);
-    const markCardFailed = useGuestCloudStore(state => state.markCardFailed);
-    const dismissCard = useGuestCloudStore(state => state.dismissCard);
+    const forgetJoin = useGuestCloudStore(state => state.forgetJoin);
     const sheetOpen = useGuestCloudStore(state => state.sheetOpen);
     const setSheetOpen = useGuestCloudStore(state => state.setSheetOpen);
     const sheetHeld = useGuestCloudStore(state => state.sheetHeld);
     const signedInBefore = useRef(accountId);
     const armed = useRef(false);
+    const [handled, setHandled] = useState<string | null>(null);
     const [openedBySignIn, setOpenedBySignIn] = useState(false);
+    const [opened, setOpened] = useState<typeof candidates | null>(null);
 
-    // ratchet-allow useEffect -- reacts once to a sign-in finishing anywhere in the app
+    // ratchet-allow useEffect -- reacts once to a sign-in this app's guest flows started
     useEffect(() => {
-        if (accountId && !signedInBefore.current) armed.current = true;
+        if (accountId && !signedInBefore.current && useGuestCloudStore.getState().takeSignInStart()) {
+            armed.current = true;
+        }
         signedInBefore.current = accountId;
         if (!enabled || !accountId || !joinedFetched || !armed.current) return;
         armed.current = false;
@@ -35,14 +38,16 @@ const GuestCloudSaveRunnerBody = () => {
             if (target) {
                 setPendingSave(null);
                 const [result] = await save([target.cloudId]);
+                const moving = target.via === 'move';
                 if (result?.outcome === 'saved') {
-                    toast({ title: t('guestCloud.autoSave.saved') });
-                    if (target.channelId) dismissCard(target.channelId);
-                } else if (target.channelId && result && result.outcome !== 'hidden') {
-                    markCardFailed(target.channelId, result.outcome === 'conflict' ? 'conflict' : 'retry');
+                    forgetJoin(target.cloudId);
+                    toast({ title: t(moving ? 'guestCloud.move.linked' : 'guestCloud.autoSave.saved') });
+                } else if (moving) {
+                    toast({ title: t('guestCloud.move.failed'), variant: 'destructive' });
                 }
             }
             const others = candidates.filter(c => c.id !== target?.cloudId);
+            setHandled(target?.cloudId ?? null);
             if (others.length > 0) {
                 setOpenedBySignIn(true);
                 setSheetOpen(true);
@@ -50,14 +55,23 @@ const GuestCloudSaveRunnerBody = () => {
         })();
     }, [accountId, enabled, joinedFetched]);
 
-    if (!enabled || !accountId || !sheetOpen || sheetHeld || candidates.length === 0) return null;
+    const shown = candidates.filter(c => c.id !== handled);
+    if (!enabled || !accountId || !sheetOpen || sheetHeld) {
+        if (opened) setOpened(null);
+        return null;
+    }
+    const rows = opened ?? shown;
+    if (rows.length === 0) return null;
+    if (!opened) setOpened(rows);
     return (
         <LinkCloudsScreen
-            candidates={candidates}
+            candidates={rows}
             save={save}
             justSignedIn={openedBySignIn}
             onClose={() => {
+                setHandled(null);
                 setOpenedBySignIn(false);
+                setOpened(null);
                 setSheetOpen(false);
             }}
         />

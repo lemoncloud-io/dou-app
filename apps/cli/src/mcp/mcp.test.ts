@@ -13,7 +13,7 @@ import { harnessTools } from './harnessTools';
 import { createMcpHandler } from './server';
 import { readSettingsFile } from '../settings/settingsFile';
 import { shellLink } from './shellLink';
-import { pushEvents, statusMethods } from './serveMcp';
+import { pushEvents, shutdownMethods, statusMethods } from './serveMcp';
 import { listenMcp } from './socket';
 
 const listSites = jest.fn();
@@ -294,6 +294,28 @@ posix('dou MCP server', () => {
         expect((lines[1].params as { content: string }).content).toContain('<untrusted-message-content>\nping');
     });
 
+    it('pushes plain messages of a pushRooms room as channel notifications, and none at tier off', async () => {
+        writeFileSync(
+            join(profile, 'settings.json'),
+            JSON.stringify({ tier: 'read', allowRooms: ['r1'], pushRooms: ['r1'] })
+        );
+        const backend = fakeBackend({ rooms: [fakeRoom()] });
+        const { agent } = build(backend);
+        const getSettings = readSettingsFile(profile, () => ({ cloudId: null, siteId: null }));
+        const lines: string[] = [];
+        const stop = pushEvents(agent, getSettings)(line => lines.push(line));
+        backend.emit({ message: fakeMessage({ id: 'r1:5', chatNo: 5 }), isDirect: false, repliesToMe: false });
+        writeFileSync(
+            join(profile, 'settings.json'),
+            JSON.stringify({ tier: 'off', allowRooms: ['r1'], pushRooms: ['r1'] })
+        );
+        backend.emit({ message: fakeMessage({ id: 'r1:6', chatNo: 6 }), isDirect: false, repliesToMe: false });
+        stop();
+        expect(lines.map(line => JSON.parse(line).params.meta)).toEqual([
+            expect.objectContaining({ kind: 'room', room_id: 'r1', message_id: 'r1:5' }),
+        ]);
+    });
+
     it('marks read tools read-only and posting tools as open-world writes', async () => {
         const { handler } = build();
         const list = await rpc(handler, 'tools/list');
@@ -383,5 +405,16 @@ describe('dou status methods', () => {
             userName: null,
             cloudName: null,
         });
+    });
+});
+
+describe('dou/shutdown', () => {
+    it('answers first, then ends the engine', async () => {
+        const shutdown = jest.fn();
+        const answer = await shutdownMethods(shutdown)['dou/shutdown']?.({});
+        expect(answer).toEqual({ stopping: true, pid: process.pid });
+        expect(shutdown).not.toHaveBeenCalled();
+        await new Promise(resolve => setImmediate(resolve));
+        expect(shutdown).toHaveBeenCalledTimes(1);
     });
 });

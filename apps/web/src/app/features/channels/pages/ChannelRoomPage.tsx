@@ -30,7 +30,6 @@ import {
     type MessageInputProps,
 } from '@chatic/design-system-components-mobile';
 import { ChatRoomHeader } from '@chatic/design-system-patterns-mobile';
-import { GuestSignInCard } from '../../invite/components/GuestSignInCard';
 import {
     DateDivider,
     FloatingDateChip,
@@ -39,13 +38,14 @@ import {
     UnreadDivider,
 } from '@chatic/design-system-chat-mobile';
 
-import { ChannelMessageRow, type MessageReadInfo, type MessageSender } from '../components/ChannelMessageRow';
+import { MemoChannelMessageRow, type MessageReadInfo, type MessageSender } from '../components/ChannelMessageRow';
 import { ComposerEditBar } from '../components/ComposerEditBar';
 import { RichMessageInput } from '../components/RichMessageInput';
 import { useChatImageAttach } from '../components/ChatImageAttach';
 import { COMPOSER_PADDING_BOTTOM } from '../hooks/useAttachPanelSlot';
 import { useVoiceMessage } from '../hooks/useVoiceMessage';
 import { useComposerDraft } from '../hooks/useComposerDraft';
+import { useLatestHandlers } from '../hooks/useLatestHandlers';
 import { useMentionComposer } from '../hooks/useMentionComposer';
 import { useSendImages } from '../hooks/useSendImages';
 import { isPendingImageChat } from '../utils/imageTiles';
@@ -112,7 +112,7 @@ import { useRoomSearch } from '../hooks/useRoomSearch';
 import { RoomSearchHeader } from '../components/RoomSearchHeader';
 import { RoomSearchNavBar } from '../components/RoomSearchNavBar';
 import { RoomSearchResultsSheet } from '../components/RoomSearchResultsSheet';
-import type { RoomSearchHit } from '../utils/roomSearchHits';
+import { threadRootNoOf, type RoomSearchHit } from '../utils/roomSearchHits';
 import { unreadEntryOf } from '../utils/unreadEntry';
 import { buildThreadIndex, unseenReplies } from '../utils/buildThread';
 import { foldReactions, hasMyReaction } from '../utils/foldReactions';
@@ -566,6 +566,16 @@ export const ChannelRoomPage = () => {
         restoring: navigationType === 'POP',
     });
 
+    const [cancelledSearchIn, setCancelledSearchIn] = useState<string | null>(null);
+    const leftSearch = !roomSearch.isOpen && cancelledSearchIn === stableChannelId;
+    const cancelSearch = () => {
+        roomSearch.close();
+        setCancelledSearchIn(stableChannelId);
+    };
+    const returnFromSearch = leftSearch
+        ? 'duration-300 ease-spring animate-in fade-in-0 motion-reduce:animate-none'
+        : undefined;
+
     const handleFloatingDateScroll = useCallback(() => {
         const container = messagesEndRef.current;
         if (!container) return;
@@ -850,13 +860,34 @@ export const ChannelRoomPage = () => {
               ),
           };
 
-    const formatTime = (date: Date) => {
-        const hours = date.getHours();
-        const minutes = date.getMinutes();
-        const period = hours < 12 ? t('chat.room.am') : t('chat.room.pm');
-        const displayHours = hours % 12 || 12;
-        return `${period} ${displayHours}:${minutes.toString().padStart(2, '0')}`;
-    };
+    const formatTime = useCallback(
+        (date: Date) => {
+            const hours = date.getHours();
+            const minutes = date.getMinutes();
+            const period = hours < 12 ? t('chat.room.am') : t('chat.room.pm');
+            const displayHours = hours % 12 || 12;
+            return `${period} ${displayHours}:${minutes.toString().padStart(2, '0')}`;
+        },
+        [t]
+    );
+
+    const rowActions = useLatestHandlers({
+        openActions: (message: ClientChatView) => handleOpenMessageActions(message),
+        expand: (message: ClientChatView) =>
+            setExpandedMessage({ content: chatPlainText(message), ownerName: message.ownerName }),
+        retry: (message: ClientChatView) => handleRetryMessage(message),
+        remove: (message: ClientChatView) => handleDeleteMessage(message),
+        toggleReaction: (messageId: string, emoji: string, isMine: boolean) => toggleReaction(messageId, emoji, isMine),
+        addReaction: (message: ClientChatView) => handleAddReaction(message),
+        showReactors: (messageId: string, key: string) => handleShowReactors(messageId, key),
+        openThread: (message: ClientChatView) => openThread(message),
+        openProfile: (sender: MessageSender) => openMemberProfile(sender),
+        emojiPickerOpenChange: (open: boolean) => {
+            setEmojiPickerOpen(open);
+            if (!open) setActionMessage(null);
+        },
+        pickEmoji: (emoji: string) => handlePickEmoji(emoji),
+    });
 
     const isSameGroup = useCallback(
         (msg1: ClientChatView, msg2: ClientChatView) => {
@@ -1092,15 +1123,29 @@ export const ChannelRoomPage = () => {
         navigate(keyword ? `${ROUTES.search.root}?q=${encodeURIComponent(keyword)}` : ROUTES.search.root);
     };
 
-    const pickSearchHit = (hit: RoomSearchHit) => {
-        const thread = resolveThreadTarget(hit, hit.id);
-        if (!thread) {
-            roomSearch.pickHit(hit);
-            return;
-        }
+    const openSearchHitThread = (hit: RoomSearchHit) => {
+        const rootNo = threadRootNoOf(hit.parentId);
+        const thread = rootNo ? ROUTES.channels.thread(stableChannelId, rootNo) : resolveThreadTarget(hit, hit.id);
+        if (!thread) return false;
+        roomSearch.holdStep(hit);
         roomSearch.setListOpen(false);
-        navigate(hit.chatNo > 0 ? `${thread}?chatNo=${hit.chatNo}` : thread);
+        if (hit.chatNo <= 0) {
+            navigate(thread);
+            return true;
+        }
+        const params = new URLSearchParams({ chatNo: String(hit.chatNo) });
+        const keyword = roomSearch.query.trim();
+        if (keyword) params.set('q', keyword);
+        navigate(`${thread}?${params.toString()}`);
+        return true;
     };
+
+    const pickSearchHit = (hit: RoomSearchHit) => {
+        if (!hit.parentId || !openSearchHitThread(hit)) roomSearch.pickHit(hit);
+    };
+
+    const searchStep = roomSearch.isOpen ? roomSearch.step : null;
+    const searchMatchRootNo = searchStep?.rootNo;
 
     return (
         <div
@@ -1118,7 +1163,7 @@ export const ChannelRoomPage = () => {
                         query={roomSearch.query}
                         onQueryChange={roomSearch.setQuery}
                         onSubmit={roomSearch.submit}
-                        onCancel={roomSearch.close}
+                        onCancel={cancelSearch}
                         onSearchOtherRooms={searchOtherRooms}
                         listCount={roomSearch.isQueryTooShort ? 0 : roomSearch.hits.length}
                         onShowList={() => roomSearch.setListOpen(true)}
@@ -1143,10 +1188,9 @@ export const ChannelRoomPage = () => {
                             roomSearch.open();
                         }}
                         searchLabel={t('chat.room.openSearch')}
-                        className="border-b border-border"
+                        className={cn('border-b border-border', returnFromSearch, leftSearch && 'slide-in-from-top-2')}
                     />
                 )}
-                <GuestSignInCard channelId={channelId} />
             </div>
 
             <div className="relative min-h-0 flex-1">
@@ -1289,7 +1333,7 @@ export const ChannelRoomPage = () => {
                                                             data-chat-no={message.chatNo}
                                                             enter={!!message.isPending && message.isOwner}
                                                         >
-                                                            <ChannelMessageRow
+                                                            <MemoChannelMessageRow
                                                                 message={message}
                                                                 mentionViewer={mentionViewer}
                                                                 hiddenMedia={hiddenMedia}
@@ -1309,21 +1353,16 @@ export const ChannelRoomPage = () => {
                                                                           }
                                                                         : groupReadOf(message.chatNo)
                                                                 }
-                                                                onLongPress={() => handleOpenMessageActions(message)}
-                                                                onExpand={() =>
-                                                                    setExpandedMessage({
-                                                                        content: chatPlainText(message),
-                                                                        ownerName: message.ownerName,
-                                                                    })
-                                                                }
-                                                                onRetry={() => handleRetryMessage(message)}
-                                                                onDelete={() => handleDeleteMessage(message)}
+                                                                onLongPress={() => rowActions.openActions(message)}
+                                                                onExpand={() => rowActions.expand(message)}
+                                                                onRetry={() => rowActions.retry(message)}
+                                                                onDelete={() => rowActions.remove(message)}
                                                                 reactions={
                                                                     message.id ? reactions.get(message.id) : undefined
                                                                 }
                                                                 onToggleReaction={(emoji, isMine) =>
                                                                     message.id &&
-                                                                    toggleReaction(message.id, emoji, isMine)
+                                                                    rowActions.toggleReaction(message.id, emoji, isMine)
                                                                 }
                                                                 reactionFailed={
                                                                     !!message.id && reactionFailedId === message.id
@@ -1331,24 +1370,37 @@ export const ChannelRoomPage = () => {
                                                                 nameOf={nameOfUser}
                                                                 onAddReaction={
                                                                     message.chatNo
-                                                                        ? () => handleAddReaction(message)
+                                                                        ? () => rowActions.addReaction(message)
                                                                         : undefined
                                                                 }
                                                                 onShowReactors={key =>
-                                                                    message.id && handleShowReactors(message.id, key)
+                                                                    message.id &&
+                                                                    rowActions.showReactors(message.id, key)
                                                                 }
                                                                 avatarOf={avatarOfUser}
                                                                 isEditTarget={editing.isEditTarget(message)}
                                                                 threadMeta={threadMeta}
+                                                                threadSearchMatch={
+                                                                    searchStep &&
+                                                                    searchMatchRootNo !== undefined &&
+                                                                    message.chatNo === searchMatchRootNo
+                                                                        ? {
+                                                                              text: searchStep.content,
+                                                                              query: roomSearch.query.trim(),
+                                                                              onOpen: () =>
+                                                                                  openSearchHitThread(searchStep),
+                                                                          }
+                                                                        : undefined
+                                                                }
                                                                 unseenReplyCount={unseenReplyCount}
                                                                 unseenRepliesMentionMe={unseenRepliesMentionMe}
                                                                 formatThreadTime={formatTime}
                                                                 onOpenThread={
                                                                     message.chatNo
-                                                                        ? () => openThread(message)
+                                                                        ? () => rowActions.openThread(message)
                                                                         : undefined
                                                                 }
-                                                                onOpenProfile={openMemberProfile}
+                                                                onOpenProfile={rowActions.openProfile}
                                                             />
                                                         </StackInRow>
                                                     );
@@ -1408,7 +1460,11 @@ export const ChannelRoomPage = () => {
                 onFocus={event => {
                     if (event.target instanceof Node && inputRef.current?.contains(event.target)) attach.closePanel();
                 }}
-                className="absolute inset-x-0 bottom-0 z-20 bg-transparent px-4 pt-2"
+                className={cn(
+                    'absolute inset-x-0 bottom-0 z-20 bg-transparent px-4 pt-2',
+                    returnFromSearch,
+                    leftSearch && 'slide-in-from-bottom-3'
+                )}
                 style={{
                     paddingBottom: COMPOSER_PADDING_BOTTOM,
                 }}
@@ -1424,6 +1480,8 @@ export const ChannelRoomPage = () => {
                         canGoNewer={roomSearch.canGoNewer}
                         onOlder={roomSearch.older}
                         onNewer={roomSearch.newer}
+                        isThreadReply={!!searchStep?.rootNo}
+                        onOpenThread={searchStep?.rootNo ? () => openSearchHitThread(searchStep) : undefined}
                     />
                 ) : (
                     <>
@@ -1542,11 +1600,8 @@ export const ChannelRoomPage = () => {
             />
             <EmojiPickerSheet
                 open={emojiPickerOpen}
-                onOpenChange={open => {
-                    setEmojiPickerOpen(open);
-                    if (!open) setActionMessage(null);
-                }}
-                onPick={handlePickEmoji}
+                onOpenChange={rowActions.emojiPickerOpenChange}
+                onPick={rowActions.pickEmoji}
             />
         </div>
     );

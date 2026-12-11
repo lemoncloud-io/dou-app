@@ -21,8 +21,11 @@ before the first post, and the person's "don't ask again" keeps the approval.
 - Broken settings give `off`; an unknown tier gives `off`.
 - `writeRooms` (optional) is the subset of `allowRooms` a write may go to; a file without it writes to every allowed
   room, as before. `allowsWrite` answers it, and `rooms_list` reports `writable` with it.
+- `pushRooms` (optional, default none) names the rooms whose every message is also pushed to Claude as a channel
+  notification. It grants nothing: `pushesRoom` is true only at a tier other than `off` and for a room also on
+  `allowRooms`, and `scopedSettings` empties it with the other lists. Adding a room is not a widening.
 - `scope` (optional, `{ cloudId, siteId }`) records the place the rooms were picked in. Room ids belong to a cloud, so
-  `scopedSettings(settings, place)` empties both room lists when the session sits elsewhere; the caller passes the
+  `scopedSettings(settings, place)` empties the room lists when the session sits elsewhere; the caller passes the
   session's place (`apps/cli` does, from `readSession`).
 - Writes spend the rate budget (`rate_limited` past `perMinute` or `perHour`); a write refused for its tier or room
   spends nothing. Reads have a fixed higher budget.

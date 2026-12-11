@@ -33,6 +33,7 @@ const makeAuth = (order: string[]) => {
     const unsubToken = jest.fn();
     return {
         state: '',
+        token: 'tok',
         register: jest.fn((_opts: AuthRegisterOptions) => order.push('register')),
         start: jest.fn(() => order.push('start')),
         stop: jest.fn(() => order.push('stop')),
@@ -450,6 +451,47 @@ describe('bootstrapSocketConnection', () => {
             nowSpy.mockReturnValue(1_000_001);
             client.emitMessage('device.save:ok');
             expect(auth.start).toHaveBeenCalledTimes(2);
+        });
+
+        it('re-seeds a handshake that failed on a dropped link with a fresh failure budget', async () => {
+            const order: string[] = [];
+            const auth = makeAuth(order);
+            const client = makeClient(auth);
+            const manager = makeManager(client, order);
+
+            await bootstrapSocketConnection({ manager, config: CONFIG, delegate: makeDelegate() });
+            order.length = 0;
+
+            authIdRegistry.record(RELAY, 'aid-resynced');
+            auth.state = 'failed';
+            auth.token = 'tok-refreshed';
+            client.emitState('closed');
+            client.emitMessage('device.save:ok');
+
+            expect(order).toEqual(['stop', 'stop', 'register']);
+            expect(auth.register).toHaveBeenLastCalledWith(
+                expect.objectContaining({ token: 'tok-refreshed', authId: 'aid-resynced', sign: expect.any(Function) })
+            );
+            expect(auth.start).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            ['no recorded authId', () => authIdRegistry.reset(), (_auth: { token: string }) => undefined],
+            ['no token after a logout', () => undefined, (auth: { token: string }) => (auth.token = '')],
+        ])('opens the gate as before when a failed controller has %s', async (_case, clearRegistry, clearToken) => {
+            const auth = makeAuth([]);
+            const client = makeClient(auth);
+            const manager = makeManager(client, []);
+
+            await bootstrapSocketConnection({ manager, config: CONFIG, delegate: makeDelegate() });
+            clearRegistry();
+            clearToken(auth);
+
+            auth.state = 'failed';
+            client.emitMessage('device.save:ok');
+
+            expect(auth.register).toHaveBeenCalledTimes(1);
+            expect(auth.start).toHaveBeenCalledTimes(1);
         });
 
         it('never throttles a healthy (non-expired) controller', async () => {

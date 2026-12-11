@@ -77,9 +77,12 @@ describe('ALL_MODULES — the full registry', () => {
         ['LOCAL', true],
         ['DEV', true],
         ['PROD', false],
-    ])('checks the phone on cloud invites and offers the cloud save in %s: %s', (stage, on) => {
+    ])('checks the phone on cloud invites in %s: %s', (stage, on) => {
         expect(resolveInStage('feature.auth.inviteAcceptPhoneVerify', stage)).toBe(on);
-        expect(resolveInStage('feature.auth.guestCloudSave', stage)).toBe(on);
+    });
+
+    it.each<Stage>(['LOCAL', 'DEV', 'PROD'])('offers the cloud save in %s', stage => {
+        expect(resolveInStage('feature.auth.guestCloudSave', stage)).toBe(true);
     });
 
     it.each<[Stage, boolean]>([

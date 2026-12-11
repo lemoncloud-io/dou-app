@@ -1,6 +1,12 @@
 import type { PairingListItem } from '@chatic/http';
 
-import { currentDeviceFirst, relativeTime, signedInPairingRows, withoutPairedDevices } from './deviceRows';
+import {
+    currentDeviceFirst,
+    deviceNumber,
+    relativeTime,
+    signedInPairingRows,
+    withoutPairedDevices,
+} from './deviceRows';
 
 const item = (over: Partial<PairingListItem>): PairingListItem => ({
     pairingId: 'p',
@@ -98,5 +104,28 @@ describe('relativeTime', () => {
     it('speaks Korean in Korean', () => {
         expect(relativeTime(now - 3 * 86_400_000, now, 'ko')).toBe('3일 전');
         expect(relativeTime(now - 26 * 3_600_000, now, 'ko')).toBe('어제');
+    });
+});
+
+describe('deviceNumber', () => {
+    it('keeps the first eight characters of a generated id', () => {
+        expect(deviceNumber('3f9c1a2b-7d4e-4a10-9b8c-0123456789ab')).toBe('3f9c1a2b');
+        expect(deviceNumber('ED1C4B53-0000-4000-8000-000000000000')).toBe('ED1C4B53');
+    });
+
+    it('drops the session part after a colon', () => {
+        expect(deviceNumber('6a32ee25-7d4e-4a10-9b8c-0123456789ab:xToken_-1')).toBe('6a32ee25');
+        expect(deviceNumber('0123456789abcdef:xToken')).toBe('01234567');
+    });
+
+    it('keeps a readable or short id whole', () => {
+        expect(deviceNumber('virtual-shell-device')).toBe('virtual-shell-device');
+        expect(deviceNumber('1000104')).toBe('1000104');
+        expect(deviceNumber('web-1')).toBe('web-1');
+    });
+
+    it('caps a long readable id and gives nothing for an empty one', () => {
+        expect(deviceNumber('a-very-long-readable-device-identifier')).toBe('a-very-long-readable-dev…');
+        expect(deviceNumber(':token')).toBe('');
     });
 });

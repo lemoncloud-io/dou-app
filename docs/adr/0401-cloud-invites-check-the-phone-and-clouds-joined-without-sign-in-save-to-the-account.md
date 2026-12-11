@@ -1,6 +1,6 @@
 # ADR-0401: Cloud invites check the phone, and clouds joined without sign-in save to the account
 
-> Status: Accepted (decision 2 amended by [ADR-0407](./0407-the-cloud-invite-offers-sign-in-before-the-accept.md) on mobile and web) · Decided: 2026-12-04 · Amends: [ADR-0245](./0245-no-desktop-logout-takes-the-invited-clouds.md)
+> Status: Accepted (decision 2 amended by [ADR-0407](./0407-the-cloud-invite-offers-sign-in-before-the-accept.md) on mobile and web; decisions 2 and 3 amended by [ADR-0409](./0409-the-sign-in-offer-for-a-cloud-joined-without-sign-in-moves-to-home.md)) · Decided: 2026-12-04 · Amends: [ADR-0245](./0245-no-desktop-logout-takes-the-invited-clouds.md)
 > for a cloud saved to an account · Scope: `libs/core/auth` (`invite/`), `apps/web` `features/{invite,auth,home,mypage}`,
 > `apps/desktop-web` `features/auth` and its joined-clouds store, `libs/foundation/config` (`feature.auth.*`)
 > · The module docs are [libs/core/auth invite](../../libs/core/auth/docs/invite/README.md),

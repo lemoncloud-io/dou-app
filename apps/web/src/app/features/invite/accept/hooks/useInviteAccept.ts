@@ -47,8 +47,14 @@ export type InviteAcceptStep =
     | 'check-profile'
     | 'enter-channel';
 
+const errorText = (err: Error): string => {
+    const data = (err as { response?: { data?: unknown } }).response?.data;
+    const body = typeof data === 'string' ? data : data === undefined ? '' : JSON.stringify(data);
+    return `${err.message} ${body}`;
+};
+
 export const resolveInviteErrorKey = (step: InviteAcceptStep, err: Error): string => {
-    const message = err.message;
+    const message = errorText(err);
 
     if (message.startsWith('TIMEOUT:')) return 'inviteAccept.timeout';
     if (message.includes('Network Error') || message.includes('ERR_NETWORK')) return 'inviteAccept.networkError';

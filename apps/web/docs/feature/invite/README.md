@@ -27,7 +27,7 @@ what both obey.
   the accept screen's `place` target kind.
 - The cloud acceptance pipeline: the invite login, entering the cloud with its answer, caching the
   cloud and who accepted it, and the place, place-profile and room entry after it.
-- Behind two flags, the phone step before a cloud invite is accepted, the sign-in card after entry,
+- Behind two flags, the phone step before a cloud invite is accepted, a sign-in card on home after entry,
   and saving clouds joined without sign-in to the account — [cloud-invite-and-save.md](./cloud-invite-and-save.md).
 
 **Out**
@@ -254,8 +254,12 @@ first moment the profile can be written, and the last before the invitee is seen
 
 ## What the accept screen names
 
-Both lanes fill `InviteAcceptScreen` through the same rules, and change together: a rule applied to only
-one lane just moves the difference to the invite-kind axis. The backend attaches the names when the invite
+The relay lane, and the cloud lane with the phone-check flag off, fill `InviteAcceptScreen` through the
+same rules, and change together: a rule applied to only one lane just moves the difference to the
+invite-kind axis. With the flag on, the cloud lane fills `InviteConfirmScreen` instead, described in
+[the phone-check flow](./cloud-invite-and-save.md#accepting): one summary card that names the cloud by
+`cloudName` (the place name when it is missing), a card for a place invite too, and the time left in its
+largest unit. The heading's name and the room name follow the rules below there as well. The backend attaches the names when the invite
 is **looked up**, not when it is issued, so an older invite carries them and an inviter who renames
 themselves is followed. A key is left out when there is nothing to say, and a blank value is read the same.
 
@@ -340,12 +344,12 @@ then a full page load, which would take an in-memory id with it.
 
 ## The documents
 
-| Document                                               | What it covers                                                                                                         |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| [relay-invite-sender.md](./relay-invite-sender.md)     | The issue form and its three gates, SMS hand-off, re-invite detection, the retire rules, the waiting screen, list rows |
-| [relay-invite-accept.md](./relay-invite-accept.md)     | The accept state machine, the notice mapping, the profile precondition, decline, and the room hunt with its push       |
-| [place-invite.md](./place-invite.md)                   | The cloud place invite: the session-site rule and its gate, what the server does with no room, and what it leaves open |
-| [cloud-invite-and-save.md](./cloud-invite-and-save.md) | The cloud invite's phone step, the sign-in card after entry, the save screen and the merged cloud list, behind flags   |
+| Document                                               | What it covers                                                                                                             |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| [relay-invite-sender.md](./relay-invite-sender.md)     | The issue form and its three gates, SMS hand-off, re-invite detection, the retire rules, the waiting screen, list rows     |
+| [relay-invite-accept.md](./relay-invite-accept.md)     | The accept state machine, the notice mapping, the profile precondition, decline, and the room hunt with its push           |
+| [place-invite.md](./place-invite.md)                   | The cloud place invite: the session-site rule and its gate, what the server does with no room, and what it leaves open     |
+| [cloud-invite-and-save.md](./cloud-invite-and-save.md) | The cloud invite's phone step, a sign-in card on home after entry, the save screen and the merged cloud list, behind flags |
 
 ## Where the backend still has gaps
 

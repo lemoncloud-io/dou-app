@@ -10,13 +10,18 @@ import { MarkdownShortcutPlugin } from '@lexical/react/LexicalMarkdownShortcutPl
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
 import { $findMatchingParent, mergeRegister } from '@lexical/utils';
 import {
+    $createParagraphNode,
+    $createTextNode,
+    $getRoot,
     $getSelection,
     $isElementNode,
     $isRangeSelection,
+    $isTextNode,
     CLEAR_HISTORY_COMMAND,
     COMMAND_PRIORITY_HIGH,
     type EditorState,
     INSERT_PARAGRAPH_COMMAND,
+    KEY_DOWN_COMMAND,
     KEY_ENTER_COMMAND,
     type LexicalEditor,
 } from 'lexical';
@@ -36,6 +41,7 @@ import type { MessageInputProps } from '@chatic/design-system-components-mobile'
 import { cn } from '@chatic/design-system-primitives';
 
 import { isAppleTouchWebKit } from '../utils/attachSources';
+import { applyKeyboardEdit, type HangulCarry, type KeyboardEdit, startHangulCarry } from '../utils/hangulCarry';
 
 export interface RichMessageInputProps extends Omit<MessageInputProps, 'onKeyDown'> {
     onEnterKey?: (event: KeyboardEvent) => boolean;
@@ -49,16 +55,106 @@ const $selectionInListItem = (): boolean => {
     return $findMatchingParent(selection.anchor.getNode(), $isListItemNode) !== null;
 };
 
-const restartKeyboardInput = (editor: LexicalEditor) => {
+interface CarriedSyllable {
+    carry: HangulCarry;
+    shown: string;
+    deletedAt: number | null;
+}
+
+type CarryRef = React.MutableRefObject<CarriedSyllable | null>;
+
+const KEYBOARD_REWRITE_MS = 30;
+
+const $plainText = (): string => $getRoot().getTextContent();
+
+const $textBeforeCaret = (): string => {
+    const selection = $getSelection();
+    if (!$isRangeSelection(selection) || !selection.isCollapsed()) return '';
+    const node = selection.anchor.getNode();
+    return $isTextNode(node) ? node.getTextContent().slice(0, selection.anchor.offset) : '';
+};
+
+const holdKeyboardSyllable = (editor: LexicalEditor, pending: CarryRef) => {
     const root = editor.getRootElement();
     if (!root || root.ownerDocument.activeElement !== root || !editor.isEditable() || !isAppleTouchWebKit()) return;
-    root.blur();
-    setTimeout(() => {
-        const active = root.ownerDocument.activeElement;
-        if (!root.isConnected || !editor.isEditable() || (active && active !== root.ownerDocument.body)) return;
-        root.focus({ preventScroll: true });
-        editor.focus();
-    }, 0);
+    const carry = startHangulCarry(editor.getEditorState().read($textBeforeCaret));
+    pending.current = carry ? { carry, shown: '', deletedAt: null } : null;
+};
+
+const toKeyboardEdit = (event: InputEvent, deletedAt: number | null): KeyboardEdit | null => {
+    if (event.inputType === 'deleteContentBackward') return { kind: 'delete' };
+    if (event.inputType !== 'insertText' || !event.data) return null;
+    const replacing = deletedAt !== null && event.timeStamp - deletedAt < KEYBOARD_REWRITE_MS;
+    return { kind: 'insert', text: event.data, replacing };
+};
+
+const registerHangulCarry = (editor: LexicalEditor, pending: CarryRef) => {
+    let host: HTMLElement | null = null;
+
+    const show = (edit: KeyboardEdit, at: number) => {
+        const held = pending.current;
+        if (!held) return;
+        const step = applyKeyboardEdit(held.carry, edit);
+        const deletedAt = edit.kind === 'delete' ? at : null;
+        pending.current = step.carry ? { carry: step.carry, shown: step.text, deletedAt } : null;
+        editor.update(
+            () => {
+                const paragraph = $createParagraphNode();
+                if (step.text) paragraph.append($createTextNode(step.text));
+                $getRoot().clear().append(paragraph);
+                paragraph.selectEnd();
+            },
+            { discrete: true }
+        );
+    };
+
+    const fieldMatches = (held: CarriedSyllable) => editor.getEditorState().read($plainText) === held.shown;
+
+    const onBeforeInput = (event: Event) => {
+        const held = pending.current;
+        if (!held || !(event instanceof InputEvent)) return;
+        const edit = toKeyboardEdit(event, held.deletedAt);
+        if (!edit || !fieldMatches(held)) {
+            pending.current = null;
+            return;
+        }
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        show(edit, event.timeStamp);
+    };
+
+    const onInput = (event: Event) => {
+        const held = pending.current;
+        if (!held || !(event instanceof InputEvent) || event.inputType !== 'deleteContentBackward') return;
+        if (held.shown !== '') {
+            pending.current = null;
+            return;
+        }
+        event.stopImmediatePropagation();
+        show({ kind: 'delete' }, event.timeStamp);
+    };
+
+    const onBlur = () => {
+        pending.current = null;
+    };
+
+    const detach = () => {
+        host?.removeEventListener('beforeinput', onBeforeInput, true);
+        host?.removeEventListener('input', onInput, true);
+        host?.removeEventListener('focusout', onBlur, true);
+        host = null;
+    };
+
+    return mergeRegister(
+        editor.registerRootListener(root => {
+            detach();
+            host = root?.parentElement ?? null;
+            host?.addEventListener('beforeinput', onBeforeInput, true);
+            host?.addEventListener('input', onInput, true);
+            host?.addEventListener('focusout', onBlur, true);
+        }),
+        detach
+    );
 };
 
 const registerPlainEmptyLine = (editor: LexicalEditor) =>
@@ -88,6 +184,23 @@ const registerPlainEmptyLine = (editor: LexicalEditor) =>
             { tag: 'history-merge' }
         );
     });
+
+const HANGUL = /[\u1100-\u11FF\u3130-\u318F\uA960-\uA97F\uAC00-\uD7FF\uFFA0-\uFFDC]$/;
+
+const $hangulBeforeCaret = (): boolean => {
+    const selection = $getSelection();
+    if (!$isRangeSelection(selection) || !selection.isCollapsed()) return false;
+    const node = selection.anchor.getNode();
+    if (!$isTextNode(node) || selection.anchor.offset === 0) return false;
+    return HANGUL.test(node.getTextContent().slice(0, selection.anchor.offset));
+};
+
+const registerKeyboardBackspace = (editor: LexicalEditor) =>
+    editor.registerCommand(
+        KEY_DOWN_COMMAND,
+        event => event.key === 'Backspace' && isAppleTouchWebKit() && $hangulBeforeCaret(),
+        COMMAND_PRIORITY_HIGH
+    );
 
 const registerEnterKey = (editor: LexicalEditor, onEnterKey: () => RichMessageInputProps['onEnterKey']) =>
     editor.registerCommand(
@@ -176,6 +289,7 @@ const Field = ({
     const scrollRef = React.useRef<HTMLDivElement>(null);
     const latestValue = React.useRef(value);
     const pendingValue = React.useRef<string | null>(null);
+    const carriedSyllable = React.useRef<CarriedSyllable | null>(null);
     const onChangeRef = React.useRef(onChange);
     const onEnterKeyRef = React.useRef(onEnterKey);
     latestValue.current = value;
@@ -190,7 +304,9 @@ const Field = ({
                 registerMarkdownChange(editor, emitted, () => onChangeRef.current),
                 registerPlainEmptyLine(editor),
                 registerEnterKey(editor, () => onEnterKeyRef.current),
-                registerTextareaShim(editor, inputRef, emitted, latestValue, pendingValue)
+                registerKeyboardBackspace(editor),
+                registerTextareaShim(editor, inputRef, emitted, latestValue, pendingValue),
+                registerHangulCarry(editor, carriedSyllable)
             ),
         [editor, emitted, inputRef]
     );
@@ -221,8 +337,8 @@ const Field = ({
 
     const handleSend = () => {
         if (!canSend) return;
+        holdKeyboardSyllable(editor, carriedSyllable);
         onSend?.(value.trim());
-        queueMicrotask(() => restartKeyboardInput(editor));
     };
 
     return (

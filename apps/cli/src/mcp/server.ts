@@ -15,6 +15,8 @@ const blocksOf = (value: unknown): McpBlock[] | undefined =>
 export interface RpcConnection {
     push(line: string): void;
     onClose(listener: () => void): () => void;
+    write?(line: string): boolean;
+    onDrain?(listener: () => void): void;
 }
 
 export type RpcMethod = (params: unknown, connection?: RpcConnection) => Promise<unknown>;

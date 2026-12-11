@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/logger';
 import { runtime } from '@chatic/runtime-react';
+import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import type { InviteInfo } from '../types';
 import { useInviteAcceptVerify } from './useInviteAcceptVerify';
@@ -18,13 +20,15 @@ import { useGuestCloudStore } from '../../stores/useGuestCloudStore';
 type InviteAccept = ReturnType<typeof useInviteAccept>;
 
 export const useCloudInviteVerify = (info: InviteInfo | undefined, invite: InviteAccept) => {
+    const { t } = useTranslation();
+    const { toast } = useToast();
     const verifyEnabled = useInviteAcceptPhoneVerifyEnabled();
     const saveEnabled = useGuestCloudSaveEnabled();
     const accountId = useSignedInAccountId();
     const { data: joined, isError: joinedFailed } = useJoinedCloudList();
     const paired = runtime.session.useIsPairedSession();
     const { enterCloud } = useEnterInvitedCloud();
-    const showCard = useGuestCloudStore(state => state.showCard);
+    const rememberJoin = useGuestCloudStore(state => state.rememberJoin);
     const rememberLinkable = useGuestCloudStore(state => state.rememberLinkable);
     const holdSheet = useGuestCloudStore(state => state.holdSheet);
     const [active, setActive] = useState(false);
@@ -43,9 +47,7 @@ export const useCloudInviteVerify = (info: InviteInfo | undefined, invite: Invit
             await invite.acceptVerified(acceptToken);
             if (!info?.cloudId) return;
             rememberLinkable(info.cloudId, linkable);
-            if (!accountId && saveEnabled && info.channelId) {
-                showCard(info.channelId, { cloudId: info.cloudId, phone: flow.verifiedPhone });
-            }
+            if (!accountId && saveEnabled) rememberJoin(info.cloudId, flow.verifiedPhone);
         },
     });
 
@@ -57,11 +59,12 @@ export const useCloudInviteVerify = (info: InviteInfo | undefined, invite: Invit
             logger.info('invite.already_joined', 'entering a cloud the account already joined', {
                 data: { cloudId: info?.cloudId },
             });
+            toast({ title: t('inviteAcceptVerify.alreadyIn') });
             return void invite.enterJoined();
         }
         setActive(true);
         void flow.start();
-    }, [pairedBlocked, verifyEnabled, alreadyJoined, invite, flow, info?.cloudId]);
+    }, [pairedBlocked, verifyEnabled, alreadyJoined, invite, flow, info?.cloudId, toast, t]);
 
     // ratchet-allow useEffect -- a sign-in from the invite screen resumes the accept once the account and its joined list land
     useEffect(() => {

@@ -153,20 +153,33 @@ posix('service commands', () => {
         expect(s.err).toEqual(['launchctl bootstrap failed: Bootstrap failed: 5: Input/output error']);
     });
 
-    it('stop boots out and removes the plist, and is idempotent', async () => {
+    it('stop boots out and removes the plist serving the profile, and is idempotent', async () => {
         const s = setup(new Set(['io.chatic.dou.prod']));
         roots.push(s.root);
         mkdirSync(s.agents, { recursive: true });
-        writeFileSync(s.plist, 'x');
+        writeFileSync(s.plist, `<string>${s.profile}</string>`);
         await expect(stopCommand(s.context(), s.host)).resolves.toBe(0);
         await expect(stopCommand(s.context(), s.host)).resolves.toBe(0);
         expect(existsSync(s.plist)).toBe(false);
         expect(s.calls).toEqual([
             [LAUNCHCTL, ['print', 'gui/501/io.chatic.dou.prod']],
             [LAUNCHCTL, ['bootout', 'gui/501/io.chatic.dou.prod']],
-            [LAUNCHCTL, ['print', 'gui/501/io.chatic.dou.prod']],
         ]);
-        expect(s.out).toEqual([JSON.stringify({ stopped: true }), JSON.stringify({ stopped: true })]);
+        expect(s.out).toEqual([
+            JSON.stringify({ stopped: true, service: true, engine: 'none' }),
+            JSON.stringify({ stopped: true, service: false, engine: 'none' }),
+        ]);
+    });
+
+    it('stop leaves the background service of another profile running', async () => {
+        const s = setup(new Set(['io.chatic.dou.prod']));
+        roots.push(s.root);
+        mkdirSync(s.agents, { recursive: true });
+        writeFileSync(s.plist, '<string>/elsewhere/prod</string>');
+        await expect(stopCommand(s.context(), s.host)).resolves.toBe(0);
+        expect(existsSync(s.plist)).toBe(true);
+        expect(s.calls).toEqual([]);
+        expect(existsSync(join(s.profile, 'stopped'))).toBe(true);
     });
 
     it('stop leaves a marker that keeps DoU stopped, and start removes it', async () => {
@@ -174,8 +187,18 @@ posix('service commands', () => {
         roots.push(s.root);
         await expect(stopCommand(s.context(), s.host)).resolves.toBe(0);
         expect(existsSync(join(s.profile, 'stopped'))).toBe(true);
-        expect(s.err.at(-1)).toContain('stays stopped until you run dou start');
+        expect(s.err.at(-1)).toContain('profile_start');
         await expect(startCommand(s.context(), s.host)).resolves.toBe(0);
+        expect(existsSync(join(s.profile, 'stopped'))).toBe(false);
+    });
+
+    it('stop and start keep working on a platform with no background service', async () => {
+        const s = setup();
+        roots.push(s.root);
+        const linux = { ...s.host, platform: 'linux' as NodeJS.Platform };
+        await expect(stopCommand(s.context(), linux)).resolves.toBe(0);
+        expect(existsSync(join(s.profile, 'stopped'))).toBe(true);
+        await expect(startCommand(s.context(), linux)).resolves.toBe(2);
         expect(existsSync(join(s.profile, 'stopped'))).toBe(false);
     });
 

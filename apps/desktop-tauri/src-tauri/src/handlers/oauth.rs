@@ -227,7 +227,7 @@ pub fn owner_among<H>(hosts: Vec<(H, &Pending)>, raw: &str, os: &str, now_ms: u6
 
 fn hosted_first(app: &AppHandle) -> Vec<std::sync::Arc<ProfileHost>> {
     let mut hosts = crate::profile_host::all(app);
-    if let Some(selected) = crate::profile_host::selected(app) {
+    if let Some(selected) = crate::profile_host::focused(app) {
         hosts.sort_by_key(|host| !std::sync::Arc::ptr_eq(host, &selected));
     }
     hosts

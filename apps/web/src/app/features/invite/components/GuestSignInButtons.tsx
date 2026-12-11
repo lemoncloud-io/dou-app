@@ -1,76 +1,96 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Loader2, Smartphone } from 'lucide-react';
+import { Smartphone } from 'lucide-react';
 
 import type { PhoneCountry } from '@chatic/format/phone';
+import { Button } from '@chatic/design-system-components-mobile';
 
 import { PhoneVerifySheet } from '../../auth/components/PhoneVerifySheet';
 import { useProviderSignIn } from '../../auth/hooks/useProviderSignIn';
 import { AppleIcon, GoogleIcon } from '../../mypage/components/SocialProviderIcons';
 import { InfoHint } from './InfoHint';
-
-const BUTTON =
-    'flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-input-border text-[14px] font-medium text-foreground disabled:opacity-50';
+import { useGuestCloudStore } from '../stores/useGuestCloudStore';
 
 interface GuestSignInButtonsProps {
     phone?: { national: string; country: PhoneCountry };
+    phoneNote?: string;
     onStart: () => void;
     onSignedIn: () => void;
 }
 
-export const GuestSignInButtons = ({ phone, onStart, onSignedIn }: GuestSignInButtonsProps) => {
+export const GuestSignInButtons = ({ phone, phoneNote, onStart, onSignedIn }: GuestSignInButtonsProps) => {
     const { t } = useTranslation();
     const [phoneOpen, setPhoneOpen] = useState(false);
     const provider = useProviderSignIn(onSignedIn);
     const busy = provider.pending !== null;
+    const startSignIn = useGuestCloudStore(state => state.startSignIn);
+    const begin = () => {
+        startSignIn();
+        onStart();
+    };
+
+    const phoneButton = (
+        <Button
+            variant="outline"
+            fullWidth
+            disabled={busy}
+            data-testid="guest-sign-in-phone"
+            icon={<Smartphone size={18} aria-hidden />}
+            onClick={() => {
+                begin();
+                setPhoneOpen(true);
+            }}
+        >
+            {t('guestCloud.signIn.phone')}
+        </Button>
+    );
 
     return (
         <div className="flex flex-col gap-2">
             {provider.offersGoogle && (
-                <button
-                    type="button"
-                    className={BUTTON}
+                <Button
+                    variant="outline"
+                    fullWidth
                     disabled={busy}
+                    loading={provider.pending === 'google'}
+                    icon={<GoogleIcon />}
                     onClick={() => {
-                        onStart();
+                        begin();
                         provider.start('google');
                     }}
                 >
-                    {provider.pending === 'google' ? <Loader2 size={18} className="animate-spin" /> : <GoogleIcon />}
                     {t('guestCloud.signIn.google')}
-                </button>
+                </Button>
             )}
             {provider.offersApple && (
-                <button
-                    type="button"
-                    className={BUTTON}
+                <Button
+                    variant="outline"
+                    fullWidth
                     disabled={busy}
+                    loading={provider.pending === 'apple'}
+                    icon={<AppleIcon />}
                     onClick={() => {
-                        onStart();
+                        begin();
                         provider.start('apple');
                     }}
                 >
-                    {provider.pending === 'apple' ? <Loader2 size={18} className="animate-spin" /> : <AppleIcon />}
                     {t('guestCloud.signIn.apple')}
-                </button>
+                </Button>
             )}
-            <div className="flex items-center gap-1">
-                <button
-                    type="button"
-                    className={BUTTON}
-                    disabled={busy}
-                    data-testid="guest-sign-in-phone"
-                    onClick={() => {
-                        onStart();
-                        setPhoneOpen(true);
-                    }}
-                >
-                    <Smartphone size={18} aria-hidden />
-                    {t('guestCloud.signIn.phone')}
-                </button>
-                <InfoHint label={t('guestCloud.signIn.phoneInfoLabel')} text={t('guestCloud.signIn.phoneInfo')} />
-            </div>
+            {phoneNote ? (
+                <>
+                    {phoneButton}
+                    <p className="break-keep pt-1 text-center text-[13px] leading-[1.45] text-description">
+                        {phoneNote}
+                    </p>
+                </>
+            ) : (
+                <div className="flex items-center gap-1">
+                    {phoneButton}
+                    <InfoHint label={t('guestCloud.signIn.phoneInfoLabel')} text={t('guestCloud.signIn.phoneInfo')} />
+                </div>
+            )}
             {phoneOpen && (
                 <PhoneVerifySheet
                     mode="login"

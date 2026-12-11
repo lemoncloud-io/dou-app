@@ -47,6 +47,7 @@ const commonColors = {
         DEFAULT: hsl('toast'),
         foreground: hsl('toast-foreground'),
         muted: hsl('toast-muted'),
+        danger: hsl('toast-danger'),
     },
     'dialog-subtitle': hsl('dialog-subtitle'),
     'bubble-mine': {

@@ -57,7 +57,7 @@ pub fn profile_of_item(item: &str) -> Option<crate::profile_host::ProfileId> {
 
 fn hosted_profiles(app: &AppHandle) -> Vec<TrayProfile> {
     let hosts = crate::profile_host::all(app);
-    let selected = crate::profile_host::profiles(app).and_then(|all| all.selected_id());
+    let selected = crate::profile_host::profiles(app).and_then(|all| all.focused_id());
     let lang = current(app);
     let roots: Vec<std::path::PathBuf> = hosts
         .iter()
@@ -175,7 +175,7 @@ fn watch_status(app: &AppHandle, item: MenuItem<tauri::Wry>) {
     tauri::async_runtime::spawn(async move {
         let mut last = String::new();
         loop {
-            let Some(host) = crate::profile_host::selected(&app) else {
+            let Some(host) = crate::profile_host::focused(&app) else {
                 tokio::time::sleep(STATUS_EVERY).await;
                 continue;
             };
@@ -238,6 +238,13 @@ pub fn show_main(app: &AppHandle) {
     if let Err(error) = app.run_on_main_thread(move || show_main_now(&handle)) {
         eprintln!("the main window could not be shown: {error}");
     }
+}
+
+pub fn panes_changed(app: &AppHandle) {
+    if crate::window::main_window(app).is_none() {
+        show_main_now(app);
+    }
+    refresh_tray_now(app);
 }
 
 fn show_main_now(app: &AppHandle) {

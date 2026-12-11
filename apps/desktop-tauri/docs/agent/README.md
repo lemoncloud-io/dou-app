@@ -56,6 +56,6 @@ The Connection page asks dou to register itself with Claude Desktop or Claude Co
 
 ## Commands
 
-Every `agent_*` command checks that the caller is the `studio` webview (`studio::from_studio`); `capabilities/studio.json` grants them to that webview only, and the DoU webview's capability allows only the web bridge commands (`bridge_request`, `log_event` and `back_pressed`) and the start page commands.
+Every `agent_*` command checks that the caller is the `studio` webview (`studio::from_studio`); `capabilities/studio.json` grants them to that webview only, and the DoU webview's capability allows only the web bridge commands (`bridge_request`, `log_event`, `back_pressed` and `pane_pointer`) and the start page commands.
 
 `DOU_VAULT_KEY_FILE` (any value) keeps the vault key in a file in the profile folder instead of the OS keychain; read in debug builds only, for unattended runs and CI; a release build ignores it.

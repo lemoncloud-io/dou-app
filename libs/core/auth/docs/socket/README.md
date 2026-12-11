@@ -76,7 +76,7 @@ export const SDK_REFRESH_CYCLE_MS = AUTH_OPTIONS.refreshIntervalMs;
 ```
 
 - `refreshRatio 0.8` — refresh at 80% of the reported `expiresIn`. Relative, so no clock sync is needed.
-- `maxFailures 3` (SDK default 5) — reach the terminal `expired` sooner, because the confirmation window below absorbs the false positives that buys.
+- `maxFailures 3` (SDK default 5) — reach the terminal `expired` sooner, because the confirmation window below absorbs the false positives that buys. The budget is [per connection](#the-failure-budget-is-per-connection).
 - `refreshIntervalMs 5min` (SDK default 30min) — the **fallback** cadence, used only when the auth response omits `expiresIn`, which it currently does. Thirty minutes is long enough for the relay AWS credential to lapse first, and then signed HTTP 403s while the socket still reports `authenticated`. Five minutes stays well under the roughly one-hour credential lifetime. The real fix is the server reporting `expiresIn`, which retires the fallback.
 
 `SDK_REFRESH_CYCLE_MS` exists so three margins can read the cadence instead of restating `5 * 60_000`
@@ -153,10 +153,10 @@ only in the log lines. The order is the contract:
 
 1. `manager.ensure(config)` — creates the client, which attaches the controller. A slot with no `auth` logs an error, connects anyway, and returns a no-op cleanup.
 2. Attach `observeSocketVerify` — the `socket_verify` sample ([transport docs/socket/](../../../transport/docs/socket/README.md#how-long-a-slot-takes-to-verify-socket_verify)) — before connecting, so the first attempt's `connecting` is seen.
-3. Subscribe `onAuthState` → `manager.setAuthenticated(key, state === 'authenticated')`; `'authenticated'` resets the resume throttle; `'expired'` calls `delegate.onAuthExpired?.(key)`.
+3. Subscribe `onAuthState` → `manager.setAuthenticated(key, state === 'authenticated')`; `'authenticated'` resets the resume throttle; `'expired'` calls `delegate.onAuthExpired?.(key)` only while the client is `connected` (see [the failure budget](#the-failure-budget-is-per-connection)).
 4. Subscribe `onTokenRefresh` → `delegate.commitRefreshedToken(key, view)`, then re-read the registration and hand it to the `authId` registry ([signing.md](./signing.md#the-authid-registry)).
 5. `delegate.getAuthRegistration(key)` → `auth.register({ token, authId, sign })`, then **`gate.stop()` immediately** — before connecting.
-6. Subscribe `client.onMessage` for `device.save:ok`, which calls `gate.start()`; and `client.onState` for `closed` / `closing` / `idle`, which calls `gate.stop()` again.
+6. Subscribe `client.onMessage` for `device.save:ok`, which calls `gate.start()` — or re-seeds a `failed` controller, or one that expired while closed (see [the failure budget](#the-failure-budget-is-per-connection)); and `client.onState` for `closed` / `closing` / `idle`, which calls `gate.stop()` again.
 7. `manager.connect(key)`.
 
 **Why the gate exists.** The backend refuses `auth.update` on a connection with no registered device,
@@ -181,6 +181,30 @@ observes the state itself — sync has its own `requiresAuth` gate, and the UI r
 The `expired` slot has one extra rule: `device.save:ok` may only re-open the gate if a per-bootstrap
 `Throttle` grants it — 30 seconds growing to a 5-minute ceiling, reset on `authenticated`. Without
 it, a terminally expired slot retries its handshake on every reconnect.
+
+### The failure budget is per connection
+
+The SDK counts an `auth.update` or `auth.refresh` that rejects because the socket closed (`499`, or
+`503` for a reauth timer that fires while closed) exactly like one the server refused, and keeps the
+count across connections. Besides a success, only `register()` on an inactive controller resets it.
+Left alone, a link that drops faster than the handshake completes reaches `expired` (the count
+exceeding `maxFailures`, so the fourth failure) within seconds, and the relay verdict below signs the
+session out a minute later with nothing wrong on the server. Two rules keep that from happening:
+
+- **`expired` on a closed socket is not terminal.** A reauth timer armed by the closing `499` keeps
+  running while the socket is down and can burn the rest of the budget with nobody connected.
+  `onAuthState('expired')` with `client.state !== 'connected'` skips `onAuthExpired` and marks the slot.
+- **`device.save:ok` re-seeds a slot that is `failed`, or `expired` with that mark,** instead of
+  opening the gate: `stop()`, then `register()` with the controller's own `token` and the `authId`
+  [`authIdRegistry`](./signing.md#the-authid-registry) recorded. This bypasses the resume throttle, which is
+  for terminal expiry only. With no recorded `authId` or no token (after `logout()`) it falls back to
+  the plain path.
+
+So a terminal `expired` needs the budget spent on one connection that stays up — a server that keeps
+refusing, which does not close the socket, gets there in about 7–9 s (`auth.update` plus three
+refreshes at 1, 2 and 4 s). The trade-off: a refused credential on a link that cycles faster than
+that never reaches `expired`; its signed HTTP calls keep failing until a reconnect lasts long enough.
+This applies to cloud slots too, whose terminal expiry drops the committed cloud immediately.
 
 ## Re-authenticating without a reboot
 
@@ -268,7 +292,8 @@ the socket actually ran and lost keeps its full 3 seconds.
 
 **Relay `onTerminalExpiry()`** is the only automatic path in this runtime that can end a session, so
 it does not act on the first `expired`. That state means two different things at once: a signature
-that is genuinely stuck, and three consecutive failures on a link that is dropping. The verdict needs
+that is genuinely stuck, and a spent budget on one connection whose link stopped answering without
+closing (drops between failures no longer add up — [the failure budget](#the-failure-budget-is-per-connection)). The verdict needs
 two answers:
 
 1. **Is the link dead?** `navigator.onLine === false` means the failures are not the session's fault. Hold. This is the one offline check that does **not** go through `isLinkKnownDown()` ([transport socket § When is the link down](../../../transport/docs/socket/README.md#when-is-the-link-down)): a socket that still reads verified right after a real drop must not be enough to end the session, so a latched `false` here only postpones the verdict. If it is still stuck when the link returns, `expired` arrives again, online this time.

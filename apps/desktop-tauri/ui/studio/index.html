@@ -17,9 +17,11 @@
                 <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" /></svg>
             </button>
             <input type="text" id="profile-name" class="profile-name" maxlength="40" spellcheck="false" hidden />
+            <nav class="profile-tabs" id="profile-tabs" hidden></nav>
             <div class="titlebar-grow" data-tauri-drag-region></div>
             <span class="net-badge" id="net-badge" hidden></span>
             <span class="device-size" id="device-size" data-tauri-drag-region hidden></span>
+            <div class="split" id="split" role="radiogroup" hidden></div>
             <button type="button" id="panel-toggle" class="titlebar-button" aria-pressed="false">
                 <svg viewBox="0 0 18 18" aria-hidden="true">
                     <rect x="2" y="3" width="14" height="12" rx="2.5" />
@@ -27,13 +29,15 @@
                 </svg>
             </button>
         </header>
-        <div class="stage" id="stage">
-            <div class="device" id="device" hidden></div>
-        </div>
+        <div class="stage" id="stage"></div>
         <aside class="panel" id="panel" aria-labelledby="panel-title" hidden>
             <div class="panel-head">
                 <span class="panel-title" id="panel-title">Studio</span>
                 <span class="build-badge" id="build-badge"></span>
+                <span class="applies" id="applies" hidden>
+                    <span class="profile-dot" id="applies-dot" aria-hidden="true"></span>
+                    <span class="applies-name" id="applies-name"></span>
+                </span>
                 <span class="panel-grow"></span>
                 <button
                     type="button"
@@ -54,10 +58,6 @@
                 </button>
             </div>
             <div class="settings" id="settings" role="dialog" aria-labelledby="settings-title" hidden></div>
-            <section class="profiles" id="profiles" aria-labelledby="profiles-title" hidden>
-                <h2 class="profiles-title" id="profiles-title"></h2>
-                <ul class="profile-list" id="profile-list"></ul>
-            </section>
             <div class="panel-body">
                 <nav class="studio-nav" id="studio-nav" role="tablist" aria-orientation="vertical"></nav>
                 <div class="tab-body" id="tab-body" role="tabpanel"></div>

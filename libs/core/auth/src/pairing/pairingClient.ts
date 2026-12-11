@@ -13,7 +13,7 @@ export const pairingClientOf = (environment?: DeviceEnvironment): Pick<PairingCl
 const DESKTOP_OS: Record<string, string> = { macos: 'macOS', windows: 'Windows', linux: 'Linux' };
 
 export const deviceDisplayName = (device: { name?: string; platform?: string }): string | undefined => {
-    if (device.platform === 'ios') return 'iPhone';
+    if (device.platform === 'ios') return /\bipad\b/i.test(device.name ?? '') ? 'iPad' : 'iPhone';
     if (device.platform === 'android') return 'Android';
     const name = device.name?.trim();
     if (!name || !/^Mozilla\/|AppleWebKit\//.test(name)) return name || undefined;

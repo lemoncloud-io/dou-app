@@ -76,6 +76,8 @@ import { useHomeChatTabStore, type HomeChatTab } from '../stores/useHomeChatTabS
 import { RELAY_CLOUD_ID } from '../utils/resolvePushCloudId';
 import { resolveHeaderProfile } from '../lib';
 import { useInviteListRows } from '../../invite/hooks/useInviteListRows';
+import { HomeCloudMoveCard } from '../../invite/components/HomeCloudMoveCard';
+import { useHomeCloudMoveCard } from '../../invite/hooks/useCloudMove';
 import { resolvePlaceInviteGate } from '../../../utils/placeInviteGate';
 
 const TABS_PIN_TOP = -8;
@@ -207,6 +209,7 @@ export const HomePage = () => {
     const displayImageUrl = myProfile?.thumbnail ?? undefined;
 
     const profileNudge = usePlaceProfileNudge({ nick: myProfile?.nick });
+    const cloudToMove = useHomeCloudMoveCard();
 
     const hasActivePlace = !!selectedSiteId;
     const { isEnabled: isPlaceInviteEnabled } = usePlaceInviteExperiment();
@@ -342,13 +345,14 @@ export const HomePage = () => {
         );
     const homeBanners = (
         <>
+            <HomeCloudMoveCard cloud={cloudToMove} className="py-2" />
             <PlaceProfileBanner
-                visible={profileNudge.isVisible}
+                visible={profileNudge.isVisible && !cloudToMove}
                 onDismiss={profileNudge.dismiss}
                 onSaved={profileNudge.markPresent}
                 className="py-2"
             />
-            {isDefaultCloud && hasCloudCatalog && !profileNudge.isVisible && (
+            {isDefaultCloud && hasCloudCatalog && !profileNudge.isVisible && !cloudToMove && (
                 <CloudPromoBanner hasOwnedCloud={hasOwnedCloud} onAddCloud={openCloudGuide} className="py-2" />
             )}
         </>

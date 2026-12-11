@@ -27,7 +27,7 @@ features/pairing/
     ├── pairingTargets.ts       approvable clouds (owned + joined), the account's targets, counts
     ├── liveQrScanner.ts        the camera stream in the page → a code (LiveQrScanner)
     ├── scanPairingQr.ts        the camera bridge's photo → a code, or why there is none
-    ├── deviceRows.ts           kind labels; QR sign-ins newest first, unclaimed marked; "3 days ago"
+    ├── deviceRows.ts           kind labels; QR sign-ins newest first, unclaimed marked; "3 days ago"; device numbers
     └── pairingQr.ts            pixels (a photo or a frame) → the eight-digit code, or null
 ```
 
@@ -78,7 +78,8 @@ and adds the cloud to the paired-cloud list (`runtime.session` docs). The tokens
 the delegation before the switch, so a browser that holds older tokens for the same cloud (an invite
 it accepted earlier, while on DoU Home) becomes the approver there at once, not silently at the next
 check. The browser stays a relay guest. The home switch sheet then lists the cloud under "Approved
-clouds" (home docs), and "Add a cloud with another device" there opens this same screen for a second
+clouds" (home docs); with `feature.auth.guestCloudSave` on it sits under "Invited clouds" instead, tagged
+"Only this one is linked", with no link button. "Add a cloud with another device" there opens this same screen for a second
 cloud, leaving the current cloud session as it is.
 
 **A revoked approval signs the browser out.** The approval was the sign-in, so when the relay stops
@@ -155,15 +156,18 @@ back. Everyone else gets one list, headed "if you didn't add a device yourself, 
 
 - **Devices** — `UserRepository.listDevices()` on the active slot, so in a cloud the list is that
   cloud's. This device comes first and is marked "this device"; every other row has "Sign out". Each
-  row: the kind of device and online or how long ago it was active ("3 days ago", "yesterday",
-  `Intl.RelativeTimeFormat`). In a cloud the confirm adds that a device which signed in with another device can come
+  row: the kind of device, its system above the status (`deviceDisplayName`: `iPhone`, `macOS`,
+  `Chrome · macOS`, a CLI's own name — never a raw user agent), online or how long ago it was active ("3 days ago", "yesterday",
+  `Intl.RelativeTimeFormat`), and its device number (the first eight characters of a generated id, a readable id whole), so two devices of the same
+  kind can be told apart. In a cloud the confirm adds that a device which signed in with another device can come
   back until its QR sign-in is signed out too. `closed` only says a close was sent, so the list is
   re-read rather than trusted. The list is asked for on every open (`devicesKeys`, per cloud), and a
   server that does not answer `user.list-device` shows an error with a retry — dev's customer clouds do
   not yet.
 - **QR sign-ins** — inside the app, on an account that is not a secondary device — the devices that
-  can approve. Standing approvals, newest sign-in first, each with the requester's kind of device, "signed in with another device", the
-  scope ("all clouds", "my account" for an older account-only approval, "only Lemon") and how long ago.
+  can approve. Standing approvals, newest sign-in first, each with the requester's kind of device, its name as for a device, "signed in with another device", the
+  scope ("all clouds", "my account" for an older account-only approval, "only Lemon"), how long ago and,
+  when the sign-in carries the requester's `deviceId`, its device number.
   An account approval no device finished signing in with yet reads "not signed in yet" in place of
   "signed in with another device", and can be signed out like the rest, so it is never left standing unseen.
   "Sign out" revokes it, and the confirm warns per scope: an account sign-in ends at once, but cloud
@@ -181,10 +185,12 @@ is left out and the sign-in row says "online" while it is connected; its "Sign o
 approval, which a device unlink would not. The relay's `GET /pairings` does not return `deviceId` yet,
 so until it does both rows still show.
 
-A device is always named by its kind — phone, tablet, desktop, web or developer tool
-(`src/app/utils/deviceKind.ts`) — never by a model code, a user agent or a stored name: `kind` and
-`platform` decide it, and an iPad or tablet in the name or user agent makes it a tablet. The approval
-card and the sign-out confirm name the requester the same way.
+A row's title is always the device's kind — phone, tablet, desktop, web or developer tool
+(`src/app/utils/deviceKind.ts`) — never a model code or a user agent: `kind` and `platform` decide it,
+and an iPad or tablet in the name or user agent makes it a tablet. The devices list adds two things
+under it: `deviceDisplayName` (a stored user agent becomes the OS or `<browser> · <OS>`, a phone
+becomes `iPhone`, `iPad` or `Android`, any other stored name such as a CLI's shows as it is) and the
+device number. The approval card and the sign-out confirm name the requester by kind only.
 
 ## Signing out of an approving app
 

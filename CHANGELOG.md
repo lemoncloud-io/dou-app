@@ -1,5 +1,48 @@
 # Changelog
 
+## [2026-12-11] - No version updates
+
+### Bug Fixes
+
+- (web/invite) open the link screen only after a sign-in a screen started
+
+## [2026-12-11] - No version updates
+
+### Features
+
+- (web/invite) offer moving a cloud joined without sign-in from a home card (ADR-0409)
+
+### Bug Fixes
+
+- (web/invite) keep the handled cloud off the save screen and stay quiet on a closed sheet
+- (web/invite) call the move to the account "연동" in the home card flow
+
+### Other
+
+- test: (web-e2e) map the cloud move and room search specs and use formal descriptions in the card copy
+
+## [2026-12-11] - root@0.187.2, @chatic/web@0.108.2
+
+### Features
+
+- (web/home) name cloud kinds once and move device-only clouds from the cloud list
+
+### Bug Fixes
+
+- (web) label a partial link as a result, not a sentence
+- (web) write cloud list descriptions in the formal register
+- (web) call the cloud a phone linked for this browser linked, not open
+- (web) call moving a device-only cloud into the account linking
+- (web/home) draw the move button with the gray outline
+- (web/home) call the cloud kinds my clouds and invited clouds
+
+### Other
+
+- test: (web-e2e) map the room search scenario to the search feature
+- test: (web-e2e) drive every cloud list kind, sign-in state and link reply
+- test: (web-e2e) render the cloud switcher baselines again for the new kind names
+- test: (web-e2e) render the cloud switcher baselines again for the cloud kinds sheet
+
 ## [2026-12-11] - root@0.187.1, @chatic/web@0.108.1
 
 ### Bug Fixes

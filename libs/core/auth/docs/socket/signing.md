@@ -199,7 +199,9 @@ with, one entry per slot, and `resync` corrects a drift. Three properties are lo
 - **An unrecorded slot is not drift.** A divergence that was never observed cannot be proved, and guessing would fire a needless register on every boot.
 - **It re-closes the activation gate** when the client is not connected, so the `device.save:ok` ordering survives the correction.
 
-`resync` runs on every writeback and inside `reauthenticateActiveSocket`'s no-op branch. It logs the
+`resync` runs on every writeback and inside `reauthenticateActiveSocket`'s no-op branch. The recorded id is
+also what `bootstrapSocketConnection` re-seeds a failed controller with on `device.save:ok`
+([socket README § the failure budget](./README.md#the-failure-budget-is-per-connection)). It logs the
 recorded id, the current one and the signing material — this is the only place the divergence is
 observable at all. Now that the relay merge preserves the stored `$auth`, the relay drift it was
 built for no longer originates in the writeback; what remains is rotation from elsewhere (a re-login,

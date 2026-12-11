@@ -12,6 +12,7 @@ export interface RoomSearchHold {
     channelId: string;
     entryKey: string;
     query: string;
+    stepId?: string;
 }
 
 interface RoomSearchState {

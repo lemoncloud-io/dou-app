@@ -21,7 +21,7 @@ pub fn main_window(app: &AppHandle) -> Option<Window> {
 }
 
 pub fn main_webview(app: &AppHandle) -> Option<Webview> {
-    crate::profile_host::selected(app)?.main_webview()
+    crate::profile_host::focused(app)?.main_webview()
 }
 
 pub fn reveal(app: &AppHandle) -> tauri::Result<()> {
@@ -245,7 +245,15 @@ pub fn open_main(host: &Arc<ProfileHost>, web: &str, init_script: &str) -> tauri
     if host.custom {
         builder = isolate_storage(builder, &host.paths);
     }
-    let rect = studio::current_layout(&window, studio::is_expanded(app)).main;
+    let rect = studio::pane_of(&window, host).map_or(
+        studio::Rect {
+            x: 0.0,
+            y: studio::TITLE_BAR,
+            width: 1.0,
+            height: 1.0,
+        },
+        |pane| pane.main,
+    );
     window.add_child(
         builder,
         LogicalPosition::new(rect.x, rect.y),

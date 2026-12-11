@@ -48,7 +48,14 @@ pub fn locate(
     env: &dyn Fn(&str) -> Option<String>,
     command: &str,
 ) -> Option<Spec> {
-    let tail = profile_args(paths, command);
+    program(exe_dir, env, profile_args(paths, command))
+}
+
+pub fn program(
+    exe_dir: &Path,
+    env: &dyn Fn(&str) -> Option<String>,
+    tail: Vec<String>,
+) -> Option<Spec> {
     if let Some(script) = env("DOU_CLI_NODE_SCRIPT") {
         let mut args = vec![script];
         args.extend(tail);
@@ -64,6 +71,17 @@ pub fn locate(
         program,
         args: tail,
     })
+}
+
+pub fn debug_env(name: &str) -> Option<String> {
+    cfg!(debug_assertions)
+        .then(|| std::env::var(name).ok())
+        .flatten()
+}
+
+pub fn beside_app(tail: Vec<String>) -> Option<Spec> {
+    let exe = std::env::current_exe().ok()?;
+    program(exe.parent()?, &debug_env, tail)
 }
 
 #[derive(Debug, Default)]
@@ -148,11 +166,11 @@ fn pipe_lines(sink: &Arc<Sink>, level: &'static str, stream: impl Read + Send + 
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-fn spawn(spec: &Spec, sink: &Arc<Sink>) -> std::io::Result<Child> {
+fn command(spec: &Spec, stdin: Stdio) -> Command {
     let mut command = Command::new(&spec.program);
     command
         .args(&spec.args)
-        .stdin(Stdio::piped())
+        .stdin(stdin)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     #[cfg(unix)]
@@ -162,7 +180,57 @@ fn spawn(spec: &Spec, sink: &Arc<Sink>) -> std::io::Result<Child> {
         use std::os::windows::process::CommandExt;
         command.creation_flags(CREATE_NO_WINDOW);
     }
-    let mut child = command.spawn()?;
+    command
+}
+
+#[derive(Debug)]
+pub struct Finished {
+    pub success: bool,
+    pub stdout: String,
+    pub stderr: String,
+}
+
+fn read_all(stream: Option<impl Read + Send + 'static>) -> JoinHandle<String> {
+    std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        if let Some(mut stream) = stream {
+            let _ = stream.read_to_end(&mut bytes);
+        }
+        String::from_utf8_lossy(&bytes).into_owned()
+    })
+}
+
+pub fn run_once(spec: &Spec, limit: Duration) -> Result<Finished, String> {
+    let mut child = command(spec, Stdio::null())
+        .spawn()
+        .map_err(|e| format!("{}: {e}", spec.program.display()))?;
+    let stdout = read_all(child.stdout.take());
+    let stderr = read_all(child.stderr.take());
+    let deadline = Instant::now() + limit;
+    let status = loop {
+        match child.try_wait().map_err(|e| e.to_string())? {
+            Some(status) => break status,
+            None if Instant::now() >= deadline => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(format!(
+                    "{} did not finish in {}s",
+                    spec.program.display(),
+                    limit.as_secs()
+                ));
+            }
+            None => std::thread::sleep(POLL),
+        }
+    };
+    Ok(Finished {
+        success: status.success(),
+        stdout: stdout.join().unwrap_or_default(),
+        stderr: stderr.join().unwrap_or_default(),
+    })
+}
+
+fn spawn(spec: &Spec, sink: &Arc<Sink>) -> std::io::Result<Child> {
+    let mut child = command(spec, Stdio::piped()).spawn()?;
     if let Some(out) = child.stdout.take() {
         pipe_lines(sink, "out", out);
     }
@@ -336,6 +404,21 @@ mod tests {
 
         let dev = with_env.args.contains(&"--dev".to_string());
         assert_eq!(dev, crate::bridge::build_stage() != "prod");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_one_shot_run_returns_its_output_and_is_killed_at_the_limit() {
+        let done = run_once(
+            &script("echo out; echo err >&2; exit 3"),
+            Duration::from_secs(5),
+        )
+        .expect("ran");
+        assert!(!done.success);
+        assert_eq!(done.stdout.trim(), "out");
+        assert_eq!(done.stderr.trim(), "err");
+        let slow = run_once(&script("sleep 5"), Duration::from_millis(300));
+        assert!(slow.expect_err("timed out").contains("did not finish"));
     }
 
     #[test]

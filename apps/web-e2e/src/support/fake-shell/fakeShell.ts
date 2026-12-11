@@ -24,6 +24,7 @@ export interface FakeShellOptions {
     insets?: { top: number; bottom: number; left: number; right: number };
     appVersion?: string;
     capabilities?: AppInjectionParams['capabilities'] | null;
+    language?: string;
 }
 
 const DEFAULT_CONFIG_BAG: Record<string, string> = {
@@ -155,7 +156,7 @@ export class FakeShell {
                 osVersion: ios ? '26.0' : '15',
                 appVersion: this.options.appVersion ?? FAKE_SHELL_APP_VERSION,
                 buildNumber: '1',
-                appLanguage: 'en',
+                appLanguage: this.options.language ?? 'en',
                 installationId: 'e2e-device',
                 uniqueDeviceId: 'e2e-device',
                 firebaseInstallationId: '',

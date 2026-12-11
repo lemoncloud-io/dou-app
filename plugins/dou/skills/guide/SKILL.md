@@ -9,7 +9,8 @@ Answer in the person's language, in a few short lines:
 
 1. **What it is.** DoU is a chat service. Connected through the `dou` command, Claude can read the person's rooms and,
    with their approval in the chat, send messages, replies, mentions and reactions there. New mentions, direct
-   messages and thread replies reach Claude as they arrive.
+   messages and thread replies reach Claude as they arrive; every message of a room can too, when the person asks
+   Claude to push that room (`pushRooms` through `settings_update`).
 2. **Getting connected.** Install `dou` with the install script, then run `dou setup`: it signs in (a code approved on a
    device that is already signed in, or sent to their phone), picks the cloud and place, keeps DoU running and registers
    it with Claude. The `connect` skill of this plugin does both.
