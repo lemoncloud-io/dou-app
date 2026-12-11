@@ -107,6 +107,22 @@ describe('read tools', () => {
         expect(result.list.map(message => message.id)).toEqual(['r1:1', 'r1:2']);
     });
 
+    it('thread_read finds replies that name their parent by message number', async () => {
+        const numbered = [
+            fakeMessage({ id: 'r1:1', chatNo: 1, content: 'first' }),
+            fakeMessage({ id: 'r1:2', chatNo: 2, content: 'reply', parentId: '1' }),
+            fakeMessage({ id: 'r1:3', chatNo: 3, content: 'other' }),
+            fakeMessage({ id: 'r1:4', chatNo: 4, content: '', parentId: '1', subType: 'reaction' }),
+        ];
+        const { call } = setup({ messages: numbered });
+        const result = (await call('thread_read', { channelId: 'r1', parentId: 'r1:1' })) as {
+            list: Array<{ id: string }>;
+        };
+        expect(result.list.map(message => message.id)).toEqual(['r1:1', 'r1:2']);
+        const empty = (await call('thread_read', { channelId: 'r1', parentId: 'r1:' })) as { list: unknown[] };
+        expect(empty.list).toEqual([]);
+    });
+
     it('unread_digest covers allowed rooms only and counts the hidden ones', async () => {
         const { call } = setup({ rooms, messages });
         const result = (await call('unread_digest')) as {

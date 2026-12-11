@@ -15,10 +15,11 @@ export interface RuntimeChat {
     channelId: string;
     chatNo: number;
     ownerId?: string;
-    owner$?: { name?: string | null } | null;
+    owner$?: { id?: string | null; name?: string | null } | null;
     content?: string | null;
     stereo?: string | null;
     parentId?: string | null;
+    subType?: string | null;
     mention$?: { userIds?: string[]; all?: boolean | number } | null;
     createdAtMs?: number;
 }
@@ -31,6 +32,7 @@ export interface RuntimeChannel {
     chatNo?: number | null;
     unreadCount?: number | null;
     sid?: string | null;
+    $join?: { userId?: string | null } | null;
 }
 
 export interface RuntimeMember {
@@ -107,9 +109,18 @@ const toMessage = (chat: RuntimeChat): AgentMessage => ({
     content: chat.content ?? '',
     stereo: chat.stereo ?? undefined,
     parentId: chat.parentId ?? undefined,
+    subType: chat.subType ?? undefined,
     mention: { userIds: chat.mention$?.userIds ?? [], all: chat.mention$?.all === true || chat.mention$?.all === 1 },
     createdAt: chat.createdAtMs ?? 0,
 });
+
+const isMessage = (chat: RuntimeChat): boolean =>
+    chat.subType !== 'reaction' && chat.subType !== 'edit' && chat.stereo !== 'system';
+
+const authorOf = (chat: RuntimeChat): string => chat.owner$?.id ?? chat.ownerId ?? '';
+
+const parentChatId = (channelId: string, parentId: string): string =>
+    /^\d+$/.test(parentId) ? `${channelId}:${parentId}` : parentId;
 
 const toRoom = (channel: RuntimeChannel): AgentRoom => ({
     id: channel.id,
@@ -130,6 +141,12 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
     };
     const repositories = (): RuntimeRepositories => runtime.data.getCloudRepositories(cloud().id);
 
+    const joinedAs = new Map<string, string>();
+    const asRoom = (channel: RuntimeChannel): AgentRoom => {
+        if (channel.$join?.userId) joinedAs.set(channel.id, channel.$join.userId);
+        return toRoom(channel);
+    };
+
     const syncedAt = new Map<string, number>();
     type Channels = RuntimeRepositories['channel'];
     const syncedRooms = async (channel: Channels): Promise<AgentRoom[] | null> => {
@@ -139,14 +156,14 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
         syncedAt.set(cid, result.syncedAt);
         const cached = await channel.cacheReadList({});
         const list = (cached?.list ?? []).filter(item => !!item.id);
-        return list.length > 0 ? list.map(toRoom) : null;
+        return list.length > 0 ? list.map(asRoom) : null;
     };
 
     const pagedRooms = async (channel: Channels): Promise<AgentRoom[]> => {
         const byId = new Map<string, AgentRoom>();
         for (let page = 0; page < MAX_ROOM_PAGES; page += 1) {
             const result = await channel.fetchList({ page, limit: ROOM_PAGE });
-            result.list.forEach(item => byId.set(item.id, toRoom(item)));
+            result.list.forEach(item => byId.set(item.id, asRoom(item)));
             const total = typeof result.total === 'number' ? result.total : undefined;
             const seenAll = total !== undefined ? (page + 1) * ROOM_PAGE >= total : result.list.length < ROOM_PAGE;
             if (seenAll || result.list.length === 0) break;
@@ -224,44 +241,46 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
             const seen = new Map<string, number>();
             const chains = new Map<string, Promise<void>>();
             const deliverOne = async (chat: RuntimeChat, direct: Set<string>, me: string): Promise<void> => {
-                if (chat.ownerId === me) return;
+                const mine = (userId: string): boolean =>
+                    !!userId && (userId === me || userId === joinedAs.get(chat.channelId));
+                if (mine(authorOf(chat)) || !isMessage(chat)) return;
                 const parent = chat.parentId
                     ? await repositories()
-                          .chat.cacheRead(chat.parentId)
+                          .chat.cacheRead(parentChatId(chat.channelId, chat.parentId))
                           .catch(() => null)
                     : null;
                 if (stopped) return;
                 listener({
                     message: toMessage(chat),
                     isDirect: direct.has(chat.channelId),
-                    repliesToMe: parent?.ownerId === me,
+                    repliesToMe: !!parent && mine(authorOf(parent)),
                 });
             };
-            const missedBetween = async (channelId: string, after: number, upTo: number): Promise<RuntimeChat[]> => {
-                const want = Math.min(upTo - after - 1, MAX_GAP);
-                if (want <= 0) return [];
+            const arrivedSince = async (entry: RuntimeLastChat, after: number): Promise<RuntimeChat[]> => {
+                const { channelId, lastNo, chat: latest } = entry;
+                const want = Math.min(lastNo - after, MAX_GAP);
                 const chat = repositories().chat;
-                const read = async (): Promise<RuntimeChat[]> =>
-                    ((await chat.cacheReadList({ channelId, limit: want, cursorNo: upTo }))?.list ?? []).filter(
-                        item => item.chatNo > after && item.chatNo < upTo
-                    );
+                const read = async (): Promise<RuntimeChat[]> => {
+                    const cached = await chat.cacheReadList({ channelId, limit: want, cursorNo: lastNo + 1 });
+                    const found = (cached?.list ?? []).filter(item => item.chatNo > after && item.chatNo <= lastNo);
+                    const missing = latest && latest.chatNo > after && !found.some(item => item.id === latest.id);
+                    return missing ? [...found, latest] : found;
+                };
                 let found = await read();
                 if (found.length < want) {
-                    await chat.refreshList({ channelId, limit: want + 1 }).catch(() => undefined);
+                    await chat.refreshList({ channelId, limit: want, cursorNo: lastNo + 1 }).catch(() => undefined);
                     found = await read();
                 }
                 return found.sort((a, b) => a.chatNo - b.chatNo);
             };
             const deliver = (entry: RuntimeLastChat, after: number, direct: Set<string>, me: string): void => {
-                const latest = entry.chat;
-                if (!latest) return;
                 const previous = chains.get(entry.channelId) ?? Promise.resolve();
                 const next = previous
                     .then(async () => {
-                        const missed = await missedBetween(entry.channelId, after, latest.chatNo).catch(
-                            (): RuntimeChat[] => []
+                        const arrived = await arrivedSince(entry, after).catch((): RuntimeChat[] =>
+                            entry.chat && entry.chat.chatNo > after ? [entry.chat] : []
                         );
-                        for (const chat of [...missed, latest]) await deliverOne(chat, direct, me);
+                        for (const chat of arrived) await deliverOne(chat, direct, me);
                     })
                     .catch(() => undefined);
                 chains.set(entry.channelId, next);
@@ -275,6 +294,9 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
                 if (key === watched) return;
                 watched = key;
                 stop?.();
+                for (const room of list) {
+                    if (!seen.has(room.id) && room.chatNo > 0) seen.set(room.id, room.chatNo);
+                }
                 const me = cloud().me;
                 const cid = cloud().id;
                 const synced = list.flatMap(room => {
@@ -291,7 +313,7 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
                     results => {
                         for (const entry of results) {
                             const previous = seen.get(entry.channelId);
-                            seen.set(entry.channelId, entry.lastNo);
+                            seen.set(entry.channelId, Math.max(previous ?? 0, entry.lastNo));
                             if (previous === undefined || entry.lastNo <= previous) continue;
                             deliver(entry, previous, direct, me);
                         }

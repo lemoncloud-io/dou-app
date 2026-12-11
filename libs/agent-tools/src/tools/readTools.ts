@@ -94,9 +94,19 @@ export const readTools = (context: ToolContext): ToolDef[] => {
                 const parentId = requireText(params, 'parentId');
                 context.meter();
                 const page = await backend.messages(channelId, { limit: 100 });
+                const prefix = `${channelId}:`;
+                const number = parentId.startsWith(prefix) ? parentId.slice(prefix.length) : parentId;
+                const parent = new Set([parentId, number, `${prefix}${number}`]);
                 return {
                     list: page
-                        .filter(message => message.id === parentId || message.parentId === parentId)
+                        .filter(
+                            message =>
+                                parent.has(message.id) ||
+                                (!!message.parentId &&
+                                    parent.has(message.parentId) &&
+                                    message.subType !== 'reaction' &&
+                                    message.subType !== 'edit')
+                        )
                         .map(messageJson),
                 };
             },
