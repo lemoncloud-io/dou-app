@@ -21,16 +21,25 @@ export type InviteAcceptFailure =
     | 'network'
     | 'unknown';
 
-const isNetworkError = (error: unknown, reason: string): boolean =>
-    httpErrorStatus(error) === undefined &&
-    (reason.includes('network error') || reason.includes('err_network') || reason.includes('timeout:'));
+const NETWORK_CODES = new Set(['ERR_NETWORK', 'ECONNABORTED', 'ETIMEDOUT']);
+
+const isNetworkError = (error: unknown, reason: string): boolean => {
+    if (httpErrorStatus(error) !== undefined) return false;
+    const code = (error as { code?: unknown } | null)?.code;
+    return (
+        (typeof code === 'string' && NETWORK_CODES.has(code)) ||
+        reason.includes('network error') ||
+        reason.includes('err_network') ||
+        reason.includes('timeout:') ||
+        reason.includes('timeout exceeded')
+    );
+};
 
 export const classifyInviteAcceptError = (stage: InviteAcceptStage, error: unknown): InviteAcceptFailure => {
     const status = httpErrorStatus(error);
     const reason = httpErrorReason(error);
 
-    if (isNetworkError(error, reason)) return 'network';
-    const serverDown = status !== undefined && status >= 500;
+    const serverDown = isNetworkError(error, reason) || (status !== undefined && status >= 500);
     if (serverDown) return stage === 'accept' ? 'retryAccept' : 'network';
     if (status === 429) return 'otpCooldown';
 

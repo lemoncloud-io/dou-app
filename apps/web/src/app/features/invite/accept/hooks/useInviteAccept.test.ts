@@ -490,6 +490,14 @@ describe('useInviteAccept — invite_accept trace', () => {
 });
 
 describe('resolveInviteErrorKey — a used link and an expired one', () => {
+    it('reads the grace reason from the response body, where the http client leaves it', () => {
+        const error = Object.assign(new Error('Request failed with status code 400'), {
+            response: { status: 400, data: '400 INVALID - grace-timeout by invite[x]' },
+        });
+
+        expect(resolveInviteErrorKey('read-invite', error)).toBe('inviteAccept.alreadyUsed');
+    });
+
     it('reads a link past its grace period as already used', () => {
         const error = new Error('400 INVALID - grace-timeout by invite[x]');
 

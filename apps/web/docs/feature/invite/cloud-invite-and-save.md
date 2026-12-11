@@ -32,17 +32,28 @@ flowchart LR
     save -->|other candidates| screen["Save screen"]
 ```
 
-- **Invite confirm** names who invited, the room, the cloud and the time left. One body line says the
-  phone number will be checked once, with an ⓘ for why. The buttons are Decline and Accept; there is no
-  "accept on this device only".
-- **Sign in first.** When the person is not signed in and both flags are on, invite confirm puts a line
-  ("sign in and accept to see this chat on your other devices too") and the Google, Apple and phone
-  sign-in buttons above the buttons, which become Decline and "Accept without signing in", both outlined.
+- **Invite confirm** (`InviteConfirmScreen`) sits on the same lime invitation gradient as the older
+  screen (`InviteGlassSurface`), with only a close button on top. The
+  heading says who invited you to a chat room (or to a cloud, for an invite with no room). One card holds
+  the room (or the room kind when it has no name) and, under it, the cloud name and the time left in its
+  largest unit (`23시간 남음`), red in the last minutes. Above the buttons one line says the phone number
+  will be checked once, with no ⓘ. Signed in, Decline is filled grey (`bg-action-soft`) and Accept is
+  filled green at twice its width;
+  there is no "accept on this device only". With the flag off the older invite screen
+  (`InviteAcceptScreen`) stays as it was.
+- **Sign in first.** When the person is not signed in and both flags are on, the bottom of invite
+  confirm changes: a line ("sign in to see this chat on your other devices too"), then "Sign in and accept"
+  (filled green, full width, the main action), then "Accept without signing in" (white-filled outline,
+  full width) with the phone-check line under it, since only that path checks the number, then Decline as
+  a centred text button. "Sign in and accept" opens a bottom sheet (`InviteSignInSheet`, on the kit's
+  `BottomSheet`) titled "Sign in and accept" with "Continue with Google", "Continue with Apple" and
+  "Continue with phone number" as white outlined pills, and one line under them saying a phone sign-in
+  texts one more code. The sheet closes once the sign-in lands.
   A cloud saved after entry belongs to whichever account signs in then, and a phone account cannot hand
   it to the same person's Google account later, so the account is offered before the accept. Once the
   sign-in lands, the accept carries on by itself, with the Accept button busy: it waits for the account
-  and its joined list (or for the list to fail), then either enters a cloud the account already joined or
-  runs the signed-in accept with its phone step. The save screen that the sign-in opens waits until the
+  and its joined list (or for the list to fail), then either enters a cloud the account already joined,
+  with a short "You're already in this cloud" toast, or runs the signed-in accept with its phone step. The save screen that the sign-in opens waits until the
   person leaves invite confirm, so it never covers the phone step. The
   phone button fills no number: the preview carries the whole invited number (the screen shows only its
   last four digits), and the app does not write that number out on a screen that anyone holding the link
@@ -50,16 +61,40 @@ flowchart LR
 - **A paired session** (signed in through another device, the whole account or one cloud) cannot accept
   an invite: the server answers 403. Invite confirm shows no sign-in, says "You're signed in through
   another device. Log out first to accept this invite." above the buttons, and swaps Accept for Log out,
-  which logs out and keeps the invite link. A cloud the paired account already joined is entered as
+  which logs out and keeps the invite link. The phone-check line is hidden then, since nothing will be checked. A cloud the paired account already joined is entered as
   before.
-- **The phone step** reuses the phone verification screen (`PhoneVerifyScreen`) with a progress bar and
-  the header "Accept invite · 2 / 3". It shows the last four digits of the invited number, the number
-  field (filled from the account when signed in), the code field with its timer, and Resend. It has no
-  line offering sign-in. Closing or reloading the app after the code and before the accept starts again
+- **The phone step** reuses the phone verification fields (`PhoneVerifyFields`) under a back button with
+  "Accept invite · 2 / 3" beside it and a progress bar. The title and the line naming the last four digits
+  of the invited number (in bold) are left-aligned; then the number field (filled from the account when
+  signed in), the code field with its timer, Resend, and a green Confirm at the bottom. It has no line
+  offering sign-in. The code is still sent with the field's own button, since the fields are shared with
+  sign-in. Closing or reloading the app after the code and before the accept starts again
   at invite confirm with a new code: the accept token is never stored.
-- **Errors** are one cause line and one action, as the lib's failure table names them: an ended invite
-  asks the inviter to send it again, the person's own cloud offers to open it, a 503 offers Retry, and a
-  409 shows one sentence covering both causes.
+- **Errors** are a centred dialog with one cause line and one action, as the lib's failure table names
+  them. The title is red unless nothing went wrong on the person's side (an unfinished accept, an old
+  app, their own cloud).
+
+    | Cause                                    | Title                        | Action                    |
+    | ---------------------------------------- | ---------------------------- | ------------------------- |
+    | 403 invite phone mismatch                | `초대받은 번호가 아니에요`   | Close · Verify again      |
+    | 403 invite account mismatch              | `쓸 수 없는 초대예요`        | OK                        |
+    | 409 (either cause)                       | `이 초대로 참여할 수 없어요` | OK                        |
+    | 5xx or lost connection on the accept     | `수락을 마무리하지 못했어요` | Close · Try again         |
+    | 403 accept token required                | `앱을 업데이트해 주세요`     | Close · Update (app only) |
+    | Code or accept token could not be had    | `인증하지 못했어요`          | Close · Try again         |
+    | Ended invite (on the accept or the read) | `끝난 초대예요`              | OK                        |
+    | Own cloud                                | `내가 만든 클라우드예요`     | Close · Open cloud        |
+    | Cloud released or deleted                | `더 이상 없는 클라우드예요`  | Close                     |
+    | Invite already used (on the read)        | `이미 참여한 초대예요`       | OK                        |
+
+    The read's reason (`grace-timeout` for a used invite, `timeout` for an ended one) is in the reply
+    body, not the error message, so both are read before choosing a title. The read-error dialog leaves
+    for home once, whether OK or the dialog closing fires first.
+
+    The dialog for an unfinished accept closes as soon as Try again sends the accept again, so Close cannot leave mid-request. Verify again goes back to the number step with the code cleared. Try again after a failed check goes
+    back to the code step while the code is live. A failed send shows only the dialog, not a second line
+    under the number field. A wrong, expired or locked code stays a line under the code field.
+
 - **The home card** (`HomeCloudMoveCard`) sits on home above the room list while this device holds a
   cloud joined without sign-in that is not linked to an account yet, the person is not signed in and the
   session is not paired. The room just entered shows no card. It says

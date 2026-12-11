@@ -1,8 +1,7 @@
 import { composeInviteSmsBody } from './inviteMessageCopy';
 
 describe('composeInviteSmsBody', () => {
-    const t = (key: string, options?: Record<string, unknown>) =>
-        options ? `${key}:${JSON.stringify(options)}` : key;
+    const t = (key: string, options?: Record<string, unknown>) => (options ? `${key}:${JSON.stringify(options)}` : key);
 
     it('보낸이 이름이 있으면 그대로 사용한다', () => {
         expect(composeInviteSmsBody(t, '홍길동', 'https://dou.chatic.io/s?code=abc')).toBe(

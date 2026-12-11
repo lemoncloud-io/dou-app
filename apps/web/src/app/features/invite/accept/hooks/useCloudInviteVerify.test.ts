@@ -6,8 +6,14 @@ let mockJoinedFailed = false;
 let mockPaired = false;
 const mockHoldSheet = jest.fn();
 const mockStart = jest.fn().mockResolvedValue(undefined);
+const mockToast = jest.fn();
+const mockT = (key: string) => key;
 
 jest.mock('@chatic/logger', () => ({ logger: { info: jest.fn() } }));
+jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: mockT }) }));
+jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({
+    useToast: () => ({ toast: mockToast }),
+}));
 jest.mock('@chatic/runtime-react', () => ({
     runtime: { session: { needsInvitePhoneVerify: () => true, useIsPairedSession: () => mockPaired } },
 }));
@@ -84,6 +90,7 @@ describe('useCloudInviteVerify — sign in first (S7)', () => {
 
         expect(enterJoined).toHaveBeenCalledTimes(1);
         expect(mockStart).not.toHaveBeenCalled();
+        expect(mockToast).toHaveBeenCalledWith({ title: 'inviteAcceptVerify.alreadyIn' });
     });
 
     it('does not offer sign-in first to a signed-in person', () => {

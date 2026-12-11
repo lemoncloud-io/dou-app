@@ -1,4 +1,4 @@
-import { useState, type JSX } from 'react';
+import { useRef, useState, type JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/logger';
@@ -20,7 +20,7 @@ import { useStackNavigate } from '../../../../navigation';
 import { ROUTES } from '../../../../routes/paths';
 import { resolvePlaceDisplayName } from '../../../../utils/resolvePlaceDisplayName';
 
-type InviteDialogVariant = 'expired' | 'alreadyJoined' | 'channelDeleted' | 'inviteCanceled' | 'generic';
+type InviteDialogVariant = 'expired' | 'alreadyJoined' | 'generic';
 
 const resolveDialogVariant = (errorKey: string | null): InviteDialogVariant | null => {
     if (!errorKey) return null;
@@ -56,7 +56,12 @@ export const CloudInviteAccept = ({ params }: CloudInviteAcceptProps): JSX.Eleme
     };
     const countdown = useInviteCountdown(info?.expiredAt, { tick: 'minuteUntilImminent' });
 
-    const goHome = () => enterStack('deeplink', ROUTES.home);
+    const leftRef = useRef(false);
+    const goHome = () => {
+        if (leftRef.current) return;
+        leftRef.current = true;
+        enterStack('deeplink', ROUTES.home);
+    };
     const doLogout = (reason = 'missing-delegator dialog') => {
         logger.info('AUTH', `[CloudInviteAccept] logout from invite ${reason}`);
         return logout({ preserveUrl: true });
@@ -101,12 +106,19 @@ export const CloudInviteAccept = ({ params }: CloudInviteAcceptProps): JSX.Eleme
             : null;
     const variant = resolveDialogVariant(errorKey ?? readErrorKey);
     if (variant) {
+        const base = verifyEnabled ? `inviteAcceptVerify.dialog.${variant}` : `inviteAccept.dialog.${variant}`;
         return (
             <AlertDialog
                 open
                 onOpenChange={next => !next && goHome()}
-                title={<span className="text-destructive">{t(`inviteAccept.dialog.${variant}.title`)}</span>}
-                description={t(`inviteAccept.dialog.${variant}.description`)}
+                title={
+                    verifyEnabled && variant === 'alreadyJoined' ? (
+                        t(`${base}.title`)
+                    ) : (
+                        <span className="text-destructive">{t(`${base}.title`)}</span>
+                    )
+                }
+                description={t(`${base}.description`)}
                 confirmLabel={t('inviteAccept.confirm')}
                 onConfirm={goHome}
             />
@@ -119,6 +131,7 @@ export const CloudInviteAccept = ({ params }: CloudInviteAcceptProps): JSX.Eleme
         inviterName: info.inviter$?.nick?.trim() || undefined,
         inviterImage: info?.inviter$?.image,
         placeName: resolvePlaceDisplayName(info.site$, { isDefaultCloud: false }, t) || undefined,
+        cloudName: info.cloudName?.trim() || undefined,
         placeIntro: info?.site$?.intro,
         placeThumbnail: info?.site$?.thumbnail,
         memberCount: info?.memberCount,

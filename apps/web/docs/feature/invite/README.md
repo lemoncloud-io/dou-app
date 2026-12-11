@@ -254,8 +254,12 @@ first moment the profile can be written, and the last before the invitee is seen
 
 ## What the accept screen names
 
-Both lanes fill `InviteAcceptScreen` through the same rules, and change together: a rule applied to only
-one lane just moves the difference to the invite-kind axis. The backend attaches the names when the invite
+The relay lane, and the cloud lane with the phone-check flag off, fill `InviteAcceptScreen` through the
+same rules, and change together: a rule applied to only one lane just moves the difference to the
+invite-kind axis. With the flag on, the cloud lane fills `InviteConfirmScreen` instead, described in
+[the phone-check flow](./cloud-invite-and-save.md#accepting): one summary card that names the cloud by
+`cloudName` (the place name when it is missing), a card for a place invite too, and the time left in its
+largest unit. The heading's name and the room name follow the rules below there as well. The backend attaches the names when the invite
 is **looked up**, not when it is issued, so an older invite carries them and an inviter who renames
 themselves is followed. A key is left out when there is nothing to say, and a blank value is read the same.
 

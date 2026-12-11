@@ -34,11 +34,13 @@
         ],
         "help": ["login-entry.spec.ts"],
         "invite": [
+            "chaos/cloud-move-chaos.spec.ts",
+            "chaos/invite-accept-chaos.spec.ts",
             "cloud-access.spec.ts",
             "cloud-invite-entry.spec.ts",
             "cloud-move.spec.ts",
-            "relay-invite-entry.spec.ts",
-            "chaos/cloud-move-chaos.spec.ts"
+            "invite-accept-cases.spec.ts",
+            "relay-invite-entry.spec.ts"
         ],
         "miniapps": [],
         "mypage": [
