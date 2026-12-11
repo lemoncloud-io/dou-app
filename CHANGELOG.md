@@ -1,5 +1,23 @@
 # Changelog
 
+## [2026-12-11] - No version updates
+
+### Features
+
+- (web/mypage) move the help entry from my page into settings
+- (web/mypage) add a help row and say link for moving a cloud
+- (web/mypage) split my page by sign-in state, add sign-in methods and a logout summary
+- (config) add the feature.auth.accountScreens flag, on in local and dev
+
+### Bug Fixes
+
+- (runtime) give the empty test snapshot its sign-in method
+- (web/mypage,auth) name the method this sign-in used and settle the description tone
+- (web/mypage) say link for sign-in methods and drop the blocked tooltip
+- (web/invite) lighten the move button and drop the per-row badge
+- (web/mypage) say another device and invited clouds on the account screens
+- (web/mypage) brace the revoke warning and refresh the my visual baseline
+
 ## [2026-12-10] - root@0.186.2, @chatic/desktop-web@0.67.2
 
 ### Bug Fixes
