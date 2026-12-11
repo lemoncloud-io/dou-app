@@ -35,7 +35,8 @@ const { tools, dispose } = createAgentTools({
 - `socket_events` reads a `SocketEventLog` the server passes in (`createAgentTools({ socketEvents })`): connection
   changes and frame types, rooms, error codes and reply times, never bodies. Room entries follow `allowRooms` like
   events, checked again after the wait ([Tools](./docs/tools/README.md#socket_events)).
-- `AgentTools.onEvent` hands each new event in a readable room to a listener as it arrives; `apps/cli` turns mentions, DMs and thread replies into Claude channel notifications with `channelNotice`.
+- `AgentTools.onEvent` hands each new event in a readable room to a listener as it arrives; `apps/cli` turns mentions, DMs and thread replies, and plain messages of `pushRooms`, into Claude channel notifications with `channelNotice`, and feeds every event to its local event subscriptions.
+- `SocketEventLog.listen` hands each socket record to a listener as it is recorded; a listener that throws is dropped.
 - A reply counts as a reply to me when its parent is in the local cache and I wrote it. A reply names its parent by
   message number, so the parent is read as `<channelId>:<number>`. "I" is the session's user id or the id this account joined that room with
   (`$join.userId`), and the author is `owner$.id`, then `ownerId`; own messages raise no event.

@@ -54,6 +54,13 @@ describe('settings methods', () => {
         await expect(methods()['dou/settings/set']({ tier: 'root' })).rejects.toThrow();
         expect(saved().tier).toBe('read');
     });
+
+    it('saves pushRooms and keeps them through a later change', async () => {
+        await methods()['dou/settings/set']({ tier: 'read', allowRooms: ['r1'], pushRooms: ['r1'] });
+        await methods()['dou/settings/set']({ tier: 'write' });
+        expect(saved()).toMatchObject({ tier: 'write', pushRooms: ['r1'] });
+        await expect(methods()['dou/settings/set']({ pushRooms: [1] })).rejects.toThrow(/pushRooms/);
+    });
 });
 
 const fakeEnv = (home: string, claudeInstalled: boolean) => {

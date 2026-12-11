@@ -83,6 +83,22 @@ describe('the socket event log', () => {
         expect(log.latest()).toBe(1);
     });
 
+    it('tells listeners of each entry as it is recorded until they stop, and drops a listener that throws', () => {
+        const log = createSocketEventLog({ now: () => 3 });
+        const seen: number[] = [];
+        const stop = log.listen(entry => seen.push(entry.seq));
+        const broken = jest.fn(() => {
+            throw new Error('boom');
+        });
+        log.listen(broken);
+        log.record(frame());
+        log.record(frame());
+        stop();
+        log.record(frame());
+        expect(seen).toEqual([1, 2]);
+        expect(broken).toHaveBeenCalledTimes(1);
+    });
+
     it('keeps the last entries up to its capacity and keeps counting', () => {
         const log = createSocketEventLog({ capacity: 3 });
         for (let index = 0; index < 10; index += 1) log.record(frame());

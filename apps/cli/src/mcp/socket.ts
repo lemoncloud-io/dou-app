@@ -58,6 +58,10 @@ const connectionOf = (socket: Socket): RpcConnection & { close(): void } => {
         push: line => {
             if (!socket.destroyed) socket.write(`${line}\n`);
         },
+        write: line => socket.destroyed || socket.write(`${line}\n`),
+        onDrain: listener => {
+            socket.once('drain', listener);
+        },
         onClose: listener => {
             closers.add(listener);
             return () => {

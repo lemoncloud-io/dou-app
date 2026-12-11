@@ -16,6 +16,7 @@ export interface Settings {
     tier: Tier;
     allowRooms: string[];
     writeRooms?: string[];
+    pushRooms?: string[];
     scope?: Scope;
     rateLimit: RateLimit;
 }
@@ -63,6 +64,9 @@ export const parseSettings = (input: unknown): Settings => {
     if (Array.isArray(raw.writeRooms)) {
         settings.writeRooms = raw.writeRooms.filter((room): room is string => typeof room === 'string');
     }
+    if (Array.isArray(raw.pushRooms)) {
+        settings.pushRooms = raw.pushRooms.filter((room): room is string => typeof room === 'string');
+    }
     if (isRecord(raw.scope)) {
         const { cloudId, siteId } = raw.scope;
         settings.scope = {
@@ -86,6 +90,9 @@ const listed = (rooms: readonly string[], channelId: string): boolean =>
 
 export const allowsRoom = (settings: Settings, channelId: string): boolean => listed(settings.allowRooms, channelId);
 
+export const pushesRoom = (settings: Settings, channelId: string): boolean =>
+    settings.tier !== 'off' && allowsRoom(settings, channelId) && listed(settings.pushRooms ?? [], channelId);
+
 export const canWrite = (settings: Settings): boolean => settings.tier === 'write' || settings.tier === 'full';
 
 export const allowsWrite = (settings: Settings, channelId: string): boolean =>
@@ -107,5 +114,5 @@ export const scopedSettings = (settings: Settings, at: Place): Settings => {
     const { scope } = settings;
     if (!scope) return settings;
     const same = (scope.cloudId ?? null) === at.cloudId && (scope.siteId ?? null) === at.siteId;
-    return same ? settings : { ...settings, allowRooms: [], writeRooms: [] };
+    return same ? settings : { ...settings, allowRooms: [], writeRooms: [], pushRooms: [] };
 };

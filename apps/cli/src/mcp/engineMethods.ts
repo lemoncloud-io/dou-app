@@ -59,10 +59,12 @@ export const settingsChange = (input: unknown): RoomsOptions => {
     }
     const allow = roomsText(params, 'allowRooms');
     const write = roomsText(params, 'writeRooms');
+    const push = roomsText(params, 'pushRooms');
     const perMinute = limitText(params, 'perMinute');
     const perHour = limitText(params, 'perHour');
     if (allow !== undefined) options.allow = allow;
     if (write !== undefined) options.write = write;
+    if (push !== undefined) options.push = push;
     if (perMinute !== undefined) options.perMinute = perMinute;
     if (perHour !== undefined) options.perHour = perHour;
     return options;

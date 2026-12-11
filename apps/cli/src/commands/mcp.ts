@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import type { Socket } from 'node:net';
 import type { Readable, Writable } from 'node:stream';
 
 import type { CliIo } from '../cli';
@@ -73,39 +74,48 @@ export const wakeEngine = async (host: ServiceHost, { profile, stage }: McpTarge
     return startFresh(host, { profile, stage });
 };
 
-export const mcpPipe = async ({
+export interface ReachEngineOptions extends McpTarget {
+    io: CliIo;
+    host: ServiceHost;
+    waitMs?: number;
+}
+
+export const reachEngine = async ({
     io,
     host,
-    input,
-    output,
     profile,
     stage,
     waitMs = PIPE_WAIT_MS,
-}: McpPipeOptions): Promise<number> => {
+}: ReachEngineOptions): Promise<Socket | null> => {
     const file = endpointFile(profile, 'mcp');
     const tooLong = host.platform === 'win32' ? null : socketPathProblem(file);
     if (tooLong) {
         io.err(tooLong);
-        return 1;
+        return null;
     }
     if (existsSync(file)) {
         const first = await reachMcp(profile, 0);
-        if ('socket' in first) return bridgeMcp(first.socket, input, output);
+        if ('socket' in first) return first.socket;
     }
     let wait = waitMs;
     const woken = await wakeEngine(host, { profile, stage });
     if (woken === 'stopped') {
         io.err(stoppedMessage(profile));
-        return 1;
+        return null;
     }
     if (typeof woken === 'object') io.err(`The background service did not start: ${woken.failed}`);
     if (woken === 'none' || typeof woken === 'object') wait = Math.min(waitMs, NOT_RUNNING_WAIT_MS);
     const reached = await reachMcp(profile, wait);
     if ('failed' in reached) {
         io.err(reached.failed);
-        return 1;
+        return null;
     }
-    return bridgeMcp(reached.socket, input, output);
+    return reached.socket;
+};
+
+export const mcpPipe = async ({ input, output, ...target }: McpPipeOptions): Promise<number> => {
+    const socket = await reachEngine(target);
+    return socket ? bridgeMcp(socket, input, output) : 1;
 };
 
 export interface McpArgs {
