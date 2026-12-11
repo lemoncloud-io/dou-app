@@ -1,5 +1,26 @@
 # Changelog
 
+## [2026-12-11] - root@0.187.0, @chatic/web@0.108.0
+
+### Features
+
+- (web) make help one page with a chip per section
+- (web) call sign-in methods linked in help, and answer signing in without a phone
+- (web) make help its own screen with topics, opened from the login screen
+- (config,web) one-screen login, the question before a phone sign-in, the move screen and help
+
+### Bug Fixes
+
+- (web/auth) say link instead of move on the cloud link screen
+- (web) write login, link and help descriptions in the formal ending
+- (web) say sign in with another device and can't link in login and help
+
+### Other
+
+- test: (web-e2e) list room-search.spec.ts in the feature map
+- test: (web-e2e) map the login entry spec to auth and mypage
+- test: (web-e2e) open device pairing by its test id on either login screen
+
 ## [2026-12-11] - No version updates
 
 ### Bug Fixes
