@@ -1,6 +1,9 @@
 import type { Page } from '@playwright/test';
 
+import type { GoogleOAuthTokenResult } from '@chatic/bridge-messages';
+
 import { installPairing, PAIRED_ACCOUNT, pairedSession, relayApproval } from '../fixtures/pairing';
+import { registerDeviceAnswer } from '../fixtures/guest';
 import { myTab } from '../support/app';
 import { expect, test } from '../support/test';
 
@@ -13,10 +16,25 @@ const openCodeScreen = async (page: Page): Promise<void> => {
     await page.getByRole('button', { name: 'Sign in with another device' }).click();
 };
 
-test('a code the app approves signs this device in as that account and returns to MY', async ({
+const openInApp = async (page: Page, path: string): Promise<void> => {
+    await page.evaluate(to => {
+        window.history.pushState({}, '', to);
+        window.dispatchEvent(new PopStateEvent('popstate'));
+    }, path);
+};
+
+const googleCredential = (platform: GoogleOAuthTokenResult['platform']): GoogleOAuthTokenResult => ({
+    platform,
+    provider: 'google',
+    idToken: 'e2e-google-id-token',
+    accessToken: 'e2e-google-access-token',
+});
+
+test('a code the app approves shows the done screen with the account, then starts on MY', async ({
     page,
     backend,
     shellPlatform,
+    evidence,
 }) => {
     const pairing = installPairing(backend, {
         claim: index => (index === 1 ? { status: 'pending' } : relayApproval(backend)),
@@ -25,9 +43,12 @@ test('a code the app approves signs this device in as that account and returns t
 
     await openCodeScreen(page);
 
-    await expect(codeOnScreen(page)).toHaveText('0734-4168');
+    await expect(page.getByRole('heading', { name: 'Sign in with another device' })).toBeVisible();
+    await expect(codeOnScreen(page)).toHaveText('0734 4168');
     await expect(page.getByTestId('pairing-qr')).toBeVisible();
-    await expect(page.getByTestId('pairing-remaining')).toBeVisible();
+    await expect(page.getByTestId('pairing-remaining')).toContainText('New number in');
+    await expect(page.getByText('You choose on the other device')).toBeVisible();
+    await evidence.shot('the QR, the number and when it renews');
     expect(pairing.requests).toEqual([
         {
             purpose: 'web',
@@ -39,17 +60,14 @@ test('a code the app approves signs this device in as that account and returns t
         },
     ]);
 
-    await expect(page.getByText(`Signed in as ${PAIRED_ACCOUNT.approverName}`, { exact: true })).toBeVisible({
+    await expect(page.getByTestId('pairing-done-title')).toHaveText(`You're in as ${PAIRED_ACCOUNT.approverName}`, {
         timeout: 15_000,
     });
-    await expect(
-        page.getByText(
-            'This device is a secondary device of the one that approved it. Signing out there signs this device out too',
-            { exact: true }
-        )
-    ).toBeVisible();
-    await expect(page.getByText('Subscription')).toBeVisible();
+    await expect(page.getByText('Signs out with the device that signed you in')).toBeVisible();
+    await page.getByRole('button', { name: 'Why this signs out with that device' }).click();
+    await expect(page.getByRole('tooltip')).toContainText('Signing out on the device that signed you in');
     await expect(page.getByText('Not signed in', { exact: true })).toHaveCount(0);
+    await evidence.shot('the done screen');
 
     expect(pairing.claims).toEqual(['e2e-pairing-1', 'e2e-pairing-1']);
     expect(pairing.maxInFlight).toBe(1);
@@ -61,27 +79,106 @@ test('a code the app approves signs this device in as that account and returns t
     expect(after).toHaveLength(1);
     expect(after[0].connection).toBe(logout[0].connection);
     expect(JSON.stringify(after[0].data)).toContain(pairedSession(backend.deviceId).Token.identityToken);
+
+    await page.getByTestId('pairing-done-start').click();
+    await expect(page.getByText('Subscription')).toBeVisible();
+    await expect(page.getByText('Not signed in', { exact: true })).toHaveCount(0);
 });
 
-test('a code that expired says so, and a new code can be asked for and is shown', async ({ page, backend }) => {
+test('an expired code is replaced with a new one on its own', async ({ page, backend }) => {
     const pairing = installPairing(backend, {
         claim: (_, pairingId) => (pairingId === 'e2e-pairing-1' ? { status: 'expired' } : { status: 'pending' }),
     });
 
     await openCodeScreen(page);
-    await expect(codeOnScreen(page)).toHaveText('0734-4168');
 
-    await expect(page.getByText('This code has expired')).toBeVisible();
-    await expect(codeOnScreen(page)).toHaveText('0734-4168');
-    await expect(codeOnScreen(page)).toHaveCSS('text-decoration-line', 'line-through');
-    await expect(page.getByTestId('pairing-remaining')).toHaveCount(0);
-
-    await page.getByRole('button', { name: 'Get a new code' }).click();
-
-    await expect(codeOnScreen(page)).toHaveText('5219-0837');
+    await expect(codeOnScreen(page)).toHaveText('5219 0837');
     await expect(codeOnScreen(page)).not.toHaveCSS('text-decoration-line', 'line-through');
     await expect(page.getByTestId('pairing-remaining')).toBeVisible();
-    await expect(page.getByText('This code has expired')).toHaveCount(0);
+    await expect(page.getByText('This QR has expired.')).toHaveCount(0);
     expect(pairing.requests).toHaveLength(2);
     await expect.poll(() => pairing.claims.at(-1)).toBe('e2e-pairing-2');
+});
+
+test('a signed-in app signs a computer in to the account and every cloud it is in, and lists it', async ({
+    page,
+    shell,
+    backend,
+    shellPlatform,
+    evidence,
+}) => {
+    const NOW = Date.now();
+    const clouds = [
+        { id: '1000002', name: 'Lemon', status: 'active' },
+        { id: '1000009', name: 'Lime', status: 'active' },
+    ];
+    const approvals: unknown[] = [];
+    shell.handle('OAuthLogin', () => ({ result: googleCredential(shellPlatform) }));
+    backend.useHttp({
+        'POST /users/0/verify-native-token': () => {
+            const answer = registerDeviceAnswer(backend.deviceId);
+            return {
+                ...answer,
+                userRole: 'user',
+                account$: { id: answer.accountId, stereo: 'google', name: 'owner@example.test' },
+            };
+        },
+        'GET /clouds/0/list': () => ({ sort: '', limit: 2000, page: 0, list: clouds, total: clouds.length }),
+        'POST /pairings/0/check': () => ({
+            pairingId: 'e2e-check-1',
+            purpose: 'web',
+            deviceId: 'e2e-computer',
+            client: { name: 'Chrome · macOS', platform: 'web' },
+            expiredAt: NOW + 180_000,
+        }),
+        'POST /pairings/e2e-check-1/approve': request => {
+            approvals.push(request.postDataJSON());
+            return { pairingId: 'e2e-check-1', status: 'approved' };
+        },
+        'GET /pairings': () => ({
+            list: [
+                {
+                    pairingId: 'e2e-check-1',
+                    purpose: 'web',
+                    client: { name: 'Chrome · macOS', platform: 'web' },
+                    target: { type: 'relay' },
+                    targets: [{ type: 'relay' }, ...clouds.map(cloud => ({ type: 'cloud', cloudId: cloud.id }))],
+                    status: 'approved',
+                    approvedAt: NOW - 3 * 86_400_000,
+                    claimedAt: NOW - 3 * 86_400_000,
+                },
+            ],
+        }),
+    });
+    backend.useSocket({ 'user.list-device': () => ({ list: [], total: 0 }) });
+
+    await page.goto('/');
+    await myTab(page).click();
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await page.getByRole('button', { name: 'Continue with Google' }).click();
+    await expect(page.getByText('Subscription')).toBeVisible();
+
+    await openInApp(page, '/mypage/pairing/approve');
+    await page.getByTestId('pairing-approve-input').fill('07344168');
+
+    await expect(page.getByRole('heading', { name: 'Sign in this device?' })).toBeVisible();
+    await expect(page.getByTestId('pairing-approve-client')).toHaveText('Web');
+    await expect(page.getByTestId('pairing-approve-scope')).toContainText('DoU Home');
+    await expect(page.getByTestId('pairing-approve-scope')).toContainText('Clouds: 2');
+    await expect(page.getByTestId('pairing-approve-one-cloud')).toBeVisible();
+    await evidence.shot('the check before signing a computer in');
+
+    await page.getByTestId('pairing-approve-submit').click();
+    await expect.poll(() => approvals).toHaveLength(1);
+    const target = (approvals[0] as { target: Array<{ type: string; cloudId?: string }> }).target;
+    expect(target[0]).toEqual({ type: 'relay' });
+    expect(target.slice(1).map(item => item.cloudId)).toEqual(expect.arrayContaining(['1000002', '1000009']));
+    await expect(page.getByText('Subscription')).toBeVisible();
+
+    await openInApp(page, '/mypage/devices');
+    const row = page.getByTestId('pairing-row-e2e-check-1');
+    await expect(row).toContainText('Web');
+    await expect(row).toContainText('Signed in with another device · All clouds · 3 days ago');
+    await expect(row.getByRole('button', { name: 'Sign out' })).toBeVisible();
+    await evidence.shot('the signed-in devices list');
 });

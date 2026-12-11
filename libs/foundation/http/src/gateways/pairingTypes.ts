@@ -42,8 +42,10 @@ export interface PairingCheckView {
     expiredAt: number;
 }
 
+export type PairingApproveTarget = PairingTarget | readonly PairingTarget[];
+
 export interface PairingApproveBody {
-    target: PairingTarget;
+    target: PairingApproveTarget;
 }
 
 export interface PairingDecisionView {
@@ -56,6 +58,7 @@ export type PairingClaimView =
     | {
           status: 'approved';
           target: PairingTarget;
+          targets?: PairingTarget[];
           approver: { name?: string };
           session?: UserTokenView;
       };
@@ -63,8 +66,10 @@ export type PairingClaimView =
 export interface PairingListItem {
     pairingId: string;
     purpose: PairingPurpose;
+    deviceId?: string;
     client: PairingClient;
     target: PairingTarget;
+    targets?: PairingTarget[];
     status: PairingStatus;
     approvedAt?: number;
     claimedAt?: number;

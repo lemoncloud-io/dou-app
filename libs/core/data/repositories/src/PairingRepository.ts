@@ -6,7 +6,7 @@ import type {
     PairingListView,
     PairingPurpose,
     PairingRequestView,
-    PairingTarget,
+    PairingApproveTarget,
 } from '@chatic/http';
 import type { IPairingHttpDataSource } from '@chatic/data-api';
 import type { DataContextProvider } from './types';
@@ -22,7 +22,7 @@ export interface IPairingRepository extends DisposableRepository {
     requestPairing(input: PairingRequestInput): Promise<PairingRequestView>;
     claimPairing(pairingId: string): Promise<PairingClaimView>;
     checkPairing(code: string): Promise<PairingCheckView>;
-    approvePairing(pairingId: string, target: PairingTarget): Promise<PairingDecisionView>;
+    approvePairing(pairingId: string, target: PairingApproveTarget): Promise<PairingDecisionView>;
     denyPairing(pairingId: string): Promise<PairingDecisionView>;
     listPairings(): Promise<PairingListView>;
     revokePairing(pairingId: string): Promise<PairingDecisionView>;
@@ -55,7 +55,7 @@ export class PairingRepository extends BaseRepository implements IPairingReposit
         return this.requireHttp().checkPairing(code.replace(/\D/g, ''));
     }
 
-    public async approvePairing(pairingId: string, target: PairingTarget): Promise<PairingDecisionView> {
+    public async approvePairing(pairingId: string, target: PairingApproveTarget): Promise<PairingDecisionView> {
         return this.requireHttp().approvePairing(pairingId, target);
     }
 

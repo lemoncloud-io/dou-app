@@ -1,25 +1,29 @@
-import { Loader2 } from 'lucide-react';
+import { ChevronLeft, Loader2 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation } from 'react-router-dom';
 
 import { runtime } from '@chatic/runtime-react';
+import { Button, IconButton } from '@chatic/design-system-components-mobile';
+import { ModalTopBar } from '@chatic/design-system-patterns-mobile';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
-import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { cn } from '@chatic/design-system-primitives';
 
 import { useDevicePairingEnabled, useIsAccountGuest } from '../../../hooks';
 import { canGoBackInApp } from '../../../navigation';
 import { useLogoutCloudSession } from '../../../runtime/useLogoutCloudSession';
 import { ROUTES } from '../../../routes/paths';
-import { PageHeader } from '../../../ui/components';
+import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpacer';
+import { PairingDoneView } from '../components/PairingDoneView';
 import { useNow } from '../hooks';
 import { formatPairingCode, formatRemaining } from '../lib/pairingCode';
 
 interface ReturnState {
     returnTo?: string;
 }
+
+export const AUTO_RENEWALS = 5;
 
 export const PairingCodePage = () => {
     const enabled = useDevicePairingEnabled();
@@ -29,6 +33,25 @@ export const PairingCodePage = () => {
     if (!allowed) return <Navigate to={ROUTES.mypage.root} replace />;
     if (inOwnCloud) return <SignOutOfCloudFirst onSignedOut={() => setInOwnCloud(false)} />;
     return <PairingCodeScreen />;
+};
+
+const CodeScreenFrame = ({ onBack, children }: { onBack: () => void; children: ReactNode }) => {
+    const { t } = useTranslation();
+    return (
+        <div className="flex h-full flex-col bg-background">
+            <ModalTopBar
+                leftSlot={
+                    <IconButton
+                        icon={<ChevronLeft size={24} aria-hidden />}
+                        label={t('common.back')}
+                        onClick={onBack}
+                    />
+                }
+            />
+            <div className="flex flex-1 flex-col overflow-y-auto">{children}</div>
+            <SafeAreaBottomSpacer />
+        </div>
+    );
 };
 
 const SignOutOfCloudFirst = ({ onSignedOut }: { onSignedOut: () => void }) => {
@@ -45,64 +68,73 @@ const SignOutOfCloudFirst = ({ onSignedOut }: { onSignedOut: () => void }) => {
     };
 
     return (
-        <div className="flex h-full flex-col bg-background">
-            <PageHeader title={t('pairing.code.title')} onBack={() => navigate(-1)} />
-            <div
-                className="flex flex-1 flex-col items-center gap-6 px-6 pt-16 text-center"
-                data-testid="pairing-in-cloud"
-            >
-                <p className="text-[15px] leading-[1.5] text-foreground">{t('pairing.code.inCloud')}</p>
-                <button
-                    type="button"
-                    className="rounded-xl bg-primary px-5 py-3 text-[15px] font-semibold text-primary-foreground disabled:opacity-50"
-                    disabled={isLoggingOutCloudSession}
+        <CodeScreenFrame onBack={() => navigate(-1)}>
+            <div className="flex flex-col gap-6 px-6 pt-4" data-testid="pairing-in-cloud">
+                <h1 className="text-[24px] font-bold leading-[1.375] text-foreground">{t('pairing.code.title')}</h1>
+                <p className="text-[15px] leading-[1.5] text-description">{t('pairing.code.inCloud')}</p>
+                <Button
+                    size="lg"
+                    fullWidth
+                    loading={isLoggingOutCloudSession}
                     onClick={() => void signOut()}
                     data-testid="pairing-in-cloud-signout"
                 >
                     {t('pairing.code.inCloudSignOut')}
-                </button>
+                </Button>
             </div>
-        </div>
+        </CodeScreenFrame>
     );
 };
 
 const PairingCodeScreen = () => {
     const { t } = useTranslation();
-    const { toast } = useToast();
     const location = useLocation();
     const navigate = useNavigateWithTransition();
     const { state, restart } = runtime.session.usePairingRequest();
     const now = useNow(state.phase === 'waiting');
-    const finished = useRef(false);
-    const [thisDevice] = useState(() => runtime.session.pairingClientOf().name);
+    const renewals = useRef(0);
 
     useEffect(() => {
-        if (state.phase !== 'done' || finished.current) return;
-        finished.current = true;
-        toast(
-            state.target.type === 'cloud'
-                ? { title: t('pairing.code.doneCloud') }
-                : {
-                      title: t('pairing.code.doneRelayTitle', { name: state.approverName ?? '' }),
-                      description:
-                          runtime.signIn.sessionScope === 'device'
-                              ? t('pairing.code.doneSecondaryBody')
-                              : t('pairing.code.doneRelayBody'),
-                  }
-        );
+        if (state.phase !== 'expired' || renewals.current >= AUTO_RENEWALS) return;
+        renewals.current += 1;
+        restart();
+    }, [state.phase, restart]);
+
+    const renew = () => {
+        renewals.current = 0;
+        restart();
+    };
+
+    const start = () => {
         const { returnTo } = (location.state ?? {}) as ReturnState;
         if (returnTo && canGoBackInApp()) navigate(-2);
         else navigate(ROUTES.home, { replace: true, transition: true, direction: 'back' });
-    }, [state, t, toast, navigate, location.state]);
+    };
 
-    const leave = () => navigate(-1);
+    if (state.phase === 'done') {
+        return (
+            <PairingDoneView
+                target={state.target}
+                targets={state.targets}
+                approverName={state.approverName}
+                onStart={start}
+            />
+        );
+    }
+
+    const showsCode = state.phase === 'waiting' || state.phase === 'expired';
+    const stopped = state.phase === 'expired' && renewals.current >= AUTO_RENEWALS;
 
     return (
-        <div className="flex h-full flex-col bg-background">
-            <PageHeader title={t('pairing.code.title')} onBack={leave} />
-            <div className="flex flex-1 flex-col items-center px-6 pt-8 text-center" data-testid="pairing-code-screen">
-                {(state.phase === 'requesting' || state.phase === 'applying' || state.phase === 'done') && (
-                    <div className="flex flex-col items-center gap-3 pt-16 text-description">
+        <CodeScreenFrame onBack={() => navigate(-1)}>
+            <div className="flex flex-col gap-2 px-6 pt-4">
+                <h1 className="text-[24px] font-bold leading-[1.375] text-foreground">{t('pairing.code.title')}</h1>
+                <p className="text-[15px] leading-[1.5] text-description">{t('pairing.code.instruction')}</p>
+            </div>
+
+            <div className="flex flex-col items-center gap-4 px-6 pt-7" data-testid="pairing-code-screen">
+                {(state.phase === 'requesting' || state.phase === 'applying') && (
+                    <div className="flex h-[220px] flex-col items-center justify-center gap-3 text-description">
                         <Loader2 className="animate-spin" size={28} aria-hidden />
                         <p className="text-[14px]">
                             {state.phase === 'requesting' ? t('pairing.code.requesting') : t('pairing.code.applying')}
@@ -110,70 +142,66 @@ const PairingCodeScreen = () => {
                     </div>
                 )}
 
-                {(state.phase === 'waiting' || state.phase === 'expired') && (
+                {showsCode && (
                     <>
-                        <p className="text-[15px] leading-[1.5] text-foreground">{t('pairing.code.instruction')}</p>
                         <div
                             className={cn(
-                                'mt-6 rounded-2xl bg-white p-4 shadow-sm',
+                                'rounded-2xl border border-input-border bg-white p-[18px]',
                                 state.phase === 'expired' && 'opacity-30'
                             )}
                         >
-                            <QRCodeSVG value={state.code} size={176} level="M" data-testid="pairing-qr" />
+                            <QRCodeSVG value={state.code} size={184} level="M" data-testid="pairing-qr" />
                         </div>
-                        <p
-                            className={cn(
-                                'mt-5 font-mono text-[34px] font-semibold tracking-[0.12em] text-foreground',
-                                state.phase === 'expired' && 'text-muted-foreground line-through'
+                        <div className="flex flex-col items-center gap-1">
+                            <span className="text-[13px] text-description">{t('pairing.code.codeLabel')}</span>
+                            <span
+                                className={cn(
+                                    'text-[26px] font-bold tracking-[0.15em] text-foreground',
+                                    state.phase === 'expired' && 'text-muted-foreground line-through'
+                                )}
+                                data-testid="pairing-code"
+                            >
+                                {formatPairingCode(state.code, ' ')}
+                            </span>
+                            {state.phase === 'waiting' && (
+                                <span className="text-[13px] text-description" data-testid="pairing-remaining">
+                                    {t('pairing.code.renewsIn', { time: formatRemaining(state.expiredAt - now) })}
+                                </span>
                             )}
-                            data-testid="pairing-code"
-                        >
-                            {formatPairingCode(state.code)}
-                        </p>
-                        {state.phase === 'waiting' ? (
-                            <>
-                                <p className="mt-2 text-[13px] text-description" data-testid="pairing-remaining">
-                                    {t('pairing.code.remaining', { time: formatRemaining(state.expiredAt - now) })}
-                                </p>
-                                <p className="mt-6 text-[13px] leading-[1.5] text-description">
-                                    {thisDevice
-                                        ? t('pairing.code.checkBrowser', { name: thisDevice })
-                                        : t('pairing.code.checkBrowserUnnamed')}
-                                </p>
-                            </>
-                        ) : (
+                        </div>
+                        {stopped && (
                             <Outcome
                                 message={t('pairing.code.expired')}
                                 action={t('pairing.code.newCode')}
-                                onAction={restart}
+                                onAction={renew}
                             />
                         )}
                     </>
                 )}
 
                 {state.phase === 'denied' && (
-                    <Outcome message={t('pairing.code.denied')} action={t('pairing.code.retry')} onAction={restart} />
+                    <Outcome message={t('pairing.code.denied')} action={t('pairing.code.newCode')} onAction={renew} />
                 )}
                 {state.phase === 'lost' && (
-                    <Outcome message={t('pairing.code.lost')} action={t('pairing.code.startOver')} onAction={restart} />
+                    <Outcome message={t('pairing.code.lost')} action={t('pairing.code.startOver')} onAction={renew} />
                 )}
                 {state.phase === 'failed' && (
-                    <Outcome message={t('pairing.code.failed')} action={t('pairing.code.retry')} onAction={restart} />
+                    <Outcome message={t('pairing.code.failed')} action={t('pairing.code.retry')} onAction={renew} />
                 )}
             </div>
-        </div>
+
+            <div className="flex-1" />
+            <div className="mx-5 mt-8 mb-8 flex flex-col gap-1.5 rounded-xl bg-muted px-4 py-3.5">
+                <span className="text-[14px] font-bold text-foreground">{t('pairing.code.decideTitle')}</span>
+                <span className="text-[13px] leading-[1.55] text-description">{t('pairing.code.decideBody')}</span>
+            </div>
+        </CodeScreenFrame>
     );
 };
 
 const Outcome = ({ message, action, onAction }: { message: string; action: string; onAction: () => void }) => (
-    <div className="mt-6 flex flex-col items-center gap-4" data-testid="pairing-outcome">
+    <div className="flex flex-col items-center gap-4 pt-2 text-center" data-testid="pairing-outcome">
         <p className="text-[15px] leading-[1.5] text-foreground">{message}</p>
-        <button
-            type="button"
-            onClick={onAction}
-            className="rounded-2xl bg-primary px-6 py-3 text-[15px] font-medium text-primary-foreground"
-        >
-            {action}
-        </button>
+        <Button onClick={onAction}>{action}</Button>
     </div>
 );
