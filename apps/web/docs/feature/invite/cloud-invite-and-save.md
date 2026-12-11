@@ -13,7 +13,7 @@ and the sign-in offer on home is [ADR-0409](../../../../../docs/adr/0409-the-sig
 | `feature.auth.guestCloudSave`          | The home sign-in card and its link screen, the save screen, the Save button on list rows, the My page save row, sign-in first on invite confirm (with the phone-check flag) |
 | `feature.auth.accountScreens`          | With the save flag, My page's card of clouds joined without sign-in with Link per row, and the move row in the clouds group                                                 |
 
-Both are off by default and on in LOCAL and DEV. With a flag off, the screens it gates are the ones
+`inviteAcceptPhoneVerify` and `accountScreens` are off by default and on in LOCAL and DEV; `guestCloudSave` is on in every stage, production included, and the server can turn it off. With a flag off, the screens it gates are the ones
 [the cloud accept pipeline](./README.md#accepting-a-cloud-invite) describes.
 
 ## Accepting
