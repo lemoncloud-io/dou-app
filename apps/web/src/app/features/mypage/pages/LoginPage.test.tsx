@@ -309,7 +309,7 @@ describe('LoginPage — 로그인 후 복귀', () => {
 
         await waitFor(() => expect(navigate).toHaveBeenCalled());
         const info = (logger.info as jest.Mock).mock.calls.find(call => String(call[1]).includes('leaving login'));
-        expect(info?.[0]).toBe('AUTH');
+        expect(info?.[0]).toBe('auth.login_leave');
         expect(info?.[1]).toContain('back to origin');
         expect(info?.[2]).toEqual({ hadReturnTo: true, depth: 3, wentBack: true });
     });

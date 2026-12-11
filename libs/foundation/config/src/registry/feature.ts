@@ -79,6 +79,17 @@ export const featureModule: ConfigRegistryModule = {
         writableBy: ['local', 'server'],
         persist: 'session',
     },
+    'feature.auth.oneScreenLogin': {
+        title: 'One-screen login',
+        description:
+            'Shows the one-screen login, asks before a phone sign-in makes a new account, and opens the account help page.',
+        type: 'boolean',
+        defaultValue: false,
+        byStage: { LOCAL: true, DEV: true },
+        surface: 'dev',
+        writableBy: ['local', 'server'],
+        persist: 'session',
+    },
     'feature.auth.accountScreens': {
         title: 'Account screens',
         description:

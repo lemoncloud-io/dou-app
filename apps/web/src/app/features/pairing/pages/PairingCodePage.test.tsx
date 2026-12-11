@@ -4,10 +4,9 @@ import type { runtime } from '@chatic/runtime-react';
 
 type PairingRequestState = runtime.session.PairingRequestState;
 
-import { PairingCodePage } from './PairingCodePage';
+import { AUTO_RENEWALS, PairingCodePage } from './PairingCodePage';
 
 const navigate = jest.fn();
-const toast = jest.fn();
 const restart = jest.fn();
 let mockState: PairingRequestState = { phase: 'requesting' };
 let mockEnabled = true;
@@ -33,7 +32,6 @@ jest.mock('../../../navigation/usePageTransition', () => ({
     useNavigateWithTransition: () => navigate,
 }));
 let mockNative = false;
-jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 jest.mock('@chatic/design-system-primitives', () => ({ cn: (...c: unknown[]) => c.filter(Boolean).join(' ') }));
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
@@ -54,8 +52,14 @@ jest.mock('../../../navigation', () => ({ canGoBackInApp: () => mockCanGoBack })
 jest.mock('../../../runtime/useLogoutCloudSession', () => ({
     useLogoutCloudSession: () => ({ logoutCloudSession, isLoggingOutCloudSession: false }),
 }));
-jest.mock('../../../ui/components', () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
 jest.mock('../hooks', () => ({ useNow: () => 1_000_000 - 125_000 }));
+jest.mock('../components/PairingDoneView', () => ({
+    PairingDoneView: (props: { approverName?: string; targets?: unknown; onStart: () => void }) => (
+        <button type="button" data-testid="pairing-done" data-props={JSON.stringify(props)} onClick={props.onStart}>
+            done
+        </button>
+    ),
+}));
 
 beforeEach(() => {
     jest.clearAllMocks();
@@ -105,19 +109,44 @@ describe('PairingCodePage', () => {
         expect(screen.getByTestId('pairing-in-cloud')).not.toBeNull();
     });
 
-    it('shows the code in two groups, its QR and the time left', () => {
+    it('shows the QR, the number for a computer without a camera and when it is renewed', () => {
         mockState = { phase: 'waiting', code: '07344168', expiredAt: 1_000_000, pairingId: 'p-1' };
         render(<PairingCodePage />);
 
-        expect(screen.getByTestId('pairing-code').textContent).toBe('0734-4168');
+        expect(screen.getByText('pairing.code.title')).not.toBeNull();
+        expect(screen.getByTestId('pairing-code').textContent).toBe('0734 4168');
         expect(screen.getByTestId('pairing-qr').getAttribute('data-value')).toBe('07344168');
-        expect(screen.getByTestId('pairing-remaining').textContent).toContain('2:05');
-        expect(screen.getByText(/pairing.code.checkBrowser:.*Chrome · macOS/)).not.toBeNull();
+        expect(screen.getByTestId('pairing-remaining').textContent).toBe('pairing.code.renewsIn:{"time":"2:05"}');
+        expect(screen.getByText('pairing.code.decideTitle')).not.toBeNull();
+    });
+
+    it('replaces an expired code on its own, and stops after a few to offer a button', () => {
+        mockState = { phase: 'expired', code: '07344168' };
+        const { rerender } = render(<PairingCodePage />);
+        expect(restart).toHaveBeenCalledTimes(1);
+        expect(screen.queryByTestId('pairing-outcome')).toBeNull();
+
+        for (let i = 2; i <= AUTO_RENEWALS; i++) {
+            mockState = { phase: 'waiting', code: '07344168', expiredAt: 1_000_000, pairingId: `p-${i}` };
+            rerender(<PairingCodePage />);
+            mockState = { phase: 'expired', code: '07344168' };
+            rerender(<PairingCodePage />);
+        }
+        expect(restart).toHaveBeenCalledTimes(AUTO_RENEWALS);
+
+        mockState = { phase: 'waiting', code: '07344168', expiredAt: 1_000_000, pairingId: 'p-last' };
+        rerender(<PairingCodePage />);
+        mockState = { phase: 'expired', code: '07344168' };
+        rerender(<PairingCodePage />);
+
+        expect(restart).toHaveBeenCalledTimes(AUTO_RENEWALS);
+        expect(screen.getByText('pairing.code.expired')).not.toBeNull();
+        fireEvent.click(screen.getByText('pairing.code.newCode'));
+        expect(restart).toHaveBeenCalledTimes(AUTO_RENEWALS + 1);
     });
 
     it.each([
-        [{ phase: 'expired', code: '07344168' }, 'pairing.code.expired', 'pairing.code.newCode'],
-        [{ phase: 'denied' }, 'pairing.code.denied', 'pairing.code.retry'],
+        [{ phase: 'denied' }, 'pairing.code.denied', 'pairing.code.newCode'],
         [{ phase: 'lost' }, 'pairing.code.lost', 'pairing.code.startOver'],
         [{ phase: 'failed', status: 403 }, 'pairing.code.failed', 'pairing.code.retry'],
     ] as const)('offers a fresh start when it ends %j', (state, message, action) => {
@@ -129,35 +158,29 @@ describe('PairingCodePage', () => {
         expect(restart).toHaveBeenCalledTimes(1);
     });
 
-    it('says which account it signed in with and goes back past the login screen', () => {
-        mockState = { phase: 'done', target: { type: 'relay' }, approverName: 'developer' };
+    it('shows the done screen with what was approved, and starting goes back past the login screen', () => {
+        const targets = [{ type: 'relay' as const }, { type: 'cloud' as const, cloudId: '1000002' }];
+        mockState = { phase: 'done', target: { type: 'relay' }, targets, approverName: 'developer' };
         mockLocationState = { returnTo: '/channels' };
         mockCanGoBack = true;
         render(<PairingCodePage />);
 
-        expect(toast).toHaveBeenCalledWith({
-            title: 'pairing.code.doneRelayTitle:{"name":"developer"}',
-            description: 'pairing.code.doneRelayBody',
+        const done = screen.getByTestId('pairing-done');
+        expect(JSON.parse(done.getAttribute('data-props') ?? '{}')).toMatchObject({
+            approverName: 'developer',
+            targets,
         });
+        expect(navigate).not.toHaveBeenCalled();
+
+        fireEvent.click(done);
         expect(navigate).toHaveBeenCalledWith(-2);
     });
 
-    it('lands on home after a cloud approval opened from nowhere in the app', () => {
+    it('starts on home when the screen was opened from nowhere in the app', () => {
         mockState = { phase: 'done', target: { type: 'cloud', cloudId: '1000002' } };
         render(<PairingCodePage />);
 
-        expect(toast).toHaveBeenCalledWith({ title: 'pairing.code.doneCloud' });
+        fireEvent.click(screen.getByTestId('pairing-done'));
         expect(navigate).toHaveBeenCalledWith('/', { replace: true, transition: true, direction: 'back' });
-    });
-
-    it('tells a phone that it is now a secondary device of its approver', () => {
-        mockNative = true;
-        mockState = { phase: 'done', target: { type: 'relay' }, approverName: 'developer' };
-        render(<PairingCodePage />);
-
-        expect(toast).toHaveBeenCalledWith({
-            title: 'pairing.code.doneRelayTitle:{"name":"developer"}',
-            description: 'pairing.code.doneSecondaryBody',
-        });
     });
 });

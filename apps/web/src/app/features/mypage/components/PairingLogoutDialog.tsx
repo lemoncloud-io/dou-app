@@ -2,8 +2,10 @@ import { useTranslation } from 'react-i18next';
 
 import type { runtime } from '@chatic/runtime-react';
 
-import { useCloudName } from '../../../hooks';
+import { deviceKindKey } from '../../../utils/deviceKind';
+import { pairingScope, pairingScopeLabel } from '../../../utils/pairingScope';
 import { ConfirmDialog } from '../../channels/components/ConfirmDialog';
+import { usePairingCloudName } from '../../../hooks';
 
 interface PairingLogoutDialogProps {
     logout: runtime.session.PairingAwareLogout;
@@ -12,17 +14,16 @@ interface PairingLogoutDialogProps {
 
 export const PairingLogoutDialog = ({ logout, action }: PairingLogoutDialogProps) => {
     const { t } = useTranslation();
-    const cloudName = useCloudName();
+    const cloudName = usePairingCloudName();
     const rows = logout.pending ?? [];
-    const lines = rows.map(row =>
+    const scopes = rows.map(row => pairingScope(row));
+    const lines = rows.map((row, index) =>
         [
-            row.client.name || t('pairing.approve.unknownClient'),
-            row.target.type === 'relay'
-                ? t('pairing.scope.relayLabel')
-                : t('pairing.scope.cloudLabel', { cloud: cloudName(row.target.cloudId) }),
+            t(deviceKindKey({ ...row.client, purpose: row.purpose })),
+            pairingScopeLabel(scopes[index], t, cloudName),
         ].join(' · ')
     );
-    const cloudNote = rows.some(row => row.target.type === 'cloud') ? t('pairing.logout.cloudNote') : null;
+    const cloudNote = scopes.some(scope => scope.kind !== 'account') ? t('pairing.logout.cloudNote') : null;
 
     return (
         <ConfirmDialog

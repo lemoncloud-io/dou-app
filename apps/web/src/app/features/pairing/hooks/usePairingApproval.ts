@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 
 import { runtime } from '@chatic/runtime-react';
-import type { PairingCheckView, PairingTarget } from '@chatic/http';
+import type { PairingApproveTarget, PairingCheckView } from '@chatic/http';
 
 export type PairingApprovalStep =
     | { step: 'input' }
@@ -50,7 +50,7 @@ export const usePairingApproval = () => {
     );
 
     const decide = useCallback(
-        async (decision: { target: PairingTarget } | 'deny') => {
+        async (decision: { target: PairingApproveTarget } | 'deny') => {
             if (state.step !== 'confirm') return;
             const { check } = state;
             setError(null);
@@ -87,7 +87,7 @@ export const usePairingApproval = () => {
         setCode,
         state,
         error,
-        approve: (target: PairingTarget) => decide({ target }),
+        approve: (target: PairingApproveTarget) => decide({ target }),
         deny: () => decide('deny'),
         retry,
         reset,

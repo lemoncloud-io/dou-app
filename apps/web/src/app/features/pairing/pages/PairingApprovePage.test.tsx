@@ -11,6 +11,18 @@ let mockGuest = false;
 let mockClouds: Array<{ id: string; name: string }> = [];
 let mockInvited: Array<{ id: string; name: string }> = [];
 let mockSelected = 'default';
+let mockJoined: Array<{ id: string; name: string }> | undefined;
+let mockJoinedState: 'off' | 'loading' | 'error' = 'off';
+let mockCatalogRead = true;
+let mockInvitedRead = true;
+const joinedQuery = () => {
+    if (mockJoined) return { data: mockJoined, isSuccess: true, isError: false, isPending: false, fetchStatus: 'idle' };
+    if (mockJoinedState === 'loading') {
+        return { isSuccess: false, isError: false, isPending: true, fetchStatus: 'fetching' };
+    }
+    if (mockJoinedState === 'error') return { isSuccess: false, isError: true, isPending: false, fetchStatus: 'idle' };
+    return { isSuccess: false, isError: false, isPending: true, fetchStatus: 'idle' };
+};
 const approval = {
     code: '',
     setCode: jest.fn(),
@@ -34,7 +46,6 @@ jest.mock('../../../navigation/usePageTransition', () => ({
     useNavigateWithTransition: () => navigate,
 }));
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
-jest.mock('@chatic/design-system-primitives', () => ({ cn: (...c: unknown[]) => c.filter(Boolean).join(' ') }));
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
         session: {
@@ -50,10 +61,11 @@ jest.mock('@chatic/runtime-react', () =>
 jest.mock('../../../hooks', () => ({
     useDevicePairingEnabled: () => mockEnabled,
     useIsAccountGuest: () => mockGuest,
-    useCloudSessionCatalog: () => ({ clouds: mockClouds }),
-    useInvitedClouds: () => ({ invitedClouds: mockInvited }),
+    useCloudSessionCatalog: () => ({ clouds: mockClouds, hasCloudCatalog: mockCatalogRead }),
+    useInvitedClouds: () => ({ invitedClouds: mockInvited, hasReadInvitedClouds: mockInvitedRead }),
     useCloudName: () => (id?: string) => [...mockClouds, ...mockInvited].find(c => c.id === id)?.name || id || '',
 }));
+jest.mock('../../../hooks/useCloudAccess', () => ({ useJoinedCloudList: () => joinedQuery() }));
 jest.mock('../../../ui/components', () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
 jest.mock('../hooks', () => ({
     useNow: () => 0,
@@ -90,6 +102,10 @@ beforeEach(() => {
     mockClouds = [];
     mockInvited = [];
     mockSelected = 'default';
+    mockJoined = undefined;
+    mockJoinedState = 'off';
+    mockCatalogRead = true;
+    mockInvitedRead = true;
     mockLive = false;
     Object.assign(approval, { code: '', state: { step: 'input' }, error: null });
 });
@@ -221,65 +237,182 @@ describe('PairingApprovePage', () => {
         expect(screen.getByTestId('pairing-approve-error').textContent).toBe('pairing.approve.errors.expired');
     });
 
-    it('shows who asks and approves my whole account by default on the relay', () => {
+    it('asks about the device that just showed the QR and lists what it can use', () => {
         approval.state = { step: 'confirm', check: CHECK };
         mockClouds = [{ id: '1000002', name: 'Lemon' }];
+        mockInvited = [{ id: '1000009', name: 'Lime' }];
+        mockJoined = [{ id: '1000010', name: 'Pear' }];
         render(<PairingApprovePage />);
 
-        expect(screen.getByTestId('pairing-approve-client').textContent).toBe('Chrome · macOS');
-        expect((screen.getByTestId('pairing-target-relay') as HTMLInputElement).checked).toBe(true);
-        fireEvent.click(screen.getByTestId('pairing-approve-submit'));
-        expect(approval.approve).toHaveBeenCalledWith({ type: 'relay' });
+        expect(screen.getByText('pairing.approve.question')).not.toBeNull();
+        expect(screen.getByTestId('pairing-approve-client').textContent).toBe('pairing.devices.kind.web');
+        expect(screen.getByText('pairing.approve.justShown')).not.toBeNull();
+        expect(screen.getByTestId('pairing-approve-scope').textContent).toBe(
+            'pairing.approve.home' +
+                `pairing.approve.clouds:${JSON.stringify({
+                    count: 2,
+                    parts: 'pairing.approve.cloudsOwned:{"count":1} · pairing.approve.cloudsJoined:{"count":1}',
+                })}`
+        );
+        expect(screen.getByText('pairing.approve.onlyYours')).not.toBeNull();
     });
 
-    it('names the cloud on the button once a cloud is chosen', () => {
+    it('leaves a count out of the cloud line when it is zero', () => {
         approval.state = { step: 'confirm', check: CHECK };
         mockClouds = [{ id: '1000002', name: 'Lemon' }];
-        mockSelected = '1000002';
         render(<PairingApprovePage />);
 
-        expect(screen.getByTestId('pairing-approve-submit').textContent).toBe(
-            'pairing.scope.cloudApprove:{"cloud":"Lemon"}'
+        expect(screen.getByTestId('pairing-approve-scope').textContent).toContain(
+            JSON.stringify({ count: 1, parts: 'pairing.approve.cloudsOwned:{"count":1}' })
         );
     });
 
-    it('offers an invited cloud and starts on it while the app is in it', () => {
+    it('asks the same question for a phone, and names it by its kind', () => {
+        approval.state = { step: 'confirm', check: { ...CHECK, client: { name: 'iPhone', platform: 'ios' } } };
+        render(<PairingApprovePage />);
+
+        expect(screen.getByText('pairing.approve.question')).not.toBeNull();
+        expect(screen.getByTestId('pairing-approve-client').textContent).toBe('pairing.devices.kind.phone');
+    });
+
+    it('signs the computer in to the account and every cloud this account is in, in one approval', () => {
+        approval.state = { step: 'confirm', check: CHECK };
+        mockClouds = [{ id: 'default', name: 'DoU' } as { id: string; name: string }, { id: '1000002', name: 'Lemon' }];
+        mockInvited = [{ id: '1000009', name: 'Lime' }];
+        mockJoined = [
+            { id: '1000009', name: 'Lime' },
+            { id: '1000010', name: 'Pear' },
+        ];
+        render(<PairingApprovePage />);
+
+        fireEvent.click(screen.getByTestId('pairing-approve-submit'));
+
+        expect(approval.approve).toHaveBeenCalledWith([
+            { type: 'relay' },
+            { type: 'cloud', cloudId: '1000002' },
+            { type: 'cloud', cloudId: '1000009' },
+            { type: 'cloud', cloudId: '1000010' },
+        ]);
+    });
+
+    it('trusts the server list of joined clouds over the clouds cached on this phone', () => {
+        approval.state = { step: 'confirm', check: CHECK };
+        mockInvited = [{ id: 'left', name: 'Left' }];
+        mockJoined = [{ id: '1000010', name: 'Pear' }];
+        render(<PairingApprovePage />);
+
+        fireEvent.click(screen.getByTestId('pairing-approve-submit'));
+
+        expect(approval.approve).toHaveBeenCalledWith([{ type: 'relay' }, { type: 'cloud', cloudId: '1000010' }]);
+    });
+
+    it.each([
+        ['the cloud catalog', () => (mockCatalogRead = false)],
+        ['the cached invited clouds', () => (mockInvitedRead = false)],
+        ['the joined clouds', () => (mockJoinedState = 'loading')],
+    ])('waits for %s before it can sign in', (_label, arrange) => {
+        approval.state = { step: 'confirm', check: CHECK };
+        mockClouds = [{ id: '1000002', name: 'Lemon' }];
+        arrange();
+        render(<PairingApprovePage />);
+
+        expect(screen.getByTestId('pairing-approve-clouds-loading')).not.toBeNull();
+        expect(screen.getByTestId('pairing-approve-submit').hasAttribute('disabled')).toBe(true);
+        expect(screen.getByTestId('pairing-approve-one-cloud').hasAttribute('disabled')).toBe(true);
+    });
+
+    it('says so when the joined clouds could not be read, and still signs in', () => {
+        approval.state = { step: 'confirm', check: CHECK };
+        mockClouds = [{ id: '1000002', name: 'Lemon' }];
+        mockJoinedState = 'error';
+        render(<PairingApprovePage />);
+
+        expect(screen.getByTestId('pairing-approve-joined-failed')).not.toBeNull();
+        fireEvent.click(screen.getByTestId('pairing-approve-submit'));
+        expect(approval.approve).toHaveBeenCalledWith([{ type: 'relay' }, { type: 'cloud', cloudId: '1000002' }]);
+    });
+
+    it('counts only the clouds it can send and says how many are left out', () => {
+        approval.state = { step: 'confirm', check: CHECK };
+        mockClouds = Array.from({ length: 22 }, (_, i) => ({ id: `c${i}`, name: `C${i}` }));
+        render(<PairingApprovePage />);
+
+        expect(screen.getByTestId('pairing-approve-scope').textContent).toContain('"count":19');
+        expect(screen.getByTestId('pairing-approve-clouds-left').textContent).toBe(
+            'pairing.approve.cloudsLeft:{"count":3}'
+        );
+    });
+
+    it('sends the clouds in their own order, not the active cloud first', () => {
         approval.state = { step: 'confirm', check: CHECK };
         mockClouds = [{ id: '1000002', name: 'Lemon' }];
         mockInvited = [{ id: '1000009', name: 'Lime' }];
         mockSelected = '1000009';
         render(<PairingApprovePage />);
 
-        expect((screen.getByTestId('pairing-target-1000009') as HTMLInputElement).checked).toBe(true);
         fireEvent.click(screen.getByTestId('pairing-approve-submit'));
-        expect(approval.approve).toHaveBeenCalledWith({ type: 'cloud', cloudId: '1000009' });
+
+        expect(approval.approve).toHaveBeenCalledWith([
+            { type: 'relay' },
+            { type: 'cloud', cloudId: '1000002' },
+            { type: 'cloud', cloudId: '1000009' },
+        ]);
     });
 
-    it('splits the account from the clouds, and marks each cloud as a cloud, owned or invited', () => {
+    it('signs in to the account alone when the account is in no cloud, and offers no single cloud', () => {
+        approval.state = { step: 'confirm', check: CHECK };
+        render(<PairingApprovePage />);
+
+        expect(screen.queryByTestId('pairing-approve-one-cloud')).toBeNull();
+        expect(screen.queryByTestId('pairing-approve-shared')).toBeNull();
+        fireEvent.click(screen.getByTestId('pairing-approve-submit'));
+        expect(approval.approve).toHaveBeenCalledWith([{ type: 'relay' }]);
+    });
+
+    it('opens one cloud only from the list, the active cloud first', () => {
         approval.state = { step: 'confirm', check: CHECK };
         mockClouds = [{ id: '1000002', name: 'Lemon' }];
         mockInvited = [{ id: '1000009', name: 'Lime' }];
+        mockSelected = '1000009';
         render(<PairingApprovePage />);
 
-        const account = screen.getByTestId('pairing-section-account');
-        const cloud = screen.getByTestId('pairing-section-cloud');
-        expect(account.contains(screen.getByTestId('pairing-target-relay'))).toBe(true);
-        expect(cloud.contains(screen.getByTestId('pairing-target-1000002'))).toBe(true);
-        expect(cloud.contains(screen.getByTestId('pairing-target-1000009'))).toBe(true);
+        fireEvent.click(screen.getByTestId('pairing-approve-one-cloud'));
+        const rows = screen.getAllByTestId(/^pairing-target-/);
+        expect(rows.map(row => row.getAttribute('data-testid'))).toEqual([
+            'pairing-target-1000009',
+            'pairing-target-1000002',
+        ]);
+        fireEvent.click(screen.getByTestId('pairing-target-1000002'));
 
-        const lemon = screen.getByTestId('pairing-target-1000002').closest('label');
-        const lime = screen.getByTestId('pairing-target-1000009').closest('label');
-        expect(lemon?.textContent).toBe('Lemonpairing.scope.cloudBadgepairing.scope.cloudOwned');
-        expect(lime?.textContent).toBe('Limepairing.scope.cloudBadgepairing.scope.cloudInvited');
-        expect(account.textContent).toContain('pairing.scope.relayInvitedNote');
+        expect(approval.approve).toHaveBeenCalledWith({ type: 'cloud', cloudId: '1000002' });
     });
 
-    it('drops the invited-cloud note when the account has no invited cloud', () => {
+    it('explains a shared computer in a tip', () => {
         approval.state = { step: 'confirm', check: CHECK };
         mockClouds = [{ id: '1000002', name: 'Lemon' }];
         render(<PairingApprovePage />);
 
-        expect(screen.queryByTestId('pairing-target-note')).toBeNull();
+        expect(screen.queryByRole('tooltip')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'pairing.approve.sharedWhy' }));
+        expect(screen.getByRole('tooltip').textContent).toBe('pairing.approve.sharedTip');
+    });
+
+    it('declines and closes from the confirm step', () => {
+        approval.state = { step: 'confirm', check: CHECK };
+        render(<PairingApprovePage />);
+
+        fireEvent.click(screen.getByTestId('pairing-approve-deny'));
+        expect(approval.deny).toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', { name: 'common.close' }));
+        expect(navigate).toHaveBeenCalledWith(-1);
+    });
+
+    it('shows an approval error next to the buttons', () => {
+        approval.state = { step: 'confirm', check: CHECK };
+        approval.error = 'alreadyHandled';
+        render(<PairingApprovePage />);
+
+        expect(screen.getByTestId('pairing-approve-error').textContent).toBe('pairing.approve.errors.alreadyHandled');
     });
 
     it('keeps approval off for a developer tool until it is confirmed', () => {
@@ -288,11 +421,11 @@ describe('PairingApprovePage', () => {
 
         const submit = screen.getByTestId('pairing-approve-submit') as HTMLButtonElement;
         expect(submit.disabled).toBe(true);
-        fireEvent.click(screen.getByTestId('pairing-approve-debug-confirm'));
+        fireEvent.click(screen.getByRole('checkbox', { name: 'pairing.approve.debugConfirm' }));
         expect(submit.disabled).toBe(false);
     });
 
-    it('says the web will finish and closes after approving', () => {
+    it('says it signed the device in and closes after approving', () => {
         approval.state = { step: 'approved' };
         render(<PairingApprovePage />);
 

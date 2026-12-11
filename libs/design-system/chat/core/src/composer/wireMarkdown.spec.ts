@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { $createParagraphNode, $createTextNode, $getRoot, createEditor, type LexicalEditor } from 'lexical';
+import {
+    $createLineBreakNode,
+    $createParagraphNode,
+    $createTextNode,
+    $getRoot,
+    createEditor,
+    type LexicalEditor,
+} from 'lexical';
 import { $isListNode } from '@lexical/list';
 
 import { COMPOSER_BASE_NODES } from './composerMarkdown';
@@ -106,6 +113,30 @@ describe('composer caret', () => {
             expect(readComposerMarkdownWithCaret(editor, COMPOSER_BASE_NODES)).toEqual({ markdown: md, caret });
         }
     );
+
+    it.each(['hello @jo there', '안녕하세요 @민수', 'line one\nline two'])(
+        'maps every caret in %j back to the same place',
+        markdown => {
+            for (let caret = 0; caret <= markdown.length; caret++) {
+                expect(caretAfterImport(markdown, caret)).toEqual({ markdown, caret });
+            }
+        }
+    );
+
+    it('counts a line break before the caret in a plain line', () => {
+        const editor = makeEditor();
+        editor.update(
+            () => {
+                const paragraph = $createParagraphNode();
+                $getRoot()
+                    .clear()
+                    .append(paragraph.append($createTextNode('ab'), $createLineBreakNode(), $createTextNode('cd')));
+                paragraph.select(2, 2);
+            },
+            { discrete: true }
+        );
+        expect(readComposerMarkdownWithCaret(editor, COMPOSER_BASE_NODES)).toEqual({ markdown: 'ab\ncd', caret: 3 });
+    });
 
     it('puts the caret at the end when the editor has no selection', () => {
         const editor = makeEditor();

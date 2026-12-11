@@ -1,5 +1,56 @@
 # Changelog
 
+## [2026-12-11] - root@0.187.1, @chatic/web@0.108.1
+
+### Bug Fixes
+
+- (web) end the ios keyboard's syllable after a send and read the composer once per state
+
+## [2026-12-11] - root@0.187.0, @chatic/web@0.108.0
+
+### Features
+
+- (web) make help one page with a chip per section
+- (web) call sign-in methods linked in help, and answer signing in without a phone
+- (web) make help its own screen with topics, opened from the login screen
+- (config,web) one-screen login, the question before a phone sign-in, the move screen and help
+
+### Bug Fixes
+
+- (web/auth) say link instead of move on the cloud link screen
+- (web) write login, link and help descriptions in the formal ending
+- (web) say sign in with another device and can't link in login and help
+
+### Other
+
+- test: (web-e2e) list room-search.spec.ts in the feature map
+- test: (web-e2e) map the login entry spec to auth and mypage
+- test: (web-e2e) open device pairing by its test id on either login screen
+
+## [2026-12-11] - No version updates
+
+### Bug Fixes
+
+- (agent-tools) raise an event for a thread reply
+
+## [2026-12-11] - No version updates
+
+### Features
+
+- (web/mypage) move the help entry from my page into settings
+- (web/mypage) add a help row and say link for moving a cloud
+- (web/mypage) split my page by sign-in state, add sign-in methods and a logout summary
+- (config) add the feature.auth.accountScreens flag, on in local and dev
+
+### Bug Fixes
+
+- (runtime) give the empty test snapshot its sign-in method
+- (web/mypage,auth) name the method this sign-in used and settle the description tone
+- (web/mypage) say link for sign-in methods and drop the blocked tooltip
+- (web/invite) lighten the move button and drop the per-row badge
+- (web/mypage) say another device and invited clouds on the account screens
+- (web/mypage) brace the revoke warning and refresh the my visual baseline
+
 ## [2026-12-10] - root@0.186.2, @chatic/desktop-web@0.67.2
 
 ### Bug Fixes

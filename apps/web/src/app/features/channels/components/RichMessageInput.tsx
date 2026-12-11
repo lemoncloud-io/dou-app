@@ -15,6 +15,7 @@ import {
     $isRangeSelection,
     CLEAR_HISTORY_COMMAND,
     COMMAND_PRIORITY_HIGH,
+    type EditorState,
     INSERT_PARAGRAPH_COMMAND,
     KEY_ENTER_COMMAND,
     type LexicalEditor,
@@ -27,11 +28,14 @@ import {
     COMPOSER_BASE_NODES,
     COMPOSER_THEME,
     COMPOSER_TRANSFORMERS,
+    type ComposerMarkdownWithCaret,
     readComposerMarkdownWithCaret,
 } from '@chatic/design-system-chat-core';
 import { IconSend } from '@chatic/design-system-assets/icons';
 import type { MessageInputProps } from '@chatic/design-system-components-mobile';
 import { cn } from '@chatic/design-system-primitives';
+
+import { isAppleTouchWebKit } from '../utils/attachSources';
 
 export interface RichMessageInputProps extends Omit<MessageInputProps, 'onKeyDown'> {
     onEnterKey?: (event: KeyboardEvent) => boolean;
@@ -43,6 +47,18 @@ const $selectionInListItem = (): boolean => {
     const selection = $getSelection();
     if (!$isRangeSelection(selection)) return false;
     return $findMatchingParent(selection.anchor.getNode(), $isListItemNode) !== null;
+};
+
+const restartKeyboardInput = (editor: LexicalEditor) => {
+    const root = editor.getRootElement();
+    if (!root || root.ownerDocument.activeElement !== root || !editor.isEditable() || !isAppleTouchWebKit()) return;
+    root.blur();
+    setTimeout(() => {
+        const active = root.ownerDocument.activeElement;
+        if (!root.isConnected || !editor.isEditable() || (active && active !== root.ownerDocument.body)) return;
+        root.focus({ preventScroll: true });
+        editor.focus();
+    }, 0);
 };
 
 const registerPlainEmptyLine = (editor: LexicalEditor) =>
@@ -111,10 +127,15 @@ const registerTextareaShim = (
             if (inputRef) inputRef.current = null;
             return;
         }
-        const read = () => {
+        let lastRead: { state: EditorState; result: ComposerMarkdownWithCaret } | null = null;
+        const read = (): ComposerMarkdownWithCaret => {
             const pending = pendingValue.current;
             if (pending !== null) return { markdown: pending, caret: pending.length };
-            return readComposerMarkdownWithCaret(editor, COMPOSER_BASE_NODES);
+            const state = editor.getEditorState();
+            if (lastRead?.state !== state) {
+                lastRead = { state, result: readComposerMarkdownWithCaret(editor, COMPOSER_BASE_NODES) };
+            }
+            return lastRead.result;
         };
         Object.defineProperties(root, {
             value: { configurable: true, get: () => read().markdown },
@@ -201,6 +222,7 @@ const Field = ({
     const handleSend = () => {
         if (!canSend) return;
         onSend?.(value.trim());
+        queueMicrotask(() => restartKeyboardInput(editor));
     };
 
     return (

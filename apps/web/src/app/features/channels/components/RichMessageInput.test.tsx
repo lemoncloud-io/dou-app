@@ -5,6 +5,18 @@ import { $createParagraphNode, $getRoot, $getSelection, $isRangeSelection, type 
 
 import { RichMessageInput, type RichMessageInputProps } from './RichMessageInput';
 
+const readSpy = jest.fn();
+jest.mock('@chatic/design-system-chat-core', () => {
+    const actual = jest.requireActual('@chatic/design-system-chat-core');
+    return {
+        ...actual,
+        readComposerMarkdownWithCaret: (...args: unknown[]) => {
+            readSpy();
+            return actual.readComposerMarkdownWithCaret(...args);
+        },
+    };
+});
+
 type EditableRoot = HTMLElement & { __lexicalEditor: LexicalEditor };
 
 beforeAll(() => {
@@ -216,5 +228,98 @@ describe('RichMessageInput', () => {
         fireEvent.click(box.getByRole('button', { name: 'Send' }));
 
         expect(onSend).toHaveBeenCalledWith('- a');
+    });
+
+    describe('after a send on iOS', () => {
+        const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15';
+
+        const sendFromFocusedField = async (userAgent = IPHONE) => {
+            jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
+            const box = mount({ initial: '가', onSend: jest.fn() });
+            const focus = { active: box.root as Element };
+            jest.spyOn(document, 'activeElement', 'get').mockImplementation(() => focus.active);
+            const blur = jest.spyOn(box.root, 'blur').mockImplementation(() => {
+                focus.active = document.body;
+            });
+            const refocus = jest.spyOn(box.root, 'focus').mockImplementation(() => {
+                focus.active = box.root;
+            });
+            const editorFocus = jest.spyOn(box.editor, 'focus');
+            await act(async () => {
+                fireEvent.click(box.getByRole('button', { name: 'Send' }));
+                await Promise.resolve();
+            });
+            return { box, focus, blur, refocus, editorFocus };
+        };
+
+        beforeEach(() => jest.useFakeTimers({ doNotFake: ['queueMicrotask'] }));
+        afterEach(() => {
+            jest.restoreAllMocks();
+            jest.useRealTimers();
+        });
+
+        it('restarts the keyboard input so no syllable carries over', async () => {
+            const { box, blur, refocus, editorFocus } = await sendFromFocusedField();
+            expect(blur).toHaveBeenCalledTimes(1);
+            expect(refocus).not.toHaveBeenCalled();
+
+            act(() => jest.runOnlyPendingTimers());
+            expect(refocus).toHaveBeenCalled();
+            expect(editorFocus).toHaveBeenCalled();
+            expect(document.activeElement).toBe(box.root);
+        });
+
+        it('does not take the focus back from what the send opened', async () => {
+            const { focus, refocus } = await sendFromFocusedField();
+            focus.active = document.createElement('button');
+
+            act(() => jest.runOnlyPendingTimers());
+            expect(refocus).not.toHaveBeenCalled();
+        });
+
+        it('does nothing once the field is gone', async () => {
+            const { box, refocus } = await sendFromFocusedField();
+            box.unmount();
+
+            act(() => jest.runOnlyPendingTimers());
+            expect(refocus).not.toHaveBeenCalled();
+        });
+
+        it('leaves the focus alone when the field did not have it', async () => {
+            jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IPHONE);
+            const box = mount({ initial: 'hi', onSend: jest.fn() });
+            const blur = jest.spyOn(box.root, 'blur');
+            await act(async () => {
+                fireEvent.click(box.getByRole('button', { name: 'Send' }));
+                await Promise.resolve();
+            });
+
+            expect(blur).not.toHaveBeenCalled();
+        });
+
+        it('leaves the focus alone off iOS', async () => {
+            const { blur } = await sendFromFocusedField(
+                'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131'
+            );
+            expect(blur).not.toHaveBeenCalled();
+        });
+    });
+
+    it('reads the value once per editor state however often the page asks', () => {
+        const box = mount({ initial: '**hi** @jo' });
+        const field = box.inputRef.current;
+        readSpy.mockClear();
+
+        for (let i = 0; i < 5; i++) {
+            expect(field?.value).toBe('**hi** @jo');
+            expect(field?.selectionStart).toBe(10);
+        }
+        expect(readSpy).toHaveBeenCalledTimes(1);
+
+        box.type('x');
+        readSpy.mockClear();
+        expect(field?.value).toBe('**hi** @jox');
+        expect(field?.value).toBe('**hi** @jox');
+        expect(readSpy).toHaveBeenCalledTimes(1);
     });
 });
