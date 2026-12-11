@@ -9,6 +9,13 @@ export const defaultProfile = (stage: Stage): string => join(homedir(), '.dou', 
 export const resolveProfile = (profile: string | undefined, stage: Stage = 'prod'): string =>
     resolve(profile ?? defaultProfile(stage));
 
+export const PROFILE_ENV_FILE = 'dou.env';
+
+export const profileEnvFile = (profile: string): string | undefined => {
+    const file = join(profile, PROFILE_ENV_FILE);
+    return existsSync(file) ? file : undefined;
+};
+
 export const nodeDataDirectory = (profile: string): string => join(profile, 'node');
 
 export const DEVICE_ID_FILE = 'device-id';

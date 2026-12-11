@@ -19,19 +19,15 @@ export type Wake = (dir: string) => Promise<'woken' | 'stopped' | 'none'>;
 
 export const SPAWN_GRACE_MS = 30_000;
 
-export const engineArgs = (program: string[], dir: string, stage: Stage): string[] => {
-    const envFile = join(dir, 'dou.env');
-    return [
-        ...program.slice(1),
-        '--profile',
-        dir,
-        ...(stage === 'dev' ? ['--dev'] : []),
-        ...(existsSync(envFile) ? ['--env-file', envFile] : []),
-        '--log-file',
-        join(dir, 'logs', 'node.log'),
-        'serve',
-    ];
-};
+export const engineArgs = (program: string[], dir: string, stage: Stage): string[] => [
+    ...program.slice(1),
+    '--profile',
+    dir,
+    ...(stage === 'dev' ? ['--dev'] : []),
+    '--log-file',
+    join(dir, 'logs', 'node.log'),
+    'serve',
+];
 
 export const studioShell = async (candidates: string[]): Promise<string | null> => {
     for (const dir of candidates) {
