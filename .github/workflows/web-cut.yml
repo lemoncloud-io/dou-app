@@ -1,0 +1,144 @@
+name: web-cut
+
+on:
+    workflow_dispatch:
+        inputs:
+            app:
+                description: App to cut
+                type: choice
+                required: true
+                options:
+                    - web
+                    - desktop-web
+                    - block-kit-builder
+            bump:
+                description: Version bump (auto follows the commit types)
+                type: choice
+                required: true
+                default: auto
+                options:
+                    - auto
+                    - patch
+                    - minor
+                    - major
+    # Off until the first tag-driven dev deploy passes (scripts/web-release/README.md).
+    # schedule:
+    #     - cron: '0 1,5,8 * * 1-5'
+
+permissions:
+    contents: read
+
+jobs:
+    cut:
+        name: Cut ${{ matrix.app }}
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            actions: read
+        strategy:
+            fail-fast: false
+            matrix:
+                app: ${{ fromJSON(github.event_name == 'schedule' && '["web","desktop-web","block-kit-builder"]' || format('["{0}"]', inputs.app)) }}
+        concurrency:
+            group: web-cut-${{ matrix.app }}
+            cancel-in-progress: false
+        env:
+            APP: ${{ matrix.app }}
+            BUMP: ${{ inputs.bump || 'auto' }}
+            TRIGGER: ${{ github.event_name == 'schedule' && 'scheduled' || 'manual' }}
+        steps:
+            - name: Check out develop
+              uses: actions/checkout@v4
+              with:
+                  ref: develop
+                  fetch-depth: 0
+                  token: ${{ secrets.LEMON_BOT_TOKEN }}
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version-file: '.nvmrc'
+
+            - name: Check verify on the tip of develop
+              id: verify
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  set -euo pipefail
+                  TIP=$(git rev-parse HEAD)
+                  CONCLUSION=$(gh run list --workflow verify.yml --commit "$TIP" --event push --limit 1 \
+                      --json status,conclusion --jq '.[0] | if . == null then "missing" elif .status != "completed" then "running" else .conclusion end')
+                  echo "verify on ${TIP:0:9}: ${CONCLUSION}"
+                  if [[ "$CONCLUSION" == "success" ]]; then
+                      echo "ok=true" >> "$GITHUB_OUTPUT"
+                  elif [[ "$TRIGGER" == "scheduled" ]]; then
+                      echo "ok=false" >> "$GITHUB_OUTPUT"
+                      echo "Skipped ${APP}: verify on develop ${TIP:0:9} is ${CONCLUSION}." >> "$GITHUB_STEP_SUMMARY"
+                  else
+                      echo "ok=true" >> "$GITHUB_OUTPUT"
+                      echo "::warning::verify on develop ${TIP:0:9} is ${CONCLUSION}; cutting anyway because this run is manual."
+                  fi
+
+            - name: Bump the version
+              id: bump
+              if: ${{ steps.verify.outputs.ok == 'true' }}
+              run: |
+                  set -euo pipefail
+                  SINCE=$(node scripts/web-release latest-tag --app "$APP" --env dev --merged HEAD)
+                  if [[ -z "$SINCE" ]]; then
+                      echo "::error::No ${APP}-dev-v* tag yet. The baseline tag has to exist before the first cut."
+                      exit 1
+                  fi
+                  PLAN="$RUNNER_TEMP/cut-plan.json"
+                  node scripts/version-update.js --since "$SINCE" --bump "$BUMP" --output "$PLAN" "$APP"
+                  VERSION=$(node -p "require(process.argv[1]).newVersion || ''" "$PLAN")
+                  if [[ -z "$VERSION" ]]; then
+                      echo "Skipped ${APP}: no commit since ${SINCE} touches it." >> "$GITHUB_STEP_SUMMARY"
+                      exit 0
+                  fi
+                  TAG="${APP}-dev-v${VERSION}"
+                  if git ls-remote --exit-code --tags origin "refs/tags/${TAG}" > /dev/null; then
+                      echo "::error::${TAG} already exists. Pick another bump level."
+                      exit 1
+                  fi
+                  {
+                      echo "version=${VERSION}"
+                      echo "tag=${TAG}"
+                      echo "since=${SINCE}"
+                  } >> "$GITHUB_OUTPUT"
+
+            - name: Commit, tag and push
+              if: ${{ steps.bump.outputs.tag != '' }}
+              env:
+                  VERSION: ${{ steps.bump.outputs.version }}
+                  TAG: ${{ steps.bump.outputs.tag }}
+                  ACTOR: ${{ github.event_name == 'schedule' && 'schedule' || github.actor }}
+              run: |
+                  set -euo pipefail
+                  git config user.name "github-actions[bot]"
+                  git config user.email "github-actions[bot]@users.noreply.github.com"
+                  git add "apps/${APP}/package.json"
+                  git commit -m "chore(release): bump ${APP} to ${VERSION}"
+                  MESSAGE=$(node scripts/web-release cut-message --app "$APP" --version "$VERSION" --trigger "$TRIGGER" --actor "$ACTOR")
+                  for ATTEMPT in 1 2 3; do
+                      git tag -a -f "$TAG" -m "$MESSAGE"
+                      if git push --atomic origin HEAD:refs/heads/develop "refs/tags/${TAG}"; then
+                          echo "Pushed ${TAG} at $(git rev-parse --short HEAD)."
+                          exit 0
+                      fi
+                      echo "Push ${ATTEMPT} was rejected; rebasing the bump onto develop."
+                      git pull --rebase origin develop
+                  done
+                  echo "::error::Could not push the ${APP} bump to develop."
+                  exit 1
+
+            - name: Summary
+              if: ${{ steps.bump.outputs.tag != '' }}
+              env:
+                  TAG: ${{ steps.bump.outputs.tag }}
+                  SINCE: ${{ steps.bump.outputs.since }}
+              run: |
+                  {
+                      echo "Cut \`${TAG}\` (${TRIGGER}) from changes since \`${SINCE}\`."
+                      echo "The tag push starts web-release for the dev deploy."
+                  } >> "$GITHUB_STEP_SUMMARY"
