@@ -91,6 +91,7 @@ export const ROUTES = {
         },
         account: {
             info: '/mypage/account',
+            signIns: '/mypage/account/sign-ins',
             edit: '/mypage/edit',
         },
         cloud: {

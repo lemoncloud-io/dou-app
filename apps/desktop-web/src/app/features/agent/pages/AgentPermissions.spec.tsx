@@ -15,8 +15,15 @@ vi.mock('@chatic/host-web-desktop-shell', async importOriginal => ({
     getAgentApi: () => ({ request: shell.request }),
 }));
 
+const names = vi.hoisted(() => ({ byId: new Map<string, string>() }));
+vi.mock('../../../shared', async importOriginal => ({
+    ...(await importOriginal<object>()),
+    useAuthorNames: () => names.byId,
+}));
+
 import '../../../../i18n';
 
+import { useKnownChannelsStore } from '../../../shared';
 import { AgentPermissions } from './AgentPermissions';
 
 const ok = (value: unknown): AgentResult => ({ ok: true, value });
@@ -207,6 +214,48 @@ describe('AgentPermissions', () => {
         );
         show();
 
+        fireEvent.click(await screen.findByRole('radio', { name: /Only the rooms I pick/ }));
+
         expect(await screen.findByText('Allow reading and save to see your rooms.')).toBeTruthy();
+    });
+
+    it('lists rooms only once Claude reads picked rooms', async () => {
+        shell.answer = engine({ tier: 'read', allowRooms: ['*'] });
+        show();
+
+        fireEvent.click(await screen.findByRole('radio', { name: /Only the rooms I pick/ }));
+
+        expect(await screen.findByRole('checkbox', { name: 'Design' })).toBeTruthy();
+        fireEvent.click(radio(/Every room, including new ones/));
+        expect(screen.queryByRole('checkbox', { name: 'Design' })).toBeNull();
+    });
+
+    it('names rooms without a title the way the room list does', async () => {
+        useKnownChannelsStore.setState({
+            byCloud: {
+                c1: {
+                    dm: { channelId: 'dm', placeId: 'p1', name: '', peerId: 'u9', seenAt: 1 },
+                    me: { channelId: 'me', placeId: 'p1', name: '', self: true, seenAt: 1 },
+                },
+            },
+        });
+        names.byId = new Map([['u9', 'Mina']]);
+        shell.answer = engine(
+            { tier: 'read', allowRooms: ['r1'] },
+            {
+                rooms: ok([
+                    { id: 'r1', title: 'Design' },
+                    { id: 'dm', title: '' },
+                    { id: 'me', title: '' },
+                    { id: 'r9', title: '' },
+                    { id: 'notes', title: '#self' },
+                ]),
+            }
+        );
+        show();
+
+        expect(await screen.findByRole('checkbox', { name: 'Mina' })).toBeTruthy();
+        expect(screen.getAllByRole('checkbox', { name: 'You' })).toHaveLength(2);
+        expect(screen.getByRole('checkbox', { name: 'Untitled room' })).toBeTruthy();
     });
 });

@@ -13,7 +13,7 @@ import { expect, test } from '../support/test';
 const openSignIn = async (page: Page): Promise<void> => {
     await page.goto('/');
     await myTab(page).click();
-    await page.getByText('Sign in required').click();
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Sign in to DoU' })).toBeVisible();
 };
 

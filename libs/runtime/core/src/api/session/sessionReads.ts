@@ -28,4 +28,6 @@ export const getUidInCloud = (cloudId: string): string | null => readSession().u
 
 export const isPairedSession = (): boolean => readSession().pairing.isPairedSession;
 
+export const getSessionSignInMethod = (): SessionSnapshot['signInMethod'] => readSession().signInMethod;
+
 export const isInOwnCloudSession = (): boolean => readSession().pairing.isInOwnCloudSession;

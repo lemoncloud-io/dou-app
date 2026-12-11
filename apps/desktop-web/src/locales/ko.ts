@@ -976,6 +976,7 @@ export const ko: EnTranslation = {
         '여기 있는 방에만 Claude가 글을 올려요. 그래도 올릴 때마다 채팅에서 먼저 물어봐요. 읽을 수 있는 방만 보여요.',
     'agent.everyReadableRoom': '읽을 수 있는 모든 방',
     'agent.noRooms': '방이 없어요.',
+    'agent.untitledRoom': '이름 없는 방',
     'agent.roomsUnavailable': '읽기를 허용하고 저장하면 방 목록이 보여요.',
     'agent.more': '올리기 횟수 제한',
     'agent.speedHelp': 'Claude가 너무 자주 올리지 않게 막아요.',

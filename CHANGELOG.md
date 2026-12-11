@@ -1,5 +1,37 @@
 # Changelog
 
+## [2026-12-10] - root@0.186.2, @chatic/desktop-web@0.67.2
+
+### Bug Fixes
+
+- (desktop-web) jump a reaction notification to the message reacted to
+
+## [2026-12-10] - root@0.186.1, @chatic/desktop-web@0.67.1
+
+### Bug Fixes
+
+- (desktop-web) name untitled rooms on the Claude permissions tab
+
+## [2026-12-10] - No version updates
+
+### Features
+
+- (web/channels) say which room a thread opened from search lives in
+
+## [2026-12-10] - No version updates
+
+### Features
+
+- (web/channels) search a room in place instead of on the search page (ADR-0415)
+
+### Bug Fixes
+
+- (design-system) let the search input shrink so its trailing slot stays on screen
+
+### Refactor
+
+- (web/channels) draw the room search controls with design-system components
+
 ## [2026-12-09] - No version updates
 
 ### Features

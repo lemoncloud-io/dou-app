@@ -3,12 +3,13 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { SettingsPage } from './SettingsPage';
 
 const mockHaptic = jest.fn();
+const mockNavigate = jest.fn();
 const setTheme = jest.fn();
 
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 jest.mock('../../../navigation/usePageTransition', () => ({
     ...jest.requireActual('../../../navigation/usePageTransition'),
-    useNavigateWithTransition: () => jest.fn(),
+    useNavigateWithTransition: () => mockNavigate,
 }));
 const mockOpenStore = jest.fn();
 let mockProfileGuest = false;
@@ -16,6 +17,7 @@ let mockAccountGuest = false;
 let mockGuestCloudSave = false;
 let mockDeviceOnlyCount = 0;
 let mockStoreUpdate = false;
+let mockAccountScreens = false;
 jest.mock('@chatic/runtime-react', () => {
     const { browserAppShell, fakeRuntimeModule } = require('@chatic/runtime-react/testing');
     return fakeRuntimeModule({
@@ -35,7 +37,12 @@ jest.mock('@chatic/design-system-components-mobile', () => ({
     ),
 }));
 jest.mock('@chatic/design-system-patterns-mobile', () => ({
-    MenuCard: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    MenuCard: ({ title, children }: { title?: string; children: React.ReactNode }) => (
+        <section>
+            {title}
+            {children}
+        </section>
+    ),
     ListRow: ({ title, trailing, onClick }: { title: string; trailing?: React.ReactNode; onClick?: () => void }) => (
         <div>
             <button type="button" onClick={onClick}>
@@ -56,6 +63,7 @@ jest.mock('../../../hooks/useDeviceInfo', () => ({
 }));
 jest.mock('../../../hooks/useDevicePairingEnabled', () => ({ useDevicePairingEnabled: () => false }));
 jest.mock('../../../hooks/useCloudAccess', () => ({ useGuestCloudSaveEnabled: () => mockGuestCloudSave }));
+jest.mock('../../../hooks/useAccountScreensEnabled', () => ({ useAccountScreensEnabled: () => mockAccountScreens }));
 jest.mock('../../invite/hooks/useJoinedCloudRows', () => ({ useDeviceOnlyCloudCount: () => mockDeviceOnlyCount }));
 jest.mock('../../../hooks', () => ({
     useIsAccountGuest: () => mockAccountGuest,
@@ -74,7 +82,8 @@ jest.mock('../hooks', () => ({
 jest.mock('../components', () => ({
     AppIconSelectSheet: () => null,
     LanguageSelectSheet: () => null,
-    PairingLogoutDialog: () => null,
+    PairingLogoutDialog: () => <div data-testid="pairing-logout" />,
+    AccountLogoutDialog: ({ open }: { open: boolean }) => (open ? <div role="alertdialog">account</div> : null),
     LogoutDialog: ({ isOpen, description }: { isOpen: boolean; description?: string }) =>
         isOpen ? <div role="dialog">{description}</div> : null,
 }));
@@ -89,6 +98,7 @@ beforeEach(() => {
     mockAccountGuest = false;
     mockGuestCloudSave = false;
     mockDeviceOnlyCount = 0;
+    mockAccountScreens = false;
 });
 
 describe('SettingsPage — logout and the account session', () => {
@@ -126,6 +136,27 @@ describe('SettingsPage — logout and the account session', () => {
         fireEvent.click(screen.getByText('mypage.logout'));
 
         expect(screen.getByRole('dialog').textContent).toBe('');
+    });
+});
+
+describe('SettingsPage — account screens logout', () => {
+    it('S8: opens the one logout dialog and drops the separate pairing dialog', () => {
+        mockAccountScreens = true;
+        render(<SettingsPage />);
+
+        expect(screen.queryByTestId('pairing-logout')).toBeNull();
+        fireEvent.click(screen.getByText('mypage.logout'));
+
+        expect(screen.getByRole('alertdialog').textContent).toBe('account');
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('S20: no logout when no account is signed in, with only this flag on', () => {
+        mockAccountScreens = true;
+        mockAccountGuest = true;
+        render(<SettingsPage />);
+
+        expect(screen.queryByText('mypage.logout')).toBeNull();
     });
 });
 
@@ -184,5 +215,30 @@ describe('SettingsPage — the app icon row', () => {
         render(<SettingsPage />);
 
         expect(screen.queryByText('mypage.appIconSettings')).toBeNull();
+    });
+});
+
+describe('SettingsPage — help', () => {
+    it.each([
+        ['signed in', false],
+        ['signed out', true],
+    ])('%s: Help is the first support item and opens /help', (_state, guest) => {
+        mockAccountScreens = true;
+        mockAccountGuest = guest;
+        render(<SettingsPage />);
+
+        const help = screen.getByText('mypage.settings.help');
+        const feedback = screen.getByText('mypage.feedback');
+        expect(help.compareDocumentPosition(feedback) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(help.closest('section')?.textContent).toContain('mypage.settings.sections.support');
+        fireEvent.click(help);
+
+        expect(mockNavigate).toHaveBeenLastCalledWith('/help');
+    });
+
+    it('is not offered without the account screens flag', () => {
+        render(<SettingsPage />);
+
+        expect(screen.queryByText('mypage.settings.help')).toBeNull();
     });
 });

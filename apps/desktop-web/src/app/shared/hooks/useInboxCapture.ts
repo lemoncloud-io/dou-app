@@ -85,6 +85,7 @@ const captureReaction = async ({ placeId, channel, chat }: ChannelChatFeed): Pro
         channelId: channel.id,
         ...whereOf(channel),
         chatNo: chat.chatNo,
+        targetChatNo: target.chatNo,
         content: truncateMentionPreview(messagePreview(target)),
         ownerName: chatSenderName(chat, placeId),
         ownerId: authorId,

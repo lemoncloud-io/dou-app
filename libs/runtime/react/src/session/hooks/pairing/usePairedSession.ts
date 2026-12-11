@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { isPairedSession, readSession, subscribeSession } from '@chatic/runtime/api';
+import { getSessionSignInMethod, isPairedSession, readSession, subscribeSession } from '@chatic/runtime/api';
 
 export const useIsPairedSession = (): boolean =>
     useSyncExternalStore(subscribeSession, isPairedSession, isPairedSession);
@@ -12,3 +12,6 @@ export const usePairedCloudIds = (): string[] => useSyncExternalStore(subscribeS
 
 export const usePairedCloudNames = (): Record<string, string> =>
     useSyncExternalStore(subscribeSession, readCloudNames, readCloudNames);
+
+export const useSessionSignInMethod = (): ReturnType<typeof getSessionSignInMethod> =>
+    useSyncExternalStore(subscribeSession, getSessionSignInMethod, getSessionSignInMethod);
