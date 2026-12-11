@@ -216,7 +216,7 @@ describe('runtimeBackend', () => {
         emit([{ channelId: 'r1', lastNo: 5, chat: chat() }]);
         emit([{ channelId: 'r1', lastNo: 9, chat: chat({ id: 'r1:9', chatNo: 9 }) }]);
         await new Promise(resolve => setTimeout(resolve, 10));
-        expect(calls.refreshed).toEqual([{ channelId: 'r1', limit: 4 }]);
+        expect(calls.refreshed).toEqual([{ channelId: 'r1', limit: 4, cursorNo: 10 }]);
         expect(seen).toEqual(['r1:7', 'r1:9']);
     });
 
@@ -230,6 +230,61 @@ describe('runtimeBackend', () => {
         emit([{ channelId: 'r1', lastNo: 6, chat: chat({ id: 'r1:6', chatNo: 6, parentId: 'r1:3' }) }]);
         await new Promise(resolve => setTimeout(resolve, 0));
         expect(replies).toEqual([true]);
+    });
+
+    it('delivers a thread reply although the newest feed message did not change', async () => {
+        const mine = chat({ id: 'r1:5', chatNo: 5, ownerId: 'u1' });
+        const reply = chat({ id: 'r1:6', chatNo: 6, parentId: '5' });
+        const { backend, emit } = build({ chats: [mine, reply] });
+        const seen: Array<[string, boolean]> = [];
+        backend.subscribe(incoming => seen.push([incoming.message.id, incoming.repliesToMe]));
+        await new Promise(resolve => setTimeout(resolve, 0));
+        emit([{ channelId: 'r1', lastNo: 5, chat: mine }]);
+        emit([{ channelId: 'r1', lastNo: 6, chat: mine }]);
+        await new Promise(resolve => setTimeout(resolve, 10));
+        expect(seen).toEqual([['r1:6', true]]);
+    });
+
+    it('does not deliver an earlier message again when only a reply or a reaction arrived', async () => {
+        const theirs = chat();
+        const reaction = chat({ id: 'r1:6', chatNo: 6, subType: 'reaction' });
+        const system = chat({ id: 'r1:7', chatNo: 7, stereo: 'system' });
+        const { backend, emit } = build({ chats: [theirs, reaction, system] });
+        const seen: string[] = [];
+        backend.subscribe(incoming => seen.push(incoming.message.id));
+        await new Promise(resolve => setTimeout(resolve, 0));
+        emit([{ channelId: 'r1', lastNo: 5, chat: theirs }]);
+        emit([{ channelId: 'r1', lastNo: 7, chat: theirs }]);
+        await new Promise(resolve => setTimeout(resolve, 10));
+        expect(seen).toEqual([]);
+    });
+
+    it('knows my message and a reply to it by the id I have in that room', async () => {
+        const mine = chat({ id: 'r1:5', chatNo: 5, ownerId: 'u9', owner$: { id: 'u9' } });
+        const reply = chat({ id: 'r1:6', chatNo: 6, parentId: '5' });
+        const own = chat({ id: 'r1:7', chatNo: 7, ownerId: 'u9', owner$: { id: 'u9' } });
+        const { backend, emit } = build({
+            chats: [mine, reply, own],
+            channels: [channel({ $join: { userId: 'u9' } })],
+        });
+        const seen: Array<[string, boolean]> = [];
+        backend.subscribe(incoming => seen.push([incoming.message.id, incoming.repliesToMe]));
+        await new Promise(resolve => setTimeout(resolve, 0));
+        emit([{ channelId: 'r1', lastNo: 7, chat: own }]);
+        await new Promise(resolve => setTimeout(resolve, 10));
+        expect(seen).toEqual([['r1:6', true]]);
+    });
+
+    it('does not report the history that fills an empty cache after the start', async () => {
+        const history = [chat({ id: 'r1:4', chatNo: 4 }), chat()];
+        const { backend, emit } = build({ chats: history });
+        const seen: string[] = [];
+        backend.subscribe(incoming => seen.push(incoming.message.id));
+        await new Promise(resolve => setTimeout(resolve, 0));
+        emit([{ channelId: 'r1', lastNo: 0, chat: null }]);
+        emit([{ channelId: 'r1', lastNo: 5, chat: chat() }]);
+        await new Promise(resolve => setTimeout(resolve, 10));
+        expect(seen).toEqual([]);
     });
 
     it('delivers a reply even when its parent cannot be read', async () => {

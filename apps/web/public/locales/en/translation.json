@@ -3125,24 +3125,17 @@
             "deviceOnlyInfo": "You were invited without signing in, so it only shows on this phone. Link it to your account to see it on other devices.",
             "blockedInfo": "Your account is already in this cloud, so it can't be linked. You can keep using it on this phone as before.",
             "pairedOnly": "Only this one is linked",
-            "mine": "My clouds",
             "joined": "Invited clouds",
-            "blocked": "Can't link",
             "pairedOnlyInfo": "Your phone linked only this cloud. To see others, connect with your phone again.",
-            "infoAbout": "About {{kind}}"
+            "blocked": "Can't link",
+            "infoAbout": "About {{kind}}",
+            "mine": "My clouds"
         },
         "loginSheet": {
             "title": "Link {{name}} to your account?",
             "description": "Signing in links this cloud to that account. It shows on your other devices too."
         },
         "save": {
-            "title": "Link the clouds you joined on this device to your account?",
-            "description": "Once linked, they show when you sign in on other devices. Chats and profiles stay as they are.",
-            "partial": "Linked {{done}} of {{total}}",
-            "later": "Later",
-            "confirm": "Link to account",
-            "retry_one": "Retry {{count}} cloud",
-            "retry_other": "Retry {{count}} clouds",
             "row": {
                 "saved": "Linked",
                 "blocked": "Can't link",
@@ -3153,16 +3146,16 @@
             "save": "Link",
             "hiddenSaved_one": "{{count}} cloud linked to an account shows again when you sign in.",
             "hiddenSaved_other": "{{count}} clouds linked to an account show again when you sign in.",
+            "emptyJoined": "You have no invited clouds",
             "title": "Clouds",
             "sectionHome": "Default",
-            "create": "Create a cloud",
-            "move": "Link",
             "moved": "Linked to your account",
+            "move": "Link",
             "moveBlocked": "This cloud can't be linked. You can keep using it on this phone as before.",
             "moveFailed": "We couldn't link it to your account. Try again in a moment.",
-            "emptyJoined": "You have no invited clouds",
-            "emptyJoinedDescription": "Clouds you are invited to show up here",
-            "moveUnavailable": "This cloud can't be linked right now."
+            "moveUnavailable": "This cloud can't be linked right now.",
+            "create": "Create a cloud",
+            "emptyJoinedDescription": "Clouds you are invited to show up here"
         },
         "myPageRow_one": "{{count}} cloud only on this phone · Link to account",
         "myPageRow_other": "{{count}} clouds only on this phone · Link to account",
@@ -3180,5 +3173,147 @@
         "myPageSignedOut_other": "{{count}} clouds joined without signing in",
         "logoutKeeps_one": "You can keep using {{count}} cloud joined without signing in on this device after you log out.",
         "logoutKeeps_other": "You can keep using {{count}} clouds joined without signing in on this device after you log out."
+    },
+    "oneScreenLogin": {
+        "title": "Sign in to DoU",
+        "subtitle": "Sign in to pick up the same chats and clouds on your other devices.",
+        "phone": "Continue with phone number",
+        "qr": "Sign in with another device",
+        "qrHint": "Connect with a QR or a code",
+        "newOrReturning": "If it's your first time, a new account is made. If you used this way before, you go back to that account.",
+        "help": "Help"
+    },
+    "newAccountCheck": {
+        "title": "Have you used DoU with Google or Apple?",
+        "body": "Sign in that way to keep your chats in one account.",
+        "bodyQr": "If you use it that way in the phone app, sign in with another device to keep your chats in one account.",
+        "google": "Sign in with Google",
+        "apple": "Sign in with Apple",
+        "firstTime": "It's my first time, continue with my number",
+        "cannotMerge": "An account made with a number can't be merged later."
+    },
+    "linkClouds": {
+        "signedIn": "Signed in",
+        "title": "Link the clouds you joined on this device to your account?",
+        "description": "Once linked, they show when you sign in on other devices. Chats and profiles stay as they are.",
+        "partial": "Linked {{done}} of {{total}}",
+        "move_one": "Link {{count}} cloud",
+        "move_other": "Link {{count}} clouds",
+        "later": "Later",
+        "retry_one": "Retry {{count}} cloud",
+        "retry_other": "Retry {{count}} clouds",
+        "rowLabel": "Link {{name}}",
+        "blockedReason": "Your account is already in this cloud, so it can't be linked. You can keep using it on this phone as before.",
+        "row": {
+            "deviceOnly": "Joined without signing in",
+            "moved": "Linked",
+            "blocked": "Can't link",
+            "retry": "Connection lost"
+        }
+    },
+    "help": {
+        "title": "Help",
+        "sectionsLabel": "Help topics",
+        "faqTitle": "Common questions",
+        "sections": {
+            "account": {
+                "title": "Accounts and clouds",
+                "cards": {
+                    "account": {
+                        "title": "DoU account",
+                        "body": "Where your chats and clouds are kept. Any sign-in method linked to your account gets you into the same account."
+                    },
+                    "cloud": {
+                        "title": "Cloud",
+                        "body": "A space where people gather to chat. Besides DoU Home, which is there from the start, you can make one or be invited to one."
+                    },
+                    "device": {
+                        "title": "This device",
+                        "body": "You can use DoU without signing in. Clouds you're invited to in the meantime only show on this phone."
+                    }
+                }
+            },
+            "signIn": {
+                "title": "Ways to sign in",
+                "cards": {
+                    "methods": {
+                        "title": "Ways you can sign in",
+                        "body": "Sign in with Google, Apple or a phone number. A method you've never used makes a new account."
+                    },
+                    "addMethod": {
+                        "title": "Link another method",
+                        "body": "Link one under MY › Sign-in methods. Any linked method signs in to the same account."
+                    }
+                }
+            },
+            "otherDevice": {
+                "title": "Sign in on another device",
+                "cards": {
+                    "qr": {
+                        "title": "Connect with a QR or a code",
+                        "steps": {
+                            "1": "Open DoU on the computer and tap \"Sign in with another device\".",
+                            "2": "On your phone, open MY › Sign in on another device.",
+                            "3": "Scan the QR or enter the code, then tap \"Sign in\" to sign the computer in."
+                        }
+                    },
+                    "devices": {
+                        "title": "Signed-in devices",
+                        "body": "See them under MY › Signed-in devices. If you didn't add a device, sign it out."
+                    }
+                }
+            },
+            "invited": {
+                "title": "Clouds you're invited to",
+                "cards": {
+                    "accept": {
+                        "title": "Accept an invite",
+                        "body": "Accept while signed in and it goes into your account and shows on your other devices. Accept without signing in and it only shows on this phone."
+                    },
+                    "move": {
+                        "title": "Link to account",
+                        "body": "Clouds accepted without signing in can be linked to your account from MY › Link to account. Once linked, they show on your other devices too."
+                    },
+                    "cannotMove": {
+                        "title": "Clouds that can't be linked",
+                        "body": "A cloud marked \"Can't link\" can only be used on this phone. Keep using it as you do now."
+                    }
+                }
+            }
+        },
+        "faq": {
+            "newPhone": {
+                "q": "How do I carry on with a new phone?",
+                "a": "Sign in on the new phone the way you did before. The clouds linked to your account and your chats show as they were."
+            },
+            "numberChanged": {
+                "q": "What if the invited number has changed?",
+                "a": "Ask the person who invited you to invite your current number again."
+            },
+            "whyCode": {
+                "q": "Why does a phone number get a code?",
+                "a": "The code is sent by text to check that the number is yours."
+            },
+            "splitAccounts": {
+                "q": "My account is split in two",
+                "a": "Accounts can't be merged. Sign in with a method linked to the account that has your chats and clouds."
+            },
+            "removeMethod": {
+                "q": "How do I unlink a method?",
+                "a": "A method can't be unlinked once it's linked."
+            },
+            "qrNotScanning": {
+                "q": "The QR won't scan",
+                "a": "Enter the 8-digit number shown on the computer into your phone instead. If the camera isn't available, allow it in Settings."
+            },
+            "linkNotOpening": {
+                "q": "The invite link won't open",
+                "a": "Invite links expire after a while. Ask the person who invited you for a new invite."
+            },
+            "noPhone": {
+                "q": "What if I don't have a phone?",
+                "a": "A signed-in desktop app can approve too. In the desktop app, open Settings › Approve web sign-in and enter the 8-digit number shown on screen."
+            }
+        }
     }
 }

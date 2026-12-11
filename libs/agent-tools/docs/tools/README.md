@@ -7,7 +7,7 @@ Names and schemas follow the parked Rust `dou-mcp` crate, and so do outputs with
 | `clouds_list`     | read                | The active cloud and the user id; the relay is `default`, the runtime relay slot.             |
 | `rooms_list`      | read                | Every room (all pages) with unread count, plus whether each is readable and writable.         |
 | `messages_read`   | read, allowed room  | A page of messages, oldest first.                                                             |
-| `thread_read`     | read, allowed room  | A thread parent and its replies.                                                              |
+| `thread_read`     | read, allowed room  | A thread parent and its replies. `parentId` is the parent id or its number.                   |
 | `messages_search` | read, allowed rooms | Keyword search in one room or all allowed rooms; local cache only.                            |
 | `unread_digest`   | read                | Unread messages of allowed rooms.                                                             |
 | `room_members`    | read, allowed room  | Members of a room, named from its user roster; works without a place.                         |

@@ -66,24 +66,26 @@ flowchart LR
 
 ## Saving
 
-- **The link screen** (on screen the action is "연동", en `Link to account`) opens once, right after a sign-in, when there are candidates. Rows start
-  checked. Linking calls `link-guest` for each in turn and marks every row with its outcome. All linked
-  closes the screen and goes to the cloud list; any failure shows the partial result ("Linked 1 of 2")
-  with a retry for the rows that lost the connection. "Later" closes it; My page keeps a row that
-  counts the clouds only on this phone and reopens the screen.
+- **The move screen** (`features/auth/components/LinkCloudsScreen.tsx`, a full screen) opens once,
+  right after a sign-in, when there are candidates. Its copy says "연동" (link): "2곳 연동하기" on the
+  button, "나중에" (Later) under it. Rows start checked. The button calls `link-guest` for each in turn
+  and marks every row with its outcome; a blocked row shows its reason in place. All moved closes the
+  screen; any failure shows the partial result ("2곳 중 1곳 연동됨") with a retry for the rows that
+  lost the connection. "Later" closes it; My page keeps a row that counts the clouds only on this phone
+  and reopens the screen. Details are in [auth/login-entry.md](../auth/login-entry.md#move-screen).
 - **The cloud list** (`CloudSessionSheet`) is titled "클라우드" (en `Clouds`) and has three sections:
   "기본" (`Default`, DoU Home), "내 클라우드" (`My clouds`) and "초대받은 클라우드" (`Invited clouds`), with "클라우드 만들기"
   (`Create a cloud`) under the whole list. Invited clouds is the server's joined list merged with the device records
   the current sign-in state may see.
 - **Cloud kinds** are defined once, in `home/components/cloud-session/cloudKinds.ts`: made by you, joined,
-  joined without signing in, only this one is open, and can't link. Each has one name and one ⓘ text, and
+  joined without signing in, only this one is linked, and can't link. Each has one name and one ⓘ text, and
   `CloudKindTag` / `CloudKindInfo` draw them in the cloud list; other screens that name a kind should draw it
   the same way so the words match. The section heads carry the ⓘ of their kind; a row carries a tag only when it differs from its
   section.
 - **A row only this device holds** carries the "로그인 없이 참여" tag (en `Joined without signing in`) with
   the ⓘ inside it, and a "연동" (`Link`) button. Signed in, the button links it to the account at once and says
   "계정에 연동했어요"; signed out, it opens a sign-in sheet (Google, Apple, phone) and links that cloud once
-  the sign-in lands, then opens the link screen if other candidates remain. A link the server refuses (409)
+  the sign-in lands, then opens the move screen if other candidates remain. A link the server refuses (409)
   turns the row into "연동할 수 없음" (`Can't link`) with no button for that account only (kept per account on the
   device); another account still sees the button. A 403 or 404 only says it can't be linked now. Signed in, the button waits
   until the joined list has been read, and Invited clouds shows a placeholder, not "nothing joined", while it loads.
