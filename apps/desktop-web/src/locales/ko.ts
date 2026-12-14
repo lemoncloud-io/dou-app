@@ -388,6 +388,7 @@ export const ko: EnTranslation = {
     'saved.emptyHint': '메시지의 다른 작업 메뉴에서 저장한 항목에 추가를 고르면 여기에 모여요.',
     'saved.deviceLocal': '이 기기에만 저장돼요.',
     'saved.otherPlace': '다른 플레이스',
+    'saved.unavailable': '이 클라우드에 없는 플레이스의 메시지예요',
     'threads.title': '스레드',
     'threads.cardLabel': '{{where}}에서 {{owner}} 님이 시작한 스레드',
     'threads.cardLabelNoOwner': '{{where}}의 스레드',

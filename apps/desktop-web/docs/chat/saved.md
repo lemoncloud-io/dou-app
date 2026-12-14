@@ -60,8 +60,10 @@ of the snapshot.
   and the snapshot still holds the words it was saved for, so it counts as unreadable. A readable
   root alone does not make a card live, since it may not be one of the saved messages. A saved message
   that cannot be read while others can keeps its snapshot card, under the live one.
-- Only a message saved in this very place is read live. Channel ids repeat across places and clouds,
-  so a message saved elsewhere, or recorded without a place, always shows its snapshot.
+- Only a message saved in this very cloud and place is read live, and only such a message is named
+  after a channel of this place. Channel ids repeat across places and clouds, so a message saved
+  elsewhere shows its snapshot. On the Default Cloud its one place is pinned, so any item saved there
+  counts. An item from before clouds were recorded counts only when it names this very place.
 - The bookmark on a live card unsaves every message on it. A single row's own menu unsaves just that
   one, and the card shrinks.
 
@@ -73,6 +75,18 @@ card, so a click refused while a place switch runs leaves the page in place. Eve
 conversation closes it too: picking a room from a list, a search hit, an OS notification (the room
 already open included), a new selection, and a cloud switch, whose items are another cloud's. The
 card last opened stays marked when the page opens again.
+
+Saved items are kept per device, not per cloud, so the page also lists messages saved in another
+cloud or in the Default Cloud. An item records the cloud it was saved in (`cloudId`) and the session's
+site id as its place. Items stored before that (store version 0) named the Default Cloud's place
+`default`; the store's migration turns those into `cloudId: 'default'` with no place. Opening an item
+of another cloud does not switch the place: the place belongs to that cloud, and asking this cloud's
+server for it fails (`@siteId[...] is invalid`). It goes through the pending open instead, which
+switches to the item's cloud first and then to its place, as an OS notification does
+([push-routing.md](./push-routing.md)); a Default Cloud item names no place there. An older item
+records no cloud: it opens here only when its place is one of this cloud's, and otherwise says its
+place is not in this cloud and stays put. So does an item whose place this cloud no longer lists.
+`savedOpenTarget` makes that call.
 
 The bookmark on a card unsaves it, as the message's own menu does.
 

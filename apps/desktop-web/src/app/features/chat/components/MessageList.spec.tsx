@@ -18,6 +18,7 @@ vi.mock('@chatic/runtime-react', async () =>
         },
         session: {
             getActiveServerContext: () => ({ siteId: 'S1' }),
+            getGlobalSessionContext: () => ({ cloud: { cloudId: 'K1', siteId: 'S1' } }),
             useGlobalSession: () => ({ activeServer: { siteId: 'S1' } }),
         },
     })
@@ -432,7 +433,11 @@ describe('MessageList', () => {
         );
         clickRowMenuItem('Save for later');
 
-        expect(useSavedItemsStore.getState().items['C1:1']).toMatchObject({ content: 'see you at noon' });
+        expect(useSavedItemsStore.getState().items['C1:1']).toMatchObject({
+            content: 'see you at noon',
+            cloudId: 'K1',
+            placeId: 'S1',
+        });
     });
 
     describe('editing my message', () => {

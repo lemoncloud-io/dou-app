@@ -74,9 +74,12 @@ app), the link is judged again when it lands.
 ## Scope of what the screen reads
 
 - The channel list is scoped by the session's site id, not by the UI's selected place. The Default Cloud
-  spans several sites (the relay's own site holds the Self Channel) and its UI scope is a `default`
-  sentinel, which is a cloud id and matches no channel record. Only an invite join selects a site there,
-  so it usually has none and its rows are listed without one, a new account's Self Channel among them.
+  spans several sites (the relay's own site holds the Self Channel). Only an invite join selects a site
+  there, so it usually has none and its rows are listed without one, a new account's Self Channel among
+  them.
+- The selected place is the session's site id on every cloud, the Default Cloud included, as on mobile
+  web. `default` is the Default Cloud's id and never a place id: a place id goes to the server in
+  `auth.switch`, and no server has a site by that name (the default site's id is `0000`).
 - A subscription cloud with no place still lists its 1:1s, but only once the places are known to be
   empty; while they load or a switch runs, "no place" just means "not yet". With no place left the
   session's site id is not read at all, since after the last place is deleted it still names that place

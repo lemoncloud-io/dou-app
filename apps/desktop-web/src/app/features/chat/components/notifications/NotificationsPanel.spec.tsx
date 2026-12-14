@@ -310,7 +310,7 @@ describe('NotificationsPanel place scope', () => {
 
     it("names a scoped item outside the UI place by the name kept with it, not that place's same-id channel", () => {
         seed(item('away', { placeId: 'P2', channelName: 'roadmap' }));
-        renderPanel(vi.fn(), { currentPlaceId: 'default', placeScope: new Set(['P1', 'P2']) });
+        renderPanel(vi.fn(), { currentPlaceId: 'P0', placeScope: new Set(['P1', 'P2']) });
 
         const card = screen.getByRole('button', { name: /away body/ });
         expect(card.textContent).toContain('roadmap');

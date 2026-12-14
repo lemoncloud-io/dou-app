@@ -19,6 +19,7 @@ export * from './railSelection';
 export * from './pendingOpenRoute';
 export * from './openPlaceFor';
 export * from './pendingRedirectPlace';
+export * from './savedOpenTarget';
 export * from './elsewhereChannels';
 export * from './landingTarget';
 export * from './jumpReturn';

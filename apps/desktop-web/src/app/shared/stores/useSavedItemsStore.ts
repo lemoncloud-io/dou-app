@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-import type { ChatAttachmentKind } from '@chatic/runtime-react';
+import { RELAY_CLOUD_ID, type ChatAttachmentKind } from '@chatic/runtime-react';
 import { deviceStore, persistStorageOver } from '../../storage';
 
 /** What a saved message carried, snapshotted with it: the Files filter and the card's file tile read it. */
@@ -33,6 +33,7 @@ export interface SavedItem {
     ownerId?: string;
     /** Place the message belongs to — groups the list + drives cross-place jump. */
     placeId?: string;
+    cloudId?: string;
     /** Root chatNo string when this message is a thread reply; absent = top-level. */
     parentId?: string;
     /** When the message was sent; absent on items saved before it was kept. */
@@ -41,6 +42,14 @@ export interface SavedItem {
     attachment?: SavedAttachment;
     savedAt: number;
 }
+
+const withRelayCloud = (items: Record<string, SavedItem> | undefined): Record<string, SavedItem> =>
+    Object.fromEntries(
+        Object.entries(items ?? {}).map(([id, item]) => [
+            id,
+            item.placeId === RELAY_CLOUD_ID ? { ...item, placeId: undefined, cloudId: RELAY_CLOUD_ID } : item,
+        ])
+    );
 
 interface SavedItemsState {
     items: Record<string, SavedItem>;
@@ -71,7 +80,18 @@ export const useSavedItemsStore = create<SavedItemsState>()(
                     return { items: next };
                 }),
         }),
-        { name: 'chatic-saved-items', storage: persistStorageOver(deviceStore) }
+        {
+            name: 'chatic-saved-items',
+            storage: persistStorageOver(deviceStore),
+            version: 1,
+            migrate: (persisted, version) =>
+                version < 1
+                    ? {
+                          ...(persisted as SavedItemsState),
+                          items: withRelayCloud((persisted as SavedItemsState)?.items),
+                      }
+                    : persisted,
+        }
     )
 );
 

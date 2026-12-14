@@ -1,4 +1,5 @@
 import { startPerfTrace } from '@chatic/perf';
+import { RELAY_CLOUD_ID } from '@chatic/data-model';
 import { cloudSession } from '../session/cloudSession';
 import { getGlobalSessionContext, getSelectedSiteId } from '@chatic/session';
 
@@ -34,6 +35,9 @@ export const isSiteSwitchInFlight = (): boolean => switchesInFlight > 0;
  * made of.
  */
 export const switchSite = async (siteId: string): Promise<void> => {
+    if (siteId === RELAY_CLOUD_ID) {
+        throw new Error(`[switchSiteViaSocket] '${siteId}' names the home cloud, not a place`);
+    }
     const prevSiteId = getSelectedSiteId();
     if (siteId === prevSiteId) {
         return;

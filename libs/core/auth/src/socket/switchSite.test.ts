@@ -106,6 +106,17 @@ describe('switchSiteViaSocket', () => {
         expect(mockedHandleRevoked).not.toHaveBeenCalled();
     });
 
+    it('refuses the home cloud id as a place before anything reaches the server', async () => {
+        const authSwitch = jest.fn();
+        mockedGetSelected.mockReturnValue('site-old');
+        withUser('u1');
+        mockedGetManager.mockReturnValue(makeManager(authSwitch));
+
+        await expect(switchSite('default')).rejects.toThrow('names the home cloud');
+        expect(authSwitch).not.toHaveBeenCalled();
+        expect(mockedApply).not.toHaveBeenCalled();
+    });
+
     it('throws without touching the sid when there is no active user', async () => {
         mockedGetSelected.mockReturnValue('site-old');
         withUser(null);
