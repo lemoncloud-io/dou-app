@@ -111,7 +111,7 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
         {
             name: 'app_reload',
             annotations: LOCAL_UI,
-            description: 'Reload the web page shown in the DoU desktop window.',
+            description: "Reload this profile's DoU web page in the DoU Studio window.",
             inputSchema: object(),
             handler: forward('reload', true),
         },
@@ -131,7 +131,7 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
             name: 'screenshot',
             annotations: READ_ONLY,
             description:
-                'Capture the DoU desktop window as a PNG image. scope "window" (the default) is the whole window as the person sees it, with the Studio panel when it is open; "page" is the DoU page alone.',
+                'Capture the DoU Studio window as a PNG image. scope "window" (the default) is the whole window as the person sees it, with the Studio panel when it is open, or this profile\'s page alone when the profile is in no pane; "page" is this profile\'s DoU page alone.',
             inputSchema: object({ scope: { type: 'string', enum: SHOT_SCOPES } }),
             async handler(params) {
                 allow(false);
@@ -167,7 +167,8 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
         {
             name: 'mini_app_open',
             annotations: LOCAL_UI,
-            description: 'Open a mini-app in the DoU desktop window: a built folder or an http(s) URL.',
+            description:
+                'Open a mini-app in its own DoU Studio window for this profile: a built folder or an http(s) URL.',
             inputSchema: object({ source: { type: 'string' } }, { additionalProperties: true }),
             handler: forward('mini_app_open', true),
         },
@@ -188,14 +189,14 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
         {
             name: 'studio_get',
             annotations: READ_ONLY,
-            description: `Read the desktop Studio state: { state (screen, net, notify, checkout, theme, perms), panel (expanded or not), app (the app settings), source, devices, sandboxAllowed, cursor, keys }. The Studio changes the environment the DoU web runs in. ${STUDIO_PERMS}`,
+            description: `Read the DoU Studio state: { state (screen, net, notify, checkout, theme, perms), panel (expanded or not), app (the app settings), source, devices, sandboxAllowed, cursor, keys }. The Studio changes the environment the DoU web runs in. ${STUDIO_PERMS}`,
             inputSchema: object(),
             handler: forward('studio.get', false),
         },
         {
             name: 'studio_set',
             annotations: LOCAL_UI,
-            description: `Change one Studio setting in the desktop shell, like the virtual shell's options.set; answers { key, rev, applied }. ${STUDIO_KEYS} An unknown key is unknown_key, a wrong value bad_value. ${STUDIO_PERMS}`,
+            description: `Change one Studio setting in DoU Studio, like the virtual shell's options.set; answers { key, rev, applied }. ${STUDIO_KEYS} An unknown key is unknown_key, a wrong value bad_value. ${STUDIO_PERMS}`,
             inputSchema: object({ key: { type: 'string' }, value: {} }, { required: ['key', 'value'] }),
             async handler(params) {
                 allow(true);
@@ -224,7 +225,7 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
         {
             name: 'studio_push',
             annotations: LOCAL_UI,
-            description: `Show a test push in the desktop shell, like the virtual shell's push.tap: the same delivery as a real push, routed by notify.mode; a tap opens roomId in cloud cid and site sid. Answers { delivered }. Ids hold letters, digits and - _ . : only. ${STUDIO_PERMS}`,
+            description: `Show a test push in DoU Studio, like the virtual shell's push.tap: the same delivery as a real push, routed by notify.mode; a tap opens roomId in cloud cid and site sid. Answers { delivered }. Ids hold letters, digits and - _ . : only. ${STUDIO_PERMS}`,
             inputSchema: object(
                 {
                     title: { type: 'string' },

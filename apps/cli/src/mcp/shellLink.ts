@@ -15,7 +15,7 @@ const AREA_HINT = 'The person allows areas in the Studio permission table; an ag
 
 const SHELL_CODES = ['not_allowed', 'unknown_key', 'bad_value', 'unavailable', 'failed'];
 
-const STUDIO_NOT_READY = 'The desktop Studio is not ready yet; try again in a moment.';
+const STUDIO_NOT_READY = 'This profile is not ready in DoU Studio yet; try again in a moment.';
 const STUDIO_FAILED = 'The shell could not apply this; logs_tail with file shell has the details.';
 
 const codedError = (error: {
