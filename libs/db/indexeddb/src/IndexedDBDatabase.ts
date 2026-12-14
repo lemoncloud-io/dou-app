@@ -17,8 +17,11 @@ export const CHAT_MEDIA_INDEX = 'chat_media_index';
 
 export const UNSENT_CHAT_NO = 0;
 
+const OPEN_ATTEMPTS = 3;
+
 export class IndexedDBDatabase implements IndexedDbConnection {
     private dbPromise: Promise<IDBDatabase>;
+    private failedOpens = 0;
 
     constructor() {
         this.dbPromise = this.openDB();
@@ -26,7 +29,18 @@ export class IndexedDBDatabase implements IndexedDbConnection {
 
     private openDB(): Promise<IDBDatabase> {
         return new Promise<IDBDatabase>((resolve, reject) => {
-            const request = indexedDB.open(DB_NAME, DB_VERSION);
+            const fail = (error: unknown) => {
+                this.failedOpens += 1;
+                logger.error('CACHE', 'web cache failed to open', { error, data: { attempt: this.failedOpens } });
+                reject(error);
+            };
+            let request: IDBOpenDBRequest;
+            try {
+                request = indexedDB.open(DB_NAME, DB_VERSION);
+            } catch (error) {
+                fail(error);
+                return;
+            }
 
             request.onupgradeneeded = event => {
                 const db = (event.target as IDBOpenDBRequest).result;
@@ -64,6 +78,7 @@ export class IndexedDBDatabase implements IndexedDbConnection {
 
             request.onsuccess = () => {
                 const db = request.result;
+                this.failedOpens = 0;
                 db.onclose = () => {
                     logger.warn('CACHE', 'web cache closed unexpectedly — reopening');
                     this.dbPromise = this.openDB();
@@ -76,15 +91,18 @@ export class IndexedDBDatabase implements IndexedDbConnection {
                 resolve(db);
             };
 
-            request.onerror = () => {
-                logger.error('CACHE', 'web cache failed to open', { error: request.error });
-                reject(request.error);
-            };
+            request.onerror = () => fail(request.error);
         });
     }
 
-    private async getDB(): Promise<IDBDatabase> {
-        return this.dbPromise;
+    private getDB(): Promise<IDBDatabase> {
+        const current = this.dbPromise;
+        return current.catch(error => {
+            if (this.dbPromise !== current) return this.dbPromise;
+            if (this.failedOpens >= OPEN_ATTEMPTS) throw error;
+            this.dbPromise = this.openDB();
+            return this.dbPromise;
+        });
     }
 
     private promisifyRequest<T>(request: IDBRequest<T>): Promise<T> {
