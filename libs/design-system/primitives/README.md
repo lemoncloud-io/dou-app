@@ -185,7 +185,8 @@ Three files hold something the name does not give away:
     taller of `--safe-bottom` and `--keyboard-height`: `SNACKBAR_BAR_GAP_PX` (8px) over `--toast-lift` — the height
     of the tallest bar a screen keeps pinned to the bottom — or `SNACKBAR_EDGE_GAP_PX` (16px) when no bar asks. The toaster sits above the router and cannot see what is
     showing, so each bar asks for its own lift with `useToastLift(px)` while it is mounted; a bar whose
-    measured height includes the bottom inset uses `useToastLiftOverInset(px)`, which takes the inset off because
+    measured height includes the bottom inset uses `useToastLiftOverInset(px, insetVars?)`, which takes the inset off (by default the larger of
+    `--safe-bottom` and `--keyboard-height`; pass the variables the bar actually pads for) because
     the toaster adds it back. Which bars publish is listed in `apps/web/docs/shell/layout-shell.md`. The hook keeps them in one registry so bars can mount and unmount in any order. The sum is exported as `SNACKBAR_OFFSET` and set on the viewport as
     `--snackbar-offset`, which the host's `snackbar-in` / `snackbar-out` keyframes read so the slide
     starts and ends fully below the screen edge. The exit keyframe starts from Radix's
@@ -422,7 +423,7 @@ editing the primitive.
 
 Call `useToast()` from anywhere; the store is module-level, so no provider is needed. One toast
 shows at a time unless the app calls `setToastLimit` — a new one then drops the oldest. `duration`
-comes from `toaster.tsx` (`TOAST_DURATION_MS`, 3s; an error 6s) unless the call passes one. The mobile
+comes from `toaster.tsx` (`TOAST_DURATION_MS`, 3s; an error or a snackbar with an action 6s; 0 closes at once) unless the call passes one. The mobile
 `Toaster` counts it itself and hands Radix `Infinity`, because Radix pauses its own timer on touch and window
 blur and the WebView does not always send the events that resume it.
 Desktop's own `AppToaster` keeps a `destructive` toast until it is closed and raises the limit to 3;

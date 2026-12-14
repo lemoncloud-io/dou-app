@@ -25,7 +25,8 @@ whatever was there.
 ## Decision
 
 1. **The toaster runs the close timer itself.** Radix gets `duration={Infinity}`, so it never starts
-   one; each snackbar closes after its own duration (3s, an error 6s, a caller's `duration` wins),
+   one; each snackbar closes after its own duration (3s; 6s for an error or a snackbar with an action, which is tapped rather than read; a caller's
+   `duration` wins, and 0 closes at once),
    counted from when it appears. Nothing pauses it. A new snackbar replacing the one on screen starts a
    fresh timer, and swiping still closes it early.
 2. **It rests 8px above the tallest bottom bar, or 16px above the inset when there is none.** The offset
@@ -35,7 +36,8 @@ whatever was there.
    (the link-clouds and purchase-done screens; the others hold a `FloatingButton`, which already
    published), the channel-manage read and leave row, and the
    invite-waiting screen's disabled composer. A bar whose measured height includes its bottom-inset
-   padding publishes it through `useToastLiftOverInset`, which takes the inset off, so the inset is not
+   padding publishes it through `useToastLiftOverInset`, which takes the inset off (only `--safe-bottom`
+   for the selection bars, which do not pad for the keyboard), so the inset is not
    counted twice.
 3. **It slides in over 200ms, not 320ms.** Resting lower, it has less distance to travel, and at 320ms a
    three-second snackbar spent a tenth of its life arriving. The curve and the 220ms slide out stay.
