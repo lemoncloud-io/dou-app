@@ -87,7 +87,7 @@ module.exports = {
                 'slide-out-to-top': 'slide-out-to-top 0.3s ease-in',
                 'fade-in': 'fade-in 0.2s ease-out',
                 'fade-out': 'fade-out 0.2s ease-in',
-                'snackbar-in': 'snackbar-in 320ms cubic-bezier(0.2, 0.9, 0.3, 1)',
+                'snackbar-in': 'snackbar-in 200ms cubic-bezier(0.2, 0.9, 0.3, 1)',
                 'snackbar-out': 'snackbar-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards',
                 'cloud-bounce': 'cloud-bounce 600ms ease-out',
             },

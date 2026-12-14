@@ -157,8 +157,8 @@ Tapping empty space closes the keyboard on every screen — [keyboard-dismiss.md
 
 ## Snackbar clearance (`--toast-lift`)
 
-The snackbar (`@chatic/design-system-primitives`'s `Toaster`, mounted once in `AppRuntime`) rests at the bottom, 16px
-above the taller of `--safe-bottom` and `--keyboard-height`, plus a fixed floor of 80px (`TOAST_MIN_LIFT_PX`, the tab bar's geometry) so the toast is at the same height on screens with their own button rows too. `AppRuntime` sits above the router, so
+The snackbar (`@chatic/design-system-primitives`'s `Toaster`, mounted once in `AppRuntime`) rests at the bottom,
+above the taller of `--safe-bottom` and `--keyboard-height`: 8px over the tallest bar a screen pins there, or 16px over the inset when there is none. `AppRuntime` sits above the router, so
 the toaster cannot tell what is pinned to the bottom. Each bar tells it instead, by calling the
 kit's `useToastLift(px)` with its own height while it is mounted:
 
@@ -170,6 +170,20 @@ kit's `useToastLift(px)` with its own height while it is mounted:
 | `MediaViewer`'s share and save bar                        | 76px, while the bar shows                     |
 | `PhotoEditor`'s footer (strip, tool row, send)            | its measured height, while the editor is open |
 | `AttachPanel` (the chat composer's attach panel)          | its body height, while it is open             |
+| The room and thread composer                              | its height above the inset                    |
+| `KeyboardAwareLayout`'s `footer`                          | its height above the inset                    |
+| `ScreenLayout`'s `footer` (link clouds, purchase done)    | its height above the inset                    |
+| `PlaceChannelManagePage`'s read and leave row             | its height above the inset                    |
+| `InviteWaitingPage`'s disabled composer row               | its height above the inset                    |
+| `SelectionActionBar` pinned to the screen (notifications) | its height above the inset                    |
+| `FileSelectionActionBar` (room files)                     | its height above the inset                    |
+| `DocumentViewer`'s action bar                             | 76px, while the bar shows                     |
+
+A bar pinned to the bottom that publishes nothing is covered by the snackbar: there is no floor to hide the
+omission. A bar whose measured height includes its own bottom-inset padding hands it to
+`useToastLiftOverInset` (in apps/web, `useBottomChromeToastLift`), which takes the inset off because the
+toaster adds it back; a screen's own bar measures itself with `useChromeInsets`. A `ScreenLayout` footer that is a
+`FloatingButton` publishes twice with the same height, which the registry takes once.
 
 The hook keeps every active lift in one registry and writes the tallest to `--toast-lift` on
 `<html>`, so bars can come and go in any order: a dialog's CTA that opens over the tab bar keeps its
@@ -189,9 +203,10 @@ and the `closed` twin): a bare `motion-reduce:animate-none` loses to the state r
 positioned toasts (the in-app push banner) clear the notch with `--safe-top`, which the native WebView injects
 and which falls back to 0 in a browser; only `top` is set, so bottom toasts keep the toaster's defaults.
 
-On screens with a bottom composer (the chat room) nothing else publishes a lift, so the snackbar sits
-over the composer until it times out or is swiped away — above the attach panel while that is open, as
-it rides above the keyboard. The decision and its alternatives are ADR-0160.
+On screens with a bottom composer (the chat room, a thread) the composer publishes its height above the
+inset through `useBottomChromeToastLift`, and the attach panel its own while it is open. The snackbar closes
+on the toaster's timer, which nothing pauses: Radix's pause on touch and window blur never resumed in the
+WebView. The decisions and their alternatives are ADR-0160 and ADR-0422.
 
 ## The attach panel takes the keyboard's place
 

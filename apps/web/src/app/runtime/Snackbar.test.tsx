@@ -4,7 +4,8 @@ import {
     SNACKBAR_ERROR_DURATION_MS,
     SNACKBAR_OFFSET,
     TOAST_DURATION_MS,
-    TOAST_MIN_LIFT_PX,
+    SNACKBAR_BAR_GAP_PX,
+    SNACKBAR_EDGE_GAP_PX,
     Toaster,
     useToastLift,
 } from '@chatic/design-system-primitives/components/ui/toaster';
@@ -28,7 +29,8 @@ describe('snackbar (ui-kit Toaster in apps/web)', () => {
         expect(SNACKBAR_OFFSET).toContain('var(--safe-bottom, 0px)');
         expect(SNACKBAR_OFFSET).toContain('var(--keyboard-height, 0px)');
         expect(SNACKBAR_OFFSET).toContain('var(--toast-lift, 0px)');
-        expect(SNACKBAR_OFFSET).toContain(`${TOAST_MIN_LIFT_PX}px`);
+        expect(SNACKBAR_OFFSET).toContain(`var(--toast-lift, 0px) + ${SNACKBAR_BAR_GAP_PX}px`);
+        expect(SNACKBAR_OFFSET).toContain(`${SNACKBAR_EDGE_GAP_PX}px`);
     });
 
     it("replaces the primitive's top-slide animations with the snackbar's own", () => {
@@ -88,6 +90,77 @@ describe('snackbar (ui-kit Toaster in apps/web)', () => {
         } finally {
             jest.useRealTimers();
         }
+    });
+
+    describe('closes on its timer whatever happens to the window or the pointer', () => {
+        const state = (title: string) =>
+            screen.queryByText(title)?.closest('li')?.getAttribute('data-state') ?? 'closed';
+
+        beforeEach(() => jest.useFakeTimers());
+        afterEach(() => jest.useRealTimers());
+
+        it('after the window loses focus and never gets it back', () => {
+            render(<Toaster label="Notifications" closeLabel="Close" />);
+            raise();
+            expect(state('Place notifications are off.')).toBe('open');
+
+            act(() => void window.dispatchEvent(new Event('blur')));
+            act(() => void jest.advanceTimersByTime(TOAST_DURATION_MS + 50));
+
+            expect(state('Place notifications are off.')).toBe('closed');
+        });
+
+        it('after a touch that leaves no pointerleave behind', () => {
+            render(<Toaster label="Notifications" closeLabel="Close" />);
+            raise();
+
+            expect(state('Place notifications are off.')).toBe('open');
+            const item = screen.getByText('Place notifications are off.').closest('li') as HTMLElement;
+            act(() => void item.dispatchEvent(new Event('pointermove', { bubbles: true })));
+            act(() => void jest.advanceTimersByTime(TOAST_DURATION_MS + 50));
+
+            expect(state('Place notifications are off.')).toBe('closed');
+        });
+
+        it('restarts the timer when a new snackbar replaces the one on screen', () => {
+            render(<Toaster label="Notifications" closeLabel="Close" />);
+            raise();
+            act(() => void jest.advanceTimersByTime(TOAST_DURATION_MS - 500));
+            act(() => void toast({ title: 'Link copied.' }));
+            act(() => void jest.advanceTimersByTime(1000));
+
+            expect(state('Link copied.')).toBe('open');
+
+            act(() => void jest.advanceTimersByTime(TOAST_DURATION_MS));
+            expect(state('Link copied.')).toBe('closed');
+        });
+
+        it("follows a caller's own duration, and stays up for Infinity", () => {
+            render(<Toaster label="Notifications" closeLabel="Close" />);
+            act(() => void toast({ title: 'Marked as read.', duration: 5000 }));
+
+            act(() => void jest.advanceTimersByTime(TOAST_DURATION_MS + 500));
+            expect(state('Marked as read.')).toBe('open');
+            act(() => void jest.advanceTimersByTime(5000 - TOAST_DURATION_MS));
+            expect(state('Marked as read.')).toBe('closed');
+
+            act(() => void toast({ title: 'Reconnecting.', duration: Infinity }));
+            act(() => void jest.advanceTimersByTime(SNACKBAR_ERROR_DURATION_MS * 3));
+            expect(state('Reconnecting.')).toBe('open');
+        });
+
+        it('hands focus to the region when it closes with focus inside it', () => {
+            render(<Toaster label="Notifications" closeLabel="Close" />);
+            act(() => void toast({ variant: 'destructive', title: 'Message not sent' }));
+
+            screen.getByRole('button', { name: 'Close' }).focus();
+            act(() => void jest.advanceTimersByTime(SNACKBAR_ERROR_DURATION_MS + 50));
+
+            expect(state('Message not sent')).toBe('closed');
+            expect(document.activeElement).toBe(
+                screen.getByRole('region', { name: 'Notifications' }).querySelector('ol')
+            );
+        });
     });
 
     describe('useToastLift', () => {
