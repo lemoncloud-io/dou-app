@@ -36,7 +36,7 @@ git tag desktop-studio-dev-v<x.y.z> "$c" && git push origin desktop-studio-dev-v
 git tag desktop-studio-prod-v<x.y.z> desktop-studio-dev-v<x.y.z>^{} && git push origin desktop-studio-prod-v<x.y.z>
 ```
 
-The run builds macOS arm64 and x64 `.dmg` files and a Windows installer, signs and notarizes the Mac builds,
+The run builds a macOS arm64 `.dmg` (Apple silicon only) and a Windows installer, signs and notarizes the Mac build,
 signs the updater archives, creates the release (a pre-release for dev) and uploads `latest.json` to both
 update feeds: `desktop-studio-<env>-updates`, which builds from this route read, and the old
 `dou-studio-<env>-updates`, which installed v0.1.0 and v0.2.0 apps read until they update. A release that already
