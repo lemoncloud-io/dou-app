@@ -13,6 +13,7 @@
             "room-read.spec.ts",
             "room-search.spec.ts",
             "chaos/offline-send.spec.ts",
+            "chaos/rapid-send-order.spec.ts",
             "chaos/room-entry-socket-loss.spec.ts",
             "chaos/room-first-page-refused.spec.ts",
             "load/image-room.spec.ts",
