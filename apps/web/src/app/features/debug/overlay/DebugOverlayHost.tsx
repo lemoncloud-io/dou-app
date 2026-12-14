@@ -1,13 +1,13 @@
 import { useEffect } from 'react';
 
 import { ErrorBoundary } from 'react-error-boundary';
-import { Bug } from 'lucide-react';
 
 import { runtime } from '@chatic/runtime-react';
 
 import { metricsCollector } from '../metrics/MetricsCollector';
 import { useDebugMode } from '../hooks';
 import { debugOverlayActions, useDebugOverlayState } from './overlayStore';
+import { DebugLauncher } from './DebugLauncher';
 import { DebugPanel } from './DebugPanel';
 
 function MetricsSocketReporter() {
@@ -27,15 +27,7 @@ export const DebugOverlayHost = () => {
     return (
         <ErrorBoundary FallbackComponent={OverlayCrashNotice}>
             <MetricsSocketReporter />
-            {!isOpen && (
-                <button
-                    onClick={() => debugOverlayActions.open()}
-                    className="fixed bottom-4 right-4 z-50 flex items-center gap-1.5 rounded-full border border-border bg-card/95 px-3 py-1.5 font-mono text-xs text-muted-foreground shadow-lg backdrop-blur transition-colors hover:text-foreground"
-                >
-                    <Bug size={13} />
-                    debug
-                </button>
-            )}
+            {!isOpen && <DebugLauncher onOpen={() => debugOverlayActions.open()} />}
             {isOpen && <DebugPanel />}
         </ErrorBoundary>
     );
