@@ -20,7 +20,8 @@ shell ([`shell.md`](./shell.md)).
 | this checkout's built web folder      | a debug build from this checkout: release builds refuse folders for `--app`                                                                      |
 | a change under `apps/desktop-studio`  | a debug build from this checkout                                                                                                                 |
 
-Never load a dev server in the prod app: the web reads its stage from the shell and would run as prod.
+The prod app can load the dev web or a dev server too (from the release that takes a loopback source): the web
+then runs as its own stage, while the shell's engine and sign-in hand-off stay prod, so sign in with a phone code.
 
 Check before starting: `ls /Applications | grep -x 'DoU Studio Dev.app'` (or `DoU Studio.app` for prod), its version
 with `defaults read "/Applications/DoU Studio Dev.app/Contents/Info" CFBundleShortVersionString`, and `cargo --version`
