@@ -10,6 +10,7 @@ import type {
     OnFirstScreenReadyPayload,
     OnGetContactsPayload,
     OnNavigatePayload,
+    OnAckAppEventPayload,
     OnOpenCameraPayload,
     OnOpenDocumentPayload,
     OnOpenPhotoLibraryPayload,
@@ -48,6 +49,7 @@ export type SystemAppMessageDataMap = {
     OnChangeAppIcon: OnChangeAppIconPayload;
     Pong: PongPayload;
     OnWebAppReady: OnWebAppReadyPayload;
+    OnAckAppEvent: OnAckAppEventPayload;
     OnCopyToClipboard: OnCopyToClipboardPayload;
     OnTriggerHaptic: OnTriggerHapticPayload;
 };

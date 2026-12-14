@@ -46,74 +46,6 @@ describe('AppBridgeHost Buffering & Event Flushing', () => {
         );
     });
 
-    it('holds an event for the next page and sends it on that page’s first readiness message only', async () => {
-        const host = new AppBridgeHost({ sendToWeb: mockSendToWeb, protocol: JsonProtocol });
-        const request = (type: string, refId: string): string =>
-            JSON.stringify({ type, refId, version: BRIDGE_VERSION, data: {} });
-        const sentTypes = (): string[] =>
-            mockSendToWeb.mock.calls.map(([raw]: [string]) => (JSON.parse(raw) as { type: string }).type);
-
-        await host.handleMessage(request('WebAppReady', '1'));
-        mockSendToWeb.mockClear();
-
-        host.pushEventToNextPage<'OnNavigate'>({
-            type: 'OnNavigate',
-            success: true,
-            data: { path: '/channels/c1/room' },
-        });
-        host.pushEvent<'OnBackPressed'>({ type: 'OnBackPressed', success: true, data: {} });
-        expect(sentTypes()).toEqual(['OnBackPressed']);
-
-        await host.handleMessage(request('SendLog', '2'));
-        expect(sentTypes()).not.toContain('OnNavigate');
-
-        await host.handleMessage(request('WebAppReady', '3'));
-        const navigate = mockSendToWeb.mock.calls
-            .map(([raw]: [string]) => JSON.parse(raw) as { type: string; data?: { path?: string } })
-            .find(message => message.type === 'OnNavigate');
-        expect(navigate?.data?.path).toBe('/channels/c1/room');
-
-        mockSendToWeb.mockClear();
-        await host.handleMessage(request('Ping', '4'));
-        expect(sentTypes()).toEqual(['Pong']);
-    });
-
-    it('sends an across-reload event now, but holds it for the next page while a reload is under way', async () => {
-        const host = new AppBridgeHost({ sendToWeb: mockSendToWeb, protocol: JsonProtocol });
-        const request = (type: string, refId: string): string =>
-            JSON.stringify({ type, refId, version: BRIDGE_VERSION, data: {} });
-        const sentTypes = (): string[] =>
-            mockSendToWeb.mock.calls.map(([raw]: [string]) => (JSON.parse(raw) as { type: string }).type);
-        const navigate = (path: string) =>
-            host.pushEventAcrossReload<'OnNavigate'>({ type: 'OnNavigate', success: true, data: { path } });
-
-        await host.handleMessage(request('WebAppReady', '1'));
-        mockSendToWeb.mockClear();
-
-        navigate('/channels/live/room');
-        expect(sentTypes()).toEqual(['OnNavigate']);
-        mockSendToWeb.mockClear();
-
-        expect(host.isPageReloading()).toBe(false);
-        expect(host.beginPageReload()).toBe(true);
-        expect(host.isPageReloading()).toBe(true);
-        expect(host.beginPageReload()).toBe(false);
-        navigate('/channels/first-tap/room');
-        navigate('/channels/after-crash/room');
-        expect(sentTypes()).toEqual([]);
-
-        await host.handleMessage(request('WebAppReady', '2'));
-        const held = mockSendToWeb.mock.calls
-            .map(([raw]: [string]) => JSON.parse(raw) as { type: string; data?: { path?: string } })
-            .filter(m => m.type === 'OnNavigate');
-        expect(held.map(m => m.data?.path)).toEqual(['/channels/after-crash/room']);
-        expect(host.isPageReloading()).toBe(false);
-        mockSendToWeb.mockClear();
-
-        navigate('/channels/next/room');
-        expect(sentTypes()).toEqual(['OnNavigate']);
-    });
-
     it('hands the WebAppReady declaration to onAppReady', async () => {
         const onAppReady = jest.fn();
         const host = new AppBridgeHost({ sendToWeb: mockSendToWeb, protocol: JsonProtocol, onAppReady });
@@ -474,8 +406,8 @@ describe('AppBridgeHost handshake capability lists', () => {
     it('advertises only what the host itself answers when the shell registers nothing', async () => {
         const report = await handshake(new AppBridgeHost({ sendToWeb: mockSendToWeb }));
 
-        expect(report.supportedWebMessages.sort()).toEqual(['Ping', 'WebAppReady']);
-        expect(report.supportedAppMessages.sort()).toEqual(['OnWebAppReady', 'Pong']);
+        expect(report.supportedWebMessages.sort()).toEqual(['AckAppEvent', 'Ping', 'WebAppReady']);
+        expect(report.supportedAppMessages.sort()).toEqual(['OnAckAppEvent', 'OnWebAppReady', 'Pong']);
     });
 
     it('advertises a registered handler with its paired reply, and drops one unregistered', async () => {
@@ -609,5 +541,147 @@ describe('AppBridgeHost sub WebView options', () => {
         );
 
         expect(replies().map(message => message.type)).toEqual(['OnBackPressed', 'ERROR']);
+    });
+});
+
+describe('AppBridgeHost acked app events', () => {
+    let sent: jest.Mock;
+
+    const request = (type: string, refId: string, data: Record<string, unknown> = {}): string =>
+        JSON.stringify({ type, refId, version: BRIDGE_VERSION, data });
+    const navigations = (): { ackId?: string; redelivered?: boolean; data: { path: string } }[] =>
+        sent.mock.calls
+            .map(
+                ([raw]: [string]) =>
+                    JSON.parse(raw) as { type: string; ackId?: string; redelivered?: boolean; data: { path: string } }
+            )
+            .filter(message => message.type === 'OnNavigate');
+    const navigate = (host: AppBridgeHost, path: string) =>
+        host.pushEvent<'OnNavigate'>({ type: 'OnNavigate', success: true, data: { path } });
+    const pageReady = (host: AppBridgeHost, refId: string, ackedAppEvents: string[] = ['OnNavigate']) =>
+        host.handleMessage(request('WebAppReady', refId, { ackedAppEvents }));
+
+    beforeEach(() => {
+        sent = jest.fn();
+    });
+
+    it('sends an acked event with an ackId, and sends it again to the next page until acked', async () => {
+        const host = new AppBridgeHost({ sendToWeb: sent, protocol: JsonProtocol });
+        await pageReady(host, 'p1');
+
+        navigate(host, '/channels/c1/room');
+        const [first] = navigations();
+        expect(first.ackId).toEqual(expect.any(String));
+        expect(first.redelivered).toBeUndefined();
+
+        sent.mockClear();
+        await pageReady(host, 'p2');
+
+        expect(navigations()).toEqual([expect.objectContaining({ ackId: first.ackId, redelivered: true })]);
+    });
+
+    it('stops sending once the page acks it', async () => {
+        const host = new AppBridgeHost({ sendToWeb: sent, protocol: JsonProtocol });
+        await pageReady(host, 'p1');
+        navigate(host, '/channels/c1/room');
+        const [first] = navigations();
+
+        sent.mockClear();
+        await host.handleMessage(request('AckAppEvent', 'a1', { ackId: first.ackId }));
+        const replies = sent.mock.calls.map(([raw]: [string]) => (JSON.parse(raw) as { type: string }).type);
+        await pageReady(host, 'p2');
+
+        expect(navigations()).toEqual([]);
+        expect(replies).toEqual(['OnAckAppEvent']);
+    });
+
+    it('keeps only the latest unacked event of a type', async () => {
+        const host = new AppBridgeHost({ sendToWeb: sent, protocol: JsonProtocol });
+        await pageReady(host, 'p1');
+        navigate(host, '/channels/first/room');
+        navigate(host, '/channels/second/room');
+
+        sent.mockClear();
+        await pageReady(host, 'p2');
+
+        expect(navigations().map(message => message.data.path)).toEqual(['/channels/second/room']);
+    });
+
+    it('drops an unacked event when the next page does not ack that type', async () => {
+        const host = new AppBridgeHost({ sendToWeb: sent, protocol: JsonProtocol });
+        await pageReady(host, 'p1', []);
+        navigate(host, '/channels/c1/room');
+
+        sent.mockClear();
+        await pageReady(host, 'p2', []);
+        await pageReady(host, 'p3');
+
+        expect(navigations()).toEqual([]);
+    });
+
+    it('keeps nothing for a page that declares no list, so a later page is not sent what it handled', async () => {
+        const host = new AppBridgeHost({ sendToWeb: sent, protocol: JsonProtocol });
+        await host.handleMessage(request('WebAppReady', 'old-web'));
+        navigate(host, '/channels/c1/room');
+
+        sent.mockClear();
+        await pageReady(host, 'new-web');
+
+        expect(navigations()).toEqual([]);
+    });
+
+    it('drops what it kept when a page handshakes without the list', async () => {
+        const host = new AppBridgeHost({ sendToWeb: sent, protocol: JsonProtocol });
+        await pageReady(host, 'p1');
+        navigate(host, '/channels/c1/room');
+
+        await host.handleMessage(request('WebAppReady', 'old-web'));
+        sent.mockClear();
+        await pageReady(host, 'p2');
+
+        expect(navigations()).toEqual([]);
+    });
+
+    it('sends nothing again once the shell drops its unacked events', async () => {
+        const host = new AppBridgeHost({ sendToWeb: sent, protocol: JsonProtocol });
+        await pageReady(host, 'p1');
+        navigate(host, '/channels/c1/room');
+
+        host.dropUnackedEvents();
+        sent.mockClear();
+        await pageReady(host, 'p2');
+
+        expect(navigations()).toEqual([]);
+    });
+
+    it('sends a cold-start event buffered before readiness again with the same ackId', async () => {
+        const host = new AppBridgeHost({ sendToWeb: sent, protocol: JsonProtocol });
+        navigate(host, '/channels/c1/room');
+        expect(navigations()).toEqual([]);
+
+        await pageReady(host, 'p1');
+
+        const [flushed, resent] = navigations();
+        expect(flushed.redelivered).toBeUndefined();
+        expect(resent).toEqual(expect.objectContaining({ ackId: flushed.ackId, redelivered: true }));
+    });
+
+    it('leaves events outside the acked list as plain pushes', async () => {
+        const host = new AppBridgeHost({ sendToWeb: sent, protocol: JsonProtocol });
+        await pageReady(host, 'p1');
+        host.pushEvent<'OnBackPressed'>({ type: 'OnBackPressed', success: true, data: {} });
+
+        const pushed = JSON.parse(sent.mock.calls.at(-1)?.[0] as string) as { type: string; ackId?: string };
+        expect(pushed).toEqual(expect.objectContaining({ type: 'OnBackPressed' }));
+        expect(pushed.ackId).toBeUndefined();
+    });
+
+    it('answers an ack it does not hold with OnAckAppEvent too', async () => {
+        const host = new AppBridgeHost({ sendToWeb: sent, protocol: JsonProtocol });
+        await host.handleMessage(request('AckAppEvent', 'a1', { ackId: 'unknown' }));
+
+        expect(JSON.parse(sent.mock.calls[0][0] as string)).toEqual(
+            expect.objectContaining({ type: 'OnAckAppEvent', refId: 'a1', success: true })
+        );
     });
 });

@@ -8,4 +8,4 @@ pub use host::{
 };
 pub use response_types::{RESPONSE_TYPES, response_type};
 
-pub const BRIDGE_VERSION: &str = "2.35.0";
+pub const BRIDGE_VERSION: &str = "2.36.0";

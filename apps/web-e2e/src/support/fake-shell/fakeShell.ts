@@ -40,6 +40,7 @@ const POST_BINDING = '__e2eFakeShellPost';
 export class FakeShell {
     readonly cache = new MemoryCache();
     private readonly core: ShellCore;
+    private readonly lostOnTheWay = new Set<string>();
 
     private constructor(
         private readonly page: Page,
@@ -106,6 +107,10 @@ export class FakeShell {
         this.core.push(type, data);
     }
 
+    loseNext(type: AppMessageType): void {
+        this.lostOnTheWay.add(type);
+    }
+
     delivered(type: AppMessageType, options?: { timeout?: number }): Promise<void> {
         return this.core.delivered(type, options);
     }
@@ -123,6 +128,8 @@ export class FakeShell {
     }
 
     private async deliver(raw: string): Promise<boolean> {
+        const type = (JSON.parse(raw) as { type?: string }).type ?? '';
+        if (this.lostOnTheWay.delete(type)) return true;
         try {
             await this.page.evaluate(
                 ({ data, on }) =>

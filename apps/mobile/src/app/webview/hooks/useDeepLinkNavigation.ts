@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AppState } from 'react-native';
 
 import { deeplinkService, logger, notificationService, subWebViewService } from '../../services';
 // eslint-disable-next-line @nx/enforce-module-boundaries -- host-mobile still reads its link and store-URL helpers from web-only shared until they move to a platform-free package
@@ -7,7 +6,6 @@ import { isChannelRoomPath } from '@chatic/host-mobile/links';
 // eslint-disable-next-line @nx/enforce-module-boundaries -- host-mobile still reads its link and store-URL helpers from web-only shared until they move to a platform-free package
 import type { NativeRouteState, PushNavigationData } from '@chatic/host-mobile/links';
 import { navigationRef } from '../../features/core/navigation/navigationRef';
-import { navigationReplay, type NavigationPayload } from '../utils/navigationReplay';
 import type { IAppBridgeHost } from '@chatic/bridge-host';
 import type { HandedOverPerfTrace } from '@chatic/bridge-messages';
 import { startPerfTrace } from '@chatic/perf';
@@ -39,9 +37,6 @@ export const useDeepLinkNavigation = (
         let disposed = false;
         let coldStartNavigated = false;
         let nativeRetryTimer: ReturnType<typeof setTimeout> | undefined;
-        const appStateSubscription = AppState.addEventListener('change', state => {
-            if (state === 'background') navigationReplay.forget();
-        });
 
         const closeSubWebView = () => {
             const view = subWebViewService.current();
@@ -51,9 +46,11 @@ export const useDeepLinkNavigation = (
         const emitNavigate = (path: string, perfTrace?: HandedOverPerfTrace) => {
             closeSubWebView();
             logger.info('DEEPLINK', `[useDeepLinkNavigation] OnNavigate → ${path}`);
-            const data: NavigationPayload = { path, replace: false, ...(perfTrace ? { perfTrace } : {}) };
-            navigationReplay.remember(data);
-            bridge.pushEventAcrossReload<'OnNavigate'>({ type: 'OnNavigate', success: true, data });
+            bridge.pushEvent<'OnNavigate'>({
+                type: 'OnNavigate',
+                success: true,
+                data: { path, replace: false, ...(perfTrace ? { perfTrace } : {}) },
+            });
         };
 
         const handOverRoomOpenTrace = (
@@ -61,7 +58,7 @@ export const useDeepLinkNavigation = (
             entry: HandedOverPerfTrace['entry'],
             coldStart: boolean
         ): HandedOverPerfTrace | undefined => {
-            if (!isChannelRoomPath(path) || bridge.isPageReloading()) return undefined;
+            if (!isChannelRoomPath(path)) return undefined;
             const trace = startPerfTrace('chat_room_open');
             const sync = startPerfTrace('chat_room_sync');
             return { id: trace.id, syncId: sync.id, startedAt: Date.now(), entry, coldStart };
@@ -170,7 +167,6 @@ export const useDeepLinkNavigation = (
             if (nativeRetryTimer) clearTimeout(nativeRetryTimer);
             unsubscribeDeepLink();
             unsubscribeOnOpened();
-            appStateSubscription.remove();
         };
     }, [bridge, skipColdStart]);
 

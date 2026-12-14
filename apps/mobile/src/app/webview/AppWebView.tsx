@@ -12,14 +12,13 @@ import { hostCapabilities } from './utils/hostCapabilities';
 import { getLogUploadHoldScript, getSafeAreaScript, getSyncInjectionScript } from './utils/injectionScripts';
 import { toWebViewInsets } from './utils/webViewGeometry';
 import { buildDeviceInfoParams, type CachedDeviceInfo } from './utils/buildDeviceInfoParams';
-import { prepareBridgeForReload } from './utils/navigationReplay';
 import { NATIVE_RUN_ID } from '../services/log/native/nativeLogContext';
 import { useWebMessageRouter } from './hooks/useWebMessageRouter';
 import { type CrashRecoveryGiveUpReason, useWebViewCrashRecovery } from './hooks/useWebViewCrashRecovery';
 import { STORAGE_MEDIA } from './utils/storageRequest.util';
 import { useFirebaseInstallId, useVersionCheckHandler } from './hooks';
 import { FullScreenLoader, ResumeOverlay } from '../features/core/components';
-import { configKvService, logger } from '../services';
+import { configKvService } from '../services';
 import { useDebugSettingsStore, useThemeStore } from '../stores';
 import type { IAppBridgeHost } from '@chatic/bridge-host';
 import type { RuntimeOffer } from '@chatic/bridge-messages';
@@ -77,16 +76,7 @@ export const AppWebView = forwardRef<WebView, AppWebViewProps>((props, ref) => {
 
     useVersionCheckHandler(bridge);
 
-    const reloadWebView = useCallback(() => {
-        const lostNavigation = prepareBridgeForReload(bridge);
-        if (lostNavigation) {
-            logger.info(
-                'deeplink.navigation_replayed',
-                `[AppWebView] OnNavigate held for the reloaded page: ${lostNavigation.path}`
-            );
-        }
-        webViewRef.current?.reload();
-    }, [bridge]);
+    const reloadWebView = useCallback(() => webViewRef.current?.reload(), []);
     const handleTermination = useWebViewCrashRecovery({
         reload: reloadWebView,
         coverReload,

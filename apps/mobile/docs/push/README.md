@@ -239,8 +239,8 @@ arrive through FCM's `onNotificationOpenedApp`, iOS warm/background taps through
 `getInitialNotification()` on both platforms.
 
 A tap that wakes the app can find its WebView's content process already reclaimed. The tap's
-`OnNavigate` then reaches a dead page; the crash reload re-sends it to the reloaded page — see
-[the crash-reload cover](../boot/boot-splash.md#a-tap-the-dead-page-swallowed).
+`OnNavigate` then reaches a dead page; the bridge sends it again to the reloaded page until a page
+acknowledges it — see [the crash-reload cover](../boot/boot-splash.md#a-tap-the-dead-page-swallowed).
 
 The `OnNavigate` contract that a push tap and a deep link converge on is covered in
 [../system/deeplink.md](../system/deeplink.md).

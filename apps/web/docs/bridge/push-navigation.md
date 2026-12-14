@@ -66,6 +66,12 @@ router gate the web waited behind — not the launch itself, which is the `boot`
 effect on routing. See
 [observability/performance.md](../observability/performance.md#chat_room_open).
 
+`OnNavigate` is an acked app event. `pendingNavigationStore` acknowledges it (`webClient.ackAppEvent`)
+when it hands the message to the mounted handler, not when it arrives, so a page that dies while the
+navigation waits for the router gets it again after the reload. A redelivered one (`redelivered: true`)
+loses its `perfTrace` there, because the trace started before a whole reload. See
+[`libs/bridge/README.md`](../../../../libs/bridge/README.md#acked-app-events).
+
 Two shapes are accepted beyond the canonical one. `channel?channelId={id}` is normalized to
 `/channels/{id}/room` — the context params are read _before_ that branch, because it rebuilds the
 target from `channelId` alone and would otherwise drop them. Anything unparseable passes through

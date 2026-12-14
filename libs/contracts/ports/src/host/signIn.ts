@@ -53,6 +53,8 @@ export type ProviderSignInOutcome = {
     refId?: string;
     version?: string;
     nonce?: string;
+    ackId?: string;
+    redelivered?: boolean;
 } & {
     type: 'OnOAuthLogin';
     success: boolean;

@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
+import type { IAppBridgeHost } from '@chatic/bridge-host';
 
 import { pushedEventErrors, pushedEvents } from './appEventContract';
 import { useAppStateHandler } from './useAppStateHandler';
@@ -22,12 +23,26 @@ jest.mock('../../hooks', () => jest.requireActual('../../hooks/useAppState'));
 jest.mock('../../services', () => ({ logger: { info: jest.fn() } }));
 
 describe('useAppStateHandler', () => {
-    let bridge: { pushEvent: jest.Mock };
+    let bridge: { pushEvent: jest.Mock; dropUnackedEvents: jest.Mock };
 
     beforeEach(() => {
         mockCurrentState = 'active';
         mockOnChange = undefined;
-        bridge = { pushEvent: jest.fn() };
+        bridge = { pushEvent: jest.fn(), dropUnackedEvents: jest.fn() };
+    });
+
+    it('drops the events the page has not acknowledged as the background change arrives, before React re-renders', () => {
+        renderHook(() => useAppStateHandler(bridge as unknown as IAppBridgeHost));
+        act(() => mockOnChange?.('inactive'));
+        expect(bridge.dropUnackedEvents).not.toHaveBeenCalled();
+
+        act(() => {
+            mockOnChange?.('background');
+            expect(bridge.dropUnackedEvents).toHaveBeenCalledTimes(1);
+            expect(bridge.pushEvent).not.toHaveBeenCalledWith(
+                expect.objectContaining({ data: expect.objectContaining({ status: 'background' }) })
+            );
+        });
     });
 
     describe('app → web event contract', () => {

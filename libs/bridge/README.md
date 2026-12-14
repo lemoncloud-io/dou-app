@@ -227,11 +227,47 @@ session for the handshake at the same point and its runtime calls and subscribes
 buffered events (a cold-start `OnNavigate`, for instance) into a page with no listeners, where they
 vanish.
 
-One event can wait for the next page instead. When the shell reloads its page — the mobile shell does
-after the WebView's content process dies — it calls `beginPageReload()` and may hand an event to
-`pushEventToNextPage()`, which sends it at the next readiness message; `pushEventAcrossReload()` sends at
-once, or holds for the next page while a reload is under way. Everything else pushed during a reload
-still goes to the loading page and is lost, as before.
+### Acked app events
+
+A push is fire-and-forget: if the page that receives it dies before handling it, it is gone. For the
+few events whose loss the user would see, the push becomes a request the page answers, in the other
+direction from every other request. The list is `ACKED_APP_EVENTS` in `@chatic/bridge-messages`;
+today it holds `OnNavigate` only, because a lost navigation leaves a notification tap on home.
+
+```mermaid
+sequenceDiagram
+    participant H as AppBridgeHost
+    participant P1 as page (dies)
+    participant P2 as next page
+    H->>P1: OnNavigate { ackId }
+    Note over P1: content process reclaimed before the handler ran
+    P2->>H: WebAppReady { ackedAppEvents: ['OnNavigate'] }
+    H->>P2: OnNavigate { ackId, redelivered: true }
+    P2->>H: AckAppEvent { ackId } once the router has it
+    H-->>P2: OnAckAppEvent
+```
+
+- **Host.** `pushEvent` gives an event on the list an `ackId` and keeps it, the latest one per type,
+  until an `AckAppEvent` with that id arrives. The latest `WebAppReady` decides: one that lists the type
+  in `ackedAppEvents` gets the kept event again with `redelivered: true`; one that leaves it out, or
+  sends no list at all (a page from before this contract), drops it, and nothing of that type is kept
+  while that page is the current one. So a page that does not acknowledge an event is never sent it
+  twice, by itself or by the next page. Before the first handshake everything on the list is kept. No
+  timer is involved: what triggers a resend is a new page, not elapsed time. A page that handshakes
+  again must send its list again.
+- **Shell.** `dropUnackedEvents()` forgets every kept event. The mobile shell calls it from the
+  `AppState` listener itself as the change to `background` arrives, not from a render effect, so it
+  always runs before the push of a tap that wakes the app. Anything pushed before then went into a page
+  that was alive, so a navigation the user never saw handled (a tap while signed out, say) does not
+  resurface hours later in another page.
+- **Client.** `WebBridgeClient` hands an event with an `ackId` to listeners once per page and drops a
+  repeat, so a resend to a page that already had it does nothing. `ackAppEvent(message)` posts the
+  `AckAppEvent`; the consumer calls it when the event is handled, not when it arrives, so a page that
+  dies between the two still gets it again.
+- **Every main-page host answers `AckAppEvent` itself**, like `Ping`: the phone shell, Electron, the fake
+  shell and the Tauri host. A sub WebView's host unregisters it, since nothing acked is pushed to a sub
+  page and the mini-app protocol stays as it was. The Tauri host answers the ack but still pushes
+  `OnNavigate` without an `ackId`, so its notification taps are not resent.
 
 ### The channel
 
@@ -452,7 +488,7 @@ is what these samples measure, before anything is built to prevent it (ADR-0167)
 web runtime                             apps/web · apps/desktop-web
   └─ webClient                          libs/bridge/client/src/provider.ts — module singleton
        ├─ new NativeBridgeAdapter()     binds window+document 'message' on first subscribe
-       ├─ version  BRIDGE_VERSION ('2.35.0')
+       ├─ version  BRIDGE_VERSION ('2.36.0')
        ├─ timeoutMs 15000               overrides the class default of 10000
        └─ pendingBuffer new MessageQueue()
   └─ setupBridgeLogger()                apps/web/src/main.tsx — no-op unless isNative()
@@ -518,8 +554,8 @@ needs its `NOT_FOUND` fallback for anything it decides from these lists. `suppor
 `pushEvent` before the web has sent anything goes into the host's `eventBuffer`. A cold-start
 deep link (`OnNavigate`) is the case this exists for: the shell knows the target URL before the
 bundle has finished evaluating. The buffer drains on the first inbound message outside the boot set,
-in order. An event pushed while the shell reloads a dead page is held the same way for the next page
-(`pushEventAcrossReload`, `pushEventToNextPage`); see the paragraph after the readiness table.
+in order. An event that a page dies before handling is covered by [acked app events](#acked-app-events)
+instead.
 
 ### 4. A message this shell does not implement
 
@@ -656,7 +692,7 @@ npx nx run-many -t typecheck --exclude=block-kit-builder,@chatic/mobile,chatic-d
 
 ## Versioning
 
-`BRIDGE_VERSION` in `version.ts` is `2.35.0` and `package.json` says `2.1.0`. They are different
+`BRIDGE_VERSION` in `version.ts` is `2.36.0` and `package.json` says `2.1.0`. They are different
 numbers on purpose: the package version is npm's, and `BRIDGE_VERSION` is the runtime protocol the
 WebView contract speaks. There is one protocol constant; `BRIDGE_VERSION_INFO` carries it twice, as
 `bridgeVersion` and `protocolVersion`, because the web's debug screen prints both rows.

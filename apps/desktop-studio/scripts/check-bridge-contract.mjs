@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 export const ANSWERED_LIKE_THE_PHONE = [
+    'AckAppEvent',
     'SavePreference',
     'FetchPreference',
     'DeletePreference',
@@ -140,6 +141,7 @@ export const MINI_APP_NOT_ANSWERED = {
 
 const ADDED_OVER_ELECTRON = ['OAuthLogin', 'OpenURL'];
 const BUILT_IN = ['WebAppReady', 'Ping'];
+const MAIN_PAGE_BUILT_IN = ['AckAppEvent'];
 
 const keysOf = (source, pattern) => [...source.matchAll(pattern)].map(match => match[1]);
 const between = (source, start, end, file) => {
@@ -155,6 +157,7 @@ export const phoneMainRequests = read => {
     const runtime = between(read(runtimeFile), 'type RuntimeMessage', ';', runtimeFile);
     return new Set([
         ...BUILT_IN,
+        ...MAIN_PAGE_BUILT_IN,
         ...keysOf(router, /(?:^\s+|\{ )(\w+): (?:\w+|\(\)) =>/gm),
         ...keysOf(runtime, /'(\w+)'/g),
         ...keysOf(read('apps/mobile/src/app/webview/hooks/useSessionOwnerHandler.ts'), /registerHandler\('(\w+)'/g),
@@ -305,6 +308,7 @@ export const checkContract = ({ read, complete, files = listFiles() }) => {
     const problems = [];
     const electron = new Set([
         ...BUILT_IN,
+        ...MAIN_PAGE_BUILT_IN,
         ...keysOf(read('apps/desktop/src/main/bridgeHandlers.ts'), /registerHandler\('(\w+)'/g),
         ...keysOf(read('libs/host/desktop/src/updater.ts'), /registerHandler\('(\w+)'/g),
     ]);
