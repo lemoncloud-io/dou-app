@@ -1,4 +1,4 @@
-import { useRef, type HTMLAttributes } from 'react';
+import { useRef, useState, type HTMLAttributes } from 'react';
 
 import { useStackIn } from '../hooks/useStackIn';
 
@@ -8,11 +8,13 @@ type StackInRowProps = HTMLAttributes<HTMLDivElement> & {
 };
 
 export const StackInRow = ({ enter, children, ...rest }: StackInRowProps) => {
-    const ref = useRef<HTMLDivElement>(null);
-    useStackIn(ref, enter);
+    const rowRef = useRef<HTMLDivElement>(null);
+    const contentRef = useRef<HTMLDivElement>(null);
+    const [wrapped] = useState(enter);
+    useStackIn(rowRef, contentRef, enter);
     return (
-        <div ref={ref} {...rest}>
-            {children}
+        <div ref={rowRef} {...rest}>
+            {wrapped ? <div ref={contentRef}>{children}</div> : children}
         </div>
     );
 };

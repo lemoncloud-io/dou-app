@@ -3,53 +3,82 @@ import { renderHook } from '@testing-library/react';
 import { STACK_IN_DURATION_MS, useStackIn } from './useStackIn';
 
 type FakeAnimation = { cancel: jest.Mock; onfinish: (() => void) | null; oncancel: (() => void) | null };
+type Keyframe = Record<string, string | number>;
 
 const setup = (reducedMotion = false) => {
     const parent = document.createElement('div');
     parent.style.rowGap = '12px';
-    const el = document.createElement('div');
-    parent.appendChild(el);
-    Object.defineProperty(el, 'offsetHeight', { value: 48 });
+    const row = document.createElement('div');
+    const content = document.createElement('div');
+    row.appendChild(content);
+    parent.appendChild(row);
     const animation: FakeAnimation = {
         cancel: jest.fn(() => animation.oncancel?.()),
         onfinish: null,
         oncancel: null,
     };
-    const animate = jest.fn(() => animation);
-    el.animate = animate as unknown as HTMLElement['animate'];
+    const animate = jest.fn((_keyframes: Keyframe[], _options?: KeyframeAnimationOptions) => animation);
+    row.animate = animate as unknown as HTMLElement['animate'];
     window.matchMedia = jest.fn(() => ({ matches: reducedMotion }) as MediaQueryList);
-    return { el, animate, animation, ref: { current: el } };
+    return {
+        row,
+        content,
+        animate,
+        animation,
+        rowRef: { current: row },
+        contentRef: { current: content },
+    };
 };
 
 describe('useStackIn', () => {
-    it('grows the row from zero to its height and pulls in the gap above it', () => {
-        const { el, animate, ref } = setup();
+    it('opens a track that follows the content and pulls in the gap above it', () => {
+        const { row, content, animate, rowRef, contentRef } = setup();
 
-        renderHook(() => useStackIn(ref, true));
+        renderHook(() => useStackIn(rowRef, contentRef, true));
 
         expect(animate).toHaveBeenCalledWith(
             [
-                { height: '0px', marginTop: '-12px', opacity: 0 },
-                { height: '48px', marginTop: '0px', opacity: 1 },
+                { gridTemplateRows: '0fr', marginTop: '-12px', opacity: 0 },
+                { gridTemplateRows: '1fr', marginTop: '0px', opacity: 1 },
             ],
             expect.objectContaining({ duration: STACK_IN_DURATION_MS })
         );
-        expect(el.style.overflow).toBe('hidden');
+        expect(row.style.display).toBe('grid');
+        expect(row.style.gridTemplateColumns).toBe('minmax(0, 1fr)');
+        expect(content.style.clipPath).toBe('inset(-100vh -100vw 0)');
+        expect(content.style.overflow).toBe('');
+        expect(content.style.minHeight).toBe('0');
     });
 
-    it('releases the clip once the animation finishes', () => {
-        const { el, animation, ref } = setup();
+    it('keys no frame to a height, so the row tracks content that grows or shrinks mid-flight', () => {
+        const { animate, rowRef, contentRef } = setup();
 
-        renderHook(() => useStackIn(ref, true));
+        renderHook(() => useStackIn(rowRef, contentRef, true));
+
+        const keyframes = animate.mock.calls[0][0];
+        for (const frame of keyframes) {
+            expect(frame).not.toHaveProperty('height');
+            expect(frame).not.toHaveProperty('maxHeight');
+        }
+        expect(keyframes[keyframes.length - 1].gridTemplateRows).toBe('1fr');
+    });
+
+    it('releases the grid and the clip once the animation finishes', () => {
+        const { row, content, animation, rowRef, contentRef } = setup();
+
+        renderHook(() => useStackIn(rowRef, contentRef, true));
         animation.onfinish?.();
 
-        expect(el.style.overflow).toBe('');
+        expect(row.style.display).toBe('');
+        expect(row.style.gridTemplateColumns).toBe('');
+        expect(content.style.clipPath).toBe('');
+        expect(content.style.minHeight).toBe('');
     });
 
     it('does not animate a row that was not entering at mount, even if it turns pending later', () => {
-        const { animate, ref } = setup();
+        const { animate, rowRef, contentRef } = setup();
 
-        const { rerender } = renderHook(({ enabled }) => useStackIn(ref, enabled), {
+        const { rerender } = renderHook(({ enabled }) => useStackIn(rowRef, contentRef, enabled), {
             initialProps: { enabled: false },
         });
         rerender({ enabled: true });
@@ -58,20 +87,21 @@ describe('useStackIn', () => {
     });
 
     it('skips the animation under reduced motion', () => {
-        const { animate, ref } = setup(true);
+        const { animate, rowRef, contentRef } = setup(true);
 
-        renderHook(() => useStackIn(ref, true));
+        renderHook(() => useStackIn(rowRef, contentRef, true));
 
         expect(animate).not.toHaveBeenCalled();
     });
 
     it('cancels the animation and releases the clip on unmount', () => {
-        const { el, animation, ref } = setup();
+        const { row, content, animation, rowRef, contentRef } = setup();
 
-        const { unmount } = renderHook(() => useStackIn(ref, true));
+        const { unmount } = renderHook(() => useStackIn(rowRef, contentRef, true));
         unmount();
 
         expect(animation.cancel).toHaveBeenCalled();
-        expect(el.style.overflow).toBe('');
+        expect(row.style.display).toBe('');
+        expect(content.style.clipPath).toBe('');
     });
 });

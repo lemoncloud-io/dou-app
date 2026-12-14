@@ -75,15 +75,17 @@ the thread's beginning is loaded, where "oldest loaded group and nothing more to
 inference that flipped as pages landed and walked the intro down the history.
 
 **A message I send stacks in.** Its row mounts pending and grows from zero height to its own over
-220ms, so the rows above are pushed up rather than jumping (`useStackIn`, through `StackInRow`). It
-animates height, not a transform: at the bottom of a reversed list, only a growing row moves its
-neighbours, and the sender is always pinned to the bottom while it runs, so the WebKit history
-correction in **Scrolling** never measures a row mid-growth. Only a row of mine that mounts pending
-plays it, so an older page or someone else's message appears at once. A send still in flight when I
-left and came back mounts pending too and plays it again on return — rare enough to leave alone.
-Rows are keyed by `tempId ?? id`, because the server's answer replaces the optimistic id and a key
-that changed with it would remount the row and play the entrance again. The decision is read at
-mount, so a retried failed row does not replay it, and reduced motion skips it.
+220ms, so the rows above are pushed up rather than jumping (`useStackIn`, through `StackInRow`). The
+height it grows to is the content's live height, not one measured at mount — see [chat-room-ui.md §
+The list](./chat-room-ui.md#the-list). It animates layout, not a transform: at the bottom of a
+reversed list, only a growing row moves its neighbours, and the sender is always pinned to the bottom
+while it runs, so the WebKit history correction in **Scrolling** never measures a row mid-growth. Only
+a row of mine that mounts pending plays it, so an older page or someone else's message appears at
+once. A send still in flight when I left and came back mounts pending too and plays it again on return
+— rare enough to leave alone. Rows are keyed by `tempId ?? id`, because the server's answer replaces
+the optimistic id and a key that changed with it would remount the row and play the entrance again.
+The decision is read at mount, so a retried failed row does not replay it, and reduced motion skips
+it.
 
 While the list is scrolling, `FloatingDateChip` shows the date of the group crossing the top edge
 and fades once scrolling stops.
@@ -882,9 +884,12 @@ opened (a home search result in that room) was dropped on the first, throwaway m
   `cardAccent.spec.ts`, `sourceLink.spec.ts` and `BlockKitMessage.spec.tsx`, and in this row by
   `ChannelMessageRow.test.tsx` (`source$` badge and accent, `source$: null`, the link as the last line,
   a builder source as the builder line, an `attach$`-only message read as its summary).
-- The send entrance is pinned by `useStackIn.test.ts` (the keyframes, mount-only decision, reduced
-  motion, clip release) and by the stacking cases in `ChannelRoomPage.test.tsx` (only my pending row
-  asks for it, and the optimistic-to-server id swap does not remount the row).
+- The send entrance is pinned by `useStackIn.test.ts` (the keyframes, no height measured at mount,
+  mount-only decision, reduced motion, clip release), `StackInRow.test.tsx` (only an entering row gets
+  the content box), `web-e2e` `chat-stack-in.spec.ts` (five rapid sends, sampled per frame: no row is
+  off its eased share of its content as it is now, or wider than the list) and by the stacking cases in
+  `ChannelRoomPage.test.tsx` (only my pending row asks for it, and the optimistic-to-server id swap
+  does not remount the row).
 - Opening a person is pinned by the `opening the sender profile` cases in
   `ChannelMessageRow.test.tsx` (what the row hands over, which rows are inert),
   `ChannelRoomPage.profile.test.tsx` (the sheet's props, the 1:1 header, where the group stack and
