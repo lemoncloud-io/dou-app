@@ -143,6 +143,14 @@ pub fn build_stage() -> &'static str {
     })
 }
 
+pub fn web_stage<'a>(shell_stage: &'a str, origin: &str, default_web: &str) -> &'a str {
+    if origin_of(default_web).as_deref() == Some(origin) {
+        shell_stage
+    } else {
+        "dev"
+    }
+}
+
 pub fn install(
     host: &Arc<ProfileHost>,
     web_url: &str,
@@ -155,7 +163,7 @@ pub fn install(
     let stage = build_stage().to_string();
     let info = ShellInfo {
         device_id: profile_device_id(paths),
-        stage: stage.clone(),
+        stage: web_stage(&stage, &origin, &crate::window::web_url()).to_string(),
         version: app.package_info().version.to_string(),
         language: language_subtag(sys_locale::get_locale().as_deref()),
         model: std::env::consts::OS.to_string(),
@@ -413,6 +421,18 @@ mod tests {
         let dev = connect_sources("devCsp");
         assert!(dev.iter().any(|s| s == "http://localhost:*"));
         assert!(!dev.iter().any(|s| s == "https:"));
+    }
+
+    #[test]
+    fn only_the_default_web_is_told_the_shell_stage() {
+        let prod = "https://dou.chatic.io";
+        assert_eq!(web_stage("prod", "https://dou.chatic.io", prod), "prod");
+        assert_eq!(web_stage("prod", "https://dou-dev.chatic.io", prod), "dev");
+        assert_eq!(web_stage("prod", "http://localhost:5003", prod), "dev");
+        assert_eq!(web_stage("prod", "http://127.0.0.1:5017", prod), "dev");
+        let dev = "https://dou-dev.chatic.io";
+        assert_eq!(web_stage("dev", "https://dou-dev.chatic.io", dev), "dev");
+        assert_eq!(web_stage("dev", "http://localhost:5003", dev), "dev");
     }
 
     #[test]
