@@ -37,7 +37,8 @@ Every PR body opens with the visuals that make it quick to read — a diagram, s
   PR's own orphan branch `pr-assets/pr-<number>` and prints the Markdown lines
   (`https://raw.githubusercontent.com/lemoncloud-io/dou-app/pr-assets/pr-<number>/<file>`); open the PR first,
   then `gh pr edit <number> --body-file …`. Take the screenshot from the single spec you ran (`evidence.shot`),
-  the fake shell, a component harness or the dev server. Never name a file `web-e2e-*`: CI's e2e results replace those on
+  the fake shell, a component harness, the dev server or a dev-stage DoU Studio (`dou-shellctl screenshot <out> page`, so
+  the Studio panel stays out). Never name a file `web-e2e-*`: CI's e2e results replace those on
   every run. The branch also holds those CI screenshots. `pr-assets-cleanup.yml` deletes it only when the PR
   closes without merging, so a merged PR's images keep loading; never run `--remove` on an open or merged PR.
   Other `pr-assets/*` branches are never touched.
