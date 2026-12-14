@@ -350,7 +350,7 @@ const Field = ({
             onMouseDown={keepCaretOnField}
             className={cn(
                 'touch-manipulation',
-                'flex w-full items-center gap-1.5 rounded-[100px] border bg-white/[0.92] px-1.5 py-2 backdrop-blur-[4px] transition-[border-radius,border-color] dark:bg-black/[0.92]',
+                'flex w-full items-center gap-1.5 rounded-[100px] border bg-glass/[0.92] px-1.5 py-2 backdrop-blur-[4px] transition-[border-radius,border-color]',
                 'data-[multiline=true]:items-end data-[multiline=true]:rounded-2xl data-[multiline=true]:py-3',
                 hasText ? 'border-focus-border' : 'border-input-border',
                 className

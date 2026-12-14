@@ -51,8 +51,8 @@ Three clients, one engine (`libs/runtime/core`). Presentation is rebuilt per pla
 | `apps/block-kit-builder` | Three-pane authoring tool for Block Kit messages                                   | desktop token set, sage-tinted, + `syntax.css` | `libs/design-system/primitives` + `libs/design-system/chat/core`                                                               |
 
 `libs/design-system/chat/core` is the one message renderer. It asks for semantic classes (`text-body`,
-`bg-well`, `border-hairline`) and each app answers with its own value, so a preview in the
-builder cannot drift from a real message in a channel.
+`bg-bk-well`, `border-bk-hairline`); every app imports the same `--bk-*` group, whose greys follow the host and whose
+link, mention and code colours are the builder's, so a preview in the builder cannot drift from a real message.
 
 ## Color
 
@@ -73,7 +73,7 @@ White on `#B0EA10` is 1.6:1, so:
 - **On dark surfaces** the fill already reads as text, so `--primary-ink` equals
   `--primary`.
 
-`libs/design-system/chat/core` resolves mentions to `primary-ink`, never `primary`. The kit's `link`
+Composer mention chips resolve to `primary-ink`, never `primary`; Block Kit mentions use `--bk-mention`. The kit's `link`
 button variant is `primary-ink` and underlined at rest; a checked Switch keeps the lime
 fill but takes a `primary-ink` edge and a `primary-foreground` thumb, so its state does
 not rest on the fill's 1.44:1 against white.
@@ -92,9 +92,8 @@ dark pane) and is underlined at rest. Sharing the accent made a link and a butto
 same colour, which spends the one thing the accent is for, and colour alone cannot carry
 "this is a link" inside body text (WCAG 1.4.1). Mobile web already read links as blue
 (`--point-blue` `#2A7EF4`); desktop's is a darker blue because that one measures 3.6:1 on
-white, under the body-text floor. `libs/design-system/chat/core` links take `--link` too when the card has no
-accent, so every app that renders blocks defines `--link` (web keeps its blue, the builder
-previews desktop's). A webhook card whose sender gave a `color` overrides it: its links take the
+white, under the body-text floor. Block Kit links take `--bk-link` when the card has no
+accent, the builder's blue in every app. A webhook card whose sender gave a `color` overrides it: its links take the
 card's accent (`--block-kit-link`, computed per theme to 4.5:1 — see the renderer below). Block
 links still underline only on hover: underlining them at rest would change every message on
 mobile, which is a separate decision.
@@ -141,10 +140,12 @@ Warm near-neutral grays, same lime.
 
 ### Mobile web palette
 
-Cool neutrals (hue 220), radius 0.75rem, and two extra signals the desktop lacks:
-`--point-blue` `#2A7EF4` for inline text links and `--verified` `#007AFF` for the
-verified check. My bubble is `--bubble-mine` `#102346` navy, peer bubble `#F6F6F6`.
-Dark theme is pure neutral (`0 0% 7%` ground). Full table in `libs/design-system/tokens/src/` (common) and `mobile/src/`.
+Cool neutrals (hue 220), radius 0.75rem. Eighteen theme knobs and the tokens derived from them
+([ADR-0421](./docs/adr/0421-mobile-colours-are-eighteen-theme-knobs-and-block-kit-keeps-its-own.md)): `--brand`
+`#102346` navy fills avatars and send, `--brand-glyph` draws navy icons and text, `--link` `#2A7EF4` is the link blue,
+`--notice` the unread red, `--mention` the mention orange. My bubble follows `--brand`, the peer bubble `--muted`.
+Dark theme is pure neutral (`0 0% 7%` ground) with the navy lifted to `218 45% 30%` and the glyph to `215 60% 75%`.
+Values in `libs/design-system/tokens/mobile/src/`, derivation in `apps/web/src/app/ui/theme/buildTheme.ts`.
 
 ### Builder palette
 

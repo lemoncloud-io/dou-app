@@ -30,7 +30,7 @@ export const ComposerAttachButton = ({
                 className
             )}
         >
-            <Glyph className="size-[18px] text-brand-ink" strokeWidth={2.5} />
+            <Glyph className="size-[18px] text-brand-glyph" strokeWidth={2.5} />
         </button>
     );
 };

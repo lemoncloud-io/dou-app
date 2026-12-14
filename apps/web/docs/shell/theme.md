@@ -7,6 +7,9 @@ covers only the web-internal wiring. The storage/lane mechanism itself is
 [`@chatic/config`](../../../../libs/foundation/config/README.md)'s canon; see also [stores.md](../state/stores.md)
 for how apps/web wires into that mechanism generally.
 
+Colour values are not here: `ui/theme/buildTheme.ts` turns a theme's knobs into every mobile colour token and merges
+custom theme layers (ADR-0421); the defaults it produces are the CSS in `libs/design-system/tokens/mobile/src/`.
+
 Theme is the `ui.theme` registry key of `@chatic/config` (moved 2026-09-09, retiring the old
 `usePreferenceStore`). The shared `@chatic/design-system-theme` package (its `ThemeProvider`) is no longer used
 by web — it stays in use by desktop-web and block-kit-builder only.

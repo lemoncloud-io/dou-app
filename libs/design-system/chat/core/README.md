@@ -174,10 +174,12 @@ the builder has none), so this lib does not grow an i18n of its own: a caller pa
 
 ## Styling
 
-The classes name tokens that each rendering app declares in its own Tailwind config and stylesheet:
-the colours `hairline`, `well`, `code-inline`, `label`, `description`, `link` and `primary-ink`, the
+The card's colours are the Block Kit group from `libs/design-system/tokens/src/blockKit.css` (`bk-text`, `bk-label`,
+`bk-description`, `bk-hairline`, `bk-well`, `bk-code`, `bk-link`, `bk-mention`), which every rendering app imports, so
+the builder's preview and a channel draw the same card. The `MSG_*` classes shared with the composers still use
+`primary-ink`, `foreground`, `muted-foreground` and `primary`, plus the
 type scale `text-body`, `text-callout`, `text-caption` and `text-overline`, and a `focus-ring`
-utility. This lib ships no CSS. An app's Tailwind `content` also has to reach `libs/design-system/chat/core/src`,
+utility. This lib ships no CSS; the group's values live with the tokens. An app's Tailwind `content` also has to reach `libs/design-system/chat/core/src`,
 or the classes used only here are purged: `apps/desktop-web` names the folder, and `apps/web` and
 the builder reach it through `createGlobPatternsForDependencies`. `cn` comes from `libs/design-system/primitives`'s
 barrel, `@chatic/design-system-primitives`.

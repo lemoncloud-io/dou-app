@@ -305,7 +305,7 @@ describe('BlockKitMessage', () => {
 
         it('is the grey badge when the colour is neutral, and the accent when it is not', () => {
             const neutral = render(<BlockKitMessage blocks={card} raw="" source={{ key: 'a', color: 'purple' }} />);
-            expect(badgeOf(neutral.container)?.className).toContain('bg-well');
+            expect(badgeOf(neutral.container)?.className).toContain('bg-bk-well');
             neutral.unmount();
             const accented = render(<BlockKitMessage blocks={card} raw="" source={{ key: 'a', color: 'danger' }} />);
             expect(badgeOf(accented.container)?.className).toContain('bg-[var(--block-kit-badge-bg)]');
@@ -328,7 +328,7 @@ describe('BlockKitMessage', () => {
             expect(root.style.getPropertyValue('--block-kit-link-light')).toBe(accent.light.link);
             expect(root.style.getPropertyValue('--block-kit-link-dark')).toBe(accent.dark.link);
             for (const link of screen.getAllByRole('link')) {
-                expect(link.className).toContain('var(--block-kit-link,hsl(var(--link)))');
+                expect(link.className).toContain('var(--block-kit-link,hsl(var(--bk-link)))');
             }
         });
 

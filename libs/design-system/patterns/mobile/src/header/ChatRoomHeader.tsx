@@ -107,7 +107,7 @@ export const ChatRoomHeader = ({
     return (
         <header
             className={cn(
-                'relative flex w-full flex-col bg-white/[0.32] px-1.5 pb-2 dark:bg-black/[0.32]',
+                'relative flex w-full flex-col bg-glass/[0.32] px-1.5 pb-2',
                 safeArea ? 'pt-[calc(var(--safe-top,0px)+0.5rem)]' : 'pt-2',
                 className
             )}

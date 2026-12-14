@@ -30,7 +30,7 @@ export const PageHeader = ({ title, onBack, rightAction, hideBack = false, safeA
     return (
         <header
             className={cn(
-                'relative flex items-center justify-center bg-white/[0.32] px-4 pb-3 min-h-[48px] backdrop-blur-xl dark:bg-black/[0.32]',
+                'relative flex items-center justify-center bg-glass/[0.32] px-4 pb-3 min-h-[48px] backdrop-blur-xl',
                 safeArea ? 'pt-[calc(var(--safe-top,0px)+0.75rem)]' : 'pt-3'
             )}
         >
