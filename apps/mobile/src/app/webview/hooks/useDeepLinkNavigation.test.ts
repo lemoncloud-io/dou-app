@@ -4,6 +4,7 @@ import { pushedEventErrors, pushedEvents } from './appEventContract';
 import { useDeepLinkNavigation } from './useDeepLinkNavigation';
 import { deeplinkService, logger, notificationService } from '../../services';
 import { navigationRef } from '../../features/core/navigation/navigationRef';
+import { navigationReplay } from '../utils/navigationReplay';
 import { configurePerfTraces, resetPerfTraces } from '@chatic/perf';
 
 let mockCapturedOnOpened: ((msg: any) => void) | undefined;
@@ -12,6 +13,16 @@ let mockGetInitialResult: any = null;
 let mockGetInitialUrl: string | null = null;
 let mockSubView: { viewId: string } | null = null;
 const mockCloseSubWebView = jest.fn();
+let mockAppStateListener: ((state: string) => void) | undefined;
+
+jest.mock('react-native', () => ({
+    AppState: {
+        addEventListener: jest.fn((_event: string, listener: (state: string) => void) => {
+            mockAppStateListener = listener;
+            return { remove: jest.fn() };
+        }),
+    },
+}));
 
 jest.mock('react-native-config', () => ({ default: { VITE_ENV: 'DEV' } }));
 jest.mock('../../features/core/navigation/navigationRef', () => ({
@@ -43,7 +54,7 @@ jest.mock('../../services', () => ({
 }));
 
 describe('useDeepLinkNavigation', () => {
-    let bridge: { pushEvent: jest.Mock };
+    let bridge: { pushEvent: jest.Mock; pushEventAcrossReload: jest.Mock; isPageReloading: jest.Mock };
 
     beforeEach(() => {
         jest.clearAllMocks();
@@ -52,7 +63,12 @@ describe('useDeepLinkNavigation', () => {
         mockGetInitialResult = null;
         mockGetInitialUrl = null;
         mockSubView = null;
-        bridge = { pushEvent: jest.fn() };
+        const push = jest.fn();
+        bridge = {
+            pushEvent: push,
+            pushEventAcrossReload: jest.fn(event => push(event)),
+            isPageReloading: jest.fn(() => false),
+        };
     });
 
     describe('알림 탭 → OnNavigate', () => {
@@ -107,6 +123,51 @@ describe('useDeepLinkNavigation', () => {
                     perfTrace: expect.objectContaining({ entry: 'push_tap', coldStart: true }),
                 },
             });
+        });
+    });
+
+    describe('navigation replay after a WebView reload', () => {
+        it('remembers the OnNavigate it sends, so a page that dies right after the tap can be given it again', () => {
+            (deeplinkService.resolvePushTap as jest.Mock).mockReturnValue('/channels/room_9/room?cid=cloud_1');
+            renderHook(() => useDeepLinkNavigation(bridge as unknown as Parameters<typeof useDeepLinkNavigation>[0]));
+            navigationReplay.take();
+
+            act(() => {
+                mockCapturedOnOpened?.({ data: { link: 'channel?channelId=room_9' } });
+            });
+
+            const sent = bridge.pushEventAcrossReload.mock.calls[0][0];
+            expect(sent.type).toBe('OnNavigate');
+            expect(navigationReplay.take()).toBe(sent.data);
+        });
+
+        it('forgets the sent navigation once the app goes to the background', () => {
+            (deeplinkService.resolvePushTap as jest.Mock).mockReturnValue('/channels/room_9/room?cid=cloud_1');
+            renderHook(() => useDeepLinkNavigation(bridge as unknown as Parameters<typeof useDeepLinkNavigation>[0]));
+            navigationReplay.take();
+
+            act(() => {
+                mockCapturedOnOpened?.({ data: { link: 'channel?channelId=room_9' } });
+            });
+            act(() => mockAppStateListener?.('background'));
+
+            expect(navigationReplay.take()).toBeNull();
+        });
+
+        it('starts no room-open trace for a tap that lands while the page is reloading', () => {
+            const backend = { start: jest.fn(), stop: jest.fn() };
+            configurePerfTraces(backend);
+            bridge.isPageReloading.mockReturnValue(true);
+            (deeplinkService.resolvePushTap as jest.Mock).mockReturnValue('/channels/1/room');
+            renderHook(() => useDeepLinkNavigation(bridge as unknown as Parameters<typeof useDeepLinkNavigation>[0]));
+
+            act(() => {
+                mockCapturedOnOpened?.({ data: { link: '/channels/1/room' } });
+            });
+
+            expect(backend.start).not.toHaveBeenCalled();
+            expect(bridge.pushEventAcrossReload.mock.calls[0][0].data).not.toHaveProperty('perfTrace');
+            resetPerfTraces();
         });
     });
 

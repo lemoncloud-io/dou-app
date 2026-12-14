@@ -46,6 +46,74 @@ describe('AppBridgeHost Buffering & Event Flushing', () => {
         );
     });
 
+    it('holds an event for the next page and sends it on that page’s first readiness message only', async () => {
+        const host = new AppBridgeHost({ sendToWeb: mockSendToWeb, protocol: JsonProtocol });
+        const request = (type: string, refId: string): string =>
+            JSON.stringify({ type, refId, version: BRIDGE_VERSION, data: {} });
+        const sentTypes = (): string[] =>
+            mockSendToWeb.mock.calls.map(([raw]: [string]) => (JSON.parse(raw) as { type: string }).type);
+
+        await host.handleMessage(request('WebAppReady', '1'));
+        mockSendToWeb.mockClear();
+
+        host.pushEventToNextPage<'OnNavigate'>({
+            type: 'OnNavigate',
+            success: true,
+            data: { path: '/channels/c1/room' },
+        });
+        host.pushEvent<'OnBackPressed'>({ type: 'OnBackPressed', success: true, data: {} });
+        expect(sentTypes()).toEqual(['OnBackPressed']);
+
+        await host.handleMessage(request('SendLog', '2'));
+        expect(sentTypes()).not.toContain('OnNavigate');
+
+        await host.handleMessage(request('WebAppReady', '3'));
+        const navigate = mockSendToWeb.mock.calls
+            .map(([raw]: [string]) => JSON.parse(raw) as { type: string; data?: { path?: string } })
+            .find(message => message.type === 'OnNavigate');
+        expect(navigate?.data?.path).toBe('/channels/c1/room');
+
+        mockSendToWeb.mockClear();
+        await host.handleMessage(request('Ping', '4'));
+        expect(sentTypes()).toEqual(['Pong']);
+    });
+
+    it('sends an across-reload event now, but holds it for the next page while a reload is under way', async () => {
+        const host = new AppBridgeHost({ sendToWeb: mockSendToWeb, protocol: JsonProtocol });
+        const request = (type: string, refId: string): string =>
+            JSON.stringify({ type, refId, version: BRIDGE_VERSION, data: {} });
+        const sentTypes = (): string[] =>
+            mockSendToWeb.mock.calls.map(([raw]: [string]) => (JSON.parse(raw) as { type: string }).type);
+        const navigate = (path: string) =>
+            host.pushEventAcrossReload<'OnNavigate'>({ type: 'OnNavigate', success: true, data: { path } });
+
+        await host.handleMessage(request('WebAppReady', '1'));
+        mockSendToWeb.mockClear();
+
+        navigate('/channels/live/room');
+        expect(sentTypes()).toEqual(['OnNavigate']);
+        mockSendToWeb.mockClear();
+
+        expect(host.isPageReloading()).toBe(false);
+        expect(host.beginPageReload()).toBe(true);
+        expect(host.isPageReloading()).toBe(true);
+        expect(host.beginPageReload()).toBe(false);
+        navigate('/channels/first-tap/room');
+        navigate('/channels/after-crash/room');
+        expect(sentTypes()).toEqual([]);
+
+        await host.handleMessage(request('WebAppReady', '2'));
+        const held = mockSendToWeb.mock.calls
+            .map(([raw]: [string]) => JSON.parse(raw) as { type: string; data?: { path?: string } })
+            .filter(m => m.type === 'OnNavigate');
+        expect(held.map(m => m.data?.path)).toEqual(['/channels/after-crash/room']);
+        expect(host.isPageReloading()).toBe(false);
+        mockSendToWeb.mockClear();
+
+        navigate('/channels/next/room');
+        expect(sentTypes()).toEqual(['OnNavigate']);
+    });
+
     it('hands the WebAppReady declaration to onAppReady', async () => {
         const onAppReady = jest.fn();
         const host = new AppBridgeHost({ sendToWeb: mockSendToWeb, protocol: JsonProtocol, onAppReady });

@@ -4,13 +4,13 @@
 A shell — `apps/mobile`, `apps/desktop`, or the fake shell `apps/web-e2e` runs in Node — builds one
 `AppBridgeHost`, registers a handler per message, and pushes events to the page through it.
 
-| Export                                                | What it is                                                                                     |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `AppBridgeHost` · `IAppBridgeHost`                    | handler routing, the `WebAppReady` handshake, `Ping`, the event buffer until the page is ready |
-| `JsonProtocol` · `MessageProtocol`                    | the JSON framing both sides encode and decode with                                             |
-| `MessageQueue` · `IMessageQueue`                      | the FIFO the host and the client buffer messages in                                            |
-| `RequestMessage` · `ResponseMessage` · `EventMessage` | the envelope names over `@chatic/bridge-messages`' types                                       |
-| `BRIDGE_VERSION` · `BRIDGE_VERSION_INFO`              | the protocol version stamped on every message and sent in the handshake                        |
+| Export                                                | What it is                                                                                                                                 |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `AppBridgeHost` · `IAppBridgeHost`                    | handler routing, the `WebAppReady` handshake, `Ping`, the event buffer until the page is ready, the hold for the next page across a reload |
+| `JsonProtocol` · `MessageProtocol`                    | the JSON framing both sides encode and decode with                                                                                         |
+| `MessageQueue` · `IMessageQueue`                      | the FIFO the host and the client buffer messages in                                                                                        |
+| `RequestMessage` · `ResponseMessage` · `EventMessage` | the envelope names over `@chatic/bridge-messages`' types                                                                                   |
+| `BRIDGE_VERSION` · `BRIDGE_VERSION_INFO`              | the protocol version stamped on every message and sent in the handshake                                                                    |
 
 The framing, the queue and the version are here rather than in the client because both sides need
 them and the host must not depend on page code: the dependency runs one way, client → host.
