@@ -275,7 +275,9 @@ open starts a new one; calls that arrive while it is out share its answer, so a 
 one attempt, and only a call made after that open also failed starts the next. An `open` that throws
 at once counts the same as one that fails later. After three failed opens in a row it stops trying,
 because by then the browser is refusing IndexedDB for good (storage disabled, a private mode without
-it), and every call rejects with the last error; a successful open starts the count again. Each
+it), and every call rejects with the last error; a successful open starts the count again. The
+constructor's open is the first of the three, so a page gets one open and two retries. The stop lasts
+for the page: only a reload tries again. Each
 failure logs `web cache failed to open` with its `attempt` number, so the admin logs show whether a
 retry ever recovered.
 
