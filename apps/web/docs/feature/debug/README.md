@@ -131,6 +131,14 @@ the Bridge screen stay usable in a browser — the Bridge screen exists precisel
 shell is attached. Shell presence is polled once a second while the panel is open
 (`useShellPresence`), because the injected globals can appear after the web mounts.
 
+### The launcher starts top right and can be dragged
+
+While the panel is closed, `DebugLauncher` shows the `debug` pill under the top safe area at the
+right edge. A press that moves more than 5 px drags it instead of opening the panel; the spot is
+kept in the device store under `chatic.debugLauncher.position` as offsets from the right and top
+edges, so it survives a reload and follows a rotation. A drag stays inside the viewport and the
+top and bottom safe areas, so the pill cannot be dropped under a notch or the home indicator. Clearing that key puts it back at the corner.
+
 ### The overlay lives outside the router, and that costs it the contexts
 
 `DebugOverlayHost` is mounted in `app.tsx`, outside both the `Router` and `AppRuntime`. That is what
