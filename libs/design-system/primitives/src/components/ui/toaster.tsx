@@ -7,7 +7,7 @@ import { useToast } from './use-toast';
 
 export const TOAST_DURATION_MS = 3000;
 
-export const SNACKBAR_ERROR_DURATION_MS = 6000;
+export const SNACKBAR_ERROR_DURATION_MS = 4000;
 
 export const SNACKBAR_EDGE_GAP_PX = 16;
 

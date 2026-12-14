@@ -25,7 +25,7 @@ whatever was there.
 ## Decision
 
 1. **The toaster runs the close timer itself.** Radix gets `duration={Infinity}`, so it never starts
-   one; each snackbar closes after its own duration (3s; 6s for an error or a snackbar with an action, which is tapped rather than read; a caller's
+   one; each snackbar closes after its own duration (3s; 4s for an error or a snackbar with an action, which is tapped rather than read; a caller's
    `duration` wins, and 0 closes at once),
    counted from when it appears. Nothing pauses it. A new snackbar replacing the one on screen starts a
    fresh timer, and swiping still closes it early.
@@ -39,7 +39,9 @@ whatever was there.
    padding publishes it through `useToastLiftOverInset`, which takes the inset off (only `--safe-bottom`
    for the selection bars, which do not pad for the keyboard), so the inset is not
    counted twice.
-3. **It slides in over 200ms, not 320ms.** Resting lower, it has less distance to travel, and at 320ms a
+3. **An error stays 4 seconds, not ADR-0418's 6.** With nothing pausing the timer, 6 seconds read as
+   stuck; 4 seconds still gives an action button time to be reached.
+4. **It slides in over 200ms, not 320ms.** Resting lower, it has less distance to travel, and at 320ms a
    three-second snackbar spent a tenth of its life arriving. The curve and the 220ms slide out stay.
 
 ## Consequences

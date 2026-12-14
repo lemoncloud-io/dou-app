@@ -411,7 +411,7 @@ project CLAUDE.md). Optimistic writes render at once; nothing flashes a stale va
 - The mobile web snackbar (`Toaster`) is bottom-anchored, 16px above the safe area, the keyboard or
   any bar a screen pins to the bottom (`--toast-lift`), and is swiped down to dismiss (ADR-0160).
 - Its tone sits in a 26px tinted badge: lime check for done, `--toast-danger` `#FF7A7A` warning for
-  an error, grey info otherwise. An error stays 6 seconds instead of 3, shows a close button, and
+  an error, grey info otherwise. An error or a snackbar with an action stays 4 seconds instead of 3, shows a close button, and
   clips its description at two lines. An action reads as a lime chip (ADR-0418).
 - Desktop toasts (`AppToaster`) drop the kit's edge bar: a capsule sized to its text, 12px from
   the top over the header's empty middle, with the icon alone carrying the tone.

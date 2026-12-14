@@ -423,7 +423,7 @@ editing the primitive.
 
 Call `useToast()` from anywhere; the store is module-level, so no provider is needed. One toast
 shows at a time unless the app calls `setToastLimit` — a new one then drops the oldest. `duration`
-comes from `toaster.tsx` (`TOAST_DURATION_MS`, 3s; an error or a snackbar with an action 6s; 0 closes at once) unless the call passes one. The mobile
+comes from `toaster.tsx` (`TOAST_DURATION_MS`, 3s; an error or a snackbar with an action 4s; 0 closes at once) unless the call passes one. The mobile
 `Toaster` counts it itself and hands Radix `Infinity`, because Radix pauses its own timer on touch and window
 blur and the WebView does not always send the events that resume it.
 Desktop's own `AppToaster` keeps a `destructive` toast until it is closed and raises the limit to 3;
