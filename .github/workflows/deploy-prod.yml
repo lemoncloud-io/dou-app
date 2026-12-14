@@ -11,7 +11,8 @@ jobs:
         outputs:
             web: ${{ steps.filter.outputs.web == 'true' && 'true' || 'false' }}
             admin: ${{ steps.filter.outputs.admin == 'true' && 'true' || 'false' }}
-            landing: ${{ steps.filter.outputs.landing == 'true' && 'true' || 'false' }}
+            # landing is deployed from its own repository now; this one no longer ships it.
+            landing: 'false'
             desktopweb: ${{ steps.filter.outputs.desktopweb == 'true' && 'true' || 'false' }}
             projects: ${{ steps.filter.outputs.changes }}
             matrix: ${{ steps.set-matrix.outputs.matrix }}
@@ -44,15 +45,6 @@ jobs:
                           - 'apps/web/tsconfig*.json'
                           - 'apps/web/tailwind.config.js'
                           - 'apps/web/postcss.config.js'
-                      landing:
-                          - 'apps/landing/src/**'
-                          - 'apps/landing/public/**'
-                          - 'apps/landing/index.html'
-                          - 'apps/landing/vite.config.mts'
-                          - 'apps/landing/project.json'
-                          - 'apps/landing/tsconfig*.json'
-                          - 'apps/landing/tailwind.config.js'
-                          - 'apps/landing/postcss.config.js'
                       desktopweb:
                           - 'apps/desktop-web/src/**'
                           - 'apps/desktop-web/index.html'
@@ -68,7 +60,6 @@ jobs:
                   PROJECTS=()
                   [[ "${{ steps.filter.outputs.web }}" == "true" ]] && PROJECTS+=('"web"')
                   [[ "${{ steps.filter.outputs.admin }}" == "true" ]] && PROJECTS+=('"admin"')
-                  [[ "${{ steps.filter.outputs.landing }}" == "true" ]] && PROJECTS+=('"landing"')
                   [[ "${{ steps.filter.outputs.desktopweb }}" == "true" ]] && PROJECTS+=('"desktop-web"')
 
                   if [ ${#PROJECTS[@]} -eq 0 ]; then
@@ -198,8 +189,6 @@ jobs:
                       prefix: WEB
                     - project: admin
                       prefix: ADMIN
-                    - project: landing
-                      prefix: LANDING
                     # desktop-web reuses WEB_* env secrets (same backend/firebase config);
                     # only its S3/CloudFront target differs (DESKTOP_* in the deploy step).
                     - project: desktop-web

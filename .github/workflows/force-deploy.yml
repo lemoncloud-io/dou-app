@@ -1,5 +1,6 @@
 name: force-deploy
 on:
+    # landing is deployed from its own repository now; this workflow no longer offers it.
     workflow_dispatch:
         inputs:
             deploy_web_dev:
@@ -22,16 +23,6 @@ on:
                 required: true
                 type: boolean
                 default: false
-            deploy_landing_dev:
-                description: 'Deploy Landing to DEV'
-                required: true
-                type: boolean
-                default: false
-            deploy_landing_prod:
-                description: 'Deploy Landing to PROD'
-                required: true
-                type: boolean
-                default: false
 
 jobs:
     get-versions:
@@ -40,7 +31,6 @@ jobs:
         outputs:
             web-version: ${{ steps.get-web-version.outputs.web-version }}
             admin-version: ${{ steps.get-admin-version.outputs.admin-version }}
-            landing-version: ${{ steps.get-landing-version.outputs.landing-version }}
         steps:
             - name: Checkout code
               uses: actions/checkout@v4
@@ -75,20 +65,9 @@ jobs:
                   fi
                   echo "admin-version=${ADMIN_VERSION}" >> $GITHUB_OUTPUT
 
-            - name: Get Landing Version
-              if: ${{ github.event.inputs.deploy_landing_dev == 'true' || github.event.inputs.deploy_landing_prod == 'true' }}
-              id: get-landing-version
-              run: |
-                  LANDING_VERSION=$(node -p "require('./apps/landing/package.json').version")
-                  if ! echo "$LANDING_VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-                    echo "Error: Invalid landing version format: $LANDING_VERSION"
-                    exit 1
-                  fi
-                  echo "landing-version=${LANDING_VERSION}" >> $GITHUB_OUTPUT
-
     deploy-dev:
         needs: [get-versions]
-        if: ${{ github.event.inputs.deploy_web_dev == 'true' || github.event.inputs.deploy_admin_dev == 'true' || github.event.inputs.deploy_landing_dev == 'true' }}
+        if: ${{ github.event.inputs.deploy_web_dev == 'true' || github.event.inputs.deploy_admin_dev == 'true' }}
         runs-on: ubuntu-latest
         name: Deploy to DEV
         strategy:
@@ -101,9 +80,6 @@ jobs:
                     - project: admin
                       prefix: ADMIN
                       should_run: ${{ github.event.inputs.deploy_admin_dev == 'true' && 'true' || 'false' }}
-                    - project: landing
-                      prefix: LANDING
-                      should_run: ${{ github.event.inputs.deploy_landing_dev == 'true' && 'true' || 'false' }}
         steps:
             - name: Skip if not selected
               if: ${{ matrix.should_run != 'true' }}
@@ -200,7 +176,7 @@ jobs:
 
     deploy-prod:
         needs: [get-versions]
-        if: ${{ github.event.inputs.deploy_web_prod == 'true' || github.event.inputs.deploy_admin_prod == 'true' || github.event.inputs.deploy_landing_prod == 'true' }}
+        if: ${{ github.event.inputs.deploy_web_prod == 'true' || github.event.inputs.deploy_admin_prod == 'true' }}
         runs-on: ubuntu-latest
         name: Deploy to PROD
         strategy:
@@ -213,9 +189,6 @@ jobs:
                     - project: admin
                       prefix: ADMIN
                       should_run: ${{ github.event.inputs.deploy_admin_prod == 'true' && 'true' || 'false' }}
-                    - project: landing
-                      prefix: LANDING
-                      should_run: ${{ github.event.inputs.deploy_landing_prod == 'true' && 'true' || 'false' }}
         steps:
             - name: Skip if not selected
               if: ${{ matrix.should_run != 'true' }}
@@ -312,7 +285,7 @@ jobs:
 
     notify-slack:
         needs: [get-versions, deploy-dev, deploy-prod]
-        if: ${{ !cancelled() && (github.event.inputs.deploy_web_dev == 'true' || github.event.inputs.deploy_admin_dev == 'true' || github.event.inputs.deploy_landing_dev == 'true' || github.event.inputs.deploy_web_prod == 'true' || github.event.inputs.deploy_admin_prod == 'true' || github.event.inputs.deploy_landing_prod == 'true') }}
+        if: ${{ !cancelled() && (github.event.inputs.deploy_web_dev == 'true' || github.event.inputs.deploy_admin_dev == 'true' || github.event.inputs.deploy_web_prod == 'true' || github.event.inputs.deploy_admin_prod == 'true') }}
         name: Notify Slack
         runs-on: ubuntu-latest
         steps:
@@ -324,17 +297,17 @@ jobs:
                   # 개발 환경 체크
                   DEV_WEB="${{ github.event.inputs.deploy_web_dev }}"
                   DEV_ADMIN="${{ github.event.inputs.deploy_admin_dev }}"
-                  DEV_LANDING="${{ github.event.inputs.deploy_landing_dev }}"
+                  DEV_LANDING="false"
 
                   # PROD 환경 체크
                   PROD_WEB="${{ github.event.inputs.deploy_web_prod }}"
                   PROD_ADMIN="${{ github.event.inputs.deploy_admin_prod }}"
-                  PROD_LANDING="${{ github.event.inputs.deploy_landing_prod }}"
+                  PROD_LANDING="false"
 
                   # 버전 정보
                   WEB_VER="${{ needs.get-versions.outputs.web-version }}"
                   ADMIN_VER="${{ needs.get-versions.outputs.admin-version }}"
-                  LANDING_VER="${{ needs.get-versions.outputs.landing-version }}"
+                  LANDING_VER=""
 
                   # 메타 정보
                   TIMESTAMP=$(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M:%S')
@@ -553,10 +526,10 @@ jobs:
                   # 실패한 배포 체크
                   DEV_WEB="${{ github.event.inputs.deploy_web_dev }}"
                   DEV_ADMIN="${{ github.event.inputs.deploy_admin_dev }}"
-                  DEV_LANDING="${{ github.event.inputs.deploy_landing_dev }}"
+                  DEV_LANDING="false"
                   PROD_WEB="${{ github.event.inputs.deploy_web_prod }}"
                   PROD_ADMIN="${{ github.event.inputs.deploy_admin_prod }}"
-                  PROD_LANDING="${{ github.event.inputs.deploy_landing_prod }}"
+                  PROD_LANDING="false"
 
                   TIMESTAMP=$(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M:%S')
                   COMMIT_SHA="${GITHUB_SHA:0:7}"
