@@ -52,8 +52,7 @@ subscribers, the last-known-good remote payload cache, JSON encoding at the stor
 port interfaces, the shared Vite env adapter, and the two React hooks.
 
 **Out** — every adapter implementation (each app's declaration under `src/config/`: `apps/web`'s
-`configPorts.ts`, `apps/desktop-web`'s `adapters/configPorts.ts`, `apps/admin`'s and `apps/landing`'s
-`adapters/config.ts`), the shell's side of
+`configPorts.ts`, `apps/desktop-web`'s `adapters/configPorts.ts`), the shell's side of
 the KV bridge (`apps/mobile`'s `ConfigKvService` and `useConfigKvHandler`), the remote fetcher (does
 not exist), the screens that draw controls (`apps/web`), the device state log
 (`libs/runtime/core`'s `attachConfigStateLog`), and product entitlements such as place and channel
@@ -210,8 +209,7 @@ Past the entry, an app reads and writes settings through `runtime.settings` (`@c
 forwards each call to this lib's `config` at the moment it is made; only the declaration imports
 `@chatic/config` itself.
 
-Four apps do this: `apps/web`, `apps/desktop-web`, `apps/admin` and `apps/landing` (whose account
-surface starts the runtime on demand rather than in `main.tsx`). `apps/mobile` implements the other side
+Three apps do this: `apps/web`, `apps/desktop-web` and `apps/cli` (the env port only). `apps/mobile` implements the other side
 of the shell port instead, but on a launch whose session the app's own runtime holds, its declaration
 (`apps/mobile/src/config/mobile.ts`) is started the same way and `startRuntime` calls `init` in the
 app's process, with the env port only (the build's `VITE_*` values; no storage, shell or remote lane). Among libs, `libs/runtime/core` and
@@ -291,4 +289,4 @@ npx jest --config libs/foundation/config/jest.config.js
 - Jest does not type check — the base sets `isolatedModules`, so ts-jest transpiles. A fixture missing a required member runs green under jest whenever the omitted member happens not to be called, which is why the spec project has to be in the reference list.
 - `registry/allModules.spec.ts` is the invariant test: it asserts the key count, that no two domains declare the same key, that `findPolicyViolations` is empty, that no `title`/`description` is blank, and the surface distribution. Adding a key means updating the count there.
 - A stale `dist`/`out-tsc` produces phantom errors after a directory moves. `rm -rf` and look again.
-- Downstream: a changed barrel identifier reaches four projects — `libs/runtime/core`, `apps/web`, `apps/admin` and `apps/desktop-web`. `.github/workflows/verify.yml` type checks all four.
+- Downstream: a changed barrel identifier reaches three projects — `libs/runtime/core`, `apps/web` and `apps/desktop-web`. `.github/workflows/verify.yml` type checks all three.

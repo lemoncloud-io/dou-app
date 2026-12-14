@@ -3,8 +3,8 @@
 **The subscription rules that run no payment:** the plan catalog in won and in dollars, which plan change a
 subscription allows, which provider bills a country and in which currency, how cards are grouped, the date helpers
 and the money format, and the view types the subscription screens share. The web checkout
-([`@chatic/checkout-web`](../../checkout/web/README.md)), the subscription website (`apps/landing`) and the web app's
-subscription screens all read them.
+([`@chatic/checkout-web`](../../checkout/web/README.md)) and the web app's subscription screens
+read them.
 
 Tags: `layer:core-lib` · `platform:any` · `formfactor:any`. No dependency (one type import from
 `@lemoncloud/chatic-backend-api`), no DOM, no network.

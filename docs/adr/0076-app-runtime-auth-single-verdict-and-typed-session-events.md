@@ -190,7 +190,7 @@ collision is still there, inside the merged package.**
 The hooks (`useLogoutCloudSession` · `useSessionLogout`) use the strong version, so the screen path
 is fine. But with public-surface.md declaring the strong version "internal", **the root barrel
 publicly exports the weak version under the same name**, and
-[`apps/admin`'s `useRelaySessionGuard`](../../apps/admin/src/app/hooks/useRelaySessionGuard.ts)
+`apps/admin`'s `useRelaySessionGuard`
 actually calls the weak version on teardown — that logout skips both slots' `auth.logout`.
 
 ## Decision

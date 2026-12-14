@@ -4,8 +4,8 @@
 that loads in a browser tab, in the phone app's WebView and in the desktop app. This package sits on
 [`@chatic/runtime-web`](../web/README.md) — it re-exports all of it — and adds what talks to a
 shell: the mirror of a shell that owns the session, the vault, the phone app's SQLite cache, the host
-capability readers and the shell side of every host port. A browser-only app (admin, landing) declares
-runtime-web and carries none of it (ADR-0376 decision 4).
+capability readers and the shell side of every host port. A browser-only app would declare
+runtime-web and carry none of it (ADR-0376 decision 4).
 
 Inside a shell, where each piece runs is **chosen from candidates the declaration lists**, in order, and
 the boot log says which won and why. The lists reproduce the choices the page made before they were
@@ -233,8 +233,8 @@ entry point boots either runtime:
 `resolveStorageStores()` is the one place an app's stores are chosen and built, from `STORAGE_CANDIDATES`: one list per role, the first candidate whose `supports` holds for the `StorageEnvironment` wins, and each choice is logged with its reason (`[hybrid] storage.secret → vault (…)`). An entry point that uses
 it (apps/web and apps/desktop-web) calls it once and hands the result out — to its declaration's storage
 adapter, which runs `prepareSecretStorage`, to its config ports and its own features — instead of
-constructing stores itself. The landing site runs in a browser tab and nowhere else, and admin likewise
-declares storage and cache adapters of its own, over the store objects the rest of the app uses.
+constructing stores itself. A browser-only app would declare
+storage and cache adapters of its own, over the store objects the rest of the app uses.
 
 | environment                 | secret     | plain      | device   | tab        |
 | --------------------------- | ---------- | ---------- | -------- | ---------- |

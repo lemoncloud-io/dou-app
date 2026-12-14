@@ -55,7 +55,7 @@ Two component libraries sit side by side, and the split is not by quality or by 
 | What it is         | 21 shadcn/ui primitives under `src/components/ui/`, plus the `cn` helper | The DoU mobile design system                                   |
 | Named after        | The interaction — `dialog`, `sheet`, `popover`, `tabs`                   | The place on screen — `AppHeader`, `ChatRoomHeader`, `ListRow` |
 | Where it came from | `npx shadcn@latest add <name>` — regenerable                             | A Figma node, drawn by hand against the spec                   |
-| Who uses it        | `apps/web`, `apps/desktop-web`, `apps/admin`, `libs/shared`              | `apps/web` only                                                |
+| Who uses it        | `apps/web`, `apps/desktop-web`, `libs/shared`                            | `apps/web` only                                                |
 | Decides            | Focus, portal, ARIA, dismiss — behaviour                                 | Spacing, colour, type, glyph — appearance                      |
 
 **The rule: a component belongs in `ui-kit` when more than one app could name it without saying
@@ -64,7 +64,7 @@ Two component libraries sit side by side, and the split is not by quality or by 
 sheet.
 
 The dependency runs **one way: these packages import `primitives`, `primitives` never imports them.** That is
-what keeps `desktop-web` and `admin` free of mobile-web components.
+what keeps `desktop-web` free of mobile-web components.
 
 It is also a thin arrow. Production code here reaches into `ui-kit` for **3 of its 21 primitives**,
 in 4 files:
@@ -132,8 +132,8 @@ grep -rln "from '@chatic/design-system-primitives'" libs/design-system/{componen
 **In** — Figma-spec components for the mobile web app, the semantic token sheet they resolve against,
 the icon aliases and brand assets they draw.
 
-**Out** — the shadcn/ui primitives (`libs/design-system/primitives`); anything `apps/desktop-web` or `apps/admin`
-renders (they use `libs/design-system/primitives` directly and import nothing from here); screen composition, routing,
+**Out** — the shadcn/ui primitives (`libs/design-system/primitives`); anything `apps/desktop-web`
+renders (it uses `libs/design-system/primitives` directly and imports nothing from here); screen composition, routing,
 data and translation (`apps/web`); the block-renderer components (`libs/block-kit`).
 
 ## Structure

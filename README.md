@@ -27,14 +27,13 @@
 
 ## Overview
 
-DoU is an Nx monorepo powering a real-time messaging and community platform — web, mobile, desktop, and admin interfaces and the libraries they share, from a single codebase. `npx nx show projects` lists every project.
+DoU is an Nx monorepo powering a real-time messaging and community platform — web, mobile and desktop interfaces and the libraries they share, from a single codebase. The admin console and the
+subscription website live in their own repository. `npx nx show projects` lists every project.
 
 | App                   | Description                                                        | Stack                              |
 | --------------------- | ------------------------------------------------------------------ | ---------------------------------- |
 | **Web**               | Main user-facing web app                                           | React 19 + Vite + Tailwind CSS     |
-| **Admin**             | Admin dashboard                                                    | React 19 + Vite + Tailwind CSS     |
 | **Mobile**            | iOS & Android native app — WebView shell around Web                | React Native 0.83 + WebView bridge |
-| **Landing**           | Marketing site, policy pages & invite-link bounce page             | React 19 + Vite                    |
 | **Desktop**           | Electron shell around Desktop Web                                  | Electron + electron-vite           |
 | **Desktop Web**       | Web client rendered inside the Desktop Electron shell              | React 19 + Vite + Tailwind CSS     |
 | **Block Kit Builder** | Visual editor for `@chatic/design-system-chat-core` message blocks | React 19 + Vite + Tailwind CSS     |
@@ -91,8 +90,6 @@ DoU is an Nx monorepo powering a real-time messaging and community platform — 
 graph TB
     subgraph Apps
         WEB["apps/web<br/>React Web App<br/><i>:5003</i>"]
-        ADMIN["apps/admin<br/>Admin Dashboard<br/><i>:5001</i>"]
-        LANDING["apps/landing<br/>Landing Page<br/><i>:5004</i>"]
         DESKWEB["apps/desktop-web<br/>Desktop Web Client<br/><i>:5005</i>"]
         BKB["apps/block-kit-builder<br/>Block Kit Builder<br/><i>:5006</i>"]
         MOBILE["apps/mobile<br/>React Native shell"]
@@ -132,12 +129,11 @@ graph TB
     WEB & DESKWEB & BKB --> BLOCKKIT
     WEB --> RREACT & BRIDGES
     DESKWEB --> UIKIT & SHARED & THEME & RREACT
-    ADMIN --> UIKIT & SHARED & RREACT
-    LANDING & BKB --> THEME
+    BKB --> THEME
     RREACT --> RUNTIME
     RUNTIME --> LAYERS & CONFIG
     LAYERS --> DATA & HTTP
-    WEB & DESKWEB & ADMIN & LANDING --> RWEB
+    WEB & DESKWEB --> RWEB
     MOBILE --> RMOBILE
     RWEB & RMOBILE --> RUNTIME
     DATA --> HTTP
@@ -153,8 +149,6 @@ dou-app/
 │   ├── web/                 # Main web application (port 5003)
 │   ├── web-e2e/             # Playwright E2E of web inside a fake native shell
 │   ├── shell-adapter/       # The app's side of the virtual mobile shell — `yarn local` (port 5007)
-│   ├── admin/            # Admin dashboard (port 5001)
-│   ├── landing/             # Marketing site & policy pages (port 5004)
 │   ├── desktop-web/         # Web client for the Desktop shell (port 5005)
 │   ├── desktop-web-e2e/     # Playwright E2E of desktop-web
 │   ├── block-kit-builder/   # Block Kit visual editor (port 5006)
@@ -282,12 +276,6 @@ yarn local                    # http://localhost:5007/__shell/ · dev; --env pro
 # Web app
 yarn web:start                # http://localhost:5003
 
-# Admin dashboard
-yarn admin:start           # http://localhost:5001
-
-# Landing page
-yarn landing:start            # http://localhost:5004
-
 # Desktop web client (served standalone, or hosted by the Desktop shell)
 yarn desktop-web:start        # http://localhost:5005
 
@@ -329,10 +317,6 @@ yarn mobile:verify home/open-room --platform ios
 # Build individual apps
 yarn web:build:dev              # Development build
 yarn web:build:prod             # Production build
-yarn admin:build:dev
-yarn admin:build:prod
-yarn landing:build:dev
-yarn landing:build:prod
 yarn desktop-web:build:dev
 yarn desktop-web:build:prod
 yarn block-kit-builder:build:dev
@@ -357,10 +341,6 @@ Deployment uses AWS S3 + CloudFront. Required environment variables:
 ```bash
 yarn web:deploy:dev              # Deploy web to dev
 yarn web:deploy:prod             # Deploy web to prod
-yarn admin:deploy:dev
-yarn admin:deploy:prod
-yarn landing:deploy:dev
-yarn landing:deploy:prod
 yarn desktop-web:deploy:dev
 yarn desktop-web:deploy:prod
 yarn block-kit-builder:deploy:dev
@@ -426,8 +406,8 @@ yarn desktop:package:win:prod
 
 ## Environment Variables
 
-The backend keys below (`VITE_ENV`, `VITE_PROJECT`, `VITE_HOST` and the endpoints) are shared by web,
-landing and desktop-web through the root `.env.dev`, `.env.prod`, `.env.serve` and `.env.localhost`;
+The backend keys below (`VITE_ENV`, `VITE_PROJECT`, `VITE_HOST` and the endpoints) are shared by web
+and desktop-web through the root `.env.dev`, `.env.prod`, `.env.serve` and `.env.localhost`;
 an app's own file wins over them. Which file each run reads, and why: ONBOARDING.md § Env and Firebase
 files, ADR-0361.
 
@@ -447,26 +427,6 @@ files, ADR-0361.
 | `VITE_DOU_ENDPOINT`          | DoU API endpoint                     |
 | `VITE_ARCHIVE_ENDPOINT`      | Log archive endpoint (optional)      |
 | `VITE_SOC_ENDPOINT`          | Social API endpoint                  |
-
-</details>
-
-<details>
-<summary><strong>Admin</strong> (<code>apps/admin/.env</code>)</summary>
-
-| Variable                     | Description                          |
-| ---------------------------- | ------------------------------------ |
-| `VITE_ENV`                   | Environment (`LOCAL`, `DEV`, `PROD`) |
-| `VITE_PROJECT`               | Project identifier                   |
-| `VITE_HOST`                  | App host URL                         |
-| `VITE_OAUTH_ENDPOINT`        | OAuth API endpoint                   |
-| `VITE_SOCIAL_OAUTH_ENDPOINT` | Social OAuth endpoint                |
-| `VITE_IMAGE_API_ENDPOINT`    | Image API endpoint                   |
-| `VITE_BACKEND_ENDPOINT`      | Backend API endpoint                 |
-| `VITE_WS_ENDPOINT`           | WebSocket endpoint                   |
-| `VITE_DOU_ENDPOINT`          | DoU API endpoint                     |
-| `VITE_ARCHIVE_ENDPOINT`      | Log archive endpoint (optional)      |
-| `VITE_FRONT_ENDPOINT`        | Frontend URL for cross-linking       |
-| `VITE_FIREBASE_*`            | Firebase web config (7 keys)         |
 
 </details>
 

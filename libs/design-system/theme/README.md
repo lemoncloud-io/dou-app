@@ -5,7 +5,7 @@ a React context provider that stores the choice and applies it, and the hook tha
 two barrels. 105 lines in total, plus one spec.
 
 The interesting part is not the React. It is that the preference is **shared across apps on one
-machine** through a single `localStorage` key, and that four `index.html` files resolve that key
+machine** through a single `localStorage` key, and that three `index.html` files resolve that key
 before this bundle exists. This module is the runtime half of a contract whose other half is
 hand-written in HTML.
 
@@ -18,10 +18,9 @@ internal path number **zero**.
 grep -rn "@chatic/design-system-theme/" --include='*.ts' --include='*.tsx' apps libs | grep -v node_modules
 ```
 
-Three apps mount it — `apps/landing`, `apps/block-kit-builder` and `apps/desktop-web` — across six
-files. A fourth, `apps/web`, deliberately does not: it has its own `runtime/ThemeApplier.tsx` and
-`app/hooks/useTheme.ts`, API-compatible so consumers only swap the import. `apps/admin` has no
-theme switching at all. The grep below includes `apps/web`'s files, which name this module only in
+Two apps mount it — `apps/block-kit-builder` and `apps/desktop-web`. A third, `apps/web`, deliberately
+does not: it has its own `runtime/ThemeApplier.tsx` and `app/hooks/useTheme.ts`, API-compatible so
+consumers only swap the import. The grep below includes `apps/web`'s files, which name this module only in
 comments explaining why they replaced it.
 
 ```bash
@@ -190,12 +189,9 @@ const { theme, setTheme, isDarkTheme } = useTheme();
 ### Wiring
 
 `defaultTheme` is what applies when the shared key holds nothing, so it has to match what the app's
-pre-paint script assumes about an empty key. The three consumers, and what each passes:
+pre-paint script assumes about an empty key. The two consumers, and what each passes:
 
 ```text
-apps/landing            app.tsx       <ThemeProvider defaultTheme="light">
-  └─ no pre-paint script — the class appears only after React mounts
-
 apps/block-kit-builder  main.tsx      <ThemeProvider defaultTheme="system">
   └─ index.html: no stored value → follow prefers-color-scheme   (agrees with "system")
 
@@ -210,9 +206,7 @@ apps/desktop-web        app.tsx       <ThemeProvider defaultTheme="system" stora
 
 The pre-paint script in `index.html` reads `vite-ui-theme` and toggles the class synchronously in
 `<head>`, so the page never flashes the wrong surface. The provider then mounts, initialises its state
-from the same key, and writes the same class — a no-op in the normal case. `apps/landing` has no such
-script, so it is the one consumer that can flash: its class is applied by the provider's effect, after
-the first paint.
+from the same key, and writes the same class — a no-op in the normal case.
 
 ### 2. Choosing a theme in desktop-web settings
 
@@ -252,7 +246,7 @@ retry, because its `ui.theme` is a `persist: 'shell'` config key whose write act
 Its `ThemeApplier` keeps the class effect and adds the `theme-color` meta update the pre-paint script
 cannot keep current, and its `useTheme` moves the stored value into `@chatic/config`'s `ui.theme` on
 the `shell` lane so a native-hydrated value is not shadowed. It still writes `vite-ui-theme`, as a
-separate and explicitly labelled mirror, precisely so this module's three apps keep seeing the same
+separate and explicitly labelled mirror, precisely so this module's two apps keep seeing the same
 preference. Read that fork as the specification for what a fuller version of this lib would do, not
 as a repudiation of it.
 
@@ -270,7 +264,7 @@ if (context === undefined) {
 `useContext` returns that object rather than `undefined` when no provider is above. The component
 silently gets `theme: 'system'`, a `setTheme` that returns `null`, and an `isDarkTheme` computed from
 the OS — it renders, it just never responds to a click. Nothing in the repo hits this today because
-all three apps mount the provider at their root; if you move a component above the provider, the
+both apps mount the provider at their root; if you move a component above the provider, the
 symptom is a dead toggle, not an error.
 
 ## How to verify
@@ -294,7 +288,7 @@ files are excluded from `tsconfig.lib.json`, so they are not part of `tsc -b`.
   again.
 - **One consumer of this lib sits outside the CI type-check gate.**
   `.github/workflows/verify.yml` excludes `block-kit-builder` from its `typecheck` step, and it is one
-  of the three apps that mount `ThemeProvider` (`landing` and `desktop-web` are in the gate). A changed
+  of the two apps that mount `ThemeProvider` (`desktop-web` is in the gate). A changed
   export signature here goes green in CI and breaks nothing it can see there — run it by hand.
 - The behaviour this lib is most likely to break is not type checked at all: the agreement between
   `defaultTheme`, the stored key and each app's pre-paint script. Change any of the three and load the

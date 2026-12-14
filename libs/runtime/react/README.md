@@ -2,8 +2,8 @@
 
 **The runtime a React app imports.** One name, `runtime`: the same object the headless
 [`@chatic/runtime`](../core/README.md) sells, with the hook groups on it, and beside it the domain's names
-([ADR-0378](../../../docs/adr/0378-a-react-app-imports-one-runtime-from-runtime-react.md)). The four React
-apps — `apps/web`, `apps/desktop-web`, `apps/admin` and `apps/landing` — import the runtime from here and
+([ADR-0378](../../../docs/adr/0378-a-react-app-imports-one-runtime-from-runtime-react.md)). The two React
+apps — `apps/web` and `apps/desktop-web` — import the runtime from here and
 from nowhere else; their lint refuses `@chatic/runtime` in an app's call part.
 
 ```tsx

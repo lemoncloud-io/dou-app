@@ -5,8 +5,8 @@
 > · Scope: `apps/admin` sign-in (`VITE_OAUTH_ENDPOINT`) and the admin gate (`ProtectedRoute`)
 > · Amends: [ADR-0268](./0268-admin-stage-targets-are-configured-per-stage.md) decision 4 (where "the
 > admin accounts live on `v1`")
-> · The behaviour is documented in [apps/admin README](../../apps/admin/README.md#stage-endpoints) and
-> [docs/auth](../../apps/admin/docs/auth/README.md)
+> · The behaviour is documented in apps/admin README and
+> docs/auth
 
 ## Context
 

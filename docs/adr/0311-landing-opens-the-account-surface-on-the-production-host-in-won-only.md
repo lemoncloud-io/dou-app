@@ -14,7 +14,7 @@
 > [ADR-0262](./0262-landing-bills-outside-korea-in-dollars-through-its-own-card-dialog.md); decision 1 of
 > [ADR-0263](./0263-landing-runs-sandbox-payments-on-the-payment-servers-mock-provider.md) (the sandbox's
 > production guard). Their other decisions stand.
-> · The module doc is [the landing README](../../apps/landing/README.md#two-surfaces)
+> · The module doc is the landing README
 
 ## Context
 

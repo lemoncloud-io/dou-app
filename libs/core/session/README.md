@@ -144,7 +144,7 @@ copy of the list.
 `createRuntime({ storage })`. A default would have to be one platform's storage — this tab's
 `sessionStorage` — and the session runs in more than one place: a runtime never handed its stores would
 keep credentials wherever that default landed, and the first sign would be a session that quietly does
-not survive. Every app that boots the runtime names its stores, the landing site included, and a test
+not survive. Every app that boots the runtime names its stores, and a test
 that reaches a real store configures memory stores (or this tab's storage, when it seeds it) itself.
 The stores reach the ports through forwarding objects, so they can be built at import while the
 `KeyValueStore`s behind the ports are chosen at boot.
@@ -153,7 +153,7 @@ The stores reach the ports through forwarding objects, so they can be built at i
 | ------------------------------------------------------ | -------------------------- | ---------------- |
 | `apps/web`, `apps/desktop-web` in a shell with a vault | `nativeSecure` (the vault) | `localStorage`   |
 | `apps/web` in a phone shell from before the vault      | `localStorage`             | `localStorage`   |
-| a browser, `apps/admin`, the landing site              | `sessionStorage`           | `sessionStorage` |
+| a browser                                              | `sessionStorage`           | `sessionStorage` |
 
 `cloudStore` answers for more than the committed cloud. `getCloudTokenOf(cid)` is the store's own
 token while `cid` is committed and the cache entry otherwise; `peekCachedCloudTokens(cid)` reads the

@@ -4,7 +4,7 @@
 > · Scope: `apps/landing/src/app/routes/CommonRoutes.tsx` · `apps/landing/src/app/features/deeplink/**`
 > · Related: [ADR-0107](./0107-encoded-invite-link-one-decoder-and-a-separate-entry-path.md) — the
 > `/i` link format and its decoder
-> · The module doc is [`apps/landing` scenario 3](../../apps/landing/README.md#3-the-same-link-opened-in-a-browser)
+> · The module doc is `apps/landing` scenario 3
 
 ## Context
 

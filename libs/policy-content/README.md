@@ -21,25 +21,25 @@ internal path number **zero**.
 grep -rn "@chatic/policy-content/" --include='*.ts' --include='*.tsx' apps libs | grep -v node_modules
 ```
 
-Two apps consume it, and each re-exports the barrel through a two-line local barrel of its own rather
-than importing it in pages directly — `apps/landing/src/app/features/policy/consts/index.ts` and
-`apps/web/src/app/features/mypage/consts/index.ts`.
+Two apps consume it. `apps/web` re-exports the barrel through a two-line local barrel rather than importing
+it in pages directly — `apps/web/src/app/features/mypage/consts/index.ts` — and `apps/desktop-web` imports it
+in its account pages.
 
 ```bash
 grep -rn "@chatic/policy-content" --include='*.ts' --include='*.tsx' apps libs | grep -v node_modules
 ```
 
-- **`apps/landing`** — the public site. Three routes, `/policy/terms`, `/policy/privacy` and
-  `/policy/child`, linked from the footer. It takes all three tables and lets the reader select an
-  older version.
 - **`apps/web`** — inside the product, under My Page. Two routes, terms and privacy. It imports
   `TERMS_CONTENTS` and `PRIVACY_CONTENTS` and deliberately not `CHILD_CONTENTS`.
+- **`apps/desktop-web`** — under Account → Policies. Two pages, terms and privacy, drawn by one
+  `PolicyProsePage`. It imports the same two tables.
+
+No app in this repository reads `CHILD_CONTENTS`; the public policy pages that did live outside it now.
 
 **Why this is a library.** Those two apps build separately, deploy separately, and both have to show
-the same legal text — the landing route is the public URL an app store listing points at, and the My
-Page route is what a signed-in user reads. If the text lived in either app, the other would hold a
-copy, and two copies of a policy that disagree is a worse outcome than a policy that is out of date.
-One document, two renderers, is the entire justification, and it is enough.
+the same legal text. If the text lived in either app, the other would hold a copy, and two copies of a
+policy that disagree is a worse outcome than a policy that is out of date. One document, two renderers,
+is the entire justification, and it is enough.
 
 This lib **owns no record of consent.** Nothing in the repo stores which version of a policy a user
 accepted, and nothing compares a stored version against `currentVersion`. A version bump therefore
@@ -50,7 +50,7 @@ grep -rn "agreedVersion\|policyVersion\|termsAgree" --include='*.ts' --include='
 ```
 
 It also does not own presentation. How a `\n` becomes a line break, and whether `subsections` is drawn
-at all, is each consumer's decision — and the two consumers have made different ones
+at all, is each consumer's decision — and each consumer makes its own
 ([Scenario 3](#3-the-same-string-rendered-two-ways)).
 
 ## Design principles
@@ -87,8 +87,8 @@ at all, is each consumer's decision — and the two consumers have made differen
 dates, the `PolicyContent` / `PolicyVersion` / `PolicySection` shapes, the `SupportedLanguage` union,
 and the three lookup tables keyed by language.
 
-**Out** — rendering, layout and the version selector (`apps/landing`'s `features/policy` components,
-`apps/web`'s `features/mypage` pages), choosing the language (each app's i18n), page headings and
+**Out** — rendering and layout (`apps/web`'s `features/mypage` pages, `apps/desktop-web`'s
+`PolicyProsePage`), choosing the language (each app's i18n), page headings and
 labels such as "Effective date" (each app's locale files, under `policy.*` and `mypage.policy.*`),
 consent capture and anything server-side, and the `PageLanguage` union itself
 (`@chatic/bridge-messages`).
@@ -109,10 +109,9 @@ flowchart TD
     Utils["utils.ts<br/><i>TERMS · PRIVACY · CHILD tables</i>"]:::tab
     Barrel["index.ts<br/><i>the only entry point</i>"]:::tab
 
-    LandBar["apps/landing<br/>features/policy/consts"]:::ext
     WebBar["apps/web<br/>features/mypage/consts"]:::ext
+    DeskPg["apps/desktop-web<br/>account pages"]:::ext
 
-    LandPg["3 public routes<br/><i>terms · privacy · child</i>"]:::ext
     WebPg["2 My Page routes<br/><i>terms · privacy</i>"]:::ext
 
     Terms --> Utils
@@ -123,9 +122,8 @@ flowchart TD
     Child -.->|type only| Types
     Types --> Barrel
     Utils --> Barrel
-    Barrel --> LandBar
     Barrel --> WebBar
-    LandBar --> LandPg
+    Barrel --> DeskPg
     WebBar --> WebPg
 ```
 
@@ -148,7 +146,7 @@ sequenceDiagram
     Note over KO,EN: nothing checks that both were edited
     A->>CI: merge to develop, then main
     CI->>CI: paths-filter — does any apps/**/src/** path match?
-    alt a file under apps/web or apps/landing also changed
+    alt a file under apps/web or apps/desktop-web also changed
         CI->>R: the app rebuilds and the new text ships
     else the commit touches libs/policy-content only
         CI-->>A: has-changes=false — nothing deploys
@@ -177,12 +175,12 @@ Four things the filenames do not tell you.
 - **Each content file exports one long constant, and none of those names crosses the barrel.**
   `TERMS_OF_SERVICE_CONTENT`, `PRIVACY_POLICY_CONTENT`, `CHILD_POLICY_CONTENT`, and the same three
   with an `_EN` suffix. Consumers see only `TERMS_CONTENTS`, `PRIVACY_CONTENTS` and `CHILD_CONTENTS`.
-- **`PolicySection.subsections` is declared, rendered by one consumer, and populated by no file.** It
-  is optional and recursive in the type, but `apps/landing`'s `PolicySection` component draws exactly
-  one level of it and `apps/web`'s pages ignore it entirely. Nothing in this lib sets it.
-- **The child policy has no home inside the product.** `CHILD_CONTENTS` is imported by `apps/landing`
-  only. It exists to satisfy the app stores' child-safety (CSAE) requirement, which wants a publicly
-  reachable URL, and `/policy/child` is that URL.
+- **`PolicySection.subsections` is declared and populated by no file.** It
+  is optional and recursive in the type, but neither consumer in this repository draws it. Nothing in
+  this lib sets it.
+- **The child policy has no home inside the product.** No app in this repository imports `CHILD_CONTENTS`.
+  It exists to satisfy the app stores' child-safety (CSAE) requirement, which wants a publicly
+  reachable URL, served by a site outside this repository.
 
 ## Usage
 
@@ -202,16 +200,15 @@ current?.sections.map(section => render(section.title, section.content));
 ### Wiring
 
 None. There is nothing to initialise, register or inject — the tables are module constants evaluated
-when the bundle loads, and both apps reach them through a local re-export:
+when the bundle loads, and the apps reach them like this:
 
 ```text
-apps/landing
-  └─ features/policy/consts/index.ts        re-exports all three tables + the four types
-       └─ pages/{Terms,Privacy,Child}Page   each owns its own selectedVersion state
-
 apps/web
   └─ features/mypage/consts/index.ts        re-exports TERMS_CONTENTS + PRIVACY_CONTENTS only
        └─ pages/{Terms,Privacy}Page         renders currentVersion, no selector
+
+apps/desktop-web
+  └─ features/account/pages/{Terms,Privacy}Page   pass TERMS_CONTENTS / PRIVACY_CONTENTS to PolicyProsePage
 ```
 
 ## Scenarios
@@ -239,7 +236,7 @@ see the new policy and English readers see the old one, with no error anywhere.
 `deploy-dev.yml` (on `develop`) and `deploy-prod.yml` (on `main`) both decide what to build with
 `dorny/paths-filter`, and every filter is a list of `apps/<app>/**` paths. **`libs/block-kit/**`is
 the only`libs/`entry in either workflow.** A commit that touches`libs/policy-content/src/\*\*`and
-nothing else therefore matches no filter,`has-changes`comes back`false`, and neither `web`nor`landing`is rebuilt — the new text sits on the branch until some unrelated change to`apps/web/src`or`apps/landing/src` carries it out.
+nothing else therefore matches no filter,`has-changes`comes back`false`, and neither `web`nor`desktop-web`is rebuilt — the new text sits on the branch until some unrelated change to`apps/web/src`or`apps/desktop-web/src` carries it out.
 
 ```bash
 grep -n "libs/" .github/workflows/deploy-prod.yml
@@ -247,31 +244,30 @@ grep -n "libs/" .github/workflows/deploy-prod.yml
 
 Two ways round it, both deliberate acts: land the policy change together with a change inside the
 consuming app, or run the `force-deploy` workflow, whose `workflow_dispatch` inputs include
-`deploy_web_dev` / `deploy_web_prod`. Landing deploys from its own repository. **Verify the
-published page after a policy change.** A green CI run here does not mean anyone can read it.
+`deploy_web_dev` / `deploy_web_prod`. **Verify the
+shipped page after a policy change.** A green CI run here does not mean anyone can read it.
 
 ### 3. The same string rendered two ways
 
-A section body is one string with `\n` in it, and the two consumers disagree about what that means.
-`apps/landing`'s `PolicySection` puts the whole body in a single `<p>` with `whitespace-pre-line`, so
-newlines become line breaks and runs of spaces collapse. `apps/web`'s `TermsPage` and `PrivacyPage`
-call `section.content.split('\n').map(…)` and emit one `<p>` per line, so a blank line becomes an
-empty paragraph. The indented sub-bullets in the privacy text — `  - 수집 및 이용 목적: …` — lose their
-indentation in both, for different reasons. Write bodies that read correctly as a flat sequence of
-lines, and check both renderings when the shape of a body changes.
+A section body is one string with `\n` in it, and each consumer decides what that means. `apps/web`'s
+`TermsPage` and `PrivacyPage` and `apps/desktop-web`'s `PolicyProsePage` call
+`section.content.split('\n').map(…)` and emit one `<p>` per line, so a blank line becomes an empty paragraph.
+A consumer outside this repository may put the whole body in a single `<p>` with `whitespace-pre-line`
+instead, so newlines become line breaks and runs of spaces collapse. The indented sub-bullets in the
+privacy text — `  - 수집 및 이용 목적: …` — lose their indentation in both, for different reasons. Write
+bodies that read correctly as a flat sequence of lines, and check the renderings when the shape of a body
+changes.
 
 ### 4. Reading an older version
 
-`apps/landing` holds `selectedVersion` in page state, seeds it from `content.currentVersion`, and
-renders a `VersionSelector` over `content.versions` — so a reader can open `v1.0` of the terms.
-`apps/web` has no selector: it resolves `currentVersion` once and renders that. Adding an entry to
-`versions` therefore changes the landing page's dropdown and changes nothing at all inside the app.
+Neither `apps/web` nor `apps/desktop-web` has a version selector: each resolves `currentVersion` once and
+renders that. Adding an entry to `versions` therefore changes nothing inside these apps; older entries are
+kept for a reader outside the repository who can open them.
 
 ### 5. `currentVersion` names an entry that is not there
 
-Two different failures, neither of them an exception. `apps/landing` renders
-`t('policy.versionNotFound')` in place of the whole document. `apps/web` resolves `undefined`, and
-because both pages use optional chaining (`currentVersion?.sections.map(…)`) it renders the page
+The failure is not an exception. `apps/web` and `apps/desktop-web` resolve `undefined`, and
+because their pages use optional chaining (`currentVersion?.sections.map(…)`) it renders the page
 header, the effective-date line with an empty date, and no body — a blank policy page that looks
 deliberate. Step 2 of [Scenario 1](#1-publishing-a-new-version) is the one that prevents this.
 
@@ -308,8 +304,7 @@ file exists.
 
 - A stale `dist`/`out-tsc` produces phantom errors after a file moves. `rm -rf dist/out-tsc` and look
   again.
-- Downstream: a changed barrel identifier reaches `apps/landing` and `apps/web`.
-  Both are on the `.github/workflows/verify.yml` gate for typecheck, and landing is on its test step
-  too.
+- Downstream: a changed barrel identifier reaches `apps/web` and `apps/desktop-web`.
+  Both are on the `.github/workflows/verify.yml` gate for typecheck.
 - Neither consumer has a test that touches these tables, so the only way to see a rendering change is
-  to open the pages — `/policy/terms` on the landing site, My Page → Terms in `apps/web`.
+  to open the pages — My Page → Terms in `apps/web`, Account → Policies in `apps/desktop-web`.

@@ -1,1 +1,0 @@
-export { SubscriptionRoutes } from './routes';

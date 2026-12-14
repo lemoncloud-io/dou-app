@@ -2,7 +2,7 @@
 
 > Status: Accepted · Decided: 2026-10-14
 > · Scope: `apps/admin/src/app/features/cloud-deployments/`
-> · The module doc is [apps/admin cloud-deployments](../../apps/admin/docs/cloud-deployments/README.md)
+> · The module doc is apps/admin cloud-deployments
 > · Related: [ADR-0165 (the cloud deploy console)](./0165-admin-v2-signs-its-own-goods-calls-on-the-relay-host-and-deploys-one-cloud-product-at-a-time.md)
 
 ## Context

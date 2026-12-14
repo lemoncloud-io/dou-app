@@ -9,15 +9,11 @@ const CONFIG = {
     rootPackagePath: 'package.json', // Path to the root package.json
     projectPaths: {
         web: 'apps/web/package.json',
-        admin: 'apps/admin/package.json',
-        landing: 'apps/landing/package.json',
         'desktop-web': 'apps/desktop-web/package.json',
         'block-kit-builder': 'apps/block-kit-builder/package.json',
     },
     scopeMap: {
         web: 'web',
-        admin: 'admin',
-        landing: 'landing',
         'desktop-web': 'desktop-web',
         'block-kit-builder': 'block-kit-builder',
     },
@@ -425,6 +421,6 @@ function main() {
 // This script now supports multiple projects:
 //   node version-update.js              # Update all projects
 //   node version-update.js web          # Update web only
-//   node version-update.js web admin    # Update web and admin
+//   node version-update.js web desktop-web    # Update web and desktop-web
 
 main();

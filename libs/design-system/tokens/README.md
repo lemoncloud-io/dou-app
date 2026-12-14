@@ -78,7 +78,6 @@ Figma is the source for every value; the hex beside a declaration is the Figma s
 
 ## Not here
 
-- `apps/admin`, `apps/landing` and `apps/block-kit-builder` keep their own palettes in their
-  `styles.css` and do not import these files.
+- `apps/block-kit-builder` keeps its own palette in its `styles.css` and does not import these files.
 - The desktop settings preview rule (`.dark [data-palette-preview='mist']`) stays in
   `apps/desktop-web/src/styles.css`: it is a screen's rule, not a token.

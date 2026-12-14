@@ -166,8 +166,7 @@ two forced an import alias. Removing the suffix closed that split
 | `LocalDataSourcesV2` · `createLocalDataSourcesV2`  | `LocalDataSources` · `createLocalDataSources`  |
 
 `V2` that has nothing to do with the data layer (`ClientSocketV2`, `registerUserV2`,
-`RegisterUserV2Body`, `useWebSocketV2`, …) was never in scope and is untouched. So is the
-`apps/admin` path.
+`RegisterUserV2Body`, `useWebSocketV2`, …) was never in scope and is untouched.
 
 Two things moved in `libs/runtime/core` alongside it. `factories/repositoryFactory.ts` is gone — it was
 a 30-line shell whose only job was renaming `contextProvider` to `context`, and once both sides said

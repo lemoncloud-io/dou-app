@@ -13,17 +13,21 @@ const complete = (project, stage) =>
 describe('finishDeployEnv', () => {
     it('drops the empty lines and keeps the rest in order', () => {
         const { text, keys, problems } = finishDeployEnv(
-            `${complete('landing', 'dev')}\nVITE_D1_RELAY_ENDPOINT=\n\n`,
-            'landing',
+            `${complete('desktop-web', 'dev')}\nVITE_D1_RELAY_ENDPOINT=\n\n`,
+            'desktop-web',
             'dev'
         );
         expect(problems).toEqual([]);
-        expect(keys).toEqual(APPS.landing.carries);
-        expect(text).toBe(`${complete('landing', 'dev')}\n`);
+        expect(keys).toEqual(APPS['desktop-web'].carries);
+        expect(text).toBe(`${complete('desktop-web', 'dev')}\n`);
     });
 
     it('keeps a value that ends in an equals sign', () => {
-        const { keys } = finishDeployEnv(`${complete('landing', 'dev')}\nVITE_DEBUG_CODE=abc=`, 'landing', 'dev');
+        const { keys } = finishDeployEnv(
+            `${complete('desktop-web', 'dev')}\nVITE_DEBUG_CODE=abc=`,
+            'desktop-web',
+            'dev'
+        );
         expect(keys).toContain('VITE_DEBUG_CODE');
     });
 
@@ -36,7 +40,9 @@ describe('finishDeployEnv', () => {
     });
 
     it('stops on a VITE_ENV that is not the deployed stage', () => {
-        expect(finishDeployEnv(complete('admin', 'dev'), 'admin', 'prod').problems).toEqual(['VITE_ENV is not PROD']);
+        expect(finishDeployEnv(complete('desktop-web', 'dev'), 'desktop-web', 'prod').problems).toEqual([
+            'VITE_ENV is not PROD',
+        ]);
     });
 
     it('stops on a stage it does not know', () => {

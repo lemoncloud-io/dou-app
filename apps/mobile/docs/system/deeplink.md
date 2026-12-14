@@ -141,7 +141,7 @@ Conversion rules:
 
 - Input: `https://app-dev.chatic.io/i?t=eyJjIjoiaW52dDo5MTA0NDc6Li4uIiwiciI6MX0`
 - Output: the same relative paths as ① and ②. The token is opened by `@chatic/format`'s
-  `readInviteLink` — the one decoder landing, the web and desktop-web use too — and its payload
+  `readInviteLink` — the one decoder the web and desktop-web use too — and its payload
   states relay explicitly (`r`), so a missing address is never read as relay here.
 - **Characters glued onto the end of the token are ignored.** A link pasted into a chat can arrive
   as `…/i?t=eyJ…입니다` or `…eyJ…)`, when the messenger's link detection runs past the URL. Nothing

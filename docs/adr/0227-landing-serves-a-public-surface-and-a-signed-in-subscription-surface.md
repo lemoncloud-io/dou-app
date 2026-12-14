@@ -7,7 +7,7 @@
 > · Scope: `apps/landing` (`README.md` design principles, `src/app/routes/`, `src/app/config/stage.ts`,
 > `src/app/features/subscription/`)
 > · Builds on [ADR-0225](./0225-landing-follows-the-web-apps-layering-and-routes-from-routes.md) (layering, `ROUTES`)
-> · The module doc is [the landing README](../../apps/landing/README.md#two-surfaces)
+> · The module doc is the landing README
 
 ## Context
 

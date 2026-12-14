@@ -22,9 +22,6 @@
             "path": "./assets"
         },
         {
-            "path": "./apps/landing"
-        },
-        {
             "path": "./libs/policy-content"
         },
         {
@@ -53,9 +50,6 @@
         },
         {
             "path": "./libs/foundation/logger"
-        },
-        {
-            "path": "./apps/admin"
         },
         {
             "path": "./libs/foundation/http"

@@ -7,7 +7,7 @@
 > (the published catalog changes together with the stores' prices) and the dollar price in decision 6 of
 > [ADR-0262](./0262-landing-bills-outside-korea-in-dollars-through-its-own-card-dialog.md) (the app
 > stores' price outside Korea). Their other decisions stand.
-> · The module doc is [the landing README](../../apps/landing/README.md#plans-before-checkout-opens)
+> · The module doc is the landing README
 
 ## Context
 

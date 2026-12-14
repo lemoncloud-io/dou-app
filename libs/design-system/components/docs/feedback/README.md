@@ -17,4 +17,3 @@ The English title, description and two action labels of each error screen (`netw
 [`@chatic/design-system-patterns-mobile`](../../../patterns/mobile/docs/components/error-screens.md) read
 their copy from the app's locale files and use these as defaults, because they render when something already
 failed — possibly the `/locales` request itself — and a raw key there would be worse than English.
-`apps/landing`'s route error screen reads `ERROR_MESSAGES.unknown` directly.

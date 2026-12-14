@@ -1,12 +1,12 @@
-# @chatic/checkout-web — the website checkout's calls and provider windows
+# @chatic/checkout-web — the web checkout's calls and provider windows
 
-`@chatic/checkout-web` is what the subscription website (`apps/landing`) and the web app's in-app
-checkout (`apps/web`, a browser tab or a virtual shell that declares the web) share to sell a subscription billed by a payment provider rather
-than a store. It holds no screens, no words and no sign-in: each app draws its own pages and signs in its
-own way, and hands this library what it needs. The rules it applies — catalog, provider by country, plan
-changes, dates, money and the view types — are [`@chatic/subscription`](../../core/subscription/README.md).
+`@chatic/checkout-web` is what the web app's in-app checkout (`apps/web`, a browser tab or a virtual shell that
+declares the web) uses to sell a subscription billed by a payment provider rather than a store. It holds no
+screens, no words and no sign-in: the app draws its own pages and signs in its own way, and hands this library
+what it needs. The rules it applies — catalog, provider by country, plan changes, dates, money and the view
+types — are [`@chatic/subscription`](../../core/subscription/README.md).
 
-Tags: `layer:adapter` · `platform:web` · `formfactor:any`. The apps import it directly, beside
+Tags: `layer:adapter` · `platform:web` · `formfactor:any`. The app imports it directly, beside
 [`@chatic/subscription`](../../core/subscription/README.md) for the rules.
 
 | Part                                                    | What it does                                                                                                                                    |
@@ -22,16 +22,16 @@ Tags: `layer:adapter` · `platform:web` · `formfactor:any`. The apps import it 
 
 `createPaymentPort({ api, session, paymentWindow, returnUrl, signInProvider?, sandbox? })`:
 
-- `api` — the signed-in calls, `SubscriptionApi`; both apps pass the runtime's `SubscriptionRepository`.
+- `api` — the signed-in calls, `SubscriptionApi`; the app passes the runtime's `SubscriptionRepository`.
   The server answers the card calls for the account's main user only (`403 … main user only`), so a guest or
   a paired device is refused.
-- `session.user()` — the signed-in user, or `null`. The library never signs in; the website adds its own
+- `session.user()` — the signed-in user, or `null`. The library never signs in; the app adds its own
   sign-in methods around the port.
 - `paymentWindow` — the window a card is registered in: a provider's window from the `windows` entry, or
   `createSandboxWindow()` with the mock provider.
 - `returnUrl(purpose, planId)` — where a provider that leaves the page sends the reader back.
 - `sandbox` — when set, every payer-scoped call carries `?sandbox=1`. Where the flag comes from is the app's
-  business: the website keeps it per tab, the web app takes it from the virtual shell's harness values.
+  business: the web app takes it from the virtual shell's harness values.
 
 ## Keeping the providers out of a store build
 

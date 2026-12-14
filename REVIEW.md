@@ -85,7 +85,7 @@ twelve weeks (`review-items.mjs --stale 12`) unless its risk is still live. Meas
 ## Invite and deep links parse in every shape they arrive in
 
 - paths: `libs/foundation/format/src/inviteLink*`, `libs/host/mobile/src/deeplinks/**`, `apps/web/src/app/routes/EncodedLinkRedirect*`,
-  `apps/mobile/android/app/src/main/AndroidManifest.xml`, `apps/landing/src/app/features/deeplink/**`,
+  `apps/mobile/android/app/src/main/AndroidManifest.xml`,
   `apps/desktop-web/src/app/features/auth/utils/parseInviteInput*`
 - check: Encoded links, `/s?code=`, `/i`, text glued after the token, cold and warm start on Android and iOS; run
   the table-driven tests and one cold start.
@@ -175,7 +175,7 @@ twelve weeks (`review-items.mjs --stale 12`) unless its risk is still live. Meas
 
 ## A sign-in starts the way the backend expects and accepts only what it started
 
-- paths: `apps/*/src/app/features/auth/**`, `apps/landing/src/app/features/**/auth*/**`, `libs/core/auth/src/**`
+- paths: `apps/*/src/app/features/auth/**`, `libs/core/auth/src/**`
 - diff: `nonce|oauth|verify-oauth|social\w*(Login|Start)|deeplink`
 - check: The device session is registered before a social start; the returned link is refused without the nonce
   this app sent (not only when it carries a wrong one); the exchange signs as the device guest, not with a session

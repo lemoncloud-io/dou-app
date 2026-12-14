@@ -3,9 +3,9 @@
  *
  * Every app keeps its own `apps/<app>/.env.<stage>`, but the backend's addresses are one fact per stage:
  * the deploy workflows already write them from one set of secrets for the apps of a group (`WEB_<STAGE>_*`
- * for web, landing and desktop-web; `ADMIN_<STAGE>_*` for admin), and the phone app has to reach the same
- * servers as the page it hosts. A local copy that drifts from the others builds an app that talks to a
- * server the deployed one never does, and nothing notices. `scripts/check-env.js` holds the copies to this
+ * for web and desktop-web), and the phone app has to reach the same servers as the page it hosts. A local
+ * copy that drifts from the others builds an app that talks to a server the deployed one never does, and
+ * nothing notices. `scripts/check-env.js` holds the copies to this
  * table, and `scripts/finish-deploy-env.js` holds the file a deploy writes to it.
  *
  * The table covers the backend only. A key that belongs to one app — its own host, the store SKUs, the
@@ -45,19 +45,6 @@ const APPS = {
     web: { group: 'web', readsShared: true, carries: BACKEND_KEYS },
     // Deployed from the web's secrets: the same backend, only another bucket.
     'desktop-web': { group: 'web', readsShared: true, carries: BACKEND_KEYS },
-    // Its account screens sign in to the web's relay session, so its addresses must be the web's.
-    landing: {
-        group: 'web',
-        readsShared: true,
-        carries: [
-            'VITE_ENV',
-            'VITE_PROJECT',
-            'VITE_OAUTH_ENDPOINT',
-            'VITE_SOCIAL_OAUTH_ENDPOINT',
-            'VITE_DOU_ENDPOINT',
-            'VITE_WS_ENDPOINT',
-        ],
-    },
     // The phone app hosts the web and, when it holds the session, talks to the same servers itself. React
     // Native's config plugin reads one file per build, so the shared file never reaches it.
     mobile: {
@@ -73,13 +60,6 @@ const APPS = {
             'VITE_DOU_ENDPOINT',
             'VITE_WS_ENDPOINT',
         ],
-    },
-    // A group of its own: it is deployed from its own secrets and signs in to its own servers, so its files
-    // set every key. Nx still loads the shared file under them, which only fills a key admin leaves out.
-    admin: {
-        group: 'admin',
-        readsShared: true,
-        carries: BACKEND_KEYS.filter(key => key !== 'VITE_SOC_ENDPOINT' && key !== 'VITE_IAP_ENDPOINT'),
     },
 };
 

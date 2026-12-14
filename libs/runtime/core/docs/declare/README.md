@@ -24,7 +24,7 @@ build, while a declaration is read by its own app alone and each of its ports ca
 device by a config toggle (ADR-0343).
 
 ```ts
-// src/config/console.ts — an illustration; apps/admin/src/config/ is the one in use
+// src/config/console.ts — an illustration of a browser-only app's declaration
 import { cacheIndexedDb, cacheWebStorage, defineRuntime /* … */ } from '@chatic/runtime-web';
 
 export const consoleRuntime = defineRuntime({
@@ -59,7 +59,7 @@ await startRuntime(consoleRuntime);
   with a `default`, `alternatives` and `override`. A host adapter (`HostAdapter<P, Impl, Facts>`,
   `defineHostAdapter`) has the same `id`, `port` and `supports`, and a synchronous `create({ facts })`
   that returns the port's value. All eight are declared or none is: a feature reading a port must find
-  an answer, and an app that asks the host nothing (admin, landing) leaves the group out and publishes
+  an answer, and an app that asks the host nothing leaves the group out and publishes
   nothing, as before.
 - **The engine** (`engine`, optional) is the slot that decides which engine the start builds:
   `{ default, alternatives? }` of engine adapters (`EngineAdapter<Facts, Owner>`, `defineEngineAdapter`).

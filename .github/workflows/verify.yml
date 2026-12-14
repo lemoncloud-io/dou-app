@@ -361,13 +361,6 @@ jobs:
             #               block-kit-builder            red
             #               chatic-deferred-link-cleanup red
             #
-            #   `landing` left both the TYPECHECK and the TEST list on 2026-10-23, and nothing was traded
-            #   away for it. Its 32 type errors were fixed, not silenced: 29 were the global `JSX`
-            #   namespace React 19 removed (now imported from 'react'), one sat in a component nothing
-            #   used (deleted), and two were locale JSON files missing from the include. tsconfig.json
-            #   references a spec project too, so the tests are type checked as well as run. All of its
-            #   tests pass, measured the same day; what was missing was a gate that ran them.
-            #
             #   `desktop-web` left the TYPECHECK list on 2026-10-06, and nothing was traded away for it:
             #   its errors (21 when first counted) are gone, measured 0 from a clean build of every lib
             #   (`rm -rf libs/*/dist libs/*/out-tsc apps/desktop-web/out-tsc`, then `tsc -b` and
