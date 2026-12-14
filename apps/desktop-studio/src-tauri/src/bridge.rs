@@ -35,10 +35,18 @@ impl Bridge {
 
 pub fn origin_of(address: &str) -> Option<String> {
     let parsed = Url::parse(address).ok()?;
-    if parsed.scheme() != "https" && parsed.host_str() != Some("localhost") {
+    if matches!(parsed.host(), Some(url::Host::Ipv6(_))) {
+        return None;
+    }
+    if parsed.scheme() != "https" && !is_loopback(&parsed) {
         return None;
     }
     Some(parsed.origin().ascii_serialization())
+}
+
+pub fn is_loopback(url: &Url) -> bool {
+    matches!(url.scheme(), "http" | "https")
+        && matches!(url.host_str(), Some("localhost" | "127.0.0.1"))
 }
 
 const ENGINE_DEVICE_ID_KEY: &str = "chatic-device-id";
@@ -408,12 +416,40 @@ mod tests {
     }
 
     #[test]
+    fn every_accepted_web_origin_makes_a_capability_pattern() {
+        for address in [
+            "https://dou.chatic.io/",
+            "https://dou-dev.chatic.io/",
+            "http://localhost:5003/",
+            "http://127.0.0.1:5017/",
+        ] {
+            let origin = origin_of(address).expect(address);
+            let pattern = format!("{origin}/*");
+            assert!(
+                pattern
+                    .parse::<tauri::utils::acl::RemoteUrlPattern>()
+                    .is_ok(),
+                "{pattern}"
+            );
+        }
+    }
+
+    #[test]
     fn plain_http_is_refused_except_for_localhost() {
         assert_eq!(origin_of("http://dou-dev.chatic.io"), None);
         assert_eq!(
             origin_of("http://localhost:5004/").as_deref(),
             Some("http://localhost:5004")
         );
+        assert_eq!(
+            origin_of("http://127.0.0.1:5017/").as_deref(),
+            Some("http://127.0.0.1:5017")
+        );
+        assert_eq!(origin_of("http://[::1]:5017/"), None);
+        assert_eq!(origin_of("https://[::1]:5017/"), None);
+        assert_eq!(origin_of("https://[2001:db8::1]/"), None);
+        assert_eq!(origin_of("http://127.0.0.2:5017/"), None);
+        assert_eq!(origin_of("http://localhost.evil.test/"), None);
         assert_eq!(origin_of("not a url"), None);
     }
 }

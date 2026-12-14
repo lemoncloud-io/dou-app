@@ -123,18 +123,19 @@ fn start(host: &Arc<ProfileHost>, opening: &Opening) -> Result<(), String> {
 
     let config_path = paths.app_json();
     let mut config = AppConfig::load(&config_path);
-    if let Some(wanted) = &opening.app {
-        let source = AppSource::parse_main(wanted, "--app", "the start stops")?;
-        config.app = Some(match &source {
-            AppSource::Folder(folder) => folder.display().to_string(),
-            _ => wanted.clone(),
-        });
-    }
-    let resolved = crate::app_source::resolve_source(
-        AppSource::from_config(&config),
-        &window::web_url(),
-        config.port,
-    )?;
+    let source = match &opening.app {
+        Some(wanted) => {
+            let source =
+                AppSource::parse_main(wanted, "--app", "the start stops", |l| host.warn(l))?;
+            config.app = Some(match &source {
+                AppSource::Folder(folder) => folder.display().to_string(),
+                _ => wanted.clone(),
+            });
+            source
+        }
+        None => AppSource::from_config(&config, |l| host.warn(l)),
+    };
+    let resolved = crate::app_source::resolve_source(source, &window::web_url(), config.port)?;
     if resolved.port.is_some() && resolved.port != config.port {
         config.port = resolved.port;
     }
@@ -144,6 +145,9 @@ fn start(host: &Arc<ProfileHost>, opening: &Opening) -> Result<(), String> {
             config.mini_port = None;
         } else {
             let source = AppSource::parse(wanted).map_err(|e| e.to_string())?;
+            if wanted.starts_with("http://") && subview::local_origin_of(wanted).is_none() {
+                return Err("a mini-app URL is https, or http on localhost".to_string());
+            }
             config.mini_app = Some(match &source {
                 AppSource::Folder(folder) => folder.display().to_string(),
                 _ => wanted.clone(),

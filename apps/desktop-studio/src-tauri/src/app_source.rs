@@ -47,7 +47,7 @@ impl AppSource {
     pub fn parse(text: &str) -> Result<Self, String> {
         if text.starts_with("http://") || text.starts_with("https://") {
             origin_of(text).ok_or_else(|| {
-                format!("not a usable web address (https, or http on localhost): {text}")
+                "not a usable web address (https, or http on localhost or 127.0.0.1)".to_string()
             })?;
             return Ok(Self::Url(text.to_string()));
         }
@@ -60,16 +60,22 @@ impl AppSource {
         Ok(Self::Folder(folder))
     }
 
-    pub fn parse_main(text: &str, from: &str, keeps: &str) -> Result<Self, String> {
+    pub fn parse_main(
+        text: &str,
+        from: &str,
+        keeps: &str,
+        warn: impl FnOnce(&str),
+    ) -> Result<Self, String> {
         if cfg!(debug_assertions) {
             return Self::parse(text);
         }
         release_checked(
             text,
             &crate::window::web_url(),
+            Loopback::from_saved(from),
             from,
             keeps,
-            crate::logs::shell_warn,
+            warn,
         )
     }
 
@@ -89,7 +95,7 @@ impl AppSource {
         }
     }
 
-    pub fn from_config(config: &AppConfig) -> Self {
+    pub fn from_config(config: &AppConfig, warn: impl FnOnce(&str)) -> Self {
         let keeps = format!(
             "loading the default web {}",
             Self::Url(crate::window::web_url()).redacted()
@@ -97,14 +103,31 @@ impl AppSource {
         config
             .app
             .as_deref()
-            .and_then(|text| Self::parse_main(text, "app.json", &keeps).ok())
+            .and_then(|text| Self::parse_main(text, "app.json", &keeps, warn).ok())
             .unwrap_or(Self::Default)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Loopback {
+    Allowed,
+    Refused,
+}
+
+impl Loopback {
+    fn from_saved(from: &str) -> Self {
+        if from == "app.json" {
+            Self::Refused
+        } else {
+            Self::Allowed
+        }
     }
 }
 
 fn release_checked(
     text: &str,
     baked_url: &str,
+    loopback: Loopback,
     from: &str,
     keeps: &str,
     warn: impl FnOnce(&str),
@@ -113,7 +136,7 @@ fn release_checked(
         .map_err(|e| (e, "that does not parse".to_string()))
         .and_then(|source| {
             let shown = source.redacted();
-            release_main(source, baked_url).map_err(|e| (e, shown))
+            release_main(source, baked_url, loopback).map_err(|e| (e, shown))
         })
         .map_err(|(error, shown)| {
             warn(&format!(
@@ -123,7 +146,11 @@ fn release_checked(
         })
 }
 
-fn release_main(source: AppSource, baked_url: &str) -> Result<AppSource, String> {
+fn release_main(
+    source: AppSource,
+    baked_url: &str,
+    loopback: Loopback,
+) -> Result<AppSource, String> {
     let allowed = [
         crate::window::DEV_WEB_URL,
         crate::window::PROD_WEB_URL,
@@ -135,8 +162,15 @@ fn release_main(source: AppSource, baked_url: &str) -> Result<AppSource, String>
         AppSource::Url(url) if origin_of(url).is_some_and(|o| allowed.contains(&Some(o))) => {
             Ok(source)
         }
-        AppSource::Url(url) => Err(format!(
-            "a release build loads only the DoU web as the main window: {url}"
+        AppSource::Url(url)
+            if loopback == Loopback::Allowed
+                && Url::parse(url).is_ok_and(|u| crate::bridge::is_loopback(&u)) =>
+        {
+            Ok(source)
+        }
+        AppSource::Url(_) => Err(format!(
+            "a release build loads only the DoU web or a localhost address as the main window: {}",
+            source.redacted()
         )),
         AppSource::Folder(folder) => Err(format!(
             "a release build does not serve a local folder as the main window: {}",
@@ -341,28 +375,53 @@ mod tests {
     }
 
     #[test]
-    fn a_release_build_keeps_the_main_window_on_the_dou_web() {
+    fn a_release_build_loads_the_dou_web_or_a_loopback_address() {
         let baked = "http://localhost:4174";
         for url in [
             "https://dou.chatic.io/",
             "https://dou-dev.chatic.io/rooms/1",
             "http://localhost:4174/",
+            "http://localhost:4200/",
+            "http://127.0.0.1:5017/",
         ] {
             let source = AppSource::parse(url).expect("parses");
-            assert_eq!(release_main(source.clone(), baked), Ok(source), "{url}");
+            assert_eq!(
+                release_main(source.clone(), baked, Loopback::Allowed),
+                Ok(source),
+                "{url}"
+            );
         }
+        for url in ["http://localhost:4200/", "http://127.0.0.1:5017/"] {
+            let source = AppSource::parse(url).expect("parses");
+            assert!(
+                release_main(source, baked, Loopback::Refused).is_err(),
+                "a saved {url} lasts only until the next start"
+            );
+        }
+        let dou = AppSource::parse("https://dou.chatic.io/").expect("parses");
+        assert_eq!(release_main(dou.clone(), baked, Loopback::Refused), Ok(dou));
         for url in [
             "https://evil.example/",
             "https://dou.chatic.io.evil.example/",
-            "http://localhost:4200/",
+            "https://localhost.evil.example/",
         ] {
             let source = AppSource::parse(url).expect("parses");
-            assert!(release_main(source, baked).is_err(), "{url}");
+            assert!(
+                release_main(source, baked, Loopback::Allowed).is_err(),
+                "{url}"
+            );
         }
+        let refused = release_main(
+            AppSource::parse("https://evil.example/x?token=abc").expect("parses"),
+            baked,
+            Loopback::Allowed,
+        )
+        .expect_err("refused");
+        assert!(refused.ends_with(": https://evil.example"), "{refused}");
         let (_dir, root) = site();
-        assert!(release_main(AppSource::Folder(root), baked).is_err());
+        assert!(release_main(AppSource::Folder(root), baked, Loopback::Allowed).is_err());
         assert_eq!(
-            release_main(AppSource::Default, baked),
+            release_main(AppSource::Default, baked, Loopback::Allowed),
             Ok(AppSource::Default)
         );
     }
@@ -372,9 +431,14 @@ mod tests {
         let baked = "http://localhost:4174";
         let warned = |text: &str| {
             let mut lines = Vec::new();
-            let result = release_checked(text, baked, "app.json", "loading x", |l| {
-                lines.push(l.to_string())
-            });
+            let result = release_checked(
+                text,
+                baked,
+                Loopback::Refused,
+                "app.json",
+                "loading x",
+                |l| lines.push(l.to_string()),
+            );
             (result.is_ok(), lines)
         };
         assert_eq!(
