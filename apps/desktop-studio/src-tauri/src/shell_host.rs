@@ -52,6 +52,20 @@ impl ShellHost {
             None => logs::shell(message),
         }
     }
+
+    fn warn(&self, message: &str) {
+        match self.host.upgrade() {
+            Some(host) => host.warn(message),
+            None => logs::shell_warn(message),
+        }
+    }
+
+    fn source_refused(&self, reason: String) -> String {
+        self.warn(&format!(
+            "the app source was not changed; keeping the running source: {reason}"
+        ));
+        reason
+    }
 }
 
 pub fn relaunch_args(current: &[String], app: Option<&str>) -> Vec<String> {
@@ -129,15 +143,17 @@ impl Host for ShellHost {
 
     fn set_app_source(&self, text: &str) -> Result<Value, String> {
         if crate::profile_host::all(&self.app).len() > 1 {
-            return Err("the app source changes with a restart, which would close the other profiles in this window; open this profile in its own window first".to_string());
+            return Err(self.source_refused("the app source changes with a restart, which would close the other profiles in this window; open this profile in its own window first".to_string()));
         }
-        let running = running(self)?;
+        let running = running(self).map_err(|e| self.source_refused(e))?;
         let wanted = text.trim();
         let (source, saved) = if wanted.is_empty() || wanted == "default" {
             (AppSource::Default, None)
         } else {
             (
-                AppSource::parse_main(wanted, "shell.sock", "keeping the running source")?,
+                AppSource::parse_main(wanted, "shell.sock", "keeping the running source", |l| {
+                    self.warn(l)
+                })?,
                 Some(wanted.to_string()),
             )
         };
@@ -147,8 +163,15 @@ impl Host for ShellHost {
             AppSource::Folder(folder) => Some(folder.display().to_string()),
             _ => saved.clone(),
         };
-        config.save(&path).map_err(|e| e.to_string())?;
-        relaunch(&self.app, config.app.as_deref())?;
+        config
+            .save(&path)
+            .map_err(|e| self.source_refused(format!("app.json could not be saved: {e}")))?;
+        relaunch(&self.app, config.app.as_deref()).map_err(|e| {
+            self.warn(&format!(
+                "app.json now holds the new app source, but the restart failed: {e}"
+            ));
+            e
+        })?;
         Ok(json!({ "restarting": true, "source": source.describe() }))
     }
 

@@ -23,7 +23,7 @@
 
     retry.addEventListener('click', go);
     window.addEventListener('online', go);
-    if (!target || !/^(https:\/\/|http:\/\/localhost[:/])/.test(target)) {
+    if (!target || !/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)[:/])/.test(target)) {
         status.textContent = 'No address to open';
         retry.hidden = true;
     } else {
