@@ -1,11 +1,16 @@
-# Device check (opt-in, never a gate)
+# Device check (never a gate)
 
 Simulators and emulators only. Runner mechanics: [`apps/mobile/docs/release/device-verify.md`](../../../../../apps/mobile/docs/release/device-verify.md).
 
-**Offer it in one line** when the changed feature has a scenario (`yarn mobile:verify --list` shows
+**Run it** when the change is native behaviour neither Studio nor the virtual shell can show: real store
+purchase, entry from an OS deep link or App Link, OS push delivery, camera, keyboard, safe area, splash, or code
+under `apps/mobile`. Everything else is checked in DoU Studio ([`runtime-check.md`](./runtime-check.md)), or in the
+virtual shell for scripted bridge and routing ([`shell.md`](./shell.md)).
+
+**Offer it in one line** for other changes when the changed feature has a scenario (`yarn mobile:verify --list` shows
 `<feature>/…`, or the change is native code under `apps/mobile`) and a device could show it differently from a
-browser (native capability, keyboard, safe area, animation, boot). Run it unasked only when asked to verify on a
-device.
+browser (native capability, keyboard, safe area, animation, boot). For those other changes, run it unasked only when
+asked to verify on a device.
 
 ## Run
 

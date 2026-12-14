@@ -11,18 +11,18 @@ description: >-
 
 A green unit suite is not the end. Choose by what the change touches, run it, and report what you saw.
 
-| Method            | Choose when                                                   | How                                                                                 |
-| ----------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Gate (always)     | every change                                                  | `yarn gate`; [`references/unit-tests.md`](./references/unit-tests.md) for new logic |
-| Web e2e (default) | a screen, flow, bridge request or app event changed           | [`dou-e2e`](../dou-e2e/SKILL.md)                                                    |
-| Runtime check     | no scenario yet, or exploring; promote it to a scenario after | [`references/runtime-check.md`](./references/runtime-check.md)                      |
-| In-app shell      | behaviour behind `isNative()`: push tap, link, back, resume   | [`references/shell.md`](./references/shell.md)                                      |
-| Chaos             | session, transport, sync, outbox, retry                       | [`dou-chaos`](../dou-chaos/SKILL.md)                                                |
-| Load              | lists, caches, paging, rendering cost                         | [`dou-load`](../dou-load/SKILL.md)                                                  |
-| Property          | state transitions, merging, ordering, parsing                 | [`dou-property`](../dou-property/SKILL.md)                                          |
-| Device (opt-in)   | native code, keyboard, safe area, splash, WebKit-on-device    | [`references/device.md`](./references/device.md)                                    |
+| Method            | Choose when                                                                                        | How                                                                                 |
+| ----------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Gate (always)     | every change                                                                                       | `yarn gate`; [`references/unit-tests.md`](./references/unit-tests.md) for new logic |
+| Web e2e (default) | a screen, flow, bridge request or app event changed                                                | [`dou-e2e`](../dou-e2e/SKILL.md)                                                    |
+| Runtime check     | no scenario yet, or exploring, in DoU Studio; promote it to a scenario after                       | [`references/runtime-check.md`](./references/runtime-check.md)                      |
+| In-app shell      | scripted bridge and routing: virtual push tap, link, back, resume, virtual store                   | [`references/shell.md`](./references/shell.md)                                      |
+| Chaos             | session, transport, sync, outbox, retry                                                            | [`dou-chaos`](../dou-chaos/SKILL.md)                                                |
+| Load              | lists, caches, paging, rendering cost                                                              | [`dou-load`](../dou-load/SKILL.md)                                                  |
+| Property          | state transitions, merging, ordering, parsing                                                      | [`dou-property`](../dou-property/SKILL.md)                                          |
+| Device            | real store purchase, OS deep link entry, OS push, camera, keyboard, safe area, splash, native code | [`references/device.md`](./references/device.md)                                    |
 
-- Pick the smallest set that would catch the change being wrong; docs- or comment-only changes need the gate alone.
+- Pick the smallest set that would catch the change being wrong; docs- or comment-only changes need the gate alone. A hand check runs in DoU Studio, not a plain browser tab (none installed: offer the install); the virtual shell and a simulator only for their rows.
 - Check the result against the plan page: its scope, its non-goals, and the methods it chose.
 - Long runs (changed e2e specs, chaos, load) go to the `dou-verifier` agent, whose report you read, not its logs; the full e2e suite is CI's.
 - A test written for a bug must fail without the fix: revert, watch it fail, restore, and say so.
