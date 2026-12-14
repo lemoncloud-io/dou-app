@@ -347,7 +347,10 @@ describe('createStateOutbox', () => {
             expect(logger.warn).toHaveBeenCalledWith(
                 'SYNC',
                 '[stateOutbox] could not restore a refused value locally',
-                expect.objectContaining({ error: expect.objectContaining({ message: 'disk full' }) })
+                expect.objectContaining({
+                    error: expect.objectContaining({ message: 'disk full' }),
+                    data: { op: expect.any(String), cid: CID },
+                })
             );
         });
 
