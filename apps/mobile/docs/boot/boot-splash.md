@@ -94,31 +94,20 @@ the iOS resume cover; the two causes are separate flags, so one clearing does no
 ### A tap the dead page swallowed
 
 iOS reclaims the content process of a backgrounded page and reports it when the app runs again. A
-notification tap or a deep link that brings the app back then meets a page that is gone, in one of two
-orders, and either way the reload used to boot to home with the tap lost. Production logs from
-0.32.5–0.32.6 showed the first order on about one tap in fourteen; a simulator whose page was killed
-while the app sat in the background shows the second.
+notification tap or a deep link that brings the app back then meets a page that is gone: the tap's
+`OnNavigate` goes into the dead page (production logs from 0.32.5–0.32.6 showed the termination
+1–27 ms after the tap on about one tap in fourteen), or into the page that is still loading after the
+crash reload started. Either way the reload used to boot to home with the tap lost.
 
-- **The tap first.** The tap's `OnNavigate` goes into the dead page, and the termination arrives a few
-  milliseconds later (1–27 ms in those logs). The crash reload re-sends the last `OnNavigate` that
-  `useDeepLinkNavigation` sent if that was less than `NAVIGATION_REPLAY_WINDOW_MS` (10s) ago.
-- **The termination first.** The reload has started but the new page cannot hear yet. The crash reload
-  calls `AppBridgeHost.beginPageReload()`, and `useDeepLinkNavigation` sends through
-  `pushEventAcrossReload`, which holds the navigation while a reload is under way.
-
-Both go through `pushEventToNextPage`, which holds the event until the reloaded page sends its first
-readiness message, so the page receives the tap the way a cold start does, through the web's
-pending-navigation store (`prepareBridgeForReload` does the crash-reload half). Only navigation is held,
-and only the latest one: the dead page's runtime subscriptions keep emitting until the new page's hello
-ends them, and buffering those would replay a stale stream into the new page.
-
-The replay is limited to a navigation that went into the page that died:
-
-- The remembered navigation is forgotten when the app goes to the background. A tap sent before then
-  reached a live page, and the tap that wakes the app is always sent after it.
-- A page that died before it was ready still has the tap in the boot buffer, so nothing is replayed.
-- Neither path carries a room-open `perfTrace`, because the room-open it would measure now includes a
-  whole reload.
+`OnNavigate` is an acked app event ([`libs/bridge/README.md`](../../../../libs/bridge/README.md#acked-app-events)):
+the bridge host keeps it until the page says it handed the navigation to its router, and sends it
+again to every page that handshakes before that. The crash reload needs no part in it, and nothing
+depends on which of the two orders happened or how long the reload took. The redelivered navigation
+carries no room-open `perfTrace` into the page, because the room-open it would measure now includes a
+whole reload. The shell forgets an unacknowledged navigation when the app goes to the background
+(`useAppStateHandler` calls `dropUnackedEvents()` from the `AppState` listener, before any tap that
+wakes the app is pushed), so a tap never handled in one foreground stretch
+does not open a room in a later one.
 
 ### When reloading stops
 

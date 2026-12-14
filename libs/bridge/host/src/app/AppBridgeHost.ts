@@ -4,6 +4,7 @@ import type { EventMessage, MessageProtocol, RequestMessage, ResponseMessage, IM
 import { JsonProtocol, MessageQueue } from '../common';
 import {
     WEB_MESSAGE_RESPONSE_TYPE,
+    isAckedAppEvent,
     type AppMessageData,
     type AppMessageType,
     type BridgeErrorResponse,
@@ -54,8 +55,8 @@ export class AppBridgeHost implements IAppBridgeHost {
     > = new Map();
 
     private isWebReady = false;
-    private nextPageEvents: EventMessage[] = [];
-    private pageReloading = false;
+    private unackedEvents = new Map<string, EventMessage>();
+    private pageAckedEvents: readonly string[] | null = null;
     private eventBuffer: IMessageQueue<EventMessage>;
     private maxMessageLength?: number;
 
@@ -68,6 +69,8 @@ export class AppBridgeHost implements IAppBridgeHost {
 
         this.registerHandler('WebAppReady', async message => {
             config.onAppReady?.(message.data ?? {});
+            this.pageAckedEvents = message.data?.ackedAppEvents ?? [];
+            this.redeliverUnackedEvents();
             let cacheDomainVersions: CacheDomainVersions | undefined;
             try {
                 cacheDomainVersions = await config.resolveCacheDomainVersions?.();
@@ -99,6 +102,11 @@ export class AppBridgeHost implements IAppBridgeHost {
             };
         });
 
+        this.registerHandler('AckAppEvent', message => {
+            this.acknowledge(message.data?.ackId);
+            return { type: 'OnAckAppEvent', success: true, data: {} };
+        });
+
         this.registerHandler('Ping', message => ({
             type: 'Pong',
             success: true,
@@ -115,8 +123,6 @@ export class AppBridgeHost implements IAppBridgeHost {
                         this.isWebReady = true;
                         this.flushBuffer();
                     }
-                    this.pageReloading = false;
-                    this.flushNextPageEvents();
                 }
                 if (this.maxMessageLength !== undefined && data.length > this.maxMessageLength) {
                     this.sendToWeb(
@@ -151,36 +157,15 @@ export class AppBridgeHost implements IAppBridgeHost {
         this.handlers.delete(type as string);
     }
 
-    public beginPageReload(): boolean {
-        const pageWasLive = this.isWebReady && !this.pageReloading;
-        this.pageReloading = true;
-        return pageWasLive;
-    }
-
-    public isPageReloading(): boolean {
-        return this.pageReloading;
-    }
-
-    public pushEventAcrossReload<K extends AppMessageType>(message: AppMessageData<K>): void {
-        if (this.pageReloading) this.pushEventToNextPage(message);
-        else this.pushEvent(message);
-    }
-
-    public pushEventToNextPage<K extends AppMessageType>(message: AppMessageData<K>): void {
-        this.nextPageEvents = this.nextPageEvents.filter(held => held.type !== message.type);
-        this.nextPageEvents.push({
-            ...message,
-            version: this.version,
-            refId: this.generateRefId(),
-        } as unknown as EventMessage);
-    }
-
     public pushEvent<K extends AppMessageType>(message: AppMessageData<K>): void {
+        const refId = this.generateRefId();
         const eventMsg = {
             ...message,
             version: this.version,
-            refId: this.generateRefId(),
+            refId,
+            ...(isAckedAppEvent(message.type) ? { ackId: refId } : {}),
         } as unknown as EventMessage;
+        if (eventMsg.ackId && this.pageWillAck(eventMsg.type)) this.unackedEvents.set(eventMsg.type, eventMsg);
 
         if (!this.isWebReady) {
             this.eventBuffer.enqueue(eventMsg);
@@ -200,10 +185,30 @@ export class AppBridgeHost implements IAppBridgeHost {
         }
     }
 
-    private flushNextPageEvents(): void {
-        const held = this.nextPageEvents;
-        this.nextPageEvents = [];
-        for (const eventMsg of held) this.sendToWeb(this.protocol.encode(eventMsg) as string);
+    private acknowledge(ackId: string | undefined): void {
+        if (!ackId) return;
+        for (const [type, eventMsg] of this.unackedEvents) {
+            if (eventMsg.ackId === ackId) this.unackedEvents.delete(type);
+        }
+    }
+
+    public dropUnackedEvents(): void {
+        this.unackedEvents.clear();
+    }
+
+    private pageWillAck(type: string): boolean {
+        return this.pageAckedEvents === null || this.pageAckedEvents.includes(type);
+    }
+
+    private redeliverUnackedEvents(): void {
+        for (const [type, eventMsg] of [...this.unackedEvents]) {
+            if (!this.pageWillAck(type)) {
+                this.unackedEvents.delete(type);
+                continue;
+            }
+            logger.info('bridge.event_redelivered', `[AppBridgeHost] ${type} sent again until the page acks it`);
+            this.sendToWeb(this.protocol.encode({ ...eventMsg, redelivered: true } as EventMessage) as string);
+        }
     }
 
     private async processRequest(message: RequestMessage): Promise<void> {

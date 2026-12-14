@@ -192,7 +192,10 @@ describe('appBridge — 네이티브 브릿지 호출', () => {
         requestMock.mockResolvedValueOnce({ success: true, data: report });
 
         await expect(appBridge.notifyWebAppReady()).resolves.toEqual(report);
-        expect(requestMock).toHaveBeenLastCalledWith({ type: 'WebAppReady', data: { holdsBootSplash: true } });
+        expect(requestMock).toHaveBeenLastCalledWith({
+            type: 'WebAppReady',
+            data: { holdsBootSplash: true, ackedAppEvents: ['OnNavigate'] },
+        });
     });
 
     it('notifyFirstScreenReady posts FirstScreenReady fire-and-forget', () => {

@@ -1,4 +1,5 @@
 import { webClient } from '@chatic/bridge-client';
+import { ACKED_APP_EVENTS } from '@chatic/bridge-messages';
 import type {
     HapticKind,
     OnFetchPushMarksPayload,
@@ -17,7 +18,7 @@ type Payload<K extends WebMessageType> = WebMessageData<K>['data'];
 export const appBridge = {
     notifyWebAppReady(): Promise<OnWebAppReadyPayload | null> {
         return webClient
-            .request({ type: 'WebAppReady', data: { holdsBootSplash: true } })
+            .request({ type: 'WebAppReady', data: { holdsBootSplash: true, ackedAppEvents: [...ACKED_APP_EVENTS] } })
             .then(response => (response?.data as OnWebAppReadyPayload | undefined) ?? null)
             .catch(() => null);
     },

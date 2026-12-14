@@ -32,6 +32,7 @@ export const createDesktopSubBridgeHost = (
         subWebViewContext: deps.getContext,
         maxMessageLength: SUB_WEBVIEW_MESSAGE_LIMIT,
     });
+    host.unregisterHandler('AckAppEvent');
     let errorReports = 0;
 
     host.registerHandler('FinishSubWebView', async message => {

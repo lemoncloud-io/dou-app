@@ -48,6 +48,7 @@ export const WEB_MESSAGE_RESPONSE_TYPE = {
     TriggerHaptic: 'OnTriggerHaptic',
     DismissResumeOverlay: 'OnDismissResumeOverlay',
     FirstScreenReady: 'OnFirstScreenReady',
+    AckAppEvent: 'OnAckAppEvent',
     FetchFcmToken: 'OnFetchFcmToken',
     FetchBadgeCount: 'OnFetchBadgeCount',
     FetchBadgeBase: 'OnFetchBadgeBase',

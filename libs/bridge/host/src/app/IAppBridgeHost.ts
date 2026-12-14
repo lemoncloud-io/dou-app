@@ -20,11 +20,5 @@ export interface IAppBridgeHost {
 
     pushEvent<K extends AppMessageType>(message: AppMessageData<K>): void;
 
-    pushEventToNextPage<K extends AppMessageType>(message: AppMessageData<K>): void;
-
-    beginPageReload(): boolean;
-
-    isPageReloading(): boolean;
-
-    pushEventAcrossReload<K extends AppMessageType>(message: AppMessageData<K>): void;
+    dropUnackedEvents(): void;
 }

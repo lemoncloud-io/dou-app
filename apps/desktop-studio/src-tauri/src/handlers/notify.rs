@@ -86,6 +86,10 @@ pub fn fields_of(message: &Value) -> Option<(String, String)> {
 pub fn register(host: &mut BridgeHost, context: &Context) {
     let profile = context.host.clone();
     host.register(
+        "AckAppEvent",
+        sync(|_| json!({ "type": "OnAckAppEvent", "success": true, "data": {} })),
+    );
+    host.register(
         "ShowNotification",
         sync(move |message| {
             let Some((title, body)) = fields_of(&message) else {

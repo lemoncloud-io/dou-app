@@ -10,6 +10,9 @@ Source: `system.ts`, `device.ts`, `clipboard.ts`, `haptic.ts`. See the [index](.
       `holdsBootSplash`: `true` when this web build will send `FirstScreenReady`. A shell holding its launch
       splash waits for that signal when it is `true` and lifts the splash on the handshake itself when it is
       absent, since an older web would otherwise sit under the splash until the shell's safety cap.
+      `ackedAppEvents` lists the acked app events this page acknowledges; the host sends an
+      unacknowledged one again to a page that lists it, and drops it and keeps none of that type for a
+      page that leaves it out or sends no list.
     - Reply `supportedWebMessages` lists the requests the shell has a handler for, not the whole
       vocabulary, and `supportedAppMessages` the replies paired with them (pushes are not listed).
       Every phone shell from app 0.30.0 (bridge 2.9.0) lists its handlers.
@@ -26,6 +29,13 @@ Source: `system.ts`, `device.ts`, `clipboard.ts`, `haptic.ts`. See the [index](.
       `OpenSubWebView` opens (`reviewed` or `anyHttps`). Absent means `reviewed`. The web offers a control
       that opens an owner's own link only when this says `anyHttps`.
 - **`Ping`** (web→native, reply `Pong`) — liveness probe; the host answers it itself (since 2.6.0).
+- **`AckAppEvent`** (web→native, reply `OnAckAppEvent`) — the page handled the acked app
+  event whose `ackId` it names, so the host stops sending it. Every main-page host answers it itself (a sub
+  WebView's host does not, as no acked event is pushed to a sub page); the web posts it and does not wait
+  for the reply. The events it applies to are `ACKED_APP_EVENTS`: an
+  `AppBridgeHost` push of an event on that list carries `ackId`, and `redelivered: true` when it is a
+  resend to a later page. The Tauri host still pushes `OnNavigate` plain, so its taps are not resent. See
+  [`libs/bridge/README.md`](../../../../bridge/README.md#acked-app-events).
 - **`FirstScreenReady`** (web→native) — the web's first screen is painted, so the shell may lift whatever
   covers the WebView while it boots (the launch splash, or the cover shown while a crashed WebView
   reloads). Fire-and-forget: an older shell answers `NOT_FOUND` and nothing waits for the reply.
@@ -46,7 +56,8 @@ Source: `system.ts`, `device.ts`, `clipboard.ts`, `haptic.ts`. See the [index](.
 - **`OnNavigate`** — navigate the web to `path` (relative, with its query, for example a push tap or deep
   link); `replace` selects a replace instead of a push (default `false`). `perfTrace` hands over a
   performance trace the shell began for this navigation (a notification tap), which the web stops when
-  the room shows its messages; absent from older apps, which makes the web start its own.
+  the room shows its messages; absent from older apps, which makes the web start its own. An acked app
+  event: the web acknowledges it when its router has it, and drops `perfTrace` from a redelivered one.
 
 ## Navigation and chrome
 

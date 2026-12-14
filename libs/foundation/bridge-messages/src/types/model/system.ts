@@ -157,6 +157,7 @@ export type WebAppReadyPayload = {
     protocolVersion?: string;
     supportedWebMessages?: string[];
     holdsBootSplash?: boolean;
+    ackedAppEvents?: string[];
 };
 
 export type OnOpenShareSheetPayload = ShareAction;
@@ -245,6 +246,12 @@ export type OnWebAppReadyPayload = {
 export type OnBackPressedPayload = {};
 
 export type OnOpenURLPayload = {};
+
+export type AckAppEventPayload = {
+    ackId: string;
+};
+
+export type OnAckAppEventPayload = {};
 
 export type OnNavigatePayload = {
     path: string;

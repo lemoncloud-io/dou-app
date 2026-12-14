@@ -29,6 +29,7 @@ import {
 } from '@chatic/bridge-messages';
 
 const RESUMED_TIMEOUT_FLOOR_MS = 2000;
+const SEEN_ACK_IDS_LIMIT = 64;
 
 export class WebBridgeClient implements IWebBridgeClient {
     private adapter: BridgeAdapter;
@@ -43,6 +44,7 @@ export class WebBridgeClient implements IWebBridgeClient {
 
     private eventListeners = new Map<string, Set<(message: any) => void>>();
     private pendingRequests = new Map<string, PendingRequest>();
+    private seenAckIds = new Set<string>();
 
     private isReady = false;
     private availabilityFailed = false;
@@ -285,6 +287,14 @@ export class WebBridgeClient implements IWebBridgeClient {
 
     private handleEvent(message: EventMessage): void {
         const listeners = this.eventListeners.get(message.type);
+        if (message.ackId) {
+            if (!listeners?.size) return;
+            if (this.seenAckIds.has(message.ackId)) return;
+            this.seenAckIds.add(message.ackId);
+            if (this.seenAckIds.size > SEEN_ACK_IDS_LIMIT) {
+                this.seenAckIds.delete(this.seenAckIds.values().next().value as string);
+            }
+        }
         listeners?.forEach(listener => listener(message));
     }
 
@@ -354,6 +364,11 @@ export class WebBridgeClient implements IWebBridgeClient {
         };
     }
 
+    public ackAppEvent(message: { ackId?: string }): void {
+        if (!message.ackId) return;
+        this.post({ type: 'AckAppEvent', data: { ackId: message.ackId } });
+    }
+
     public destroy(): void {
         this.clearDetectionTimers();
 
@@ -380,6 +395,7 @@ export class WebBridgeClient implements IWebBridgeClient {
         });
         this.pendingRequests.clear();
         this.eventListeners.clear();
+        this.seenAckIds.clear();
         this.isReady = false;
     }
 

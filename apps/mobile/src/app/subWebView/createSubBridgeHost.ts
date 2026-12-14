@@ -15,6 +15,7 @@ export const createSubBridgeHost = (
         subWebViewContext: getContext,
         maxMessageLength: SUB_WEBVIEW_MESSAGE_LIMIT,
     });
+    host.unregisterHandler('AckAppEvent');
     for (const type of Object.keys(handlers) as Array<keyof (SubBridgeHandlers & SubWebViewRuntimeHandlers)>) {
         host.registerHandler(type as WebMessageType, handlers[type] as never);
     }

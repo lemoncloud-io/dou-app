@@ -724,3 +724,66 @@ describe('WebBridgeClient timeouts while the page is hidden', () => {
         visibilityState.mockRestore();
     });
 });
+
+describe('WebBridgeClient acked app events', () => {
+    type Inbound = (message: Record<string, unknown>) => void;
+    let deliver: Inbound;
+    let adapter: BridgeAdapter & { postMessage: jest.Mock };
+
+    beforeEach(() => {
+        adapter = {
+            postMessage: jest.fn(),
+            onMessage: jest.fn((listener: Inbound) => {
+                deliver = listener;
+                return () => undefined;
+            }),
+        } as unknown as BridgeAdapter & { postMessage: jest.Mock };
+    });
+
+    const navigation = (ackId: string, extra: Record<string, unknown> = {}) => ({
+        type: 'OnNavigate',
+        success: true,
+        refId: ackId,
+        ackId,
+        data: { path: '/channels/c1/room' },
+        ...extra,
+    });
+
+    it('hands an acked event to listeners once, however often it is sent', () => {
+        const client = new WebBridgeClient({ adapter, isBridgeAvailable: () => true });
+        const listener = jest.fn();
+        client.onEvent('OnNavigate', listener);
+
+        deliver(navigation('n1'));
+        deliver(navigation('n1', { redelivered: true }));
+        deliver(navigation('n2'));
+
+        expect(listener.mock.calls.map(([message]) => message.ackId)).toEqual(['n1', 'n2']);
+        client.destroy();
+    });
+
+    it('lets an acked event that reached no listener through when it is sent again', () => {
+        const client = new WebBridgeClient({ adapter, isBridgeAvailable: () => true });
+        const listener = jest.fn();
+
+        deliver(navigation('n1'));
+        client.onEvent('OnNavigate', listener);
+        deliver(navigation('n1', { redelivered: true }));
+
+        expect(listener).toHaveBeenCalledTimes(1);
+        client.destroy();
+    });
+
+    it('posts AckAppEvent for an acked event and nothing for a plain one', () => {
+        const client = new WebBridgeClient({ adapter, isBridgeAvailable: () => true });
+
+        client.ackAppEvent(navigation('n1'));
+        client.ackAppEvent({});
+
+        expect(adapter.postMessage).toHaveBeenCalledTimes(1);
+        expect(adapter.postMessage).toHaveBeenCalledWith(
+            expect.objectContaining({ type: 'AckAppEvent', data: { ackId: 'n1' } })
+        );
+        client.destroy();
+    });
+});

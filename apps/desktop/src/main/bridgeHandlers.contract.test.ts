@@ -163,6 +163,7 @@ const DESKTOP_UNSUPPORTED = {
 const SAMPLE_REQUESTS: Partial<{ [K in WebMessageType]: WebMessagePayloadMap[K] }> = {
     WebAppReady: {},
     Ping: { payload: 'probe' },
+    AckAppEvent: { ackId: 'probe' },
     SavePreference: { key: 'theme', value: 'dark' },
     ShowNotification: { title: 'Alex', body: 'hello', deeplink: 'chatic://room/1' },
     FetchUrlMetadata: { url: 'https://example.com' },

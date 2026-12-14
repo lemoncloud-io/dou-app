@@ -221,4 +221,62 @@ describe('pendingNavigationStore', () => {
             expect(releaseCover).toHaveBeenCalledTimes(1);
         });
     });
+
+    describe('acknowledging an acked OnNavigate', () => {
+        const acked = (path: string, extra: Partial<OnNavigateMessage> = {}): OnNavigateMessage =>
+            ({ ...makeMessage(path), ackId: 'a1', ...extra }) as OnNavigateMessage;
+
+        it('acks when it hands the navigation to a mounted handler', () => {
+            const ack = jest.fn();
+            const store = createPendingNavigationStore(
+                handler => {
+                    emit = handler;
+                    return jest.fn();
+                },
+                undefined,
+                ack
+            );
+            store.start();
+            const consumer = jest.fn();
+            store.register(consumer);
+
+            emit!(acked('/channels/roomA/room'));
+
+            expect(ack).toHaveBeenCalledWith(acked('/channels/roomA/room'));
+            expect(consumer).toHaveBeenCalledTimes(1);
+        });
+
+        it('holds the ack until a handler mounts', () => {
+            const ack = jest.fn();
+            const store = createPendingNavigationStore(
+                handler => {
+                    emit = handler;
+                    return jest.fn();
+                },
+                undefined,
+                ack
+            );
+            store.start();
+            emit!(acked('/channels/roomA/room'));
+            expect(ack).not.toHaveBeenCalled();
+
+            store.register(jest.fn());
+
+            expect(ack).toHaveBeenCalledTimes(1);
+        });
+
+        it('drops the room-open trace of a redelivered navigation', () => {
+            const store = createStore();
+            store.start();
+            const consumer = jest.fn();
+            store.register(consumer);
+            const perfTrace = { id: 't', syncId: 's', startedAt: 1, entry: 'push_tap', coldStart: false } as const;
+
+            emit!(
+                acked('/channels/roomA/room', { redelivered: true, data: { path: '/channels/roomA/room', perfTrace } })
+            );
+
+            expect(consumer.mock.calls[0][0].data).toEqual({ path: '/channels/roomA/room' });
+        });
+    });
 });

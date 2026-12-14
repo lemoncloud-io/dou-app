@@ -14,9 +14,16 @@ export interface PendingNavigationStore {
     register(consumer: NavigationConsumer): () => void;
 }
 
+const withoutStaleTrace = (message: OnNavigateMessage): OnNavigateMessage => {
+    if (!message.redelivered || !message.data?.perfTrace) return message;
+    const { perfTrace: _staleTrace, ...data } = message.data;
+    return { ...message, data };
+};
+
 export const createPendingNavigationStore = (
     subscribe: NavigationSubscribe,
-    holdCover: () => () => void = () => () => undefined
+    holdCover: () => () => void = () => () => undefined,
+    ack: (message: OnNavigateMessage) => void = () => undefined
 ): PendingNavigationStore => {
     let pending: OnNavigateMessage | null = null;
     let consumer: NavigationConsumer | null = null;
@@ -31,8 +38,10 @@ export const createPendingNavigationStore = (
     return {
         start: () => {
             if (unsubscribe) return;
-            unsubscribe = subscribe(message => {
+            unsubscribe = subscribe(received => {
+                const message = withoutStaleTrace(received);
                 if (consumer) {
+                    ack(message);
                     consumer(message);
                 } else {
                     logger.info('ROUTER', `OnNavigate held until handler mounts: ${message.data?.path}`);
@@ -54,6 +63,7 @@ export const createPendingNavigationStore = (
                 pending = null;
                 logger.info('ROUTER', `Replaying held OnNavigate to newly mounted handler: ${held.data?.path}`);
                 let replay: unknown;
+                ack(held);
                 try {
                     replay = nextConsumer(held);
                 } catch (error) {
@@ -73,5 +83,6 @@ export const createPendingNavigationStore = (
 
 export const pendingNavigationStore = createPendingNavigationStore(
     handler => webClient.onEvent('OnNavigate', handler),
-    () => bootSplash.hold()
+    () => bootSplash.hold(),
+    message => webClient.ackAppEvent(message)
 );

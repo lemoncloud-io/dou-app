@@ -5,7 +5,9 @@ import type { AppBackgroundStatus, WebMessageData } from '@chatic/bridge-message
 import { logger } from '../../services';
 
 export const useAppStateHandler = (bridge: IAppBridgeHost | null, onDismissOverlay?: () => void) => {
-    const { appState, isForeground, isBackground } = useAppState();
+    const { appState, isForeground, isBackground } = useAppState(nextAppState => {
+        if (nextAppState === 'background') bridge?.dropUnackedEvents();
+    });
 
     const handleDismissResumeOverlay = useCallback(
         async (_message: WebMessageData<'DismissResumeOverlay'>) => {

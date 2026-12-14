@@ -29,7 +29,7 @@ export class ShellCore {
     private host: AppBridgeHost;
     private readonly table = new Map<WebMessageType, ShellHandler<WebMessageType>>();
     private readonly log: WebMessage[] = [];
-    private readonly handled = new Set<string>(['WebAppReady', 'Ping']);
+    private readonly handled = new Set<string>(['WebAppReady', 'Ping', 'AckAppEvent']);
     private hostHeard = false;
     readonly unhandled: string[] = [];
     readonly injectionErrors: string[] = [];

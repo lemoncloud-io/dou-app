@@ -62,6 +62,8 @@ export interface IWebBridgeClient {
 
     onEvent<K extends AppMessageType>(type: K, handler: (message: AppMessageData<K>) => void): () => void;
 
+    ackAppEvent(message: { ackId?: string }): void;
+
     destroy(): void;
 
     setRequestObserver(observer?: BridgeRequestObserver): void;

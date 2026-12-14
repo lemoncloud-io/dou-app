@@ -42,6 +42,7 @@ pub const RESPONSE_TYPES: &[(&str, &str)] = &[
     ("TriggerHaptic", "OnTriggerHaptic"),
     ("DismissResumeOverlay", "OnDismissResumeOverlay"),
     ("FirstScreenReady", "OnFirstScreenReady"),
+    ("AckAppEvent", "OnAckAppEvent"),
     ("FetchFcmToken", "OnFetchFcmToken"),
     ("FetchBadgeCount", "OnFetchBadgeCount"),
     ("FetchBadgeBase", "OnFetchBadgeBase"),

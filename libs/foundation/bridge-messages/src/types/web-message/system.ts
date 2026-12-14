@@ -1,4 +1,5 @@
 import type {
+    AckAppEventPayload,
     ChangeAppIconPayload,
     CopyToClipboardPayload,
     CreateDummyFilePayload,
@@ -37,6 +38,7 @@ export type SystemWebMessagePayloadMap = {
     FetchAppIconList: FetchAppIconListPayload;
     ChangeAppIcon: ChangeAppIconPayload;
     WebAppReady: WebAppReadyPayload;
+    AckAppEvent: AckAppEventPayload;
     Ping: PingPayload;
     CopyToClipboard: CopyToClipboardPayload;
     TriggerHaptic: TriggerHapticPayload;

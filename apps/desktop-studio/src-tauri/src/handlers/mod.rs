@@ -31,6 +31,7 @@ use data::ShellData;
 pub const HANDLED: &[&str] = &[
     "WebAppReady",
     "Ping",
+    "AckAppEvent",
     "SavePreference",
     "FetchFcmToken",
     "SetBadgeCount",

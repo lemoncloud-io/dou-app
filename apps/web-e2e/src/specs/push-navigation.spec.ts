@@ -81,6 +81,40 @@ test('a tap while the app is open leaves the room on screen for the tapped one',
     expect(await historyIndex(page)).toBe(0);
 });
 
+test('a tap the page never acknowledged is sent again to the reloaded page, and opens its room once', async ({
+    page,
+    shell,
+}) => {
+    await page.goto('/');
+    await expect(home(page)).toBeVisible();
+
+    shell.loseNext('OnNavigate');
+    shell.push('OnNavigate', { path: relayPushPath(DM_CHANNEL.id), replace: false });
+    await page.reload();
+
+    await expect(page.getByText(DM_FIRST_MESSAGE)).toBeVisible();
+    expect(await currentPath(page)).toBe(`/channels/${DM_CHANNEL.id}/room`);
+    await expect.poll(() => shell.received('AckAppEvent').length).toBe(1);
+
+    await page.reload();
+    await expect(page.getByText(DM_FIRST_MESSAGE)).toBeVisible();
+    expect(shell.received('AckAppEvent')).toHaveLength(1);
+});
+
+test('a tap pushed while the page reloads opens its room once', async ({ page, shell }) => {
+    await page.goto('/');
+    await expect(home(page)).toBeVisible();
+    const logsBefore = shell.received('SendLog').length;
+
+    await page.reload({ waitUntil: 'commit' });
+    await expect.poll(() => shell.received('SendLog').length).toBeGreaterThan(logsBefore);
+    shell.push('OnNavigate', { path: relayPushPath(DM_CHANNEL.id), replace: false });
+
+    await expect(page.getByText(DM_FIRST_MESSAGE)).toBeVisible();
+    expect(await currentPath(page)).toBe(`/channels/${DM_CHANNEL.id}/room`);
+    await expect.poll(() => shell.received('AckAppEvent').length).toBe(1);
+});
+
 const tapIntoLeftRoom = async (page: Page, shell: FakeShell): Promise<void> => {
     await page.goto('/');
     await expect(home(page)).toBeVisible();
