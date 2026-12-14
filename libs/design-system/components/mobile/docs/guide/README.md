@@ -254,7 +254,7 @@ and `SLIDE_FALLBACK_MS` (patterns, for the chat `AttachPanel` and its test):
     both from one eased value cannot part them. Until the host settles a slide the panel rests where it
     started, so a frame the host has not drawn yet shows the slide's first frame; instant changes stay
     the panel's own and clear whatever the host last wrote. For that loop the overlay barrel exports
-    `SLIDE_MS`, `slideEase` and `prefersReducedMotion`. The hook is not meant for hosts either; it
+    `SLIDE_MS` and `slideEase`, and the motion group `prefersReducedMotion`. The hook is not meant for hosts either; it
     reaches the patterns entry only because `AttachPanel` now sits in another package.
 
 - `patterns/…/media/useBoxSize.ts` — an element's measured size, kept current through a

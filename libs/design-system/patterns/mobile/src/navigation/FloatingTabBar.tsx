@@ -21,7 +21,7 @@ export interface FloatingTabBarProps {
     className?: string;
 }
 
-const TAB_EASE = 'duration-300 [transition-timing-function:cubic-bezier(0.32,0.72,0,1)]';
+const TAB_EASE = 'duration-300 ease-sheet';
 const ICON_FADE = 'transition-opacity duration-300 motion-reduce:transition-none';
 
 export const FloatingTabBar = ({ items, onSelect, badgeMax = 999, className }: FloatingTabBarProps) => {

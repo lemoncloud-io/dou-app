@@ -7,4 +7,5 @@ export * from './list';
 export * from './feedback';
 export * from '@chatic/subscription-ui';
 export * from './media';
+export * from './motion';
 export { SLIDE_FALLBACK_MS, SLIDE_MOTION, useSlidePresence } from './overlay/slidePresence';

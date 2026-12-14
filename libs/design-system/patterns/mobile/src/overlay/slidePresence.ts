@@ -1,9 +1,10 @@
 import * as React from 'react';
 
+import { prefersReducedMotion } from '../motion/prefersReducedMotion';
+
 export const SLIDE_MS = 300;
 
-export const SLIDE_TIMING =
-    'duration-300 [transition-timing-function:cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none';
+export const SLIDE_TIMING = 'duration-300 ease-sheet motion-reduce:transition-none';
 
 export const SLIDE_MOTION = `transition-transform ${SLIDE_TIMING}`;
 
@@ -24,9 +25,6 @@ export const slideEase = (progress: number): number => {
     }
     return at(t, 0.72, 1);
 };
-
-export const prefersReducedMotion = (): boolean =>
-    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
 export type SlideMode = 'slide' | 'instant';
 

@@ -4,6 +4,9 @@ import { cn } from '@chatic/design-system-primitives';
 
 import { douLogo } from '@chatic/design-system-assets/images';
 
+import { prefersReducedMotion } from '../motion/prefersReducedMotion';
+import { MOTION_DURATION_MS, MOTION_EASING } from '../motion/tokens';
+
 export const PULL_TO_REFRESH_THRESHOLD = 64;
 export const PULL_TO_REFRESH_STEPS = 8;
 const MAX_PULL = 120;
@@ -13,7 +16,6 @@ export const TOUCH_DIRECTION_SLOP = 6;
 const DIRECTION_SLOP = TOUCH_DIRECTION_SLOP;
 const DEFAULT_MAX_REFRESH_MS = 10_000;
 const TICK_HYSTERESIS = 3;
-const FILL_POP_MS = 320;
 
 export const resolvePullDistance = (deltaY: number): number =>
     deltaY <= 0 ? 0 : Math.min(deltaY * RESISTANCE, MAX_PULL);
@@ -253,9 +255,6 @@ export const PullToRefresh = React.forwardRef<HTMLDivElement, PullToRefreshProps
 );
 PullToRefresh.displayName = 'PullToRefresh';
 
-const prefersReducedMotion = () =>
-    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
-
 const RefreshIndicator = ({ gauge, refreshing }: { gauge: number; refreshing: boolean }) => {
     const characterRef = React.useRef<HTMLImageElement | null>(null);
     const level = refreshing ? 1 : gauge;
@@ -265,7 +264,7 @@ const RefreshIndicator = ({ gauge, refreshing }: { gauge: number; refreshing: bo
         if (!refreshing || !character || typeof character.animate !== 'function' || prefersReducedMotion()) return;
         const pop = character.animate(
             [{ transform: 'scale(1)' }, { transform: 'scale(1.22)' }, { transform: 'scale(1)' }],
-            { duration: FILL_POP_MS, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' }
+            { duration: MOTION_DURATION_MS.slow, easing: MOTION_EASING.spring }
         );
         const wobble = character.animate(
             [
@@ -275,7 +274,7 @@ const RefreshIndicator = ({ gauge, refreshing }: { gauge: number; refreshing: bo
                 { transform: 'translateY(-2px) rotate(10deg)' },
                 { transform: 'translateY(0) rotate(0deg)' },
             ],
-            { duration: 1100, delay: FILL_POP_MS, iterations: Infinity, easing: 'ease-in-out' }
+            { duration: 1100, delay: MOTION_DURATION_MS.slow, iterations: Infinity, easing: 'ease-in-out' }
         );
         return () => {
             pop.cancel();

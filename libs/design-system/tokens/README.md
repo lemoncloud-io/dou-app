@@ -1,7 +1,7 @@
 # @chatic/design-system-tokens
 
-The colour, radius and density values the mobile and desktop chat surfaces draw with, as CSS custom properties (HSL
-channels, read as `hsl(var(--token))`), plus the Tailwind colour maps that turn them into classes.
+The colour, radius, density and motion values the mobile and desktop chat surfaces draw with, as CSS custom
+properties (colours as HSL channels, read as `hsl(var(--token))`), plus the Tailwind maps that turn them into classes.
 
 Three projects, one per form factor:
 
@@ -21,12 +21,13 @@ density and layout. Mobile declares its whole set itself, because a mobile theme
 src/light.css            common :root (desktop only since ADR-0421)
 src/dark.css             common .dark
 src/blockKit.css         the Block Kit card group, --bk-*, imported by every app
-src/tailwind.cjs         hsl(), blockKitColors, commonColors, radius
+src/motion.css           the motion durations and easings, --motion-*, imported by the mobile entry
+src/tailwind.cjs         hsl(), blockKitColors, commonColors, radius, motionDurationMs, motionEasing, motion
 mobile/src/light.css     mobile :root: the eighteen theme knobs, the derived tokens, the host's --bk-* greys
 mobile/src/dark.css      mobile .dark, the same names
 mobile/src/legacy.css    old mobile names as var() aliases of the new tokens, until their uses are renamed
-mobile/src/tokens.css    the entry: blockKit → mobile light → mobile dark → legacy
-mobile/src/tailwind.cjs  mobileColors = themeColors + legacyColors + blockKitColors, radius
+mobile/src/tokens.css    the entry: blockKit → motion → mobile light → mobile dark → legacy
+mobile/src/tailwind.cjs  mobileColors = themeColors + legacyColors + blockKitColors, radius, motion
 desktop/src/…            light, dark, tokens (common + desktop, plus blockKit), tailwind (desktopColors)
 ```
 
@@ -39,8 +40,9 @@ An app imports one entry and one colour map:
 
 ```js
 // apps/web/tailwind.config.js
-const { mobileColors, radius } = require('../../libs/design-system/tokens/mobile/src/tailwind.cjs');
-// theme.extend.colors = mobileColors, theme.extend.borderRadius = radius
+const { mobileColors, radius, motion } = require('../../libs/design-system/tokens/mobile/src/tailwind.cjs');
+// theme.extend.colors = mobileColors, theme.extend.borderRadius = radius,
+// theme.extend.transitionDuration / transitionTimingFunction = motion.*
 ```
 
 The imports are relative paths because `libs/design-system/*` is outside the yarn workspaces, so
@@ -65,6 +67,19 @@ readable. A derived value is therefore changed in `buildTheme.ts` and copied int
 and `--bubble-other` follows `--muted` until a theme sets them. `--glass` is the ground of the
 translucent bars: the composer draws it at 0.92, the glass headers (`ChatRoomHeader`, `ModalTopBar`) at
 `--glass-veil` (0 in light, 0.8 in dark).
+
+## Motion
+
+Three durations (`fast` 150ms, `base` 220ms, `slow` 320ms) and four easings (`standard`, `emphasized`, `spring`,
+`sheet`), [ADR-0423](../../../docs/adr/0423-motion-runs-on-waapi-and-css-with-three-durations-and-four-easings.md).
+`motionDurationMs` and `motionEasing` in `src/tailwind.cjs` hold the values; `src/motion.css` declares them as
+`--motion-duration-*` and `--motion-ease-*`; `motion.transitionDuration` and `motion.transitionTimingFunction`
+are the Tailwind keys (`duration-base`, `ease-spring`), which read the custom properties. WAAPI callers use the
+constants `MOTION_DURATION_MS` and `MOTION_EASING` from `@chatic/design-system-patterns-mobile`, whose test reads
+both files here and fails when the three disagree (`patterns/mobile/project.json` lists both token projects as
+implicit dependencies, so a change here runs that test). A value is changed in all three in one change. Motion is the
+same in light and dark, so it has one file. How screens use it:
+[patterns-mobile motion](../patterns/mobile/docs/components/motion.md).
 
 ## Block Kit
 

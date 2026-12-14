@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 
-export const STACK_IN_DURATION_MS = 220;
-const STACK_IN_EASING = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+import { MOTION_DURATION_MS, MOTION_EASING, prefersReducedMotion } from '@chatic/design-system-patterns-mobile';
+
 const CLIP_BELOW = 'inset(-100vh -100vw 0)';
 
 export const useStackIn = (
@@ -15,7 +15,7 @@ export const useStackIn = (
         const row = rowRef.current;
         const content = contentRef.current;
         if (!enabledAtMount.current || !row || !content || typeof row.animate !== 'function') return;
-        if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+        if (prefersReducedMotion()) return;
 
         const gap = row.parentElement ? parseFloat(getComputedStyle(row.parentElement).rowGap) || 0 : 0;
 
@@ -28,7 +28,7 @@ export const useStackIn = (
                 { gridTemplateRows: '0fr', marginTop: `${-gap}px`, opacity: 0 },
                 { gridTemplateRows: '1fr', marginTop: '0px', opacity: 1 },
             ],
-            { duration: STACK_IN_DURATION_MS, easing: STACK_IN_EASING }
+            { duration: MOTION_DURATION_MS.base, easing: MOTION_EASING.emphasized }
         );
         const release = () => {
             row.style.display = '';

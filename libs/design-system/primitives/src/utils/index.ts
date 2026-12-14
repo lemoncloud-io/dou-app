@@ -5,6 +5,8 @@ const twMerge = extendTailwindMerge({
     extend: {
         classGroups: {
             z: [{ z: ['raised', 'float', 'overlay', 'drawer', 'toast', 'popover', 'alert'] }],
+            duration: [{ duration: ['fast', 'base', 'slow'] }],
+            ease: [{ ease: ['standard', 'emphasized', 'spring', 'sheet'] }],
             animate: [
                 {
                     animate: [

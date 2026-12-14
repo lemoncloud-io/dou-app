@@ -372,8 +372,14 @@ icons from a bold "Solar" style set; in code they are the lucide equivalents.
   width with `duration-200`.
 - **Keyframes**: slide-in / slide-out (300ms), fade (200ms), `cloud-bounce` (600ms) for
   the rail tile on switch. `tailwindcss-animate` for Radix enter / exit.
-- **Reduced motion**: a global `prefers-reduced-motion: reduce` block collapses every
-  animation and transition to 0.01ms. Nothing is gated on a transition finishing.
+- **Motion tokens** (mobile web): `duration-fast|base|slow` (150 / 220 / 320ms) and
+  `ease-standard|emphasized|spring|sheet`, from `libs/design-system/tokens`, mirrored for WAAPI as
+  `MOTION_DURATION_MS` and `MOTION_EASING` in `@chatic/design-system-patterns-mobile`, with
+  `usePresence` and `useFlipList` (ADR-0423).
+- **Reduced motion**: on desktop and in the builder, a global `prefers-reduced-motion: reduce` block
+  collapses every animation and transition to 0.01ms. Nothing is gated on a transition finishing. The
+  mobile web has no such block: CSS motion carries `motion-reduce:` variants, and script motion asks
+  `prefersReducedMotion()` before it starts.
 - Targets: 36px minimum, 40px for primary controls. An isolated control that must look smaller takes `hit-target`, which grows only its hit area.
 - **Hover-revealed controls** (desktop): a control that waits for hover takes
   `hoverReveal(scope)` (`shared/utils/hoverReveal.ts`) under a `group/<scope>` parent. It
