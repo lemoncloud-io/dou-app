@@ -54,6 +54,8 @@ export class AppBridgeHost implements IAppBridgeHost {
     > = new Map();
 
     private isWebReady = false;
+    private nextPageEvents: EventMessage[] = [];
+    private pageReloading = false;
     private eventBuffer: IMessageQueue<EventMessage>;
     private maxMessageLength?: number;
 
@@ -108,9 +110,13 @@ export class AppBridgeHost implements IAppBridgeHost {
         try {
             const parsed = this.protocol.decode(data) as RequestMessage;
             if (parsed && typeof parsed.type === 'string') {
-                if (!this.isWebReady && !AppBridgeHost.NON_READINESS_MESSAGE_TYPES.has(parsed.type)) {
-                    this.isWebReady = true;
-                    this.flushBuffer();
+                if (!AppBridgeHost.NON_READINESS_MESSAGE_TYPES.has(parsed.type)) {
+                    if (!this.isWebReady) {
+                        this.isWebReady = true;
+                        this.flushBuffer();
+                    }
+                    this.pageReloading = false;
+                    this.flushNextPageEvents();
                 }
                 if (this.maxMessageLength !== undefined && data.length > this.maxMessageLength) {
                     this.sendToWeb(
@@ -145,6 +151,30 @@ export class AppBridgeHost implements IAppBridgeHost {
         this.handlers.delete(type as string);
     }
 
+    public beginPageReload(): boolean {
+        const pageWasLive = this.isWebReady && !this.pageReloading;
+        this.pageReloading = true;
+        return pageWasLive;
+    }
+
+    public isPageReloading(): boolean {
+        return this.pageReloading;
+    }
+
+    public pushEventAcrossReload<K extends AppMessageType>(message: AppMessageData<K>): void {
+        if (this.pageReloading) this.pushEventToNextPage(message);
+        else this.pushEvent(message);
+    }
+
+    public pushEventToNextPage<K extends AppMessageType>(message: AppMessageData<K>): void {
+        this.nextPageEvents = this.nextPageEvents.filter(held => held.type !== message.type);
+        this.nextPageEvents.push({
+            ...message,
+            version: this.version,
+            refId: this.generateRefId(),
+        } as unknown as EventMessage);
+    }
+
     public pushEvent<K extends AppMessageType>(message: AppMessageData<K>): void {
         const eventMsg = {
             ...message,
@@ -168,6 +198,12 @@ export class AppBridgeHost implements IAppBridgeHost {
                 this.sendToWeb(encoded as string);
             }
         }
+    }
+
+    private flushNextPageEvents(): void {
+        const held = this.nextPageEvents;
+        this.nextPageEvents = [];
+        for (const eventMsg of held) this.sendToWeb(this.protocol.encode(eventMsg) as string);
     }
 
     private async processRequest(message: RequestMessage): Promise<void> {

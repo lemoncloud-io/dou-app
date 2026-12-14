@@ -15,7 +15,7 @@ const MOBILE_APP_EVENTS = {
         test: 'app/webview/hooks/useAppStateHandler.test.ts',
     },
     OnNavigate: {
-        emittedBy: ['app/webview/hooks/useDeepLinkNavigation.ts'],
+        emittedBy: ['app/webview/hooks/useDeepLinkNavigation.ts', 'app/webview/utils/navigationReplay.ts'],
         test: 'app/webview/hooks/useDeepLinkNavigation.test.ts',
     },
     OnReceiveNotification: {

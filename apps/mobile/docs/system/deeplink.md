@@ -37,14 +37,15 @@ flowchart TD
     Manager --> Coord["useDeepLinkNavigation"]
     Coord --> Resolve["DeeplinkService.resolveInbound / resolvePushTap"]
     Resolve -->|"native (target=native)"| Native["navigationRef.reset (Debug)"]
-    Resolve -->|"web / push tap"| Navigate["bridge.pushEvent(OnNavigate, { path })"]
+    Resolve -->|"web / push tap"| Navigate["bridge.pushEventAcrossReload(OnNavigate, { path })"]
     Resolve -->|"invalid"| Error["deepLinkError screen"]
     Navigate --> Web["WebView (resolvePushNavigation)"]
 ```
 
 The bridge buffers `OnNavigate` until the `WebAppReady` handshake completes (see
 [../webview/README.md](../webview/README.md)), so a cold-start link or tap is delivered as soon as the web is ready —
-no manual startup delay is needed.
+no manual startup delay is needed. A tap that meets a page the OS has just reclaimed is held for the reloaded
+page instead ([../boot/boot-splash.md](../boot/boot-splash.md#a-tap-the-dead-page-swallowed)).
 
 A JS context the app started over itself (`services/appRestart` — after a session its runtime held ended,
 or the session owner switch) skips both cold-start lookups. The OS keeps answering them with the link or

@@ -100,6 +100,8 @@ const sourceFiles = (dir: string): string[] =>
         entry.isDirectory() ? sourceFiles(join(dir, entry.name)) : [join(dir, entry.name)]
     );
 
+const PUSH_EVENT_METHODS = new Set(['pushEvent', 'pushEventToNextPage', 'pushEventAcrossReload']);
+
 export const pushEventSites = (root: string): Record<string, string[]> => {
     const sites: Record<string, Set<string>> = {};
     const record = (type: string, file: string) => (sites[type] ??= new Set()).add(relative(root, file));
@@ -112,7 +114,7 @@ export const pushEventSites = (root: string): Record<string, string[]> => {
             if (
                 ts.isCallExpression(node) &&
                 ts.isPropertyAccessExpression(node.expression) &&
-                node.expression.name.text === 'pushEvent'
+                PUSH_EVENT_METHODS.has(node.expression.name.text)
             ) {
                 let [argument] = node.arguments;
                 while (

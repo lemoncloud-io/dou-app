@@ -213,7 +213,7 @@ batch in a plain browser.
 | -------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | Outbound       | `post` (no reply) · `request` (awaits the mapped reply)                   | `pushEvent` (unsolicited) · replies returned from handlers |
 | Inbound        | `refId` in the pending map → reply; anything else → `onEvent` listeners   | `handleMessage` → the handler map                          |
-| Buffers until  | the channel is detected                                                   | the first non-`SendLog` message from the web               |
+| Buffers until  | the channel is detected                                                   | the first message outside the boot set                     |
 | Gives up after | `timeoutMs` per request, `bridgeReadyTimeoutMs` for the channel           | never — it has no timers at all                            |
 | Teardown       | `destroy()` clears timers, unsubscribes, rejects pending with `DESTROYED` | none; the shell drops the instance                         |
 
@@ -226,6 +226,12 @@ the web loads the device vault before its runtime boots; and the runtime request
 session for the handshake at the same point and its runtime calls and subscribes while it boots. Counting any of them as readiness would flush
 buffered events (a cold-start `OnNavigate`, for instance) into a page with no listeners, where they
 vanish.
+
+One event can wait for the next page instead. When the shell reloads its page — the mobile shell does
+after the WebView's content process dies — it calls `beginPageReload()` and may hand an event to
+`pushEventToNextPage()`, which sends it at the next readiness message; `pushEventAcrossReload()` sends at
+once, or holds for the next page while a reload is under way. Everything else pushed during a reload
+still goes to the loading page and is lost, as before.
 
 ### The channel
 
@@ -511,8 +517,9 @@ needs its `NOT_FOUND` fallback for anything it decides from these lists. `suppor
 
 `pushEvent` before the web has sent anything goes into the host's `eventBuffer`. A cold-start
 deep link (`OnNavigate`) is the case this exists for: the shell knows the target URL before the
-bundle has finished evaluating. The buffer drains on the first non-`SendLog` inbound message, in
-order.
+bundle has finished evaluating. The buffer drains on the first inbound message outside the boot set,
+in order. An event pushed while the shell reloads a dead page is held the same way for the next page
+(`pushEventAcrossReload`, `pushEventToNextPage`); see the paragraph after the readiness table.
 
 ### 4. A message this shell does not implement
 
