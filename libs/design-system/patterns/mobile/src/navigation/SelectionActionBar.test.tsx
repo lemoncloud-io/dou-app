@@ -3,6 +3,52 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { SelectionActionBar } from './SelectionActionBar';
 
 describe('SelectionActionBar', () => {
+    const lift = () => document.documentElement.style.getPropertyValue('--toast-lift');
+
+    it('lifts the snackbar over itself while pinned to the screen, and not inline', () => {
+        const height = jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(72);
+        try {
+            const pinned = render(
+                <SelectionActionBar
+                    secondary={{ label: 'Mark as read', onClick: jest.fn() }}
+                    destructive={{ label: 'Delete', onClick: jest.fn() }}
+                />
+            );
+            expect(lift()).toBe('72px');
+            pinned.unmount();
+            expect(lift()).toBe('');
+
+            render(
+                <SelectionActionBar
+                    placement="inline"
+                    secondary={{ label: 'Mark as read', onClick: jest.fn() }}
+                    destructive={{ label: 'Delete', onClick: jest.fn() }}
+                />
+            );
+            expect(lift()).toBe('');
+        } finally {
+            height.mockRestore();
+        }
+    });
+
+    it('leaves the bottom inset out of its lift, since the snackbar adds it back', () => {
+        const height = jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(106);
+        document.documentElement.style.setProperty('--safe-bottom', '34px');
+        try {
+            const bar = render(
+                <SelectionActionBar
+                    secondary={{ label: 'Mark as read', onClick: jest.fn() }}
+                    destructive={{ label: 'Delete', onClick: jest.fn() }}
+                />
+            );
+            expect(lift()).toBe('72px');
+            bar.unmount();
+        } finally {
+            document.documentElement.style.removeProperty('--safe-bottom');
+            height.mockRestore();
+        }
+    });
+
     it('fires each action', () => {
         const markRead = jest.fn();
         const remove = jest.fn();

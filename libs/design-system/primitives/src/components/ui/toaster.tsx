@@ -1,4 +1,4 @@
-import { type CSSProperties, useLayoutEffect, useRef } from 'react';
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AlertTriangle, Check, Info, X } from 'lucide-react';
 
 import { cn } from '../../utils';
@@ -9,9 +9,11 @@ export const TOAST_DURATION_MS = 3000;
 
 export const SNACKBAR_ERROR_DURATION_MS = 6000;
 
-export const TOAST_MIN_LIFT_PX = 80;
+export const SNACKBAR_EDGE_GAP_PX = 16;
 
-export const SNACKBAR_OFFSET = `calc(max(var(--safe-bottom, 0px), var(--keyboard-height, 0px)) + max(var(--toast-lift, 0px), ${TOAST_MIN_LIFT_PX}px) + 16px)`;
+export const SNACKBAR_BAR_GAP_PX = 8;
+
+export const SNACKBAR_OFFSET = `calc(max(var(--safe-bottom, 0px), var(--keyboard-height, 0px)) + max(var(--toast-lift, 0px) + ${SNACKBAR_BAR_GAP_PX}px, ${SNACKBAR_EDGE_GAP_PX}px))`;
 
 const lifts = new Map<symbol, number>();
 
@@ -36,6 +38,18 @@ export const useToastLift = (px: number | null) => {
             publishLift();
         };
     }, [px]);
+};
+
+const rootPx = (name: string): number =>
+    parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+
+export const useToastLiftOverInset = (height: number | null) => {
+    const [inset, setInset] = useState(0);
+    useLayoutEffect(() => {
+        setInset(Math.max(rootPx('--safe-bottom'), rootPx('--keyboard-height')));
+    }, [height]);
+
+    useToastLift(height ? Math.max(0, height - inset) : null);
 };
 
 const VIEWPORT_STYLE = {
@@ -69,6 +83,37 @@ const ICONS = {
     ),
 };
 
+interface AutoCloseProps {
+    open?: boolean;
+    ms: number;
+    onOpenChange?: (open: boolean) => void;
+}
+
+const handFocusToViewport = (anchor: HTMLElement | null) => {
+    const toast = anchor?.closest('li');
+    if (!toast?.contains(document.activeElement)) return;
+    const viewport = toast.closest('ol');
+    if (viewport instanceof HTMLElement) viewport.focus();
+};
+
+const AutoClose = ({ open, ms, onOpenChange }: AutoCloseProps) => {
+    const anchorRef = useRef<HTMLSpanElement>(null);
+    const onOpenChangeRef = useRef(onOpenChange);
+    onOpenChangeRef.current = onOpenChange;
+
+    // ratchet-allow useEffect -- the close timer is a setTimeout that must be cleared when the snackbar leaves or is replaced
+    useEffect(() => {
+        if (open === false || !Number.isFinite(ms) || ms <= 0) return;
+        const timer = setTimeout(() => {
+            handFocusToViewport(anchorRef.current);
+            onOpenChangeRef.current?.(false);
+        }, ms);
+        return () => clearTimeout(timer);
+    }, [open, ms]);
+
+    return <span ref={anchorRef} hidden />;
+};
+
 const ACTION_SLOT =
     'flex shrink-0 items-center self-center [&>button]:rounded-full [&>button]:bg-primary/15 [&>button]:px-3 [&>button]:py-1.5 [&>button]:text-[13px] [&>button]:tracking-normal [&>button]:text-primary';
 
@@ -76,9 +121,10 @@ export const Toaster = ({ viewportClassName, label, closeLabel }: ToasterProps) 
     const { toasts } = useToast();
 
     return (
-        <ToastProvider duration={TOAST_DURATION_MS} swipeDirection="down">
+        <ToastProvider duration={Infinity} swipeDirection="down">
             {toasts.map(({ id, title, description, action, variant, className, duration, ...props }) => {
                 const isError = variant === 'destructive';
+                const ms = duration ?? (isError ? SNACKBAR_ERROR_DURATION_MS : TOAST_DURATION_MS);
                 return (
                     <Toast
                         key={id}
@@ -90,9 +136,10 @@ export const Toaster = ({ viewportClassName, label, closeLabel }: ToasterProps) 
                             'motion-reduce:data-[state=closed]:animate-none motion-reduce:data-[state=open]:animate-none',
                             className
                         )}
-                        duration={duration ?? (isError ? SNACKBAR_ERROR_DURATION_MS : undefined)}
+                        duration={Infinity}
                         {...props}
                     >
+                        <AutoClose open={props.open} ms={ms} onOpenChange={props.onOpenChange} />
                         {ICONS[variant ?? 'default']}
                         <div className="flex min-h-[26px] min-w-0 flex-1 flex-col justify-center gap-0.5">
                             {title && (

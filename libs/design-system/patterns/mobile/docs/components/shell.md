@@ -43,7 +43,7 @@
 
 - `FloatingTabBar`: a glass pill fixed to the bottom; the outer area lets touches through and only the pill takes
   them. `fixed` escapes the host's centred column, so it re-declares the cap with `--app-width` (430px fallback,
-  this kit's design width). It keeps a 62px height with the 18px clearance the app's snackbar floor is built on.
+  this kit's design width). It keeps a 62px height with an 18px clearance; the app publishes the 80px they add up to as the snackbar's lift.
     - Under `data-wide-column` past 600px the bar stops at 480px instead of spreading across the wider column.
     - Width: three tabs hug 72px slots; four do not fit that way on a 375px screen, so the bar takes the full width
       and unselected tabs share what the selected one leaves, down to 56px each. Fewer tabs stay centred rather than
@@ -69,7 +69,8 @@
       (cheap and reversible). Only the selected tab is a tab stop (roving tabindex) and focus is moved with it, or
       it would sit on an element Tab can no longer reach. The host gives each panel `role="tabpanel"`.
 - `SelectionActionBar`: `placement="screen"` pins to the bottom in the bottom nav's place; `inline` lays out where the
-  host puts it (a sheet's pinned footer, which already sits above the inset and would be covered by a fixed bar).
+  host puts it (a sheet's pinned footer, which already sits above the inset and would be covered by a fixed bar). Pinned to the
+  screen, it publishes its height above the inset with `useToastLiftOverInset` so the snackbar rests above it; inline, it publishes nothing.
 - `FileSelectionActionBar`: each action's own `disabled` expresses the states (all off, all on, delete only), set by
   the host from what is picked. It measures itself after every render, because the optional `notice` comes and goes
   with the selection, and publishes its height to the snackbar.
@@ -80,7 +81,8 @@
   (40rem fallback, the scaffold's own earlier cap, so a host that declares nothing is unaffected). A footer rides on
   a spacer of `max(--safe-bottom, --keyboard-height)`: the WebView does not shrink for the keyboard (the shell injects
   its height), so without it a footer CTA sat behind both. The bottom strip swallows `touchmove` so dragging on it
-  does not rubber-band the page behind.
+  does not rubber-band the page behind. The footer's own height (the strip excluded) is published with
+  `useToastLift`, so the snackbar rests above the CTA.
 - `MenuCard` is `shrink-0` because it is often a flex child of a scrolling column, where default shrink would clip
   rows instead of letting the column scroll. `ListSection` is a titled list with no card surface.
 - `PullToRefresh` is the scroll container itself, not a wrapper: the gesture needs `scrollTop` at the instant the

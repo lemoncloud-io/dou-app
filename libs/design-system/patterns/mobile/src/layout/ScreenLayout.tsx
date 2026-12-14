@@ -1,6 +1,9 @@
 import * as React from 'react';
 
 import { cn } from '@chatic/design-system-primitives';
+import { useToastLift } from '@chatic/design-system-primitives/components/ui/toaster';
+
+import { useBoxSize } from '../media/useBoxSize';
 
 const FOOTER_BOTTOM_CLEARANCE = 'max(var(--safe-bottom, 0px), var(--keyboard-height, 0px))';
 
@@ -12,6 +15,9 @@ export interface ScreenLayoutProps {
 }
 
 export const ScreenLayout = ({ header, footer, children, className }: ScreenLayoutProps) => {
+    const [footerRef, footerBox] = useBoxSize<HTMLDivElement>();
+    useToastLift(footer && footerBox.height > 0 ? footerBox.height : null);
+
     return (
         <div
             className={cn(
@@ -23,7 +29,9 @@ export const ScreenLayout = ({ header, footer, children, className }: ScreenLayo
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div>
             {footer ? (
                 <div className="flex shrink-0 flex-col">
-                    {footer}
+                    <div ref={footerRef} className="flex flex-col">
+                        {footer}
+                    </div>
                     <div
                         data-testid="screen-layout-footer-inset"
                         aria-hidden

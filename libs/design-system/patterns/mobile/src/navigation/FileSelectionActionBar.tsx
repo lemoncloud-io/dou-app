@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 import { cn } from '@chatic/design-system-primitives';
-import { useToastLift } from '@chatic/design-system-primitives/components/ui/toaster';
+import { useToastLiftOverInset } from '@chatic/design-system-primitives/components/ui/toaster';
 
 export interface FileSelectionAction {
     key: string;
@@ -32,7 +32,7 @@ export const FileSelectionActionBar = ({
         const next = ref.current?.offsetHeight || null;
         if (next !== height) setHeight(next);
     });
-    useToastLift(height);
+    useToastLiftOverInset(height);
 
     return (
         <div
