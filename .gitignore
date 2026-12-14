@@ -172,6 +172,6 @@ storybook-static
 # Local skill copies the agent skill installer writes — a personal dev setup, not shared
 .agents/
 
-# desktop-tauri Rust build output
-/apps/desktop-tauri/target
-/apps/desktop-tauri/src-tauri/gen
+# desktop-studio Rust build output
+/apps/desktop-studio/target
+/apps/desktop-studio/src-tauri/gen

@@ -210,7 +210,7 @@ jobs:
 
             - name: Desktop bridge contract
               if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-              run: node apps/desktop-tauri/scripts/check-bridge-contract.mjs
+              run: node apps/desktop-studio/scripts/check-bridge-contract.mjs
 
             # Per-file ratchets: comment lines, escape hatches and useEffect calls, unused code
             # (knip) and copy-paste (jscpd) — tools/eslint-rules/README.md § Ratchet. A job apart from

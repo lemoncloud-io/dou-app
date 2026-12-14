@@ -332,7 +332,7 @@ the variable rather than a literal number and fall back to `100%` — a host tha
 
 ### The wide column in the desktop window
 
-The Tauri desktop app (`apps/desktop-tauri`) loads this same bundle in a window the user can widen. There the
+The Tauri desktop app (`apps/desktop-studio`) loads this same bundle in a window the user can widen. There the
 phone column wastes the window, so the web widens it, and only there. At boot `main.tsx` calls
 `markWideColumn` (`src/app/runtime/wideColumn.ts`) with the shell's `CHATIC_APP_APPLICATION`; for
 `chatic-desktop-tauri` it sets `data-wide-column` on `<html>`, and the mobile tokens raise `--app-width` to 960px

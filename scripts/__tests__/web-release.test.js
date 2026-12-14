@@ -783,3 +783,112 @@ describe('product release tags and guard (cli)', () => {
         expect(checkProd({ ...base, strict: true }).ok).toBe(false);
     });
 });
+
+describe('product release tags and guard (desktop-studio)', () => {
+    const SHA = 'a'.repeat(40);
+    const marker = status => `<!-- desktop-studio-release status=${status} -->\nDoU Studio for the dev stage.`;
+    const releaseRows = {
+        'desktop-studio-dev-v0.2.0': { body: marker('success'), url: 'u', isPrerelease: true },
+        'desktop-studio-prod-v0.2.0': { body: marker('success'), url: 'u', isPrerelease: false },
+        'desktop-studio-dev-v0.3.0': { body: marker('success'), url: 'u', isPrerelease: true },
+        'dou-studio-prod-v0.9.0': { body: '', url: 'u', isPrerelease: false },
+        'desktop-studio-prod-updates': { body: '', url: 'u', isPrerelease: false },
+    };
+    const fakeDeps = ({ tags, releases = releaseRows }) => ({
+        git: args =>
+            args[0] === 'rev-parse'
+                ? tags[args[3].replace(/^refs\/tags\//, '').replace(/\^\{commit\}$/, '')] || null
+                : '',
+        gh: args => {
+            if (args[1] === 'view') return releases[args[2]] ? JSON.stringify(releases[args[2]]) : null;
+            if (args[1] === 'list') {
+                return JSON.stringify(
+                    Object.entries(releases).map(([tagName, value]) => ({
+                        tagName,
+                        isPrerelease: value.isPrerelease,
+                        isDraft: false,
+                    }))
+                );
+            }
+            return '';
+        },
+    });
+    const runGuard = (tag, deps) => {
+        const out = [];
+        const argv = ['guard', '--tag', tag, '--product', 'desktop-studio'];
+        const code = main([...argv, '--marker', 'desktop-studio-release', '--strict', 'true'], deps, text =>
+            out.push(text)
+        );
+        return { code, out: out.join('\n') };
+    };
+    const productTag = ref => {
+        const out = [];
+        main(['product-tag', '--ref', ref, '--product', 'desktop-studio'], {}, text => out.push(text));
+        return out.join('\n');
+    };
+    const devRelease = body => ({ body, url: 'u', isPrerelease: true });
+    const pair = (version, prodSha = SHA) => ({
+        [`desktop-studio-dev-v${version}`]: SHA,
+        [`desktop-studio-prod-v${version}`]: prodSha,
+    });
+
+    it.each([
+        ['refs/tags/desktop-studio-dev-v0.3.0', 'env=dev\nversion=0.3.0\ntag=desktop-studio-dev-v0.3.0'],
+        ['refs/tags/desktop-studio-prod-v1.2.3', 'env=prod\nversion=1.2.3\ntag=desktop-studio-prod-v1.2.3'],
+    ])('reads env and version from %s', (ref, expected) => {
+        expect(productTag(ref)).toBe(expected);
+    });
+
+    it.each([
+        'refs/tags/dou-studio-dev-v0.3.0',
+        'refs/tags/dou-studio-prod-v0.3.0',
+        'refs/tags/desktop-studio-dev-updates',
+        'refs/tags/desktop-studio-v0.3.0',
+        'refs/tags/desktop-studio-prod-v0.3',
+    ])('rejects %s', ref => {
+        expect(() => productTag(ref)).toThrow(/not a desktop-studio release tag/);
+    });
+
+    it('passes a prod tag on the dev tag commit above the current prod', () => {
+        const { code, out } = runGuard('desktop-studio-prod-v0.3.0', fakeDeps({ tags: pair('0.3.0') }));
+        expect(out).toMatch(/Guard passed/);
+        expect(code).toBe(0);
+    });
+
+    it.each([
+        [
+            'the paired dev tag is missing',
+            '0.4.0',
+            { 'desktop-studio-prod-v0.4.0': SHA },
+            releaseRows,
+            /paired dev tag desktop-studio-dev-v0\.4\.0 does not exist/,
+        ],
+        ['the tags are on different commits', '0.3.0', pair('0.3.0', 'b'.repeat(40)), releaseRows, /different commits/],
+        [
+            'the dev run failed',
+            '0.3.0',
+            pair('0.3.0'),
+            { ...releaseRows, 'desktop-studio-dev-v0.3.0': devRelease(marker('failure')) },
+            /recorded as failure/,
+        ],
+        [
+            'the dev release has only the web-release marker',
+            '0.3.0',
+            pair('0.3.0'),
+            { ...releaseRows, 'desktop-studio-dev-v0.3.0': devRelease('<!-- web-release status=success -->') },
+            /no dev release/,
+        ],
+        [
+            'the version is lower than the current prod',
+            '0.1.5',
+            pair('0.1.5'),
+            { ...releaseRows, 'desktop-studio-dev-v0.1.5': devRelease(marker('success')) },
+            /0\.1\.5 is not higher than the current prod 0\.2\.0 \(desktop-studio-prod-v0\.2\.0\)/,
+        ],
+        ['the version reruns the current prod', '0.2.0', pair('0.2.0'), releaseRows, /0\.2\.0 is not higher/],
+    ])('stops when %s', (_label, version, tags, releases, message) => {
+        const { code, out } = runGuard(`desktop-studio-prod-v${version}`, fakeDeps({ tags, releases }));
+        expect(code).toBe(1);
+        expect(out).toMatch(message);
+    });
+});

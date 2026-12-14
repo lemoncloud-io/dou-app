@@ -169,7 +169,7 @@ A local app that wants every event the engine sees subscribes on `mcp.sock` inst
 | `studio_events`  | `studio.events` (`cursor` ≥ 0, `timeoutMs` 0 to 25000, default 0) — `{ cursor, events, dropped, reset }` | read                      |
 | `studio_push`    | `studio.push` (`title` required; `body`, `roomId`, `cid`, `sid` strings) — `{ delivered }`               | write                     |
 
-The shell also checks its own [Studio permission table](../../../desktop-tauri/docs/shell/studio.md#permissions) for every call that arrives over `shell.sock`: `screenshot` needs the `shot` area, `logs_tail` the `logs` area (both allowed by default), and `app_source` with `set` the `env` area, which is off until a person turns it on in the Studio. A refusal comes back as a tool error that starts with `not_allowed` and names the area.
+The shell also checks its own [Studio permission table](../../../desktop-studio/docs/shell/studio.md#permissions) for every call that arrives over `shell.sock`: `screenshot` needs the `shot` area, `logs_tail` the `logs` area (both allowed by default), and `app_source` with `set` the `env` area, which is off until a person turns it on in the Studio. A refusal comes back as a tool error that starts with `not_allowed` and names the area.
 
 When the shell is not running a harness tool returns the tool error `shell_unavailable`; DoU tools are unaffected.
 

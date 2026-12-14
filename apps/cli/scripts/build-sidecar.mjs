@@ -10,7 +10,7 @@ import { build } from 'esbuild';
 const { cliBuild } = createRequire(import.meta.url)('./bundle-options.cjs');
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
-const outDir = resolve(process.argv[2] ?? join(root, 'apps/desktop-tauri/src-tauri/binaries'));
+const outDir = resolve(process.argv[2] ?? join(root, 'apps/desktop-studio/src-tauri/binaries'));
 const POSTJECT = 'postject@1.0.0-alpha.6';
 const FUSE = 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2';
 
