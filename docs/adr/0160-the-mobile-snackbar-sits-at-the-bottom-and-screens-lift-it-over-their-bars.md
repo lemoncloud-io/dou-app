@@ -2,7 +2,8 @@
 
 > Status: Accepted · Decided: 2026-10-02
 > · Amended by: [ADR-0418](./0418-the-mobile-snackbar-is-one-grey-and-an-error-stays-until-read.md) — decision 3's
-> light-theme navy gives way to the same BK_800 grey in both themes
+> light-theme navy gives way to the same BK_800 grey in both themes; [ADR-0422](./0422-an-open-sheet-lifts-the-snackbar-above-it-or-to-the-top.md)
+> — an open sheet lifts the snackbar too, and the snackbar stops below the status bar
 > · Scope: `libs/ui-kit/src/components/ui/toaster.tsx` · `libs/ui-kit/src/utils/index.ts` ·
 > `apps/web/tailwind.config.js` · `apps/web/src/styles.css` ·
 > `apps/web/src/app/ui/components/BottomNavigation.tsx` ·

@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 
 import {
+    SNACKBAR_CEILING,
     SNACKBAR_ERROR_DURATION_MS,
     SNACKBAR_OFFSET,
     TOAST_DURATION_MS,
@@ -23,12 +24,48 @@ describe('snackbar (ui-kit Toaster in apps/web)', () => {
         const classes = Array.from(viewport?.classList ?? []);
         expect(classes).toEqual(expect.arrayContaining(['bottom-0', 'top-auto']));
         expect(classes).not.toContain('top-0');
-        expect(viewport?.style.getPropertyValue('--snackbar-offset')).toBe(SNACKBAR_OFFSET);
+        expect(viewport?.style.getPropertyValue('--snackbar-offset')).toBe(
+            `min(${SNACKBAR_OFFSET}, ${SNACKBAR_CEILING})`
+        );
         expect(viewport?.style.paddingBottom).toBe('var(--snackbar-offset)');
         expect(SNACKBAR_OFFSET).toContain('var(--safe-bottom, 0px)');
         expect(SNACKBAR_OFFSET).toContain('var(--keyboard-height, 0px)');
         expect(SNACKBAR_OFFSET).toContain('var(--toast-lift, 0px)');
         expect(SNACKBAR_OFFSET).toContain(`${TOAST_MIN_LIFT_PX}px`);
+    });
+
+    it('stops below the status bar when a lift would push it off the top, by the height of what it shows', () => {
+        const observers: Array<() => void> = [];
+        const RealResizeObserver = window.ResizeObserver;
+        window.ResizeObserver = class {
+            constructor(callback: () => void) {
+                observers.push(callback);
+            }
+            observe() {}
+            disconnect() {}
+            unobserve() {}
+        } as unknown as typeof ResizeObserver;
+        jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+            return this.tagName === 'LI' ? 58 : 0;
+        });
+
+        try {
+            render(<Toaster label="Notifications" closeLabel="Close" />);
+            const viewport = screen.getByRole('region', { name: 'Notifications' }).querySelector('ol');
+            expect(viewport?.style.getPropertyValue('--snackbar-stack')).toBe('0px');
+            expect(viewport?.style.getPropertyValue('--snackbar-room')).toBe(`${window.innerHeight}px`);
+
+            raise();
+            act(() => observers.forEach(fire => fire()));
+
+            expect(viewport?.style.getPropertyValue('--snackbar-stack')).toBe('58px');
+            expect(SNACKBAR_CEILING).toBe(
+                'calc(var(--snackbar-room, 100vh) - var(--safe-top, 0px) - 16px - var(--snackbar-stack, 0px))'
+            );
+        } finally {
+            window.ResizeObserver = RealResizeObserver;
+            jest.restoreAllMocks();
+        }
     });
 
     it("replaces the primitive's top-slide animations with the snackbar's own", () => {

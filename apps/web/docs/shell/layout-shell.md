@@ -162,14 +162,15 @@ above the taller of `--safe-bottom` and `--keyboard-height`, plus a fixed floor 
 the toaster cannot tell what is pinned to the bottom. Each bar tells it instead, by calling the
 kit's `useToastLift(px)` with its own height while it is mounted:
 
-| Bar                                                       | Lift                                          |
-| --------------------------------------------------------- | --------------------------------------------- |
-| `BottomNavigation` (home, my page)                        | 80px — the 62 + 18 geometry                   |
-| `FloatingButton`'s CTA panel                              | its measured height (`ResizeObserver`)        |
-| `PhotoGridSheet`'s pick footer (edit row, checkbox, send) | its measured height (`useBoxSize`)            |
-| `MediaViewer`'s share and save bar                        | 76px, while the bar shows                     |
-| `PhotoEditor`'s footer (strip, tool row, send)            | its measured height, while the editor is open |
-| `AttachPanel` (the chat composer's attach panel)          | its body height, while it is open             |
+| Bar                                                       | Lift                                                          |
+| --------------------------------------------------------- | ------------------------------------------------------------- |
+| `BottomNavigation` (home, my page)                        | 80px — the 62 + 18 geometry                                   |
+| `FloatingButton`'s CTA panel                              | its measured height (`ResizeObserver`)                        |
+| `PhotoGridSheet`'s pick footer (edit row, checkbox, send) | its measured height (`useBoxSize`); the sheet itself opts out |
+| `MediaViewer`'s share and save bar                        | 76px, while the bar shows                                     |
+| `PhotoEditor`'s footer (strip, tool row, send)            | its measured height, while the editor is open                 |
+| `AttachPanel` (the chat composer's attach panel)          | its body height, while it is open                             |
+| `BottomSheet` (phone width)                               | its height less the safe-area padding, while shown            |
 
 The hook keeps every active lift in one registry and writes the tallest to `--toast-lift` on
 `<html>`, so bars can come and go in any order: a dialog's CTA that opens over the tab bar keeps its
@@ -181,7 +182,10 @@ with the keyboard up or down.
 
 Unlike `BottomNavSpacer`, the offset is one `calc()` — the keyframes need the whole sum as a single
 `--snackbar-offset`. A malformed inset collapses it to `0`, which leaves the snackbar flush with
-the bottom edge: worse-placed, still visible.
+the bottom edge: worse-placed, still visible. The offset is capped at `SNACKBAR_CEILING`, so a lift taller than the
+screen leaves room for (the toaster measures what it shows as `--snackbar-stack` and the visible height as
+`--snackbar-room`) puts the snackbar 16px below `--safe-top` instead of past it. That is where a tall sheet's
+snackbar goes: over the top of the sheet, not the rows its actions live on (ADR-0422).
 
 The snackbar's keyframes are declared in this app's Tailwind config, and the toaster's classes only mean
 anything against it. Reduced motion has to name each state (`motion-reduce:data-[state=open]:animate-none`
