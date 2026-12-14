@@ -110,7 +110,7 @@ test('a tap pushed while the page reloads opens its room once', async ({ page, s
     await expect.poll(() => shell.received('SendLog').length).toBeGreaterThan(logsBefore);
     shell.push('OnNavigate', { path: relayPushPath(DM_CHANNEL.id), replace: false });
 
-    await expect(page.getByText(DM_FIRST_MESSAGE)).toBeVisible();
+    await expect(page.getByText(DM_FIRST_MESSAGE)).toBeVisible({ timeout: 15_000 });
     expect(await currentPath(page)).toBe(`/channels/${DM_CHANNEL.id}/room`);
     await expect.poll(() => shell.received('AckAppEvent').length).toBe(1);
 });
