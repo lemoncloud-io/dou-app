@@ -73,6 +73,24 @@ removal looks harmless and breaks on a real device. The behaviour of each surfac
   does not jump. It is not bottom-anchored because nothing yet says whether the room has enough
   history to fill the screen, and a short room ends up top-down anyway.
 
+- **A row that stacks in opens a grid track, not a measured height.** `StackInRow` wraps an entering
+  row's content in a box; for the 220ms the row is `display: grid` and its single track animates
+  `0fr` → `1fr`, with the box at `min-height: 0`. A fraction of `1fr` is a fraction of the content's
+  height _now_, so the row follows it while it changes. It does change mid-flight on rapid sends: the
+  "Sending…" line gives way to the time and read line as each row settles, and grouping moves that line
+  to the newest row. A `height` keyframe measured at mount cut the last line of a row that grew and left
+  a gap that snapped shut under one that shrank. Rows that did not enter keep no wrapper, decided once
+  at mount.
+- **The opening row's column is `minmax(0, 1fr)`.** An implicit grid column is `auto`, and a grid item's
+  minimum width is its min-content: a fenced code line has no break opportunity and the bubble's caps are
+  percentages, so the column took the line's whole width and the row slid off screen until the entrance
+  ended.
+- **The opening box clips below only.** It uses `clip-path: inset(-100vh -100vw 0)`, not
+  `overflow: hidden`: a grouped message pulls itself up with `-mt-1`, and a box that clipped on every
+  side hid those 4px of the bubble until the entrance ended, then let them jump in. A WebKit that cannot
+  interpolate `grid-template-rows` (before iOS 16) does not grow the row: it appears without the
+  entrance, never cut.
+
 ## Sheets and full-screen dialogs
 
 - **Pickers of unbounded content have a fixed height.** The emoji picker and the reactor sheet are
