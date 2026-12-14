@@ -64,7 +64,7 @@ describe('RichText inline code', () => {
         const code = renderText('run `npm ci` first').querySelector('code');
         expect(code?.textContent).toBe('npm ci');
         expect(code?.classList).toContain('border');
-        expect(code?.classList).toContain('text-code-inline');
+        expect(code?.classList).toContain('text-bk-code');
     });
 });
 
