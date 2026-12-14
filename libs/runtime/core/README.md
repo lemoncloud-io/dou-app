@@ -39,9 +39,8 @@ adapters read (below). A subpath names its folder.
 grep -rn "@chatic/runtime/" --include='*.ts' --include='*.tsx' apps | grep -v node_modules
 ```
 
-Four apps consume it, through `@chatic/runtime-react`, and nothing else does — `apps/web`,
-`apps/desktop-web`, `apps/admin`, and `apps/landing`'s account surface (sign-in and the subscription
-repository only). The surface itself is locked symbol by symbol by
+Two apps consume it, through `@chatic/runtime-react`, and nothing else does — `apps/web` and
+`apps/desktop-web`. The surface itself is locked symbol by symbol by
 [`src/public-surface.test.ts`](./src/public-surface.test.ts): 151 value exports across the eight
 groups, the seven ports, and the 50 domain values beside `runtime` — a test fails if a group or a port
 appears, or a symbol moves between them.
@@ -85,7 +84,7 @@ What the facade hands out, beside the groups that were always here:
 | Name                                                                               | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `runtime.settings`                                                                 | The config facade under its own method names — `get`, `snapshot`, `snapshotAll`, `overriddenSnapshots`, `set`, `clear`, `subscribe`, `isInitialized` — plus `useConfigValue`, `CONFIG_UNLOCK_KEY`, `encodeValue` and `storageKeyFor`. Each call goes to the process's one `config` when it is made, so a value written through `config` reads back here and a test that mocks `@chatic/config` still reaches these. `init` stays with the entry point. |
-| `runtime.checkout`, `media`, `files`, `links`, `appShell`, `signIn`, `diagnostics` | The host's ports as the entry point published them — the very objects `host.ports.<port>` holds. They are `src/api/host/`'s live bindings: a read sees the published port, and a read before the publish throws, naming the missed step. Read one where it is used, never at module scope, and only in an app that publishes them — `apps/admin` and `apps/landing` publish none, and nothing in this package reads them.                              |
+| `runtime.checkout`, `media`, `files`, `links`, `appShell`, `signIn`, `diagnostics` | The host's ports as the entry point published them — the very objects `host.ports.<port>` holds. They are `src/api/host/`'s live bindings: a read sees the published port, and a read before the publish throws, naming the missed step. Read one where it is used, never at module scope, and only in an app that publishes them — a browser-only app publishes none, and nothing in this package reads them.                                         |
 | `runtime.push.kind`, `notifications`, `deviceToken`, `tokenRenewal`, `localBanner` | The push port's fields, one by one beside the push hooks the group already held: `kind` is `'shell'` or `'browser'` and `undefined` until the publish; each member is what the app does for push, `null` where it does none of it, and throws on use until the publish.                                                                                                                                                                                |
 | the domain's names                                                                 | The shapes `@chatic/data-*` returns and the pure helpers over them (`RELAY_CLOUD_ID`, `isInJoinWindow`, `isCloudDm`, …), plus the settings' types, flat beside `runtime`. [`src/api/domain.ts`](./src/api/domain.ts) names each one: a name added to `@chatic/data-*` reaches apps only when it is written there.                                                                                                                                      |
 
@@ -391,7 +390,7 @@ Four rules hold.
 
 ```text
 apps/*/src/main.tsx
-  ├─ resolveStorageStores()               @chatic/runtime-hybrid-web — every store the app keeps state in, chosen once (apps/web, apps/desktop-web; landing and admin declare their own)
+  ├─ resolveStorageStores()               @chatic/runtime-hybrid-web — every store the app keeps state in, chosen once (apps/web, apps/desktop-web)
   ├─ logging + bridge wiring              the log hub must have listeners before anything logs
   ├─ startRuntime(declaration)            @chatic/runtime-web — the app's src/config/ declaration; runs every step below through initAppRuntime
   ├─ config.init(declaration.config)      @chatic/config — first, this lib reads it lazily
@@ -586,5 +585,5 @@ cd libs/runtime/core && npx eslint src             # flat config — run it from
 - Seven tests are gates rather than unit tests, and they fail for reasons a reviewer will not expect: `public-surface.test.ts`, one per package (the headless groups with no hook; runtime-react's 163 symbols, their groups, the ports and the 50 domain values, each headless name the very same value), `facade.test.ts`, one per package (barrels hold re-exports only; runtime-react's other files are hooks or components), `layering.test.ts` (engine ← remote ← api ← declare), `refreshAbsence.test.ts` and `authUpdateAbsence.test.ts` (they walk this package's source and the packages cut from it for a string), `importCycleAbsence.test.ts` (it rebuilds the import graph of each), and `hookPlacement.test.ts` (every exported `use*` sits in a `hooks/` folder).
 - Do not run `yarn install` in a worktree. Node resolution walks up to the parent repo's `node_modules`, so the binaries are already reachable; installing here rewrites `apps/mobile/ios/Podfile.lock` and a leftover symlink poisons the parent on the next install.
 - `.github/workflows/verify.yml` runs `lint`, `typecheck` and `test` for this project on every pull request, so a red gate here is a red CI.
-- Downstream: a changed barrel symbol reaches `apps/web`, `apps/desktop-web`, `apps/admin` and `libs/core/data`. That workflow type checks all of them.
+- Downstream: a changed barrel symbol reaches `apps/web`, `apps/desktop-web` and `libs/core/data`. That workflow type checks all of them.
 - A stale `dist`/`out-tsc` produces phantom errors after a directory moves — downstream projects read a lib's emitted `.d.ts`, not its source, and `tsc -b` does not delete orphans. `rm -rf libs/runtime/core/dist libs/runtime/core/out-tsc` and look again. For the same reason, an app "type error" right after a barrel change is usually an unbuilt lib: build the lib first, then re-run the app alone.

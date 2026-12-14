@@ -1,7 +1,7 @@
 # @chatic/bridge-client
 
 **The page side of the WebView bridge: the part that asks the shell for something and waits for the
-answer.** A web runtime (`apps/web`, `apps/desktop-web`, `apps/admin`) uses the one `webClient`, and
+answer.** A web runtime (`apps/web`, `apps/desktop-web`) uses the one `webClient`, and
 reads what the shell injected at boot through the host profile.
 
 | Export                                                                                             | What it is                                                                                  |

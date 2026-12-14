@@ -107,7 +107,7 @@ Push-device registration does not go through `data`: `libs/runtime/core` calls t
 
 ## The admin console surface
 
-`apps/admin`'s reads hang off `SubscriptionHttpDataSource` (ADR-0101). Two things differ from the
+The admin calls hang off `SubscriptionHttpDataSource` (ADR-0101); no app in this repository calls them since the admin console left (ADR-0419). Two things differ from the
 normal path.
 
 **① `fetchAdminClouds` rides the subscription bundle rather than the cloud one** — even though clouds

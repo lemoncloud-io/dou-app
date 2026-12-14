@@ -52,11 +52,11 @@ describe('test shards', () => {
         const log = [
             'job\tTest\t2026-11-26T14:40:00.0Z ##[group]✅ > nx run web:test',
             'job\tTest\t2026-11-26T14:41:00.0Z ^[[1mTime:^[[22m        213.2 s',
-            'job\tTest\t2026-11-26T14:41:01.0Z ##[group]✅ > nx run admin:test',
+            'job\tTest\t2026-11-26T14:41:01.0Z ##[group]✅ > nx run block-kit-builder:test',
             'job\tTest\t2026-11-26T14:41:02.0Z    Duration  103.87s (transform 29.38s)',
             'job\tTest\t2026-11-26T14:41:03.0Z ##[group]✅ > nx run desktop-web:test',
         ].join('\n');
-        expect(recordSeconds(log)).toEqual({ admin: 104, web: 213 });
+        expect(recordSeconds(log)).toEqual({ 'block-kit-builder': 104, web: 213 });
     });
 
     const aggregate = () => {

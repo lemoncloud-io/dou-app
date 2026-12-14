@@ -2,7 +2,7 @@
 
 > Status: Accepted · Decided: 2026-10-02
 > · Scope: `apps/admin/src/app/features/cloud-deployments/`
-> · The module doc is [apps/admin cloud-deployments](../../apps/admin/docs/cloud-deployments/README.md)
+> · The module doc is apps/admin cloud-deployments
 > · Related: [ADR-0101 (the admin membership console)](./0101-admin-membership-console-and-app-override-parity.md)
 
 ## Context

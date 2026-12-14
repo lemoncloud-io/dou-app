@@ -19,8 +19,8 @@ talking to every shell still in use.
   the session's `secret` and `plain`, the vault, and the `device`/`tab` stores for everything else.
   `apps/web` and `apps/desktop-web` call it once and hand the result out (their runtime declaration's
   storage adapter, their config ports, their own `app/storage/`).
-- **The browser-only apps** — admin, landing, block-kit-builder — have no environment to choose
-  between, so each builds its stores once in its own `src/app/storage/` and hands them out from there.
+- **The browser-only app** — block-kit-builder — has no environment to choose
+  between, so it builds its stores once in its own `src/app/storage/` and hands them out from there.
 - **Everything else in the apps and the libs** reaches web storage only through a store — the root
   ESLint config refuses `localStorage`/`sessionStorage` there, and a zustand `persist` without a
   `storage`. This package and the mini-app SDK are left out of that rule; so are tests, the e2e suites

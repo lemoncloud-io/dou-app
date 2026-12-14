@@ -461,8 +461,6 @@ fastest way to exercise a purchase path without a real charge → [debug/](../de
 - [purchase-and-restore.md](./purchase-and-restore.md) — the store price, the purchase handshake, restore,
   the keep-clouds choice and what is measured against the device clock.
 - [bridge/](../../bridge/README.md) — the single native ↔ web message seam.
-- [landing](../../../../landing/README.md) — the website's checkout a browser is handed to (§ 6), and
-  which of its pages are open on which host.
 - [state/stores.md](../../state/stores.md) — why the cross-feature request seams are zustand stores.
 - [home/README.md](../home/README.md) — the banners and the cloud switcher that raise the requests.
 - [mypage/README.md](../mypage/README.md) — cloud management, where a cloud is actually released.

@@ -92,10 +92,10 @@ export const webConfigPorts: ConfigRuntimePorts = {
 because their storage ports are the stores their entry points built; the env part is identical.
 
 Each app supplies only `read`, a function from a raw name to its value, which is the one piece this
-lib cannot hold (`import.meta`). `apps/web`, `apps/desktop-web` and `apps/admin` write the same lines
+lib cannot hold (`import.meta`). `apps/web` and `apps/desktop-web` write the same lines
 of it: `VITE_*` names come from `import.meta.env`, the shell's `CHATIC_APP_*` globals from
 `@chatic/bridge-*`' host profile — what the shell injected, taken once at boot — and anything else from
-`window`. `apps/landing` runs in a browser tab only and reads its build's values alone.
+`window`.
 
 The adapter carries one behaviour that looks arbitrary and is not. Exactly five raw names come back
 lowercased — `VITE_PROJECT`, `VITE_REGION`, `VITE_HOST`, `VITE_OAUTH_ENDPOINT` and
@@ -189,7 +189,6 @@ a toast.
 | ------------------ | :-: | :-----: | ------------ | :----: | :-------: |
 | `apps/web`         |  ✓  |    ✓    | ✓ in a shell |   —    |     ✓     |
 | `apps/desktop-web` |  ✓  |    ✓    | —            |   —    |     —     |
-| `apps/admin`       |  ✓  |    ✓    | —            |   —    |     —     |
 
 Only `apps/web` runs inside a native shell, and it wires the port **conditionally**: a plain browser
 tab has no shell to round-trip a write to, and leaving the member unset rather than wired-and-always-
@@ -201,7 +200,7 @@ failing is what keeps an unwired `persist: 'shell'` key a silent no-op instead o
 
 ### Adding a port to an app
 
-1. Create the app's config adapter in its runtime declaration, under `src/config/`, exporting a `ConfigRuntimePorts` — `apps/admin/src/config/adapters/config.ts`, `apps/desktop-web/src/config/adapters/configPorts.ts`, `apps/web/src/config/configPorts.ts` and `apps/landing/src/config/adapters/config.ts` are the ones today. Keep the `import.meta.env` read in one file and nowhere else — the adapter itself, or one module beside it (`apps/web`'s `src/config/viteEnv.ts`); `apps/landing` takes the reader its account surface already holds.
+1. Create the app's config adapter in its runtime declaration, under `src/config/`, exporting a `ConfigRuntimePorts` — `apps/desktop-web/src/config/adapters/configPorts.ts` and `apps/web/src/config/configPorts.ts` are the ones today. Keep the `import.meta.env` read in one file and nowhere else — the adapter itself, or one module beside it (`apps/web`'s `src/config/viteEnv.ts`).
 2. Build `env` with `createWebEnvAdapter(read)`. Do not reimplement stage validation or the lowercasing.
 3. Put anything testable in a **separate** file. A module that reads `import.meta.env` is unloadable under the CommonJS test transform, and so is anything importing it — which is why `apps/web` keeps its two callbacks in `configPortCallbacks.ts`.
 4. Hand the ports to the declaration as its `config`; `startRuntime` calls `config.init(ports)` as its first step, so anything that seeds a local-lane value runs in `main.tsx` before `startRuntime`.

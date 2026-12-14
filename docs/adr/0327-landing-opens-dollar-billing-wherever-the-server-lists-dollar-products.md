@@ -10,7 +10,7 @@
 > the country list, no tax note on a dollar price.
 > · Amends: the "test mode only" consequence of
 > [ADR-0262](./0262-landing-bills-outside-korea-in-dollars-through-its-own-card-dialog.md)
-> · The module doc is [the landing README](../../apps/landing/README.md#billing-outside-korea)
+> · The module doc is the landing README
 
 ## Context
 

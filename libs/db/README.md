@@ -537,5 +537,5 @@ npx nx run-many -t test --projects='@chatic/db-*'   # every family package
 - A stale `dist`/`out-tsc` produces phantom errors after a directory moves. Force-delete both
   (`rm -rf libs/db/*/dist libs/db/*/out-tsc`) and look again.
 - Downstream: the runtime adapters are the direct dependents; through them a changed
-  identifier reaches `web`, `desktop-web` and `admin`. `.github/workflows/verify.yml`
-  type checks `@chatic/runtime`, `web`, `desktop-web` and `admin`.
+  identifier reaches `web` and `desktop-web`. `.github/workflows/verify.yml`
+  type checks `@chatic/runtime`, `web` and `desktop-web`.

@@ -99,8 +99,8 @@ it falls back to the configured relay backend.
 command has a second caller, cloud-refresh recovery, which is rare and slow and would pass for a
 user-initiated switch and drag the tail. A failed switch is recorded too: dropping failures would bias
 the distribution optimistic.
-`authFailureReaction` stays a re-export of the transport's registry: only admin and landing register
-on it, and neither runs inside the phone app, where the HTTP layer would be in another process.
+`authFailureReaction` stays a re-export of the transport's registry: no app in this repository registers on it
+since the admin console left, and a registration would never run inside the phone app, where the HTTP layer would be in another process.
 
 The commands keep tokens out of the screen the same way. A login answers with the account's fields,
 not its token: `useLogin`, `useLoginRelaySocial` and `useLoginRelayGuestByDevice` resolve with a

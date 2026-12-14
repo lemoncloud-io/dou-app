@@ -2,9 +2,9 @@
 
 **The repo's generic component library: 21 shadcn/ui primitives and the `cn` class merger.** Every
 file under `src/components/ui/` is the output of `npx shadcn@latest add <name>`, styled from the
-semantic Tailwind tokens the host app declares. Five projects render them — two web apps, an admin
-console, the shared error and fallback screens, and the DoU mobile design system in
-the mobile design system (`libs/design-system/*/mobile`), which builds on top of them.
+semantic Tailwind tokens the host app declares. Four projects render them — two web apps, the shared
+error and fallback screens, and the DoU mobile design system (`libs/design-system/*/mobile`), which builds on
+top of them.
 
 It is not the DoU design system. That is [the mobile design system](../components/mobile/docs/guide/README.md), and the line
 between the two is [the first thing to get right](#the-boundary-with-the-mobile-design-system).
@@ -28,7 +28,7 @@ ADR-0377 makes the entry a package's only public surface, so the deep path is on
   Its specs still `vi.mock` the deep paths (`components/ui/use-toast`, `components/ui/avatar`):
   a mock names the resolved file, which the entry re-exports, so it works only while the
   `@chatic/design-system-primitives/*` path alias in `tsconfig.base.json` does.
-- `apps/web`, `apps/admin`, the mobile design system (`libs/design-system/*/mobile`) and `libs/shared` still import components by deep
+- `apps/web`, the mobile design system (`libs/design-system/*/mobile`) and `libs/shared` still import components by deep
   path; `apps/block-kit-builder` and `libs/block-kit` take `cn` alone, through the entry.
 
 ```bash
@@ -61,7 +61,7 @@ comparison of the two kits is canonical in
 what the rule costs on this side.
 
 The dependency runs **one way: the mobile design system imports `primitives`, and `primitives` imports no other
-`@chatic` module at all.** That is what keeps `desktop-web` and `admin` free of mobile-web
+`@chatic` module at all.** That is what keeps `desktop-web` free of mobile-web
 components, and the grep is the check:
 
 ```bash
@@ -128,7 +128,6 @@ flowchart TD
 
     W["apps/web<br/><i>89 files</i>"]:::ext
     D["apps/desktop-web<br/><i>154 files, through the entry</i>"]:::ext
-    A["apps/admin<br/><i>6 files</i>"]:::ext
     K["libs/design-system/*/mobile<br/><i>5 files</i>"]:::ext
     S["libs/shared<br/><i>4 files</i>"]:::ext
 
@@ -142,7 +141,6 @@ flowchart TD
 
     W --> C
     D --> C
-    A --> C
     K --> C
     S --> C
     C --> T
@@ -156,7 +154,7 @@ The arrow that is missing is the point: **nothing in this lib imports another `@
 `cn` looks like an exception because the primitives import it as `@chatic/design-system-primitives`, but that is this
 lib's own entry, which resolves back into this same directory.
 
-The web, admin, mobile design system and shared counts are files reaching a `components/ui/` path; desktop-web's
+The web, mobile design system and shared counts are files reaching a `components/ui/` path; desktop-web's
 are files importing a primitive through the entry.
 
 ### Directories
@@ -370,12 +368,8 @@ clear those floors on its own ground; `apps/desktop-web` asserts its pairs in
 
 `apps/web`, `apps/desktop-web` and `apps/block-kit-builder` declare the `Input` and toast tokens;
 `apps/desktop-web` also declares `control-border`, and `apps/web` has `primary-ink` but no
-`control-border` — consistent while it renders no `Switch`. `apps/admin` declares the four
-`Input` needs and aliases `control-border` and `primary-ink` onto its own `--input` and
-`--primary`; it does not declare the toast pair — consistent today, because it does not mount
-`Toaster`, and the thing to fix first if it ever does. `overlay` is declared by every host that
-renders a kit overlay: `apps/web` and `apps/desktop-web` had it, `apps/admin` declares it black
-(the scrim it had before the kit read a token), and the removed web-ui-kit Storybook's `tokens.css`
+`control-border` — consistent while it renders no `Switch`. `overlay` is declared by every host that
+renders a kit overlay: `apps/web` and `apps/desktop-web` have it, and the removed web-ui-kit Storybook's `tokens.css`
 imports `apps/web`'s values from `libs/design-system/tokens/mobile`.
 
 ```bash
@@ -413,8 +407,8 @@ else needs touching — no test to add — until an entry-only app renders it: t
 ### 2. A component looks wrong in one app
 
 Fix it at the call site with `className`, or move the component to the mobile design system (`libs/design-system/*/mobile`) if it is
-DoU-shaped. Editing the primitive changes it for `apps/web`, `apps/desktop-web`, `apps/admin`,
-`libs/shared` and the mobile design system (`libs/design-system/*/mobile`) at once, and the four you did not test have no test suite here
+DoU-shaped. Editing the primitive changes it for `apps/web`, `apps/desktop-web`,
+`libs/shared` and the mobile design system (`libs/design-system/*/mobile`) at once, and the three you did not test have no test suite here
 to catch it.
 
 ### 3. A styled wrapper fights the layout
@@ -461,7 +455,7 @@ elsewhere on close moves it in `onCloseAutoFocus` and calls `preventDefault()`.
   passing it proves nothing. `tsconfig.json` references `tsconfig.lib.json` only; there is no
   `tsconfig.spec.json` because there are no specs.
 - A stale `dist`/`out-tsc` produces phantom errors after a file moves. `rm -rf` and look again.
-- Downstream, a changed identifier reaches `apps/web`, `apps/desktop-web`, `apps/admin`
+- Downstream, a changed identifier reaches `apps/web`, `apps/desktop-web`
   and the mobile design system (`libs/design-system/*/mobile`). `.github/workflows/verify.yml` type checks `desktop-web` (154 files, the
   second-largest consumer) along with the others.
 

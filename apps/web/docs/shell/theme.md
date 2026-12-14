@@ -9,7 +9,7 @@ for how apps/web wires into that mechanism generally.
 
 Theme is the `ui.theme` registry key of `@chatic/config` (moved 2026-09-09, retiring the old
 `usePreferenceStore`). The shared `@chatic/design-system-theme` package (its `ThemeProvider`) is no longer used
-by web — it stays in use by admin, desktop-web and landing only.
+by web — it stays in use by desktop-web and block-kit-builder only.
 
 ## Value model
 
@@ -70,7 +70,7 @@ read the native's own legacy `themeStore` (updated by the mobile `usePreferenceC
 
 On top of that, `deviceStore.set('vite-ui-theme', theme)` makes a third write, into the app's
 `localStorage` store —
-`vite-ui-theme` is not private to web; it is shared by five apps (see below). Each of the three
+`vite-ui-theme` is not private to web; it is shared by three apps (see below). Each of the three
 channels can fail independently without breaking the others: only the second has no self-healing
 path, which is why it alone gets confirmation + retry — if native owns the status bar and this
 write is lost, the two layers stay wrong until the next full app restart.
@@ -105,9 +105,9 @@ compatible read stays.
 ## Migration notes
 
 - **`vite-ui-theme` is mirrored forever, not moved.** This key is not web-only — `index.html`'s
-  pre-paint scripts in four apps (web, desktop-web, admin, block-kit-builder) and
-  `@chatic/design-system-theme`'s `ThemeProvider` (admin, desktop-web, landing) all read and write it directly,
-  so renaming and deleting it the way other config keys were migrated would break those five call
+  pre-paint scripts in three apps (web, desktop-web, block-kit-builder) and
+  `@chatic/design-system-theme`'s `ThemeProvider` (desktop-web, block-kit-builder) all read and write it directly,
+  so renaming and deleting it the way other config keys were migrated would break those call
   sites. `config/themeSharedKeySync.ts`'s `syncThemeFromSharedKey()` re-syncs
   `vite-ui-theme` into `ui.theme`'s namespaced storage on every boot instead, without ever deleting
   the original.

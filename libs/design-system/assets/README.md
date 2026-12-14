@@ -18,7 +18,7 @@ src/images/   brand marks and illustrations, exported as bundler-resolved URLs
 | `@chatic/design-system-assets/images` | images only      |
 
 The mobile components and `apps/web` import both entries directly. Not to be confused with `@chatic/assets` in the
-repository's root `assets/` folder, which holds the images `apps/web`, `apps/landing` and
+repository's root `assets/` folder, which holds the images `apps/web` and
 `apps/desktop-web` import directly.
 
 ## Rules

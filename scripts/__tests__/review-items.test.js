@@ -41,7 +41,9 @@ describe('review-items', () => {
     });
 
     it('fires nothing for an unrelated change', () => {
-        expect(evaluate("m.fired(items, ['apps/landing/src/pages/About.tsx'], '+ const title = 1').length")).toBe(0);
+        expect(
+            evaluate("m.fired(items, ['apps/block-kit-builder/src/pages/About.tsx'], '+ const title = 1').length")
+        ).toBe(0);
     });
 
     it('keeps changed lines that start with + or - and drops the file headers', () => {

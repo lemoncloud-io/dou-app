@@ -308,7 +308,7 @@ toggle sets the stage width. Figma frames it at 1920 with a 88px top bar and pan
 accordion, alert, alert-dialog, avatar, badge, breadcrumb, button, card, checkbox,
 command, context-menu, dialog, dropdown-menu, input, label, pagination, popover,
 scroll-area, select, separator, sheet, skeleton, switch, table, tabs, textarea, toast,
-tooltip. Shared by desktop-web, web and admin. `Button` variants: default (lime),
+tooltip. Shared by desktop-web and web. `Button` variants: default (lime),
 destructive, outline, secondary, ghost, link; sizes default 36px, sm 32, lg 40, icon 36.
 
 Every lib that ships markup is named by path in the app's Tailwind `content`, because

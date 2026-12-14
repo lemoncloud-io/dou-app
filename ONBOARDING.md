@@ -31,7 +31,7 @@ The other ways to run — the web alone, the simulator — are `yarn local --mod
 ## Env and Firebase files — the team secrets repository
 
 The env and Firebase files that are not in git — every app's `.env` / `.env.dev` / `.env.prod`
-(web, mobile, admin, desktop-web), the shared backend files at the root (below) and the mobile Firebase config
+(web, mobile, desktop-web), the shared backend files at the root (below) and the mobile Firebase config
 (`GoogleService-Info-{Dev,Prod}.plist`, `google-services.json`) — are kept in the team's private
 secrets repository, **at the same paths as in this repo**. Clone it next to this checkout, then
 copy or link each file to the same path here; `git pull` there picks up changed values. If you
@@ -44,8 +44,8 @@ file, nothing overwritten — then checks `node_modules` against `yarn.lock` (in
 `NODE_AUTH_TOKEN` is set) and runs `nx sync`. It prints paths only, never values; `--dry-run` shows the
 plan without writing.
 
-The backend's addresses — the endpoints, the project, the stage — are one fact per stage, so web,
-landing and desktop-web take them from shared files at the repository root rather than from a copy
+The backend's addresses — the endpoints, the project, the stage — are one fact per stage, so web
+and desktop-web take them from shared files at the repository root rather than from a copy
 each:
 
 | Root file        | What reads it                                                   |
@@ -57,9 +57,8 @@ each:
 
 An app's own files hold only what is that app's. Nx loads an app's files first and the root's after,
 and the first file to set a key keeps it — so a backend key left in an app's file, its `.env`
-included, wins over the shared one in every stage. The phone app and admin keep full copies: React
-Native's config plugin reads one file, and admin signs in to servers of its own. The deploy writes each
-app's complete env from the repository's secrets and does not read these files; `scripts/finish-deploy-env.js` stops a
+included, wins over the shared one in every stage. The phone app keeps a full copy: React Native's
+config plugin reads one file. The deploy writes each app's complete env from the repository's secrets and does not read these files; `scripts/finish-deploy-env.js` stops a
 deploy whose file lacks a backend key the app carries. Why it is arranged this way: ADR-0361.
 
 `yarn check:env` checks what each build actually reads: every backend key an app carries is set,
@@ -81,17 +80,13 @@ Copy the example environment files and fill in your values:
 # Web
 cp apps/web/.env.example apps/web/.env
 
-# Admin
-cp apps/admin/.env.example apps/admin/.env
-
 # Mobile — the LOCAL env (see the mobile section below for .env.dev / .env.prod)
 cp apps/mobile/.env.example apps/mobile/.env
 ```
 
-`apps/landing` needs no `.env` — it has none to copy. `apps/desktop` needs no copy step either —
-its `.env.dev` / `.env.production` are already committed (no secrets in them; CI injects real FCM
-values). Only for local push testing, add a gitignored `apps/desktop/.env.dev.local` with real
-values, following `apps/desktop/.env.example`.
+`apps/desktop` needs no copy step — its `.env.dev` / `.env.production` are already committed (no
+secrets in them; CI injects real FCM values). Only for local push testing, add a gitignored
+`apps/desktop/.env.dev.local` with real values, following `apps/desktop/.env.example`.
 
 > [!WARNING]
 > Environment files (`.env`) must exist before building. The app will not start without them.

@@ -5,7 +5,7 @@ of nothing else — the page's stores, its `navigator.onLine`, a socket opened b
 the adapters an app's runtime declaration plugs in. It never talks to a shell: no bridge request, no
 vault, no shell database, no mirror. A page that also runs inside a shell (apps/web, apps/desktop-web)
 declares [`@chatic/runtime-hybrid-web`](../hybrid-web/README.md), which re-exports this package
-and adds the shell side (ADR-0376 decision 4). admin and the landing site declare this one.
+and adds the shell side (ADR-0376 decision 4). A browser-only app would declare this one; none in this repository does.
 
 ```ts
 const started = await startRuntime(declaration); // config, host ports, then the engine

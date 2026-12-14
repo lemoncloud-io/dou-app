@@ -4,7 +4,7 @@
 > · Scope: `apps/landing/src/app` (`app.tsx`, `routes/`, `config/`, `features/`) · `apps/landing/tsconfig*.json`
 > · `.github/workflows/verify.yml` (the landing exclusions)
 > · Builds on [ADR-0046](./0046-web-feature-ownership-and-barrel-hygiene.md) (feature ownership, barrels)
-> · The module doc is [the landing README](../../apps/landing/README.md#layering)
+> · The module doc is the landing README
 
 ## Context
 

@@ -5,7 +5,7 @@
 > `apps/admin/src/app/layout/**`
 > · Amends: [ADR-0122](./0122-english-for-tools-i18n-for-what-users-and-qa-read.md) decision 1, for
 > admin-v2's log console and its top nav. The rest of admin-v2 stays English under that decision.
-> · The module doc is [apps/admin/docs/i18n](../../apps/admin/docs/i18n/README.md)
+> · The module doc is apps/admin/docs/i18n
 
 ## Context
 

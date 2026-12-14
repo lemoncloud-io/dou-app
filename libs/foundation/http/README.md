@@ -414,7 +414,7 @@ npx jest --config libs/foundation/http/jest.config.js   # 18 suites, 153 cases
   global as "cannot tell" rather than as offline, because an offline verdict _suppresses_ credential
   attribution — a wrong one would silently disable it in every non-browser runtime.
 - Downstream: a changed barrel identifier reaches `@chatic/data-*` and `@chatic/runtime` directly
-  (14 import sites), and through them `apps/web`, `apps/desktop-web`, `apps/admin`,
+  (14 import sites), and through them `apps/web`, `apps/desktop-web`,
   `libs/db` and `@chatic/mobile`. `.github/workflows/verify.yml` type checks all of
   those except `@chatic/mobile` — that one is for you to run by hand.
 

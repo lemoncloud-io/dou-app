@@ -2,7 +2,7 @@
 
 **Pure helpers that turn one value into another**: an encoded invite link into its target, a typed phone
 number into E.164, a timestamp into a display string in the app's language, a resource name into its react-query keys. Every
-front end reads the same rules from here — landing, mobile, web, desktop-web and admin — so two apps cannot
+front end reads the same rules from here — mobile, web and desktop-web — so two apps cannot
 decode the same link to different servers or call the same number valid in one and not the other.
 
 Tags: `layer:foundation` · `platform:any` · `formfactor:any`. Foundation, because it depends on nothing
@@ -26,8 +26,8 @@ below). Its consumers import this package.
 
 ## What the files do not tell you
 
-- **`inviteLink.ts` is the only decoder of the encoded invite link `/i?t=<base64url(JSON)>`.** Landing,
-  mobile, web and desktop-web all call it, because a decoder that drifted would send one link to a different
+- **`inviteLink.ts` is the only decoder of the encoded invite link `/i?t=<base64url(JSON)>`.** Mobile,
+  web and desktop-web all call it, because a decoder that drifted would send one link to a different
   server than its siblings do. `readInviteLink` returns the target plus the token's shape — `failedAt` (the
   step that refused it), `length` and `ignoredChars` — and never the token, which holds the invite code;
   `decodeInviteLink` is the same call returning the target alone. It reads `t` only up to the first

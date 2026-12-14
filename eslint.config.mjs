@@ -686,7 +686,7 @@ export default [
         // helper that seeds settings for the tests (`apps/web/src/testing/settings.ts`). Tests that only
         // `jest.mock` one of these packages need no exception: a mock is not an import.
         basePath: REPO_ROOT,
-        files: ['apps/{web,admin,landing}/src/**/*.ts', 'apps/{web,admin,landing}/src/**/*.tsx'],
+        files: ['apps/web/src/**/*.ts', 'apps/web/src/**/*.tsx'],
         ignores: ['apps/*/src/config/**', 'apps/*/src/main.tsx', 'apps/web/src/testing/settings.ts'],
         rules: {
             '@typescript-eslint/no-restricted-imports': [
