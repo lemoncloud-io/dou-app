@@ -1,4 +1,5 @@
 const { join } = require('path');
+const { blockKitColors } = require('../../libs/design-system/tokens/src/tailwind.cjs');
 
 const { createGlobPatternsForDependencies } = require('@nx/react/tailwind');
 
@@ -20,6 +21,7 @@ module.exports = {
         },
         extend: {
             colors: {
+                ...blockKitColors,
                 border: 'hsl(var(--border))',
                 input: 'hsl(var(--input))',
                 ring: 'hsl(var(--ring))',

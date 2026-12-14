@@ -2,9 +2,10 @@ import { Fragment, createContext, useContext, type ReactNode } from 'react';
 
 import { SLACK_MARKS, decodeSlackEntities, markPattern } from './blockKit';
 import { CollapsibleCode } from './CollapsibleCode';
-import { MSG_BOLD_CLASS, MSG_MENTION_CLASS } from './messageClasses';
+import { MSG_BOLD_CLASS } from './messageClasses';
 
-const CODE_CHIP_CLASS = 'rounded-md border border-hairline bg-well px-1.5 [font-family:inherit] box-decoration-clone';
+const CODE_CHIP_CLASS =
+    'rounded-md border border-bk-hairline bg-bk-well px-1.5 [font-family:inherit] box-decoration-clone';
 
 const INLINE = new RegExp(
     ['(<[^<>|]+\\|[^<>]*>)', '(<[@!][^<>|]+>)', '(<[^<>|]+>)', ...SLACK_MARKS.map(markPattern)].join('|'),
@@ -13,7 +14,8 @@ const INLINE = new RegExp(
 
 export const BlockKitLinkContext = createContext<((url: string) => void) | undefined>(undefined);
 
-export const BLOCK_KIT_LINK_COLOR_CLASS = 'text-[color:var(--block-kit-link,hsl(var(--link)))]';
+const BLOCK_KIT_MENTION_CLASS = 'rounded bg-bk-mention/10 px-1 font-medium text-bk-mention';
+export const BLOCK_KIT_LINK_COLOR_CLASS = 'text-[color:var(--block-kit-link,hsl(var(--bk-link)))]';
 
 const BlockLink = ({ href, label }: { href: string; label: string }) => {
     const onLinkClick = useContext(BlockKitLinkContext);
@@ -56,7 +58,7 @@ const renderInline = (text: string, keyBase: string): ReactNode[] => {
             nodes.push(linkTo(labelled.slice(1, split), decodeSlackEntities(labelled.slice(split + 1, -1)), key));
         } else if (mention) {
             nodes.push(
-                <span key={key} className={MSG_MENTION_CLASS}>
+                <span key={key} className={BLOCK_KIT_MENTION_CLASS}>
                     {`@${mention.slice(2, -1)}`}
                 </span>
             );

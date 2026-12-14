@@ -1,6 +1,18 @@
 const hsl = token => `hsl(var(--${token}))`;
 
+const blockKitColors = {
+    'bk-link': hsl('bk-link'),
+    'bk-mention': hsl('bk-mention'),
+    'bk-code': hsl('bk-code'),
+    'bk-text': hsl('bk-text'),
+    'bk-label': hsl('bk-label'),
+    'bk-description': hsl('bk-description'),
+    'bk-hairline': hsl('bk-hairline'),
+    'bk-well': hsl('bk-well'),
+};
+
 const commonColors = {
+    ...blockKitColors,
     border: hsl('border'),
     input: hsl('input'),
     ring: hsl('ring'),
@@ -77,4 +89,4 @@ const radius = {
     sm: 'calc(var(--radius) - 4px)',
 };
 
-module.exports = { hsl, commonColors, radius };
+module.exports = { hsl, blockKitColors, commonColors, radius };

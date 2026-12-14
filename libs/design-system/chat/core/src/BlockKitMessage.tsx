@@ -26,13 +26,13 @@ const TEXT_FLOW = 'whitespace-pre-wrap';
 const textOf = (text: BlockTextObject): ReactNode =>
     text.type === 'mrkdwn' ? renderMrkdwn(text.text) : decodeSlackEntities(text.text);
 
-const BODY_CLASS = 'font-medium text-label';
+const BODY_CLASS = 'font-medium text-bk-label';
 
 const Header = ({ text, level }: { text: BlockTextObject; level?: number }) => {
     const scale = useBlockKitScale();
     const depth = Math.min(Math.max(level ?? 1, 1), 4);
     const Tag = `h${depth}` as 'h1' | 'h2' | 'h3' | 'h4';
-    return <Tag className={cn('text-foreground', TEXT_FLOW, scale.heading[depth - 1])}>{textOf(text)}</Tag>;
+    return <Tag className={cn('text-bk-text', TEXT_FLOW, scale.heading[depth - 1])}>{textOf(text)}</Tag>;
 };
 
 const SourceLink = ({ url }: { url: string }) => {
@@ -63,7 +63,7 @@ const SourceLink = ({ url }: { url: string }) => {
     );
     if (!builder) return link;
     return (
-        <p className={cn('font-medium text-description', scale.context)}>
+        <p className={cn('font-medium text-bk-description', scale.context)}>
             {labels.builderHint} {link}
         </p>
     );
@@ -84,7 +84,7 @@ const Badge = ({ text, accented }: { text: string; accented: boolean }) => {
                 scale.badge,
                 accented
                     ? 'bg-[var(--block-kit-badge-bg)] text-[color:var(--block-kit-badge-text)]'
-                    : 'bg-well text-label'
+                    : 'bg-bk-well text-bk-label'
             )}
         >
             <span className="truncate">{text}</span>
@@ -117,7 +117,7 @@ const Field = ({ field }: { field: BlockTextObject }): ReactNode => {
     if (!label) return <span className={cn(BODY_CLASS, scale.body, FIELD_FIT)}>{textOf(field)}</span>;
     return (
         <span className={cn('flex flex-col gap-0.5', FIELD_FIT)}>
-            <span className={cn(scale.fieldLabel, 'font-semibold text-description')}>
+            <span className={cn(scale.fieldLabel, 'font-semibold text-bk-description')}>
                 {decodeSlackEntities(label[1])}
             </span>
             <span className={cn(BODY_CLASS, scale.body)}>{renderMrkdwn(field.text.slice(label[0].length))}</span>
@@ -130,7 +130,7 @@ const drawBlock = (block: KnownBlock, key: number, scale: BlockKitScaleClasses):
         case 'header':
             return <Header key={key} text={block.text} level={block.level} />;
         case 'divider':
-            return <hr key={key} className="max-w-2xl border-hairline" />;
+            return <hr key={key} className="max-w-2xl border-bk-hairline" />;
         case 'section':
             return (
                 <div key={key} className="flex flex-col gap-2">
@@ -146,7 +146,7 @@ const drawBlock = (block: KnownBlock, key: number, scale: BlockKitScaleClasses):
             );
         case 'context':
             return (
-                <div key={key} className={cn(scale.context, 'font-medium text-description', TEXT_FLOW)}>
+                <div key={key} className={cn(scale.context, 'font-medium text-bk-description', TEXT_FLOW)}>
                     {block.elements.map((element, i) => (
                         <span key={i}>
                             {i > 0 && ' '}
@@ -197,7 +197,7 @@ export const BlockKitMessage = ({
         ) : null;
     const drawable = hasDrawableBlocks(blocks);
     const fallback = (
-        <p className={cn('select-text break-words text-body text-foreground', TEXT_FLOW)}>
+        <p className={cn('select-text break-words text-body text-bk-text', TEXT_FLOW)}>
             {renderFallback ? renderFallback(raw) : raw}
         </p>
     );
@@ -211,7 +211,7 @@ export const BlockKitMessage = ({
                 <BlockKitLinkContext.Provider value={onLinkClick}>
                     <div
                         className={cn(
-                            'flex select-text flex-col gap-3.5 break-words text-body text-foreground',
+                            'flex select-text flex-col gap-3.5 break-words text-body text-bk-text',
                             accent && ACCENT_CLASS
                         )}
                         style={accent ? accentStyle(accent) : undefined}

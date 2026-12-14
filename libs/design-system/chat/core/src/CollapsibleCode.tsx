@@ -9,11 +9,11 @@ const COLLAPSED_LINES = 3;
 
 const FOLD_ABOVE = COLLAPSED_LINES + 2;
 
-const FENCE_CLASS = 'block whitespace-pre-wrap break-words font-medium text-label';
+const FENCE_CLASS = 'block whitespace-pre-wrap break-words font-medium text-bk-label';
 
 const TOGGLE_CLASS = cn(
-    'focus-ring mt-2 rounded font-bold text-label underline-offset-2',
-    'transition-colors hover:text-foreground hover:underline'
+    'focus-ring mt-2 rounded font-bold text-bk-label underline-offset-2',
+    'transition-colors hover:text-bk-text hover:underline'
 );
 
 export const CollapsibleCode = ({ text }: { text: string }) => {

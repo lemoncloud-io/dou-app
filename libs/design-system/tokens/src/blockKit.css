@@ -1,0 +1,16 @@
+:root {
+    --bk-link: 217 72% 38%;
+    --bk-mention: 76 62% 27%;
+    --bk-code: 20 90% 36%;
+    --bk-text: var(--foreground);
+    --bk-label: var(--label);
+    --bk-description: var(--description);
+    --bk-hairline: var(--hairline);
+    --bk-well: var(--well);
+}
+
+.dark {
+    --bk-link: 212 90% 72%;
+    --bk-mention: 76 61% 48%;
+    --bk-code: 32 80% 54%;
+}

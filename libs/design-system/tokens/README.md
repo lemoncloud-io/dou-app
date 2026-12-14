@@ -5,28 +5,29 @@ channels, read as `hsl(var(--token))`), plus the Tailwind colour maps that turn 
 
 Three projects, one per form factor:
 
-| Project                                | Folder     | Tags                                           | Holds                                      |
-| -------------------------------------- | ---------- | ---------------------------------------------- | ------------------------------------------ |
-| `@chatic/design-system-tokens`         | `.`        | `layer:ui` `platform:web` `formfactor:any`     | values mobile and desktop share, per theme |
-| `@chatic/design-system-tokens-mobile`  | `mobile/`  | `layer:ui` `platform:web` `formfactor:mobile`  | `apps/web` (the phone-class surface)       |
-| `@chatic/design-system-tokens-desktop` | `desktop/` | `layer:ui` `platform:web` `formfactor:desktop` | `apps/desktop-web` (the desktop shell)     |
+| Project                                | Folder     | Tags                                           | Holds                                                            |
+| -------------------------------------- | ---------- | ---------------------------------------------- | ---------------------------------------------------------------- |
+| `@chatic/design-system-tokens`         | `.`        | `layer:ui` `platform:web` `formfactor:any`     | desktop's shared base, and the Block Kit group every app imports |
+| `@chatic/design-system-tokens-mobile`  | `mobile/`  | `layer:ui` `platform:web` `formfactor:mobile`  | `apps/web` (the phone-class surface)                             |
+| `@chatic/design-system-tokens-desktop` | `desktop/` | `layer:ui` `platform:web` `formfactor:desktop` | `apps/desktop-web` (the desktop shell)                           |
 
 What stays the same across form factors is brand, behaviour and accessibility; what differs is
-density and layout. A value lives in the common layer only when mobile and desktop hold exactly the
-same value for it in that theme. Where they differ, each form factor keeps its own value in its
-layer; neither is picked over the other.
+density and layout. Mobile declares its whole set itself, because a mobile theme derives every value from its knobs
+(below); the common `light.css`/`dark.css` are desktop's base. `blockKit.css` is the one file every app shares.
 
 ## Files
 
 ```text
-src/light.css            common :root
+src/light.css            common :root (desktop only since ADR-0421)
 src/dark.css             common .dark
-src/tailwind.cjs         hsl(), commonColors, radius
-mobile/src/light.css     mobile :root
-mobile/src/dark.css      mobile .dark
-mobile/src/tokens.css    the entry: common light → mobile light → common dark → mobile dark
-mobile/src/tailwind.cjs  mobileColors = commonColors + the mobile-only names, radius
-desktop/src/…            the same four files for desktop (desktopColors)
+src/blockKit.css         the Block Kit card group, --bk-*, imported by every app
+src/tailwind.cjs         hsl(), blockKitColors, commonColors, radius
+mobile/src/light.css     mobile :root: the eighteen theme knobs, the derived tokens, the host's --bk-* greys
+mobile/src/dark.css      mobile .dark, the same names
+mobile/src/legacy.css    old mobile names as var() aliases of the new tokens, until their uses are renamed
+mobile/src/tokens.css    the entry: blockKit → mobile light → mobile dark → legacy
+mobile/src/tailwind.cjs  mobileColors = themeColors + legacyColors + blockKitColors, radius
+desktop/src/…            light, dark, tokens (common + desktop, plus blockKit), tailwind (desktopColors)
 ```
 
 An app imports one entry and one colour map:
@@ -51,33 +52,54 @@ dependency through the `require` in the Tailwind config, so a token change marks
 The colour maps are `.cjs` so that the apps' Tailwind content globs (which take in every dependency's
 `.js`) do not read their token names as class names.
 
+## Mobile: knobs, derived tokens and custom themes
+
+The mobile set is self-contained ([ADR-0421](../../../docs/adr/0421-mobile-colours-are-eighteen-theme-knobs-and-block-kit-keeps-its-own.md)):
+eighteen knobs a theme sets, and the tokens derived from them. `apps/web/src/app/ui/theme/buildTheme.ts` holds the
+knob list, the default values, the derivation and the layer merge (default preset, chosen preset, cloud brand,
+person). Its test reads these CSS files and requires `buildTheme(defaults)` to equal them in both modes, every
+alias and Tailwind colour to resolve, the default pairs to clear their contrast floors, and random knobs to stay
+readable. A derived value is therefore changed in `buildTheme.ts` and copied into the CSS, never the CSS alone.
+
+`--brand` is the navy fill and `--brand-glyph` the navy that draws icons and text; `--bubble-mine` follows `--brand`
+and `--bubble-other` follows `--muted` until a theme sets them. `--glass` is the ground of the
+translucent bars: the composer draws it at 0.92, the glass headers (`ChatRoomHeader`, `ModalTopBar`) at
+`--glass-veil` (0 in light, 0.8 in dark).
+
+## Block Kit
+
+Block Kit cards take their colours from `--bk-*`; only the context line's `muted-foreground` still reads the host. `--bk-link`, `--bk-mention` and `--bk-code` carry the builder's values in every
+app, so a card reads the same in the builder and in a channel. The greys follow the host: `blockKit.css` points them
+at `--foreground`, `--label`, `--description`, `--hairline` and `--well`, and the mobile files point them at the mobile
+names. An app theme does not change a card's colours.
+
 ## Why the light and dark files are separate
 
-`:root` and `.dark` have the same specificity on `<html>`, so whichever comes later wins. A token can
-be common in one theme and form-factor-specific in the other (`--background` is white on both in
-light, different in dark; `--overlay` is the reverse). If one file held both themes, the mobile
-`:root` would come after the common `.dark` and override it in dark mode. The entry files import every
-light block before any dark block, which keeps the cascade the one the apps had when each declared
-both blocks inline.
+`:root` and `.dark` have the same specificity on `<html>`, so whichever comes later wins. On desktop a token can
+be common in one theme and desktop-specific in the other; if one file held both themes, the desktop `:root` would
+come after the common `.dark` and override it in dark mode. The entry files import every light block before any dark
+block. Mobile's `legacy.css` comes last but only declares `var()` aliases in `:root`, which resolve against whichever
+theme is active.
 
 The same holds for anything layered on top: a host that overrides a token in `:root` after importing
 an entry has to restate its dark value in a later `.dark` block.
 
 ## Adding or changing a token
 
-1. Put the declaration in `light.css` and `dark.css` of the form factor that uses it, both themes.
-   If both form factors use it with the same value in a theme, put it in the common file for that
-   theme instead.
-2. If a class should resolve to it, add it to that layer's colour map (`commonColors` when both
-   form factors map it).
+1. Put the declaration in `light.css` and `dark.css` of the form factor that uses it, both themes. On desktop, a
+   value both desktop themes share with the common base goes in the common file.
+2. If a class should resolve to it, add it to that layer's colour map (`themeColors` on mobile, `desktopColors` or
+   `commonColors` on desktop).
 3. For desktop, `apps/desktop-web/src/tokenContrast.spec.ts` reads these files and checks every
-   foreground/background pair against its contrast floor.
+   foreground/background pair against its contrast floor. For mobile, a new colour is a knob or a derived token in
+   `buildTheme.ts` first; its test fails until the CSS matches.
 
-Figma is the source for every value; the hex beside a declaration is the Figma swatch it came from.
+Figma is the source for desktop values; the hex beside a desktop declaration is the Figma swatch it came from.
+Mobile defaults come from `buildTheme.ts`.
 `DESIGN.md` at the repository root maps the swatches to the tokens.
 
 ## Not here
 
-- `apps/block-kit-builder` keeps its own palette in its `styles.css` and does not import these files.
+- `apps/block-kit-builder` keeps its own palette in its `styles.css`; it imports only `src/blockKit.css`.
 - The desktop settings preview rule (`.dark [data-palette-preview='mist']`) stays in
   `apps/desktop-web/src/styles.css`: it is a screen's rule, not a token.

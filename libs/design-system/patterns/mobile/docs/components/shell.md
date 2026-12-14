@@ -3,7 +3,8 @@
 ## Headers
 
 - Glass headers (`ChatRoomHeader`, `ModalTopBar`) keep their own translucent fill (about 32% opaque, so content shows
-  through) as the end state, and use `HeaderGlass` panes for the arrival. Keep at least the base 8px top padding plus
+  through) as the end state, and use `HeaderGlass` panes for the arrival. In dark mode the frost pane also lays
+  `--glass` at `--glass-veil` (0.8), so messages do not show through the header. Keep at least the base 8px top padding plus
   the safe-area inset (`safeArea`). The content wrapper is marked `relative` so it paints above the panes.
 - `HeaderGlass` fades the frost in by animating opacity, not blur radius, because WebKit interpolates
   `backdrop-filter` poorly and often snaps to the end value, which is the pop the fade removes. WebKit also sizes

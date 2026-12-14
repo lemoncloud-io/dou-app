@@ -68,7 +68,7 @@ export const HeaderGlass = ({ className }: { className?: string }) => {
                 data-testid="header-glass-frost"
                 style={{ transitionDuration: `${FADE_MS}ms` }}
                 className={cn(
-                    'pointer-events-none absolute inset-0 backdrop-blur-xl',
+                    'pointer-events-none absolute inset-0 bg-glass/[var(--glass-veil)] backdrop-blur-xl',
                     fade,
                     frosted ? 'opacity-100' : 'opacity-0',
                     className

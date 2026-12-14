@@ -21,83 +21,54 @@
      * re-declare it themselves — from a lib that must not know this app's number.
      */
     --app-width: 600px;
-    --foreground: 220 20% 10%;
-    --card-foreground: 220 20% 10%;
-    --popover-foreground: 220 20% 10%;
-    --primary-foreground: 220 20% 10%;
-    --secondary: 220 10% 96%;
-    --secondary-foreground: 220 20% 10%;
-    --muted: 220 10% 95%;
-    --muted-foreground: 220 10% 50%;
-    --accent: 72 85% 50%;
-    --accent-foreground: 220 30% 18%;
-    --destructive: 0 84% 60%;
-    --border: 220 15% 91%;
-    --input: 220 15% 91%;
-    --ring: 220 30% 18%;
     --radius: 0.75rem;
+    --glass-veil: 0;
 
-    /* Figma design system gray scale */
-    --label: 220 4% 35%; /* #53555B - input labels, secondary text */
-    --placeholder: 223 4% 74%; /* #BABCC0 - input placeholders */
-    --description: 218 4% 54%; /* #84888F - descriptions, sub text */
-    --main-accent: 76 93% 39%; /* #90C304 - focus ring, verification accent */
-    --verified: 211 100% 50%; /* #007AFF - blue verified/selected check (web-ui-kit VerifiedBadge) */
-    --point-blue: 215 90% 56%; /* #2A7EF4 - Figma point_blue, inline text links */
-    --point-pink: 348.6 100% 58.8%; /* #FF2D55 - Figma Colors/Pink, unread count pill */
+    --background: 0 0% 100%;
+    --card: 0 0% 100%;
+    --foreground: 220 20% 10%;
+    --brand: 217 63% 17%;
+    --brand-glyph: 217 63% 17%;
+    --primary: 76 87% 49%;
+    --link: 215 90% 56%;
+    --destructive: 0 84% 60%;
+    --warning: 38 92% 50%;
+    --notice: 350 100% 62%;
+    --mention: 35 100% 50%;
+    --toast: 220 5% 24%;
+    --media-tile: 220 5% 24%;
+    --glyph-photos: 135 59% 49%;
+    --glyph-camera: 241 61% 59%;
+    --glyph-files: 199 78% 55%;
 
-    /* Notifications · place chips · jump pills (Figma 5774:29146) */
-    --point-orange: 35 100% 50%; /* #FF9500 - Figma Colors/Orange, mention chip + mention jump pill */
-    --alert-red: 350 100% 62%; /* #FF3B5C - unread dot, destructive action button */
-    --chip-ink: 226 46% 20%; /* #1C274C - selected place chip, jump pill, selection check; same in dark */
-    --chip-surface: 0 0% 97%; /* #F8F8F8 - unselected place chip */
-    --chip-border: 192 18% 91%; /* #E3EBED - filter chip outline */
-    --tab-idle: 226 6% 57%; /* #8C8F99 - unselected count tab, filter chip text */
-    --action-soft: 204 23% 96%; /* #F2F5F7 - secondary action button fill */
-    --notify-name: 220 3% 14%; /* #222325 - BK_900, notification sender */
-    --notify-ink: 220 5% 24%; /* #3B3D40 - BK_800, notification body + location */
-    --notify-muted: 216 3% 64%; /* #9FA2A7 - BK_500, notification context phrase */
-    --input-border: 240 4% 92%; /* #EAEAEC - input/card borders */
-    --focus-border: 210 5% 24%; /* #3A3C40 - focused input border */
-
-    /* Block Kit message surfaces (libs/design-system/chat/core renders with these) */
-    --hairline: 240 4% 92%; /* rule inside a message — same weight as a card border */
-    --well: 240 5% 96%; /* recessed ground under a code block */
-    --primary-ink: 215 90% 56%; /* = --point-blue; links/mentions in message bodies */
-    --link: 250 70% 60%; /* #6A52E0 - links in a Block Kit card (libs/design-system/chat/core), the design's purple */
-
-    /* Brand + control tokens (Figma) */
-    --brand-ink: 217 63% 17%; /* #102346 - dark brand fill (avatar badge, active send) */
-    --control-idle: 220 3% 81%; /* #CFD0D3 - idle/disabled control fill */
-    --avatar-ring: 210 22% 96%; /* #F4F5F5 - place/chat avatar stroke + light avatar disc */
-    --avatar-stroke: 195 17% 91%; /* #E4EAEC - photo/person avatar stroke */
-    --control-surface: 210 22% 96%; /* #F4F5F5 - circular action tile fill (chat attach menu) */
-    --nav-ink: 226 46% 20%; /* #1C274C - bottom nav glyphs */
-
-    /* Attach menu + photo picker (Figma) */
-    --glyph-green: 135 59% 49%; /* #34C759 - photos glyph */
-    --glyph-indigo: 241 61% 59%; /* #5856D6 - camera glyph */
-    --glyph-cyan: 199 78% 55%; /* #32ADE6 - files glyph */
-    --tile-ring: 220 5% 88%; /* #DFE0E2 - photo select ring, picked-strip remove chip */
-    --media-tile: 220 5% 24%; /* #3A3C40 - camera tile in the photo grid */
-    --media-tile-foreground: 240 4% 92%; /* #EAEAEC - camera tile label */
-
-    /* Toast (always dark surface — one grey in both themes) */
-    --toast: 220 5% 24%; /* #3A3C40 - BK_800 */
-    --toast-danger: 0 100% 74%; /* #FF7A7A - error icon on the toast, 4.4:1 */
-
-    /* Dialog */
-    --dialog-subtitle: 218 4% 54%; /* #84888F */
-
-    /* Chatic custom tokens */
-    --bubble-mine: 218 63% 16%; /* #102346 - my messages */
-    --bubble-other: 220 10% 95%;
+    --muted: 220 10% 95%;
+    --glass: var(--background);
+    --overlay: var(--foreground);
+    --label: 220 4% 35%;
+    --muted-foreground: 220 10% 48%;
+    --placeholder: 220 4% 74%;
+    --border: 220 15% 91%;
+    --border-strong: 220 5% 88%;
+    --ring: 220 30% 18%;
+    --control-idle: 220 3% 81%;
+    --brand-foreground: 0 0% 100%;
+    --primary-foreground: 220 20% 10%;
+    --primary-ink: 76 93% 24%;
+    --bubble-mine: var(--brand);
+    --bubble-mine-foreground: 0 0% 100%;
+    --bubble-other: var(--muted);
     --bubble-other-foreground: 220 20% 10%;
-    --badge-unread: 0 75% 55%;
-    --badge-member: 72 85% 50%;
-    --tab-active: 220 30% 18%;
-    --tab-inactive: 220 10% 60%;
-    --overlay: 220 20% 10%;
+    --destructive-foreground: 0 0% 100%;
+    --warning-foreground: 220 20% 10%;
+    --notice-foreground: 0 0% 100%;
+    --toast-foreground: 210 6% 96%;
+    --toast-muted: 220 3% 81%;
+    --toast-danger: 0 100% 75%;
+    --media-tile-foreground: 240 4% 92%;
+
+    --bk-description: var(--muted-foreground);
+    --bk-hairline: var(--border);
+    --bk-well: 220 5% 96%;
 }
 
 :root[data-wide-column] {

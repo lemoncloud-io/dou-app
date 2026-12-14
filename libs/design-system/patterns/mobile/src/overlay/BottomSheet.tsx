@@ -213,7 +213,7 @@ export const BottomSheet = ({
                         {description && <SheetDescription className="sr-only">{description}</SheetDescription>}
                     </>
                 ) : (
-                    <div className="flex shrink-0 items-center justify-between bg-white/[0.32] px-4 py-3.5 backdrop-blur-xl dark:bg-black/[0.32]">
+                    <div className="flex shrink-0 items-center justify-between bg-glass/[0.32] px-4 py-3.5 backdrop-blur-xl">
                         <SheetTitle
                             className={cn(
                                 'truncate text-[17px] font-semibold leading-6 text-foreground',

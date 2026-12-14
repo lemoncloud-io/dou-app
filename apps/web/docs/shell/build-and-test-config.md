@@ -39,8 +39,8 @@ and the translation cache. Each item is something that fails quietly if undone.
   is scanned rather than read, and the column is now wide enough to cross that on its own. Form fields
   and actions do not use it.
 - **`primary-ink` is the text form of the brand colour.** `--primary` is a lime surface fill and is
-  illegible as text on white, so mentions and links in the shared message renderer resolve to
-  `primary-ink` and `link` instead. They are separate tokens so each app can give links their own hue.
+  illegible as text on white, so mention chips in composers use `primary-ink`. Block Kit cards use the
+  `--bk-*` group instead, with the builder's link and mention colours in every app (ADR-0421).
 - **The block-kit type scale reuses desktop's names.** The shared renderer asks for names like
   `text-body`, and each app answers with its own value. Body is 16px here because that is what a message
   bubble already uses; copying desktop's 15px would make block text smaller than the text beside it. Only
