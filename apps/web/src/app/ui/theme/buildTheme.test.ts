@@ -112,6 +112,7 @@ const TEXT_PAIRS: [string, string][] = [
     ['muted-foreground', 'card'],
     ['primary-ink', 'background'],
     ['primary-ink', 'card'],
+    ['primary-ink', 'muted'],
     ['brand-foreground', 'brand'],
     ['primary-foreground', 'primary'],
     ['bubble-mine-foreground', 'bubble-mine'],
@@ -150,7 +151,7 @@ describe.each(MODES)('default %s theme contrast', mode => {
 
 const hsl = fc
     .record({
-        h: fc.integer({ min: 0, max: 359 }),
+        h: fc.integer({ min: -720, max: 720 }),
         s: fc.integer({ min: 0, max: 100 }),
         l: fc.integer({ min: 0, max: 100 }),
     })

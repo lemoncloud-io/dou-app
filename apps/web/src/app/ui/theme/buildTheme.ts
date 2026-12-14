@@ -119,7 +119,7 @@ const parse = (value: string): Hsl => {
         .trim()
         .split(/\s+/)
         .map(part => parseFloat(part));
-    return { h, s, l };
+    return { h: ((h % 360) + 360) % 360, s, l };
 };
 
 const clamp = (n: number, min: number, max: number): number => Math.max(min, Math.min(max, n));
@@ -299,7 +299,7 @@ export const buildTheme = (knobs: ThemeKnobs, mode: ThemeMode): BuiltTheme => {
             mode === 'light'
                 ? fit(
                       format({ h: primaryHsl.h, s: primaryHsl.s + 6, l: primaryHsl.l - 10 }),
-                      [background, card],
+                      [background, card, muted],
                       TEXT_MIN_CONTRAST
                   )
                 : primary,

@@ -53,7 +53,7 @@
     --control-idle: 220 3% 81%;
     --brand-foreground: 0 0% 100%;
     --primary-foreground: 220 20% 10%;
-    --primary-ink: 76 93% 26%;
+    --primary-ink: 76 93% 24%;
     --bubble-mine: var(--brand);
     --bubble-mine-foreground: 0 0% 100%;
     --bubble-other: var(--muted);

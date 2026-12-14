@@ -27,7 +27,8 @@ them may set any colour, including the delete, warning and unread colours.
    draws icons and text (the composer `+`, the bottom tabs). The bubble follows `brand` until a layer sets it.
 3. **Layers merge, then one pass guards the result.** Default preset, chosen preset, cloud brand, person: a later layer
    overrides an earlier one knob by knob, per mode. `buildTheme()` then picks white or ink for text on each fill
-   (white when it clears 3:1, or 4.5:1 for the bubble, which carries body text), lifts body text and the lime ink to
+   (white when it clears 3:1, or 4.5:1 for the bubble, which carries body text; button and badge labels on the
+   other fills stay at 3:1, which keeps white on the default delete red), lifts body text and the lime ink to
    4.5:1 and links, glyphs and the delete colour to 3:1, reports every
    knob it moved, and warns when the delete or unread colour sits within reach of the brand, primary or bubble colour.
    It does not refuse a choice.
@@ -56,7 +57,7 @@ them may set any colour, including the delete, warning and unread colours.
   (`notify-ink`) lighter and its context (`notify-muted`) darker; idle tabs 57% → 48%; the focus border navy instead of
   grey; chip and nav ink `#1C274C` → `#102346`; chip fill, secondary fill and borders on hue 220; the verified check
   `#007AFF` → `#2A7EF4`; the unread pill `348.6 100% 58.8%` → `350 100% 62%`; snackbar error text 74% → 75%.
-- Mobile `primary-ink` means a lime ink at 4.5:1 (`76 93% 26%`), close to desktop's; mobile link buttons and the
+- Mobile `primary-ink` means a lime ink at 4.5:1 on the page, card and muted grounds (`76 93% 24%`), close to desktop's; mobile link buttons and the
   checked switch edge turn from blue to lime.
 - Block Kit cards in every app show the builder's link, mention and code colours; on desktop the mention moves from
   `76 80% 26%` to `76 62% 27%` (light) and `76 87% 49%` to `76 61% 48%` (dark).
