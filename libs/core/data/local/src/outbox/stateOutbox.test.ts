@@ -1,6 +1,12 @@
+import { logger } from '@chatic/logger';
+
 import type { OutboxDelivery, OutboxObserver, OutboxTransport, StateSpec, StateWrite } from './ports';
 import { OutboxRefusalError } from './ports';
 import { createStateOutbox, OutboxAccountChangedError, type StateSpecs } from './stateOutbox';
+
+jest.mock('@chatic/logger', () => ({
+    logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() },
+}));
 
 type Graph = { marker: string };
 
@@ -324,6 +330,27 @@ describe('createStateOutbox', () => {
                 expect.anything(),
                 expect.objectContaining({ value: 'none' }),
                 'all'
+            );
+        });
+
+        it('logs a restore that fails instead of dropping it silently', async () => {
+            const spec = settingSpec();
+            spec.deliver.mockRejectedValue(new Error('403 FORBIDDEN'));
+            spec.restore.mockRejectedValue(new Error('disk full'));
+            const { outbox, write, setReady } = setup(spec);
+            setReady(CID, true);
+
+            await expect(outbox.set(write('none', { previous: 'all' })).delivered).rejects.toThrow('403');
+            await outbox.flush();
+            await new Promise(resolve => setTimeout(resolve, 0));
+
+            expect(logger.warn).toHaveBeenCalledWith(
+                'SYNC',
+                '[stateOutbox] could not restore a refused value locally',
+                expect.objectContaining({
+                    error: expect.objectContaining({ message: 'disk full' }),
+                    data: { op: expect.any(String), cid: CID },
+                })
             );
         });
 

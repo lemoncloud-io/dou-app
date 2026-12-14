@@ -189,16 +189,20 @@ export const useChatScroll = ({
     }, [messages, captureView]);
 
     useEffect(() => {
-        const handleScrollAdjust = () =>
-            setTimeout(() => {
+        let adjustTimer: ReturnType<typeof setTimeout> | undefined;
+        const handleScrollAdjust = () => {
+            clearTimeout(adjustTimer);
+            adjustTimer = setTimeout(() => {
                 if (!suppressAutoScrollRef.current && !holdBottomPinRef.current) scrollToBottom();
             }, 150);
+        };
         const input = inputRef.current;
 
         window.addEventListener('resize', handleScrollAdjust);
         input?.addEventListener('focus', handleScrollAdjust);
 
         return () => {
+            clearTimeout(adjustTimer);
             window.removeEventListener('resize', handleScrollAdjust);
             input?.removeEventListener('focus', handleScrollAdjust);
         };

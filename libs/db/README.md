@@ -270,6 +270,17 @@ next page exists, and re-sorts each message by `idx` (the reverse walk hands the
 (another tab is upgrading). Both log, because silently they looked like an unrelated burst of cache
 errors.
 
+An open that fails is not kept for the rest of the page either. The first call that finds the failed
+open starts a new one; calls that arrive while it is out share its answer, so a burst of calls spends
+one attempt, and only a call made after that open also failed starts the next. An `open` that throws
+at once counts the same as one that fails later. After three failed opens in a row it stops trying,
+because by then the browser is refusing IndexedDB for good (storage disabled, a private mode without
+it), and every call rejects with the last error; a successful open starts the count again. The
+constructor's open is the first of the three, so a page gets one open and two retries. The stop lasts
+for the page: only a reload tries again. Each
+failure logs `web cache failed to open` with its `attempt` number, so the admin logs show whether a
+retry ever recovered.
+
 **Chat paging** is delegated to `ChatQueryExecutor`, the one `IndexedDbQueryExecutor` that exists. A
 page is a reverse cursor walk (`direction: 'prev'`) over the pagination index, bounded above by
 `cursorNo`. Unsent rows carry `chat_no: 0` (`UNSENT_CHAT_NO`) and therefore sort **lowest**, so in a

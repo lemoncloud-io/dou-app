@@ -1,3 +1,5 @@
+import { logger } from '@chatic/logger';
+
 import { OutboxRefusalError } from './ports';
 import type {
     OutboxDelivery,
@@ -192,7 +194,12 @@ export const createStateOutbox = <R>({
                         if (!isPending(state) && restore && restoreTo) {
                             void transport
                                 .inCloud(cid, repositories => restore(repositories, write, restoreTo.value))
-                                .catch(() => undefined);
+                                .catch((restoreError: unknown) =>
+                                    logger.warn('SYNC', '[stateOutbox] could not restore a refused value locally', {
+                                        error: restoreError,
+                                        data: { op: write.op, cid },
+                                    })
+                                );
                         }
                         afterSettle(state);
                         return;

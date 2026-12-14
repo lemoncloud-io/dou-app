@@ -120,6 +120,71 @@ describe('useChatScroll', () => {
         it('leaves the view alone when the field takes focus while the pin is held for an edit', () => {
             expect(fire(false, true).scrollTo).not.toHaveBeenCalled();
         });
+
+        it('pins once, 150 ms after the last of a quick run of focus and resize events', () => {
+            jest.useFakeTimers({ doNotFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+            const textarea = document.createElement('textarea');
+            const view = renderHook(() =>
+                useChatScroll({
+                    messages: [message('m1')],
+                    hasMore: true,
+                    isLoadingMore: false,
+                    loadMore: jest.fn(),
+                    inputRef: { current: textarea },
+                })
+            );
+            const container = document.createElement('div');
+            container.scrollTo = jest.fn();
+            (view.result.current.containerRef as React.MutableRefObject<HTMLDivElement | null>).current = container;
+            act(() => flushFrames());
+            (container.scrollTo as jest.Mock).mockClear();
+
+            textarea.dispatchEvent(new Event('focus'));
+            act(() => {
+                jest.advanceTimersByTime(100);
+            });
+            window.dispatchEvent(new Event('resize'));
+            act(() => {
+                jest.advanceTimersByTime(100);
+            });
+            act(() => flushFrames());
+            expect(container.scrollTo).not.toHaveBeenCalled();
+
+            act(() => {
+                jest.advanceTimersByTime(50);
+            });
+            act(() => flushFrames());
+            expect(container.scrollTo).toHaveBeenCalledTimes(1);
+        });
+
+        it('drops a pending pin when the room unmounts before it fires', () => {
+            jest.useFakeTimers({ doNotFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+            const textarea = document.createElement('textarea');
+            const view = renderHook(() =>
+                useChatScroll({
+                    messages: [message('m1')],
+                    hasMore: true,
+                    isLoadingMore: false,
+                    loadMore: jest.fn(),
+                    inputRef: { current: textarea },
+                })
+            );
+            const container = document.createElement('div');
+            container.scrollTo = jest.fn();
+            (view.result.current.containerRef as React.MutableRefObject<HTMLDivElement | null>).current = container;
+            act(() => flushFrames());
+            (container.scrollTo as jest.Mock).mockClear();
+
+            textarea.dispatchEvent(new Event('focus'));
+            view.unmount();
+            act(() => {
+                jest.advanceTimersByTime(150);
+            });
+            act(() => flushFrames());
+
+            expect(container.scrollTo).not.toHaveBeenCalled();
+            expect(jest.getTimerCount()).toBe(0);
+        });
     });
 
     describe('the edit hold (holdBottomPin)', () => {
