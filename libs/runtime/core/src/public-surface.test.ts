@@ -173,6 +173,7 @@ const DOMAIN_VALUES = [
     'isOwnSystemChat',
     'isPendingUploadSlot',
     'isPreviewableChat',
+    'isRelayCloud',
     'isRelayDm',
     'isShellFileRef',
     'isWebhookChat',

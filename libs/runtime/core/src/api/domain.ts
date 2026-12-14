@@ -89,6 +89,7 @@ export {
     isOwnSystemChat,
     isPendingUploadSlot,
     isPreviewableChat,
+    isRelayCloud,
     isRelayDm,
     isShellFileRef,
     isWebhookChat,

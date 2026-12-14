@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useIsMutating } from '@tanstack/react-query';
 
-import { runtime } from '@chatic/runtime-react';
+import { runtime, isRelayCloud, RELAY_CLOUD_ID } from '@chatic/runtime-react';
 
 import { useAppForeground } from '../bridge';
 import { INVITE_LIST_LIMIT } from '../hooks/useRelayInvites';
@@ -18,7 +18,7 @@ export const useBackgroundSync = (): void => {
     const { isVerified } = runtime.connection.useRuntimeSocketState();
     const { isGuest } = runtime.session.useRuntimeProfile();
 
-    const cid = session.activeServer.kind === 'cloud' ? session.activeServer.cloudId : 'default';
+    const cid = session.activeServer.kind === 'cloud' ? session.activeServer.cloudId : RELAY_CLOUD_ID;
     const activeSiteId = selectedSiteId;
     const uid = session.identity.userId ?? undefined;
     const markChannelSynced = useChannelSyncMarkStore(state => state.markSynced);
@@ -66,7 +66,7 @@ export const useBackgroundSync = (): void => {
                 })(),
 
                 (async () => {
-                    if (cid !== 'default') return;
+                    if (!isRelayCloud(cid)) return;
                     if (isGuest) return;
                     if (periodic && !(await hasPendingSentInvite())) return;
                     try {

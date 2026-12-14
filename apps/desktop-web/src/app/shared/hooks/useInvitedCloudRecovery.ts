@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-import { runtime } from '@chatic/runtime-react';
+import { runtime, isRelayCloud } from '@chatic/runtime-react';
 
 import { useCloudSessionCatalog } from './useCloudCatalog';
 
@@ -13,7 +13,7 @@ export const useInvitedCloudRecovery = (): void => {
     const isOwned = ownedClouds.some(c => c.id === selectedCloudId);
 
     useEffect(() => {
-        if (!isVerified || !isRelayVerified || !selectedCloudId || selectedCloudId === 'default' || isOwned) return;
+        if (!isVerified || !isRelayVerified || !selectedCloudId || isRelayCloud(selectedCloudId) || isOwned) return;
         if (recoveredRef.current === selectedCloudId) return;
         recoveredRef.current = selectedCloudId;
 

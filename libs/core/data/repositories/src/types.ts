@@ -2,6 +2,7 @@ import { foreignDropAggregator, type ForeignDropSource } from '@chatic/logger';
 import type { DataContext, DataContextProvider } from '@chatic/data-model';
 
 import { isForeignContext } from './scopeGuards';
+import { RELAY_CLOUD_ID } from '@chatic/data-model';
 
 export type { DataContext, DataContextProvider };
 
@@ -46,7 +47,7 @@ export abstract class BaseRepository {
 
     protected getNormalizedContext(context: DataContext = this.getRepositoryContext()): DataContext {
         return {
-            cid: context.cid || 'default',
+            cid: context.cid || RELAY_CLOUD_ID,
             sid: typeof context.sid === 'string' ? context.sid : undefined,
             uid: typeof context.uid === 'string' ? context.uid : undefined,
         };
@@ -63,7 +64,7 @@ export abstract class BaseRepository {
         if (!isForeignContext(requestContext)) return true;
         foreignDropAggregator.record({
             source,
-            cid: requestContext.cid ?? 'default',
+            cid: requestContext.cid ?? RELAY_CLOUD_ID,
             socketCid: requestContext.socketCid ?? 'none',
         });
         return false;

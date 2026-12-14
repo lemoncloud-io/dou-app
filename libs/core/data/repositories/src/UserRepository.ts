@@ -14,6 +14,7 @@ import type { IProfileRepository } from './ProfileRepository';
 import { isForeignContext } from './scopeGuards';
 import type { DataContext, DataContextProvider } from './types';
 import { BaseRepository, type DisposableRepository } from './types';
+import { RELAY_CLOUD_ID } from '@chatic/data-model';
 
 const PLACE_MEMBER_PAGE_SIZE = 10;
 
@@ -218,11 +219,11 @@ export class UserRepository extends BaseRepository implements IUserRepository {
             throw new Error('[UserRepository] place.list-user: the socket is still on another cloud');
         }
         const normalizedContext = this.getNormalizedContext(requestContext);
-        const cid = normalizedContext.cid || 'default';
+        const cid = normalizedContext.cid || RELAY_CLOUD_ID;
         const loadProfiles = !!this.profileRepository && sessionPlaceId === sid;
         const stillInScope = () => {
             const current = this.getRepositoryContext();
-            return (current.cid || 'default') === cid && !isForeignContext(current);
+            return (current.cid || RELAY_CLOUD_ID) === cid && !isForeignContext(current);
         };
         let skippedAfterMove = false;
         const profileLoads: Array<Promise<unknown>> = [];

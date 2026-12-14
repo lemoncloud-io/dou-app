@@ -4,6 +4,7 @@ import { logger } from '@chatic/logger';
 import type { DataContext, DataContextProvider } from '@chatic/data-model';
 import type { CacheStorage, ScopedCacheStorage } from '../ports';
 import { stableHash } from '../stableHash';
+import { RELAY_CLOUD_ID } from '@chatic/data-model';
 
 export type LocalDataSourceContextOverride = Partial<DataContext>;
 export type LocalDataSourceUnsubscribe = () => void;
@@ -89,7 +90,7 @@ export abstract class BaseLocalDataSource<TType extends CacheType = CacheType> {
     }
 
     protected getCid(contextOverride?: LocalDataSourceContextOverride): string {
-        return this.getContext(contextOverride).cid || 'default';
+        return this.getContext(contextOverride).cid || RELAY_CLOUD_ID;
     }
 
     protected getSid(contextOverride?: LocalDataSourceContextOverride): string | undefined {
@@ -99,7 +100,7 @@ export abstract class BaseLocalDataSource<TType extends CacheType = CacheType> {
     protected getScopeKey(contextOverride?: LocalDataSourceContextOverride): string {
         const context = this.getContext(contextOverride);
         return stableHash({
-            cid: context.cid || 'default',
+            cid: context.cid || RELAY_CLOUD_ID,
             uid: context.uid || 'default',
         });
     }

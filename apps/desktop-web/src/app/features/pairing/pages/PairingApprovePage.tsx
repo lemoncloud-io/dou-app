@@ -5,7 +5,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AlertTriangle, Globe, Smartphone } from 'lucide-react';
 
 import { cn, Button, toast } from '@chatic/design-system-primitives';
-import { runtime } from '@chatic/runtime-react';
+import { runtime, isRelayCloud } from '@chatic/runtime-react';
 
 import { PageShell, isRelayGuest, useCloudSessionCatalog } from '../../../shared';
 import { useNow } from '../hooks/useNow';
@@ -140,7 +140,7 @@ const ConfirmRequest = ({
             pairingTargetOptions({
                 isRelayGuest: relayGuest,
                 clouds,
-                activeCloudId: selectedCloudId && selectedCloudId !== 'default' ? selectedCloudId : null,
+                activeCloudId: selectedCloudId && !isRelayCloud(selectedCloudId) ? selectedCloudId : null,
             }),
         [relayGuest, clouds, selectedCloudId]
     );

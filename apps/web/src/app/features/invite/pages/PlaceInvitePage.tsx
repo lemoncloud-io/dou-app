@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 
-import { runtime, type DomainPlace } from '@chatic/runtime-react';
+import { runtime, type DomainPlace, isRelayCloud } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 
 import { PageHeader } from '../../../ui/components';
@@ -39,7 +39,7 @@ export const PlaceInvitePage = () => {
 
     const gate = resolvePlaceInviteGate({
         isExperimentEnabled,
-        isDefaultCloud: selectedCloudId === 'default',
+        isDefaultCloud: isRelayCloud(selectedCloudId),
         isGuest,
         place,
         sessionSiteId: selectedSiteId,

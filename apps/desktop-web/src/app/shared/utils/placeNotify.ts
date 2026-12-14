@@ -7,9 +7,10 @@ import {
     type ChannelNotifyPrefs,
 } from '../stores/useNotificationPrefsStore';
 import { isSelfChannel } from './dmDisplay';
+import { RELAY_CLOUD_ID } from '@chatic/runtime-react';
 
 export const placeNotifyKey = (cloudId: string | null | undefined, placeId: string): string =>
-    `${cloudId || 'default'}:${placeId}`;
+    `${cloudId || RELAY_CLOUD_ID}:${placeId}`;
 
 export const placeNotifyTargets = (channels: readonly DomainChannel[]): DomainChannel[] =>
     channels.filter(channel => !!channel.id && !!channel.$join?.userId && !isSelfChannel(channel));

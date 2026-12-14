@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/logger';
 import { ToastAction, type ToastActionElement } from '@chatic/design-system-primitives';
-import { runtime, pushCloudIdOf } from '@chatic/runtime-react';
+import { runtime, pushCloudIdOf, isRelayCloud } from '@chatic/runtime-react';
 
 import { MobileAppPointer } from '../components/MobileAppPointer';
 import { useOwnedCloudIds } from './useCloudCatalog';
@@ -42,7 +42,7 @@ export const useCloudSwitchFlow = () => {
 
             busyRef.current = true;
             try {
-                if (cloudId === 'default') {
+                if (isRelayCloud(cloudId)) {
                     await logoutCloudSession();
                     return;
                 }

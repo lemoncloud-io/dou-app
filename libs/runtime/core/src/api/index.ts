@@ -180,6 +180,7 @@ export type { SlotKey, SocketState } from '@chatic/transport';
 export {
     chatAttachmentSourceFormat,
     isPendingUploadSlot,
+    isRelayCloud,
     isShellFileRef,
     judgeChatAttachments,
     RELAY_CLOUD_ID,

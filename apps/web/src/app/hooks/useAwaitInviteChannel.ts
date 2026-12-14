@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 
-import { runtime, isInPlaceList, type DomainChannel } from '@chatic/runtime-react';
+import { runtime, isInPlaceList, type DomainChannel, isRelayCloud, RELAY_CLOUD_ID } from '@chatic/runtime-react';
 
 export const CHANNEL_WAIT_TIMEOUT_MS = 20_000;
 const CHANNEL_WAIT_POLL_MS = 3_000;
@@ -17,7 +17,7 @@ export const useAwaitInviteChannel = () => {
     const session = runtime.session.useGlobalSession();
     const { selectedSiteId: sid } = runtime.session.useSessionSelection();
     const uid = session.identity.userId ?? undefined;
-    const cid = session.cloud?.cloudId && session.cloud.cloudId !== 'default' ? session.cloud.cloudId : 'default';
+    const cid = session.cloud?.cloudId && !isRelayCloud(session.cloud.cloudId) ? session.cloud.cloudId : RELAY_CLOUD_ID;
 
     const awaitChannel = useCallback(
         async ({

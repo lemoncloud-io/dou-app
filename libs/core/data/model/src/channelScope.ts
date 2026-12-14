@@ -2,6 +2,8 @@ import type { DomainChannel } from './models';
 
 export const RELAY_CLOUD_ID = 'default';
 
+export const isRelayCloud = (cloudId: string | null | undefined): boolean => cloudId === RELAY_CLOUD_ID;
+
 export const ACCOUNT_CHANNEL_SID = '@account';
 
 export const NO_PLACE_SID = '#';

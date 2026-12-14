@@ -5,7 +5,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { runtime } from '@chatic/runtime-react';
+import { runtime, isRelayCloud, RELAY_CLOUD_ID } from '@chatic/runtime-react';
 import { Button } from '@chatic/design-system-primitives';
 
 import { PageShell, isRelayGuest, toastFailure, useCloudSessionCatalog } from '../../../shared';
@@ -84,11 +84,11 @@ const DeviceSection = () => {
     const queryClient = useQueryClient();
     const { user } = runtime.data.useRuntimeRepositories();
     const { selectedCloudId } = runtime.session.useSessionSelection();
-    const inCloud = !!selectedCloudId && selectedCloudId !== 'default';
+    const inCloud = !!selectedCloudId && !isRelayCloud(selectedCloudId);
     const [unlinking, setUnlinking] = useState<DeviceEntry | null>(null);
 
     const devices = useQuery({
-        queryKey: devicesKeys.list({ cloudId: selectedCloudId ?? 'default' }),
+        queryKey: devicesKeys.list({ cloudId: selectedCloudId ?? RELAY_CLOUD_ID }),
         queryFn: () => user.listDevices(),
         retry: false,
         refetchOnWindowFocus: false,

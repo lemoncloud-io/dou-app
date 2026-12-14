@@ -15,6 +15,23 @@ belongs here rather than inline in a config file.
 | `host-port-kind`      | `@nx/workspace-host-port-kind`      | Reports a read of `kind` — and of `os` on `appShell` and `signIn` — off the host ports named in its `ports` option (`runtime.links.kind`, or through a local bound to the port), so a feature calls the port's members instead of branching on its side. The root config names every port but checkout. Off for `apps/*/src/config/**` and tests.                                                                     |
 | `ratchet`             | `@nx/workspace-ratchet`             | Fails a file with more comment lines, escape hatches or `useEffect` calls than its entry in `scripts/ratchet/source-ratchet-baseline.json`. See [§ ratchet](#ratchet).                                                                                                                                                                                                                                                |
 | `project-tags`        | `@nx/workspace-project-tags`        | Fails lint for a project with no tag on an axis named in its `axes` option — the root config names all three axes, for files under `apps/` and `libs/` — so `@nx/enforce-module-boundaries` never meets a project it cannot place. Tags are read from `tags` in the project.json and `nx.tags` in the package.json of the nearest folder holding either, and each project is reported once, on the first file linted. |
+| `relay-cloud-literal` | `@nx/workspace-relay-cloud-literal` | Reports a bare `'default'` used as a cloud id — compared with, defaulted onto, assigned to or passed as a value whose name says cloud id (`cid`, `cloudId…`, or ending in `Cid`, `Cloud`, `CloudId`, `CLOUD`, `CLOUD_ID`). Write `RELAY_CLOUD_ID` or `isRelayCloud(id)`. Off for tests and for `channelScope.ts`, which defines the value. See [§ relay cloud id](#relay-cloud-id).                                   |
+
+## Relay cloud id
+
+`'default'` is the client's id for the home (relay) cloud: every cache row, cloud-scoped key, stored
+selection and message link carries it, so the value never changes. It is never a place or site id — the
+backend's own default site is `'0000'`. One constant names it, `RELAY_CLOUD_ID` in
+`libs/core/data/model/src/channelScope.ts`, with `isRelayCloud(id)` beside it; apps take both from
+`@chatic/runtime-react`, core libraries from `@chatic/data-model`. Why: ADR-0414.
+
+The rule judges by name, because a cloud id is a plain string: it reports `'default'` when the other side
+of `===`/`!==`, the left of `||`/`??` or the name that chain is stored under, the other branch of a `?:`,
+the called function, the object key, the JSX attribute, the variable, the assignment target or the parameter
+is named like a cloud id (`cid`, `selectedCloudId`, `socketCid`, `onSelectCloud`, `HOME_CLOUD_ID`). Names
+that only mention a cloud (`cloudTheme`, `setCloudTab`) are left alone. It does not see a cloud id held under
+another name (`c.id`, `selectedId`), so a reviewer still reads those. Tests are left out: asserting the persisted `'default'` there checks the
+contract.
 
 ## Ratchet
 

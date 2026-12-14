@@ -1,7 +1,7 @@
 import { useIsMutating } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
 
-import { runtime, type DomainPlace } from '@chatic/runtime-react';
+import { runtime, type DomainPlace, isRelayCloud } from '@chatic/runtime-react';
 import { logger } from '@chatic/logger';
 
 import { useSiteSwitch } from '../../../runtime/useSiteSwitch';
@@ -41,7 +41,7 @@ export const useSwitchPlace = (places: DomainPlace[], isPlacesLoading: boolean):
     }, [isSelectedInList, selectedSiteId]);
     useEffect(() => {
         if (!selectedSiteId || isSelectedInList || isPlacesLoading) return;
-        if (selectedCloudId === 'default') return;
+        if (isRelayCloud(selectedCloudId)) return;
         if (seenSelectedIdRef.current !== selectedSiteId) return;
         if (isSwitching || isAnySwitchInFlight) return;
         if (fallbackFromRef.current === selectedSiteId) return;

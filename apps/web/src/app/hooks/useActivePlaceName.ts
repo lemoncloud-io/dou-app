@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { runtime } from '@chatic/runtime-react';
+import { runtime, isRelayCloud } from '@chatic/runtime-react';
 
 import { type PlaceNameSource, resolvePlaceDisplayName } from '../utils/resolvePlaceDisplayName';
 
@@ -28,7 +28,7 @@ export const useActivePlaceName = (): string => {
 
     return resolvePlaceDisplayName(
         place ?? (sid ? { id: sid } : null),
-        { isDefaultCloud: selectedCloudId === 'default' },
+        { isDefaultCloud: isRelayCloud(selectedCloudId) },
         t
     );
 };

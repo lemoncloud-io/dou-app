@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
 
-import { runtime } from '@chatic/runtime-react';
+import { runtime, isRelayCloud } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { Button } from '@chatic/design-system-components-mobile';
@@ -24,8 +24,6 @@ import {
     signedInPairingRows,
     withoutPairedDevices,
 } from '../lib/deviceRows';
-
-const RELAY_SELECTION = 'default';
 
 const wrapping = (parts: string[], name?: string) => (
     <span className="whitespace-normal text-[13px] leading-[1.4]">
@@ -52,7 +50,7 @@ const PairingDevicesScreen = () => {
     const isGuest = useIsAccountGuest();
     const showPairings = runtime.signIn.approvesPairing && !isGuest && !isPaired;
     const { selectedCloudId } = runtime.session.useSessionSelection();
-    const onCloud = !!selectedCloudId && selectedCloudId !== RELAY_SELECTION;
+    const onCloud = !!selectedCloudId && !isRelayCloud(selectedCloudId);
     const cloudName = usePairingCloudName();
     const now = useNow(true, 60_000);
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { runtime, type DomainPlace } from '@chatic/runtime-react';
+import { runtime, type DomainPlace, isRelayCloud, RELAY_CLOUD_ID } from '@chatic/runtime-react';
 
 import { useColdListWindowElapsed } from './useColdListWindow';
 
@@ -12,7 +12,7 @@ export interface ActiveCloudPlacesResult {
 export const useActiveCloudPlaces = (): ActiveCloudPlacesResult => {
     const { place } = runtime.data.useRuntimeRepositories();
     const session = runtime.session.useGlobalSession();
-    const cid = session.cloud?.cloudId && session.cloud.cloudId !== 'default' ? session.cloud.cloudId : 'default';
+    const cid = session.cloud?.cloudId && !isRelayCloud(session.cloud.cloudId) ? session.cloud.cloudId : RELAY_CLOUD_ID;
     const uid = session.identity.userId ?? undefined;
 
     const [places, setPlaces] = useState<DomainPlace[]>([]);

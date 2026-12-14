@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 
-import { runtime } from '@chatic/runtime-react';
+import { runtime, RELAY_CLOUD_ID } from '@chatic/runtime-react';
 
 import { useColdListWindowElapsed } from './useColdListWindow';
 
 export const useAccessiblePlaceIds = (): Set<string> | null => {
     const { selectedCloudId } = runtime.session.useSessionSelection();
     const uid = runtime.session.useGlobalSession().identity.userId ?? undefined;
-    return useCloudPlaceIds({ cid: selectedCloudId ?? 'default', uid });
+    return useCloudPlaceIds({ cid: selectedCloudId ?? RELAY_CLOUD_ID, uid });
 };
 
 export interface CloudPartition {

@@ -1,3 +1,4 @@
+import { RELAY_CLOUD_ID } from '@chatic/data-model';
 export type FeedRange = readonly [low: number, high: number];
 
 const NOTHING_COVERED: readonly FeedRange[] = Object.freeze([]);
@@ -90,4 +91,4 @@ export const forgetChannelCoverage = (channelId: string, scope: { cid?: string; 
 };
 
 export const feedCoverageScope = (cid: string | undefined, uid: string | undefined): string =>
-    `${cid || 'default'}|${uid || ''}|`;
+    `${cid || RELAY_CLOUD_ID}|${uid || ''}|`;

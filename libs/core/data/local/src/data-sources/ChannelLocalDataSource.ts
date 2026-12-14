@@ -6,6 +6,8 @@ import {
     isCloudDm,
     isRelayDm,
     placeOfDmId,
+    isRelayCloud,
+    RELAY_CLOUD_ID,
 } from '@chatic/data-model';
 import type { DataContextProvider } from '@chatic/data-model';
 import type { ScopedCacheStorage } from '../ports';
@@ -57,7 +59,7 @@ export class ChannelLocalDataSource extends BaseLocalDataSource<'channel'> imple
         const context = this.getContext(contextOverride);
         const allChannels = await this.storage(contextOverride).loadAll();
         const placeId = query.sid;
-        const isDefaultCloud = context.cid === 'default';
+        const isDefaultCloud = isRelayCloud(context.cid);
         const scopedChannels =
             isDefaultCloud || !placeId ? allChannels : allChannels.filter(channel => channel.sid === placeId);
 
@@ -111,7 +113,7 @@ export class ChannelLocalDataSource extends BaseLocalDataSource<'channel'> imple
 
         const storage = this.storage(scope);
         const existing = await storage.load(id);
-        const cid = scope.cid || 'default';
+        const cid = scope.cid || RELAY_CLOUD_ID;
         const isDm = isCloudDmRow(item, existing, cid);
         const sid = isDm
             ? cloudDmPlace(item, existing)
@@ -143,7 +145,7 @@ export class ChannelLocalDataSource extends BaseLocalDataSource<'channel'> imple
         const validItems = items.filter(item => !!item.id);
         if (validItems.length === 0) return;
 
-        const cid = scope.cid || 'default';
+        const cid = scope.cid || RELAY_CLOUD_ID;
         const storage = this.storage(scope);
         const allExisting = await storage.loadAll();
         const existingMap = new Map<string, DomainChannel>();

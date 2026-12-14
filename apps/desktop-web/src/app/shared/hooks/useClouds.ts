@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { runtime } from '@chatic/runtime-react';
+import { runtime, isRelayCloud, RELAY_CLOUD_ID } from '@chatic/runtime-react';
 import type { DomainCloud } from '@chatic/runtime-react';
 
 import { useCloudSessionCatalog } from './useCloudCatalog';
@@ -44,7 +44,8 @@ export const useClouds = () => {
     const serverAccountId = useServerJoinedCloudsStore(s => s.accountId);
     const pairedCloudIds = runtime.session.usePairedCloudIds();
     const [allCachedClouds, setCachedClouds] = useState<DomainCloud[]>([]);
-    const activeCloudId = session.cloud.cloudId || (!isFetchingClouds && rawClouds.length === 0 ? 'default' : null);
+    const activeCloudId =
+        session.cloud.cloudId || (!isFetchingClouds && rawClouds.length === 0 ? RELAY_CLOUD_ID : null);
 
     useEffect(() => cloudRepository.observeList(result => setCachedClouds(result?.list ?? [])), [cloudRepository]);
 
@@ -73,18 +74,18 @@ export const useClouds = () => {
         const cachedName = (id: string) => cachedClouds.find(cached => cached.id === id)?.name || undefined;
 
         for (const c of rawClouds) {
-            if (c.id && c.id !== 'default') {
+            if (c.id && !isRelayCloud(c.id)) {
                 const name = cachedName(c.id) ?? c.name ?? joinedName(c.id);
                 byId.set(c.id, { id: c.id, name, status: c.status as string | undefined, kind: 'owned' });
             }
         }
         for (const c of cachedClouds) {
-            if (c.cloudType === 'invited' && c.id && c.id !== 'default' && !byId.has(c.id)) {
+            if (c.cloudType === 'invited' && c.id && !isRelayCloud(c.id) && !byId.has(c.id)) {
                 byId.set(c.id, invitedTile(c.id, c.name));
             }
         }
         for (const j of Object.values(joinedClouds)) {
-            if (j.id !== 'default' && !byId.has(j.id)) byId.set(j.id, invitedTile(j.id, j.name));
+            if (!isRelayCloud(j.id) && !byId.has(j.id)) byId.set(j.id, invitedTile(j.id, j.name));
         }
         if (serverJoined) {
             const qrOpenedIds = new Set(pairedCloudIds);
@@ -114,15 +115,15 @@ export const useClouds = () => {
                 if (qrOpenedIds.has(id)) byId.set(id, { ...tile, qrOpened: true, deviceOnly: false });
             }
         }
-        if (activeCloudId && activeCloudId !== 'default' && !byId.has(activeCloudId)) {
+        if (activeCloudId && !isRelayCloud(activeCloudId) && !byId.has(activeCloudId)) {
             byId.set(activeCloudId, invitedTile(activeCloudId));
         }
-        const home: RailCloud = { id: 'default', name: t('cloud.home'), status: 'active', kind: 'home' };
+        const home: RailCloud = { id: RELAY_CLOUD_ID, name: t('cloud.home'), status: 'active', kind: 'home' };
         return [home, ...byId.values()];
     }, [rawClouds, cachedClouds, joinedClouds, activeCloudId, serverJoined, serverAccountId, pairedCloudIds, t]);
 
     const ownedAlsoInvitedIds = useMemo(() => {
-        const ownedIds = new Set(rawClouds.map(c => c.id).filter((id): id is string => !!id && id !== 'default'));
+        const ownedIds = new Set(rawClouds.map(c => c.id).filter((id): id is string => !!id && !isRelayCloud(id)));
         return cachedClouds
             .filter(c => c.cloudType === 'invited' && !!c.id && ownedIds.has(c.id))
             .map(c => c.id as string);

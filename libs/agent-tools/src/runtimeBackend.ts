@@ -9,6 +9,7 @@ import type {
     AgentSearchResult,
     AgentSendOptions,
 } from './backend';
+import { RELAY_CLOUD_ID } from '@chatic/runtime';
 
 export interface RuntimeChat {
     id: string;
@@ -92,7 +93,6 @@ export interface RuntimeSurface {
     };
 }
 
-const RELAY_CLOUD = 'default';
 const SEARCH_WINDOW = 500;
 const SUBSCRIBE_RETRY_MS = 5000;
 const ROOM_PAGE = 100;
@@ -135,7 +135,7 @@ export const runtimeBackend = (runtime: RuntimeSurface): AgentBackend => {
     const cloud = (): AgentCloud => {
         const server = runtime.session.getActiveServerContext();
         return {
-            id: server.kind === 'cloud' && server.cloudId ? server.cloudId : RELAY_CLOUD,
+            id: server.kind === 'cloud' && server.cloudId ? server.cloudId : RELAY_CLOUD_ID,
             me: runtime.session.getIdentityContext().userId ?? '',
         };
     };

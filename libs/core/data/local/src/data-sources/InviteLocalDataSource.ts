@@ -1,5 +1,5 @@
 import type { DomainInvite, DomainListResult } from '@chatic/data-model';
-import { createDomainListResult } from '@chatic/data-model';
+import { createDomainListResult, RELAY_CLOUD_ID } from '@chatic/data-model';
 import type { DataContextProvider } from '@chatic/data-model';
 import type { ScopedCacheStorage } from '../ports';
 import {
@@ -69,7 +69,7 @@ export class InviteLocalDataSource extends BaseLocalDataSource<'invite'> impleme
             ...(existing ?? ({} as DomainInvite)),
             ...item,
             id,
-            cid: scope.cid || 'default',
+            cid: scope.cid || RELAY_CLOUD_ID,
             uid: scope.uid || 'default',
         };
         await storage.save(id, merged);
@@ -85,7 +85,7 @@ export class InviteLocalDataSource extends BaseLocalDataSource<'invite'> impleme
         const validItems = items.filter(item => !!item.id);
         if (validItems.length === 0) return;
 
-        const cid = scope.cid || 'default';
+        const cid = scope.cid || RELAY_CLOUD_ID;
         const uid = scope.uid || 'default';
         const storage = this.storage(scope);
         const existingById = this.indexById(await storage.loadMany(validItems.map(item => item.id!)));

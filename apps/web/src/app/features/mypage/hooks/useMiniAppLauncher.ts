@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { runtime } from '@chatic/runtime-react';
+import { runtime, isRelayCloud } from '@chatic/runtime-react';
 import {
     buildMiniAppLaunchParams,
     checkMiniAppLink,
@@ -71,7 +71,7 @@ export type MiniAppOpenOutcome = 'opened' | 'outside' | 'failed';
 
 export const useMiniAppLauncher = ({ onOpened }: { onOpened?: (outcome: MiniAppOpenOutcome) => void } = {}) => {
     const { selectedCloudId, selectedSiteId } = runtime.session.useSessionSelection();
-    const cloudId = selectedCloudId && selectedCloudId !== 'default' ? selectedCloudId : null;
+    const cloudId = selectedCloudId && !isRelayCloud(selectedCloudId) ? selectedCloudId : null;
     const { clouds } = useCloudSessionCatalog();
     const ownedCloud = clouds.find(cloud => cloud.id === cloudId);
     const isOwner = !!ownedCloud;

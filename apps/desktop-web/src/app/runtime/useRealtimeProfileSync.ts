@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import { runtime } from '@chatic/runtime-react';
+import { runtime, RELAY_CLOUD_ID } from '@chatic/runtime-react';
 
 const PROFILE_SYNC_TYPE = 'profile.sync';
 
@@ -9,7 +9,7 @@ export const useRealtimeProfileSync = (): void => {
     const session = runtime.session.useGlobalSession();
     const { selectedSiteId } = runtime.session.useSessionSelection();
 
-    const cid = session.activeServer.kind === 'cloud' ? session.activeServer.cloudId : 'default';
+    const cid = session.activeServer.kind === 'cloud' ? session.activeServer.cloudId : RELAY_CLOUD_ID;
 
     useEffect(() => {
         if (!selectedSiteId) return;

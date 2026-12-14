@@ -1,7 +1,7 @@
 import type { InviteCreateInput, InviteListInput } from '@lemoncloud/chatic-sockets-lib';
 import type { MyInviteView } from '@lemoncloud/chatic-backend-api';
 import type { DomainInvite, DomainListResult } from '@chatic/data-model';
-import { createDomainListResult } from '@chatic/data-model';
+import { createDomainListResult, isRelayCloud, RELAY_CLOUD_ID } from '@chatic/data-model';
 import { toCacheInviteView } from './inviteCacheView';
 import type { IInviteLocalDataSource } from '@chatic/data-local';
 import type { IInviteSocketDataSource, RelayInviteView } from '@chatic/data-api';
@@ -105,14 +105,14 @@ export class InviteRepository extends BaseRepository implements IInviteRepositor
     }
 
     private isDefaultCloud(context: DataContext = this.getRepositoryContext()): boolean {
-        return (this.getNormalizedContext(context).cid || 'default') === 'default';
+        return isRelayCloud(this.getNormalizedContext(context).cid || RELAY_CLOUD_ID);
     }
 
     private async mirrorToCache(views: MyInviteView[], requestContext: DataContext): Promise<void> {
         if (!this.isDefaultCloud(requestContext)) return;
 
         const context = this.getNormalizedContext(requestContext);
-        const cid = context.cid || 'default';
+        const cid = context.cid || RELAY_CLOUD_ID;
         const uid = context.uid || 'default';
         const mapped = views.filter(view => !!view?.id).map(view => toCacheInviteView(view, { cid, uid }));
         if (mapped.length === 0) return;

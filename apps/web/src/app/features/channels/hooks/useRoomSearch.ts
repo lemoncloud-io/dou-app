@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { runtime } from '@chatic/runtime-react';
+import { RELAY_CLOUD_ID, runtime } from '@chatic/runtime-react';
 import { useDebounce } from '@chatic/runtime-react/react-utils';
 import { logger } from '@chatic/logger';
 import type { CacheChatView } from '@chatic/bridge-messages';
@@ -87,7 +87,7 @@ export const useRoomSearch = ({ channelId, cid, uid, joinedNo, entryKey, restori
         }
         let cancelled = false;
         setScan(previous => ({ ...previous, pending: true }));
-        search(debounced, { cid: cid || 'default' })
+        search(debounced, { cid: cid || RELAY_CLOUD_ID })
             .then(result => {
                 if (cancelled) return;
                 const messages = result.chats.filter(

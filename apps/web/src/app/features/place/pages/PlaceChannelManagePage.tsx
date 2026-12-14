@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 
 import { logger } from '@chatic/logger';
-import { runtime, type DomainChannel, type DomainChat } from '@chatic/runtime-react';
+import { runtime, type DomainChannel, type DomainChat, isRelayCloud } from '@chatic/runtime-react';
 
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { Badge, Button, DefaultAvatar, ImageAvatar } from '@chatic/design-system-components-mobile';
@@ -58,7 +58,7 @@ export const PlaceChannelManagePage = () => {
     const { selectedCloudId } = runtime.session.useSessionSelection();
     const placeScope = placeScopeKey(selectedCloudId, placeId);
 
-    const isDefaultCloud = selectedCloudId === 'default';
+    const isDefaultCloud = isRelayCloud(selectedCloudId);
     const navigate = useNavigateWithTransition();
     const { invites: sentInvitesAll } = useInviteListRows();
     const sentInvites = isDefaultCloud ? sentInvitesAll : [];

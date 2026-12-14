@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { runtime, ACCOUNT_CHANNEL_SID, isRelayDm, type DomainChannel } from '@chatic/runtime-react';
+import { runtime, ACCOUNT_CHANNEL_SID, isRelayDm, type DomainChannel, RELAY_CLOUD_ID } from '@chatic/runtime-react';
 
 import { useHasChannelSync } from '../stores/useChannelSyncMarkStore';
 import { useColdListWindowElapsed } from './useColdListWindow';
@@ -10,7 +10,7 @@ import { useActiveCloudData } from './activeCloudDataContext';
 export const useActiveCloudChannelsSource = (): { channels: DomainChannel[]; isLoaded: boolean } => {
     const { selectedCloudId } = runtime.session.useSessionSelection();
     const uid = runtime.session.useGlobalSession().identity.userId ?? undefined;
-    return useCloudChannelsSource({ cid: selectedCloudId ?? 'default', uid });
+    return useCloudChannelsSource({ cid: selectedCloudId ?? RELAY_CLOUD_ID, uid });
 };
 
 export const useCloudChannelsSource = ({
