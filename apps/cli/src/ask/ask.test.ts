@@ -334,6 +334,7 @@ describe('tools the agent gets', () => {
             'page_type',
             'page_key',
             'page_scroll',
+            'page_eval',
         ]) {
             expect(allowed).not.toContain(`mcp__dou__${tool}`);
             expect(listAfter('--disallowedTools')).toContain(`mcp__dou__${tool}`);

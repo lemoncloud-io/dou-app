@@ -102,7 +102,7 @@ export const InviteAcceptScreen = ({
                 )}
             </div>
 
-            <div className="relative z-10 shrink-0 rounded-t-[16px] bg-white/55 px-4 pb-[calc(var(--safe-bottom,0px)+1rem)] pt-5 shadow-[0px_-10px_40px_0px_rgba(0,0,0,0.12)] dark:bg-white/5">
+            <div className="relative z-10 shrink-0 px-4 pb-[calc(var(--safe-bottom,0px)+1rem)] pt-5">
                 <div className="flex gap-1.5">
                     <Button variant="outline" fullWidth size="lg" onClick={onDecline ?? onClose} disabled={isAccepting}>
                         {t('inviteAccept.decline')}

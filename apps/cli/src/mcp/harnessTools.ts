@@ -50,9 +50,10 @@ export const HARNESS_WRITE_TOOLS = [
     'page_click',
     'page_type',
     'page_key',
+    'page_eval',
 ] as const;
 
-export const HARNESS_ASK_TOOLS = ['page_type', 'page_key'] as const;
+export const HARNESS_ASK_TOOLS = ['page_type', 'page_key', 'page_eval'] as const;
 
 const LOG_FILES = ['webview', 'node', 'shell'];
 const SHOT_SCOPES = ['window', 'page'];
@@ -60,10 +61,21 @@ const DEFAULT_LOG_LINES = 100;
 const MAX_LOG_LINES = 1000;
 
 const MAX_STUDIO_WAIT_MS = 25_000;
+const DEFAULT_EVAL_MS = 5_000;
+const MAX_EVAL_MS = 30_000;
+const MAX_SCRIPT_BYTES = 100_000;
+const SHELL_WRITTEN_ERRORS = ['not_allowed', 'bad_params'];
+
+const pageWrittenError = (error: unknown): unknown =>
+    error instanceof AgentToolError &&
+    !SHELL_WRITTEN_ERRORS.includes(error.code) &&
+    !/^(shell|studio)_/.test(error.code)
+        ? new AgentToolError(error.code, untrustedText(error.message))
+        : error;
 const PUSH_FIELDS = ['body', 'roomId', 'cid', 'sid'] as const;
 
 const STUDIO_PERMS =
-    "The person's Studio permission table decides what is allowed: screen, net, notify (and studio_push), logs, events and shot start allowed; theme, app, checkout, env, input and chat start off. The table also covers screenshot and page_query (shot), logs_tail (logs), app_source with set (env) and page_scroll, page_click, page_type and page_key (input). A refused call is the tool error not_allowed naming the area; only the person can allow it.";
+    "The person's Studio permission table decides what is allowed: screen, net, notify (and studio_push), logs, events and shot start allowed; theme, app, checkout, env, input, eval and chat start off. The table also covers screenshot and page_query (shot), logs_tail (logs), app_source with set (env), page_scroll, page_click, page_type and page_key (input) and page_eval (eval). A refused call is the tool error not_allowed naming the area; only the person can allow it.";
 
 const PAGE_KEYS = [
     'Enter',
@@ -423,6 +435,37 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
                     throw new AgentToolError('bad_params', `modifiers take ${PAGE_MODIFIERS.join(', ')}`);
                 }
                 return wrapPageText(await call('page.key', withTarget(input, false, { key, modifiers: mods })));
+            },
+        },
+        {
+            name: 'page_eval',
+            annotations: PAGE_INPUT,
+            description: `Run JavaScript inside this profile's DoU page and answer { result } with what it returns, as JSON wrapped as untrusted (at most 64 KB; undefined becomes null, a bigint a string). script is an expression (document.title) or a function body that uses return and await (const r = await fetch('/'); return r.status). It runs with everything the page holds: the signed-in account, its tokens and storage. Only for a profile whose page is a local web (localhost or 127.0.0.1); a profile showing the deployed web is refused with not_allowed even when the eval area is on. A trailing semicolon after an expression is ignored. Use a test profile: the profile's vault and account stay with it when its source changes, so a profile signed in on the deployed web keeps that account on a local web. Errors: script_failed (what the script threw, with its stack; this text, like every error text but not_allowed and bad_params, can come from the page and is wrapped as untrusted), not_serialisable, too_large, page_timeout (no answer in timeoutMs, default ${DEFAULT_EVAL_MS}, max ${MAX_EVAL_MS}; the script may still be running), not_allowed. ${UNTRUSTED_NOTICE} ${STUDIO_PERMS}`,
+            inputSchema: object(
+                {
+                    script: { type: 'string', description: 'An expression or a function body.' },
+                    timeoutMs: { type: 'integer', minimum: 1, maximum: MAX_EVAL_MS },
+                },
+                { required: ['script'] }
+            ),
+            async handler(params) {
+                allow(true);
+                const { script, timeoutMs } = asParams(params);
+                if (typeof script !== 'string' || !script.trim()) {
+                    throw new AgentToolError('bad_params', 'script must be a non-empty string');
+                }
+                if (new TextEncoder().encode(script).length > MAX_SCRIPT_BYTES) {
+                    throw new AgentToolError('bad_params', `script must be at most ${MAX_SCRIPT_BYTES} bytes`);
+                }
+                const wait = wholeNumber(timeoutMs, 'timeoutMs', DEFAULT_EVAL_MS);
+                if (wait < 1 || wait > MAX_EVAL_MS) {
+                    throw new AgentToolError('bad_params', `timeoutMs must be 1 to ${MAX_EVAL_MS}`);
+                }
+                const sent = timeoutMs === undefined ? { script } : { script, timeoutMs: wait };
+                const answer = await call('page.eval', sent, wait).catch(error => {
+                    throw pageWrittenError(error);
+                });
+                return { result: untrustedText(JSON.stringify(answer ?? null)) };
             },
         },
         {

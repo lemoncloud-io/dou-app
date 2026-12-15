@@ -254,9 +254,11 @@ describe('connecting Claude', () => {
             'mcp__dou__profile_delete',
             'mcp__dou__page_type',
             'mcp__dou__page_key',
+            'mcp__dou__page_eval',
         ]);
         expect(saved.permissions.allow).toContain('mcp__dou__page_query');
         expect(saved.permissions.allow).not.toContain('mcp__dou__page_click');
+        expect(saved.permissions.allow).not.toContain('mcp__dou__page_eval');
         expect(existsSync(`${claudeSettingsPath(env)}.dou-backup`)).toBe(true);
         expect(grantClaudeCodePermissions(env, 'dou')).toEqual({ added: [] });
     });
@@ -271,6 +273,7 @@ describe('connecting Claude', () => {
             'mcp__dou-dev__profile_delete',
             'mcp__dou-dev__page_type',
             'mcp__dou-dev__page_key',
+            'mcp__dou-dev__page_eval',
         ]);
         writeFileSync(claudeSettingsPath(env), '{ nope');
         expect(grantClaudeCodePermissions(env, 'dou')).toMatchObject({ failed: expect.stringContaining('not a JSON') });
