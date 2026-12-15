@@ -3,6 +3,7 @@ import { logger } from '@chatic/logger';
 
 import {
     resolveAppShell,
+    resolveBackSwipeMethod,
     resolveDiagnosticsMethod,
     resolveLinksMethod,
     resolvePushMethod,
@@ -77,5 +78,34 @@ describe('the phone platform on appShell and signIn', () => {
     it('names none where the page does it, whatever the platform global says', () => {
         expect(resolveAppShell(browser({ CHATIC_APP_PLATFORM: 'ios' })).os).toBeNull();
         expect(resolveSignIn(phone('ios', v4({ signIn: 'browser' }))).os).toBeNull();
+    });
+});
+
+describe('who draws the back swipe', () => {
+    let warn: jest.SpyInstance;
+    beforeEach(() => {
+        warn = jest.spyOn(logger, 'warn').mockImplementation(() => undefined);
+    });
+    afterEach(() => warn.mockRestore());
+
+    const v5 = (keys: Record<string, unknown>) => ({
+        CHATIC_APP_CAPABILITIES: { version: 5, checkout: [], media: 'shell', files: 'shell', ...keys },
+    });
+
+    it('leaves it to a phone app that declares version 4 or nothing, whose WebView swipes on its own', () => {
+        expect(resolveBackSwipeMethod(phone('ios'))).toBe('shell');
+        expect(resolveBackSwipeMethod(phone('ios', v4({ backSwipe: 'browser' })))).toBe('shell');
+        expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('gives it to the page when a version-5 app says the page draws it', () => {
+        expect(resolveBackSwipeMethod(phone('ios', v5({ backSwipe: 'browser' })))).toBe('browser');
+        expect(resolveBackSwipeMethod(phone('android', v5({ backSwipe: 'shell' })))).toBe('shell');
+    });
+
+    it('leaves it to the shell when a version-5 app leaves the key out or names something else', () => {
+        expect(resolveBackSwipeMethod(phone('ios', v5({})))).toBe('shell');
+        expect(resolveBackSwipeMethod(phone('ios', v5({ backSwipe: 'page' })))).toBe('shell');
+        expect(resolveBackSwipeMethod(browser())).toBe('shell');
     });
 });

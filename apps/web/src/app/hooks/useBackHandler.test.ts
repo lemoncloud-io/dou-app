@@ -9,7 +9,7 @@ jest.mock('../navigation/usePageTransition', () => ({
     ...jest.requireActual('../navigation/usePageTransition'),
     useNavigateWithTransition: () => navigate,
 }));
-const mockBackGesture = { setCanGoBack: jest.fn() };
+const mockBackGesture = { edgeSwipe: 'shell', setCanGoBack: jest.fn() };
 jest.mock('@chatic/runtime-react', () => {
     const { browserAppShell, fakeRuntimeModule } = require('@chatic/runtime-react/testing');
     return fakeRuntimeModule({

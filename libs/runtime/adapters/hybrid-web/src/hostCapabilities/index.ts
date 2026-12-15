@@ -3,7 +3,9 @@ export type { OfferedCheckoutMethod } from './checkout';
 export { MEDIA_INTRODUCED_IN, resolveMediaMethod } from './media';
 export { FILES_INTRODUCED_IN, resolveFilesMethod } from './files';
 export {
+    BACK_SWIPE_INTRODUCED_IN,
     resolveAppShell,
+    resolveBackSwipeMethod,
     resolveDiagnosticsMethod,
     resolveLinksMethod,
     resolvePushMethod,

@@ -48,6 +48,7 @@ export { readWebHostFacts } from './hostFacts';
 export type { WebHostFactsSources } from './hostFacts';
 
 export {
+    BACK_SWIPE_INTRODUCED_IN,
     CHECKOUT_INTRODUCED_IN,
     FILES_INTRODUCED_IN,
     MEDIA_INTRODUCED_IN,
@@ -56,6 +57,7 @@ export {
     offeredCheckoutMethods,
     offeredStore,
     resolveAppShell,
+    resolveBackSwipeMethod,
     resolveCheckoutMethod,
     resolveDiagnosticsMethod,
     resolveFilesMethod,
