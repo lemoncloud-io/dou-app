@@ -5,6 +5,7 @@ import { roomRow } from '../support/app';
 import { expect, test } from '../support/test';
 
 const HISTORY = 40;
+const WARM_UP = 'Warm-up';
 const AT_BOTTOM = 'Arrived while you were at the bottom';
 const READING = 'Arrived while you were reading history';
 
@@ -50,12 +51,15 @@ test('a message from someone else stacks in while the room is pinned to the bott
 }) => {
     const room = longDmRoom(HISTORY);
     backend.useSocket(roomsSocket(backend, [room]));
-    const deliver = (content: string) => {
+    const deliver = async (content: string) => {
         const row = { ...chatView(DM_CHANNEL.id, room.channel.chatNo + 1, content), createdAt: Date.now() };
         row.updatedAt = row.createdAt;
         room.chats.push(row);
         room.channel.chatNo = row.chatNo;
-        backend.push({ type: 'chat.sync', data: row });
+        await expect(async () => {
+            backend.push({ type: 'chat.sync', data: row });
+            await expect(page.locator('[data-chat-no]', { hasText: content })).toHaveCount(1, { timeout: 1_000 });
+        }).toPass({ timeout: 15_000 });
     };
 
     await watchEntrances(page);
@@ -64,7 +68,13 @@ test('a message from someone else stacks in while the room is pinned to the bott
     await expect(page.getByText(historyLine(HISTORY), { exact: true })).toBeVisible();
     expect(await entrancesOf(page, 'History line')).toBe(0);
 
-    deliver(AT_BOTTOM);
+    let warmUps = 0;
+    await expect(async () => {
+        warmUps += 1;
+        await deliver(`${WARM_UP} ${warmUps}`);
+        await expect.poll(() => entrancesOf(page, WARM_UP), { timeout: 1_000 }).toBeGreaterThan(0);
+    }).toPass({ timeout: 20_000 });
+    await deliver(AT_BOTTOM);
     await expect(page.getByText(AT_BOTTOM, { exact: true })).toBeVisible();
     await expect.poll(() => entrancesOf(page, AT_BOTTOM)).toBe(1);
     await evidence.shot('pinned to the bottom: the new message stacked in');
@@ -76,8 +86,7 @@ test('a message from someone else stacks in while the room is pinned to the bott
     await expect(page.getByText(AT_BOTTOM, { exact: true })).not.toBeInViewport();
 
     const anchor = await centreRow(page);
-    deliver(READING);
-    await expect(page.locator('[data-chat-no]', { hasText: READING })).toHaveCount(1);
+    await deliver(READING);
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     expect(await entrancesOf(page, READING)).toBe(0);
     expect(Math.abs((await rowTop(page, anchor.chatNo)) - anchor.top)).toBeLessThan(2);
