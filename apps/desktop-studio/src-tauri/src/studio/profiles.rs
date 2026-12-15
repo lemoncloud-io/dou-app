@@ -216,7 +216,15 @@ pub(super) fn dou_profile(default_root: &Path, tail: &[&str]) -> Result<Value, S
 }
 
 pub fn create(default_root: &Path) -> Result<PathBuf, String> {
-    let answer = dou_profile(default_root, &["create"])?;
+    create_named(default_root, None)
+}
+
+pub fn create_named(default_root: &Path, name: Option<&str>) -> Result<PathBuf, String> {
+    let mut tail = vec!["create"];
+    if let Some(name) = name {
+        tail.extend(["--name", name]);
+    }
+    let answer = dou_profile(default_root, &tail)?;
     answer["dir"]
         .as_str()
         .map(PathBuf::from)
@@ -667,7 +675,11 @@ pub fn is_new_folder(root: &Path) -> bool {
     })
 }
 
-pub fn open_new_with_source(app: &AppHandle, root: &Path, source: &str) -> Result<(), String> {
+pub fn open_new_with_source(
+    app: &AppHandle,
+    root: &Path,
+    source: &str,
+) -> Result<Arc<ProfileHost>, String> {
     if hosts_one_profile() {
         return Err("this macOS shows one profile per window".to_string());
     }
@@ -684,7 +696,7 @@ pub fn open_new_with_source(app: &AppHandle, root: &Path, source: &str) -> Resul
         "opened new profile {} here on its own source",
         root.display()
     ));
-    Ok(())
+    Ok(host)
 }
 
 pub(super) fn open_chosen(app: &AppHandle, target: PathBuf, default_root: &Path) {

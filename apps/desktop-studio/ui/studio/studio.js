@@ -145,7 +145,6 @@ const S = {
     profile: { name: '', custom: false, shown: false },
     profiles: [],
     sharesWindow: false,
-    creating: false,
     layout: null,
 };
 try {
@@ -497,7 +496,6 @@ const paintTabs = () => {
     if (kept) tabs.querySelector(`[data-id="${CSS.escape(kept)}"]`)?.focus();
     const add = $('profile-add');
     add.hidden = !S.sharesWindow;
-    add.disabled = S.creating;
     add.setAttribute('aria-label', T.newProfile);
     add.dataset.tip = T.newProfile;
     $('app-profile').hidden = many || !S.profile.shown;
@@ -677,20 +675,15 @@ const refreshProfile = () =>
         .then(paintProfile)
         .catch(() => null);
 
-const createProfile = () => {
-    if (S.creating) return;
-    S.creating = true;
-    paintTabs();
-    invoke('studio_profile_create')
-        .then(() => refreshProfiles())
-        .then(() => refreshProfile())
-        .then(() => startRename())
-        .catch(agent.fail)
-        .finally(() => {
-            S.creating = false;
-            paintTabs();
-        });
-};
+const createProfile = () =>
+    LOADERS.profiles()
+        .then(module => {
+            module.openCreate($('build-badge').dataset.build);
+            renderedTab = null;
+            select('profiles');
+            if (!S.expanded) setExpanded(true);
+        })
+        .catch(agent.fail);
 
 const askDelete = event => {
     const row = event?.payload;
