@@ -1,0 +1,85 @@
+import type { Page } from '@playwright/test';
+
+import { chatView, DM_CHANNEL, historyLine, longDmRoom, MINA, roomsSocket } from '../fixtures/rooms';
+import { roomRow } from '../support/app';
+import { expect, test } from '../support/test';
+
+const HISTORY = 40;
+const AT_BOTTOM = 'Arrived while you were at the bottom';
+const READING = 'Arrived while you were reading history';
+
+const messageList = (page: Page) => page.locator('div.flex-col-reverse.overflow-y-auto');
+
+const watchEntrances = (page: Page) =>
+    page.addInitScript(() => {
+        const rows = new Set<HTMLElement>();
+        const animate = Element.prototype.animate;
+        Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
+            if (this instanceof HTMLElement && this.hasAttribute('data-chat-no')) rows.add(this);
+            return animate.apply(this, args);
+        };
+        (window as unknown as { __entrances: Set<HTMLElement> }).__entrances = rows;
+    });
+
+const centreRow = (page: Page) =>
+    messageList(page).evaluate(list => {
+        const box = list.getBoundingClientRect();
+        const row = document
+            .elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+            ?.closest<HTMLElement>('[data-chat-no]');
+        if (!row) throw new Error('no row at the centre of the list');
+        return { chatNo: row.dataset.chatNo, top: row.getBoundingClientRect().top };
+    });
+
+const rowTop = (page: Page, chatNo: string | undefined) =>
+    page.locator(`[data-chat-no="${chatNo}"]`).evaluate(row => row.getBoundingClientRect().top);
+
+const entrancesOf = (page: Page, text: string): Promise<number> =>
+    page.evaluate(
+        text =>
+            [...(window as unknown as { __entrances: Set<HTMLElement> }).__entrances].filter(row =>
+                (row.textContent ?? '').includes(text)
+            ).length,
+        text
+    );
+
+test('a message from someone else stacks in while the room is pinned to the bottom, and appears still while reading history', async ({
+    page,
+    backend,
+    evidence,
+}) => {
+    const room = longDmRoom(HISTORY);
+    backend.useSocket(roomsSocket(backend, [room]));
+    const deliver = (content: string) => {
+        const row = { ...chatView(DM_CHANNEL.id, room.channel.chatNo + 1, content), createdAt: Date.now() };
+        row.updatedAt = row.createdAt;
+        room.chats.push(row);
+        room.channel.chatNo = row.chatNo;
+        backend.push({ type: 'chat.sync', data: row });
+    };
+
+    await watchEntrances(page);
+    await page.goto('/');
+    await roomRow(page, MINA.nick).click();
+    await expect(page.getByText(historyLine(HISTORY), { exact: true })).toBeVisible();
+    expect(await entrancesOf(page, 'History line')).toBe(0);
+
+    deliver(AT_BOTTOM);
+    await expect(page.getByText(AT_BOTTOM, { exact: true })).toBeVisible();
+    await expect.poll(() => entrancesOf(page, AT_BOTTOM)).toBe(1);
+    await evidence.shot('pinned to the bottom: the new message stacked in');
+
+    await messageList(page).evaluate(list => {
+        list.scrollTop = -Math.min(list.scrollHeight - list.clientHeight, list.clientHeight * 1.5);
+        list.dispatchEvent(new Event('scroll'));
+    });
+    await expect(page.getByText(AT_BOTTOM, { exact: true })).not.toBeInViewport();
+
+    const anchor = await centreRow(page);
+    deliver(READING);
+    await expect(page.locator('[data-chat-no]', { hasText: READING })).toHaveCount(1);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    expect(await entrancesOf(page, READING)).toBe(0);
+    expect(Math.abs((await rowTop(page, anchor.chatNo)) - anchor.top)).toBeLessThan(2);
+    await evidence.shot('reading history: the new message arrived with no motion and the view held');
+});

@@ -328,6 +328,21 @@ profile map.
 Scroll position in the room survives the trip through `useChatScroll`'s per-channel restoration —
 see [chat-room.md](./chat-room.md).
 
+## Chip motion
+
+A chip that appears on a message already drawn pops in, and a chip whose count rose pops once
+(`useReactionPop`, inside `ReactionChips`): a scale from 0.6 with a fade over `base` for a new chip,
+a scale from 0.88 over `fast` for a raised count, both on the `spring` easing. A lowered count and a
+removed chip do not move. Both are transforms, and the chip's height is fixed, so the row never
+changes height for a pop. The first draw of a row is the baseline, so chips already there when the
+message appears, after a cache restore or an older page, do not pop; `ChannelMessageRow` mounts
+`ReactionChips` even with no chips so the first reaction on a message is a change, not a first
+draw. In the room the pops follow the room's live gate (see [chat-room.md](./chat-room.md)) through
+the `motionGate` prop, which is a ref so flipping it never re-renders the rows; it is also off for a
+bulk or catch-up update. The thread page passes none and pops whenever a chip changes. Reduced motion
+and a hidden page play nothing. Pinned by the `ReactionChips motion` cases and
+`useReactionPop.test.ts`.
+
 ## What not to do
 
 - **Do not derive from `messages`.** Fold and thread-index inputs must be `rawChats`.
