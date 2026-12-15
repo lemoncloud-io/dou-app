@@ -3,19 +3,26 @@ import { useTranslation } from 'react-i18next';
 
 import { cn } from '@chatic/design-system-primitives';
 import { ProfileAvatar } from '@chatic/design-system-components-mobile';
-import { PromoBanner } from '@chatic/design-system-patterns-mobile';
+import { CollapsePresence, PromoBanner } from '@chatic/design-system-patterns-mobile';
 
 import { useActivePlaceName, useSetMyPlaceProfile } from '../../../hooks';
 import { PlaceProfileCreateDialog } from '../../../ui/components/PlaceProfileCreateDialog';
 
 interface PlaceProfileBannerProps {
     visible: boolean;
+    ready?: boolean;
     onDismiss: () => void;
     onSaved: () => void;
     className?: string;
 }
 
-export const PlaceProfileBanner = ({ visible, onDismiss, onSaved, className }: PlaceProfileBannerProps) => {
+export const PlaceProfileBanner = ({
+    visible,
+    ready = true,
+    onDismiss,
+    onSaved,
+    className,
+}: PlaceProfileBannerProps) => {
     const { t } = useTranslation();
     const placeName = useActivePlaceName();
     const setMyPlaceProfile = useSetMyPlaceProfile();
@@ -23,7 +30,7 @@ export const PlaceProfileBanner = ({ visible, onDismiss, onSaved, className }: P
 
     return (
         <>
-            {visible && (
+            <CollapsePresence show={visible} ready={ready}>
                 <div className={cn('px-4', className)}>
                     <PromoBanner
                         icon={<ProfileAvatar size={48} />}
@@ -34,7 +41,7 @@ export const PlaceProfileBanner = ({ visible, onDismiss, onSaved, className }: P
                         dismissLabel={t('placeProfileBanner.dismiss')}
                     />
                 </div>
-            )}
+            </CollapsePresence>
             <PlaceProfileCreateDialog
                 onSubmit={setMyPlaceProfile}
                 open={isFormOpen}

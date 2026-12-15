@@ -209,7 +209,7 @@ export const HomePage = () => {
     const displayImageUrl = myProfile?.thumbnail ?? undefined;
 
     const profileNudge = usePlaceProfileNudge({ nick: myProfile?.nick });
-    const cloudToMove = useHomeCloudMoveCard();
+    const { cloud: cloudToMove, ready: isCloudMoveReady } = useHomeCloudMoveCard();
 
     const hasActivePlace = !!selectedSiteId;
     const { isEnabled: isPlaceInviteEnabled } = usePlaceInviteExperiment();
@@ -345,16 +345,21 @@ export const HomePage = () => {
         );
     const homeBanners = (
         <>
-            <HomeCloudMoveCard cloud={cloudToMove} className="py-2" />
+            <HomeCloudMoveCard cloud={cloudToMove} ready={isCloudMoveReady} className="py-2" />
             <PlaceProfileBanner
                 visible={profileNudge.isVisible && !cloudToMove}
+                ready={isCloudMoveReady && profileNudge.isSettled}
                 onDismiss={profileNudge.dismiss}
                 onSaved={profileNudge.markPresent}
                 className="py-2"
             />
-            {isDefaultCloud && hasCloudCatalog && !profileNudge.isVisible && !cloudToMove && (
-                <CloudPromoBanner hasOwnedCloud={hasOwnedCloud} onAddCloud={openCloudGuide} className="py-2" />
-            )}
+            <CloudPromoBanner
+                hasOwnedCloud={hasOwnedCloud}
+                visible={isDefaultCloud && !profileNudge.isVisible && !cloudToMove}
+                ready={hasCloudCatalog && isCloudMoveReady && profileNudge.isSettled}
+                onAddCloud={openCloudGuide}
+                className="py-2"
+            />
         </>
     );
     const hasChatTabs = !!selectedPlaceId || cloudSelfChannels.length > 0;

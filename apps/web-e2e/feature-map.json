@@ -28,6 +28,7 @@
         "home": [
             "cloud-list-kinds.spec.ts",
             "cloud-switch.spec.ts",
+            "home-banner-motion.spec.ts",
             "home-thread-reply.spec.ts",
             "chaos/boot-http-faults.spec.ts",
             "chaos/cloud-switch-chaos.spec.ts",

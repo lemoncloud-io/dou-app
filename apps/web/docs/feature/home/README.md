@@ -141,6 +141,13 @@ subscribes to it and is mounted only while it is fetching feeds itself — mount
 the host swaps the component out, the fetch settles, it mounts again, an endless shimmer. Invited
 clouds do not count as owned, since the pitch is "make a cloud of your own". The 24-hour dismissal is
 measured against the device clock and re-evaluated on render only, which is acceptable for a promo.
+The three banners are not decided until what could hide them has answered: the promo waits for the
+catalog, the invited clouds read (`useHomeCloudMoveCard`'s `ready`) and the missing-profile verdict
+(`isSettled`); the profile banner waits for the last two. A banner decided that way is simply there when
+home opens; only one that appears or is closed while home is on screen slides (`CollapsePresence`). The
+cost is that on a cold start the promo appears only after the socket is verified and the profile read
+answers, and not at all while the socket stays unverified, where before it showed and could be pulled
+away a beat later.
 Both banners (`CloudPromoBanner`, `PlaceProfileBanner`) take their horizontal gutter as padding on a
 wrapper, never as a margin on the card: the card is full width, and a margin on a full-width box
 overflows the page into a horizontal scroll. The Chat section still fills normally, because place selection happens

@@ -94,6 +94,37 @@ return mounted ? (
 - Under StrictMode the double mount does not swallow an `appear`.
 - There is no fallback timer: unmounting waits for the exit's `finish`, so keep exits short.
 
+## `CollapsePresence`
+
+A banner, card or notice that appears and leaves inside a column, so what is below slides instead of jumping.
+
+```tsx
+<CollapsePresence show={isVisible} ready={!isLoading}>
+    <div className="px-4 py-2">
+        <PromoBanner … />
+    </div>
+</CollapsePresence>
+```
+
+- Appearing, the wrapper grows from 0 to its height, fades in and drops `8px` (`COLLAPSE_SLIDE_PX`); closing,
+  the reverse. `base` and `emphasized`, through `usePresence`, so reduced motion and the first render do not
+  animate. Put the gutter inside it: the padding is part of the height that collapses.
+- `ready` is for a banner decided by data that arrives after the screen opens. Until it is first true the
+  wrapper renders nothing and decides nothing, so a banner the data turns on at load is simply there, not slid
+  in. Later, while `ready` is false (a refetch), it holds the last decision instead of flickering.
+- While it closes it keeps the children it last showed, so a caller can render nothing once the condition is
+  gone (a switch that returns `null`, a count that is now zero). The closing wrapper is `aria-hidden` and
+  `inert`.
+- In a flex column or grid with a row gap, the collapsed frame also takes the gap off (a negative margin on
+  the side that has a neighbour), so the gap closes with it instead of jumping when the wrapper unmounts.
+- While `ready` is false the children stay as they were when it last was true, so a label or handler can
+  lag through a refetch.
+- The social-sign-in shortcut on phone verification has no `ready`: it shows while the linked state is still
+  unknown, as it did before, so a profile that turns out linked collapses it once that arrives.
+- The six home and account banners use it: the cloud-move card, the place-profile and cloud promos on home,
+  the social-sign-in shortcut on phone verification, the subscription status on cloud management and the
+  held-clouds warning on the subscription screen.
+
 ## `useFlipList(listRef, keys, options)`
 
 Animates a reorder. Mark each row with `data-flip-key={key}` (`FLIP_KEY_ATTRIBUTE`) and pass the keys in render

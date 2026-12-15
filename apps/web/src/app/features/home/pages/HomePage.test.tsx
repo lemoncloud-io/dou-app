@@ -223,9 +223,15 @@ jest.mock('../components', () => ({
             {onOpenPlaceInfo && <button data-testid="open-place-info" onClick={onOpenPlaceInfo} />}
         </div>
     ),
-    CloudPromoBanner: ({ onAddCloud }: { onAddCloud?: () => void }) => (
-        <button data-testid="promo-banner" onClick={onAddCloud} />
-    ),
+    CloudPromoBanner: ({
+        visible = true,
+        ready = true,
+        onAddCloud,
+    }: {
+        visible?: boolean;
+        ready?: boolean;
+        onAddCloud?: () => void;
+    }) => (visible && ready ? <button data-testid="promo-banner" onClick={onAddCloud} /> : null),
     CloudSessionSheet: () => null,
     CreateChannelDialog: ({ open }: { open: boolean }) => (open ? <div data-testid="create-channel-dialog" /> : null),
     CreatePlaceDialog: ({ open }: { open: boolean }) => (open ? <div data-testid="create-place-dialog" /> : null),
@@ -278,8 +284,10 @@ const useActiveCloudPlaces = jest.fn(() => ({ places, isLoading: isPlacesLoading
 const useSwitchPlace = jest.fn(() => ({ selectedPlaceId, switchPlace: jest.fn(), isSwitching: isSwitchingPlace }));
 const requestAddCloudMock = jest.fn();
 let isProfileNudgeVisible = false;
+let isProfileNudgeSettled = true;
 const usePlaceProfileNudge = jest.fn((_options: { nick?: string | null }) => ({
     isVisible: isProfileNudgeVisible,
+    isSettled: isProfileNudgeSettled,
     dismiss: jest.fn(),
     markPresent: jest.fn(),
 }));
@@ -302,7 +310,10 @@ jest.mock('../../invite/components/HomeCloudMoveCard', () => ({
     HomeCloudMoveCard: ({ cloud }: { cloud: unknown }) =>
         cloud ? <div data-testid="home-cloud-move-card-slot" /> : null,
 }));
-jest.mock('../../invite/hooks/useCloudMove', () => ({ useHomeCloudMoveCard: () => cloudToMove }));
+let isCloudMoveReady = true;
+jest.mock('../../invite/hooks/useCloudMove', () => ({
+    useHomeCloudMoveCard: () => ({ cloud: cloudToMove, ready: isCloudMoveReady }),
+}));
 
 beforeEach(() => {
     jest.clearAllMocks();
@@ -313,6 +324,8 @@ beforeEach(() => {
     isSwitchingPlace = false;
     isProfileNudgeVisible = false;
     cloudToMove = null;
+    isCloudMoveReady = true;
+    isProfileNudgeSettled = true;
     activeCloudChannels = [];
     scopedNotifications = [];
     homeChannels = [];
@@ -353,6 +366,21 @@ describe('HomePage — relay mode', () => {
     it('renders the cloud promo banner in the Place section slot', () => {
         render(<HomePage />);
 
+        expect(screen.getByTestId('promo-banner')).toBeInTheDocument();
+    });
+
+    it('keeps the promo undecided until the invited clouds are read and the profile verdict is in', () => {
+        isCloudMoveReady = false;
+        const { rerender } = render(<HomePage />);
+        expect(screen.queryByTestId('promo-banner')).not.toBeInTheDocument();
+
+        isCloudMoveReady = true;
+        isProfileNudgeSettled = false;
+        rerender(<HomePage />);
+        expect(screen.queryByTestId('promo-banner')).not.toBeInTheDocument();
+
+        isProfileNudgeSettled = true;
+        rerender(<HomePage />);
         expect(screen.getByTestId('promo-banner')).toBeInTheDocument();
     });
 
