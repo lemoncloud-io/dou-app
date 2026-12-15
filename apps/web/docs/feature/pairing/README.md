@@ -24,7 +24,7 @@ features/pairing/
 │                               usePairingDevices (the two lists and their removals)
 └── lib/
     ├── pairingCode.ts          0734-4168 / 0734 4168 formatting, m:ss for the time left
-    ├── pairingTargets.ts       approvable clouds (owned + joined), the account's targets, counts
+    ├── pairingTargets.ts       approvable clouds (owned + joined), the account's targets, counts, the picking rules of the sheet
     ├── liveQrScanner.ts        the camera stream in the page → a code (LiveQrScanner)
     ├── scanPairingQr.ts        the camera bridge's photo → a code, or why there is none
     ├── deviceRows.ts           kind labels; QR sign-ins newest first, unclaimed marked; "3 days ago"; device numbers
@@ -64,8 +64,9 @@ started (`navigate(-2)`), or home when the app has nothing behind them.
   it signs out with the device that signed it in, and "Get started", which leaves the way the toast used to. The clouds are
   the created ones from the catalog plus the clouds the approval named (the claim answer's `targets`),
   named through `usePairingCloudName`. "My cloud" and "invited cloud" wait for the catalog to be read, so a
-  created cloud is never marked joined while it loads. A one-cloud approval names that cloud instead and
-  lists it alone, unmarked. A phone signed in this way gets the same screen;
+  created cloud is never marked joined while it loads. A cloud-only approval names its clouds instead and
+  lists them without DoU Home, unmarked. With one cloud the title names it; with several it counts them
+  ("3 clouds are linked") and the line below says which one the device entered first. A phone signed in this way gets the same screen;
   it replaces the old "secondary device" toast.
 - Leaving the screen stops the polling. A pending pairing expires on the server after three minutes;
   there is no cancel call.
@@ -74,7 +75,7 @@ started (`navigate(-2)`), or home when the app has nothing behind them.
 
 When the approver chose one of its clouds, the code screen's flow enters that cloud as a guest through
 the ordinary cloud switch — the relay's delegation answers for the approving account in that cloud —
-and adds the cloud to the paired-cloud list (`runtime.session` docs). The tokens are re-issued through
+and adds the cloud to the paired-cloud list (the other clouds of a multi-cloud approval join the list when the flow finishes, without being entered, so the home switch sheet lists them too) (`runtime.session` docs). The tokens are re-issued through
 the delegation before the switch, so a browser that holds older tokens for the same cloud (an invite
 it accepted earlier, while on DoU Home) becomes the approver there at once, not silently at the next
 check. The browser stays a relay guest. The home switch sheet then lists the cloud under "Approved
@@ -121,7 +122,7 @@ server's. The relay refuses a guest's approval of the account in any case.
 2. **The check.** A full screen with a close button: "Sign in this device?" — any device can show the
    QR (a computer, a tablet, another phone) — a card with the requester's kind of device and "the
    device that just showed a QR", and what it can use: DoU Home and "N clouds (created · joined)",
-   with a zero count left out. An ⓘ explains "Link one cloud only" for a shared device. "Don't tap
+   with a zero count left out. An ⓘ explains "Pick clouds to link" for a shared device. "Don't tap
    this unless you just showed this QR" sits right above the button. A developer tool (`purpose:
 'debug'`) adds a warning and a checkbox, and approval stays off until it is ticked.
 3. **Sign in.** The one button approves the account **and every cloud the account is in**, in one
@@ -136,10 +137,20 @@ server's. The relay refuses a guest's approval of the account in any case.
    left out. An account session alone does not carry an invited
    cloud's membership, which belongs to the device user that accepted the invite; naming the cloud in
    the same approval is what lets the computer in.
-4. **Link one cloud only.** A link under the button, shown when there is a cloud, opens a sheet of the
-   clouds (the active one first — only the sheet is reordered, never the approval); tapping one approves that cloud alone. The computer then stays a
-   relay guest with no account settings, and more clouds are added one approval at a time from its
-   "Add a cloud with another device".
+4. **Pick clouds to link.** A link under the button, shown when there is a cloud, opens a sheet of checkboxes,
+   one row per cloud, created ones first and then invited ones (the active cloud moves to the top — only
+   the sheet is reordered). The account is not a row; "Sign in" is the way to hand it over. Only the
+   active cloud starts checked. "Select all" and "Clear all" are one button, a line says how many are
+   picked (at most 20), and once 20 are checked the other rows turn off. The button reads "Link" and stays
+   off with nothing checked, names the cloud when one is checked and counts them from two up. One cloud
+   goes as an object, several as an array: the active cloud first if it is checked, then the order of
+   the sheet. The first target is where the computer first enters. The computer stays a relay guest
+   with no account settings, and the clouds it did not get are added from its "Add a cloud with
+   another device".
+   A `403 … cloud[a,b] is not available` leaves the sheet open: `runtime.session.refusedCloudIdsOf` reads
+   the ids, `usePairingApproval` keeps them as `refusedIds`, and those rows turn off, uncheck and say
+   "Can't be linked right now" under a line above the list. Tapping again sends the approval only, without
+   a new lookup, because the code is still waiting. A 403 that names no cloud keeps the old single error line.
 5. **The answer.** Sign in or decline, a toast, and back. Errors come from
    `runtime.session.classifyPairingError` (404 not found, `400 … pairing expired`, 403 on the code or on
    the target, 409 already handled), each with its own sentence and what to do next.

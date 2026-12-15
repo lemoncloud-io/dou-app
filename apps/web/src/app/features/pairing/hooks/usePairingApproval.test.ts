@@ -6,11 +6,15 @@ const checkPairing = jest.fn();
 const approvePairing = jest.fn();
 const denyPairing = jest.fn();
 const classify = jest.fn((_op: string, _e: unknown) => 'notFound');
+const refusedIds = jest.fn((_e: unknown): string[] => []);
 
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
         data: { useRuntimeRepositories: () => ({ pairing: { checkPairing, approvePairing, denyPairing } }) },
-        session: { classifyPairingError: (op: string, e: unknown) => classify(op, e) },
+        session: {
+            classifyPairingError: (op: string, e: unknown) => classify(op, e),
+            refusedCloudIdsOf: (e: unknown) => refusedIds(e),
+        },
     })
 );
 
@@ -104,6 +108,59 @@ describe('usePairingApproval', () => {
         expect(classify).toHaveBeenLastCalledWith('approve', expect.any(Error));
         expect(result.current.error).toBe('alreadyHandled');
         expect(result.current.state).toEqual({ step: 'confirm', check: CHECK });
+    });
+
+    it('keeps the refused clouds of a 403 and adds to them on the next one', async () => {
+        const { result } = renderHook(() => usePairingApproval());
+        await type(result, '07344168');
+        classify.mockReturnValue('targetRefused');
+        refusedIds.mockReturnValueOnce(['b']).mockReturnValueOnce(['b', 'c']);
+        approvePairing.mockRejectedValue(new Error('403'));
+
+        await act(async () => {
+            await result.current.approve([
+                { type: 'cloud', cloudId: 'a' },
+                { type: 'cloud', cloudId: 'b' },
+            ]);
+        });
+        expect(result.current.refusedIds).toEqual(['b']);
+        expect(result.current.state).toEqual({ step: 'confirm', check: CHECK });
+
+        await act(async () => {
+            await result.current.approve({ type: 'cloud', cloudId: 'a' });
+        });
+        expect(result.current.refusedIds).toEqual(['b', 'c']);
+        expect(refusedIds).toHaveBeenCalledTimes(2);
+    });
+
+    it('reads no refused clouds from an error that is not a target refusal', async () => {
+        const { result } = renderHook(() => usePairingApproval());
+        await type(result, '07344168');
+        classify.mockReturnValue('alreadyHandled');
+        approvePairing.mockRejectedValueOnce(new Error('409'));
+
+        await act(async () => {
+            await result.current.approve({ type: 'relay' });
+        });
+
+        expect(refusedIds).not.toHaveBeenCalled();
+        expect(result.current.refusedIds).toEqual([]);
+    });
+
+    it('forgets the refused clouds when another code is looked up', async () => {
+        const { result } = renderHook(() => usePairingApproval());
+        await type(result, '07344168');
+        classify.mockReturnValue('targetRefused');
+        refusedIds.mockReturnValueOnce(['b']);
+        approvePairing.mockRejectedValueOnce(new Error('403'));
+        await act(async () => {
+            await result.current.approve({ type: 'cloud', cloudId: 'b' });
+        });
+
+        await type(result, '1234');
+        await type(result, '12345678');
+
+        expect(result.current.refusedIds).toEqual([]);
     });
 
     it('declines', async () => {

@@ -68,6 +68,24 @@ describe('PairingDoneView', () => {
         expect(Array.from(rows()).map(row => row.textContent)).toEqual(['Ccached-c1']);
     });
 
+    it('counts the clouds of a cloud-only approval and names the first one it entered', () => {
+        render(
+            <PairingDoneView
+                target={{ type: 'cloud', cloudId: 'c1' }}
+                targets={[
+                    { type: 'cloud', cloudId: 'c1' },
+                    { type: 'cloud', cloudId: 'c2' },
+                    { type: 'cloud', cloudId: 'c3' },
+                ]}
+                onStart={jest.fn()}
+            />
+        );
+
+        expect(screen.getByTestId('pairing-done-title').textContent).toBe('pairing.done.cloudsTitle:{"count":3}');
+        expect(screen.getByText('pairing.done.cloudsBody:{"cloud":"cached-c1"}')).not.toBeNull();
+        expect(rows()).toHaveLength(3);
+    });
+
     it('labels no cloud as created or joined before the cloud list is read', () => {
         mockCatalogRead = false;
         render(

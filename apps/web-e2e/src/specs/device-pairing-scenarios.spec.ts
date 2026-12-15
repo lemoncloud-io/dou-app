@@ -35,13 +35,13 @@ const TERMS: Record<Lang, { signInWithAnother: string; cloudToLink: string; link
     en: {
         signInWithAnother: 'Sign in with another device',
         cloudToLink: 'Cloud to link',
-        linkOneCloud: 'Link one cloud only',
+        linkOneCloud: 'Pick clouds to link',
         signOut: 'Sign out',
     },
     ko: {
         signInWithAnother: '다른 기기로 로그인',
         cloudToLink: '연동할 클라우드',
-        linkOneCloud: '클라우드 하나만 연동하기',
+        linkOneCloud: '클라우드 골라서 연동하기',
         signOut: '로그아웃',
     },
 };
@@ -493,7 +493,7 @@ for (const lang of ['en', 'ko'] as const) {
             expect(shell.received('OpenCamera')).toHaveLength(1);
         });
 
-        test(`14 link one cloud only: the sheet and a single-cloud approval (${lang})`, async ({
+        test(`14 pick clouds: the sheet and a several-cloud approval (${lang})`, async ({
             page,
             shell,
             backend,
@@ -511,14 +511,89 @@ for (const lang of ['en', 'ko'] as const) {
             await expect(sheet.getByRole('heading', { name: terms.cloudToLink })).toBeVisible();
             await expect(page.getByTestId('pairing-approve-cloud-list').getByRole('listitem')).toHaveCount(3);
             await expect(page.getByTestId('pairing-target-1000009')).toContainText(t('pairing.done.joined'));
-            await evidence.shot(`${lang} 14 the cloud to link`);
-            await page.getByTestId('pairing-target-1000009').click();
+            await expect(page.getByTestId('pairing-target-1000002')).toContainText(t('pairing.done.owned'));
+            await expect(page.getByTestId('pairing-approve-pick-submit')).toBeDisabled();
+            await expect(page.getByTestId('pairing-approve-pick-count')).toHaveText(
+                t('pairing.approve.pickCount', { count: 0, max: 20 })
+            );
 
+            await page.getByTestId('pairing-target-1000009').click();
+            await expect(page.getByTestId('pairing-target-1000009')).toHaveAttribute('aria-checked', 'true');
+            await expect(page.getByTestId('pairing-approve-pick-submit')).toHaveText(
+                t('pairing.approve.pickSubmitOne', { cloud: 'Lime' })
+            );
+            await page.getByTestId('pairing-target-1000010').click();
+            await expect(page.getByTestId('pairing-approve-pick-submit')).toHaveText(
+                t('pairing.approve.pickSubmitMany', { count: 2 })
+            );
+            await evidence.shot(`${lang} 14 the clouds to link`);
+            await page.getByTestId('pairing-approve-pick-submit').click();
             await expect(page.getByText(t('pairing.approve.approved'), { exact: true })).toBeVisible();
-            expect(relay.approvals).toEqual([{ target: { type: 'cloud', cloudId: '1000009' } }]);
+            expect(relay.approvals).toEqual([
+                {
+                    target: [
+                        { type: 'cloud', cloudId: '1000009' },
+                        { type: 'cloud', cloudId: '1000010' },
+                    ],
+                },
+            ]);
         });
 
-        test(`14 a cloud the relay refuses says it can't be linked (${lang})`, async ({
+        test(`14 pick clouds: a refused cloud is left out and the rest go on a second tap (${lang})`, async ({
+            page,
+            shell,
+            backend,
+            shellPlatform,
+            evidence,
+        }) => {
+            shell.handle('OAuthLogin', () => ({ result: googleCredential(shellPlatform) }));
+            const relay = phoneRelay(backend, {
+                approve: index => {
+                    if (index === 1) throw new HttpStatusError(403, '403 FORBIDDEN - cloud[1000010] is not available');
+                    return undefined;
+                },
+            });
+
+            await signInPhone(page, lang);
+            await openApproveFromMy(page, lang);
+            await page.getByTestId('pairing-approve-input').fill(CODE);
+            await page.getByTestId('pairing-approve-one-cloud').click();
+            await page.getByTestId('pairing-approve-pick-all').click();
+            await page.getByTestId('pairing-approve-pick-submit').click();
+
+            await expect(page.getByTestId('pairing-approve-pick-refused')).toHaveText(
+                t('pairing.approve.pickRefusedNote')
+            );
+            await expect(page.getByTestId('pairing-target-1000010')).toHaveAttribute('aria-checked', 'false');
+            await expect(page.getByTestId('pairing-target-1000010')).toBeDisabled();
+            await expect(page.getByTestId('pairing-target-1000010')).toContainText(t('pairing.approve.pickRefused'));
+            await expect(page.getByTestId('pairing-approve-pick-submit')).toHaveText(
+                t('pairing.approve.pickSubmitMany', { count: 2 })
+            );
+            await evidence.shot(`${lang} 14 a refused cloud is left out`);
+            expect(relay.checks).toEqual([{ code: CODE }]);
+
+            await page.getByTestId('pairing-approve-pick-submit').click();
+            await expect(page.getByText(t('pairing.approve.approved'), { exact: true })).toBeVisible();
+            expect(relay.approvals).toEqual([
+                {
+                    target: [
+                        { type: 'cloud', cloudId: '1000002' },
+                        { type: 'cloud', cloudId: '1000009' },
+                        { type: 'cloud', cloudId: '1000010' },
+                    ],
+                },
+                {
+                    target: [
+                        { type: 'cloud', cloudId: '1000002' },
+                        { type: 'cloud', cloudId: '1000009' },
+                    ],
+                },
+            ]);
+            expect(relay.checks).toHaveLength(1);
+        });
+
+        test(`14 a cloud the relay refuses without naming it says it can't be linked (${lang})`, async ({
             page,
             shell,
             backend,
@@ -536,11 +611,12 @@ for (const lang of ['en', 'ko'] as const) {
             await page.getByTestId('pairing-approve-input').fill(CODE);
             await page.getByTestId('pairing-approve-one-cloud').click();
             await page.getByTestId('pairing-target-1000009').click();
+            await page.getByTestId('pairing-approve-pick-submit').click();
             await expect(page.getByTestId('pairing-approve-error')).toHaveText(
                 t('pairing.approve.errors.targetRefused')
             );
-            await expect(page.getByTestId('pairing-approve-submit')).toBeEnabled();
-            expect(relay.approvals).toHaveLength(1);
+            await expect(page.getByTestId('pairing-approve-pick-submit')).toBeEnabled();
+            expect(relay.approvals).toEqual([{ target: { type: 'cloud', cloudId: '1000009' } }]);
         });
 
         test(`Q1 an expired code on the phone asks for the other device's screen again (${lang})`, async ({

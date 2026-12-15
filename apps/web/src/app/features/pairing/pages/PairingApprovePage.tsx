@@ -31,9 +31,18 @@ import { deviceKindKey } from '../../../utils/deviceKind';
 import { formatPairingCode } from '../lib/pairingCode';
 import {
     accountTargets,
+    approveTargetOf,
+    choosable,
     cloudCounts,
+    initialPick,
+    isEveryPicked,
+    MAX_PAIRING_TARGETS,
     pairingClouds,
+    pickButton,
+    pickedTargets,
     singleCloudChoices,
+    toggleAllPicks,
+    togglePick,
     type PairingCloud,
 } from '../lib/pairingTargets';
 import { scanPairingQr, type PairingQrScan } from '../lib/scanPairingQr';
@@ -76,7 +85,7 @@ const PairingApproveScreen = () => {
     const { t } = useTranslation();
     const { toast } = useToast();
     const navigate = useNavigateWithTransition();
-    const { code, setCode, state, error, approve, deny, retry } = usePairingApproval();
+    const { code, setCode, state, error, refusedIds, approve, deny, retry } = usePairingApproval();
     const { clouds, ready: cloudsReady, joinedFailed } = useApprovableClouds();
     const { selectedCloudId } = runtime.session.useSessionSelection();
     const [scanNote, setScanNote] = useState<string | null>(null);
@@ -143,6 +152,7 @@ const PairingApproveScreen = () => {
                 joinedFailed={joinedFailed}
                 busy={state.step === 'deciding'}
                 error={errorLine}
+                refusedIds={refusedIds}
                 onApprove={approve}
                 onDeny={deny}
                 onClose={() => navigate(-1)}
@@ -224,6 +234,7 @@ const ConfirmStep = ({
     joinedFailed,
     busy,
     error,
+    refusedIds,
     onApprove,
     onDeny,
     onClose,
@@ -235,6 +246,7 @@ const ConfirmStep = ({
     joinedFailed: boolean;
     busy: boolean;
     error: ReactNode;
+    refusedIds: string[];
     onApprove: (target: PairingApproveTarget) => void;
     onDeny: () => void;
     onClose: () => void;
@@ -242,6 +254,7 @@ const ConfirmStep = ({
     const { t } = useTranslation();
     const [debugConfirmed, setDebugConfirmed] = useState(false);
     const [pickingCloud, setPickingCloud] = useState(false);
+    const [picked, setPicked] = useState<string[]>([]);
     const isPhone = check.client.platform === 'ios' || check.client.platform === 'android';
     const isDebug = check.purpose === 'debug';
     const targets = accountTargets(clouds);
@@ -250,10 +263,24 @@ const ConfirmStep = ({
     const counts = cloudCounts(sent);
     const blocked = busy || (isDebug && !debugConfirmed);
 
-    const approveOne = (cloudId: string) => {
-        setPickingCloud(false);
-        onApprove({ type: 'cloud', cloudId });
+    const refused = new Set(refusedIds);
+    const choices = singleCloudChoices(clouds, activeCloudId);
+    const usable = choosable(clouds, activeCloudId, refused);
+    const chosen = picked.filter(id => !refused.has(id));
+    const atLimit = chosen.length >= MAX_PAIRING_TARGETS;
+    const button = pickButton(usable, chosen);
+
+    const openPicker = () => {
+        setPicked(initialPick(clouds, activeCloudId));
+        setPickingCloud(true);
     };
+
+    const pickLabel =
+        button.kind === 'one'
+            ? t('pairing.approve.pickSubmitOne', { cloud: button.cloud.name || button.cloud.id })
+            : button.kind === 'many'
+              ? t('pairing.approve.pickSubmitMany', { count: button.count })
+              : t('pairing.approve.pickSubmitNone');
 
     return (
         <div className="flex h-full flex-col bg-background" data-testid="pairing-approve-confirm">
@@ -369,7 +396,7 @@ const ConfirmStep = ({
                 {clouds.length > 0 && (
                     <TextLink
                         className="h-11 underline"
-                        onClick={() => setPickingCloud(true)}
+                        onClick={openPicker}
                         disabled={blocked || !cloudsReady}
                         data-testid="pairing-approve-one-cloud"
                     >
@@ -388,22 +415,74 @@ const ConfirmStep = ({
                 title={t('pairing.approve.pickTitle')}
                 description={t('pairing.approve.pickBody')}
                 closeLabel={t('common.close')}
+                footer={
+                    <div className="flex flex-col gap-2 px-4 pt-2 pb-4">
+                        <Button
+                            size="lg"
+                            fullWidth
+                            onClick={() => onApprove(approveTargetOf(pickedTargets(usable, chosen)))}
+                            disabled={blocked || button.kind === 'none'}
+                            loading={busy}
+                            data-testid="pairing-approve-pick-submit"
+                        >
+                            {pickLabel}
+                        </Button>
+                        <SafeAreaBottomSpacer />
+                    </div>
+                }
             >
                 <p aria-hidden className="px-5 pb-2 text-[14px] leading-[1.5] text-description">
                     {t('pairing.approve.pickBody')}
                 </p>
+                {refusedIds.length > 0 && (
+                    <p
+                        className="px-5 pb-2 text-[14px] leading-[1.5] text-destructive"
+                        role="alert"
+                        data-testid="pairing-approve-pick-refused"
+                    >
+                        {t('pairing.approve.pickRefusedNote')}
+                    </p>
+                )}
+                <div className="flex items-center justify-between px-5 pb-1">
+                    <span className="text-[13px] text-description" data-testid="pairing-approve-pick-count">
+                        {t('pairing.approve.pickCount', { count: chosen.length, max: MAX_PAIRING_TARGETS })}
+                    </span>
+                    <TextLink
+                        onClick={() => setPicked(toggleAllPicks(usable, chosen))}
+                        disabled={busy || usable.length === 0}
+                        data-testid="pairing-approve-pick-all"
+                    >
+                        {isEveryPicked(usable, chosen)
+                            ? t('pairing.approve.pickClearAll')
+                            : t('pairing.approve.pickSelectAll')}
+                    </TextLink>
+                </div>
                 <ul className="pb-4" data-testid="pairing-approve-cloud-list">
-                    {singleCloudChoices(clouds, activeCloudId).map(cloud => (
-                        <li key={cloud.id}>
-                            <ListRow
-                                leading={<CloudAvatar name={cloud.name || cloud.id} size="md" />}
-                                title={cloud.name || cloud.id}
-                                subtitle={cloud.kind === 'owned' ? t('pairing.done.owned') : t('pairing.done.joined')}
-                                onClick={() => approveOne(cloud.id)}
-                                data-testid={`pairing-target-${cloud.id}`}
-                            />
-                        </li>
-                    ))}
+                    {choices.map(cloud => {
+                        const isRefused = refused.has(cloud.id);
+                        const isChosen = chosen.includes(cloud.id);
+                        return (
+                            <li key={cloud.id}>
+                                <ListRow
+                                    role="checkbox"
+                                    aria-checked={isChosen}
+                                    leading={<CloudAvatar name={cloud.name || cloud.id} size="md" />}
+                                    title={cloud.name || cloud.id}
+                                    subtitle={
+                                        isRefused
+                                            ? t('pairing.approve.pickRefused')
+                                            : cloud.kind === 'owned'
+                                              ? t('pairing.done.owned')
+                                              : t('pairing.done.joined')
+                                    }
+                                    trailing={<Checkbox checked={isChosen} interactive={false} />}
+                                    onClick={() => setPicked(togglePick(chosen, cloud.id))}
+                                    disabled={busy || isRefused || (atLimit && !isChosen)}
+                                    data-testid={`pairing-target-${cloud.id}`}
+                                />
+                            </li>
+                        );
+                    })}
                 </ul>
             </BottomSheet>
         </div>
