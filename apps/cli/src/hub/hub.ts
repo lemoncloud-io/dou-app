@@ -95,14 +95,14 @@ export const HUB_TOOLS: ToolSpec[] = [
     {
         name: 'profile_delete',
         description:
-            'Delete a numbered profile folder (prod-2, dev-3) and everything in it: its sign-in, storage and settings. It cannot be undone. Its engine must not be running, DoU Studio must not host it, and neither the stage default nor the default profile can be deleted. Its Claude and Codex registrations are removed too.',
+            'Delete a numbered profile folder (prod-2, dev-3) and everything in it: its sign-in, storage and settings. It cannot be undone. Its engine must not be running and DoU Studio must not host it (close it first with profile_close), and neither the stage default nor the default profile can be deleted. Its Claude and Codex registrations are removed too.',
         inputSchema: object({ profile: PROFILE_PROPERTY }, ['profile']),
         annotations: { destructiveHint: true },
     },
     {
         name: 'profile_stop',
         description:
-            "Stop a profile's engine: its background service when the service runs it, otherwise the engine the hub or a terminal started. The profile then stays stopped, and calls to it fail, until profile_start. An engine DoU Studio runs is refused; close the profile in Studio instead.",
+            "Stop a profile's engine: its background service when the service runs it, otherwise the engine the hub or a terminal started. The profile then stays stopped, and calls to it fail, until profile_start. An engine DoU Studio runs is refused; close the profile with profile_close instead.",
         inputSchema: object({ profile: PROFILE_PROPERTY }, ['profile']),
     },
     {
@@ -125,6 +125,12 @@ export const HUB_TOOLS: ToolSpec[] = [
         name: 'profile_show',
         description:
             'Show a profile in DoU Studio: puts it in the focused pane and focuses it, opening it in Studio when needed. Changes what the person sees; use it when asked.',
+        inputSchema: object({ profile: PROFILE_PROPERTY }, ['profile']),
+    },
+    {
+        name: 'profile_close',
+        description:
+            'Close a profile in DoU Studio: its DoU view and mini-app windows close, the engine Studio runs for it stops, and it stays stopped until profile_show or profile_start opens it again. The profile that started Studio, and the only profile Studio shows, are refused. Changes what the person sees; use it when asked.',
         inputSchema: object({ profile: PROFILE_PROPERTY }, ['profile']),
     },
     {
@@ -355,7 +361,7 @@ export const createHub = ({
         return ref ? resolveKnown(ref) : defaultDir();
     };
 
-    const studioCall = async (method: string, params: Record<string, unknown>): Promise<unknown> => {
+    const studioCall = async (method: string, params: Record<string, unknown>, feature: string): Promise<unknown> => {
         const { studio } = await refreshStudio();
         if (!studio) {
             throw new AgentToolError('shell_unavailable', 'DoU Studio is not running, so this tool cannot run.');
@@ -364,7 +370,7 @@ export const createHub = ({
             return await shell(studio)(method, params);
         } catch (error) {
             if (error instanceof AgentToolError && /unknown method/i.test(error.message)) {
-                throw new AgentToolError('studio_outdated', 'This DoU Studio has no split view yet; update it.');
+                throw new AgentToolError('studio_outdated', `This DoU Studio has no ${feature} yet; update it.`);
             }
             throw error;
         }
@@ -514,7 +520,21 @@ export const createHub = ({
                 .slice(0, limit);
             return { entries };
         },
-        profile_show: async args => studioCall('profiles.show', { dir: await target(args) }),
+        profile_show: async args => {
+            const dir = await target(args);
+            const shown = await studioCall('profiles.show', { dir }, 'split view');
+            clearStopped(dir);
+            starter.forget?.(dir);
+            return shown;
+        },
+        profile_close: async args => {
+            const dir = await target(args);
+            const closed = (await studioCall('profiles.close', { dir }, 'profile closing')) as Record<string, unknown>;
+            upstreams.get(profileKey(dir))?.close();
+            upstreams.delete(profileKey(dir));
+            starter.forget?.(dir);
+            return { ...closed, profile: folderOf(dir), closed: true };
+        },
         split_set: async args => {
             const list = Array.isArray(args.profiles) ? args.profiles : [];
             if (list.length < 1 || list.length > 4 || list.some(ref => typeof ref !== 'string')) {
@@ -522,7 +542,7 @@ export const createHub = ({
             }
             const dirs: string[] = [];
             for (const ref of list as string[]) dirs.push(await resolveKnown(ref));
-            return studioCall('profiles.split', { dirs });
+            return studioCall('profiles.split', { dirs }, 'split view');
         },
     };
 

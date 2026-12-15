@@ -587,9 +587,14 @@ pub async fn studio_profile_rename(
     webview: Webview,
     app: AppHandle,
     name: String,
+    dir: Option<String>,
 ) -> Result<Value, String> {
     from_studio(&webview)?;
-    tauri::async_runtime::spawn_blocking(move || super::profiles::rename(&app, &name))
+    let dir = dir.map(std::path::PathBuf::from);
+    if dir.as_deref().is_some_and(|dir| !dir.is_absolute()) {
+        return Err("dir must be an absolute folder".to_string());
+    }
+    tauri::async_runtime::spawn_blocking(move || super::profiles::rename(&app, dir, &name))
         .await
         .map_err(|e| e.to_string())?
 }

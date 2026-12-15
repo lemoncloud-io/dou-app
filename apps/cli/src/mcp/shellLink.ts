@@ -13,7 +13,7 @@ const unavailable = (): AgentToolError =>
 
 const AREA_HINT = 'The person allows areas in the Studio permission table; an agent cannot turn one on.';
 
-const SHELL_CODES = ['not_allowed', 'unknown_key', 'bad_value', 'unavailable', 'failed'];
+const SHELL_CODES = ['not_allowed', 'not_hosted', 'unknown_key', 'bad_value', 'unavailable', 'failed'];
 
 const STUDIO_NOT_READY = 'This profile is not ready in DoU Studio yet; try again in a moment.';
 const STUDIO_FAILED = 'The shell could not apply this; logs_tail with file shell has the details.';
@@ -41,7 +41,8 @@ export const shellError = (error: { message?: string; data?: unknown }): AgentTo
     if (coded.code === 'unavailable') return new AgentToolError('studio_not_ready', STUDIO_NOT_READY);
     if (coded.code === 'failed') return new AgentToolError('studio_failed', STUDIO_FAILED);
     const where = coded.area ? ` (area: ${coded.area})` : '';
-    const hint = coded.code === 'not_allowed' ? ` ${AREA_HINT}` : '';
+    const aboutArea = coded.area !== undefined || /^the agent may not /.test(coded.text);
+    const hint = coded.code === 'not_allowed' && aboutArea ? ` ${AREA_HINT}` : '';
     return new AgentToolError(coded.code, `${coded.text}${where}.${hint}`);
 };
 

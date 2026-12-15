@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-studio-profile-delete"
+description = "Enables the studio_profile_delete command without any pre-configured scope."
+commands.allow = ["studio_profile_delete"]
+
+[[permission]]
+identifier = "deny-studio-profile-delete"
+description = "Denies the studio_profile_delete command without any pre-configured scope."
+commands.deny = ["studio_profile_delete"]

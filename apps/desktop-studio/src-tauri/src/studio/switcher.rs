@@ -57,6 +57,7 @@ pub fn listing(app: &AppHandle) -> Value {
                 "color": color_of(host.id.as_str()),
                 "focused": panes.focused.as_ref() == Some(&host.id),
                 "shown": panes.is_shown(&host.id),
+                "closable": all.may_close(&host.id).is_ok(),
                 "unread": host.unread(),
             })
         })
@@ -65,6 +66,7 @@ pub fn listing(app: &AppHandle) -> Value {
         "profiles": profiles,
         "panes": panes.shown.iter().filter_map(dir_of).collect::<Vec<_>>(),
         "focused": panes.focused.as_ref().and_then(dir_of),
+        "sharesWindow": !super::profiles::hosts_one_profile(),
     })
 }
 

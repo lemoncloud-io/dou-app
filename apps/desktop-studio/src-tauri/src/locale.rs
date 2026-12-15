@@ -133,6 +133,11 @@ pub enum Text {
     ProfileRunning,
     RenameProfile,
     OpenInNewWindow,
+    RenameTab,
+    PutLeft,
+    PutRight,
+    CloseProfile,
+    DeleteProfile,
 }
 
 pub fn text(lang: Lang, key: Text) -> &'static str {
@@ -171,6 +176,11 @@ pub fn text(lang: Lang, key: Text) -> &'static str {
         (Lang::Ko, ProfileRunning) => "실행 중",
         (Lang::Ko, RenameProfile) => "이 창의 프로필 이름 바꾸기…",
         (Lang::Ko, OpenInNewWindow) => "새 창에서 열기",
+        (Lang::Ko, RenameTab) => "이름 바꾸기…",
+        (Lang::Ko, PutLeft) => "왼쪽 패널에 놓기",
+        (Lang::Ko, PutRight) => "오른쪽 패널에 놓기",
+        (Lang::Ko, CloseProfile) => "닫기",
+        (Lang::Ko, DeleteProfile) => "삭제…",
         (Lang::En, SignedIn) => "Signed in",
         (Lang::En, SignedInShared) => "Signed in · shared with the dou command",
         (Lang::En, Guest) => "Using DoU as a guest",
@@ -206,6 +216,11 @@ pub fn text(lang: Lang, key: Text) -> &'static str {
         (Lang::En, ProfileRunning) => "running",
         (Lang::En, RenameProfile) => "Rename This Window's Profile…",
         (Lang::En, OpenInNewWindow) => "Open in a New Window",
+        (Lang::En, RenameTab) => "Rename…",
+        (Lang::En, PutLeft) => "Put in the Left Pane",
+        (Lang::En, PutRight) => "Put in the Right Pane",
+        (Lang::En, CloseProfile) => "Close",
+        (Lang::En, DeleteProfile) => "Delete…",
     }
 }
 
@@ -256,6 +271,11 @@ mod tests {
             Text::WideningTitle,
             Text::Conflict,
             Text::ShowStudio,
+            Text::RenameTab,
+            Text::PutLeft,
+            Text::PutRight,
+            Text::CloseProfile,
+            Text::DeleteProfile,
         ] {
             assert_ne!(text(Lang::Ko, key), text(Lang::En, key));
         }

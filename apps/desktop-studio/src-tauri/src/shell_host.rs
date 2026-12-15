@@ -338,6 +338,10 @@ impl Host for ShellHost {
         })
     }
 
+    fn profiles_close(&self, dir: &str) -> Result<Value, String> {
+        crate::studio::manage::close(&self.app, std::path::Path::new(dir))
+    }
+
     fn profiles_split(&self, dirs: Vec<String>) -> Result<Value, String> {
         on_main(&self.app, move |app| {
             let ids = dirs
@@ -369,7 +373,7 @@ fn settle(app: &AppHandle) {
 
 const MAIN_THREAD_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
 
-fn on_main<T: Send + 'static>(
+pub(crate) fn on_main<T: Send + 'static>(
     app: &AppHandle,
     work: impl FnOnce(&AppHandle) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {

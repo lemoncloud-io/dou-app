@@ -4,6 +4,8 @@ import type { Server, Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
+import { AgentToolError } from '@chatic/agent-tools';
+
 import { createHub, HUB_TOOLS, tagNotification, withProfileParam } from './hub';
 import type { EngineStarter } from './engineStart';
 import type { Hub } from './hub';
@@ -15,6 +17,7 @@ interface FakeEngine {
     calls: { name: string; arguments: Record<string, unknown> }[];
     push(text: string): void;
     raw(line: string): void;
+    connected(): number;
     close(): Promise<void>;
 }
 
@@ -80,6 +83,7 @@ const startEngine = (dir: string, delayMs = 0): Promise<FakeEngine> => {
                         )
                     ),
                 raw: line => sockets.forEach(socket => socket.write(`${line}\n`)),
+                connected: () => sockets.filter(socket => !socket.closed).length,
                 close: () =>
                     new Promise(done => {
                         sockets.forEach(socket => socket.destroy());
@@ -114,6 +118,18 @@ const startStudio = (dir: string, profiles: () => string[], splits: unknown[] = 
 };
 
 const pause = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
+
+const listenAsStudio = (dir: string): Promise<Server> =>
+    new Promise(resolve => {
+        const server = createServer(socket => {
+            socket.setEncoding('utf8');
+            socket.on('data', (chunk: string) => {
+                const request = JSON.parse(chunk.split('\n')[0] ?? '{}') as { id?: unknown };
+                socket.write(`${JSON.stringify({ jsonrpc: '2.0', id: request.id, result: {} })}\n`);
+            });
+        });
+        server.listen(join(dir, 'shell.sock'), () => resolve(server));
+    });
 
 describe('the MCP hub', () => {
     let root: string;
@@ -402,6 +418,102 @@ describe('the MCP hub', () => {
         expect((await tool('split_set', { profiles: ['prod', 'prod-2'] })).body.code).toBe('shell_unavailable');
         expect((await tool('split_set', { profiles: [] })).body.code).toBe('bad_params');
         expect((await tool('profile_show', { profile: 'prod-2' })).body.code).toBe('shell_unavailable');
+        expect((await tool('profile_close', { profile: 'prod-2' })).body.code).toBe('shell_unavailable');
+    });
+
+    describe('with DoU Studio running', () => {
+        let studio: Server;
+        let asked: { method: string; params: unknown }[];
+        let answers: Record<string, (params: Record<string, unknown>) => unknown>;
+        const second = (): string => join(root, '.dou', 'prod-2');
+
+        beforeEach(async () => {
+            hub.dispose();
+            studio = await listenAsStudio(home);
+            asked = [];
+            answers = {
+                'profiles.list': () => ({
+                    profiles: [
+                        { dir: home, shown: true, focused: true },
+                        { dir: second(), shown: false },
+                    ],
+                }),
+            };
+            hub = createHub({
+                roots: rootsFor(root, 'prod'),
+                home,
+                version: 'test',
+                starter: { start: spawnInto },
+                send: line => sent.push(JSON.parse(line) as Record<string, unknown>),
+                rescanMs: 60_000,
+                shell: () => async (method, params) => {
+                    asked.push({ method, params });
+                    const answer = answers[method];
+                    if (!answer) throw new AgentToolError('shell_error', `unknown method ${method}`);
+                    return answer((params ?? {}) as Record<string, unknown>);
+                },
+            });
+            await call('initialize', {});
+        });
+
+        afterEach(async () => {
+            await new Promise(done => studio.close(() => done(undefined)));
+        });
+
+        it('closes a profile through Studio and drops its engine connection', async () => {
+            expect((await tool('message_send', { profile: 'prod-2' })).body).toEqual({ from: 'prod-2' });
+            const engine = engines.find(each => each.dir === second());
+            const before = engine?.connected() ?? 0;
+            answers['profiles.close'] = params => ({ closed: params.dir, panes: [home], focused: home });
+            const closed = await tool('profile_close', { profile: 'prod-2' });
+            expect(closed.body).toEqual({
+                closed: true,
+                profile: 'prod-2',
+                panes: [home],
+                focused: home,
+            });
+            expect(asked.filter(entry => entry.method === 'profiles.close')).toEqual([
+                { method: 'profiles.close', params: { dir: second() } },
+            ]);
+            for (let tries = 0; tries < 20 && engine?.connected() === before; tries++) await pause(25);
+            expect(engine?.connected()).toBe(before - 1);
+        });
+
+        it('passes on the refusals for the starting profile and an unhosted one', async () => {
+            answers['profiles.close'] = params => {
+                if (params.dir === home) {
+                    throw new AgentToolError('not_allowed', 'this profile started DoU Studio.');
+                }
+                throw new AgentToolError('not_hosted', 'DoU Studio does not host this profile.');
+            };
+            expect((await tool('profile_close', { profile: 'prod' })).body.code).toBe('not_allowed');
+            expect((await tool('profile_close', { profile: 'prod-2' })).body.code).toBe('not_hosted');
+        });
+
+        it('says an older Studio is outdated when it does not know how to close', async () => {
+            const outdated = (await tool('profile_close', { profile: 'prod-2' })).body;
+            expect(outdated.code).toBe('studio_outdated');
+            expect(outdated.message).toMatch(/profile closing/);
+        });
+
+        it('lets profile_show reopen a closed profile and clears its stopped mark', async () => {
+            writeFileSync(join(second(), 'stopped'), 'x');
+            answers['profiles.show'] = params => ({ panes: [params.dir], focused: params.dir });
+            expect((await tool('profile_show', { profile: 'prod-2' })).body).toEqual({
+                panes: [second()],
+                focused: second(),
+            });
+            expect(existsSync(join(second(), 'stopped'))).toBe(false);
+        });
+
+        it('keeps the stopped mark when Studio refuses to show the profile', async () => {
+            writeFileSync(join(second(), 'stopped'), 'x');
+            answers['profiles.show'] = () => {
+                throw new AgentToolError('shell_error', 'elsewhere runs in another process');
+            };
+            expect((await tool('profile_show', { profile: 'prod-2' })).body.code).toBe('shell_error');
+            expect(existsSync(join(second(), 'stopped'))).toBe(true);
+        });
     });
 });
 

@@ -216,6 +216,86 @@ body {
     border-radius: 1px;
     background: var(--profile-color);
 }
+.profile-tab-item {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+}
+.profile-tab-item:has(.profile-tab-close) .profile-tab {
+    padding-right: 22px;
+}
+.profile-tab-close {
+    position: absolute;
+    right: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--label);
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0;
+}
+.profile-tab-item:hover .profile-tab-close,
+.profile-tab-close:focus-visible {
+    opacity: 1;
+}
+.profile-tab-close:hover {
+    background: var(--hover);
+    color: var(--text);
+}
+.profile-add {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--label);
+    cursor: pointer;
+}
+.profile-add[hidden] {
+    display: none;
+}
+.profile-add:hover:not(:disabled) {
+    background: var(--hover);
+    color: var(--text);
+}
+.profile-add svg {
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+}
+.profile-row-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.profile-row .profile-dot {
+    align-self: flex-start;
+    margin-top: 7px;
+}
+.profile-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.profile-rename {
+    max-width: 220px;
+}
 .profile-tab-name {
     min-width: 0;
     overflow: hidden;
