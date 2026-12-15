@@ -3,7 +3,7 @@ import * as React from 'react';
 import { cn } from '@chatic/design-system-primitives';
 import { useToastLift } from '@chatic/design-system-primitives/components/ui/toaster';
 
-import { FloatingButton, FLOATING_PANEL, Checkbox } from '@chatic/design-system-components-mobile';
+import { FloatingButton, SHEET_PANEL, Checkbox } from '@chatic/design-system-components-mobile';
 import { IconCameraSolid, IconChevronDown, IconClose, IconEdit } from '@chatic/design-system-assets/icons';
 import { BottomSheet } from '../overlay/BottomSheet';
 import { SLIDE_MOTION, useSlidePresence } from '../overlay/slidePresence';
@@ -116,7 +116,7 @@ const PickFooter = ({
     groupedLabel,
 }: PickFooterProps) => {
     return (
-        <div data-testid="photo-grid-footer" className={cn(FLOATING_PANEL, 'p-0')}>
+        <div data-testid="photo-grid-footer" className={cn(SHEET_PANEL, 'p-0')}>
             <div className="flex min-h-11 items-center justify-between gap-3 px-4 pt-3">
                 {onEdit ? (
                     <button
@@ -150,7 +150,7 @@ const PickFooter = ({
                 onClick={onSend}
                 disabled={sending}
                 aria-busy={sending}
-                wrapperClassName="rounded-none pt-3 shadow-none"
+                wrapperClassName="bg-transparent pt-3 before:hidden"
             />
         </div>
     );

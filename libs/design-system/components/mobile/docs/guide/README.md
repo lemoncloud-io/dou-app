@@ -207,12 +207,13 @@ libs/design-system/chat/mobile/src/         22 components (was composites/chat/)
 Ten files are internal — used across a group but absent from every group barrel, so grepping the
 public API will not find them. Two of them are now used across a package boundary, so their
 package's root entry exports what the next package needs:
-`FLOATING_PANEL` (components, for the photo grid's footer), and `useSlidePresence`, `SLIDE_MOTION`
+`FLOATING_PANEL` and `SHEET_PANEL` (components, for `apps/web` and the photo grid's footer), and `useSlidePresence`, `SLIDE_MOTION`
 and `SLIDE_FALLBACK_MS` (patterns, for the chat `AttachPanel` and its test):
 
 - `components/…/avatar/avatarBase.tsx` — `AvatarFrame`, the circle `ImageAvatar`, `DefaultAvatar`,
   `ProfileAvatar`, `PlaceAvatar` and `ChatAvatar` are drawn in. It owns the stroke (see [Picking an avatar](#4-picking-an-avatar)).
-- `components/…/button/floatingPanel.ts` — the shared class string for floating surfaces.
+- `components/…/button/floatingPanel.ts` — `FLOATING_PANEL`, the bottom call-to-action panel, and
+  `SHEET_PANEL`, the opaque rounded footer of a sheet.
 - `patterns/…/header/HeaderGlass.tsx` — the blurred header backdrop. Mounted while `<html>` carries
   `data-page-transition` (set by `apps/web`'s `useNavigateWithTransition`), it holds its opaque
   pane until the attribute comes off — 1.5s at most: WebKit paints no `backdrop-filter` inside a view

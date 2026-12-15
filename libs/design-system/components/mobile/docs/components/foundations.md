@@ -15,9 +15,11 @@ import it from `@chatic/design-system-assets/icons`.
 - `SubscriptionBadgeSkeleton`: a pulse of the pill's own size while the tier is undecided. Guessing FREE and
   flipping to PRO tells a paying user the wrong thing, and an empty slot makes the pill pop in. It is hidden from
   assistive tech.
-- `FloatingButton`: full-width call to action on a panel with an upward shadow; the `link` slot is an optional
-  sub-action under it. `InlineActionButton` is the payment variant (price on the left, fixed-width black button).
-  Both share one panel surface.
+- `FloatingButton`: full-width call to action on a panel in the page background, with a 32 px band above it that
+  fades from transparent into that background, so the content above it fades out instead of being cut off. The
+  band lets taps through. The `link` slot is an optional sub-action under it. `InlineActionButton` is the payment
+  variant (price on the left, fixed-width black button). Both share one panel surface. A sheet footer (the photo
+  grid's) keeps the opaque rounded `SHEET_PANEL` instead, since its controls sit over photos.
 - `TextLink`: renders an `<a>` when `href` is set, a button otherwise.
 
 ## Inputs
