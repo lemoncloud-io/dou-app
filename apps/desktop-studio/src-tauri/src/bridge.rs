@@ -219,10 +219,12 @@ pub fn install(
             .permission("allow-bridge-request")
             .permission("allow-log-event")
             .permission("allow-back-pressed")
-            .permission("allow-pane-pointer"),
+            .permission("allow-pane-pointer")
+            .permission("allow-page-reply"),
     )
     .map_err(|e| e.to_string())?;
 
+    host.put(Arc::new(crate::studio::input::PageReplies::default()));
     host.put(Arc::new(Bridge {
         host: Arc::new(bridge),
         origin,
