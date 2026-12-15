@@ -20,10 +20,11 @@ pub enum Area {
     Chat,
     Shot,
     Input,
+    Eval,
 }
 
 impl Area {
-    pub const ALL: [Area; 12] = [
+    pub const ALL: [Area; 13] = [
         Area::Screen,
         Area::Theme,
         Area::App,
@@ -36,6 +37,7 @@ impl Area {
         Area::Chat,
         Area::Shot,
         Area::Input,
+        Area::Eval,
     ];
 
     pub fn name(self) -> &'static str {
@@ -52,6 +54,7 @@ impl Area {
             Area::Chat => "chat",
             Area::Shot => "shot",
             Area::Input => "input",
+            Area::Eval => "eval",
         }
     }
 
@@ -927,6 +930,7 @@ mod tests {
             Area::Env,
             Area::Chat,
             Area::Input,
+            Area::Eval,
         ] {
             assert!(!perms.allows(area), "{area:?}");
         }

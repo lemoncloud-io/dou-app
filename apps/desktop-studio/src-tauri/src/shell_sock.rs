@@ -779,8 +779,39 @@ mod tests {
         host.calls.lock().expect("lock").push("deny-shot".into());
         let hidden = ask(&host, json!({ "id": 6, "method": "page.query" }));
         assert_eq!(hidden["error"]["data"]["area"], "shot");
-        let unknown = ask(&host, json!({ "id": 7, "method": "page.eval" }));
+        let unknown = ask(&host, json!({ "id": 7, "method": "page.nope" }));
         assert_eq!(unknown["error"]["code"], -32601);
+    }
+
+    #[test]
+    fn page_eval_needs_the_eval_area_and_a_script() {
+        let host = Fake::default();
+        let ran = ask(
+            &host,
+            json!({ "id": 1, "method": "page.eval", "params": { "script": "document.title", "timeoutMs": 500 } }),
+        );
+        assert_eq!(ran["result"]["method"], "page.eval");
+        let empty = ask(
+            &host,
+            json!({ "id": 2, "method": "page.eval", "params": { "script": "" } }),
+        );
+        assert_eq!(empty["error"]["data"]["code"], "bad_params");
+        host.calls.lock().expect("lock").push("deny-eval".into());
+        let refused = ask(
+            &host,
+            json!({ "id": 3, "method": "page.eval", "params": { "script": "1" } }),
+        );
+        assert_eq!(refused["error"]["data"]["code"], "not_allowed");
+        assert_eq!(refused["error"]["data"]["area"], "eval");
+        assert_eq!(
+            host.calls
+                .lock()
+                .expect("lock")
+                .iter()
+                .filter(|call| call.starts_with("page.eval:"))
+                .count(),
+            1
+        );
     }
 
     #[test]
