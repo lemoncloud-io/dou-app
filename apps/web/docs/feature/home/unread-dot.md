@@ -225,6 +225,13 @@ sit on the icon indefinitely.
   answer is unknown for that read. The reporter skips `null`; reporting 0 would mark every such device
   as diverged forever, and 0 is a real badge.
 
+## How a count changes on screen
+
+A row's count pops in, pops when it rises and shrinks away at zero; a room that moves up glides
+there. The rules for when that motion is skipped (first load, cache restore, bulk resync, hidden
+list, reduced motion) are in [home § Room list motion](README.md#room-list-motion). The bottom tab
+bar's notification dot and count scale in with the `spring` curve when they appear.
+
 ## The native contract
 
 The web side of this feature depends on two things from the shell, and on nothing else about it:
