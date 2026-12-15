@@ -78,8 +78,8 @@ that is still loading pages, so it cannot land and mark after Cancel.
 
 ### Motion
 
-- Header and result bar enter with a spring (`ease-spring`, `cubic-bezier(0.34, 1.56, 0.64, 1)` in
-  `tailwind.config.js`) and a short slide; the chips under the field zoom in. On Cancel, the room header and
+- Header and result bar enter with a spring (`ease-spring`, `cubic-bezier(0.34, 1.56, 0.64, 1)`, the
+  `spring` motion token) and a short slide; the chips under the field zoom in. On Cancel, the room header and
   composer slide back in the same way. Only Cancel plays that return, and only in the room it was pressed in:
   a mode closed by a room change or an edit does not.
 - "k of N" slides in from the side it moved toward: from above for an older step, from below for a newer one.

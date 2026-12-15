@@ -95,8 +95,10 @@ Sheets, dialogs, full-screen viewers and the helpers they share.
 
 ## Shared motion helpers
 
-- `slidePresence.ts` (`SLIDE_MS` 300, `slideEase`, `prefersReducedMotion`): the slide used by `AttachPanel`, the photo
-  grid footer and the strips. The timing is exported for a host moving a panel itself. The curve is
+- `slidePresence.ts` (`SLIDE_MS` 300, `slideEase`): the slide used by `AttachPanel`, the photo
+  grid footer and the strips. The timing is exported for a host moving a panel itself. Its easing is the
+  [`sheet` motion token](./motion.md#tokens) (`ease-sheet`); its 300ms is not `slow`'s 320ms and stays as it is. The
+  reduced-motion check is [`prefersReducedMotion`](./motion.md#prefersreducedmotion). `slideEase` is the curve
   `cubic-bezier(0.32, 0.72, 0, 1)` as a function (found by bisection) for motion CSS cannot carry: a scroll
   moved alongside a growing width, or a host's frame loop. Reduced motion is checked per change, not left to
   `motion-reduce:transition-none`, because with no transition there is no `transitionend` either and exits would

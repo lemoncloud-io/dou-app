@@ -3,14 +3,8 @@ import * as React from 'react';
 import { cn } from '@chatic/design-system-primitives';
 
 import { IconClose, IconEdit } from '@chatic/design-system-assets/icons';
-import {
-    prefersReducedMotion,
-    SLIDE_FALLBACK_MS,
-    SLIDE_MS,
-    SLIDE_TIMING,
-    slideEase,
-    useSlidePresence,
-} from '../overlay/slidePresence';
+import { prefersReducedMotion } from '../motion/prefersReducedMotion';
+import { SLIDE_FALLBACK_MS, SLIDE_MS, SLIDE_TIMING, slideEase, useSlidePresence } from '../overlay/slidePresence';
 import { EditedPhotoImage } from './EditedPhotoImage';
 import type { PhotoItem } from './types';
 import { VideoMark } from './VideoMark';

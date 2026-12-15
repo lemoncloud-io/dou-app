@@ -1,6 +1,8 @@
 import { renderHook } from '@testing-library/react';
 
-import { STACK_IN_DURATION_MS, useStackIn } from './useStackIn';
+import { MOTION_DURATION_MS, MOTION_EASING } from '@chatic/design-system-patterns-mobile';
+
+import { useStackIn } from './useStackIn';
 
 type FakeAnimation = { cancel: jest.Mock; onfinish: (() => void) | null; oncancel: (() => void) | null };
 type Keyframe = Record<string, string | number>;
@@ -41,7 +43,7 @@ describe('useStackIn', () => {
                 { gridTemplateRows: '0fr', marginTop: '-12px', opacity: 0 },
                 { gridTemplateRows: '1fr', marginTop: '0px', opacity: 1 },
             ],
-            expect.objectContaining({ duration: STACK_IN_DURATION_MS })
+            { duration: MOTION_DURATION_MS.base, easing: MOTION_EASING.emphasized }
         );
         expect(row.style.display).toBe('grid');
         expect(row.style.gridTemplateColumns).toBe('minmax(0, 1fr)');

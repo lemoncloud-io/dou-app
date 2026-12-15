@@ -3,14 +3,9 @@ import * as React from 'react';
 
 import * as kit from '../index';
 
-import {
-    prefersReducedMotion,
-    SLIDE_FALLBACK_MS,
-    SLIDE_MS,
-    slideEase,
-    useSlidePresence,
-    type SlidePresenceOptions,
-} from './slidePresence';
+import { prefersReducedMotion } from '../motion/prefersReducedMotion';
+
+import { SLIDE_FALLBACK_MS, SLIDE_MS, slideEase, useSlidePresence, type SlidePresenceOptions } from './slidePresence';
 
 const transitionEnd = (element: Element, propertyName: string) => {
     const event = new Event('transitionend', { bubbles: true });

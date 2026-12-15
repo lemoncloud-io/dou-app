@@ -14,7 +14,7 @@ sections, layouts, media pickers and editors, empty states. They compose the com
 
 ## Layout
 
-`header` · `overlay` · `layout` · `navigation` · `section` · `list` · `feedback` · `media`. `src/index.ts`
+`header` · `overlay` · `layout` · `navigation` · `section` · `list` · `feedback` · `media` · `motion`. `src/index.ts`
 re-exports the groups and `@chatic/subscription-ui`, plus `useSlidePresence`, `SLIDE_MOTION` and
 `SLIDE_FALLBACK_MS` from `overlay/slidePresence.ts`, which the chat package's `AttachPanel` uses.
 

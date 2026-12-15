@@ -4,7 +4,7 @@ export * from './SheetAction';
 export * from './SheetOption';
 export * from './MediaViewer';
 export * from './DocumentViewer';
-export { prefersReducedMotion, SLIDE_MS, slideEase } from './slidePresence';
+export { SLIDE_MS, slideEase } from './slidePresence';
 export * from './AudioDetailMoreSheet';
 export * from './UnsendableFilesDialog';
 export * from './RoomFileMoreSheet';
