@@ -212,6 +212,8 @@ export const createHub = ({
     const upstreams = new Map<string, Upstream>();
     const opening = new Map<string, Promise<Upstream>>();
     let studioDirs: string[] = [];
+    let refreshes = 0;
+    let applied = 0;
     let engineTools: ToolSpec[] | null = null;
     let loadingTools: Promise<ToolSpec[]> | null = null;
     let listedWithoutEngine = false;
@@ -283,9 +285,15 @@ export const createHub = ({
     };
 
     const refreshStudio = async (): Promise<StudioView> => {
+        const started = ++refreshes;
+        const settle = (dirs: string[]): void => {
+            if (started < applied) return;
+            applied = started;
+            studioDirs = dirs;
+        };
         const studio = await studioShell(known());
         if (!studio) {
-            studioDirs = [];
+            settle([]);
             return { studio: null, entries: [] };
         }
         let entries: StudioEntry[] = [];
@@ -295,7 +303,7 @@ export const createHub = ({
         } catch {
             entries = [];
         }
-        studioDirs = entries.map(entry => entry.dir).filter((dir): dir is string => typeof dir === 'string' && !!dir);
+        settle(entries.map(entry => entry.dir).filter((dir): dir is string => typeof dir === 'string' && !!dir));
         return { studio, entries };
     };
 
@@ -332,9 +340,19 @@ export const createHub = ({
         return view;
     };
 
-    const target = (args: Record<string, unknown>): string => {
+    const resolveKnown = async (ref: string): Promise<string> => {
+        try {
+            return resolveRef(ref, known(), roots);
+        } catch (error) {
+            if (!(error instanceof AgentToolError) || error.code !== 'unknown_profile') throw error;
+            await refreshStudio().catch(() => undefined);
+            return resolveRef(ref, known(), roots);
+        }
+    };
+
+    const target = async (args: Record<string, unknown>): Promise<string> => {
         const ref = textOf(args[PROFILE_PARAM]);
-        return ref ? resolveRef(ref, known(), roots) : defaultDir();
+        return ref ? resolveKnown(ref) : defaultDir();
     };
 
     const studioCall = async (method: string, params: Record<string, unknown>): Promise<unknown> => {
@@ -419,7 +437,7 @@ export const createHub = ({
             };
         },
         profile_update: async args => {
-            const dir = target(args);
+            const dir = await target(args);
             const changed: Record<string, unknown> = {};
             if (typeof args.name === 'string') changed.name = writeName(dir, args.name);
             if (args.default === true) {
@@ -439,7 +457,7 @@ export const createHub = ({
             return { profile: folderOf(dir), ...changed };
         },
         profile_delete: async args => {
-            const dir = target(args);
+            const dir = await target(args);
             const refused = await deleteRefusal(roots, dir, {
                 defaultDir: defaultDir(),
                 studioHosts: async candidate => {
@@ -457,7 +475,7 @@ export const createHub = ({
             return { deleted: folderOf(dir), dir };
         },
         profile_stop: async args => {
-            const dir = target(args);
+            const dir = await target(args);
             const outcome = await stop(dir);
             if (!outcome.ok) {
                 throw new AgentToolError(outcome.reason === 'studio' ? 'not_allowed' : 'stop_timeout', outcome.message);
@@ -468,7 +486,7 @@ export const createHub = ({
             return { profile: folderOf(dir), stopped: true, service: outcome.service, engine: outcome.engine };
         },
         profile_start: async args => {
-            const dir = target(args);
+            const dir = await target(args);
             clearStopped(dir);
             starter.forget?.(dir);
             await upstreamFor(dir, true);
@@ -476,7 +494,7 @@ export const createHub = ({
         },
         activity_list: async args => {
             const limit = typeof args.limit === 'number' ? Math.min(Math.max(Math.floor(args.limit), 1), 200) : 50;
-            const dirs = textOf(args[PROFILE_PARAM]) ? [target(args)] : known().filter(socketExists);
+            const dirs = textOf(args[PROFILE_PARAM]) ? [await target(args)] : known().filter(socketExists);
             const lists = await Promise.all(
                 dirs.map(async (dir): Promise<Record<string, unknown>[]> => {
                     try {
@@ -496,13 +514,14 @@ export const createHub = ({
                 .slice(0, limit);
             return { entries };
         },
-        profile_show: async args => studioCall('profiles.show', { dir: target(args) }),
+        profile_show: async args => studioCall('profiles.show', { dir: await target(args) }),
         split_set: async args => {
             const list = Array.isArray(args.profiles) ? args.profiles : [];
             if (list.length < 1 || list.length > 4 || list.some(ref => typeof ref !== 'string')) {
                 throw new AgentToolError('bad_params', 'profiles holds 1 to 4 profiles.');
             }
-            const dirs = (list as string[]).map(ref => resolveRef(ref, known(), roots));
+            const dirs: string[] = [];
+            for (const ref of list as string[]) dirs.push(await resolveKnown(ref));
             return studioCall('profiles.split', { dirs });
         },
     };
@@ -519,7 +538,7 @@ export const createHub = ({
             }
         }
         try {
-            const dir = target(args);
+            const dir = await target(args);
             const upstream = await upstreamFor(dir, true);
             const { [PROFILE_PARAM]: _dropped, ...rest } = args;
             return await upstream.request('tools/call', { name, arguments: rest }, 0);
