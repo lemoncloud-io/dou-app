@@ -43,7 +43,10 @@ import { HomeCloudMoveCard } from './HomeCloudMoveCard';
 import { pickCloudToMove, useHomeCloudMoveCard } from '../hooks/useCloudMove';
 import { useGuestCloudStore } from '../stores/useGuestCloudStore';
 
-const Card = () => <HomeCloudMoveCard cloud={useHomeCloudMoveCard()} />;
+const Card = () => {
+    const { cloud, ready } = useHomeCloudMoveCard();
+    return <HomeCloudMoveCard cloud={cloud} ready={ready} />;
+};
 const card = () => screen.queryByTestId('home-cloud-move-card');
 
 beforeEach(() => {
