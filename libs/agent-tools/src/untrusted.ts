@@ -5,7 +5,7 @@ const OPEN = '<untrusted-message-content>';
 const CLOSE = '</untrusted-message-content>';
 const ZERO_WIDTH = String.fromCharCode(0x200b);
 
-const envelope = (text: string): string => {
+export const untrustedText = (text: string): string => {
     const safe = text
         .split(CLOSE)
         .join(`<${ZERO_WIDTH}/untrusted-message-content>`)
@@ -19,7 +19,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const wrapString = (target: Record<string, unknown>, key: string): void => {
     const value = target[key];
-    if (typeof value === 'string') target[key] = envelope(value);
+    if (typeof value === 'string') target[key] = untrustedText(value);
 };
 
 export const wrapUntrusted = (value: unknown): unknown => {

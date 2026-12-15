@@ -146,10 +146,36 @@ fn the_web_bridge_is_granted_to_the_dou_webview_only() {
         "allow-log-event",
         "allow-back-pressed",
         "allow-pane-pointer",
+        "allow-page-reply",
     ] {
         assert!(
             capability.contains(permission),
             "{permission} is not granted"
         );
     }
+}
+
+#[test]
+fn page_reply_is_granted_only_to_the_dou_webview_at_its_web_origin() {
+    assert!(built_commands().iter().any(|name| name == "page_reply"));
+    assert!(!granted_to_studio().iter().any(|name| name == "page_reply"));
+    assert!(
+        !granted_in(START_CAPABILITY)
+            .iter()
+            .any(|name| name == "page_reply")
+    );
+    let granted: Vec<&str> = BRIDGE.matches("allow-page-reply").collect();
+    assert_eq!(granted.len(), 1);
+    let start = BRIDGE
+        .find("CapabilityBuilder::new(format!(\"web-bridge-{}\", host.id))")
+        .expect("bridge.rs builds the web-bridge capability");
+    let end = start + BRIDGE[start..].find(';').expect("the capability ends");
+    let capability = &BRIDGE[start..end];
+    assert!(capability.contains("allow-page-reply"));
+    assert!(capability.contains(".remote(format!(\"{origin}/*\"))"));
+    assert!(capability.contains(".webview(host.main_label())"));
+    let main = crate::profile_host::ViewAddress::main(
+        crate::profile_host::ProfileId::parse("prod-2").expect("id"),
+    );
+    assert_eq!(main.label(), "main:prod-2");
 }

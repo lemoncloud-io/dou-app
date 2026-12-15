@@ -2,6 +2,7 @@ pub mod commands;
 pub mod config;
 pub mod engine;
 pub mod events;
+pub mod input;
 pub mod page;
 mod panel;
 pub mod profiles;
@@ -454,6 +455,13 @@ pub fn agent_may(host: &ProfileHost, area: Area) -> Result<(), StudioError> {
     match studio(host) {
         Some(studio) => state::check_agent(&studio.snapshot(), area),
         None => Ok(()),
+    }
+}
+
+pub fn agent_may_with_studio(host: &ProfileHost, area: Area) -> Result<(), StudioError> {
+    match studio(host) {
+        Some(studio) => state::check_agent(&studio.snapshot(), area),
+        None => Err(StudioError::not_allowed(area)),
     }
 }
 

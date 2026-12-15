@@ -34,6 +34,7 @@ fn main() {
         "studio_profile_select",
         "studio_split",
         "pane_pointer",
+        "page_reply",
         "start_state",
         "start_retry",
         "studio_get",

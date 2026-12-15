@@ -154,7 +154,7 @@ pub fn pane_script(origin: &str) -> String {
          if (location.origin !== {origin}) return;\n\
          const invoke = window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke;\n\
          if (!invoke) return;\n\
-         window.addEventListener('pointerdown', () => invoke('pane_pointer').catch(() => {{}}), {{ capture: true, passive: true }});\n\
+         window.addEventListener('pointerdown', e => {{ if (e.isTrusted) invoke('pane_pointer').catch(() => {{}}); }}, {{ capture: true, passive: true }});\n\
          }})();"
     )
 }
@@ -181,6 +181,7 @@ mod tests {
         let script = pane_script("https://dou-dev.chatic.io");
         assert!(script.contains("location.origin !== \"https://dou-dev.chatic.io\""));
         assert!(script.contains("invoke('pane_pointer')"));
+        assert!(script.contains("if (e.isTrusted)"));
         let hostile = pane_script("https://a\"; alert(1); \"");
         assert!(hostile.contains("\\\"; alert(1); \\\""));
     }
