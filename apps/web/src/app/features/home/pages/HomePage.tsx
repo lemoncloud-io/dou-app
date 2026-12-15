@@ -25,7 +25,6 @@ import { useToast } from '@chatic/design-system-primitives/components/ui/use-toa
 import {
     useActiveCloudData,
     useChannelSort,
-    useMenuNavigate,
     useMyProfile,
     useOnboarding,
     useScopedNotifications,
@@ -85,7 +84,6 @@ const TABS_PIN_TOP = -8;
 export const HomePage = () => {
     const { t } = useTranslation();
     const navigate = useNavigateWithTransition();
-    const navigateFromMenu = useMenuNavigate();
 
     const { isGuest } = runtime.session.useRuntimeProfile();
     const permissions = useUserPermissions();
@@ -271,7 +269,7 @@ export const HomePage = () => {
             setIsSubscriptionRequiredOpen(true);
         }
     };
-    const handleCreateOneOnOne = () => navigateFromMenu(ROUTES.invite.contact);
+    const handleCreateOneOnOne = () => navigate(ROUTES.invite.contact);
     const canStartCloudDm =
         !isDefaultCloud &&
         hasActivePlace &&
@@ -309,7 +307,7 @@ export const HomePage = () => {
                 </div>
                 <DropdownMenuItem
                     disabled={!hasActivePlace}
-                    onClick={() => selectedSiteId && navigateFromMenu(ROUTES.place.settings(selectedSiteId))}
+                    onClick={() => selectedSiteId && navigate(ROUTES.place.settings(selectedSiteId))}
                     className="cursor-pointer px-4 py-2 text-base font-semibold"
                 >
                     {t('homePage.menuPlaceSettings')}
@@ -317,7 +315,7 @@ export const HomePage = () => {
                 {placeInviteGate !== 'hidden' && (
                     <DropdownMenuItem
                         disabled={placeInviteGate === 'disabled'}
-                        onClick={() => selectedSiteId && navigateFromMenu(ROUTES.invite.place(selectedSiteId))}
+                        onClick={() => selectedSiteId && navigate(ROUTES.invite.place(selectedSiteId))}
                         className="cursor-pointer px-4 py-2 text-base font-semibold"
                     >
                         {t('homePage.menuPlaceInvite')}

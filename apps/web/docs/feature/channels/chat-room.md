@@ -31,8 +31,8 @@ photo; the peer's in a DM; and
 The ⋯ button opens the room's settings directly (`onMore`, labelled "room settings"), with
 `state: { roomDistance: 1 }`, in every kind of room — self, 1:1 and group. There is no dropdown:
 Settings would be its only item, so a menu would cost a tap and offer no choice. A second action that
-belongs behind ⋯ is the point to bring the dropdown (`moreMenu`) back, with the menu-aware
-`useMenuNavigate` for its items.
+belongs behind ⋯ is the point to bring the dropdown (`moreMenu`) back; its items can navigate with the
+plain hook, which lets a closing menu leave first.
 
 Every person photo in the header is the **place profile's only**. A profile is per-place, and the
 member's user row carries an account-wide avatar nobody chose for this place; falling back to it put

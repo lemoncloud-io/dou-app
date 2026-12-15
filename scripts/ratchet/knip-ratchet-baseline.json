@@ -307,7 +307,6 @@
     "apps/web/src/app/features/subscription/lib/webSubscriptionActive.ts": {"export:WEB_SUBSCRIPTION_ACTIVE":1},
     "apps/web/src/app/features/subscription/types/index.ts": {"type:PurchaseError":1},
     "apps/web/src/app/hooks/chatCatchUp.ts": {"type:CatchUpInput":1,"type:CatchUpResult":1},
-    "apps/web/src/app/hooks/menuDismissal.ts": {"type:WaitForMenuDismissalOptions":1},
     "apps/web/src/app/hooks/useActiveCloudOwnership.ts": {"type:ActiveCloudOwnership":1},
     "apps/web/src/app/hooks/useActiveCloudPlaces.ts": {"type:ActiveCloudPlacesResult":1},
     "apps/web/src/app/hooks/useAwaitInviteChannel.ts": {"export:CHANNEL_WAIT_TIMEOUT_MS":1,"type:AwaitInviteChannelOptions":1},

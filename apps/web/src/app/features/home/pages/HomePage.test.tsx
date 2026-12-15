@@ -163,7 +163,6 @@ jest.mock('../../../hooks', () => ({
     useScrollChrome: jest.requireActual('../../../hooks/useScrollChrome').useScrollChrome,
     useOnboarding: () => ({ isFirstRun: false, completeOnboarding: jest.fn() }),
     useChannelSort: () => ({ channelSort: {}, setChannelSort: jest.fn() }),
-    useMenuNavigate: () => navigateMock,
     usePlaceInviteExperiment: () => ({ isEnabled: isPlaceInviteEnabled, setEnabled: jest.fn() }),
 }));
 jest.mock('../stores/useCloudPushMarkStore', () => ({

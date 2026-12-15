@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 
+import { OVERLAY_EXIT_TIMEOUT_MS } from './overlayDismissal';
 import { useNavigateWithTransition } from './usePageTransition';
 
 const navigate = jest.fn();
@@ -227,6 +228,178 @@ describe('useNavigateWithTransition', () => {
 
             expect(navigate).toHaveBeenCalledWith(-1);
             expect(executePageTransition).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('a closing overlay', () => {
+        const mountOverlay = (role: string, state: 'open' | 'closed') => {
+            const overlay = document.createElement('div');
+            overlay.setAttribute('role', role);
+            overlay.setAttribute('data-state', state);
+            document.body.appendChild(overlay);
+            return overlay;
+        };
+
+        beforeEach(() => {
+            jest.useFakeTimers();
+        });
+
+        afterEach(() => {
+            jest.useRealTimers();
+            document.body.innerHTML = '';
+        });
+
+        it('starts the transition at once when no overlay is on the page', () => {
+            const { result } = renderHook(() => useNavigateWithTransition());
+
+            act(() => {
+                void result.current('/channels/c1/room');
+            });
+
+            expect(executePageTransition).toHaveBeenCalledTimes(1);
+        });
+
+        it('starts the transition only once a dialog closed by the same tap has left the page', async () => {
+            const dialog = mountOverlay('dialog', 'open');
+            const { result } = renderHook(() => useNavigateWithTransition());
+
+            act(() => {
+                void result.current('/channels/c1/room');
+                dialog.setAttribute('data-state', 'closed');
+            });
+            await act(async () => {
+                jest.advanceTimersByTime(32);
+            });
+            expect(executePageTransition).not.toHaveBeenCalled();
+            expect(marked()).toBe(false);
+
+            await act(async () => {
+                dialog.remove();
+            });
+
+            expect(executePageTransition).toHaveBeenCalledTimes(1);
+            expect(navigate).toHaveBeenCalledWith('/channels/c1/room', {});
+        });
+
+        it('waits no longer than two frames for a dialog that stays open', async () => {
+            mountOverlay('dialog', 'open');
+            const { result } = renderHook(() => useNavigateWithTransition());
+
+            act(() => {
+                void result.current('/mypage');
+            });
+            expect(executePageTransition).not.toHaveBeenCalled();
+
+            await act(async () => {
+                jest.advanceTimersByTime(32);
+            });
+
+            expect(executePageTransition).toHaveBeenCalledTimes(1);
+        });
+
+        it('takes a second tap on the closing overlay as the same navigation, not another push', async () => {
+            mountOverlay('menu', 'closed');
+            const { result } = renderHook(() => useNavigateWithTransition());
+
+            act(() => {
+                void result.current('/place/s1/settings');
+                void result.current('/place/s1/settings');
+            });
+            await act(async () => {
+                jest.advanceTimersByTime(OVERLAY_EXIT_TIMEOUT_MS);
+            });
+
+            expect(executePageTransition).toHaveBeenCalledTimes(1);
+            expect(navigate).toHaveBeenCalledTimes(1);
+        });
+
+        it('drops the navigation when the reader was moved elsewhere while the overlay was leaving', async () => {
+            const dialog = mountOverlay('dialog', 'closed');
+            window.history.replaceState({ key: 'before', idx: 0 }, '');
+            const { result } = renderHook(() => useNavigateWithTransition());
+
+            act(() => {
+                void result.current('/channels/c1/room');
+            });
+            await act(async () => {
+                window.history.pushState({ key: 'pushed', idx: 1 }, '');
+                dialog.remove();
+                jest.advanceTimersByTime(32);
+            });
+
+            expect(executePageTransition).not.toHaveBeenCalled();
+            expect(navigate).not.toHaveBeenCalled();
+            window.history.replaceState(null, '');
+        });
+
+        it('does not wait in a hidden document, which runs no frames and takes no snapshot', () => {
+            mountOverlay('menu', 'closed');
+            const visibility = jest.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+            const { result } = renderHook(() => useNavigateWithTransition());
+
+            act(() => {
+                void result.current('/place/s1/settings');
+            });
+
+            expect(executePageTransition).toHaveBeenCalledTimes(1);
+            visibility.mockRestore();
+        });
+
+        it('holds a history move behind a closing overlay and still plays it backwards', async () => {
+            const dialog = mountOverlay('dialog', 'closed');
+            const { result } = renderHook(() => useNavigateWithTransition());
+
+            act(() => {
+                void result.current(-1);
+            });
+            await act(async () => {
+                jest.advanceTimersByTime(32);
+            });
+            expect(executePageTransition).not.toHaveBeenCalled();
+
+            await act(async () => {
+                dialog.remove();
+            });
+
+            expect(executePageTransition).toHaveBeenCalledWith(
+                expect.any(Function),
+                expect.objectContaining({ direction: 'back' })
+            );
+            expect(navigate).toHaveBeenCalledWith(-1);
+        });
+
+        it('holds a replace behind a closing overlay too, then switches without a transition', async () => {
+            const menu = mountOverlay('menu', 'closed');
+            const { result } = renderHook(() => useNavigateWithTransition());
+
+            act(() => {
+                void result.current('/home', { replace: true });
+            });
+            await act(async () => {
+                jest.advanceTimersByTime(32);
+            });
+            expect(navigate).not.toHaveBeenCalled();
+
+            await act(async () => {
+                menu.remove();
+            });
+
+            expect(navigate).toHaveBeenCalledWith('/home', { replace: true });
+            expect(executePageTransition).not.toHaveBeenCalled();
+        });
+
+        it('navigates at the ceiling when a closing menu never unmounts', async () => {
+            mountOverlay('menu', 'closed');
+            const { result } = renderHook(() => useNavigateWithTransition());
+
+            act(() => {
+                void result.current('/place/s1/settings');
+            });
+            await act(async () => {
+                jest.advanceTimersByTime(OVERLAY_EXIT_TIMEOUT_MS);
+            });
+
+            expect(executePageTransition).toHaveBeenCalledTimes(1);
         });
     });
 
