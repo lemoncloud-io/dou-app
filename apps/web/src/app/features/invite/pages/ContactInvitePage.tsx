@@ -85,6 +85,7 @@ export const ContactInvitePage = () => {
     const [phoneError, setPhoneError] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [pendingReinvite, setPendingReinvite] = useState<PendingReinvite | null>(null);
+    const [isLeavingProfileGate, setIsLeavingProfileGate] = useState(false);
     const [verifyMode, setVerifyMode] = useState<AccountLinkMode | null>(null);
 
     const { isGuest } = runtime.session.useRuntimeProfile();
@@ -265,7 +266,9 @@ export const ContactInvitePage = () => {
 
     const handleViewWaiting = () => {
         if (!pendingReinvite) return;
-        navigate(ROUTES.invite.waiting(pendingReinvite.inviteId));
+        const { inviteId } = pendingReinvite;
+        setPendingReinvite(null);
+        navigate(ROUTES.invite.waiting(inviteId));
     };
 
     const nameError = name.length > NAME_MAX ? t('contactInvite.nameTooLong') : '';
@@ -364,10 +367,13 @@ export const ContactInvitePage = () => {
             {!isGuest && !needsPhoneLink && isProfileAbsent === true && (
                 <PlaceProfileCreateDialog
                     onSubmit={setMyPlaceProfile}
-                    open
+                    open={!isLeavingProfileGate}
                     placeName={placeName}
                     onDone={markPresent}
-                    onExit={() => navigate(ROUTES.home, { replace: true })}
+                    onExit={() => {
+                        setIsLeavingProfileGate(true);
+                        navigate(ROUTES.home, { replace: true });
+                    }}
                 />
             )}
         </KeyboardAwareLayout>

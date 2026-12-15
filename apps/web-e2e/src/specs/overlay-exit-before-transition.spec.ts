@@ -43,6 +43,17 @@ const enterCloud = async (page: Page) => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
 };
 
+const pathOf = (page: Page): string => new URL(page.url()).pathname;
+
+const goBackHome = async (page: Page) => {
+    const from = pathOf(page);
+    await page.getByRole('button', { name: 'Back', exact: true }).first().click();
+    await expect.poll(() => pathOf(page)).toBe('/');
+    expect(await lastCapture(page)).toEqual({ from, overlays: [] });
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+};
+
 test.beforeEach(async ({ page, backend }) => {
     test.skip(
         !(await page.evaluate(() => 'startViewTransition' in document)),
@@ -61,6 +72,24 @@ test('a profile menu item that changes screens lets the menu leave before the ol
 
     await expect(page).toHaveURL(/\/place\/[^/]+\/settings$/);
     expect(await lastCapture(page)).toEqual({ from: '/', overlays: [] });
+
+    await goBackHome(page);
+});
+
+test('a row in the clouds sheet closes the sheet before the next screen, and back finds it closed', async ({
+    page,
+}) => {
+    await page.goto('/');
+    await switcher(page).click();
+    await page
+        .getByRole('dialog', { name: 'Clouds' })
+        .getByRole('button', { name: /Add a cloud with another device/ })
+        .click();
+
+    await expect(page).toHaveURL(/\/mypage\/login\/pair$/);
+    expect(await lastCapture(page)).toEqual({ from: '/', overlays: [] });
+
+    await goBackHome(page);
 });
 
 test('the create menu in a cloud lets the menu leave before a 1:1 chat slides in', async ({ page, backend }) => {
@@ -95,4 +124,6 @@ test('creating a group room closes the full-screen dialog before the room slides
 
     await expect(page).toHaveURL(new RegExp(`/channels/${created.id}/room$`));
     expect(await lastCapture(page)).toEqual({ from: '/', overlays: [] });
+
+    await goBackHome(page);
 });

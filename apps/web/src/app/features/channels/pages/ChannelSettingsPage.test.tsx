@@ -147,7 +147,9 @@ jest.mock('../components/JoinNickDialog', () => ({
             data-fallback={p.fallbackName ?? ''}
             data-left={String(p.peerHasLeft ?? false)}
             data-reinvite={p.onReinvite ? 'on' : 'off'}
-        />
+        >
+            {p.onReinvite && <button onClick={p.onReinvite}>reinvite-{p.variant}</button>}
+        </div>
     ),
 }));
 jest.mock('../components/ConfirmDialog', () => ({
@@ -406,6 +408,24 @@ describe('ChannelSettingsPage', () => {
 
             expect(screen.getByTestId('dm-name')).toHaveAttribute('data-left', 'true');
             expect(screen.getByTestId('dm-name')).toHaveAttribute('data-reinvite', 'on');
+        });
+
+        it('closes the name dialog before it moves to the re-invite screen', () => {
+            channelValue = DM_CHANNEL;
+            dmPeerValue = { id: 'peer', profileNick: '토끼' };
+            dmInviteStateValue = {
+                state: { kind: 'absent' },
+                countdown: null,
+                resolveReinvitePrefill: () => ({}),
+            };
+            render(<ChannelSettingsPage />);
+            fireEvent.click(screen.getByText('토끼'));
+            expect(screen.getByTestId('dm-name')).toHaveAttribute('data-open', 'true');
+
+            fireEvent.click(screen.getByText('reinvite-dm'));
+
+            expect(navigate).toHaveBeenCalledWith('/invite/contact', expect.anything());
+            expect(screen.getByTestId('dm-name')).toHaveAttribute('data-open', 'false');
         });
 
         it('초대가 진행 중이면 나갔어도 재초대를 내밀지 않는다', () => {

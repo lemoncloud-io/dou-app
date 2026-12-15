@@ -461,6 +461,7 @@ export const ChannelSettingsPage = () => {
                     isDmChat && !isGuest && channelId && canReinviteDm(dmInviteState)
                         ? () => {
                               const prefill = resolveReinvitePrefill();
+                              closeDialog();
                               navigate(ROUTES.invite.contact, {
                                   state: {
                                       reinvite: {
