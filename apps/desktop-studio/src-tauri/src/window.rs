@@ -311,6 +311,8 @@ pub fn install_menu(app: &AppHandle) -> tauri::Result<()> {
             || id.starts_with(studio::profiles::WINDOW_PREFIX)
         {
             studio::profiles::on_menu(app, id);
+        } else if id.starts_with(studio::manage::TAB_PREFIX) {
+            studio::manage::on_menu(app, id);
         }
     });
     Ok(())

@@ -74,6 +74,7 @@ impl ProfileHost {
             Err(LockError::Io(e)) => return Err(OpenError::Failed(format!("profile lock: {e}"))),
         };
         let _ = std::fs::remove_file(shell_sock::endpoint_file(&paths));
+        let _ = std::fs::remove_file(paths.stopped_marker());
         let handle = app.clone();
         let custom = opening.custom;
         let host = profiles
@@ -98,6 +99,10 @@ impl ProfileHost {
     }
 
     pub fn close(&self) {
+        drop(self.take::<shell_sock::Listener>());
+        if let Some(link) = self.get::<runtime_link::RuntimeLink>() {
+            link.stop();
+        }
         let _ = std::fs::remove_file(shell_sock::endpoint_file(&self.paths));
         let engine_served_here = self
             .get::<agent::Agent>()
@@ -209,9 +214,52 @@ fn start(host: &Arc<ProfileHost>, opening: &Opening) -> Result<(), String> {
         source: resolved.source,
         web_url: resolved.web_url,
     }));
-    shell_sock::start(&paths, Arc::new(shell_host::ShellHost::for_host(host)))
+    let listener = shell_sock::start(&paths, Arc::new(shell_host::ShellHost::for_host(host)))
         .map_err(|e| format!("shell.sock: {e}"))?;
+    host.put(Arc::new(listener));
     Ok(())
+}
+
+pub fn mark_stopped(paths: &Paths) -> std::io::Result<()> {
+    let stamp = format!("{}\n", seconds_now());
+    std::fs::write(paths.stopped_marker(), stamp)
+}
+
+fn seconds_now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_secs())
+        .unwrap_or_default()
+}
+
+pub fn shut(host: &ProfileHost) {
+    if let Err(error) = mark_stopped(&host.paths) {
+        host.warn(&format!("the stopped mark was not written: {error}"));
+    }
+    host.log("profile closed in the Studio; its engine stops");
+    if let Some(logs) = host.get::<logs::Logs>() {
+        logs::remove_shell(&logs);
+    }
+    host.close();
+    stop_attached_engine(&host.paths);
+}
+
+const ENGINE_STOP_WAIT: Duration = Duration::from_secs(5);
+
+fn stop_attached_engine(paths: &Paths) {
+    if !mcp_pipe::is_served(paths) {
+        return;
+    }
+    let _ = mcp_pipe::request_within(
+        paths,
+        "dou/shutdown",
+        serde_json::json!({}),
+        ENGINE_STOP_WAIT,
+    );
+    let until = std::time::Instant::now() + ENGINE_STOP_WAIT;
+    while mcp_pipe::is_served(paths) && std::time::Instant::now() < until {
+        std::thread::sleep(Duration::from_millis(100));
+    }
 }
 
 #[cfg(all(test, unix))]
@@ -234,6 +282,17 @@ mod tests {
         assert!(UnixStream::connect(paths.shell_sock()).is_err());
         assert!(Lock::acquire(&paths).is_ok());
         drop(shell);
+    }
+
+    #[test]
+    fn a_closed_profile_carries_the_stopped_mark_the_dou_command_reads() {
+        let agent = include_str!("../../../cli/src/service/agent.ts");
+        assert!(agent.contains("join(profile, 'stopped')"));
+        let dir = tempfile::tempdir().expect("dir");
+        let paths = Paths::new(dir.path());
+        mark_stopped(&paths).expect("mark");
+        assert_eq!(paths.stopped_marker(), dir.path().join("stopped"));
+        assert!(paths.stopped_marker().is_file());
     }
 
     #[test]

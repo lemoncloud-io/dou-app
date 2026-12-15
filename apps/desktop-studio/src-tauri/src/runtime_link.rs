@@ -126,6 +126,7 @@ pub struct RuntimeLink {
     next: AtomicU64,
     held: Mutex<Option<bool>>,
     engine_expected: AtomicBool,
+    stopped: AtomicBool,
     on_push: OnPush,
     on_held: OnHeld,
 }
@@ -138,9 +139,18 @@ impl RuntimeLink {
             next: AtomicU64::new(WATCH_ID + 1),
             held: Mutex::new(None),
             engine_expected: AtomicBool::new(engine_expected),
+            stopped: AtomicBool::new(false),
             on_push,
             on_held,
         }
+    }
+
+    pub fn stop(&self) {
+        self.stopped.store(true, Ordering::SeqCst);
+    }
+
+    pub fn stopped(&self) -> bool {
+        self.stopped.load(Ordering::SeqCst)
     }
 
     pub fn held(&self) -> Option<bool> {
@@ -388,7 +398,7 @@ pub fn install(host: &Arc<ProfileHost>, web_url: String, engine_expected: bool) 
 
 pub fn start(link: Arc<RuntimeLink>, paths: Paths) {
     std::thread::spawn(move || {
-        loop {
+        while !link.stopped() {
             if let Ok(mcp_pipe::Link { reader, writer, .. }) =
                 mcp_pipe::connect_waiting(&paths, Duration::ZERO, None)
             {
