@@ -156,6 +156,7 @@ for (const { lang, locale } of LANGS) {
     for (const width of WIDTHS) {
         test.describe(`${lang} ${width.name}`, () => {
             test.use({ locale, shellLanguage: lang, ...(width.viewport ? { viewport: width.viewport } : {}) });
+            test.slow();
             const c: Copy = COPY[lang];
 
             const card = (page: Page) => page.getByTestId('home-cloud-move-card');

@@ -31,6 +31,7 @@ import {
 } from './feedCoverage';
 import type { DataContext, DataContextProvider } from './types';
 import { isGoneFailure, readRevisedTargets, revisedIdsOf } from './revisionNotices';
+import { nextSendStamp, roomSendKey, takeRoomSendTurn } from './roomSendTurn';
 import { BaseRepository, type DisposableRepository } from './types';
 
 export interface ChatRefreshResult {
@@ -326,14 +327,26 @@ export class ChatRepository extends BaseRepository implements IChatRepository {
 
     public async sendChat(payload: ChatSendPayload): Promise<DomainChat> {
         this.assertRequiredString(payload.channelId, 'channelId');
-        const requestRef = `chat-send-${Date.now()}`;
+        const stamp = nextSendStamp();
         const requestContext = this.getRequestContext();
         const normalizedContext = this.getNormalizedContext(requestContext);
-        const optimisticChat = this.createOptimisticChat(payload, `optimistic-${requestRef}`, normalizedContext);
-        await this.chatLocalDataSource.cacheWrite(optimisticChat, requestContext);
+        const optimisticChat = this.createOptimisticChat(
+            payload,
+            `optimistic-chat-send-${stamp.ref}`,
+            normalizedContext,
+            stamp.at
+        );
+        const turn = takeRoomSendTurn(this.roomSendKeyOf(payload, normalizedContext));
+        try {
+            await this.chatLocalDataSource.cacheWrite(optimisticChat, requestContext);
+        } catch (error) {
+            turn.release();
+            throw error;
+        }
 
         try {
-            const remote = await this.chatSocketDataSource.sendChat(payload, normalizedContext);
+            await turn.ahead;
+            const remote = await this.chatSocketDataSource.sendChat(payload, normalizedContext).finally(turn.release);
             return await this.replaceOptimisticChat(optimisticChat.id, remote, requestContext);
         } catch (error) {
             await this.chatLocalDataSource.cacheWrite(
@@ -430,7 +443,9 @@ export class ChatRepository extends BaseRepository implements IChatRepository {
             ...(pending.parentId ? { parentId: pending.parentId } : {}),
             ...(mention ? { mention } : {}),
         };
-        const remote = await this.chatSocketDataSource.sendChat(payload, normalizedContext);
+        const turn = takeRoomSendTurn(this.roomSendKeyOf(payload, normalizedContext));
+        await turn.ahead;
+        const remote = await this.chatSocketDataSource.sendChat(payload, normalizedContext).finally(turn.release);
         const sent = await this.replaceOptimisticChat(pendingId, remote, requestContext);
         this.pendingImageScopes.delete(pendingId);
         return this.readBackImageChat(sent, requestContext);
@@ -573,8 +588,16 @@ export class ChatRepository extends BaseRepository implements IChatRepository {
         return domainChat;
     }
 
-    private createOptimisticChat(payload: ChatSendPayload, id: string, normalizedContext: DataContext): DomainChat {
-        const now = Date.now();
+    private roomSendKeyOf(payload: ChatSendPayload, normalizedContext: DataContext): string {
+        return roomSendKey(normalizedContext.cid ?? RELAY_CLOUD_ID, payload.channelId ?? '', payload.parentId);
+    }
+
+    private createOptimisticChat(
+        payload: ChatSendPayload,
+        id: string,
+        normalizedContext: DataContext,
+        now: number = Date.now()
+    ): DomainChat {
         const mention$ = toMentionRecord(payload.mention);
         return {
             id,

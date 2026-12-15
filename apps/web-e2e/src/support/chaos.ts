@@ -54,17 +54,23 @@ export class Chaos {
 
     latency(
         ms: number,
-        targets: { socket?: (string | RegExp)[]; http?: (string | RegExp)[]; endpoint?: string }
+        targets: { socket?: (string | RegExp)[]; http?: (string | RegExp)[]; endpoint?: string; times?: number }
     ): () => void {
+        const { times } = targets;
         const faults: (SocketFault | HttpFault)[] = [
-            ...(targets.socket ?? []).map((type): SocketFault => ({ type, delayMs: ms, endpoint: targets.endpoint })),
-            ...(targets.http ?? []).map((match): HttpFault => ({ match, delayMs: ms })),
+            ...(targets.socket ?? []).map(
+                (type): SocketFault => ({ type, delayMs: ms, endpoint: targets.endpoint, times })
+            ),
+            ...(targets.http ?? []).map((match): HttpFault => ({ match, delayMs: ms, times })),
         ];
         const lifts = faults.map(fault =>
             'type' in fault ? this.backend.addSocketFault(fault) : this.backend.addHttpFault(fault)
         );
         const on = targets.endpoint ? ` @ ${targets.endpoint}` : '';
-        this.inject(`+${ms} ms on ${describe([...(targets.socket ?? []), ...(targets.http ?? [])])}${on}`, faults);
+        this.inject(
+            `+${ms} ms on ${describe([...(targets.socket ?? []), ...(targets.http ?? [])])}${on}${timesOf(times)}`,
+            faults
+        );
         return () => {
             lifts.forEach(lift => lift());
             this.record('heal', `latency lifted (${ms} ms)`);
