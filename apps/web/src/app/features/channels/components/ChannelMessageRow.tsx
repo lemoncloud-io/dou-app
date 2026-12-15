@@ -398,7 +398,13 @@ export const ChannelMessageRow = ({
                 ))}
             <div className={cn('flex w-full min-w-0 items-center gap-1.5', mine && 'justify-end')}>
                 {message.isFailed && mine && !audioOnlyFailed && (
-                    <button aria-label={t('chat.room.retry')} onClick={onRetry} className="flex shrink-0 items-center">
+                    <button
+                        type="button"
+                        aria-hidden="true"
+                        tabIndex={-1}
+                        onClick={onRetry}
+                        className="flex shrink-0 items-center"
+                    >
                         <AlertCircle size={20} className="text-destructive" />
                     </button>
                 )}
