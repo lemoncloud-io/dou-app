@@ -28,7 +28,9 @@
         "back": "Back",
         "toastRegion": "Notifications ({hotkey})",
         "loading": "Loading",
-        "send": "Send"
+        "send": "Send",
+        "clear": "Clear",
+        "help": "Help"
     },
     "nav": {
         "authTest": "Auth Test",

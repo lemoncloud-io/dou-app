@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -12,6 +13,7 @@ interface SubscriptionRequiredDialogProps {
 export const SubscriptionRequiredDialog = ({ open, onClose }: SubscriptionRequiredDialogProps) => {
     const { t } = useTranslation();
     const navigate = useNavigateWithTransition();
+    const titleId = useId();
 
     if (!open) return null;
 
@@ -22,15 +24,23 @@ export const SubscriptionRequiredDialog = ({ open, onClose }: SubscriptionRequir
 
     return createPortal(
         <div
+            role="presentation"
             className="fixed inset-0 z-[200] flex items-center justify-center bg-[rgba(34,35,37,0.38)]"
-            onClick={onClose}
+            onClick={event => {
+                if (event.target === event.currentTarget) onClose();
+            }}
         >
             <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={titleId}
                 className="w-full max-w-[min(311px,calc(100%-48px))] rounded-[12px] bg-white shadow-[0px_0px_8px_0px_rgba(0,0,0,0.08)] dark:bg-card"
-                onClick={e => e.stopPropagation()}
             >
                 <div className="flex flex-col items-center gap-2 px-[22px] py-[22px]">
-                    <p className="whitespace-pre-line text-center text-[18px] font-semibold leading-[1.5] text-foreground">
+                    <p
+                        id={titleId}
+                        className="whitespace-pre-line text-center text-[18px] font-semibold leading-[1.5] text-foreground"
+                    >
                         {t('subscriptionRequired.title')}
                     </p>
                     <p className="whitespace-pre-line text-center text-[16px] font-medium leading-[1.45] tracking-[-0.01em] text-[#84888F]">

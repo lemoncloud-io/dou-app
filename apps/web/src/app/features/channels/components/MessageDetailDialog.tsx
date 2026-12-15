@@ -27,6 +27,7 @@ export const MessageDetailDialog = ({ message, onClose }: MessageDetailDialogPro
                         {t('chat.room.messageDetail')}
                     </DialogTitle>
                     <button
+                        aria-label={t('common.close')}
                         onClick={onClose}
                         className="absolute right-3 flex size-8 items-center justify-center rounded-full outline-none transition-colors active:bg-muted"
                     >

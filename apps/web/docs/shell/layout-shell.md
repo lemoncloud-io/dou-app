@@ -34,6 +34,7 @@ export interface FloatingTabBarItem {
     dot?: boolean; // a red dot on the icon instead of a count; a count wins when both are set
     dotLabel?: string;
     active?: boolean;
+    testId?: string; // rendered as data-testid on the tab
 }
 ```
 

@@ -142,7 +142,7 @@ native→web theme handoff contract), migrating the `'system'` stored value.
 **Out (follow-up work):**
 
 - **A `'system'`-selection UI.** All three current web toggles
-  ([`SettingsControl.tsx:41`](../../apps/web/src/app/ui/components/SettingsControl.tsx),
+  (`apps/web/src/app/ui/components/SettingsControl.tsx:41`, since removed,
   [`Sidebar.tsx:41`](../../apps/web/src/app/ui/components/Sidebar.tsx),
   `apps/web/src/app/features/mypage/pages/MyPage.tsx:91`) are binary light↔dark toggles. The value is
   supported but its entry point is a separate piece of work. **In this release, `'system'` stays a

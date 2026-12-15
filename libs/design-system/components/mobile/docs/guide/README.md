@@ -126,6 +126,13 @@ grep -rln "from '@chatic/design-system-primitives'" libs/design-system/{componen
    wrong layer.
 6. **Every component has a test.** 136 spec files against 117 exported components; the test is the
    behavioural contract, and `apps/web` is where a component is seen.
+7. **Targetable by what it means.** A click target is a `<button>` or a link, never a `<div onClick>`;
+   an icon-only button gets its name from a label prop (`IconButton`'s `label` is required), a
+   component that draws repeated items passes a `testId` or spreads `data-*` through, and a one-of-a-kind
+   control (the composer's input and send button) carries its fixed test id. Agents, e2e
+   specs and screen readers find a control by role and name; the lint block in the root
+   `eslint.config.mjs` holds it, and [`apps/web` § Semantic targets](../../../../../../apps/web/README.md#semantic-targets)
+   has the convention.
 
 ## Scope
 

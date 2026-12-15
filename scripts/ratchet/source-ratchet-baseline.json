@@ -429,7 +429,6 @@
     "apps/web/src/app/runtime/useBackgroundSync.ts": {"useEffect":5},
     "apps/web/src/app/ui/components/CountrySelectSheet.tsx": {"useEffect":1},
     "apps/web/src/app/ui/components/PlaceProfileForm.tsx": {"useEffect":2},
-    "apps/web/src/app/ui/components/SettingsControl.tsx": {"useEffect":1},
     "apps/web/src/app/ui/hooks/useAutoScrollOnFocus.ts": {"useEffect":1},
     "apps/web/src/app/ui/hooks/useChromeInsets.test.tsx": {"comments":3},
     "apps/web/src/app/ui/hooks/useDismissKeyboardOnTap.ts": {"useEffect":1},

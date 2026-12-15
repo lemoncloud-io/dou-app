@@ -140,6 +140,7 @@ export const AddFriendSheet = ({ open, onOpenChange, requestLink, onLinkReady, h
                         {t('addFriend.title')}
                     </span>
                     <button
+                        aria-label={t('common.close')}
                         onClick={resetAndClose}
                         className="w-6 h-6 flex items-center justify-center rounded-full bg-muted"
                     >

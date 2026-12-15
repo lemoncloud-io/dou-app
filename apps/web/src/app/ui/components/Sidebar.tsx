@@ -75,7 +75,13 @@ export const Sidebar = (): JSX.Element => {
                     <div className="flex items-center justify-center gap-1">
                         <Tooltip>
                             <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-9 w-9" onClick={handleThemeToggle}>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-9 w-9"
+                                    aria-label={t('settings.theme')}
+                                    onClick={handleThemeToggle}
+                                >
                                     {theme === 'light' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
                                 </Button>
                             </TooltipTrigger>
@@ -86,7 +92,13 @@ export const Sidebar = (): JSX.Element => {
 
                         <Tooltip>
                             <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-9 w-9" onClick={handleLanguageToggle}>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-9 w-9"
+                                    aria-label={t('settings.language')}
+                                    onClick={handleLanguageToggle}
+                                >
                                     <Globe className="h-4 w-4" />
                                 </Button>
                             </TooltipTrigger>
@@ -101,6 +113,7 @@ export const Sidebar = (): JSX.Element => {
                                     variant="ghost"
                                     size="icon"
                                     className="h-9 w-9 text-destructive hover:text-destructive"
+                                    aria-label={t('home.logout')}
                                     onClick={handleLogout}
                                 >
                                     <LogOut className="h-4 w-4" />

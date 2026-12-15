@@ -42,9 +42,10 @@
 
 ## Sections
 
-- `SectionHeader`: `count` renders in the title's own colour (the accent green it once used is gone). Clicks inside
-  `actions` are not forwarded to the header's `onClick`.
-- `CollapsibleSection`: the whole header row toggles, not just the chevron, which is a small phone target.
+- `SectionHeader`: `count` renders in the title's own colour (the accent green it once used is gone). With `onClick`,
+  the title and count are one `<button>` named "title count" that fills the row up to `actions`, which sit outside
+  it, so their clicks never reach `onClick`; `expanded` sets its `aria-expanded`.
+- `CollapsibleSection`: the title button toggles as well as the chevron, whose 24px glyph has a 44px tap area.
   `description` and `footer` sit outside the collapsing region and stay visible when collapsed (the cloud switcher
   relies on this). Expanding mounts the body at once; collapsing keeps it mounted through the height transition and
   then unmounts it, so nested rows unregister their sync while hidden. The unmount waits for this wrapper's own

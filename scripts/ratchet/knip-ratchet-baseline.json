@@ -365,7 +365,6 @@
     "apps/web/src/app/ui/components/LimitExceededDialog.tsx": {"export:LimitExceededDialog":1},
     "apps/web/src/app/ui/components/PlaceProfileForm.tsx": {"type:ProfileSaveFailure":1},
     "apps/web/src/app/ui/components/PlaceProfileFormDialog.tsx": {"type:PlaceProfileExitCopy":1},
-    "apps/web/src/app/ui/components/SettingsControl.tsx": {"export:SettingsControl":1},
     "apps/web/src/app/ui/layouts/MainLayout.tsx": {"export:MainLayout":1},
     "apps/web/src/app/ui/layouts/PrivateLayout.tsx": {"export:PrivateLayout":1},
     "apps/web/src/app/ui/layouts/PublicLayout.tsx": {"export:PublicLayout":1},
