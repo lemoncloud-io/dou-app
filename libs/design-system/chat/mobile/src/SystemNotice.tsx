@@ -13,7 +13,7 @@ export const SystemNotice = ({ children, tone = 'default', className }: SystemNo
         <span
             className={cn(
                 'rounded-full px-2.5 py-1.5 text-center text-[14px] tracking-[-0.21px]',
-                tone === 'alert' ? 'text-destructive' : 'bg-brand-ink/5 text-foreground',
+                tone === 'alert' ? 'text-destructive' : 'bg-muted text-label',
                 className
             )}
         >

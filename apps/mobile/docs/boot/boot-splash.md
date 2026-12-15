@@ -143,7 +143,7 @@ still up when the page died before its first screen.
 
 ## Theme
 
-The splash background is `#FFFFFF` / `#121212` with a night variant on both platforms. Which variant
+The splash background is `#FFFFFF` / `#1C1C1C` with a night variant on both platforms. Which variant
 the **first** frame uses is not ours to choose: the OS draws the launch screen from a cached snapshot
 before any app code runs, in the OS appearance. So for an OS-light, app-dark user:
 

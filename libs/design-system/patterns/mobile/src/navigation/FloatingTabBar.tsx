@@ -61,7 +61,7 @@ export const FloatingTabBar = ({ items, onSelect, badgeMax = 999, className }: F
                     crowded && 'w-full',
                     'border-[0.5px] border-black/[0.06] bg-white/[0.58] backdrop-blur-[8px] backdrop-saturate-[1.8]',
                     'shadow-[inset_1px_1px_0_0_rgba(255,255,255,0.9),inset_-1px_-1px_0_0_rgba(255,255,255,0.5),0_4px_12px_0_rgba(0,0,0,0.08)]',
-                    'dark:border-white/10 dark:bg-[rgba(40,40,40,0.7)]',
+                    'dark:border-white/10 dark:bg-muted/80',
                     'dark:shadow-[inset_1px_1px_0_0_rgba(255,255,255,0.18),inset_-1px_-1px_0_0_rgba(255,255,255,0.06),0_4px_12px_0_rgba(0,0,0,0.3)]'
                 )}
             >

@@ -7,15 +7,15 @@ describe('BrandMark', () => {
         const { container } = render(<BrandMark />);
 
         expect(screen.getByRole('img', { name: 'DoU' })).toBeInTheDocument();
-        expect(container.querySelectorAll('img')).toHaveLength(3);
-        expect(container.querySelectorAll('[aria-hidden="true"]')).toHaveLength(1);
+        expect(container.querySelectorAll('img')).toHaveLength(1);
+        expect(container.querySelectorAll('span[aria-hidden="true"]')).toHaveLength(1);
     });
 
     it('scales the wordmark and the gap with the given height', () => {
         const { container } = render(<BrandMark height={97} />);
         const root = container.firstElementChild as HTMLElement;
         const character = container.querySelector('img') as HTMLElement;
-        const wordmark = container.querySelector('[aria-hidden="true"]') as HTMLElement;
+        const wordmark = container.querySelector('span[aria-hidden="true"]') as HTMLElement;
 
         expect(root.style.height).toBe('97px');
         expect(root.style.gap).toBe('20px');

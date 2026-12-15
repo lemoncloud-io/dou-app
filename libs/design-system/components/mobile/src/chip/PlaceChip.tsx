@@ -47,7 +47,7 @@ export const PlaceChip = ({
                     className={cn(
                         'flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold leading-[14px] tracking-[-0.22px]',
                         'transition-colors duration-300 motion-reduce:transition-none',
-                        selected ? 'bg-tile-ring text-chip-ink' : 'bg-chip-ink text-white'
+                        selected ? 'bg-brand-foreground text-chip-ink' : 'bg-chip-ink text-white'
                     )}
                 >
                     {initial}

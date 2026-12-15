@@ -7,8 +7,9 @@ The icon set and the brand images, shared by every web surface. Tags: `layer:ui`
 src/icons/    Icon* aliases over lucide-react, plus the Figma-exported glyphs that have no lucide
               equivalent (duotone thread, pin, gallery, tier, nav, notify, swipe, file-kind…), one per file
 src/images/   brand marks and illustrations, exported as bundler-resolved URLs
-              (douLogo, douMark, douWordmarkNavy, douWordmarkLime, defaultPlaceAvatar,
-              douHomeAvatar, myCloudIllustration)
+              (douLogo, douMark, defaultPlaceAvatar, douHomeAvatar,
+              myCloudIllustration); the DoU wordmark is the glyph IconDouWordmark, so it takes
+              the theme's colour
 ```
 
 | Import                                | Gives            |
@@ -27,7 +28,7 @@ repository's root `assets/` folder, which holds the images `apps/web` and
   Mobile components import `Icon*` aliases, so swapping the icon library there touches that file and
   nothing else.
 - A Figma-exported glyph is one component per file, fills `currentColor`, takes `size` in pixels, and
-  gets a test next to it.
+  gets a test next to it. `size` is the width, except for the wordmark, which is sized by its height.
 - An alias with no current caller is the normal state of this barrel, not dead code.
 
 ## Tests

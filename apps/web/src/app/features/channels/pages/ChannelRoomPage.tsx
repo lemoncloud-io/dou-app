@@ -1287,7 +1287,7 @@ export const ChannelRoomPage = () => {
                                                                                 : 'default'
                                                                         }
                                                                     >
-                                                                        <span className="font-semibold">
+                                                                        <span className="font-medium">
                                                                             {systemName}
                                                                         </span>
                                                                         {t(suffixKey)}
@@ -1303,7 +1303,7 @@ export const ChannelRoomPage = () => {
                                                                 <SystemNotice>
                                                                     {systemMatch ? (
                                                                         <>
-                                                                            <span className="font-semibold">
+                                                                            <span className="font-medium">
                                                                                 {systemMatch[1]}
                                                                             </span>
                                                                             {systemMatch[2]}
