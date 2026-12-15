@@ -144,7 +144,7 @@ Cool neutrals (hue 220), radius 0.75rem. Eighteen theme knobs and the tokens der
 ([ADR-0421](./docs/adr/0421-mobile-colours-are-eighteen-theme-knobs-and-block-kit-keeps-its-own.md)): `--brand`
 `#102346` navy fills avatars and send, `--brand-glyph` draws navy icons and text, `--link` `#2A7EF4` is the link blue,
 `--notice` the unread red, `--mention` the mention orange. My bubble follows `--brand`, the peer bubble `--muted`.
-Dark theme is pure neutral (`0 0% 11%` ground, `0 0% 14%` card) with a calm navy at `216 40% 40%` and the glyph at `215 35% 80%`.
+Dark theme is pure neutral (`0 0% 11%` ground, `0 0% 14%` card) with the navy at `215 50% 42%` and the glyph at `215 48% 78%`.
 Values in `libs/design-system/tokens/mobile/src/`, derivation in `apps/web/src/app/ui/theme/buildTheme.ts`.
 
 ### Builder palette
