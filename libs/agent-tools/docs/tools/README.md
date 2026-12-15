@@ -21,7 +21,7 @@ Names and schemas follow the parked Rust `dou-mcp` crate, and so do outputs with
 | `mention_send`    | write, allowed room | Sends text that mentions members.                                                             |
 
 Message text, owner names, member names and room titles come from other people. Every such value in a result is
-wrapped by `wrapUntrusted` in an `untrusted-message-content` envelope, and a closing tag inside the text cannot end it.
+wrapped by `wrapUntrusted` in an `untrusted-message-content` envelope, and a closing tag inside the text cannot end it. `untrustedText` wraps one string the same way, for callers outside the DoU tools (the engine's `page_*` tools).
 
 ## `socket_events`
 

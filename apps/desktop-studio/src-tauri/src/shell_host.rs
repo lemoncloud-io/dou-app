@@ -320,6 +320,13 @@ impl Host for ShellHost {
         crate::studio::switcher::listing(&self.app)
     }
 
+    fn page(&self, method: &str, params: &Value) -> Result<Value, Value> {
+        let host = self.profile().map_err(|message| {
+            crate::studio::state::StudioError::unavailable(&message).to_json()
+        })?;
+        crate::studio::input::request(&host, method, params).map_err(|e| e.to_json())
+    }
+
     fn profiles_show(&self, dir: &str) -> Result<Value, String> {
         let root = PathBuf::from(dir);
         on_main(&self.app, move |app| {

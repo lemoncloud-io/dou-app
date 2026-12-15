@@ -94,9 +94,32 @@ const startEngine = (dir: string, delayMs = 0): Promise<FakeEngine> => {
     );
 };
 
+const startStudio = (dir: string, profiles: () => string[], splits: unknown[] = []): Promise<() => Promise<void>> => {
+    const server: Server = createServer(socket => {
+        let buffer = '';
+        socket.setEncoding('utf8');
+        socket.on('data', (chunk: string) => {
+            buffer += chunk;
+            let end = buffer.indexOf('\n');
+            while (end >= 0) {
+                const message = JSON.parse(buffer.slice(0, end)) as Record<string, unknown>;
+                buffer = buffer.slice(end + 1);
+                end = buffer.indexOf('\n');
+                if (message.method === 'profiles.split') splits.push(message.params);
+                const result =
+                    message.method === 'profiles.list' ? { profiles: profiles().map(entry => ({ dir: entry })) } : {};
+                socket.write(`${JSON.stringify({ jsonrpc: '2.0', id: message.id, result })}\n`);
+            }
+        });
+    });
+    return new Promise(resolve =>
+        server.listen(join(dir, 'shell.sock'), () => resolve(() => new Promise(done => server.close(() => done()))))
+    );
+};
+
 const pause = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
 
-const startStudio = (dir: string): Promise<Server> =>
+const listenAsStudio = (dir: string): Promise<Server> =>
     new Promise(resolve => {
         const server = createServer(socket => {
             socket.setEncoding('utf8');
@@ -189,6 +212,31 @@ describe('the MCP hub', () => {
         ]);
         const unknown = await tool('message_send', { profile: 'prod-9' });
         expect(unknown).toMatchObject({ isError: true, body: { code: 'unknown_profile' } });
+    });
+
+    it('finds a profile DoU Studio started showing after the hub last asked it', async () => {
+        hub.dispose();
+        const side = join(root, 'elsewhere', 'side');
+        engines.push(await startEngine(side));
+        const shown: string[] = [];
+        const splits: unknown[] = [];
+        const closeStudio = await startStudio(home, () => shown, splits);
+        try {
+            hub = makeHub();
+            await call('initialize', {});
+            shown.push(side);
+            expect((await tool('message_send', { profile: side })).body).toEqual({ from: 'side' });
+            expect((await tool('message_send', { profile: 'side' })).body).toEqual({ from: 'side' });
+            const missing = await tool('message_send', { profile: join(root, 'elsewhere', 'gone') });
+            expect(missing).toMatchObject({ isError: true, body: { code: 'unknown_profile' } });
+            const later = join(root, 'elsewhere', 'later');
+            shown.push(later);
+            const split = await tool('split_set', { profiles: ['side', later] });
+            expect(split).toEqual({ isError: undefined, body: {} });
+            expect(splits).toEqual([{ dirs: [side, later] }]);
+        } finally {
+            await closeStudio();
+        }
     });
 
     it('answers calls to several profiles at the same time', async () => {
@@ -381,7 +429,7 @@ describe('the MCP hub', () => {
 
         beforeEach(async () => {
             hub.dispose();
-            studio = await startStudio(home);
+            studio = await listenAsStudio(home);
             asked = [];
             answers = {
                 'profiles.list': () => ({

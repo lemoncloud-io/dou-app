@@ -40,6 +40,7 @@ fn main() {
         "studio_profile_show",
         "studio_profile_menu",
         "pane_pointer",
+        "page_reply",
         "start_state",
         "start_retry",
         "studio_get",

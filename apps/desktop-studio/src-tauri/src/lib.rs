@@ -207,6 +207,7 @@ pub fn run() {
             studio::manage::studio_profile_show,
             studio::manage::studio_profile_menu,
             studio::switcher::pane_pointer,
+            studio::input::page_reply,
             start_page::start_state,
             start_page::start_retry,
             studio::commands::studio_get,
