@@ -14,12 +14,18 @@ const messageList = (page: Page) => page.locator('div.flex-col-reverse.overflow-
 const watchEntrances = (page: Page) =>
     page.addInitScript(() => {
         const rows = new Set<HTMLElement>();
+        const exits: string[] = [];
         const animate = Element.prototype.animate;
         Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
             if (this instanceof HTMLElement && this.hasAttribute('data-chat-no')) rows.add(this);
+            const options = args[1];
+            if (this instanceof HTMLButtonElement && typeof options === 'object' && options.fill === 'forwards') {
+                exits.push(this.textContent ?? '');
+            }
             return animate.apply(this, args);
         };
         (window as unknown as { __entrances: Set<HTMLElement> }).__entrances = rows;
+        (window as unknown as { __buttonExits: string[] }).__buttonExits = exits;
     });
 
 const centreRow = (page: Page) =>
@@ -40,6 +46,9 @@ const centreRow = (page: Page) =>
 const rowTop = (page: Page, chatNo: string | undefined) =>
     page.locator(`[data-chat-no="${chatNo}"]`).evaluate(row => row.getBoundingClientRect().top);
 
+const buttonExits = (page: Page): Promise<string[]> =>
+    page.evaluate(() => [...(window as unknown as { __buttonExits: string[] }).__buttonExits]);
+
 const entrancesOf = (page: Page, text: string): Promise<number> =>
     page.evaluate(
         text =>
@@ -49,7 +58,7 @@ const entrancesOf = (page: Page, text: string): Promise<number> =>
         text
     );
 
-test('a message from someone else stacks in while the room is pinned to the bottom, and appears still while reading history', async ({
+test('a message from someone else stacks in while the room is pinned to the bottom, and appears still while reading history, and the latest pill leaves with an exit', async ({
     page,
     backend,
     evidence,
@@ -96,4 +105,12 @@ test('a message from someone else stacks in while the room is pinned to the bott
     expect(await entrancesOf(page, READING)).toBe(0);
     expect(Math.abs((await rowTop(page, anchor.chatNo)) - anchor.top)).toBeLessThan(2);
     await evidence.shot('reading history: the new message arrived with no motion and the view held');
+
+    const pill = page.getByRole('button', { name: 'Latest 1' });
+    await expect(pill).toBeVisible();
+    await pill.click();
+    await expect(page.getByText(READING, { exact: true })).toBeInViewport();
+    await expect.poll(() => buttonExits(page)).toContain('Latest 1');
+    await expect(page.locator('button', { hasText: 'Latest 1' })).toHaveCount(0);
+    await evidence.shot('back at the bottom: the latest pill left with its exit');
 });

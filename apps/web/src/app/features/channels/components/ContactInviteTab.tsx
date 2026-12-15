@@ -5,7 +5,7 @@ import type { ContactInfo } from '@chatic/bridge-messages';
 import { logger } from '@chatic/logger';
 import { runtime } from '@chatic/runtime-react';
 import { Button, FloatingButton, SearchInput } from '@chatic/design-system-components-mobile';
-import { SelectableUserItem, SelectedAvatarRow } from '@chatic/design-system-patterns-mobile';
+import { CollapsePresence, SelectableUserItem, SelectedAvatarRow } from '@chatic/design-system-patterns-mobile';
 import { IconLink } from '@chatic/design-system-assets/icons';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
@@ -287,26 +287,28 @@ export const ContactInviteTab = ({
                 </div>
             )}
 
-            {showGuide && (
+            {!showContactList && (
                 <div className="flex flex-1 flex-col overflow-y-auto pb-safe-bottom">
-                    {isOnMobileApp ? (
-                        <PermissionDeniedBanner />
-                    ) : (
-                        <div className="flex flex-col gap-1 px-5 pb-2 pt-5">
-                            <span className="text-[17px] font-medium tracking-[-0.34px] text-foreground">
-                                {t('inviteFriends.webGuide.title')}
-                            </span>
-                            <p className="text-[14px] leading-[1.5] tracking-[-0.07px] text-description">
-                                {webGuideDescription ?? t('inviteFriends.webGuide.description')}
-                            </p>
+                    <CollapsePresence show={showGuide} className="flex flex-col">
+                        {isOnMobileApp ? (
+                            <PermissionDeniedBanner />
+                        ) : (
+                            <div className="flex flex-col gap-1 px-5 pb-2 pt-5">
+                                <span className="text-[17px] font-medium tracking-[-0.34px] text-foreground">
+                                    {t('inviteFriends.webGuide.title')}
+                                </span>
+                                <p className="text-[14px] leading-[1.5] tracking-[-0.07px] text-description">
+                                    {webGuideDescription ?? t('inviteFriends.webGuide.description')}
+                                </p>
+                            </div>
+                        )}
+                        <div className="px-5 pt-4">
+                            <Button variant="outline" tone="black" size="md" onClick={onRequestLink}>
+                                {t('inviteFriends.sendLink')}
+                                <IconLink className="size-[18px]" strokeWidth={2} />
+                            </Button>
                         </div>
-                    )}
-                    <div className="px-5 pt-4">
-                        <Button variant="outline" tone="black" size="md" onClick={onRequestLink}>
-                            {t('inviteFriends.sendLink')}
-                            <IconLink className="size-[18px]" strokeWidth={2} />
-                        </Button>
-                    </div>
+                    </CollapsePresence>
                 </div>
             )}
 

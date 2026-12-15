@@ -845,6 +845,13 @@ apply.
 
 Both play the selection haptic when tapped.
 
+The page keeps the pill mounted and passes `shown` (false with nothing to jump to or while room search is
+open), so it rises in when it appears and fades out when it goes, keeping the last label while it leaves.
+It is keyed by the room and the last variant shown: switching between mentions and latest drops the old pill
+with no exit and plays the new one's entrance, and moving to another room drops the pill the same way.
+The mention snapshot is tagged with its room, so a room's first render never offers the previous room's
+mentions.
+
 **The highlight.** Every jump — a mention pill, a search hit, a notification, a push — lands the same
 way (`useMessageJump`): the row scrolls to the centre and, for a little over two seconds, sits in a rounded
 light-lime box 8px in from either edge, its light bubble turned to the page ground with a lime
