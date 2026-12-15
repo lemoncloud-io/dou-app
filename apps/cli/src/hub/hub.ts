@@ -462,7 +462,7 @@ export const createHub = ({
             if (source || otherStage) {
                 let reply: unknown;
                 try {
-                    reply = await studioCall('profile_open', source ? { dir, source } : { dir });
+                    reply = await studioCall('profile_open', source ? { dir, source } : { dir }, 'opening a profile');
                 } catch (error) {
                     if (error instanceof AgentToolError && error.code === 'shell_timeout') {
                         throw new AgentToolError(
