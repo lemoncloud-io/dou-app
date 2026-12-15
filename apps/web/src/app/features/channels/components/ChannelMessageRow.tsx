@@ -23,6 +23,8 @@ import { chatMediaItems, extractFirstUrl, isMessageEdited, isWebhookChat } from 
 
 import { hiddenPartsOf } from '../lib/localMediaPrefs';
 import type { ClientChatView } from '../types';
+import type { RoomMotionGate } from '../hooks/useRoomMotion';
+import { useStatusFade } from '../hooks/useStatusFade';
 import type { ReactionTally } from '../utils/foldReactions';
 import type { ThreadMeta } from '../utils/buildThread';
 import { LONG_PRESS_DELAY_MS, MOVE_CANCEL_PX } from '../utils/longPress';
@@ -36,6 +38,7 @@ import { ReactionChips } from './ReactionChips';
 import { ThreadFooter, type ThreadSearchMatch } from './ThreadFooter';
 
 const MAX_MESSAGE_LENGTH = 200;
+const NO_TALLIES: ReactionTally[] = [];
 const EDITED_MARK_CLASS = 'shrink-0 self-end pb-0.5 text-[11px] leading-none text-muted-foreground';
 
 export interface MessageReadInfo {
@@ -77,6 +80,7 @@ export interface ChannelMessageRowProps {
     mentionViewer?: MentionViewer;
     hiddenMedia?: ReadonlySet<string>;
     threadRootNo?: string;
+    motionGate?: RoomMotionGate;
 }
 
 export interface MessageSender {
@@ -115,9 +119,12 @@ export const ChannelMessageRow = ({
     mentionViewer,
     hiddenMedia,
     threadRootNo,
+    motionGate,
 }: ChannelMessageRowProps) => {
     const { t } = useTranslation();
     const mine = message.isOwner;
+    const statusRef = useRef<HTMLSpanElement>(null);
+    useStatusFade(statusRef, message.isPending ? 'pending' : message.isFailed ? 'failed' : 'sent', motionGate);
     const mentionMarks = mentionMarksFor(message, mentionViewer);
     const content = message.content ?? '';
     const isDeleted = !!message.hidden;
@@ -364,7 +371,13 @@ export const ChannelMessageRow = ({
             variant={mine ? 'mine' : 'other'}
             avatar={avatar}
             time={metaTime}
-            status={status}
+            status={
+                status && (
+                    <span ref={statusRef} className="flex items-center">
+                        {status}
+                    </span>
+                )
+            }
             wide={!!drawnBlocks}
             className={cn(!showProfileAndName && '-mt-1')}
         >
@@ -463,14 +476,15 @@ export const ChannelMessageRow = ({
             </div>
             {hasImages && !imageOnly && renderImages()}
             {previewUrl && <MessageLinkPreview url={previewUrl} />}
-            {tallies && tallies.length > 0 && onToggleReaction && (
+            {onToggleReaction && (
                 <ReactionChips
-                    tallies={tallies}
+                    tallies={tallies ?? NO_TALLIES}
                     nameOf={nameOf ?? (id => id)}
                     onToggle={onToggleReaction}
                     onAdd={onAddReaction}
                     onShowReactors={onShowReactors}
                     align={mine ? 'end' : 'start'}
+                    motionGate={motionGate}
                 />
             )}
             {reactionFailed && <span className="text-[11px] text-destructive">{t('chat.room.reactionFailed')}</span>}

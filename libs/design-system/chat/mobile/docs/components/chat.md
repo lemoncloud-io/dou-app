@@ -104,6 +104,8 @@ Pieces drawn inside a chat room: the attach flow, the content of a message, and 
   time moves down beside the reply it dates. Faces come first in the DOM and `flex-row-reverse` moves them for
   mine, so a screen reader hears who before how many.
 - `JumpPill`: `mention` is the white pill with orange outline; `latest` the navy one. Position is the host's.
+  It rises in when it mounts (`usePresence` with `appear`, `base` and `emphasized`). Pass `shown={false}`
+  instead of unmounting it and it fades back down with its last label, then leaves; unmounted, it goes at once.
 - `SystemMessage` is the pinned entry notice; `SystemNotice` is the in-stream pill (`alert` reddens the text for a
   1:1 losing its only other participant; group streams keep the pill for every notice).
 - `FailedSendActions`: retry then delete under the bubble, so a failed send can be handled without knowing a long

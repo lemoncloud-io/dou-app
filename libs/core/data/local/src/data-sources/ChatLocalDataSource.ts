@@ -102,6 +102,12 @@ const isOlderThanCached = (existing: DomainChat | null | undefined, item: Partia
 const serverTimeAfter = (existing: DomainChat | null | undefined, item: Partial<DomainChat>): number =>
     item.updatedAtMs || existing?.updatedAtMs || 0;
 
+const withoutConfirmedSends = (list: DomainChat[]): DomainChat[] => {
+    const confirmed = new Set<string>();
+    for (const chat of list) if (chat.tempId && chat.tempId !== chat.id) confirmed.add(chat.tempId);
+    return confirmed.size === 0 ? list : list.filter(chat => !confirmed.has(chat.id));
+};
+
 const withMediaEntries = (chat: DomainChat): DomainChat => ({
     ...chat,
     mediaEntries: chatMediaEntries(chat),
@@ -152,8 +158,9 @@ export class ChatLocalDataSource extends BaseLocalDataSource<'chat'> implements 
             nextCursorNo = getChatNo(pageList[0]);
         }
 
-        return createDomainListResult(pageList, {
-            total: pageList.length,
+        const list = withoutConfirmedSends(pageList);
+        return createDomainListResult(list, {
+            total: list.length,
             cursorNo: nextCursorNo,
             limit,
             source: 'local',
@@ -264,6 +271,7 @@ export class ChatLocalDataSource extends BaseLocalDataSource<'chat'> implements 
             ...inferredHiddenAfter(existing, item),
             id,
             cid,
+            tempId: item.tempId ?? existing?.tempId,
             channelId: item.channelId ?? existing?.channelId ?? '',
             chatNo: item.chatNo ?? existing?.chatNo ?? 0,
             isPending: item.isPending ?? existing?.isPending ?? false,
@@ -300,6 +308,7 @@ export class ChatLocalDataSource extends BaseLocalDataSource<'chat'> implements 
                 ...inferredHiddenAfter(existing, item),
                 id: item.id!,
                 cid,
+                tempId: item.tempId ?? existing?.tempId,
                 channelId: item.channelId ?? existing?.channelId ?? '',
                 chatNo: item.chatNo ?? existing?.chatNo ?? 0,
                 isPending: item.isPending ?? existing?.isPending ?? false,

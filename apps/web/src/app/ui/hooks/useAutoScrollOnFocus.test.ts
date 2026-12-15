@@ -47,6 +47,7 @@ const buildLayout = ({ fieldTop, withChrome = true }: { fieldTop: number; withCh
     document.body.appendChild(root);
 
     setRect(field, fieldTop, 48);
+    setRect(body, 0, VIEWPORT_HEIGHT);
     const scrollBy = makeScroller(body, { scrollHeight: 1200 });
 
     return { field, scrollBy };
@@ -76,12 +77,12 @@ describe('useAutoScrollOnFocus', () => {
         });
     };
 
-    it('스크롤로 하단 고정 CTA에 가린 입력을 읽히는 영역 가운데로 올린다', () => {
+    it('scrolls a field hidden behind the docked CTA until it sits just above it', () => {
         const { field, scrollBy } = buildLayout({ fieldTop: 400 });
 
         focusAndSettle(field);
 
-        expect(scrollBy).toHaveBeenCalledWith({ top: 242, behavior: 'smooth' });
+        expect(scrollBy).toHaveBeenCalledWith({ top: 128, behavior: 'smooth' });
     });
 
     it('이미 읽히는 영역 안에 있으면 스크롤하지 않는다', () => {
@@ -112,7 +113,127 @@ describe('useAutoScrollOnFocus', () => {
 
         focusAndSettle(field);
 
-        expect(scrollBy).toHaveBeenCalledWith({ top: 292, behavior: 'smooth' });
+        expect(scrollBy).toHaveBeenCalledWith({ top: 128, behavior: 'smooth' });
+    });
+
+    it('keeps the field inside a scroller that ends above a CTA docked below it', () => {
+        Object.defineProperty(window, 'visualViewport', {
+            value: { offsetTop: 0, height: VIEWPORT_HEIGHT },
+            configurable: true,
+        });
+        Object.defineProperty(window, 'innerHeight', { value: VIEWPORT_HEIGHT, configurable: true });
+        document.documentElement.style.setProperty('--keyboard-height', `${KEYBOARD_HEIGHT}px`);
+
+        const { field, scrollBy } = buildLayout({ fieldTop: 340, withChrome: false });
+        const scroller = field.parentElement as HTMLElement;
+        setRect(scroller, 0, VIEWPORT_HEIGHT - KEYBOARD_HEIGHT - 84);
+
+        focusAndSettle(field);
+
+        expect(scrollBy).toHaveBeenCalledWith({ top: 52, behavior: 'smooth' });
+    });
+
+    it('stops at the end of the scroller instead of scrolling past its content', () => {
+        const { field, scrollBy } = buildLayout({ fieldTop: 400 });
+        const scroller = field.parentElement as HTMLElement;
+        Object.defineProperty(scroller, 'scrollHeight', { value: 900, configurable: true });
+
+        focusAndSettle(field);
+
+        expect(scrollBy).toHaveBeenCalledWith({ top: 100, behavior: 'smooth' });
+    });
+
+    describe('when the keyboard height arrives late', () => {
+        let observers: Array<{ callback: ResizeObserverCallback; target?: Element }>;
+        let original: unknown;
+
+        const reportKeyboard = (height: number) =>
+            act(() => {
+                document.documentElement.style.setProperty('--keyboard-height', `${height}px`);
+                for (const { callback, target } of [...observers]) {
+                    callback(
+                        [
+                            {
+                                target,
+                                borderBoxSize: [{ blockSize: height, inlineSize: 0 }],
+                            } as unknown as ResizeObserverEntry,
+                        ],
+                        {} as ResizeObserver
+                    );
+                }
+                jest.advanceTimersByTime(300);
+            });
+
+        const settledLayout = () => {
+            const layout = buildLayout({ fieldTop: 500, withChrome: false });
+            setRect(layout.field.parentElement as HTMLElement, 0, VIEWPORT_HEIGHT - KEYBOARD_HEIGHT - 84);
+            return layout;
+        };
+
+        beforeEach(() => {
+            observers = [];
+            original = (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
+            (globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = class {
+                private readonly entry: { callback: ResizeObserverCallback; target?: Element };
+                constructor(callback: ResizeObserverCallback) {
+                    this.entry = { callback };
+                    observers.push(this.entry);
+                }
+                observe(target: Element) {
+                    this.entry.target = target;
+                }
+                disconnect() {
+                    observers.splice(observers.indexOf(this.entry), 1);
+                }
+            };
+            Object.defineProperty(window, 'visualViewport', {
+                value: { offsetTop: 0, height: VIEWPORT_HEIGHT },
+                configurable: true,
+            });
+            Object.defineProperty(window, 'innerHeight', { value: VIEWPORT_HEIGHT, configurable: true });
+        });
+
+        afterEach(() => {
+            (globalThis as { ResizeObserver?: unknown }).ResizeObserver = original;
+        });
+
+        it('checks the focused field again once the keyboard has risen', () => {
+            const { field, scrollBy } = buildLayout({ fieldTop: 500, withChrome: false });
+            setRect(field.parentElement as HTMLElement, 0, VIEWPORT_HEIGHT - 84);
+
+            focusAndSettle(field);
+            expect(scrollBy).not.toHaveBeenCalled();
+
+            setRect(field.parentElement as HTMLElement, 0, VIEWPORT_HEIGHT - KEYBOARD_HEIGHT - 84);
+            reportKeyboard(KEYBOARD_HEIGHT);
+
+            expect(scrollBy).toHaveBeenCalledWith({ top: 212, behavior: 'smooth' });
+        });
+
+        it('leaves the page alone when the keyboard goes down', () => {
+            const { field, scrollBy } = settledLayout();
+            setRect(field, 100, 48);
+            renderHook(() => useAutoScrollOnFocus());
+            reportKeyboard(KEYBOARD_HEIGHT);
+            act(() => {
+                field.focus();
+                jest.advanceTimersByTime(300);
+            });
+            setRect(field, 500, 48);
+
+            reportKeyboard(0);
+
+            expect(scrollBy).not.toHaveBeenCalled();
+        });
+
+        it('leaves the page alone when no field has focus', () => {
+            const { scrollBy } = settledLayout();
+            renderHook(() => useAutoScrollOnFocus());
+
+            reportKeyboard(KEYBOARD_HEIGHT);
+
+            expect(scrollBy).not.toHaveBeenCalled();
+        });
     });
 
     it('터치 기기가 아니면 아무것도 하지 않는다', () => {

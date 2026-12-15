@@ -1114,6 +1114,64 @@ describe('ChannelRoomPage — a sent message stacking onto the list', () => {
     });
 });
 
+describe('ChannelRoomPage — a message from someone else stacking onto the list', () => {
+    const theirs = (chatNo: number, ageMs: number): Partial<ClientChatView> =>
+        failedRow({
+            id: `c${chatNo}`,
+            chatNo,
+            isFailed: false,
+            isOwner: false,
+            createdAtMs: Date.now() - ageMs,
+            timestamp: new Date(Date.now() - ageMs),
+        });
+
+    beforeEach(() => {
+        mockMyJoin = { id: 'ch1@uid-b', readNo: 2, chatNo: 2 };
+    });
+
+    it('leaves a fresh message still before the landing is decided', () => {
+        mockMyJoin = null;
+        mockMessages = [theirs(1, 60_000)];
+        const { rerender } = render(<ChannelRoomPage />);
+
+        mockMessages = [theirs(1, 60_000), theirs(2, 0)];
+        rerender(<ChannelRoomPage />);
+
+        expect(mockStackInMounts).toEqual([false, false]);
+    });
+
+    it('plays the entrance for a fresh message that lands while I am at the bottom', () => {
+        mockMessages = [theirs(1, 60_000)];
+        const { rerender } = render(<ChannelRoomPage />);
+
+        mockMessages = [theirs(1, 60_000), theirs(2, 0)];
+        rerender(<ChannelRoomPage />);
+
+        expect(mockStackInMounts).toEqual([false, true]);
+    });
+
+    it('leaves a catch-up message created long ago still', () => {
+        mockMessages = [theirs(1, 600_000)];
+        const { rerender } = render(<ChannelRoomPage />);
+
+        mockMessages = [theirs(1, 600_000), theirs(2, 300_000)];
+        rerender(<ChannelRoomPage />);
+
+        expect(mockStackInMounts).toEqual([false, false]);
+    });
+
+    it('leaves a fresh message still while I am reading history', () => {
+        mockMessages = [theirs(1, 60_000)];
+        const { rerender } = render(<ChannelRoomPage />);
+        (mockChatScrollArgs.readingHistoryRef as { current: boolean }).current = true;
+
+        mockMessages = [theirs(1, 60_000), theirs(2, 0)];
+        rerender(<ChannelRoomPage />);
+
+        expect(mockStackInMounts).toEqual([false, false]);
+    });
+});
+
 describe('ChannelRoomPage — the composer draft', () => {
     const field = () => screen.getByTestId('composer-input') as HTMLTextAreaElement;
     const drafts = () => useComposerDraftStore.getState().texts;

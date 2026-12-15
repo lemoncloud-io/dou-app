@@ -19,6 +19,7 @@ jest.mock('@chatic/design-system-components-mobile', () => ({
     ProfileAvatar: () => <span data-testid="avatar" />,
 }));
 jest.mock('@chatic/design-system-patterns-mobile', () => ({
+    CollapsePresence: jest.requireActual('@chatic/design-system-patterns-mobile').CollapsePresence,
     PromoBanner: ({
         title,
         actionLabel,
@@ -129,6 +130,6 @@ describe('PlaceProfileBanner', () => {
     it('puts the gutter on the wrapper, as the cloud promo does', () => {
         const { container } = renderBanner();
 
-        expect((container.firstElementChild as HTMLElement).className).toContain('px-4');
+        expect((container.firstElementChild?.firstElementChild as HTMLElement).className).toContain('px-4');
     });
 });

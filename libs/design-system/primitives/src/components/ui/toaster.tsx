@@ -7,7 +7,7 @@ import { useToast } from './use-toast';
 
 export const TOAST_DURATION_MS = 3000;
 
-export const SNACKBAR_ERROR_DURATION_MS = 6000;
+export const SNACKBAR_ERROR_DURATION_MS = 4000;
 
 export const SNACKBAR_EDGE_GAP_PX = 16;
 
@@ -43,11 +43,13 @@ export const useToastLift = (px: number | null) => {
 const rootPx = (name: string): number =>
     parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
 
-export const useToastLiftOverInset = (height: number | null) => {
+const SAFE_OR_KEYBOARD = ['--safe-bottom', '--keyboard-height'] as const;
+
+export const useToastLiftOverInset = (height: number | null, insetVars: readonly string[] = SAFE_OR_KEYBOARD) => {
     const [inset, setInset] = useState(0);
     useLayoutEffect(() => {
-        setInset(Math.max(rootPx('--safe-bottom'), rootPx('--keyboard-height')));
-    }, [height]);
+        setInset(Math.max(0, ...insetVars.map(rootPx)));
+    }, [height, insetVars]);
 
     useToastLift(height ? Math.max(0, height - inset) : null);
 };
@@ -103,11 +105,14 @@ const AutoClose = ({ open, ms, onOpenChange }: AutoCloseProps) => {
 
     // ratchet-allow useEffect -- the close timer is a setTimeout that must be cleared when the snackbar leaves or is replaced
     useEffect(() => {
-        if (open === false || !Number.isFinite(ms) || ms <= 0) return;
-        const timer = setTimeout(() => {
-            handFocusToViewport(anchorRef.current);
-            onOpenChangeRef.current?.(false);
-        }, ms);
+        if (open === false || !Number.isFinite(ms)) return;
+        const timer = setTimeout(
+            () => {
+                handFocusToViewport(anchorRef.current);
+                onOpenChangeRef.current?.(false);
+            },
+            Math.max(0, ms)
+        );
         return () => clearTimeout(timer);
     }, [open, ms]);
 
@@ -124,7 +129,7 @@ export const Toaster = ({ viewportClassName, label, closeLabel }: ToasterProps) 
         <ToastProvider duration={Infinity} swipeDirection="down">
             {toasts.map(({ id, title, description, action, variant, className, duration, ...props }) => {
                 const isError = variant === 'destructive';
-                const ms = duration ?? (isError ? SNACKBAR_ERROR_DURATION_MS : TOAST_DURATION_MS);
+                const ms = duration ?? (isError || action ? SNACKBAR_ERROR_DURATION_MS : TOAST_DURATION_MS);
                 return (
                     <Toast
                         key={id}

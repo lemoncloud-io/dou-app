@@ -141,6 +141,13 @@ subscribes to it and is mounted only while it is fetching feeds itself — mount
 the host swaps the component out, the fetch settles, it mounts again, an endless shimmer. Invited
 clouds do not count as owned, since the pitch is "make a cloud of your own". The 24-hour dismissal is
 measured against the device clock and re-evaluated on render only, which is acceptable for a promo.
+The three banners are not decided until what could hide them has answered: the promo waits for the
+catalog, the invited clouds read (`useHomeCloudMoveCard`'s `ready`) and the missing-profile verdict
+(`isSettled`); the profile banner waits for the last two. A banner decided that way is simply there when
+home opens; only one that appears or is closed while home is on screen slides (`CollapsePresence`). The
+cost is that on a cold start the promo appears only after the socket is verified and the profile read
+answers, and not at all while the socket stays unverified, where before it showed and could be pulled
+away a beat later.
 Both banners (`CloudPromoBanner`, `PlaceProfileBanner`) take their horizontal gutter as padding on a
 wrapper, never as a margin on the card: the card is full width, and a margin on a full-width box
 overflows the page into a horizontal scroll. The Chat section still fills normally, because place selection happens
@@ -348,7 +355,10 @@ goes, so the row never prints the raw cloud id.
 ## Scrolling under the header
 
 The header stays put; everything under it — the banners or the place row, then the chat tabs and the
-rooms — is one scrolling body. As it scrolls:
+rooms — is one scrolling body. It draws no scrollbar (the app's `scrollbar-hide` utility), so no bar
+runs down the right edge of the list: neither the one a desktop shell or a Mac with a mouse keeps on
+screen, nor the brief one a phone shows mid-scroll. Wheel, trackpad, touch and keyboard scrolling are
+unchanged; there is no thumb to drag. As it scrolls:
 
 - **The place row scrolls away and the chat tabs pin under the header.** The tabs are `sticky`, so a
   reader far down a long list can still change tab or start a room without scrolling back up.
@@ -435,6 +445,32 @@ sync home already registers, which catches a row up whenever the channel delta m
 - **Sections that are not a place's room list pass their own empty body.** The place list's empty
   state nudges toward creating a room or explains an invited place; neither sentence is true of a
   section that simply has no room yet.
+
+## Room list motion
+
+When a message moves a room up, the rows glide to their new places instead of jumping
+(`hooks/useRoomListMotion.ts`, on the shared `useFlipList`: `base` duration, `emphasized` easing,
+see the [motion doc](../../../../../libs/design-system/patterns/mobile/docs/components/motion.md)).
+The list is placed at once, with no motion, when:
+
+- **It has not settled.** For 800 ms after rooms first appear, and again whenever the place or the
+  set of listed rooms changes (a tab switch, a room joined or left), nothing moves. The cache draws
+  first and its answers can reshuffle the list a moment later, and on a tab switch the new tab's
+  last messages arrive after its rooms do; that is a first draw, not news. The window is a timer,
+  not "the server has answered": a cold start whose socket takes longer than that to catch up can
+  still glide a room that got its message while the app was closed.
+- **More than ten rooms change place at once**, as after a resync on reconnect. One room jumping to
+  the top of three hundred is one change.
+- **It is not on screen**: the page is hidden, the list has no box, or the rows are outside the
+  viewport before and after.
+- **Reduced motion is on.**
+
+The unread count on a row (`components/ChannelUnreadBadge.tsx`) follows the same window: it pops in
+with the `spring` curve when the first unread message arrives, gives a small spring pop when the
+count goes up, and shrinks away (still showing its last number) when it reaches zero. Before the list
+settles, and under reduced motion, it appears and disappears at once. Every badge motion is a
+transform, so nothing around it moves while it plays; the space it takes is given back when its exit
+ends. A second message during the pop-in lets the pop-in finish rather than cutting it short.
 
 ## Row swipe actions
 

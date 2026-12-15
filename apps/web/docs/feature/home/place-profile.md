@@ -80,6 +80,10 @@ banner is where they are asked again. `usePlaceProfileNudge` decides; `PlaceProf
   that fails open after a reconnect, take down a banner that was right.
 - **A nick in the cache hides it at once**, so a save from anywhere (the banner's form, place
   settings) takes it down without another read.
+- **It moves only when it changes on screen.** `isSettled` says the verdict is in (the read answered,
+  or a nick, a dismissal or a switch decides it without one); until then the banner is not decided, so
+  the card that is there when home opens does not slide in. Closing it collapses it, and the rooms
+  below slide up (`CollapsePresence`, [motion](../../../../../libs/design-system/patterns/mobile/docs/components/motion.md)).
 - **The form outlives the card.** That optimistic nick hides the card before the server answers, so
   the form is mounted beside it, not inside it — a failed save keeps its error on screen. The form can
   be left, with the unsaved-changes guard: the banner is an invitation, not a gate.

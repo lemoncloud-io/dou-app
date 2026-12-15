@@ -37,13 +37,19 @@ export const pickCloudToMove = <T extends { id?: string; cid?: string }>(
     return latest[0];
 };
 
-export const useHomeCloudMoveCard = (): DomainCloud | null => {
-    const { clouds } = useMovableClouds();
+export interface HomeCloudMoveCardState {
+    cloud: DomainCloud | null;
+    ready: boolean;
+}
+
+export const useHomeCloudMoveCard = (): HomeCloudMoveCardState => {
+    const { clouds, ready } = useMovableClouds();
     const dismissed = useGuestCloudStore(state => state.homeCardDismissed);
     const joins = useGuestCloudStore(state => state.joins);
     const { selectedCloudId } = runtime.session.useSessionSelection();
-    return useMemo(
+    const cloud = useMemo(
         () => (dismissed ? null : pickCloudToMove(clouds, selectedCloudId, joins)),
         [dismissed, clouds, selectedCloudId, joins]
     );
+    return { cloud, ready };
 };

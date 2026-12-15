@@ -15,7 +15,12 @@ import {
     DialogTitle,
 } from '@chatic/design-system-primitives/components/ui/dialog';
 
-import { KeyboardSafeAreaSpacer } from '../../../ui/layouts/KeyboardSafeAreaSpacer';
+import {
+    CTA_BASE_PADDING,
+    KeyboardSafeAreaSpacer,
+    keyboardSafeBottom,
+} from '../../../ui/layouts/KeyboardSafeAreaSpacer';
+import { useKeyboardOpen } from '../../../ui/hooks/useKeyboardOpen';
 import { useSiteSwitch } from '../../../runtime/useSiteSwitch';
 import { useSetMyPlaceProfile } from '../../../hooks';
 import { PlaceProfileCreateDialog } from '../../../ui/components/PlaceProfileCreateDialog';
@@ -42,6 +47,7 @@ const logImageEncodeFailure = (error: unknown, file: File): void =>
 export const CreatePlaceDialog = ({ open, onOpenChange }: CreatePlaceDialogProps) => {
     const { t } = useTranslation();
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const keyboardOpen = useKeyboardOpen();
     const { createPlace } = runtime.data.useCreatePlace();
     const { switchSite } = useSiteSwitch();
     const setMyPlaceProfile = useSetMyPlaceProfile();
@@ -51,7 +57,6 @@ export const CreatePlaceDialog = ({ open, onOpenChange }: CreatePlaceDialogProps
     const [submitting, setSubmitting] = useState(false);
     const [alertOpen, setAlertOpen] = useState(false);
     const [notice, setNotice] = useState<Notice | null>(null);
-    const [editing, setEditing] = useState(false);
     const [unswitchedPlace, setUnswitchedPlace] = useState<{ id: string; name: string } | null>(null);
     const [profilePlaceName, setProfilePlaceName] = useState<string | null>(null);
     const [profileSaveFailed, setProfileSaveFailed] = useState(false);
@@ -63,7 +68,6 @@ export const CreatePlaceDialog = ({ open, onOpenChange }: CreatePlaceDialogProps
             setSubmitting(false);
             setAlertOpen(false);
             setNotice(null);
-            setEditing(false);
             setUnswitchedPlace(null);
             setProfilePlaceName(null);
             setProfileSaveFailed(false);
@@ -156,48 +160,28 @@ export const CreatePlaceDialog = ({ open, onOpenChange }: CreatePlaceDialogProps
                 <DialogTitle className="sr-only">{t('createPlace.title')}</DialogTitle>
                 <DialogDescription className="sr-only">{t('createPlace.subtitle')}</DialogDescription>
 
-                <div className="flex h-full w-full flex-col">
-                    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                <div data-chrome-root className="relative flex h-full w-full flex-col">
+                    <div className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto', keyboardOpen && 'pb-16')}>
                         <ModalTopBar
                             onClose={requestClose}
                             closeLabel={t('createPlace.close')}
                             className="sticky top-0 z-20 shrink-0"
                         />
 
-                        <div
-                            className={cn(
-                                'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
-                                editing ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'
-                            )}
-                            aria-hidden={editing}
-                        >
-                            <div className="min-h-0 overflow-hidden">
-                                <div className="flex flex-col gap-2 px-4 py-4 text-center">
-                                    <Text
-                                        as="h1"
-                                        className="whitespace-pre-line break-keep text-[20px] font-semibold leading-[1.35] tracking-[-0.1px] text-foreground"
-                                    >
-                                        {t('createPlace.title')}
-                                    </Text>
-                                    <Text className="whitespace-pre-line break-keep text-[14px] font-medium leading-[1.45] tracking-[-0.07px] text-description">
-                                        {t('createPlace.subtitle')}
-                                    </Text>
-                                </div>
-                            </div>
+                        <div className="flex flex-col gap-2 px-4 py-4 text-center">
+                            <Text
+                                as="h1"
+                                className="whitespace-pre-line break-keep text-[20px] font-semibold leading-[1.35] tracking-[-0.1px] text-foreground"
+                            >
+                                {t('createPlace.title')}
+                            </Text>
+                            <Text className="whitespace-pre-line break-keep text-[14px] font-medium leading-[1.45] tracking-[-0.07px] text-description">
+                                {t('createPlace.subtitle')}
+                            </Text>
                         </div>
 
-                        <div
-                            className={cn(
-                                'flex flex-col transition-all duration-200 ease-out',
-                                editing ? 'gap-4 py-4' : 'gap-8 py-10'
-                            )}
-                        >
-                            <div
-                                className={cn(
-                                    'flex flex-col items-center px-[18px] transition-all duration-200 ease-out',
-                                    editing ? 'gap-0' : 'gap-4'
-                                )}
-                            >
+                        <div className={cn('flex flex-col gap-8 pt-10', keyboardOpen ? 'pb-4' : 'pb-10')}>
+                            <div className="flex flex-col items-center gap-4 px-[18px]">
                                 <span onMouseDown={event => event.preventDefault()}>
                                     <ProfileAvatar
                                         src={thumbnail || undefined}
@@ -206,23 +190,13 @@ export const CreatePlaceDialog = ({ open, onOpenChange }: CreatePlaceDialogProps
                                         selectLabel={t('createPlace.photoLabel')}
                                     />
                                 </span>
-                                <div
-                                    className={cn(
-                                        'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
-                                        editing ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'
-                                    )}
-                                    aria-hidden={editing}
-                                >
-                                    <div className="min-h-0 overflow-hidden">
-                                        <div className="flex flex-col items-center gap-0.5">
-                                            <Text variant="label" className="text-label">
-                                                {t('createPlace.photoLabel')}
-                                            </Text>
-                                            <Text variant="caption" className="text-placeholder">
-                                                {t('createPlace.photoOptional')}
-                                            </Text>
-                                        </div>
-                                    </div>
+                                <div className="flex flex-col items-center gap-0.5">
+                                    <Text variant="label" className="text-label">
+                                        {t('createPlace.photoLabel')}
+                                    </Text>
+                                    <Text variant="caption" className="text-placeholder">
+                                        {t('createPlace.photoOptional')}
+                                    </Text>
                                 </div>
                             </div>
 
@@ -236,8 +210,6 @@ export const CreatePlaceDialog = ({ open, onOpenChange }: CreatePlaceDialogProps
                                 placeholder={t('createPlace.namePlaceholder')}
                                 description={t('createPlace.nameHint')}
                                 error={isOverLimit ? t('createPlace.nameHint') : undefined}
-                                onFocus={() => setEditing(true)}
-                                onBlur={() => setEditing(false)}
                             />
                         </div>
 
@@ -250,18 +222,24 @@ export const CreatePlaceDialog = ({ open, onOpenChange }: CreatePlaceDialogProps
                         />
                     </div>
 
-                    {notice && (
-                        <div className="pointer-events-none flex shrink-0 justify-center px-4 pb-2">
-                            <Toast variant={notice.variant}>{notice.message}</Toast>
-                        </div>
-                    )}
+                    <div
+                        data-chrome-overlay="bottom"
+                        className={cn('shrink-0', keyboardOpen && 'absolute inset-x-0 z-10')}
+                        style={keyboardOpen ? { bottom: keyboardSafeBottom(CTA_BASE_PADDING) } : undefined}
+                    >
+                        {notice && (
+                            <div className="pointer-events-none flex shrink-0 justify-center px-4 pb-2">
+                                <Toast variant={notice.variant}>{notice.message}</Toast>
+                            </div>
+                        )}
 
-                    <FloatingButton
-                        label={t('createPlace.done')}
-                        disabled={!canSubmit}
-                        onClick={handleSubmit}
-                        wrapperClassName="shrink-0"
-                    />
+                        <FloatingButton
+                            label={t('createPlace.done')}
+                            disabled={!canSubmit}
+                            onClick={handleSubmit}
+                            wrapperClassName={cn(keyboardOpen && 'bg-transparent pt-3 shadow-none')}
+                        />
+                    </div>
                     <KeyboardSafeAreaSpacer />
                 </div>
 

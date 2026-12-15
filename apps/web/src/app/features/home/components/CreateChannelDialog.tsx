@@ -15,7 +15,12 @@ import {
     DialogTitle,
 } from '@chatic/design-system-primitives/components/ui/dialog';
 
-import { KeyboardSafeAreaSpacer } from '../../../ui/layouts/KeyboardSafeAreaSpacer';
+import {
+    CTA_BASE_PADDING,
+    KeyboardSafeAreaSpacer,
+    keyboardSafeBottom,
+} from '../../../ui/layouts/KeyboardSafeAreaSpacer';
+import { useKeyboardOpen } from '../../../ui/hooks/useKeyboardOpen';
 import { ROUTES } from '../../../routes/paths';
 import { useCreateChannel } from '../../channels/hooks';
 
@@ -43,13 +48,13 @@ export const CreateChannelDialog = ({ open, onOpenChange }: CreateChannelDialogP
     const navigate = useNavigateWithTransition();
     const { createChannel } = useCreateChannel();
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const keyboardOpen = useKeyboardOpen();
 
     const [name, setName] = useState('');
     const [thumbnail, setThumbnail] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [alertOpen, setAlertOpen] = useState(false);
     const [notice, setNotice] = useState<Notice | null>(null);
-    const [editing, setEditing] = useState(false);
 
     useEffect(() => {
         if (open) {
@@ -58,7 +63,6 @@ export const CreateChannelDialog = ({ open, onOpenChange }: CreateChannelDialogP
             setSubmitting(false);
             setAlertOpen(false);
             setNotice(null);
-            setEditing(false);
         }
     }, [open]);
 
@@ -124,48 +128,28 @@ export const CreateChannelDialog = ({ open, onOpenChange }: CreateChannelDialogP
                 <DialogTitle className="sr-only">{t('createChannel.title')}</DialogTitle>
                 <DialogDescription className="sr-only">{t('createChannel.subtitle')}</DialogDescription>
 
-                <div className="flex h-full w-full flex-col">
-                    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                <div data-chrome-root className="relative flex h-full w-full flex-col">
+                    <div className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto', keyboardOpen && 'pb-16')}>
                         <ModalTopBar
                             onClose={requestClose}
                             closeLabel={t('createChannel.close')}
                             className="sticky top-0 z-20 shrink-0"
                         />
 
-                        <div
-                            className={cn(
-                                'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
-                                editing ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'
-                            )}
-                            aria-hidden={editing}
-                        >
-                            <div className="min-h-0 overflow-hidden">
-                                <div className="flex flex-col gap-2 px-4 py-4 text-center">
-                                    <Text
-                                        as="h1"
-                                        className="whitespace-pre-line break-keep text-[20px] font-semibold leading-[1.35] tracking-[-0.1px] text-foreground"
-                                    >
-                                        {t('createChannel.title')}
-                                    </Text>
-                                    <Text className="whitespace-pre-line break-keep text-[14px] font-medium leading-[1.45] tracking-[-0.07px] text-description">
-                                        {t('createChannel.subtitle')}
-                                    </Text>
-                                </div>
-                            </div>
+                        <div className="flex flex-col gap-2 px-4 py-4 text-center">
+                            <Text
+                                as="h1"
+                                className="whitespace-pre-line break-keep text-[20px] font-semibold leading-[1.35] tracking-[-0.1px] text-foreground"
+                            >
+                                {t('createChannel.title')}
+                            </Text>
+                            <Text className="whitespace-pre-line break-keep text-[14px] font-medium leading-[1.45] tracking-[-0.07px] text-description">
+                                {t('createChannel.subtitle')}
+                            </Text>
                         </div>
 
-                        <div
-                            className={cn(
-                                'flex flex-col transition-all duration-200 ease-out',
-                                editing ? 'gap-4 py-4' : 'gap-8 py-10'
-                            )}
-                        >
-                            <div
-                                className={cn(
-                                    'flex flex-col items-center px-[18px] transition-all duration-200 ease-out',
-                                    editing ? 'gap-0' : 'gap-4'
-                                )}
-                            >
+                        <div className={cn('flex flex-col gap-8 pt-10', keyboardOpen ? 'pb-4' : 'pb-10')}>
+                            <div className="flex flex-col items-center gap-4 px-[18px]">
                                 <span onMouseDown={event => event.preventDefault()}>
                                     <ProfileAvatar
                                         src={thumbnail || undefined}
@@ -174,23 +158,13 @@ export const CreateChannelDialog = ({ open, onOpenChange }: CreateChannelDialogP
                                         selectLabel={t('createChannel.photoLabel')}
                                     />
                                 </span>
-                                <div
-                                    className={cn(
-                                        'grid transition-[grid-template-rows,opacity] duration-200 ease-out',
-                                        editing ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'
-                                    )}
-                                    aria-hidden={editing}
-                                >
-                                    <div className="min-h-0 overflow-hidden">
-                                        <div className="flex flex-col items-center gap-0.5">
-                                            <Text variant="label" className="text-label">
-                                                {t('createChannel.photoLabel')}
-                                            </Text>
-                                            <Text variant="caption" className="text-placeholder">
-                                                {t('createChannel.photoOptional')}
-                                            </Text>
-                                        </div>
-                                    </div>
+                                <div className="flex flex-col items-center gap-0.5">
+                                    <Text variant="label" className="text-label">
+                                        {t('createChannel.photoLabel')}
+                                    </Text>
+                                    <Text variant="caption" className="text-placeholder">
+                                        {t('createChannel.photoOptional')}
+                                    </Text>
                                 </div>
                             </div>
 
@@ -204,8 +178,6 @@ export const CreateChannelDialog = ({ open, onOpenChange }: CreateChannelDialogP
                                 placeholder={t('createChannel.namePlaceholder')}
                                 description={t('createChannel.nameHint')}
                                 error={isOverLimit ? t('createChannel.nameHint') : undefined}
-                                onFocus={() => setEditing(true)}
-                                onBlur={() => setEditing(false)}
                             />
                         </div>
 
@@ -218,19 +190,25 @@ export const CreateChannelDialog = ({ open, onOpenChange }: CreateChannelDialogP
                         />
                     </div>
 
-                    {notice && (
-                        <div className="pointer-events-none flex shrink-0 justify-center px-4 pb-2">
-                            <Toast variant={notice.variant}>{notice.message}</Toast>
-                        </div>
-                    )}
+                    <div
+                        data-chrome-overlay="bottom"
+                        className={cn('shrink-0', keyboardOpen && 'absolute inset-x-0 z-10')}
+                        style={keyboardOpen ? { bottom: keyboardSafeBottom(CTA_BASE_PADDING) } : undefined}
+                    >
+                        {notice && (
+                            <div className="pointer-events-none flex shrink-0 justify-center px-4 pb-2">
+                                <Toast variant={notice.variant}>{notice.message}</Toast>
+                            </div>
+                        )}
 
-                    <FloatingButton
-                        label={t('createChannel.done')}
-                        loading={submitting}
-                        disabled={!canSubmit}
-                        onClick={handleSubmit}
-                        wrapperClassName="shrink-0"
-                    />
+                        <FloatingButton
+                            label={t('createChannel.done')}
+                            loading={submitting}
+                            disabled={!canSubmit}
+                            onClick={handleSubmit}
+                            wrapperClassName={cn(keyboardOpen && 'bg-transparent pt-3 shadow-none')}
+                        />
+                    </div>
                     <KeyboardSafeAreaSpacer />
                 </div>
 

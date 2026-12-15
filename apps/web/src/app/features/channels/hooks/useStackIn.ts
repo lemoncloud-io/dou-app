@@ -2,6 +2,8 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
 
 import { MOTION_DURATION_MS, MOTION_EASING, prefersReducedMotion } from '@chatic/design-system-patterns-mobile';
 
+import { isPageVisible } from './useRoomMotion';
+
 const CLIP_BELOW = 'inset(-100vh -100vw 0)';
 
 export const useStackIn = (
@@ -15,7 +17,7 @@ export const useStackIn = (
         const row = rowRef.current;
         const content = contentRef.current;
         if (!enabledAtMount.current || !row || !content || typeof row.animate !== 'function') return;
-        if (prefersReducedMotion()) return;
+        if (prefersReducedMotion() || !isPageVisible()) return;
 
         const gap = row.parentElement ? parseFloat(getComputedStyle(row.parentElement).rowGap) || 0 : 0;
 

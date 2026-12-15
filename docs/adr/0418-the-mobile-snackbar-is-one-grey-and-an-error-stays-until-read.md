@@ -3,7 +3,7 @@
 > Status: Accepted · Decided: 2026-12-11 · Amends: decision 3 of
 > [ADR-0160](./0160-the-mobile-snackbar-sits-at-the-bottom-and-screens-lift-it-over-their-bars.md)
 > · Amended by: [ADR-0422](./0422-the-mobile-snackbar-closes-on-its-own-timer-just-above-the-bottom-bar.md) — the
-> timer no longer pauses
+> timer no longer pauses, and an error stays 4 seconds
 > · Scope: `libs/design-system/primitives/src/components/ui/toaster.tsx` ·
 > `libs/design-system/primitives/src/components/ui/toast.tsx` · `libs/design-system/tokens/mobile/src/{light,dark}.css` ·
 > `libs/design-system/tokens/src/tailwind.cjs` · `apps/web/src/app/runtime/AppRuntime.tsx`
