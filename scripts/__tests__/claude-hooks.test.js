@@ -444,6 +444,187 @@ describe('lint-edited-file hook', () => {
     });
 });
 
+describe('studio-not-browser-pane hook', () => {
+    const { spawnSync } = require('child_process');
+    const { evaluate, localPort, launchConfigs } = require('../../.claude/hooks/studio-not-browser-pane.cjs');
+    const HOOK = path.join(ROOT, '.claude/hooks/studio-not-browser-pane.cjs');
+    const REPO = '/r';
+    const WEB = 'export PATH=x; cd /r/.claude/worktrees/w/apps/web && exec ../../node_modules/.bin/vite --port 5411';
+    const deps = (overrides = {}) => ({
+        mainCheckout: REPO,
+        configs: () => [
+            { name: 'web-overlay', runtimeExecutable: '/bin/sh', runtimeArgs: ['-c', WEB] },
+            {
+                name: 'web',
+                runtimeExecutable: '/bin/sh',
+                runtimeArgs: ['-c', 'cd /r && exec npx nx serve web --port 5003'],
+            },
+            {
+                name: 'web-only',
+                runtimeExecutable: '/bin/sh',
+                runtimeArgs: ['-c', 'cd /r && exec yarn local --mode web'],
+            },
+            { name: 'shell', runtimeExecutable: '/bin/sh', runtimeArgs: ['-c', 'cd /r && exec yarn local'] },
+            {
+                name: 'admin',
+                runtimeExecutable: '/bin/sh',
+                runtimeArgs: ['-c', 'cd apps/admin && exec npx vite --port 5001'],
+            },
+            {
+                name: 'other-repo',
+                runtimeExecutable: '/bin/sh',
+                runtimeArgs: ['-c', 'cd /other/apps/web && exec npx vite'],
+            },
+        ],
+        listener: port =>
+            ({
+                5411: {
+                    command: 'node vite --port 5411\n/r/.claude/worktrees/w/apps/web',
+                    cwd: '/r/.claude/worktrees/w/apps/web',
+                },
+                5001: { command: 'node vite\n/r/apps/admin', cwd: '/r/apps/admin' },
+                5500: { command: 'node vite\n/other/apps/web', cwd: '/other/apps/web' },
+            })[port] ?? { command: '', cwd: null },
+        hosts: () => new Set(['192.168.0.7']),
+        sameRepo: dir => typeof dir === 'string' && (dir === REPO || dir.startsWith(`${REPO}/`)),
+        studio: () => 'DoU Studio.app',
+        ...overrides,
+    });
+    const call = (tool_name, tool_input) => ({ tool_name, tool_input });
+    const batch = actions => call('mcp__Claude_Browser__browser_batch', { actions });
+
+    it.each([
+        ['a launch config that serves apps/web', call('mcp__Claude_Browser__preview_start', { name: 'web-overlay' })],
+        ['nx serve web', call('mcp__Claude_Browser__preview_start', { name: 'web' })],
+        ['the shell-less web of yarn local', call('mcp__Claude_Browser__preview_start', { name: 'web-only' })],
+        [
+            'a localhost url whose server runs in apps/web',
+            call('mcp__Claude_Browser__navigate', { url: 'http://localhost:5411/' }),
+        ],
+        ['a bare host:port', call('mcp__Claude_Browser__preview_start', { url: 'localhost:5411' })],
+        ['another loopback address', call('mcp__Claude_Browser__navigate', { url: 'http://127.0.0.2:5411/' })],
+        ['the LAN address', call('mcp__Claude_Browser__navigate', { url: 'http://192.168.0.7:5411/' })],
+        ['the Chrome extension', call('mcp__claude-in-chrome__navigate', { url: 'http://127.0.0.1:5411/rooms' })],
+        [
+            'a navigate inside a batch',
+            batch([
+                { name: 'computer', input: {} },
+                { name: 'navigate', input: { url: 'http://localhost:5411' } },
+            ]),
+        ],
+    ])('sends %s to DoU Studio', (_, input) => {
+        expect(evaluate(input, deps())?.reason).toMatch(
+            /the installed DoU Studio\.app.*do not build Studio.*runtime-check\.md.*override/s
+        );
+    });
+
+    it.each([
+        ['another app of the repo', call('mcp__Claude_Browser__preview_start', { name: 'admin' })],
+        ['the virtual shell', call('mcp__Claude_Browser__preview_start', { name: 'shell' })],
+        ['another repo by config', call('mcp__Claude_Browser__preview_start', { name: 'other-repo' })],
+        ['another repo by url', call('mcp__Claude_Browser__navigate', { url: 'http://localhost:5500/' })],
+        ['an unknown config', call('mcp__Claude_Browser__preview_start', { name: 'nope' })],
+        ['a public site', call('mcp__Claude_Browser__navigate', { url: 'https://example.com/' })],
+        ['a local server outside apps/web', call('mcp__Claude_Browser__navigate', { url: 'http://localhost:5001/' })],
+        ['history navigation', call('mcp__Claude_Browser__navigate', { url: 'back' })],
+        ['a batch without navigation', batch([{ name: 'computer', input: { action: 'screenshot' } }])],
+        ['a read of the page', call('mcp__Claude_Browser__read_page', { url: 'http://localhost:5411/' })],
+    ])('leaves %s alone', (_, input) => {
+        expect(evaluate(input, deps())).toBeNull();
+    });
+
+    it('lets the browser through when no Studio is installed', () => {
+        const input = call('mcp__Claude_Browser__preview_start', { name: 'web-overlay' });
+        expect(evaluate(input, deps({ studio: () => null }))).toBeNull();
+    });
+
+    it('reads only local hosts as local', () => {
+        expect(localPort('http://localhost:5003')).toBe(5003);
+        expect(localPort('http://app.localhost:5003/x')).toBe(5003);
+        expect(localPort('https://example.com:5003')).toBeNull();
+        expect(localPort('file:///tmp/x.html')).toBeNull();
+        expect(localPort('back')).toBeNull();
+    });
+
+    it('merges launch files and survives malformed ones', () => {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'launch-'));
+        const write = (name, body) => {
+            fs.writeFileSync(path.join(dir, name), body);
+            return path.join(dir, name);
+        };
+        const files = [
+            write('main.json', JSON.stringify({ configurations: [{ name: 'web' }, null] })),
+            write('worktree.json', JSON.stringify({ configurations: { a: 1 } })),
+            write('broken.json', '{'),
+            path.join(dir, 'missing.json'),
+        ];
+        expect(launchConfigs(files).map(entry => entry.name)).toEqual(['web']);
+    });
+
+    it('denies through the CLI, then lets the third call in a row through as a logged override', () => {
+        const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-hook-'));
+        spawnSync('git', ['init', '-q', repo]);
+        fs.mkdirSync(path.join(repo, 'apps', 'web'), { recursive: true });
+        fs.mkdirSync(path.join(repo, '.claude'));
+        const serve = `cd ${repo}/apps/web && exec vite --port 5411`;
+        fs.writeFileSync(
+            path.join(repo, '.claude', 'launch.json'),
+            JSON.stringify({
+                configurations: [{ name: 'web', runtimeExecutable: '/bin/sh', runtimeArgs: ['-c', serve] }],
+            })
+        );
+        const apps = fs.mkdtempSync(path.join(os.tmpdir(), 'apps-'));
+        fs.mkdirSync(path.join(apps, 'DoU Studio Dev.app'));
+        fs.mkdirSync(path.join(apps, 'DoU Studio.app'));
+        const logDir = fs.mkdtempSync(path.join(os.tmpdir(), 'studio-log-'));
+        const modes = path.join(logDir, 'modes.json');
+        fs.writeFileSync(modes, JSON.stringify({ 'studio-not-browser-pane': 'enforce' }));
+        const run = () =>
+            spawnSync(process.execPath, [HOOK], {
+                input: JSON.stringify({
+                    session_id: 'cli',
+                    cwd: repo,
+                    ...call('mcp__Claude_Browser__preview_start', { name: 'web' }),
+                }),
+                encoding: 'utf8',
+                env: {
+                    ...process.env,
+                    CLAUDE_PROJECT_DIR: repo,
+                    DOU_STUDIO_APPS_DIR: apps,
+                    DOU_HOOK_LOG_DIR: logDir,
+                    DOU_HOOK_MODES: modes,
+                },
+            });
+        const first = run();
+        expect(first.status).toBe(0);
+        expect(JSON.parse(first.stdout).hookSpecificOutput).toMatchObject({
+            hookEventName: 'PreToolUse',
+            permissionDecision: 'deny',
+        });
+        const reason = JSON.parse(first.stdout).hookSpecificOutput.permissionDecisionReason;
+        expect(reason).toContain('the installed DoU Studio.app');
+        expect(reason).toContain('do not build Studio');
+        expect(run().stdout).toContain('"deny"');
+        expect(run().stdout).toBe('');
+        expect(fs.readFileSync(path.join(logDir, 'studio-not-browser-pane.jsonl'), 'utf8')).toContain('"override"');
+
+        fs.rmSync(path.join(apps, 'DoU Studio.app'), { recursive: true });
+        fs.rmSync(path.join(apps, 'DoU Studio Dev.app'), { recursive: true });
+        expect(run().stdout).toBe('');
+    });
+
+    it('exits quietly on input it cannot read', () => {
+        const result = spawnSync(process.execPath, [HOOK], { input: 'not json', encoding: 'utf8' });
+        expect(result.status).toBe(0);
+        expect(result.stdout).toBe('');
+    });
+
+    it('ships enforced', () => {
+        const modes = JSON.parse(fs.readFileSync(path.join(ROOT, '.claude/hooks/modes.json'), 'utf8'));
+        expect(modes['studio-not-browser-pane']).toBe('enforce');
+    });
+});
+
 describe('hook commands in settings.json', () => {
     const { spawnSync } = require('child_process');
     const { hooksConfig, install } = require('../install-claude-hooks.js');

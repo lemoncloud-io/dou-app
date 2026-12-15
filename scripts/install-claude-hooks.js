@@ -27,7 +27,14 @@ const hooksConfig = () => ({
         { matcher: 'Edit|Write|MultiEdit', hooks: [command('lint-edited-file', 90)] },
         { matcher: 'Bash', hooks: [command('check-escalation', 10)] },
     ],
-    PreToolUse: [{ matcher: 'Bash', hooks: [command('check-escalation', 10), command('gate-before-commit', 1800)] }],
+    PreToolUse: [
+        { matcher: 'Bash', hooks: [command('check-escalation', 10), command('gate-before-commit', 1800)] },
+        {
+            matcher:
+                'mcp__Claude_Browser__preview_start|mcp__Claude_Browser__navigate|mcp__Claude_Browser__browser_batch|mcp__claude-in-chrome__navigate|mcp__claude-in-chrome__browser_batch',
+            hooks: [command('studio-not-browser-pane', 10)],
+        },
+    ],
     Stop: [{ hooks: [command('verify-before-stop', 30)] }],
     PostToolUseFailure: [{ matcher: 'Bash', hooks: [command('check-escalation', 10)] }],
     UserPromptSubmit: [{ hooks: [command('check-escalation', 10)] }],
