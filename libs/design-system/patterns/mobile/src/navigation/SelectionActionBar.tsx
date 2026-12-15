@@ -3,6 +3,8 @@ import { useToastLiftOverInset } from '@chatic/design-system-primitives/componen
 
 import { useBoxSize } from '../media/useBoxSize';
 
+const SAFE_INSET = ['--safe-bottom'] as const;
+
 export interface SelectionActionBarAction {
     label: string;
     onClick: () => void;
@@ -23,7 +25,7 @@ export const SelectionActionBar = ({
     className,
 }: SelectionActionBarProps) => {
     const [ref, box] = useBoxSize<HTMLDivElement>();
-    useToastLiftOverInset(placement === 'screen' && box.height > 0 ? box.height : null);
+    useToastLiftOverInset(placement === 'screen' && box.height > 0 ? box.height : null, SAFE_INSET);
 
     return (
         <div

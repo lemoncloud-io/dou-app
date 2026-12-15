@@ -43,7 +43,18 @@ describe('SelectionActionBar', () => {
             );
             expect(lift()).toBe('72px');
             bar.unmount();
+
+            document.documentElement.style.setProperty('--keyboard-height', '300px');
+            const underKeyboard = render(
+                <SelectionActionBar
+                    secondary={{ label: 'Mark as read', onClick: jest.fn() }}
+                    destructive={{ label: 'Delete', onClick: jest.fn() }}
+                />
+            );
+            expect(lift()).toBe('72px');
+            underKeyboard.unmount();
         } finally {
+            document.documentElement.style.removeProperty('--keyboard-height');
             document.documentElement.style.removeProperty('--safe-bottom');
             height.mockRestore();
         }
