@@ -51,10 +51,11 @@ The boot cover (`#splash`, [boot-cover.md](./boot-cover.md)) needs nothing from 
 styled from the same `<html>` `dark` class, so the pre-paint script colours it and a theme corrected
 before the first screen recolours it.
 
-The color pair (`#121212`/`#ffffff`) is hand-maintained in several places that cannot import a
+The color pair (`#1c1c1c`/`#ffffff`) is hand-maintained in several places that cannot import a
 shared constant: `index.html`'s pre-paint script and its anti-flash `<style>` block,
-`apps/desktop-web/index.html`, and `apps/mobile`'s `getThemeBackgroundColor`. Changing the palette
-means changing all of them together.
+`apps/mobile`'s `getThemeBackgroundColor` and the boot splash colours (`values-night/colors.xml`,
+`BootSplashBackground` colour set). It equals the mobile dark `--background` (`0 0% 11%`). Changing the palette
+means changing all of them together; `apps/desktop-web/index.html` keeps its own `#121212` pair, tied to neither token set.
 
 ## Storage flow — three channels, one write
 

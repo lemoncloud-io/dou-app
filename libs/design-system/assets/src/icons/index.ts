@@ -81,6 +81,7 @@ export const IconShare: LucideIcon = Share;
 export const IconRetry: LucideIcon = RotateCw;
 export const IconCollection: LucideIcon = LayoutGrid;
 
+export { IconDouWordmark, type IconDouWordmarkProps } from './IconDouWordmark';
 export { IconGroup, type IconGroupProps } from './IconGroup';
 export { IconUser, type IconUserProps } from './IconUser';
 export { IconChatAdd, type IconChatAddProps } from './IconChatAdd';

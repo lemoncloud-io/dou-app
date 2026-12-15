@@ -92,7 +92,7 @@ describe('ThemeApplier — 시스템 UI 색상 동기화', () => {
         mockUseConfigValue.mockReturnValue('dark');
         render(<ThemeApplier />);
 
-        expect(themeColor()).toBe('#121212');
+        expect(themeColor()).toBe('#1c1c1c');
     });
 
     it('인앱 테마 변경이 리로드 없이 theme-color에 반영된다', () => {
@@ -103,7 +103,7 @@ describe('ThemeApplier — 시스템 UI 색상 동기화', () => {
         mockUseConfigValue.mockReturnValue('dark');
         rerender(<ThemeApplier />);
 
-        expect(themeColor()).toBe('#121212');
+        expect(themeColor()).toBe('#1c1c1c');
     });
 
     it("theme='system'에서 OS 스킴이 바뀌면 함께 따라간다", () => {
@@ -112,7 +112,7 @@ describe('ThemeApplier — 시스템 UI 색상 동기화', () => {
 
         act(() => setOsPrefersDark(true));
 
-        expect(themeColor()).toBe('#121212');
+        expect(themeColor()).toBe('#1c1c1c');
     });
 
     it('id가 아니라 name으로 meta를 찾는다', () => {
@@ -121,7 +121,7 @@ describe('ThemeApplier — 시스템 UI 색상 동기화', () => {
 
         render(<ThemeApplier />);
 
-        expect(document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toBe('#121212');
+        expect(document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toBe('#1c1c1c');
     });
 
     it('theme-color meta가 아예 없어도 예외 없이 동작한다', () => {

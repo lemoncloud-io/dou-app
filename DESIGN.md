@@ -144,7 +144,7 @@ Cool neutrals (hue 220), radius 0.75rem. Eighteen theme knobs and the tokens der
 ([ADR-0421](./docs/adr/0421-mobile-colours-are-eighteen-theme-knobs-and-block-kit-keeps-its-own.md)): `--brand`
 `#102346` navy fills avatars and send, `--brand-glyph` draws navy icons and text, `--link` `#2A7EF4` is the link blue,
 `--notice` the unread red, `--mention` the mention orange. My bubble follows `--brand`, the peer bubble `--muted`.
-Dark theme is pure neutral (`0 0% 7%` ground) with the navy lifted to `218 45% 30%` and the glyph to `215 60% 75%`.
+Dark theme is pure neutral (`0 0% 11%` ground, `0 0% 14%` card) with a calm navy at `216 40% 40%` and the glyph at `215 35% 80%`.
 Values in `libs/design-system/tokens/mobile/src/`, derivation in `apps/web/src/app/ui/theme/buildTheme.ts`.
 
 ### Builder palette
@@ -413,7 +413,7 @@ project CLAUDE.md). Optimistic writes render at once; nothing flashes a stale va
 - Every token is defined in both blocks. A colour that exists only in one theme is a bug.
 - Desktop toasts invert: dark card on light theme, light card on dark theme. The mobile web
   snackbar is one grey in both themes — BK_800 `#3A3C40` — so it reads as the same bar on a light
-  page and stays raised over the dark `#121212` background (ADR-0418).
+  page and stays raised over the dark `#1c1c1c` background (ADR-0418).
 - The mobile web snackbar (`Toaster`) is bottom-anchored, 16px above the safe area, the keyboard or
   any bar a screen pins to the bottom (`--toast-lift`), and is swiped down to dismiss (ADR-0160).
 - Its tone sits in a 26px tinted badge: lime check for done, `--toast-danger` `#FF7A7A` warning for

@@ -103,8 +103,8 @@ import it from `@chatic/design-system-assets/icons`.
 
 ## Brand and text
 
-- `BrandWordmark` renders both colour variants and hides one with CSS, so the theme swap needs no hook or
-  re-render; the accessible name sits on the wrapper for that reason. `BrandMark` composes the character and
+- `BrandWordmark` draws `IconDouWordmark` in `text-brand-glyph`, so every theme, a custom brand glyph included,
+  recolours it with no swap or re-render; the accessible name sits on the wrapper. `BrandMark` composes the character and
   wordmark, with the design's 97:62:20 proportions and pixel-rounded lengths.
 - `Checkbox` `tone`: `primary` is the green "CheckBox", `accent` the chat-management check circle, `ink` the
   notification selection check. They are separate tokens. `interactive={false}` draws a `<span>` for a parent that

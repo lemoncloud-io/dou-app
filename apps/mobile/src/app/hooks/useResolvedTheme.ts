@@ -3,7 +3,7 @@ import { useThemeStore } from '../stores';
 
 export type ResolvedTheme = 'dark' | 'light';
 
-export const getThemeBackgroundColor = (isDark: boolean) => (isDark ? '#121212' : '#FFFFFF');
+export const getThemeBackgroundColor = (isDark: boolean) => (isDark ? '#1C1C1C' : '#FFFFFF');
 
 export const useResolvedTheme = (): { resolvedTheme: ResolvedTheme; isDark: boolean; backgroundColor: string } => {
     const systemColorScheme = useColorScheme();

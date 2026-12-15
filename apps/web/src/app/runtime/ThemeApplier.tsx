@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 import { useTheme } from '../hooks/useTheme';
 
-const DARK_BG = '#121212';
+const DARK_BG = '#1c1c1c';
 const LIGHT_BG = '#ffffff';
 
 export const ThemeApplier = (): null => {

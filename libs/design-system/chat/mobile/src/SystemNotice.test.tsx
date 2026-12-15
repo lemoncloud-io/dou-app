@@ -19,7 +19,7 @@ describe('SystemNotice', () => {
         const pill = container.querySelector('span');
 
         expect(pill?.className).toContain('rounded-full');
-        expect(pill?.className).toContain('bg-brand-ink/5');
+        expect(pill?.className).toContain('bg-muted');
     });
 
     it('drops the tint and reddens in the alert tone', () => {
@@ -27,6 +27,6 @@ describe('SystemNotice', () => {
         const pill = container.querySelector('span');
 
         expect(pill?.className).toContain('text-destructive');
-        expect(pill?.className).not.toContain('bg-brand-ink/5');
+        expect(pill?.className).not.toContain('bg-muted');
     });
 });

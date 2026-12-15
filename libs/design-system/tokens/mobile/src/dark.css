@@ -1,10 +1,10 @@
 .dark {
     --glass-veil: 0.8;
-    --background: 0 0% 7%;
-    --card: 0 0% 10%;
+    --background: 0 0% 11%;
+    --card: 0 0% 14%;
     --foreground: 0 0% 98%;
-    --brand: 218 45% 30%;
-    --brand-glyph: 215 60% 75%;
+    --brand: 216 40% 40%;
+    --brand-glyph: 215 35% 80%;
     --primary: 76 87% 49%;
     --link: 215 90% 68%;
     --destructive: 0 72% 62%;
@@ -17,16 +17,16 @@
     --glyph-camera: 241 61% 59%;
     --glyph-files: 199 78% 55%;
 
-    --muted: 0 0% 15%;
+    --muted: 0 0% 20%;
     --glass: var(--background);
     --overlay: 0 0% 0%;
-    --label: 0 0% 78%;
-    --muted-foreground: 0 0% 64%;
-    --placeholder: 0 0% 46%;
-    --border: 0 0% 20%;
-    --border-strong: 0 0% 30%;
-    --ring: 0 0% 83%;
-    --control-idle: 0 0% 40%;
+    --label: 0 0% 79%;
+    --muted-foreground: 0 0% 66%;
+    --placeholder: 0 0% 48%;
+    --border: 0 0% 25%;
+    --border-strong: 0 0% 35%;
+    --ring: 0 0% 84%;
+    --control-idle: 0 0% 43%;
     --brand-foreground: 0 0% 100%;
     --primary-foreground: 220 20% 10%;
     --primary-ink: 76 87% 49%;
@@ -44,5 +44,5 @@
 
     --bk-description: var(--muted-foreground);
     --bk-hairline: var(--border);
-    --bk-well: 0 0% 12%;
+    --bk-well: 0 0% 16%;
 }
