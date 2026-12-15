@@ -163,7 +163,11 @@ export const JoinNickDialog = ({
                     <DialogTitle className="text-[16px] font-semibold leading-[1.625] tracking-[0.005em] text-foreground">
                         {t(`${copy}.title`)}
                     </DialogTitle>
-                    <button onClick={() => onOpenChange(false)} className="flex h-11 w-11 items-center justify-center">
+                    <button
+                        aria-label={t('common.close')}
+                        onClick={() => onOpenChange(false)}
+                        className="flex h-11 w-11 items-center justify-center"
+                    >
                         <X className="h-6 w-6 text-foreground" />
                     </button>
                 </div>

@@ -28,7 +28,9 @@
         "back": "뒤로",
         "toastRegion": "알림 ({hotkey})",
         "loading": "불러오는 중",
-        "send": "보내기"
+        "send": "보내기",
+        "clear": "지우기",
+        "help": "도움말"
     },
     "nav": {
         "authTest": "인증 테스트",

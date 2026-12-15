@@ -14,5 +14,6 @@ module.exports = {
         ratchet: require('./ratchet'),
         'project-tags': require('./project-tags'),
         'relay-cloud-literal': require('./relay-cloud-literal'),
+        'icon-button-label': require('./icon-button-label'),
     },
 };

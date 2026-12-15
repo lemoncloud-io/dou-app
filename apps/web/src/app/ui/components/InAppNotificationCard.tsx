@@ -24,6 +24,7 @@ export const InAppNotificationCard = ({ title, body, avatarUrl, onClick }: InApp
     };
 
     return (
+        // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- the role is button whenever onClick is set
         <div
             role={onClick ? 'button' : undefined}
             tabIndex={onClick ? 0 : undefined}

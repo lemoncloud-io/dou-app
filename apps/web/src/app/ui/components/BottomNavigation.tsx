@@ -41,6 +41,7 @@ export const BottomNavigation = ({ unreadTotal = 0, hasUnreadNotifications = fal
     const items = [
         {
             key: ROUTES.home,
+            testId: 'bottom-tab-chat',
             label: t('bottomNav.chat'),
             icon: <IconNavChat />,
             activeIcon: <IconNavChatSolid />,
@@ -52,6 +53,7 @@ export const BottomNavigation = ({ unreadTotal = 0, hasUnreadNotifications = fal
             ? [
                   {
                       key: ROUTES.miniApps.root,
+                      testId: 'bottom-tab-mini-apps',
                       label: t('bottomNav.miniApp'),
                       icon: <IconNavMiniApp />,
                       activeIcon: <IconNavMiniAppSolid />,
@@ -61,6 +63,7 @@ export const BottomNavigation = ({ unreadTotal = 0, hasUnreadNotifications = fal
             : []),
         {
             key: ROUTES.notifications,
+            testId: 'bottom-tab-notifications',
             label: t('bottomNav.notifications'),
             icon: <IconNavBell />,
             activeIcon: <IconNavBellSolid />,
@@ -70,6 +73,7 @@ export const BottomNavigation = ({ unreadTotal = 0, hasUnreadNotifications = fal
         },
         {
             key: ROUTES.mypage.root,
+            testId: 'bottom-tab-my',
             label: t('bottomNav.my'),
             icon: <IconNavMy />,
             activeIcon: <IconNavMySolid />,

@@ -57,7 +57,7 @@ export const CollapsibleSection = ({
             onClick={toggle}
             aria-label={toggleLabel}
             aria-expanded={isOpen}
-            className="flex size-6 items-center justify-center"
+            className="relative flex size-6 items-center justify-center before:absolute before:-inset-2.5 before:content-['']"
         >
             <IconChevronDown
                 className={cn('size-[18px] text-foreground transition-transform', !isOpen && '-rotate-90')}
@@ -71,6 +71,7 @@ export const CollapsibleSection = ({
                 title={title}
                 count={count}
                 onClick={toggle}
+                expanded={isOpen}
                 actions={
                     <>
                         {actions}

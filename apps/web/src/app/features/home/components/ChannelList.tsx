@@ -160,6 +160,8 @@ const ChannelItem = ({
 
     return (
         <ListRow
+            data-testid="room-row"
+            data-room-id={channel.id}
             leading={leading}
             title={
                 <>

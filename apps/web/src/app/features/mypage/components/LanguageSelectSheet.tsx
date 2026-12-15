@@ -42,7 +42,7 @@ export const LanguageSelectSheet = ({ isOpen, onClose }: LanguageSelectSheetProp
                     <SheetTitle className="text-lg font-semibold text-foreground">
                         {t('mypage.language.select')}
                     </SheetTitle>
-                    <button onClick={onClose} className="p-1">
+                    <button aria-label={t('common.close')} onClick={onClose} className="p-1">
                         <X size={24} className="text-muted-foreground" />
                     </button>
                 </div>

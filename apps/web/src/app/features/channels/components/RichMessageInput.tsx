@@ -365,6 +365,7 @@ const Field = ({
                 <RichTextPlugin
                     contentEditable={
                         <ContentEditable
+                            data-testid="composer-input"
                             aria-label={label ?? placeholder}
                             aria-placeholder={placeholder}
                             aria-multiline
@@ -388,6 +389,7 @@ const Field = ({
             <button
                 type="button"
                 onClick={handleSend}
+                data-testid="composer-send"
                 disabled={disabled}
                 aria-disabled={!canSend}
                 aria-label={sendLabel}

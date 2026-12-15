@@ -79,7 +79,7 @@ export const VerifyCodePage = ({ translationPrefix, onVerify, onResend }: Verify
         <KeyboardAwareLayout
             header={
                 <header className="flex items-center px-[6px]">
-                    <button onClick={() => navigate(-1)} className="rounded-full p-[9px]">
+                    <button aria-label={t('common.back')} onClick={() => navigate(-1)} className="rounded-full p-[9px]">
                         <ChevronLeft size={26} strokeWidth={2} />
                     </button>
                 </header>
@@ -116,6 +116,7 @@ export const VerifyCodePage = ({ translationPrefix, onVerify, onResend }: Verify
                                     <span className="w-[40px]">{formatCountdown(timeLeft)}</span>
                                 </div>
                                 <button
+                                    aria-label={t('common.help')}
                                     type="button"
                                     onClick={() => setShowTooltip(prev => !prev)}
                                     className="text-description"
@@ -145,6 +146,7 @@ export const VerifyCodePage = ({ translationPrefix, onVerify, onResend }: Verify
                     <div className="relative rounded-[8px] bg-card px-[10px] py-[10px] pr-[16px] shadow-[0px_0px_3px_0px_rgba(0,0,0,0.18)]">
                         <div className="absolute -top-[7px] left-1/2 h-0 w-0 -translate-x-1/2 border-x-[8px] border-b-[8px] border-x-transparent border-b-card" />
                         <button
+                            aria-label={t('common.close')}
                             type="button"
                             onClick={() => setShowTooltip(false)}
                             className="absolute right-[6px] top-[7px] text-[#9FA2A7]"

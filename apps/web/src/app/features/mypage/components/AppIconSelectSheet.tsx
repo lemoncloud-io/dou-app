@@ -53,7 +53,7 @@ export const AppIconSelectSheet = ({
                     <SheetTitle className="text-lg font-semibold text-foreground">
                         {t('mypage.appIcon.title')}
                     </SheetTitle>
-                    <button onClick={onClose} disabled={isPending} className="p-1">
+                    <button aria-label={t('common.close')} onClick={onClose} disabled={isPending} className="p-1">
                         <X size={24} className="text-muted-foreground" />
                     </button>
                 </div>

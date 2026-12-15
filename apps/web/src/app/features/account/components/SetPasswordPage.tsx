@@ -41,7 +41,7 @@ export const SetPasswordPage = ({ translationPrefix, onSubmit }: SetPasswordPage
         <KeyboardAwareLayout
             header={
                 <header className="flex items-center px-[6px]">
-                    <button onClick={() => navigate(-1)} className="rounded-full p-[9px]">
+                    <button aria-label={t('common.back')} onClick={() => navigate(-1)} className="rounded-full p-[9px]">
                         <ChevronLeft size={26} strokeWidth={2} />
                     </button>
                 </header>
