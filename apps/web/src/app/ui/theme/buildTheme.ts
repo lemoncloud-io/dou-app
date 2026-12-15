@@ -80,7 +80,7 @@ export const DEFAULT_THEME: Record<ThemeMode, ThemeKnobs> = {
         background: '0 0% 11%',
         card: '0 0% 14%',
         foreground: '0 0% 98%',
-        brand: '215 50% 42%',
+        brand: '215 50% 40%',
         'brand-glyph': '215 48% 78%',
         primary: '76 87% 49%',
         link: '215 90% 68%',
