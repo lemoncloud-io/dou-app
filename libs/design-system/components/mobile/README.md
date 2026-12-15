@@ -15,7 +15,8 @@ unchanged.
 
 `button(9)` · `input(8)` · `badge(8)` · `avatar(7)` · `brand(2)` · `chip(2)` · `audio(2)` · `bubble` ·
 `checkbox` · `divider` · `switch` · `text` · `toast`. `src/index.ts` re-exports the groups, plus
-`FLOATING_PANEL` (the floating surfaces' class string), which the patterns package's photo grid uses.
+`FLOATING_PANEL` (the bottom call-to-action panel, also used by `apps/web`) and `SHEET_PANEL` (the opaque sheet
+footer, used by the patterns package's photo grid).
 
 ## Rules
 
