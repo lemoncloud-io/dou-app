@@ -30,9 +30,11 @@
             "cloud-switch.spec.ts",
             "home-banner-motion.spec.ts",
             "home-thread-reply.spec.ts",
+            "room-list-reorder.spec.ts",
             "chaos/boot-http-faults.spec.ts",
             "chaos/cloud-switch-chaos.spec.ts",
             "load/room-list.spec.ts",
+            "load/room-list-reorder.spec.ts",
             "visual/screens.spec.ts"
         ],
         "help": ["login-entry.spec.ts"],

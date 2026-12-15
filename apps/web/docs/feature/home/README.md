@@ -446,6 +446,32 @@ sync home already registers, which catches a row up whenever the channel delta m
   state nudges toward creating a room or explains an invited place; neither sentence is true of a
   section that simply has no room yet.
 
+## Room list motion
+
+When a message moves a room up, the rows glide to their new places instead of jumping
+(`hooks/useRoomListMotion.ts`, on the shared `useFlipList`: `base` duration, `emphasized` easing,
+see the [motion doc](../../../../../libs/design-system/patterns/mobile/docs/components/motion.md)).
+The list is placed at once, with no motion, when:
+
+- **It has not settled.** For 800 ms after rooms first appear, and again whenever the place or the
+  set of listed rooms changes (a tab switch, a room joined or left), nothing moves. The cache draws
+  first and its answers can reshuffle the list a moment later, and on a tab switch the new tab's
+  last messages arrive after its rooms do; that is a first draw, not news. The window is a timer,
+  not "the server has answered": a cold start whose socket takes longer than that to catch up can
+  still glide a room that got its message while the app was closed.
+- **More than ten rooms change place at once**, as after a resync on reconnect. One room jumping to
+  the top of three hundred is one change.
+- **It is not on screen**: the page is hidden, the list has no box, or the rows are outside the
+  viewport before and after.
+- **Reduced motion is on.**
+
+The unread count on a row (`components/ChannelUnreadBadge.tsx`) follows the same window: it pops in
+with the `spring` curve when the first unread message arrives, gives a small spring pop when the
+count goes up, and shrinks away (still showing its last number) when it reaches zero. Before the list
+settles, and under reduced motion, it appears and disappears at once. Every badge motion is a
+transform, so nothing around it moves while it plays; the space it takes is given back when its exit
+ends. A second message during the pop-in lets the pop-in finish rather than cutting it short.
+
 ## Row swipe actions
 
 Every room row in the room lists — the relay's list and a cloud's tabbed list — slides sideways to reveal actions

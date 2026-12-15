@@ -299,8 +299,8 @@ session) and then that trying again gets there.
 ## Load
 
 The `@load` scenarios (`src/specs/load/`) put bulk data behind the same fake relay — 200 rooms, a
-5,000-message room, 200 photos served as real PNGs, 300 messages pushed into an open room, typing in a
-room showing about 230 rows — and
+5,000-message room, 200 photos served as real PNGs, 300 messages pushed into an open room, 50 messages moving rooms
+to the top of a 300-room home, typing in a room showing about 230 rows — and
 measure: time until something is on screen, time per older page, the JS heap (Chromium only; WebKit
 does not expose it to Playwright), and how many requests the page made. `evidence.metric(...)` attaches
 each number, and the report shows the median over the run's repeats (`e2e-load` repeats each scenario

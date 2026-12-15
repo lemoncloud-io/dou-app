@@ -1,7 +1,7 @@
 import { deflateSync } from 'node:zlib';
 
 import { E2E_ENDPOINTS } from '../support/env';
-import { RawBody, type HttpHandler } from './backend';
+import { RawBody, type FakeBackend, type HttpHandler } from './backend';
 import { GUEST } from './guest';
 import { chatView, type FixtureRoom } from './rooms';
 
@@ -41,6 +41,28 @@ export const manyRooms = (count: number, messages = 3): FixtureRoom[] =>
             chats,
         };
     });
+
+export const LOAD_HOUR_MS = 3_600_000;
+
+export const staggeredRooms = (count: number): FixtureRoom[] =>
+    manyRooms(count).map((room, index) => ({
+        ...room,
+        chats: room.chats.map(chat => ({
+            ...chat,
+            createdAt: chat.createdAt + index * LOAD_HOUR_MS,
+            updatedAt: chat.updatedAt + index * LOAD_HOUR_MS,
+        })),
+    }));
+
+export const pushRoomMessage = (backend: FakeBackend, room: FixtureRoom, content: string, at: number) => {
+    const chatNo = room.channel.chatNo + 1;
+    const row = { ...chatView(room.channel.id, chatNo, content, room.members[1]?.id), createdAt: at, updatedAt: at };
+    room.chats.push(row);
+    room.channel.chatNo = chatNo;
+    room.channel.updatedAt = at;
+    backend.push({ type: 'chat.sync', data: row });
+    return row;
+};
 
 export const loadImageUrl = (n: number, variant: 'thumb' | 'org'): string =>
     `${LOAD_IMAGE_HOST}/load/${pad(n)}-${variant}.png`;
