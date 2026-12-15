@@ -158,31 +158,16 @@ pub fn install(
 ) -> Result<Installed, String> {
     let app = host.app();
     let paths = &host.paths;
-    let origin =
-        origin_of(web_url).ok_or_else(|| format!("not a usable web address: {web_url}"))?;
-    let stage = build_stage().to_string();
-    let info = ShellInfo {
-        device_id: profile_device_id(paths),
-        stage: web_stage(&stage, &origin, &crate::window::web_url()).to_string(),
-        version: app.package_info().version.to_string(),
-        language: language_subtag(sys_locale::get_locale().as_deref()),
-        model: std::env::consts::OS.to_string(),
-    };
-    let studio = host.get::<crate::studio::Studio>();
-    let script = format!(
-        "{}\n{}\n{}",
-        init_script(&info, &origin, studio.as_deref()),
-        crate::handlers::back::input_script(&origin),
-        crate::studio::switcher::pane_script(&origin)
-    );
+    let stage = paths.stage().to_string();
 
     let sender = host.weak();
-    let reply_origin = origin.clone();
     let mut bridge = BridgeHost::new(Config {
         version: BRIDGE_VERSION.to_string(),
         send_to_web: Arc::new(move |message| {
-            if let Some(host) = sender.upgrade() {
-                push_to_web(&host, &reply_origin, &message);
+            if let Some(host) = sender.upgrade()
+                && let Some(origin) = origin(&host)
+            {
+                push_to_web(&host, &origin, &message);
             }
         }),
         sub_webview_open_scope: Some("reviewed".to_string()),
@@ -199,17 +184,54 @@ pub fn install(
                     .adopting(legacy_key_service(&app.config().identifier)),
             )
         };
-    let vault = Arc::new(vault::Vault::open(paths.secrets(), keys));
+    let vault = Arc::new(vault::Vault::open(
+        paths.secrets_for(&app.config().identifier, build_stage()),
+        keys,
+    ));
     crate::handlers::register_all(
         &mut bridge,
         &crate::handlers::Context {
             app: app.clone(),
             host: host.weak(),
             vault,
-            stage: stage.clone(),
+            stage,
             data_dir: crate::handlers::data::data_dir(paths.root()),
             app_version: app.package_info().version.to_string(),
         },
+    );
+    retarget_with(host, web_url, Arc::new(bridge))
+}
+
+pub fn retarget(host: &Arc<ProfileHost>, web_url: &str) -> Result<Installed, String> {
+    let bridge = host
+        .get::<Bridge>()
+        .ok_or_else(|| "the bridge is not installed".to_string())?;
+    retarget_with(host, web_url, bridge.host.clone())
+}
+
+fn retarget_with(
+    host: &Arc<ProfileHost>,
+    web_url: &str,
+    bridge: Arc<BridgeHost>,
+) -> Result<Installed, String> {
+    let app = host.app();
+    let origin =
+        origin_of(web_url).ok_or_else(|| format!("not a usable web address: {web_url}"))?;
+    let stage = host.paths.stage();
+    let paths = &host.paths;
+    let info = ShellInfo {
+        device_id: profile_device_id(paths),
+        stage: web_stage(stage, &origin, &crate::window::web_url_for(stage)).to_string(),
+        version: app.package_info().version.to_string(),
+        language: language_subtag(sys_locale::get_locale().as_deref()),
+        model: std::env::consts::OS.to_string(),
+    };
+    let studio = host.get::<crate::studio::Studio>();
+    let script = format!(
+        "{}\n{}\n{}",
+        init_script(&info, &origin, studio.as_deref()),
+        crate::handlers::back::input_script(&origin),
+        crate::studio::switcher::pane_script(&origin)
     );
 
     app.add_capability(
@@ -224,7 +246,7 @@ pub fn install(
     .map_err(|e| e.to_string())?;
 
     host.put(Arc::new(Bridge {
-        host: Arc::new(bridge),
+        host: bridge,
         origin,
         limits: crate::handlers::limits::Limits::default(),
     }));

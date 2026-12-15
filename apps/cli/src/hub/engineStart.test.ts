@@ -1,8 +1,8 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { engineArgs, engineStarter, SPAWN_GRACE_MS } from './engineStart';
+import { engineArgs, engineStarter, SPAWN_GRACE_MS, stageOfFolder } from './engineStart';
 import type { StarterOptions } from './engineStart';
 
 describe('engineStarter', () => {
@@ -55,6 +55,20 @@ describe('engineStarter', () => {
         expect(spawned).toHaveLength(2);
     });
 
+    it('turns push off for an engine of the other stage', async () => {
+        const envs: Array<Record<string, string> | undefined> = [];
+        const recording = starter({
+            spawnEngine: async (_command, _args, env) => {
+                envs.push(env);
+            },
+        });
+        const other = join(dir, 'dev-2');
+        mkdirSync(other);
+        await recording.start(dir);
+        await recording.start(other);
+        expect(envs).toEqual([{}, { DOU_PUSH: 'off' }]);
+    });
+
     it('reports a program that cannot be spawned as an unavailable engine', async () => {
         const failing = starter({
             spawnEngine: async () => {
@@ -62,6 +76,18 @@ describe('engineStarter', () => {
             },
         });
         await expect(failing.start(dir)).rejects.toMatchObject({ code: 'engine_unavailable' });
+    });
+
+    it('starts a folder on the stage its stage file names, then its folder name, else on its own stage', () => {
+        expect(stageOfFolder(dir, 'prod')).toBe('prod');
+        const named = join(dir, 'dev-3');
+        mkdirSync(named);
+        expect(stageOfFolder(named, 'prod')).toBe('dev');
+        expect(stageOfFolder(join(dir, 'prod'), 'dev')).toBe('prod');
+        writeFileSync(join(dir, 'stage'), 'dev\n');
+        expect(stageOfFolder(dir, 'prod')).toBe('dev');
+        writeFileSync(join(dir, 'stage'), 'staging\n');
+        expect(stageOfFolder(dir, 'prod')).toBe('prod');
     });
 
     it('builds the serve command for the profile, with --dev on the dev stage', () => {

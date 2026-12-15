@@ -22,7 +22,10 @@ pub type Log = Box<dyn Fn(&str) + Send + Sync>;
 pub struct Spec {
     pub program: PathBuf,
     pub args: Vec<String>,
+    pub env: Vec<(String, String)>,
 }
+
+pub const PUSH_ENV: &str = "DOU_PUSH";
 
 fn executable_name() -> &'static str {
     if cfg!(windows) { "dou.exe" } else { "dou" }
@@ -30,7 +33,7 @@ fn executable_name() -> &'static str {
 
 fn profile_args(paths: &Paths, command: &str) -> Vec<String> {
     let mut args = vec!["--profile".to_string(), paths.root().display().to_string()];
-    if crate::bridge::build_stage() != "prod" {
+    if paths.stage() != "prod" {
         args.push("--dev".to_string());
     }
     if paths.dou_env().is_file() {
@@ -48,7 +51,11 @@ pub fn locate(
     env: &dyn Fn(&str) -> Option<String>,
     command: &str,
 ) -> Option<Spec> {
-    program(exe_dir, env, profile_args(paths, command))
+    let mut spec = program(exe_dir, env, profile_args(paths, command))?;
+    if paths.stage() != crate::bridge::build_stage() {
+        spec.env.push((PUSH_ENV.to_string(), "off".to_string()));
+    }
+    Some(spec)
 }
 
 pub fn program(
@@ -62,6 +69,7 @@ pub fn program(
         return Some(Spec {
             program: PathBuf::from(env("DOU_CLI_NODE").unwrap_or_else(|| "node".to_string())),
             args,
+            env: Vec::new(),
         });
     }
     let program = env("DOU_CLI_BIN")
@@ -70,6 +78,7 @@ pub fn program(
     program.is_file().then_some(Spec {
         program,
         args: tail,
+        env: Vec::new(),
     })
 }
 
@@ -170,6 +179,7 @@ fn command(spec: &Spec, stdin: Stdio) -> Command {
     let mut command = Command::new(&spec.program);
     command
         .args(&spec.args)
+        .envs(spec.env.iter().map(|(key, value)| (key, value)))
         .stdin(stdin)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -403,7 +413,7 @@ mod tests {
         assert!(with_env.args.contains(&"--env-file".to_string()));
 
         let dev = with_env.args.contains(&"--dev".to_string());
-        assert_eq!(dev, crate::bridge::build_stage() != "prod");
+        assert_eq!(dev, paths.stage() != "prod");
     }
 
     #[cfg(unix)]
@@ -433,6 +443,7 @@ mod tests {
         Spec {
             program: PathBuf::from("sh"),
             args: vec!["-c".to_string(), body.to_string()],
+            env: Vec::new(),
         }
     }
 

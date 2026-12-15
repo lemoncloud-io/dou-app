@@ -69,6 +69,17 @@ pub fn login_event(accepted: &::oauth::Accepted, os: &str) -> Value {
     })
 }
 
+pub fn other_stage(profile_stage: &str, build_stage: &str) -> Option<Value> {
+    (profile_stage != build_stage).then(|| {
+        failure(
+            "OTHER_STAGE",
+            &format!(
+                "This is a {profile_stage} profile in a {build_stage} Studio: a social sign-in returns only to {build_stage} profiles. Sign in with a phone number instead."
+            ),
+        )
+    })
+}
+
 pub fn begin(
     pending: &Pending,
     endpoints: &Endpoints,
@@ -310,10 +321,14 @@ pub fn register(host: &mut BridgeHost, context: &Context) {
     }
     let app = context.app.clone();
     let endpoints = endpoints(&context.stage);
+    let refusal = other_stage(&context.stage, crate::bridge::build_stage());
     host.register(
         "OAuthLogin",
         std::sync::Arc::new(move |message| {
             let app = app.clone();
+            if let Some(reply) = refusal.clone() {
+                return Box::pin(async move { Ok(Some(reply)) });
+            }
             let outcome = begin(
                 &pending,
                 &endpoints,
@@ -336,6 +351,18 @@ pub fn register(host: &mut BridgeHost, context: &Context) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_profile_of_the_other_stage_is_sent_to_the_phone_sign_in() {
+        assert_eq!(other_stage("prod", "prod"), None);
+        let refused = other_stage("dev", "prod").expect("refused");
+        assert_eq!(refused["error"]["code"], "OTHER_STAGE");
+        assert!(
+            refused["error"]["message"]
+                .as_str()
+                .is_some_and(|text| text.contains("phone number"))
+        );
+    }
 
     fn receive(pending: &Pending, raw: &str, os: &str, now_ms: u64) -> Option<Received> {
         match take(pending, raw, os, now_ms) {

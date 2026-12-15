@@ -68,47 +68,6 @@ impl ShellHost {
     }
 }
 
-pub fn relaunch_args(current: &[String], app: Option<&str>) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut at = 0;
-    while at < current.len() {
-        let arg = &current[at];
-        if arg == "--app" || arg == "--mini-app" {
-            at += 2;
-        } else if arg.starts_with("--app=") || arg.starts_with("--mini-app=") {
-            at += 1;
-        } else {
-            if !is_deep_link(arg) {
-                out.push(arg.clone());
-            }
-            at += 1;
-        }
-    }
-    if let Some(app) = app {
-        out.push("--app".to_string());
-        out.push(app.to_string());
-    }
-    out
-}
-
-fn relaunch(app: &AppHandle, new_app: Option<&str>) -> Result<(), String> {
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let current: Vec<String> = std::env::args().skip(1).collect();
-    let mut command = std::process::Command::new(exe);
-    command
-        .args(relaunch_args(&current, new_app))
-        .env(crate::RESTART_ENV, "1");
-    #[cfg(unix)]
-    std::os::unix::process::CommandExt::process_group(&mut command, 0);
-    command.spawn().map_err(|e| e.to_string())?;
-    let handle = app.clone();
-    std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_millis(300));
-        handle.exit(0);
-    });
-    Ok(())
-}
-
 fn running(shell: &ShellHost) -> Result<Arc<Running>, String> {
     shell
         .host
@@ -136,17 +95,20 @@ impl Host for ShellHost {
                     AppSource::Folder(_) => "folder",
                 },
                 "url": r.web_url,
+                "stage": r.paths.stage(),
+                "build": crate::bridge::build_stage(),
+                "defaultUrl": crate::window::web_url_for(r.paths.stage()),
+                "folderAllowed": cfg!(debug_assertions),
             }),
             Err(_) => Value::Null,
         }
     }
 
     fn set_app_source(&self, text: &str) -> Result<Value, String> {
-        if crate::profile_host::all(&self.app).len() > 1 {
-            return Err(self.source_refused("the app source changes with a restart, which would close the other profiles in this window; open this profile in its own window first".to_string()));
-        }
-        let running = running(self).map_err(|e| self.source_refused(e))?;
-        let wanted = text.trim();
+        let host = self.profile().map_err(|e| self.source_refused(e))?;
+        running(self).map_err(|e| self.source_refused(e))?;
+        let wanted = crate::app_source::deployed_web(text.trim());
+        let wanted = wanted.as_str();
         let (source, saved) = if wanted.is_empty() || wanted == "default" {
             (AppSource::Default, None)
         } else {
@@ -157,7 +119,7 @@ impl Host for ShellHost {
                 Some(wanted.to_string()),
             )
         };
-        let path = running.paths.app_json();
+        let path = host.paths.app_json();
         let mut config = AppConfig::load(&path);
         config.app = match &source {
             AppSource::Folder(folder) => Some(folder.display().to_string()),
@@ -166,13 +128,19 @@ impl Host for ShellHost {
         config
             .save(&path)
             .map_err(|e| self.source_refused(format!("app.json could not be saved: {e}")))?;
-        relaunch(&self.app, config.app.as_deref()).map_err(|e| {
+        let switching = host.clone();
+        let resolved = on_main(&self.app, move |_| {
+            crate::profile_source::switch(&switching, source)
+        })
+        .map_err(|e| {
             self.warn(&format!(
-                "app.json now holds the new app source, but the restart failed: {e}"
+                "app.json now holds the new app source, but the page did not switch to it: {e}"
             ));
             e
         })?;
-        Ok(json!({ "restarting": true, "source": source.describe() }))
+        Ok(
+            json!({ "switched": true, "source": resolved.source.describe(), "url": resolved.web_url }),
+        )
     }
 
     fn screenshot(&self, scope: &str) -> Result<Vec<u8>, String> {
@@ -216,10 +184,21 @@ impl Host for ShellHost {
         }
     }
 
-    fn profile_open(&self, dir: &str) -> Result<Value, String> {
+    fn profile_open(&self, dir: &str, source: Option<&str>) -> Result<Value, String> {
         let root = std::path::PathBuf::from(dir);
         if !root.is_absolute() {
             return Err("the folder must be an absolute path".to_string());
+        }
+        if let Some(source) = source {
+            if !crate::studio::profiles::is_new_folder(&root) {
+                return Err("a source on open is taken only for a new profile folder (one that holds no more than stage and profile.json); set the source of a used profile with app_source on its own shell.sock".to_string());
+            }
+            let wanted = crate::app_source::deployed_web(source.trim());
+            let opened = wanted.clone();
+            on_main(&self.app, move |app| {
+                crate::studio::profiles::open_new_with_source(app, &root, &opened)
+            })?;
+            return Ok(json!({ "opening": dir, "source": wanted }));
         }
         let app = self.app.clone();
         let id = crate::studio::profiles::id_for(&root);
@@ -431,30 +410,5 @@ pub fn deliver_push(host: &ProfileHost, push: Push, test: bool) -> &'static str 
             }
             "os"
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn list(items: &[&str]) -> Vec<String> {
-        items.iter().map(|s| s.to_string()).collect()
-    }
-
-    #[test]
-    fn a_relaunch_swaps_the_app_flag_and_keeps_the_rest() {
-        let args = relaunch_args(
-            &list(&["--profile", "/p", "--app", "/old", "dou-studio://x"]),
-            Some("/new"),
-        );
-        assert_eq!(args, list(&["--profile", "/p", "--app", "/new"]));
-        let mini = relaunch_args(
-            &list(&["--mini-app", "/m", "--profile", "/p", "--mini-app=/n"]),
-            None,
-        );
-        assert_eq!(mini, list(&["--profile", "/p"]));
-        let none = relaunch_args(&list(&["--app=/old", "--profile", "/p"]), None);
-        assert_eq!(none, list(&["--profile", "/p"]));
     }
 }

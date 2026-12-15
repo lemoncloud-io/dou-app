@@ -10,10 +10,12 @@ export type SignInProvider = 'google' | 'apple';
 
 const STALE_START_CODES = new Set(['EXPIRED', 'NOT_STARTED']);
 
-export const signInFailureDescriptionKey = (error: unknown) =>
-    STALE_START_CODES.has((error as { code?: unknown } | null)?.code as string)
-        ? 'mypageLogin.oauthStale'
-        : 'mypageLogin.errorDescription';
+export const signInFailureDescriptionKey = (error: unknown) => {
+    const code = (error as { code?: unknown } | null)?.code as string;
+    if (STALE_START_CODES.has(code)) return 'mypageLogin.oauthStale';
+    if (code === 'OTHER_STAGE') return 'mypageLogin.oauthOtherStage';
+    return 'mypageLogin.errorDescription';
+};
 
 const carriesRelayCode = (result: OAuthLoginResult): result is OAuthCodeResult =>
     typeof (result as Partial<OAuthCodeResult>).code === 'string';

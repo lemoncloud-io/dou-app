@@ -119,6 +119,37 @@ pub fn list_with(default_root: &Path, kept: &[PathBuf]) -> Vec<Entry> {
     entries
 }
 
+pub fn other_stage_root(default_root: &Path) -> Option<PathBuf> {
+    let other = match default_root.file_name()?.to_str()? {
+        "prod" => "dev",
+        "dev" => "prod",
+        _ => return None,
+    };
+    Some(default_root.with_file_name(other))
+}
+
+pub fn list_all(default_root: &Path, kept: &[PathBuf]) -> Vec<Entry> {
+    let mut entries = list_with(default_root, kept);
+    let Some(other) = other_stage_root(default_root) else {
+        return entries;
+    };
+    for entry in list_with(&other, &[]) {
+        if !entry.root.is_dir() || entries.iter().any(|own| same(&own.root, &entry.root)) {
+            continue;
+        }
+        let name = entry
+            .root
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        entries.push(Entry {
+            root: entry.root,
+            kind: Kind::Other(name),
+        });
+    }
+    entries
+}
+
 pub fn others(default_root: &Path, current: &Path) -> Vec<PathBuf> {
     list(default_root, current)
         .into_iter()
@@ -334,7 +365,7 @@ pub fn names_of(app: &AppHandle, roots: &[PathBuf]) -> Vec<Option<String>> {
         return vec![None; roots.len()];
     };
     let lang = locale::current(app);
-    let entries = list_with(&default_root, roots);
+    let entries = list_all(&default_root, roots);
     roots
         .iter()
         .map(|root| {
@@ -348,7 +379,7 @@ pub fn names_of(app: &AppHandle, roots: &[PathBuf]) -> Vec<Option<String>> {
 
 fn current_entry(app: &AppHandle) -> Option<Entry> {
     let (default_root, current) = (default_root(app)?, current_root(app)?);
-    list(&default_root, &current)
+    list_all(&default_root, std::slice::from_ref(&current))
         .into_iter()
         .find(|entry| same(&entry.root, &current))
 }
@@ -378,7 +409,7 @@ pub fn append(app: &AppHandle, menu: &Menu<Wry>) -> tauri::Result<()> {
     };
     let lang = locale::current(app);
     let hosted = hosted_roots(app);
-    let entries = list_with(&default_root, &hosted);
+    let entries = list_all(&default_root, &hosted);
     let here = entries
         .iter()
         .find(|entry| same(&entry.root, &current))
@@ -602,6 +633,37 @@ pub fn on_menu(app: &AppHandle, id: &str) {
         return;
     };
     open_chosen(app, PathBuf::from(path), &default_root);
+}
+
+const NEW_FOLDER_FILES: [&str; 2] = [STAGE_FILE, NAME_FILE];
+
+pub fn is_new_folder(root: &Path) -> bool {
+    std::fs::read_dir(root).is_ok_and(|items| {
+        items.flatten().all(|item| {
+            NEW_FOLDER_FILES.contains(&item.file_name().to_string_lossy().as_ref())
+                && item.path().is_file()
+        })
+    })
+}
+
+pub fn open_new_with_source(app: &AppHandle, root: &Path, source: &str) -> Result<(), String> {
+    if hosts_one_profile() {
+        return Err("this macOS shows one profile per window".to_string());
+    }
+    let default_root = default_root(app).ok_or("no home folder")?;
+    let opening = crate::profile_open::Opening {
+        custom: !same(root, &default_root),
+        root: root.to_path_buf(),
+        app: Some(source.to_string()),
+        ..Default::default()
+    };
+    let host = ProfileHost::open(app, opening).map_err(|error| error.to_string())?;
+    crate::shell_ui::show_profile(&host);
+    crate::logs::shell(&format!(
+        "opened new profile {} here on its own source",
+        root.display()
+    ));
+    Ok(())
 }
 
 fn open_chosen(app: &AppHandle, target: PathBuf, default_root: &Path) {
@@ -937,6 +999,64 @@ mod tests {
         assert_eq!(choose(false, true, false), Choice::Elsewhere);
         assert_eq!(choose(false, false, true), Choice::Replace);
         assert_eq!(choose(false, false, false), Choice::OpenHere);
+    }
+
+    #[test]
+    fn only_a_folder_with_no_more_than_its_stage_and_name_is_new() {
+        let home = tempfile::tempdir().expect("dir");
+        let root = home.path().join("dev-2");
+        assert!(!is_new_folder(&root));
+        std::fs::create_dir_all(&root).expect("mkdir");
+        assert!(is_new_folder(&root));
+        std::fs::write(root.join(STAGE_FILE), "dev\n").expect("stage");
+        save_name(&root, Some("local"));
+        assert!(is_new_folder(&root));
+        std::fs::create_dir_all(root.join("node")).expect("node");
+        assert!(!is_new_folder(&root));
+        std::fs::remove_dir(root.join("node")).expect("rm");
+        std::fs::write(root.join("app.json"), "{}").expect("app");
+        assert!(!is_new_folder(&root));
+    }
+
+    #[test]
+    fn the_other_stage_folders_are_listed_after_this_stage_by_folder_name() {
+        let home = tempfile::tempdir().expect("dir");
+        let base = home.path().join(".dou");
+        for name in ["prod", "prod-2", "dev", "dev-3", "dev-x"] {
+            std::fs::create_dir_all(base.join(name)).expect("mkdir");
+        }
+        std::fs::write(base.join("prod-2").join(STAGE_FILE), "dev\n").expect("stage");
+        let names = |entries: Vec<Entry>| -> Vec<(String, Kind)> {
+            entries
+                .into_iter()
+                .map(|entry| {
+                    let name = entry
+                        .root
+                        .file_name()
+                        .unwrap()
+                        .to_string_lossy()
+                        .into_owned();
+                    (name, entry.kind)
+                })
+                .collect()
+        };
+        assert_eq!(
+            names(list_all(&base.join("prod"), &[])),
+            vec![
+                ("prod".to_string(), Kind::Default),
+                ("dev".to_string(), Kind::Other("dev".to_string())),
+                ("dev-3".to_string(), Kind::Other("dev-3".to_string())),
+            ]
+        );
+        std::fs::remove_dir(base.join("dev")).expect("rmdir");
+        assert_eq!(
+            names(list_all(&base.join("prod"), &[])),
+            vec![
+                ("prod".to_string(), Kind::Default),
+                ("dev-3".to_string(), Kind::Other("dev-3".to_string())),
+            ]
+        );
+        assert_eq!(other_stage_root(&base.join("verify")), None);
     }
 
     #[test]

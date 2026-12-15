@@ -68,7 +68,7 @@ fn hosted_profiles(app: &AppHandle) -> Vec<TrayProfile> {
         .home_dir()
         .map(|home| {
             let default_root = crate::profile::default_root(&home, crate::bridge::build_stage());
-            crate::studio::profiles::list_with(&default_root, &roots)
+            crate::studio::profiles::list_all(&default_root, &roots)
         })
         .unwrap_or_default();
     hosts

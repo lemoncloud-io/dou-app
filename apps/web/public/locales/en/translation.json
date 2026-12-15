@@ -2110,6 +2110,7 @@
         "continueWithApple": "Continue with Apple",
         "oauthFailed": "Social login failed.",
         "oauthStale": "The sign-in expired. Please try again.",
+        "oauthOtherStage": "This profile uses a different server from this app, so Google and Apple sign-in cannot finish here. Sign in with your phone number.",
         "mobileOnly": "Please use the mobile app to sign in.",
         "termsAgreement": "By continuing, you agree\nto our Terms & Privacy Policy",
         "termsAgreementLinks": "By continuing, you agree to our <terms>Terms</terms> & <privacy>Privacy Policy</privacy>",

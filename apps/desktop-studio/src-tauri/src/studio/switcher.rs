@@ -58,10 +58,15 @@ pub fn listing(app: &AppHandle) -> Value {
                 "focused": panes.focused.as_ref() == Some(&host.id),
                 "shown": panes.is_shown(&host.id),
                 "unread": host.unread(),
+                "stage": host.paths.stage(),
+                "loopback": host
+                    .get::<crate::shell_host::Running>()
+                    .is_some_and(|running| crate::app_source::is_loopback_web(&running.web_url)),
             })
         })
         .collect();
     json!({
+        "build": crate::bridge::build_stage(),
         "profiles": profiles,
         "panes": panes.shown.iter().filter_map(dir_of).collect::<Vec<_>>(),
         "focused": panes.focused.as_ref().and_then(dir_of),

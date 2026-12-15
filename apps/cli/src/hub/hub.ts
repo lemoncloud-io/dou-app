@@ -15,11 +15,13 @@ import {
     readDefault,
     removeFolder,
     retireFolder,
+    rootsFor,
     stageFolders,
     writeDefault,
     writeName,
 } from '../profile/folders';
 import type { ProfileRoots } from '../profile/folders';
+import type { Stage } from '../stage/presets';
 import { deleteRefusal } from '../profile/remove';
 import { resolveRef } from './profiles';
 import { engineAlive, openUpstream, socketExists } from './upstream';
@@ -71,10 +73,21 @@ export const HUB_TOOLS: ToolSpec[] = [
     {
         name: 'profile_create',
         description:
-            'Create a new profile: the next numbered folder, signed in as a new device guest. DoU Studio opens it when Studio runs. Connecting an account needs the person to approve a pairing code.',
+            'Create a new profile: the next numbered folder of its stage, signed in as a new device guest. DoU Studio opens it when Studio runs. Connecting an account needs the person to approve a pairing code. A dev profile in a prod Studio (or the reverse) signs in with a phone code and gets no push.',
         inputSchema: object({
             name: { type: 'string', description: 'A name for the profile (at most 40 characters).' },
             default: { type: 'boolean', description: 'Make it the default profile.' },
+            stage: {
+                type: 'string',
+                enum: ['prod', 'dev'],
+                description:
+                    "The servers its engine talks to. Defaults to this hub's stage; the other stage needs DoU Studio running.",
+            },
+            source: {
+                type: 'string',
+                description:
+                    'The web DoU Studio loads for it: "prod" or "dev" for the deployed web, or an http://localhost URL (for this run only). Needs DoU Studio running. Defaults to the deployed web of its stage.',
+            },
         }),
     },
     {
@@ -188,6 +201,12 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const textOf = (value: unknown): string | undefined =>
     typeof value === 'string' && value.trim() ? value.trim() : undefined;
+
+export const stageOf = (value: unknown, fallback: Stage): Stage => {
+    if (value === undefined || value === null) return fallback;
+    if (value === 'prod' || value === 'dev') return value;
+    throw new AgentToolError('bad_params', 'stage is prod or dev.');
+};
 
 const toolResult = (value: unknown): unknown => ({ content: [{ type: 'text', text: JSON.stringify(value ?? null) }] });
 
@@ -352,6 +371,14 @@ export const createHub = ({
         }
     };
 
+    const sourceOf = async (dir: string): Promise<unknown> => {
+        try {
+            return await shell(dir)('app_source');
+        } catch (error) {
+            return { error: toolErrorBody(error).message };
+        }
+    };
+
     const status = async (dir: string): Promise<Record<string, unknown> | null> => {
         const upstream = upstreams.get(profileKey(dir));
         if (!upstream || upstream.closed) return null;
@@ -392,8 +419,46 @@ export const createHub = ({
             return { profiles, studio: studio !== null };
         },
         profile_create: async args => {
-            const dir = createFolder(roots, textOf(args.name));
-            const via = await starter.start(dir);
+            const stage = stageOf(args.stage, roots.stage);
+            if (args.source !== undefined && typeof args.source !== 'string') {
+                throw new AgentToolError('bad_params', 'source must be text: prod, dev, a URL or a folder.');
+            }
+            const source = textOf(args.source);
+            const otherStage = stage !== roots.stage;
+            if ((source || otherStage) && !(await refreshStudio()).studio) {
+                throw new AgentToolError(
+                    'shell_unavailable',
+                    source
+                        ? 'DoU Studio is not running, so a profile cannot be opened on a source; open Studio or leave source out.'
+                        : `DoU Studio is not running, so a ${stage} profile cannot be opened from this ${roots.stage} hub; open Studio or leave stage out.`
+                );
+            }
+            const dir = createFolder(otherStage ? rootsFor(roots.home, stage) : roots, textOf(args.name));
+            let via: string;
+            if (source || otherStage) {
+                let reply: unknown;
+                try {
+                    reply = await studioCall('profile_open', source ? { dir, source } : { dir });
+                } catch (error) {
+                    if (error instanceof AgentToolError && error.code === 'shell_timeout') {
+                        throw new AgentToolError(
+                            'shell_timeout',
+                            `DoU Studio did not answer in time; ${folderOf(dir)} is kept and may still open.`
+                        );
+                    }
+                    await remove(dir).catch(() => undefined);
+                    throw error;
+                }
+                if (source && !(reply && typeof reply === 'object' && 'source' in reply)) {
+                    throw new AgentToolError(
+                        'studio_outdated',
+                        `This DoU Studio opened ${folderOf(dir)} on its default web; update it to open a profile on a source.`
+                    );
+                }
+                via = 'studio';
+            } else {
+                via = await starter.start(dir);
+            }
             if (!(await waitForEngine(dir, ENGINE_WAIT_MS))) {
                 throw new AgentToolError(
                     'engine_unavailable',
@@ -413,8 +478,10 @@ export const createHub = ({
                 profile: folderOf(dir),
                 dir,
                 name: labelOf(dir, roots),
+                stage,
                 via,
                 default: args.default === true,
+                ...(source ? { source: await sourceOf(dir) } : {}),
                 ...signedIn,
             };
         },

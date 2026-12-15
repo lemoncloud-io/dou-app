@@ -1,12 +1,13 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import { AgentToolError } from '@chatic/agent-tools';
 
 import { profileKey } from '../connect/claude';
-import { STARTED_BY_ENV } from '../engine/record';
+import { PUSH_ENV, STARTED_BY_ENV } from '../engine/record';
 import { shellLink } from '../mcp/shellLink';
+import { folderNumber, recordedStage } from '../profile/folders';
 import type { Stage } from '../stage/presets';
 import { engineAlive } from './upstream';
 
@@ -30,6 +31,15 @@ export const engineArgs = (program: string[], dir: string, stage: Stage): string
     join(dir, 'logs', 'node.log'),
     'serve',
 ];
+
+export const stageOfFolder = (dir: string, fallback: Stage): Stage => {
+    const recorded = recordedStage(dir);
+    if (recorded === 'prod' || recorded === 'dev') return recorded;
+    const name = basename(dir);
+    if (folderNumber(name, 'dev') !== null) return 'dev';
+    if (folderNumber(name, 'prod') !== null) return 'prod';
+    return fallback;
+};
 
 export const studioShell = async (candidates: string[]): Promise<string | null> => {
     for (const dir of candidates) {
@@ -55,15 +65,15 @@ export const waitForEngine = async (dir: string, waitMs: number): Promise<boolea
     }
 };
 
-export type Spawn = (command: string, args: string[]) => Promise<void>;
+export type Spawn = (command: string, args: string[], env?: Record<string, string>) => Promise<void>;
 
-const spawnDetached: Spawn = (command, args) =>
+const spawnDetached: Spawn = (command, args, env = {}) =>
     new Promise((resolve, reject) => {
         const child = spawn(command, args, {
             detached: true,
             stdio: 'ignore',
             windowsHide: true,
-            env: { ...process.env, [STARTED_BY_ENV]: 'hub' },
+            env: { ...process.env, ...env, [STARTED_BY_ENV]: 'hub' },
         });
         child.once('error', reject);
         child.once('spawn', () => {
@@ -113,7 +123,12 @@ export const engineStarter = ({
             if (last !== undefined && now() - last < SPAWN_GRACE_MS) return 'spawned';
             const [command = 'dou', ...rest] = program();
             try {
-                await spawnEngine(command, engineArgs([command, ...rest], dir, stage));
+                const folderStage = stageOfFolder(dir, stage);
+                await spawnEngine(
+                    command,
+                    engineArgs([command, ...rest], dir, folderStage),
+                    folderStage === stage ? {} : { [PUSH_ENV]: 'off' }
+                );
             } catch (error) {
                 throw new AgentToolError(
                     'engine_unavailable',

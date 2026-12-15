@@ -61,6 +61,14 @@ describe('useProviderSignIn', () => {
         }
     );
 
+    it('sends a profile of the other stage to the phone sign-in', async () => {
+        await failWith('OTHER_STAGE');
+
+        expect(mockToast).toHaveBeenCalledWith(
+            expect.objectContaining({ description: 'mypageLogin.oauthOtherStage', variant: 'destructive' })
+        );
+    });
+
     it('treats a sheet closed with no credential as a cancel: no toast, buttons usable again', async () => {
         const onSignedIn = jest.fn();
         const hook = renderHook(() => useProviderSignIn(onSignedIn));

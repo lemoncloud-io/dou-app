@@ -8,6 +8,7 @@ import type { Stage } from '../stage/presets';
 
 export const ENGINE_FILE = 'engine.json';
 export const STARTED_BY_ENV = 'DOU_STARTED_BY';
+export const PUSH_ENV = 'DOU_PUSH';
 
 export type EngineOwner = 'studio' | 'hub' | 'service' | 'terminal';
 

@@ -31,6 +31,8 @@ const TEXT = {
         switchApp: '앱 바꾸기',
         profiles: '프로필',
         unread: count => `안 읽은 알림 ${count}건`,
+        local: 'local',
+        localSource: '로컬 웹, 이번 실행 동안만',
         focusedProfile: '포커스',
         onScreen: '화면에 있음',
         split: '나란히 볼 프로필 수',
@@ -77,6 +79,8 @@ const TEXT = {
         switchApp: 'Switch app',
         profiles: 'Profiles',
         unread: count => `${count} unread`,
+        local: 'local',
+        localSource: 'local web, this run only',
         focusedProfile: 'focused',
         onScreen: 'on screen',
         split: 'Profiles side by side',
@@ -390,6 +394,8 @@ const profileLabel = row => {
     if (row.focused) parts.push(T.focusedProfile);
     else if (row.shown) parts.push(T.onScreen);
     if (!row.shown && row.unread > 0) parts.push(T.unread(row.unread));
+    if (S.mixedStages && row.stage) parts.push(row.stage);
+    if (row.loopback) parts.push(T.localSource);
     return parts.join(', ');
 };
 
@@ -401,6 +407,7 @@ const tint = (node, color) => {
 const dot = color => tint(el('span', { class: 'profile-dot', 'aria-hidden': 'true' }), color);
 
 const paintTabs = () => {
+    const T = t();
     const rows = S.profiles;
     const tabs = $('profile-tabs');
     const many = rows.length > 1;
@@ -423,6 +430,12 @@ const paintTabs = () => {
                     },
                     dot(row.color),
                     el('span', { class: 'profile-tab-name' }, row.name),
+                    S.mixedStages && row.stage
+                        ? el('span', { class: 'build-badge profile-stage', 'data-build': row.stage }, row.stage)
+                        : null,
+                    row.loopback
+                        ? el('span', { class: 'build-badge profile-stage', 'data-build': 'local' }, T.local)
+                        : null,
                     !row.shown && row.unread > 0
                         ? el(
                               'span',
@@ -555,7 +568,10 @@ const applyProfiles = listing => {
             focused: row.focused === true,
             shown: row.shown === true,
             unread: Number.isFinite(row.unread) ? Math.max(0, Math.floor(row.unread)) : 0,
+            stage: row.stage === 'prod' || row.stage === 'dev' ? row.stage : null,
+            loopback: row.loopback === true,
         }));
+    S.mixedStages = new Set(S.profiles.map(row => row.stage).filter(Boolean)).size > 1;
     paintProfiles();
     const chosen = S.profiles.find(row => row.focused)?.id ?? null;
     if (!agent.setProfile(chosen)) return;

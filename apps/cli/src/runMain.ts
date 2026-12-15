@@ -3,7 +3,7 @@ import type { Boot } from './boot';
 import { deviceTokenBox, startPushRegistration } from './connection';
 import { runCli } from './cli';
 import type { CliIo } from './cli';
-import { engineOwner, STARTED_BY_ENV, writeEngineRecord } from './engine/record';
+import { engineOwner, PUSH_ENV, STARTED_BY_ENV, writeEngineRecord } from './engine/record';
 import { startMcp } from './mcp/serveMcp';
 import { missingServer } from './stage/presets';
 import { shellLink } from './mcp/shellLink';
@@ -22,6 +22,8 @@ export interface RunMainOptions {
     serverName?: string;
 }
 
+export const pushTurnedOff = (env: Record<string, string | undefined>): boolean => env[PUSH_ENV] === 'off';
+
 export const runMain = (
     argv: string[],
     io: CliIo,
@@ -33,6 +35,7 @@ export const runMain = (
     }
     const owner = engineOwner(argv, process.env);
     delete process.env[STARTED_BY_ENV];
+    const pushOn = push && !pushTurnedOff(process.env);
     const controller = new AbortController();
     signal?.addEventListener('abort', () => controller.abort(), { once: true });
     process.once('SIGINT', () => controller.abort());
@@ -69,7 +72,8 @@ export const runMain = (
                     servicePid();
                     dropRecord();
                 };
-                if (!push) {
+                if (!pushOn) {
+                    if (push) io.err(`push: off (${PUSH_ENV}=off)`);
                     return async () => {
                         await stopMcp();
                         dropPid();

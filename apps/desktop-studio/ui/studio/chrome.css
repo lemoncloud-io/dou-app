@@ -326,6 +326,15 @@ body {
     stroke: currentColor;
     stroke-width: 1.4;
 }
+.profile-stage {
+    flex: none;
+    padding: 0 5px;
+    font-size: 10px;
+}
+.build-badge[data-build='local'] {
+    background: var(--line);
+    color: inherit;
+}
 .profile-unread {
     flex: none;
     min-width: 18px;

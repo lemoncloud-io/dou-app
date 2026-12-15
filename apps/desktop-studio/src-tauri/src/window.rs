@@ -64,6 +64,16 @@ pub fn web_url() -> String {
     .to_string()
 }
 
+pub fn web_url_for(stage: &str) -> String {
+    if stage == crate::bridge::build_stage() {
+        web_url()
+    } else if stage == "prod" {
+        PROD_WEB_URL.to_string()
+    } else {
+        DEV_WEB_URL.to_string()
+    }
+}
+
 static STARTED: OnceLock<Instant> = OnceLock::new();
 
 pub struct MainView {
@@ -123,6 +133,9 @@ impl Watchdog {
 }
 
 fn show_offline(host: &ProfileHost, web: &str) {
+    if host.get::<MainView>().is_none_or(|main| main.web != web) {
+        return;
+    }
     #[cfg(debug_assertions)]
     eprintln!("the web is unreachable; showing the offline page");
     if let (Some(view), Some(url)) = (host.main_webview(), offline_url(web)) {
@@ -182,13 +195,17 @@ fn build_window(app: &AppHandle) -> tauri::Result<Window> {
     Ok(window)
 }
 
-pub fn open_main(host: &Arc<ProfileHost>, web: &str, init_script: &str) -> tauri::Result<()> {
-    let app = host.app();
-    let _ = STARTED.set(Instant::now());
+pub fn remember_main(host: &ProfileHost, web: &str, init_script: &str) {
     host.put(Arc::new(MainView {
         web: web.to_string(),
         init_script: init_script.to_string(),
     }));
+}
+
+pub fn open_main(host: &Arc<ProfileHost>, web: &str, init_script: &str) -> tauri::Result<()> {
+    let app = host.app();
+    let _ = STARTED.set(Instant::now());
+    remember_main(host, web, init_script);
     let address: Url = web
         .parse()
         .map_err(|_| tauri::Error::InvalidUrl(url::ParseError::RelativeUrlWithoutBase))?;
