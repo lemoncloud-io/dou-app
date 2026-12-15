@@ -266,7 +266,7 @@ jobs:
     publish:
         name: Publish the release
         needs: [resolve, build]
-        if: ${{ needs.resolve.outputs.publish == 'true' }}
+        if: ${{ !cancelled() && needs.build.result == 'success' && needs.resolve.outputs.publish == 'true' }}
         runs-on: ubuntu-latest
         permissions:
             contents: write
