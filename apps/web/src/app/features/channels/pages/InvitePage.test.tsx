@@ -84,6 +84,8 @@ jest.mock('@chatic/design-system-components-mobile', () => ({
     ),
 }));
 jest.mock('@chatic/design-system-patterns-mobile', () => ({
+    CollapsePresence: ({ show, className, children }: any) =>
+        show ? <div className={className}>{children}</div> : null,
     AlertDialog: ({ open, title, confirmLabel, onConfirm }: any) =>
         open ? (
             <div role="alertdialog">

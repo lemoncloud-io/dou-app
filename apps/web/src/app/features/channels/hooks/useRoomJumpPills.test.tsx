@@ -123,6 +123,30 @@ describe('useRoomJumpPills', () => {
         expect(mockHaptic).toHaveBeenCalledWith('selection');
     });
 
+    it("never offers the previous room's mentions, not even on the first render after a room change", () => {
+        const seen: string[] = [];
+        const { rerender } = renderHook(
+            ({ channelId }: { channelId: string }) => {
+                const { pill } = useRoomJumpPills({
+                    channelId,
+                    messages: [],
+                    containerRef: container,
+                    isAwayFromBottom: false,
+                    scrollToBottom,
+                });
+                seen.push(`${channelId}:${pill?.variant ?? 'none'}`);
+                return pill;
+            },
+            { initialProps: { channelId: 'room' } }
+        );
+        expect(seen).toContain('room:mention');
+
+        rerender({ channelId: 'elsewhere' });
+
+        expect(seen).toContain('elsewhere:none');
+        expect(seen).not.toContain('elsewhere:mention');
+    });
+
     it('keeps the mentions it took at entry even after the room reads them', () => {
         const { result } = renderHook(() =>
             useRoomJumpPills({

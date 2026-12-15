@@ -104,11 +104,30 @@ jest.mock('@chatic/design-system-patterns-mobile', () => ({
 jest.mock('@chatic/design-system-chat-mobile', () => ({
     DateDivider: () => null,
     FloatingDateChip: () => null,
-    JumpPill: ({ label, onClick }: { label: string; onClick: () => void }) => (
-        <button data-testid="jump-pill" onClick={onClick}>
-            {label}
-        </button>
-    ),
+    JumpPill: function MockJumpPill({
+        label,
+        onClick,
+        variant,
+        shown = true,
+    }: {
+        label: string;
+        onClick: () => void;
+        variant: string;
+        shown?: boolean;
+    }) {
+        const React = require('react');
+        const [mountId] = React.useState(() => ++mockPillMounts.count);
+        const everShown = React.useRef(false);
+        if (shown) everShown.current = true;
+        if (!everShown.current) return null;
+        return shown ? (
+            <button data-testid="jump-pill" data-variant={variant} data-mount={mountId} onClick={onClick}>
+                {label}
+            </button>
+        ) : (
+            <span data-testid="jump-pill-leaving" data-variant={variant} />
+        );
+    },
     SystemNotice: () => null,
     UnreadDivider: ({ label }: any) => <div role="separator" aria-label={label} />,
 }));
@@ -215,7 +234,22 @@ jest.mock('../lib', () => ({
     ...jest.requireActual('../lib/channelStereoPolicy'),
     resolveChannelAvatar: () => ({ src: undefined }),
 }));
+const mockPillMounts = { count: 0 };
 let mockJumpPill: { variant: 'mention' | 'latest'; count: number; onClick: () => void } | null = null;
+let mockSearchForcedOpen = false;
+jest.mock('../components/RoomSearchHeader', () => ({ RoomSearchHeader: () => null }));
+jest.mock('../components/RoomSearchNavBar', () => ({ RoomSearchNavBar: () => null }));
+jest.mock('../components/RoomSearchResultsSheet', () => ({ RoomSearchResultsSheet: () => null }));
+jest.mock('../hooks/useRoomSearch', () => {
+    const actual = jest.requireActual('../hooks/useRoomSearch');
+    return {
+        ...actual,
+        useRoomSearch: (...args: Parameters<typeof actual.useRoomSearch>) => {
+            const search = actual.useRoomSearch(...args);
+            return mockSearchForcedOpen ? { ...search, isOpen: true } : search;
+        },
+    };
+});
 jest.mock('../hooks', () => ({
     useStartDm: () => mockUseStartDm(),
     useRoomOpenTrace: () => undefined,
@@ -339,6 +373,7 @@ beforeEach(() => {
     mockDropFiles.mockReset();
     (toast as jest.Mock).mockClear();
     mockJumpPill = null;
+    mockSearchForcedOpen = false;
     mockLoadFailed = false;
     mockRetryLoad.mockReset();
 });
@@ -383,6 +418,56 @@ describe('ChannelRoomPage — jump pills', () => {
         expect(pill).toHaveTextContent('chat.jump.mentions');
         fireEvent.click(pill);
         expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the pill mounted, hidden, under the variant it last showed, so its exit can play', () => {
+        mockJumpPill = { variant: 'mention', count: 2, onClick: jest.fn() };
+        const { rerender } = render(<ChannelRoomPage />);
+        expect(screen.getByTestId('jump-pill')).toBeInTheDocument();
+
+        mockJumpPill = null;
+        rerender(<ChannelRoomPage />);
+
+        expect(screen.queryByTestId('jump-pill')).not.toBeInTheDocument();
+        expect(screen.getByTestId('jump-pill-leaving')).toHaveAttribute('data-variant', 'mention');
+    });
+
+    it('hides the pill while room search is open', () => {
+        mockJumpPill = { variant: 'latest', count: 3, onClick: jest.fn() };
+        const { rerender } = render(<ChannelRoomPage />);
+        expect(screen.getByTestId('jump-pill')).toBeInTheDocument();
+
+        mockSearchForcedOpen = true;
+        rerender(<ChannelRoomPage />);
+
+        expect(screen.queryByTestId('jump-pill')).not.toBeInTheDocument();
+        expect(screen.getByTestId('jump-pill-leaving')).toHaveAttribute('data-variant', 'latest');
+    });
+
+    it("drops the previous room's pill without an exit when the page moves to another room", () => {
+        mockJumpPill = { variant: 'mention', count: 2, onClick: jest.fn() };
+        const { rerender } = render(<ChannelRoomPage />);
+        expect(screen.getByTestId('jump-pill')).toBeInTheDocument();
+
+        mockChannelId = 'ch2';
+        mockJumpPill = null;
+        rerender(<ChannelRoomPage />);
+
+        expect(screen.queryByTestId('jump-pill')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('jump-pill-leaving')).not.toBeInTheDocument();
+    });
+
+    it('remounts the pill when it switches between mentions and latest, so the new one enters', () => {
+        mockJumpPill = { variant: 'mention', count: 2, onClick: jest.fn() };
+        const { rerender } = render(<ChannelRoomPage />);
+        const first = screen.getByTestId('jump-pill').getAttribute('data-mount');
+
+        mockJumpPill = { variant: 'latest', count: 3, onClick: jest.fn() };
+        rerender(<ChannelRoomPage />);
+
+        const pill = screen.getByTestId('jump-pill');
+        expect(pill).toHaveAttribute('data-variant', 'latest');
+        expect(pill.getAttribute('data-mount')).not.toBe(first);
     });
 });
 

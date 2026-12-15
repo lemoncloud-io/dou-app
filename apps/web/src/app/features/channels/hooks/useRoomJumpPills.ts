@@ -40,6 +40,8 @@ export const mentionTargetsOf = (
 export const newMessagesSince = (messages: readonly ClientChatView[], sinceChatNo: number): number =>
     messages.filter(message => !message.isOwner && !message.isSystem && (message.chatNo ?? 0) > sinceChatNo).length;
 
+const NO_MENTIONS: MentionTarget[] = [];
+
 const isRowInView = (container: HTMLElement, chatNo: number): boolean => {
     const row = container.querySelector(`[data-chat-no="${chatNo}"]`);
     if (!row) return false;
@@ -76,35 +78,55 @@ export const useRoomJumpPills = ({
         entry.current.cursor = readCursor;
     }
 
-    const [mentions, setMentions] = useState<MentionTarget[]>(() =>
-        mentionTargetsOf(Object.values(useNotificationStore.getState().items), cloudId, channelId)
+    const [snapshot, setSnapshot] = useState<{ channelId: string; targets: MentionTarget[] }>(() => ({
+        channelId,
+        targets: mentionTargetsOf(Object.values(useNotificationStore.getState().items), cloudId, channelId),
+    }));
+    const mentions = useMemo(
+        () => (snapshot.channelId === channelId ? snapshot.targets : NO_MENTIONS),
+        [snapshot, channelId]
+    );
+    const setMentions = useCallback(
+        (next: MentionTarget[] | ((previous: MentionTarget[]) => MentionTarget[])) =>
+            setSnapshot(previous => ({
+                channelId: previous.channelId,
+                targets: typeof next === 'function' ? next(previous.targets) : next,
+            })),
+        []
     );
     const snapshotFor = useRef(channelId);
     useEffect(() => {
         if (snapshotFor.current === channelId) return;
         snapshotFor.current = channelId;
-        setMentions(mentionTargetsOf(Object.values(useNotificationStore.getState().items), cloudId, channelId));
+        setSnapshot({
+            channelId,
+            targets: mentionTargetsOf(Object.values(useNotificationStore.getState().items), cloudId, channelId),
+        });
     }, [channelId, cloudId]);
     useEffect(() => {
         const current = entry.current;
         if (!current.late || !isRoomComputed || current.channelId !== channelId) return;
         current.late = false;
-        setMentions(
-            mentionTargetsOf(
+        setSnapshot({
+            channelId,
+            targets: mentionTargetsOf(
                 Object.values(useNotificationStore.getState().items),
                 cloudId,
                 channelId,
                 current.cursor ?? 0
-            )
-        );
+            ),
+        });
     }, [isRoomComputed, channelId, cloudId]);
 
-    const reach = useCallback((targets: MentionTarget[]) => {
-        if (targets.length === 0) return;
-        useNotificationStore.getState().markRead(targets.flatMap(target => target.itemIds));
-        const reached = new Set(targets.map(target => target.chatNo));
-        setMentions(previous => previous.filter(target => !reached.has(target.chatNo)));
-    }, []);
+    const reach = useCallback(
+        (targets: MentionTarget[]) => {
+            if (targets.length === 0) return;
+            useNotificationStore.getState().markRead(targets.flatMap(target => target.itemIds));
+            const reached = new Set(targets.map(target => target.chatNo));
+            setMentions(previous => previous.filter(target => !reached.has(target.chatNo)));
+        },
+        [setMentions]
+    );
 
     const checkInView = useCallback(() => {
         const container = containerRef.current;
