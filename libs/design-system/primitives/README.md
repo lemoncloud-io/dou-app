@@ -189,7 +189,10 @@ Three files hold something the name does not give away:
     `--safe-bottom` and `--keyboard-height`; pass the variables the bar actually pads for) because
     the toaster adds it back. Which bars publish is listed in `apps/web/docs/shell/layout-shell.md`. The hook keeps them in one registry so bars can mount and unmount in any order. The sum is exported as `SNACKBAR_OFFSET` and set on the viewport as
     `--snackbar-offset`, which the host's `snackbar-in` / `snackbar-out` keyframes read so the slide
-    starts and ends fully below the screen edge. The exit keyframe starts from Radix's
+    starts and ends fully below the screen edge. The offset is capped at `SNACKBAR_CEILING` (the full height less
+    `--safe-top`, 16px and `--snackbar-stack`, the height of the toasts showing; the toaster measures it and the
+    visible height `--snackbar-room`), so a
+    lift too tall for the screen puts the snackbar below the status bar instead of past it. The exit keyframe starts from Radix's
     `--radix-toast-swipe-end-y`, so a swiped toast keeps moving instead of snapping back first; the
     toast is `touch-none`, without which a WebView claims the vertical drag as a scroll and Radix never
     sees the swipe finish.

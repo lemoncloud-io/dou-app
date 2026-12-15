@@ -1,7 +1,8 @@
+use std::collections::HashMap;
 use std::io::{self, Read};
 use std::net::{Ipv4Addr, SocketAddr, TcpListener};
 use std::path::{Component, Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, OnceLock};
 
 use serde::{Deserialize, Serialize};
 use url::Url;
@@ -354,14 +355,30 @@ pub fn resolve_source(
             port: None,
         }),
         AppSource::Folder(folder) => {
-            let served = serve(folder, preferred_port).map_err(|e| e.to_string())?;
+            let port = served_once(folder, preferred_port)?;
             Ok(Resolved {
-                web_url: served.url,
+                web_url: format!("http://localhost:{port}/"),
                 source,
-                port: Some(served.port),
+                port: Some(port),
             })
         }
     }
+}
+
+fn served_once(folder: &Path, preferred_port: Option<u16>) -> Result<u16, String> {
+    static SERVED: OnceLock<Mutex<HashMap<PathBuf, u16>>> = OnceLock::new();
+    let mut served = SERVED
+        .get_or_init(Default::default)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    if let Some(port) = served.get(folder) {
+        return Ok(*port);
+    }
+    let port = serve(folder, preferred_port)
+        .map_err(|e| e.to_string())?
+        .port;
+    served.insert(folder.to_path_buf(), port);
+    Ok(port)
 }
 
 #[cfg(test)]
@@ -391,6 +408,16 @@ mod tests {
         assert!(is_loopback_web("http://localhost:5003/"));
         assert!(is_loopback_web("http://127.0.0.1:4200/"));
         assert!(!is_loopback_web("https://dou.chatic.io/"));
+    }
+
+    #[test]
+    fn a_reopened_folder_source_keeps_its_address() {
+        let (_dir, root) = site();
+        let source = || AppSource::Folder(root.clone());
+        let first = resolve_source(source(), "https://default/", None).expect("first");
+        let again = resolve_source(source(), "https://default/", None).expect("again");
+        assert_eq!(first.web_url, again.web_url);
+        assert_eq!(first.port, again.port);
     }
 
     #[test]

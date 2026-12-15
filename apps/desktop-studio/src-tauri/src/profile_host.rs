@@ -185,12 +185,26 @@ impl Panes {
     }
 
     pub fn remove(&mut self, id: &ProfileId, fallback: Option<ProfileId>) {
-        self.shown.retain(|shown| shown != id);
-        if self.shown.is_empty() {
-            self.shown.extend(fallback);
-        }
+        let fallback = fallback.filter(|next| next != id && !self.is_shown(next));
+        let at = self.shown.iter().position(|shown| shown == id);
+        let refill = match (at, fallback) {
+            (Some(at), Some(next)) => {
+                self.shown[at] = next.clone();
+                Some(next)
+            }
+            (Some(at), None) => {
+                self.shown.remove(at);
+                None
+            }
+            (None, fallback) => {
+                if self.shown.is_empty() {
+                    self.shown.extend(fallback);
+                }
+                None
+            }
+        };
         if self.focused.as_ref() == Some(id) || self.focused.is_none() {
-            self.focused = self.shown.first().cloned();
+            self.focused = refill.or_else(|| self.shown.first().cloned());
         }
     }
 
@@ -204,9 +218,31 @@ impl Panes {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CloseRefusal {
+    NotHosted,
+    Starting,
+    Only,
+}
+
+impl CloseRefusal {
+    pub fn message(self) -> &'static str {
+        match self {
+            Self::NotHosted => "not_hosted: DoU Studio does not host this profile",
+            Self::Starting => {
+                "not_allowed: this profile started DoU Studio and closes only when Studio quits"
+            }
+            Self::Only => {
+                "not_allowed: this is the only profile DoU Studio hosts; quit Studio to close it"
+            }
+        }
+    }
+}
+
 pub struct Registry<H> {
     entries: RwLock<Vec<Entry<H>>>,
     panes: RwLock<Panes>,
+    starting: RwLock<Option<ProfileId>>,
 }
 
 impl<H> Default for Registry<H> {
@@ -214,6 +250,7 @@ impl<H> Default for Registry<H> {
         Self {
             entries: RwLock::new(Vec::new()),
             panes: RwLock::new(Panes::default()),
+            starting: RwLock::new(None),
         }
     }
 }
@@ -244,11 +281,35 @@ impl<H> Registry<H> {
             host: Arc::clone(&host),
         });
         drop(entries);
+        self.starting
+            .write()
+            .unwrap_or_else(|e| e.into_inner())
+            .get_or_insert_with(|| id.clone());
         let mut panes = self.panes_mut();
         if panes.shown.is_empty() {
             panes.show(&id);
         }
         Ok(host)
+    }
+
+    pub fn starting(&self) -> Option<ProfileId> {
+        self.starting
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+
+    pub fn may_close(&self, id: &ProfileId) -> Result<(), CloseRefusal> {
+        let entries = self.read();
+        if !entries.iter().any(|entry| &entry.id == id) {
+            Err(CloseRefusal::NotHosted)
+        } else if self.starting().as_ref() == Some(id) {
+            Err(CloseRefusal::Starting)
+        } else if entries.len() < 2 {
+            Err(CloseRefusal::Only)
+        } else {
+            Ok(())
+        }
     }
 
     pub fn get(&self, id: &ProfileId) -> Option<Arc<H>> {
@@ -308,9 +369,14 @@ impl<H> Registry<H> {
         let mut entries = self.entries.write().unwrap_or_else(|e| e.into_inner());
         let at = entries.iter().position(|entry| &entry.id == id)?;
         let removed = entries.remove(at);
-        let next = entries.first().map(|entry| entry.id.clone());
+        let mut panes = self.panes_mut();
+        let next = entries
+            .iter()
+            .map(|entry| entry.id.clone())
+            .find(|other| !panes.is_shown(other))
+            .or_else(|| entries.first().map(|entry| entry.id.clone()));
         drop(entries);
-        self.panes_mut().remove(id, next);
+        panes.remove(id, next);
         Some(removed.host)
     }
 
@@ -686,6 +752,51 @@ mod tests {
         panes.remove(&all[2], Some(all[1].clone()));
         assert_eq!(panes.shown, vec![all[1].clone()]);
         assert_eq!(panes.focused, Some(all[1].clone()));
+    }
+
+    #[test]
+    fn a_closed_pane_is_refilled_from_the_next_tab_off_screen() {
+        let registry = Registry::<Fake>::default();
+        let a = insert(&registry, "/h/prod");
+        let b = insert(&registry, "/h/prod-2");
+        let c = insert(&registry, "/h/prod-3");
+        let d = insert(&registry, "/h/prod-4");
+        assert!(registry.split(&[a.clone(), b.clone()]));
+        assert!(registry.show(&b));
+        assert!(registry.remove(&b).is_some());
+        assert_eq!(registry.panes().shown, vec![a.clone(), c.clone()]);
+        assert_eq!(registry.focused_id(), Some(c.clone()));
+        assert!(registry.remove(&d).is_some());
+        assert_eq!(registry.panes().shown, vec![a.clone(), c.clone()]);
+        assert_eq!(registry.focused_id(), Some(c.clone()));
+        assert!(registry.remove(&c).is_some());
+        assert_eq!(registry.panes().shown, vec![a.clone()]);
+        assert_eq!(registry.focused_id(), Some(a));
+        assert_eq!(registry.ids().len(), 1);
+    }
+
+    #[test]
+    fn the_starting_profile_and_the_only_one_are_not_closed() {
+        let registry = Registry::<Fake>::default();
+        let gone = ProfileId::parse("gone").expect("id");
+        assert_eq!(registry.may_close(&gone), Err(CloseRefusal::NotHosted));
+        let a = insert(&registry, "/h/prod");
+        let b = insert(&registry, "/h/prod-2");
+        assert_eq!(registry.starting(), Some(a.clone()));
+        assert_eq!(registry.may_close(&a), Err(CloseRefusal::Starting));
+        assert_eq!(registry.may_close(&b), Ok(()));
+        assert!(registry.remove(&b).is_some());
+        let c = insert(&registry, "/h/prod-3");
+        assert_eq!(registry.starting(), Some(a.clone()));
+        assert!(registry.remove(&a).is_some());
+        assert_eq!(registry.may_close(&c), Err(CloseRefusal::Only));
+        for refusal in [
+            CloseRefusal::NotHosted,
+            CloseRefusal::Starting,
+            CloseRefusal::Only,
+        ] {
+            assert!(refusal.message().contains(": "), "{refusal:?}");
+        }
     }
 
     #[test]

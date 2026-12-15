@@ -162,22 +162,23 @@ above the taller of `--safe-bottom` and `--keyboard-height`: 8px over the talles
 the toaster cannot tell what is pinned to the bottom. Each bar tells it instead, by calling the
 kit's `useToastLift(px)` with its own height while it is mounted:
 
-| Bar                                                       | Lift                                          |
-| --------------------------------------------------------- | --------------------------------------------- |
-| `BottomNavigation` (home, my page)                        | 80px — the 62 + 18 geometry                   |
-| `FloatingButton`'s CTA panel                              | its measured height (`ResizeObserver`)        |
-| `PhotoGridSheet`'s pick footer (edit row, checkbox, send) | its measured height (`useBoxSize`)            |
-| `MediaViewer`'s share and save bar                        | 76px, while the bar shows                     |
-| `PhotoEditor`'s footer (strip, tool row, send)            | its measured height, while the editor is open |
-| `AttachPanel` (the chat composer's attach panel)          | its body height, while it is open             |
-| The room and thread composer                              | its height above the inset                    |
-| `KeyboardAwareLayout`'s `footer`                          | its height above the inset                    |
-| `ScreenLayout`'s `footer` (link clouds, purchase done)    | its height above the inset                    |
-| `PlaceChannelManagePage`'s read and leave row             | its height above the inset                    |
-| `InviteWaitingPage`'s disabled composer row               | its height above the inset                    |
-| `SelectionActionBar` pinned to the screen (notifications) | its height above the inset                    |
-| `FileSelectionActionBar` (room files)                     | its height above the inset                    |
-| `DocumentViewer`'s action bar                             | 76px, while the bar shows                     |
+| Bar                                                       | Lift                                                          |
+| --------------------------------------------------------- | ------------------------------------------------------------- |
+| `BottomNavigation` (home, my page)                        | 80px — the 62 + 18 geometry                                   |
+| `FloatingButton`'s CTA panel                              | its measured height (`ResizeObserver`)                        |
+| `PhotoGridSheet`'s pick footer (edit row, checkbox, send) | its measured height (`useBoxSize`); the sheet itself opts out |
+| `MediaViewer`'s share and save bar                        | 76px, while the bar shows                                     |
+| `PhotoEditor`'s footer (strip, tool row, send)            | its measured height, while the editor is open                 |
+| `AttachPanel` (the chat composer's attach panel)          | its body height, while it is open                             |
+| The room and thread composer                              | its height above the inset                                    |
+| `KeyboardAwareLayout`'s `footer`                          | its height above the inset                                    |
+| `ScreenLayout`'s `footer` (link clouds, purchase done)    | its height above the inset                                    |
+| `PlaceChannelManagePage`'s read and leave row             | its height above the inset                                    |
+| `InviteWaitingPage`'s disabled composer row               | its height above the inset                                    |
+| `SelectionActionBar` pinned to the screen (notifications) | its height above the inset                                    |
+| `FileSelectionActionBar` (room files)                     | its height above the inset                                    |
+| `DocumentViewer`'s action bar                             | 76px, while the bar shows                                     |
+| `BottomSheet` (phone width)                               | its height less the safe-area padding, while shown            |
 
 A bar pinned to the bottom that publishes nothing is covered by the snackbar: there is no floor to hide the
 omission. A bar whose measured height includes its own bottom-inset padding hands it to
@@ -195,7 +196,10 @@ with the keyboard up or down.
 
 Unlike `BottomNavSpacer`, the offset is one `calc()` — the keyframes need the whole sum as a single
 `--snackbar-offset`. A malformed inset collapses it to `0`, which leaves the snackbar flush with
-the bottom edge: worse-placed, still visible.
+the bottom edge: worse-placed, still visible. The offset is capped at `SNACKBAR_CEILING`, so a lift taller than the
+screen leaves room for (the toaster measures what it shows as `--snackbar-stack` and the visible height as
+`--snackbar-room`) puts the snackbar 16px below `--safe-top` instead of past it. That is where a tall sheet's
+snackbar goes: over the top of the sheet, not the rows its actions live on (ADR-0425).
 
 The snackbar's keyframes are declared in this app's Tailwind config, and the toaster's classes only mean
 anything against it. Reduced motion has to name each state (`motion-reduce:data-[state=open]:animate-none`
@@ -206,7 +210,7 @@ and which falls back to 0 in a browser; only `top` is set, so bottom toasts keep
 On screens with a bottom composer (the chat room, a thread) the composer publishes its height above the
 inset through `useBottomChromeToastLift`, and the attach panel its own while it is open. The snackbar closes
 on the toaster's timer, which nothing pauses: Radix's pause on touch and window blur never resumed in the
-WebView. The decisions and their alternatives are ADR-0160 and ADR-0422.
+WebView. The decisions and their alternatives are ADR-0160, ADR-0422 and ADR-0425.
 
 ## The attach panel takes the keyboard's place
 

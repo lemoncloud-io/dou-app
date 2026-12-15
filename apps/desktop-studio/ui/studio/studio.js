@@ -25,6 +25,7 @@ const TEXT = {
             net: '네트워크',
             logs: '로그',
             agent: '에이전트',
+            profiles: '프로필',
         },
         panel: `Studio 패널 (${shortcut})`,
         close: 'Studio 닫기',
@@ -39,6 +40,9 @@ const TEXT = {
         splitCount: count => `${count}개`,
         appliesTo: name => `${name}에 적용`,
         profileName: '프로필 이름',
+        newProfile: '새 프로필 만들기',
+        closeProfile: name => `${name} 닫기`,
+        tabMenu: '우클릭하면 이름 바꾸기, 패널에 놓기, 닫기, 삭제',
         profileHint: '비우면 기본 이름으로 돌아간다. Enter로 저장, Esc로 취소.',
         web: '웹',
         offline: '오프라인',
@@ -73,6 +77,7 @@ const TEXT = {
             net: 'Network',
             logs: 'Logs',
             agent: 'Agent',
+            profiles: 'Profiles',
         },
         panel: `Studio panel (${shortcut})`,
         close: 'Close Studio',
@@ -87,6 +92,9 @@ const TEXT = {
         splitCount: count => `${count} side by side`,
         appliesTo: name => `Applies to ${name}`,
         profileName: 'Profile name',
+        newProfile: 'New profile',
+        closeProfile: name => `Close ${name}`,
+        tabMenu: 'Right-click to rename, place in a pane, close or delete',
         profileHint: 'Leave it empty for the default name. Enter saves, Esc cancels.',
         web: 'Web',
         offline: 'Offline',
@@ -114,7 +122,7 @@ const TEXT = {
     },
 };
 
-const TABS = ['screen', 'theme', 'app', 'env', 'notify', 'net', 'logs', 'agent'];
+const TABS = ['screen', 'theme', 'app', 'env', 'notify', 'net', 'logs', 'agent', 'profiles'];
 const LOADERS = {
     screen: () => import('./tabs/screen.js'),
     theme: () => import('./tabs/theme.js'),
@@ -124,6 +132,7 @@ const LOADERS = {
     net: () => import('./tabs/net.js'),
     logs: () => import('./tabs/logs.js'),
     agent: () => import('./tabs/agent.js'),
+    profiles: () => import('./tabs/profiles.js'),
 };
 const TAB_KEY = 'dou-studio-tab';
 
@@ -135,6 +144,8 @@ const S = {
     settingsOpen: false,
     profile: { name: '', custom: false, shown: false },
     profiles: [],
+    sharesWindow: false,
+    creating: false,
     layout: null,
 };
 try {
@@ -406,41 +417,76 @@ const tint = (node, color) => {
 
 const dot = color => tint(el('span', { class: 'profile-dot', 'aria-hidden': 'true' }), color);
 
+const closeProfile = row =>
+    invoke('studio_profile_close', { dir: row.dir })
+        .then(() => refreshProfiles())
+        .catch(agent.fail);
+
+const tabMenu = (event, row) => {
+    event.preventDefault();
+    invoke('studio_profile_menu', { id: row.id, x: event.clientX, y: event.clientY }).catch(agent.fail);
+};
+
 const paintTabs = () => {
     const T = t();
     const rows = S.profiles;
     const tabs = $('profile-tabs');
     const many = rows.length > 1;
     tabs.hidden = !many;
-    tabs.setAttribute('aria-label', t().profiles);
+    tabs.setAttribute('aria-label', T.profiles);
     const kept = document.activeElement?.closest?.('#profile-tabs [data-id]')?.dataset.id;
     tabs.replaceChildren(
         ...(many ? rows : []).map(row =>
             tint(
                 el(
-                    'button',
+                    'span',
                     {
-                        type: 'button',
-                        class: 'profile-tab',
-                        'data-id': row.id,
-                        'data-shown': String(row.shown),
-                        'aria-current': row.focused ? 'true' : 'false',
-                        'aria-label': profileLabel(row),
-                        onclick: () => selectProfile(row.id),
+                        class: 'profile-tab-item',
+                        'data-current': String(row.focused),
+                        oncontextmenu: event => tabMenu(event, row),
                     },
-                    dot(row.color),
-                    el('span', { class: 'profile-tab-name' }, row.name),
-                    S.mixedStages && row.stage
-                        ? el('span', { class: 'build-badge profile-stage', 'data-build': row.stage }, row.stage)
-                        : null,
-                    row.loopback
-                        ? el('span', { class: 'build-badge profile-stage', 'data-build': 'local' }, T.local)
-                        : null,
-                    !row.shown && row.unread > 0
+                    el(
+                        'button',
+                        {
+                            type: 'button',
+                            class: 'profile-tab',
+                            'data-id': row.id,
+                            'data-shown': String(row.shown),
+                            'aria-current': row.focused ? 'true' : 'false',
+                            'aria-label': profileLabel(row),
+                            'data-tip': T.tabMenu,
+                            onclick: () => selectProfile(row.id),
+                        },
+                        dot(row.color),
+                        el('span', { class: 'profile-tab-name' }, row.name),
+                        S.mixedStages && row.stage
+                            ? el('span', { class: 'build-badge profile-stage', 'data-build': row.stage }, row.stage)
+                            : null,
+                        row.loopback
+                            ? el('span', { class: 'build-badge profile-stage', 'data-build': 'local' }, T.local)
+                            : null,
+                        !row.shown && row.unread > 0
+                            ? el(
+                                  'span',
+                                  { class: 'profile-unread', 'aria-hidden': 'true' },
+                                  row.unread > 99 ? '99+' : String(row.unread)
+                              )
+                            : null
+                    ),
+                    row.closable
                         ? el(
-                              'span',
-                              { class: 'profile-unread', 'aria-hidden': 'true' },
-                              row.unread > 99 ? '99+' : String(row.unread)
+                              'button',
+                              {
+                                  type: 'button',
+                                  class: 'profile-tab-close',
+                                  'aria-label': T.closeProfile(row.name),
+                                  'data-tip': T.closeProfile(row.name),
+                                  onclick: event => {
+                                      event.stopPropagation();
+                                      closeProfile(row);
+                                  },
+                              },
+                              el('span', { 'aria-hidden': 'true' }, '×')
                           )
                         : null
                 ),
@@ -449,6 +495,11 @@ const paintTabs = () => {
         )
     );
     if (kept) tabs.querySelector(`[data-id="${CSS.escape(kept)}"]`)?.focus();
+    const add = $('profile-add');
+    add.hidden = !S.sharesWindow;
+    add.disabled = S.creating;
+    add.setAttribute('aria-label', T.newProfile);
+    add.dataset.tip = T.newProfile;
     $('app-profile').hidden = many || !S.profile.shown;
 };
 
@@ -556,17 +607,28 @@ const paintProfiles = () => {
 
 const rowsOf = listing => (Array.isArray(listing) ? listing : listing?.profiles);
 
+let profilesRender = null;
+const renderProfilesSoon = () => {
+    clearTimeout(profilesRender);
+    profilesRender = setTimeout(() => {
+        if (S.expanded && S.tab === 'profiles' && !typing()) renderTab();
+    }, 400);
+};
+
 const applyProfiles = listing => {
     const list = rowsOf(listing);
     if (!Array.isArray(list)) return;
+    if (typeof listing?.sharesWindow === 'boolean') S.sharesWindow = listing.sharesWindow;
     S.profiles = list
         .filter(row => row && typeof row.id === 'string')
         .map(row => ({
             id: row.id,
+            dir: typeof row.dir === 'string' ? row.dir : '',
             name: String(row.name || row.id),
             color: typeof row.color === 'string' && /^#[0-9a-f]{6}$/i.test(row.color) ? row.color : '#888888',
             focused: row.focused === true,
             shown: row.shown === true,
+            closable: row.closable === true,
             unread: Number.isFinite(row.unread) ? Math.max(0, Math.floor(row.unread)) : 0,
             stage: row.stage === 'prod' || row.stage === 'dev' ? row.stage : null,
             loopback: row.loopback === true,
@@ -574,7 +636,10 @@ const applyProfiles = listing => {
     S.mixedStages = new Set(S.profiles.map(row => row.stage).filter(Boolean)).size > 1;
     paintProfiles();
     const chosen = S.profiles.find(row => row.focused)?.id ?? null;
-    if (!agent.setProfile(chosen)) return;
+    if (!agent.setProfile(chosen)) {
+        if (S.expanded && S.tab === 'profiles') renderProfilesSoon();
+        return;
+    }
     refreshProfile();
     if (S.expanded) {
         renderedTab = null;
@@ -611,6 +676,31 @@ const refreshProfile = () =>
     invoke('studio_profile')
         .then(paintProfile)
         .catch(() => null);
+
+const createProfile = () => {
+    if (S.creating) return;
+    S.creating = true;
+    paintTabs();
+    invoke('studio_profile_create')
+        .then(() => refreshProfiles())
+        .then(() => refreshProfile())
+        .then(() => startRename())
+        .catch(agent.fail)
+        .finally(() => {
+            S.creating = false;
+            paintTabs();
+        });
+};
+
+const askDelete = event => {
+    const row = event?.payload;
+    if (!row || typeof row.dir !== 'string') return;
+    if (S.tab !== 'profiles') select('profiles');
+    LOADERS.profiles()
+        .then(module => module.confirmDelete({ dir: row.dir, name: String(row.name || row.dir) }, context))
+        .then(() => refreshProfiles())
+        .catch(agent.fail);
+};
 
 const endRename = () => {
     $('profile-name').hidden = true;
@@ -667,6 +757,7 @@ const setLanguage = choice =>
 
 $('tab-body').addEventListener('focusout', () => setTimeout(redrawStale, 0));
 $('panel-toggle').addEventListener('click', () => setExpanded(!S.expanded));
+$('profile-add').addEventListener('click', createProfile);
 $('panel-close').addEventListener('click', () => setExpanded(false));
 $('settings-button').addEventListener('click', () => (S.settingsOpen ? closeSettings() : openSettings()));
 $('app-switch').addEventListener('click', () => {
@@ -693,7 +784,9 @@ listen('studio-profile', event => {
     paintProfile(event.payload);
     refreshProfiles();
 }).catch(agent.fail);
-listen('studio-profile-rename', startRename).catch(agent.fail);
+listen('studio-profile-rename', () => refreshProfile().then(startRename)).catch(agent.fail);
+listen('studio-profile-delete', askDelete).catch(agent.fail);
+listen('studio-profile-failed', ({ payload }) => agent.fail(payload)).catch(agent.fail);
 listen('studio-profiles', event => applyProfiles(event.payload)).catch(agent.fail);
 refreshProfile();
 refreshProfiles();

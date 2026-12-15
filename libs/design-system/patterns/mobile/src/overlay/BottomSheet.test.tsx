@@ -392,6 +392,71 @@ describe('BottomSheet in a wide column', () => {
     });
 });
 
+describe('BottomSheet and the snackbar', () => {
+    const lift = () => document.documentElement.style.getPropertyValue('--toast-lift');
+
+    beforeEach(() => {
+        jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(420);
+    });
+
+    afterEach(() => {
+        document.documentElement.removeAttribute(WIDE_COLUMN_ATTRIBUTE);
+        Reflect.deleteProperty(window, 'matchMedia');
+        jest.restoreAllMocks();
+    });
+
+    it('lifts the snackbar above its top edge while shown and lets it back down once gone', () => {
+        const { rerender } = render(
+            <BottomSheet open onOpenChange={jest.fn()} title="클라우드">
+                <button>연동</button>
+            </BottomSheet>
+        );
+        expect(lift()).toBe('420px');
+
+        rerender(
+            <BottomSheet open={false} onOpenChange={jest.fn()} title="클라우드">
+                <button>연동</button>
+            </BottomSheet>
+        );
+        expect(lift()).toBe('');
+    });
+
+    it('leaves out the safe-area padding at its foot', () => {
+        const real = window.getComputedStyle;
+        jest.spyOn(window, 'getComputedStyle').mockImplementation(node => {
+            const style = real(node);
+            if (!(node instanceof HTMLElement) || node.getAttribute('role') !== 'dialog') return style;
+            return { ...style, paddingBottom: '34px' } as CSSStyleDeclaration;
+        });
+        render(<BottomSheet open onOpenChange={jest.fn()} title="클라우드" />);
+
+        expect(lift()).toBe('386px');
+    });
+
+    it('publishes nothing for a sheet that lifts the snackbar from its own content', () => {
+        render(<BottomSheet open onOpenChange={jest.fn()} title="사진" liftsSnackbar={false} />);
+
+        expect(lift()).toBe('');
+    });
+
+    it('leaves the snackbar alone as a centred panel in the desktop shell', () => {
+        document.documentElement.setAttribute(WIDE_COLUMN_ATTRIBUTE, '');
+        Object.defineProperty(window, 'matchMedia', {
+            configurable: true,
+            writable: true,
+            value: jest.fn((query: string) => ({
+                matches: true,
+                media: query,
+                addEventListener: jest.fn(),
+                removeEventListener: jest.fn(),
+            })),
+        });
+        render(<BottomSheet open onOpenChange={jest.fn()} title="클라우드" />);
+
+        expect(lift()).toBe('');
+    });
+});
+
 describe('SheetOption', () => {
     it('reflects selected state and fires onSelect', () => {
         const onSelect = jest.fn();

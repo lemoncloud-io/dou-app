@@ -29,6 +29,7 @@ pub trait Host: Send + Sync + 'static {
     fn profiles_list(&self) -> Value;
     fn profiles_show(&self, dir: &str) -> Result<Value, String>;
     fn profiles_split(&self, dirs: Vec<String>) -> Result<Value, String>;
+    fn profiles_close(&self, dir: &str) -> Result<Value, String>;
     fn page(&self, method: &str, params: &Value) -> Result<Value, Value>;
 }
 
@@ -58,7 +59,7 @@ fn absolute_dir(value: &Value) -> Option<String> {
 fn profiles_call(host: &dyn Host, method: &str, params: &Value) -> Result<Value, (i64, String)> {
     let checked = match method {
         "profiles.list" => Ok(None),
-        "profiles.show" => absolute_dir(&params["dir"])
+        "profiles.show" | "profiles.close" => absolute_dir(&params["dir"])
             .map(|dir| Some(vec![dir]))
             .ok_or((-32602, "dir must be an absolute folder".to_string())),
         "profiles.split" => params["dirs"]
@@ -75,6 +76,7 @@ fn profiles_call(host: &dyn Host, method: &str, params: &Value) -> Result<Value,
     host.permit("screen").map_err(|e| (-32000, e))?;
     match (method, checked) {
         ("profiles.show", Some(mut dirs)) => host.profiles_show(&dirs.remove(0)),
+        ("profiles.close", Some(mut dirs)) => host.profiles_close(&dirs.remove(0)),
         ("profiles.split", Some(dirs)) => host.profiles_split(dirs),
         _ => Ok(host.profiles_list()),
     }
@@ -292,23 +294,30 @@ pub fn endpoint_file(paths: &Paths) -> std::path::PathBuf {
     paths.shell_pipe()
 }
 
+pub struct Listener(tauri::async_runtime::JoinHandle<()>);
+
+impl Drop for Listener {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
+}
+
 #[cfg(unix)]
-pub fn start(paths: &Paths, host: Arc<dyn Host>) -> io::Result<()> {
+pub fn start(paths: &Paths, host: Arc<dyn Host>) -> io::Result<Listener> {
     use std::os::unix::fs::PermissionsExt;
     let path = paths.shell_sock();
     let _ = std::fs::remove_file(&path);
     let listener = tauri::async_runtime::block_on(async { tokio::net::UnixListener::bind(&path) })?;
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))?;
-    tauri::async_runtime::spawn(async move {
+    Ok(Listener(tauri::async_runtime::spawn(async move {
         while let Ok((stream, _)) = listener.accept().await {
             tauri::async_runtime::spawn(serve_stream(Arc::clone(&host), stream));
         }
-    });
-    Ok(())
+    })))
 }
 
 #[cfg(windows)]
-pub fn start(paths: &Paths, host: Arc<dyn Host>) -> io::Result<()> {
+pub fn start(paths: &Paths, host: Arc<dyn Host>) -> io::Result<Listener> {
     use tokio::net::windows::named_pipe::ServerOptions;
     let name = format!(r"\\.\pipe\dou-shell-{}", uuid::Uuid::new_v4().simple());
     let first = tauri::async_runtime::block_on(async {
@@ -318,7 +327,7 @@ pub fn start(paths: &Paths, host: Arc<dyn Host>) -> io::Result<()> {
             .create(&name)
     })?;
     std::fs::write(paths.shell_pipe(), &name)?;
-    tauri::async_runtime::spawn(async move {
+    Ok(Listener(tauri::async_runtime::spawn(async move {
         let mut next = first;
         loop {
             if next.connect().await.is_err() {
@@ -334,8 +343,7 @@ pub fn start(paths: &Paths, host: Arc<dyn Host>) -> io::Result<()> {
             };
             tauri::async_runtime::spawn(serve_stream(Arc::clone(&host), connected));
         }
-    });
-    Ok(())
+    })))
 }
 
 #[cfg(test)]
@@ -454,6 +462,19 @@ mod tests {
         fn profiles_show(&self, dir: &str) -> Result<Value, String> {
             self.calls.lock().expect("lock").push(format!("show:{dir}"));
             Ok(json!({ "panes": [dir], "focused": dir }))
+        }
+        fn profiles_close(&self, dir: &str) -> Result<Value, String> {
+            if dir.ends_with("prod") {
+                return Err(
+                    "not_allowed: this profile started DoU Studio and closes only when Studio quits"
+                        .into(),
+                );
+            }
+            self.calls
+                .lock()
+                .expect("lock")
+                .push(format!("close-profile:{dir}"));
+            Ok(json!({ "closed": dir, "panes": [], "focused": null }))
         }
         fn profiles_split(&self, dirs: Vec<String>) -> Result<Value, String> {
             if dirs.iter().any(|dir| dir.ends_with("elsewhere")) {
@@ -654,10 +675,45 @@ mod tests {
             json!({ "id": 6, "method": "profiles.split", "params": { "dirs": [at("elsewhere")] } }),
         );
         assert_eq!(held["error"]["code"], -32000);
-        let unknown = ask(&host, json!({ "id": 7, "method": "profiles.close" }));
+        let closed = ask(
+            &host,
+            json!({ "id": 7, "method": "profiles.close", "params": { "dir": at("prod-2") } }),
+        );
+        assert_eq!(closed["result"]["closed"], at("prod-2"));
+        assert_eq!(
+            host.calls.lock().expect("lock").last().map(String::as_str),
+            Some(format!("close-profile:{}", at("prod-2")).as_str())
+        );
+        let starting = ask(
+            &host,
+            json!({ "id": 7, "method": "profiles.close", "params": { "dir": at("prod") } }),
+        );
+        assert_eq!(starting["error"]["code"], -32000);
+        assert!(
+            starting["error"]["message"]
+                .as_str()
+                .is_some_and(|m| m.starts_with("not_allowed: "))
+        );
+        for params in [
+            json!({}),
+            json!({ "dir": "prod-2" }),
+            json!({ "dir": [at("a")] }),
+        ] {
+            let reply = ask(
+                &host,
+                json!({ "id": 7, "method": "profiles.close", "params": params }),
+            );
+            assert_eq!(reply["error"]["code"], -32602, "{params}");
+        }
+        let unknown = ask(&host, json!({ "id": 7, "method": "profiles.hide" }));
         assert_eq!(unknown["error"]["code"], -32601);
         host.calls.lock().expect("lock").push("deny-screen".into());
-        for method in ["profiles.list", "profiles.show", "profiles.split"] {
+        for method in [
+            "profiles.list",
+            "profiles.show",
+            "profiles.split",
+            "profiles.close",
+        ] {
             let refused = ask(
                 &host,
                 json!({ "id": 8, "method": method, "params": { "dir": at("x"), "dirs": [at("x")] } }),
@@ -934,7 +990,7 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         let dir = tempfile::tempdir().expect("temp dir");
         let paths = Paths::prepare(&dir.path().join("p")).expect("prepare");
-        start(&paths, Arc::new(Fake::default())).expect("start");
+        let listener = start(&paths, Arc::new(Fake::default())).expect("start");
         let mode = std::fs::metadata(paths.shell_sock())
             .expect("meta")
             .permissions()
@@ -944,5 +1000,14 @@ mod tests {
         assert_eq!(reply["focused"], true);
         let error = crate::shell_client::call(&paths, "nope", json!({})).expect_err("unknown");
         assert!(error.contains("unknown method"));
+        drop(listener);
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while std::os::unix::net::UnixStream::connect(paths.shell_sock()).is_ok() {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "a dropped listener still answers"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
     }
 }

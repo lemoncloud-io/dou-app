@@ -153,6 +153,10 @@ impl Paths {
         self.root.join("mcp.sock")
     }
 
+    pub fn stopped_marker(&self) -> PathBuf {
+        self.root.join("stopped")
+    }
+
     #[cfg(windows)]
     pub fn mcp_pipe(&self) -> PathBuf {
         self.root.join("mcp.pipe")

@@ -19,6 +19,18 @@ describe('shellError', () => {
         expect(shellError({ message: 'bad_value: zoom 10' }).code).toBe('bad_value');
     });
 
+    it('adds the permission hint only to a refusal about an area', () => {
+        const starting = shellError({
+            message: 'not_allowed: this profile started DoU Studio and closes only when Studio quits',
+        });
+        expect([starting.code, starting.message]).toEqual([
+            'not_allowed',
+            'this profile started DoU Studio and closes only when Studio quits.',
+        ]);
+        const hosted = shellError({ message: 'not_hosted: DoU Studio does not host this profile' });
+        expect([hosted.code, hosted.message]).toEqual(['not_hosted', 'DoU Studio does not host this profile.']);
+    });
+
     it('maps unavailable and failed to Studio codes with fixed texts', () => {
         const notReady = shellError({ message: 'unavailable: Studio is not ready' });
         expect(notReady.code).toBe('studio_not_ready');

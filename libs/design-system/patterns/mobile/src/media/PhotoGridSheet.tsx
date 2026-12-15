@@ -460,6 +460,7 @@ export const PhotoGridSheet = ({
             onOpenChange={onOpenChange}
             title={albumTitle}
             hideHeader
+            liftsSnackbar={false}
             scrollRef={scrollRef}
             className="h-[calc(90vh-var(--keyboard-height,0px))] rounded-t-[20px] shadow-[0_-2px_6px_rgba(0,0,0,0.12)]"
             footer={

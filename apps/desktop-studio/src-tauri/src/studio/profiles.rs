@@ -199,7 +199,7 @@ pub fn answer_of(stdout: &str) -> Result<Value, String> {
     }
 }
 
-fn dou_profile(default_root: &Path, tail: &[&str]) -> Result<Value, String> {
+pub(super) fn dou_profile(default_root: &Path, tail: &[&str]) -> Result<Value, String> {
     let spec = crate::sidecar::beside_app(profile_command(default_root, tail))
         .ok_or("dou was not found beside DoU Studio")?;
     let done = crate::sidecar::run_once(&spec, DOU_LIMIT)?;
@@ -348,7 +348,7 @@ pub fn hosts_one_profile() -> bool {
     !shares_a_window(macos_major())
 }
 
-fn default_root(app: &AppHandle) -> Option<PathBuf> {
+pub(super) fn default_root(app: &AppHandle) -> Option<PathBuf> {
     let home = app.path().home_dir().ok()?;
     Some(crate::profile::default_root(
         &home,
@@ -479,7 +479,7 @@ pub fn launch_args(root: &Path, default_root: &Path) -> Vec<std::ffi::OsString> 
     }
 }
 
-fn spawn(root: &Path, default_root: &Path) -> Result<(), String> {
+pub(super) fn spawn(root: &Path, default_root: &Path) -> Result<(), String> {
     Paths::prepare(root).map_err(|e| format!("profile folder: {e}"))?;
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let mut command = std::process::Command::new(exe);
@@ -504,7 +504,10 @@ pub fn split(app: &AppHandle, ids: &[crate::profile_host::ProfileId]) {
     present(app, |all| all.split(ids));
 }
 
-fn present(app: &AppHandle, change: impl FnOnce(&crate::profile_host::Profiles) -> bool) {
+pub(super) fn present(
+    app: &AppHandle,
+    change: impl FnOnce(&crate::profile_host::Profiles) -> bool,
+) {
     let Some(all) = crate::profile_host::profiles(app) else {
         return;
     };
@@ -588,18 +591,28 @@ pub fn host_for(app: &AppHandle, root: &Path) -> Result<Arc<ProfileHost>, String
     }
 }
 
-pub fn rename(app: &AppHandle, name: &str) -> Result<Value, String> {
-    let current = current_root(app).ok_or("no profile")?;
+pub fn rename(app: &AppHandle, dir: Option<PathBuf>, name: &str) -> Result<Value, String> {
+    let target = dir.or_else(|| current_root(app)).ok_or("no profile")?;
     let default_root = default_root(app).ok_or("no home folder")?;
-    let folder = current.display().to_string();
+    let folder = target.display().to_string();
     dou_profile(&default_root, &["rename", &folder, "--name", name])?;
     apply_title(app);
     let value = view(app);
     let _ = app.emit_to(crate::window::STUDIO, CHANGED_EVENT, value.clone());
-    if let Some(host) = crate::profile_host::focused(app) {
-        host.log(&format!("renamed profile {}", current.display()));
-    }
+    super::switcher::emit(app);
+    crate::logs::shell(&format!("renamed profile {}", target.display()));
     Ok(value)
+}
+
+pub fn focus_studio(app: &AppHandle) {
+    if let Some(view) = app.get_webview(crate::window::STUDIO) {
+        let _ = view.set_focus();
+    }
+}
+
+pub fn ask_rename(app: &AppHandle) {
+    focus_studio(app);
+    let _ = app.emit_to(crate::window::STUDIO, RENAME_EVENT, ());
 }
 
 pub fn on_menu(app: &AppHandle, id: &str) {
@@ -607,7 +620,7 @@ pub fn on_menu(app: &AppHandle, id: &str) {
         if let Some(window) = crate::window::main_window(app) {
             let _ = window.set_focus();
         }
-        let _ = app.emit_to(crate::window::STUDIO, RENAME_EVENT, ());
+        ask_rename(app);
         return;
     }
     let Some(default_root) = default_root(app) else {
@@ -623,7 +636,15 @@ pub fn on_menu(app: &AppHandle, id: &str) {
         std::thread::spawn(move || match create(&default_root) {
             Ok(target) => {
                 let opener = app.clone();
-                let _ = app.run_on_main_thread(move || open_chosen(&opener, target, &default_root));
+                let _ = app.run_on_main_thread(move || {
+                    open_chosen(&opener, target.clone(), &default_root);
+                    let opened = crate::profile_host::all(&opener)
+                        .into_iter()
+                        .any(|host| same(host.paths.root(), &target));
+                    if opened {
+                        ask_rename(&opener);
+                    }
+                });
             }
             Err(error) => crate::logs::shell(&format!("creating a profile failed: {error}")),
         });
@@ -666,7 +687,7 @@ pub fn open_new_with_source(app: &AppHandle, root: &Path, source: &str) -> Resul
     Ok(())
 }
 
-fn open_chosen(app: &AppHandle, target: PathBuf, default_root: &Path) {
+pub(super) fn open_chosen(app: &AppHandle, target: PathBuf, default_root: &Path) {
     let hosted = crate::profile_host::all(app)
         .into_iter()
         .find(|host| same(host.paths.root(), &target));

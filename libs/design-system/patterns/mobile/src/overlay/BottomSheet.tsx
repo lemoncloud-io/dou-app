@@ -8,8 +8,10 @@ import {
 } from '@chatic/design-system-primitives/components/ui/sheet';
 
 import { cn, useWideColumn } from '@chatic/design-system-primitives';
+import { useToastLift } from '@chatic/design-system-primitives/components/ui/toaster';
 
 import { IconClose } from '@chatic/design-system-assets/icons';
+import { useBoxSize } from '../media/useBoxSize';
 import { canStartDrag, clampDragOffset, isPastDragSlop, shouldDismissOnRelease } from './sheetDrag';
 
 const DISMISS_MS = 220;
@@ -32,6 +34,7 @@ export interface BottomSheetProps {
     footer?: React.ReactNode;
     closeLabel?: string;
     className?: string;
+    liftsSnackbar?: boolean;
 }
 
 export const BottomSheet = ({
@@ -48,11 +51,26 @@ export const BottomSheet = ({
     footer,
     closeLabel = 'Close',
     className,
+    liftsSnackbar = true,
 }: BottomSheetProps) => {
     const panel = useWideColumn();
     const dragDisabled = disableDragToDismiss || panel;
     const panelRef = React.useRef<HTMLDivElement | null>(null);
     const bodyRef = React.useRef<HTMLDivElement | null>(null);
+    const [boxRef, box] = useBoxSize<HTMLDivElement>();
+    const attachPanel = React.useCallback(
+        (node: HTMLDivElement | null) => {
+            panelRef.current = node;
+            boxRef(node);
+        },
+        [boxRef]
+    );
+    const sheetTop = React.useMemo(() => {
+        const node = panelRef.current;
+        if (!node || box.height <= 0) return 0;
+        return box.height - (parseFloat(getComputedStyle(node).paddingBottom) || 0);
+    }, [box.height]);
+    useToastLift(liftsSnackbar && !panel && sheetTop > 0 ? sheetTop : null);
 
     const [phase, setPhase] = React.useState<DragPhase>('idle');
     const [offset, setOffset] = React.useState(0);
@@ -175,7 +193,7 @@ export const BottomSheet = ({
     return (
         <Root open={open} onOpenChange={onOpenChange}>
             <SheetContent
-                ref={panelRef}
+                ref={attachPanel}
                 side="bottom"
                 hideClose
                 data-drag-phase={phase === 'idle' ? undefined : phase}

@@ -100,7 +100,10 @@ test('five messages sent back to back stack in without being cut, widened or sna
     await test
         .info()
         .attach('stack-in frames', { body: JSON.stringify(samples, null, 1), contentType: 'application/json' });
-    expect(samples.length).toBeGreaterThan(10);
+    expect(
+        samples.filter(s => s.progress > 0 && s.progress < 1),
+        'the probe saw no row while it was opening'
+    ).not.toEqual([]);
 
     const offTrack = samples.filter(s => Math.abs(s.box - s.progress * s.natural) > 1.5);
     expect(offTrack, 'a row was not its eased share of its content as it is now: it will be cut or snap').toEqual([]);
