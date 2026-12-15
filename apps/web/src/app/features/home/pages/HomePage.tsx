@@ -391,7 +391,7 @@ export const HomePage = () => {
                 onTick={() => haptics.play('selection')}
                 onFill={() => haptics.play('impact')}
                 refreshingLabel={t('homePage.refreshing')}
-                className="min-h-0 flex-1 overflow-y-auto"
+                className="scrollbar-hide min-h-0 flex-1 overflow-y-auto"
                 contentClassName="flex flex-col pt-2"
             >
                 {!isDefaultCloud && (
