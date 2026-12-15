@@ -1,3 +1,4 @@
+import type { DomainChat } from '@chatic/data-model';
 import { ChatLocalDataSource } from './ChatLocalDataSource';
 import { createPartitionedMemoryStorage } from '../testing';
 
@@ -32,6 +33,45 @@ describe('ChatLocalDataSource', () => {
 
         expect(afterClear?.list).toEqual([]);
         expect(otherChannel?.list.map(item => item.id)).toEqual(['m3']);
+    });
+
+    describe('a sent message and its confirmed row', () => {
+        const fresh = () => new ChatLocalDataSource(contextProvider, createPartitionedMemoryStorage('chat'));
+        const pending: Partial<DomainChat> = {
+            id: 'optimistic-1',
+            tempId: 'optimistic-1',
+            channelId: 'ch-1',
+            chatNo: 0,
+            content: 'hi',
+            isPending: true,
+        };
+        const confirmed: Partial<DomainChat> = {
+            id: 'ch-1:7',
+            tempId: 'optimistic-1',
+            channelId: 'ch-1',
+            chatNo: 7,
+            content: 'hi',
+        };
+        const serverCopy: Partial<DomainChat> = { id: 'ch-1:7', channelId: 'ch-1', chatNo: 7, tempId: undefined };
+
+        it('reads as one row while both are cached', async () => {
+            const dataSource = fresh();
+            await dataSource.cacheWriteMany([pending, confirmed]);
+
+            const page = await dataSource.cacheReadList({ channelId: 'ch-1', limit: 50 });
+
+            expect(page?.list.map(item => item.id)).toEqual(['ch-1:7']);
+        });
+
+        it('keeps its temp id when a server copy without one is written over it', async () => {
+            const dataSource = fresh();
+            await dataSource.cacheWrite(confirmed);
+
+            await dataSource.cacheWrite(serverCopy);
+            await dataSource.cacheWriteMany([serverCopy]);
+
+            expect((await dataSource.cacheRead('ch-1:7'))?.tempId).toBe('optimistic-1');
+        });
     });
 
     describe('an older copy of a cached row', () => {

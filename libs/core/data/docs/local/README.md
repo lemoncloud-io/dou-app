@@ -196,6 +196,10 @@ Watch for:
 - The latest page and an earlier page have different queries, so they have different observer keys.
 - The merge policy for a `chat.feed` response is the repository's responsibility (local stores and re-emits).
 - `cursorNo` is a discriminator for fetching an earlier page, not a baseline for the latest sync.
+- A page never lists a sent message twice: a row whose id is another row's `tempId` (the pending copy of a
+  confirmed send) is left out of the snapshot, and a merge keeps the cached `tempId` when the incoming copy has
+  none. Both hold the room's row key steady while the send is swapped in by two writes → [repositories
+  domains](../repositories/domains.md).
 
 ## Room media index
 
