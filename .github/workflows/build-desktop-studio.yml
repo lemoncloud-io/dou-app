@@ -12,7 +12,7 @@ name: build-desktop-studio
 #   Updater artifacts are signed with the updater key, and the stage's latest.json goes to the
 #   release, to the stage's desktop-studio update feed and to the old dou-studio feed that
 #   installed v0.1.0 and v0.2.0 apps read.
-# - Manual run: macOS arm64, macOS x64 and Windows as run artifacts, never a release.
+# - Manual run: macOS arm64 and Windows as run artifacts, never a release.
 on:
     workflow_dispatch:
         inputs:
@@ -89,9 +89,8 @@ jobs:
                   HAS_UPDATER_KEY: ${{ secrets.DOU_STUDIO_UPDATER_KEY != '' && secrets.DOU_STUDIO_UPDATER_KEY_PASSWORD != '' }}
               run: |
                   arm='{"os":"macos-latest","platform":"macos-arm64"}'
-                  x64='{"os":"macos-15-intel","platform":"macos-x64"}'
                   win='{"os":"windows-latest","platform":"windows-x64"}'
-                  echo "matrix={\"include\":[$arm,$x64,$win]}" >>"$GITHUB_OUTPUT"
+                  echo "matrix={\"include\":[$arm,$win]}" >>"$GITHUB_OUTPUT"
                   if [ "$EVENT" != push ]; then
                       echo 'release=false' >>"$GITHUB_OUTPUT"
                       exit 0
@@ -148,6 +147,12 @@ jobs:
                   echo 'DOU_STAGE=dev' >> "$GITHUB_ENV"
 
             - uses: dtolnay/rust-toolchain@stable
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  workspaces: apps/desktop-studio
+                  shared-key: desktop-studio-release
+                  save-if: false
 
             - uses: actions/setup-node@v4
               with:
@@ -325,8 +330,6 @@ jobs:
                   if [ "$BUILD_STAGE" = prod ]; then configs+=(--config tauri.prod.conf.json); fi
                   if [ -n "$RELEASE_CONFIG" ]; then configs+=(--config "$RELEASE_CONFIG"); fi
                   if [ "$RUNNER_OS" = macOS ]; then
-                      # The x86_64 linker leaves binaries unsigned (arm64 signs them ad hoc), and the
-                      # bundler can sign the app only when every binary inside carries a signature.
                       release_dir="$GITHUB_WORKSPACE/apps/desktop-studio/target/release"
                       presign="codesign --force --sign - $release_dir/dou-studio $release_dir/dou-mcp $release_dir/dou-shellctl"
                       printf '{"build":{"beforeBundleCommand":"%s"}}' "$presign" > "$RUNNER_TEMP/tauri.presign.conf.json"
@@ -421,7 +424,6 @@ jobs:
                   const prefix = `dou-studio-${stage}-${version}`;
                   const targets = {
                       'darwin-aarch64': `${prefix}-macos-arm64.app.tar.gz`,
-                      'darwin-x86_64': `${prefix}-macos-x64.app.tar.gz`,
                       'windows-x86_64': `${prefix}-windows-x64-setup.exe`,
                   };
                   const platforms = {};
@@ -444,7 +446,7 @@ jobs:
                   files=(dist/*.dmg dist/*.exe dist/*.app.tar.gz dist/*.sig dist/latest.jso[n])
                   pre=()
                   if [ "$BUILD_STAGE" = dev ]; then pre=(--prerelease); fi
-                  mac_note='macOS: open the .dmg and drag the app to Applications. arm64 is for Apple silicon, x64 for Intel Macs.'
+                  mac_note='macOS (Apple silicon only): open the .dmg and drag the app to Applications.'
                   windows_note='Windows: the installer is not signed yet. At the SmartScreen screen click More info, then Run anyway.'
                   if [ -f dist/latest.json ]; then
                       update_note="Installed $BUILD_STAGE apps update to it from ${FEED_TAGS// / and }."

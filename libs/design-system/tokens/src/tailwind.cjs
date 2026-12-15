@@ -89,4 +89,25 @@ const radius = {
     sm: 'calc(var(--radius) - 4px)',
 };
 
-module.exports = { hsl, blockKitColors, commonColors, radius };
+const motionDurationMs = {
+    fast: 150,
+    base: 220,
+    slow: 320,
+};
+
+const motionEasing = {
+    standard: 'cubic-bezier(0, 0, 0.2, 1)',
+    emphasized: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+    spring: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+    sheet: 'cubic-bezier(0.32, 0.72, 0, 1)',
+};
+
+const toVars = (values, prefix) =>
+    Object.fromEntries(Object.keys(values).map(name => [name, `var(--${prefix}-${name})`]));
+
+const motion = {
+    transitionDuration: toVars(motionDurationMs, 'motion-duration'),
+    transitionTimingFunction: toVars(motionEasing, 'motion-ease'),
+};
+
+module.exports = { hsl, blockKitColors, commonColors, radius, motionDurationMs, motionEasing, motion };

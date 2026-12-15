@@ -38,9 +38,13 @@ import { ROUTES } from '../../../routes/paths';
 import { InviteChannelRow } from '../../invite/components/InviteChannelRow';
 import { useInviteListRows } from '../../invite/hooks/useInviteListRows';
 import { lastChatPreview } from '../../channels/utils/lastChatPreview';
+import { useBottomChromeToastLift } from '../../../ui/hooks/useBottomChromeToastLift';
+import { useChromeInsets } from '../../../ui/hooks/useChromeInsets';
 
 export const PlaceChannelManagePage = () => {
     const { t } = useTranslation();
+    const { footerRef, footerHeight } = useChromeInsets();
+    useBottomChromeToastLift(footerHeight || null);
     const { placeId } = useParams<{ placeId: string }>();
     const { toast } = useToast();
 
@@ -260,7 +264,7 @@ export const PlaceChannelManagePage = () => {
                         ))}
             </div>
 
-            <div className="flex shrink-0 gap-2 px-4 pb-safe-bottom pt-3">
+            <div ref={footerRef} className="flex shrink-0 gap-2 px-4 pb-safe-bottom pt-3">
                 <Button variant="outline" tone="gray" size="md" fullWidth onClick={handleMarkRead}>
                     {hasSelection
                         ? t('channelManage.readSelected', { count: selectedCount })

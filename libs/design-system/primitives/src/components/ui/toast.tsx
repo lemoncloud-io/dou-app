@@ -23,7 +23,7 @@ const ToastViewport = React.forwardRef<
 ToastViewport.displayName = ToastPrimitives.Viewport.displayName;
 
 const toastVariants = cva(
-    'group pointer-events-auto relative flex w-full max-w-md items-start gap-3 overflow-hidden rounded-xl border-l-[3px] bg-toast px-4 py-3.5 text-toast-foreground shadow-[0_8px_28px_-8px_rgba(0,0,0,0.4),0_2px_8px_-3px_rgba(0,0,0,0.25)] ring-1 ring-white/5 transition-all data-[swipe=cancel]:translate-y-0 data-[swipe=end]:translate-y-[var(--radix-toast-swipe-end-y)] data-[swipe=move]:translate-y-[var(--radix-toast-swipe-move-y)] data-[swipe=move]:transition-none data-[state=open]:animate-fade-in data-[state=open]:animate-slide-in-from-top data-[state=closed]:animate-fade-out data-[state=closed]:animate-slide-out-to-top',
+    'group pointer-events-auto relative flex w-full max-w-md items-start gap-3 overflow-hidden rounded-xl border-l-[3px] bg-toast px-4 py-3.5 text-toast-foreground shadow-[0_8px_28px_-8px_rgba(0,0,0,0.4),0_2px_8px_-3px_rgba(0,0,0,0.25)] ring-1 ring-white/5 transition-all data-[swipe=cancel]:translate-y-0 data-[swipe=end]:translate-y-[var(--radix-toast-swipe-end-y)] data-[swipe=move]:translate-y-[var(--radix-toast-swipe-move-y)] data-[swipe=move]:transition-none data-[state=open]:animate-slide-in-from-top data-[state=closed]:animate-slide-out-to-top',
     {
         variants: {
             variant: {

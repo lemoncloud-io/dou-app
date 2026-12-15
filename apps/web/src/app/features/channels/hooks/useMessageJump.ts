@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { MOTION_EASING, prefersReducedMotion } from '@chatic/design-system-patterns-mobile';
 import { isInJoinWindow } from '@chatic/runtime-react';
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
@@ -17,7 +18,6 @@ const HIGHLIGHT_FADE_OUT_MS = 600;
 const HIGHLIGHT_MS = HIGHLIGHT_FADE_IN_MS + HIGHLIGHT_HOLD_MS + HIGHLIGHT_FADE_OUT_MS;
 const SMOOTH_SCROLL_SCREENS = 2;
 const GLIDE_SCREENS = 0.75;
-const SPRING_EASING = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
 const HIGHLIGHT_CLASSNAMES = [
     'relative',
     'isolate',
@@ -35,8 +35,6 @@ const added = new WeakMap<HTMLElement, string[]>();
 const pendingDrops = new Map<string, ReturnType<typeof setTimeout>>();
 const fades = new WeakMap<HTMLElement, Animation>();
 
-const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-
 const fadeHighlight = (node: HTMLElement) => {
     if (prefersReducedMotion() || typeof node.animate !== 'function') return;
     try {
@@ -44,7 +42,7 @@ const fadeHighlight = (node: HTMLElement) => {
             node,
             node.animate(
                 [
-                    { opacity: 0, transform: 'scale(0.96)', offset: 0, easing: SPRING_EASING },
+                    { opacity: 0, transform: 'scale(0.96)', offset: 0, easing: MOTION_EASING.spring },
                     { opacity: 1, transform: 'scale(1)', offset: HIGHLIGHT_FADE_IN_MS / HIGHLIGHT_MS },
                     {
                         opacity: 1,

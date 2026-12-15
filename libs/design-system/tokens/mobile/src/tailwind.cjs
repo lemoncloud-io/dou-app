@@ -1,4 +1,4 @@
-const { hsl, blockKitColors, radius } = require('../../src/tailwind.cjs');
+const { hsl, blockKitColors, radius, motion } = require('../../src/tailwind.cjs');
 
 const themeColors = {
     background: hsl('background'),
@@ -121,4 +121,4 @@ const mobileColors = {
     ...themeColors,
 };
 
-module.exports = { mobileColors, themeColors, legacyColors, radius };
+module.exports = { mobileColors, themeColors, legacyColors, radius, motion };

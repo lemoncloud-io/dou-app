@@ -134,3 +134,46 @@ jobs:
               run: |
                   Copy-Item "${{ runner.temp }}\dou\dou-x86_64-pc-windows-msvc.exe" "${{ runner.temp }}\dou\dou.exe"
                   ./apps/cli/scripts/windows-service-smoke.ps1 -Dou "${{ runner.temp }}\dou\dou.exe"
+
+    release-cache:
+        name: release cache (${{ matrix.os }})
+        if: github.event_name == 'push'
+        runs-on: ${{ matrix.os }}
+        timeout-minutes: 60
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [macos-latest, windows-latest]
+        defaults:
+            run:
+                shell: bash
+                working-directory: apps/desktop-studio
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: dtolnay/rust-toolchain@stable
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  workspaces: apps/desktop-studio
+                  shared-key: desktop-studio-release
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version-file: .nvmrc
+
+            - name: stage dou-mcp
+              run: node scripts/stage-dou-mcp.mjs
+
+            - uses: taiki-e/install-action@v2
+              with:
+                  tool: tauri-cli@2
+
+            - name: build the release binaries as the installer does
+              working-directory: apps/desktop-studio/src-tauri
+              run: |
+                  host="$(rustc -vV | sed -n 's/^host: //p')"
+                  suffix=''
+                  if [ "$RUNNER_OS" = Windows ]; then suffix=.exe; fi
+                  touch "binaries/dou-$host$suffix"
+                  cargo tauri build --no-bundle --config tauri.sidecar.conf.json -- --locked

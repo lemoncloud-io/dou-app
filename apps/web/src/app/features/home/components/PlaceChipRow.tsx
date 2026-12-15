@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { runtime, type DomainPlace } from '@chatic/runtime-react';
 
 import { ImageAvatar, PlaceChip } from '@chatic/design-system-components-mobile';
+import { prefersReducedMotion } from '@chatic/design-system-patterns-mobile';
 import { IconPlus } from '@chatic/design-system-assets/icons';
 
 import { haptics } from '../../../bridge/haptics';
@@ -85,7 +86,7 @@ export const PlaceChipRow = ({
         const chip = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
         if (!row || !chip) return;
         const delta = chipRevealDelta(row.getBoundingClientRect(), chip.getBoundingClientRect(), ROW_INSET);
-        const glide = hasScrolledRef.current && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        const glide = hasScrolledRef.current && !prefersReducedMotion();
         if (delta !== 0) row.scrollBy?.({ left: delta, behavior: glide ? 'smooth' : 'auto' });
         hasScrolledRef.current = true;
     }, []);

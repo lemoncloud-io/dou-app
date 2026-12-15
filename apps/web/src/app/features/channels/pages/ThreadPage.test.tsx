@@ -108,6 +108,7 @@ jest.mock('../components/RichMessageInput', () => ({
     RichMessageInput: (props: any) => jest.requireMock('@chatic/design-system-components-mobile').MessageInput(props),
 }));
 jest.mock('@chatic/design-system-patterns-mobile', () => ({
+    prefersReducedMotion: () => false,
     ChatRoomHeader: ({ title, kind, hideAvatar }: any) => (
         <div data-testid="header" data-kind={kind} data-hide-avatar={!!hideAvatar}>
             {title}

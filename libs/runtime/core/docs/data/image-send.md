@@ -133,6 +133,17 @@ order the sends were made in (`takeRoomTurn`):
   shows in the room's feed, so neither can land visibly between the other's messages.
 - **A retry never waits** (below).
 
+Under this queue, the repository orders every `chat.send` in a room, text and image alike: each one
+goes out only once the send before it in that room has settled — answered, refused or timed out
+([`@chatic/data-repositories` domains § Chat](../../../../core/data/docs/repositories/domains.md#chat)).
+That turn covers only the `chat.send` itself, not the preparation, the uploads or the read-back
+after it. A text message sent between two of a pick's sends — while the next one prepares or
+uploads, or while the last one is read back — still lands between them; one sent while a pick's
+send is on the wire waits for it. A retry, which never waits here, still waits there for a send
+already on the wire. Unlike a text send, which takes its turn as it is called, before its pending
+row is written, an image message takes its turn only when its `chat.send` is about to go: its row
+was written long before, at the press, and the turn is taken once that row has been read back.
+
 The wait has no ceiling of its own. It relies on every step of a run giving up by itself — the
 ten-second connection wait, the bridge's and the socket's timeouts, the ten minutes `apps/web`'s
 `prepareVideo` gives a conversion, a poster's ten seconds — so a run that hung would hold the room's

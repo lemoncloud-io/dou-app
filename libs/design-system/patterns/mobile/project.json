@@ -4,5 +4,6 @@
     "sourceRoot": "libs/design-system/patterns/mobile/src",
     "projectType": "library",
     "tags": ["layer:ui", "platform:web", "formfactor:mobile"],
+    "implicitDependencies": ["@chatic/design-system-tokens", "@chatic/design-system-tokens-mobile"],
     "targets": {}
 }

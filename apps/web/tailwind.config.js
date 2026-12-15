@@ -1,5 +1,5 @@
 const { join } = require('path');
-const { mobileColors, radius } = require('../../libs/design-system/tokens/mobile/src/tailwind.cjs');
+const { mobileColors, radius, motion } = require('../../libs/design-system/tokens/mobile/src/tailwind.cjs');
 
 const { createGlobPatternsForDependencies } = require('@nx/react/tailwind');
 
@@ -35,9 +35,8 @@ module.exports = {
                 overline: ['0.75rem', { lineHeight: '1rem', letterSpacing: '0.08em', fontWeight: '600' }],
             },
             borderRadius: radius,
-            transitionTimingFunction: {
-                spring: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
-            },
+            transitionDuration: motion.transitionDuration,
+            transitionTimingFunction: motion.transitionTimingFunction,
             keyframes: {
                 'slide-in-from-top': {
                     '0%': { transform: 'translateY(-100%)' },
@@ -87,8 +86,8 @@ module.exports = {
                 'slide-out-to-top': 'slide-out-to-top 0.3s ease-in',
                 'fade-in': 'fade-in 0.2s ease-out',
                 'fade-out': 'fade-out 0.2s ease-in',
-                'snackbar-in': 'snackbar-in 320ms cubic-bezier(0.2, 0.9, 0.3, 1)',
-                'snackbar-out': 'snackbar-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards',
+                'snackbar-in': 'snackbar-in 200ms cubic-bezier(0.2, 0.9, 0.3, 1)',
+                'snackbar-out': 'snackbar-out var(--motion-duration-base) cubic-bezier(0.4, 0, 1, 1) forwards',
                 'cloud-bounce': 'cloud-bounce 600ms ease-out',
             },
             spacing: {

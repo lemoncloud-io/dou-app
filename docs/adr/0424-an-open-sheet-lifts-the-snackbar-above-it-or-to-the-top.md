@@ -1,4 +1,4 @@
-# ADR-0422: An open sheet lifts the snackbar above it, or to the top of the screen
+# ADR-0424: An open sheet lifts the snackbar above it, or to the top of the screen
 
 > Status: Accepted · Decided: 2026-12-14
 > · Amends: [ADR-0160](./0160-the-mobile-snackbar-sits-at-the-bottom-and-screens-lift-it-over-their-bars.md) — a
@@ -11,7 +11,8 @@
 
 ## Context
 
-The snackbar rests at least 96px above the bottom edge (ADR-0160), in front of everything. A bottom sheet fills the
+The snackbar rests 16px above the bottom edge, or 8px above the tallest bar that asks for a lift
+([ADR-0422](./0422-the-mobile-snackbar-closes-on-its-own-timer-just-above-the-bottom-bar.md)), in front of everything. A bottom sheet fills the
 bottom of the screen with rows of its own, so a snackbar raised from inside the sheet sat on one of those rows. In
 the cloud list, a link that failed raised a six-second error snackbar ([ADR-0418](./0418-the-mobile-snackbar-is-one-grey-and-an-error-stays-until-read.md)) right over the row's Link button:
 a retry tapped in that time landed on the snackbar and did nothing. The same holds for any sheet whose action
@@ -20,7 +21,7 @@ reports its result in a snackbar.
 ## Decision
 
 1. **A shown `BottomSheet` publishes its own height through `useToastLift`**, less its safe-area padding, so the
-   snackbar rests 16px above the sheet's top edge, over the dimmed backdrop. The lift goes once the sheet's panel has
+   snackbar rests 8px (`SNACKBAR_BAR_GAP_PX`) above the sheet's top edge, over the dimmed backdrop. The lift goes once the sheet's panel has
    left the screen, not when it starts closing, so a snackbar raised by the action that closes the sheet appears above
    the closing sheet and settles afterwards instead of popping up mid-screen. A sheet shown as a centred panel in the
    desktop shell's wide column publishes nothing, and a sheet that lifts the snackbar from its own content passes

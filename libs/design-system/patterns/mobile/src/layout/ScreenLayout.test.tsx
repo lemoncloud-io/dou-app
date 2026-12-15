@@ -30,8 +30,8 @@ describe('ScreenLayout bottom clearance', () => {
         );
 
         const strip = screen.getByTestId('screen-layout-footer-inset');
-        expect(screen.getByRole('button', { name: 'cta' }).parentElement).toBe(strip.parentElement);
-        expect(strip.previousElementSibling).toBe(screen.getByRole('button', { name: 'cta' }));
+        expect(strip.previousElementSibling?.firstElementChild).toBe(screen.getByRole('button', { name: 'cta' }));
+        expect(strip.nextElementSibling).toBeNull();
         expect(strip.style.height).toBe('max(var(--safe-bottom, 0px), var(--keyboard-height, 0px))');
     });
 
@@ -40,5 +40,28 @@ describe('ScreenLayout bottom clearance', () => {
 
         expect(screen.queryByTestId('screen-layout-footer-inset')).not.toBeInTheDocument();
         expect(container.querySelector('.pb-safe-bottom')).not.toBeNull();
+    });
+});
+
+describe('ScreenLayout snackbar lift', () => {
+    const lift = () => document.documentElement.style.getPropertyValue('--toast-lift');
+
+    it("lifts the snackbar over the footer's own height, and asks for nothing without one", () => {
+        const height = jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(64);
+        try {
+            const withFooter = render(
+                <ScreenLayout footer={<button type="button">cta</button>}>
+                    <div>body</div>
+                </ScreenLayout>
+            );
+            expect(lift()).toBe('64px');
+            withFooter.unmount();
+            expect(lift()).toBe('');
+
+            render(<ScreenLayout>body</ScreenLayout>);
+            expect(lift()).toBe('');
+        } finally {
+            height.mockRestore();
+        }
     });
 });

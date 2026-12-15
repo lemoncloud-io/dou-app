@@ -27,9 +27,13 @@ import { formatCountdownClock, SPACED_CLOCK_SEPARATOR } from '../utils/countdown
 import { resolveInviteCode } from '../utils/inviteCode';
 import { composeInviteSmsBody } from '../utils/inviteMessageCopy';
 import { sendInviteMessage } from '../utils/sendInviteMessage';
+import { useBottomChromeToastLift } from '../../../ui/hooks/useBottomChromeToastLift';
+import { useChromeInsets } from '../../../ui/hooks/useChromeInsets';
 
 export const InviteWaitingPage = () => {
     const { t } = useTranslation();
+    const { footerRef, footerHeight } = useChromeInsets();
+    useBottomChromeToastLift(footerHeight || null);
     const { toast } = useToast();
     const navigate = useNavigateWithTransition();
     const { inviteId } = useParams<{ inviteId: string }>();
@@ -290,7 +294,7 @@ export const InviteWaitingPage = () => {
             {header}
             <div className="flex flex-1 flex-col overflow-y-auto">{renderBody()}</div>
 
-            <div className="shrink-0 px-4 pb-safe-bottom pt-2">
+            <div ref={footerRef} className="shrink-0 px-4 pb-safe-bottom pt-2">
                 <MessageInput
                     value=""
                     onChange={() => undefined}

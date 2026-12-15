@@ -1,4 +1,5 @@
 @import '../../src/blockKit.css';
+@import '../../src/motion.css';
 @import './light.css';
 @import './dark.css';
 @import './legacy.css';

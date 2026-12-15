@@ -139,7 +139,7 @@ jest.mock('../components/ChannelMessageRow', () => ({
 jest.mock('../components/ConfirmDialog', () => ({ ConfirmDialog: () => null }));
 const mockStackInMounts: boolean[] = [];
 jest.mock('../hooks/useStackIn', () => ({
-    useStackIn: (_ref: unknown, enabled: boolean) => {
+    useStackIn: (_rowRef: unknown, _contentRef: unknown, enabled: boolean) => {
         require('react').useEffect(() => {
             mockStackInMounts.push(enabled);
         }, []);
