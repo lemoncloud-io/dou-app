@@ -22,7 +22,17 @@ import {
     type SwipeAction,
     type SwipeSide,
 } from '@chatic/design-system-patterns-mobile';
-import { IconBell, IconBellOff, IconEdit, IconLeave, IconPin, IconTrash } from '@chatic/design-system-assets/icons';
+import {
+    IconBellOff,
+    IconEdit,
+    IconPin,
+    IconSwipeBell,
+    IconSwipeBellOff,
+    IconSwipeDelete,
+    IconSwipeLeave,
+    IconSwipePin,
+    IconSwipeUnpin,
+} from '@chatic/design-system-assets/icons';
 
 import { useDmPeers, type DmPeer } from '../../channels/hooks';
 import { useLastChatSenders } from '../hooks/useLastChatSenders';
@@ -57,6 +67,7 @@ import { useChannelRowActions } from '../hooks/useChannelRowActions';
 import { useComposerDraftStore } from '../../channels/stores/useComposerDraftStore';
 import { useRoomListMotion } from '../hooks/useRoomListMotion';
 import { ChannelUnreadBadge } from './ChannelUnreadBadge';
+import { useDepartingRows } from '../hooks/useDepartingRows';
 
 const ChannelSkeleton = ({ delayMs = 0 }: { delayMs?: number }) => (
     <div className="flex animate-pulse items-center gap-3 px-4 py-3" style={{ animationDelay: `${delayMs}ms` }}>
@@ -256,6 +267,7 @@ interface ChannelListProps {
     channels: DomainChannel[];
     joinByChannel?: Map<string, DomainJoin>;
     sid: string;
+    listKey?: string;
     isLoading: boolean;
     title?: string;
     emptyLabel?: string;
@@ -284,6 +296,7 @@ export const ChannelList = ({
     channels,
     joinByChannel,
     sid,
+    listKey = '',
     isLoading,
     title,
     emptyLabel,
@@ -344,6 +357,7 @@ export const ChannelList = ({
     }, [notificationItems, channels]);
 
     const [openRow, setOpenRow] = useState<{ id: string; side: SwipeSide } | null>(null);
+    const [heldId, setHeldId] = useState<string | null>(null);
     const rowActions = useChannelRowActions();
     const { toast } = useToast();
 
@@ -361,7 +375,7 @@ export const ChannelList = ({
                       key: 'pin',
                       label: t(pinned ? 'channelList.swipe.unpin' : 'channelList.swipe.pin'),
                       tone: 'accent',
-                      icon: <IconPin size={18} filled={!pinned} />,
+                      icon: pinned ? <IconSwipeUnpin /> : <IconSwipePin />,
                       onSelect: () => {
                           onTogglePin?.(channel.id);
                           toast({ title: t(pinned ? 'channelManage.unpinned' : 'channelManage.pinned') });
@@ -378,20 +392,25 @@ export const ChannelList = ({
                     key: 'mute',
                     label: t(muted ? 'channelList.swipe.unmute' : 'channelList.swipe.mute'),
                     tone: 'neutral',
-                    icon: muted ? <IconBell className="size-[18px]" /> : <IconBellOff className="size-[18px]" />,
+                    icon: muted ? <IconSwipeBell /> : <IconSwipeBellOff />,
                     onSelect: () => rowActions.setMuted(channel, join, !muted),
                 },
                 {
                     key: 'remove',
                     label: t(removal === 'delete' ? 'channelList.swipe.delete' : 'channelList.swipe.leave'),
                     tone: 'destructive',
-                    icon:
-                        removal === 'delete' ? (
-                            <IconTrash className="size-[18px]" />
-                        ) : (
-                            <IconLeave className="size-[18px]" />
-                        ),
-                    onSelect: () => rowActions.requestRemoval(channel, removal),
+                    icon: removal === 'delete' ? <IconSwipeDelete /> : <IconSwipeLeave />,
+                    keepsOpen: true,
+                    onSelect: () => {
+                        setHeldId(channel.id);
+                        departing.hold(channel);
+                        rowActions.requestRemoval(channel, removal, removed => {
+                            setHeldId(null);
+                            setOpenRow(null);
+                            if (removed) departing.depart(channel.id);
+                            else departing.release(channel.id);
+                        });
+                    },
                 },
             ],
         };
@@ -410,7 +429,10 @@ export const ChannelList = ({
         [channels, lastActivities, unreadByChannel, sortMethod, pinnedChannelIds, leadsWithSelf]
     );
 
-    const roomKeys = useMemo(() => sortedChannels.map(channel => channel.id), [sortedChannels]);
+    const departing = useDepartingRows(sortedChannels, `${sid}:${listKey}`);
+    const shownChannels = departing.rows;
+
+    const roomKeys = useMemo(() => shownChannels.map(channel => channel.id), [shownChannels]);
     const { listRef, animate } = useRoomListMotion<HTMLDivElement>(roomKeys, sid);
 
     const showGroupCreate = canCreate && (!isDefaultCloud || !isPro);
@@ -454,7 +476,7 @@ export const ChannelList = ({
                 ))
             ) : (
                 <div ref={listRef} className="flex flex-col">
-                    {sortedChannels.map(channel => {
+                    {shownChannels.map(channel => {
                         const join = joinByChannel?.get(channel.id);
                         const pinned =
                             !(leadsWithSelf && channel.stereo === 'self') &&
@@ -470,6 +492,9 @@ export const ChannelList = ({
                                     open={openRow?.id === channel.id ? openRow.side : null}
                                     onOpenChange={side => setOpenRow(side ? { id: channel.id, side } : null)}
                                     onReveal={() => haptics.play('selection')}
+                                    held={heldId === channel.id}
+                                    dismissed={departing.isDeparting(channel.id)}
+                                    onDismissed={() => departing.settle(channel.id)}
                                 >
                                     <ChannelItem
                                         channel={channel}

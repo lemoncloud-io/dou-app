@@ -68,9 +68,10 @@ jest.mock('../../channels/hooks', () => ({
     }),
 }));
 jest.mock('../../channels/components/ConfirmDialog', () => ({
-    ConfirmDialog: ({ open, title, confirmLabel, onConfirm }: any) => (
+    ConfirmDialog: ({ open, title, confirmLabel, onConfirm, onOpenChange }: any) => (
         <div role="alertdialog" aria-label={title} hidden={!open}>
             <button onClick={onConfirm}>{confirmLabel}</button>
+            <div data-testid="dialog-dismiss" onClick={() => onOpenChange(false)} />
         </div>
     ),
 }));
@@ -118,16 +119,23 @@ jest.mock('@chatic/design-system-patterns-mobile', () => ({
             <div data-testid="row-trailing">{trailing}</div>
         </div>
     ),
-    SwipeActionRow: ({ leadingActions = [], trailingActions = [], children }: any) => (
-        <div data-testid="swipe-row">
+    SwipeActionRow: ({ leadingActions = [], trailingActions = [], children, held, dismissed, onDismissed }: any) => (
+        <div
+            data-testid="swipe-row"
+            data-held={String(!!held)}
+            data-dismissed={String(!!dismissed)}
+            onAnimationEnd={onDismissed}
+        >
             {children}
             {leadingActions.map((action: any) => (
                 <button key={action.key} data-side="leading" onClick={action.onSelect}>
+                    {action.icon}
                     {action.label}
                 </button>
             ))}
             {trailingActions.map((action: any) => (
                 <button key={action.key} data-side="trailing" onClick={action.onSelect}>
+                    {action.icon}
                     {action.label}
                 </button>
             ))}
@@ -139,8 +147,12 @@ jest.mock('@chatic/design-system-assets/icons', () => ({
     IconBellOff: ({ role, 'aria-label': label }: any) => <i role={role} aria-label={label} />,
     IconEdit: ({ role, 'aria-label': label }: any) => <i role={role} aria-label={label} />,
     IconChatAdd: () => <i />,
-    IconLeave: () => <i />,
-    IconTrash: () => <i />,
+    IconSwipePin: () => <i data-glyph="pin" />,
+    IconSwipeUnpin: () => <i data-glyph="unpin" />,
+    IconSwipeBell: () => <i data-glyph="bell" />,
+    IconSwipeBellOff: () => <i data-glyph="bell-off" />,
+    IconSwipeLeave: () => <i data-glyph="leave" />,
+    IconSwipeDelete: () => <i data-glyph="delete" />,
     IconPin: ({ role, 'aria-label': label }: any) => <i role={role} aria-label={label} />,
     IconPlus: () => <i />,
 }));
@@ -1273,6 +1285,99 @@ describe('ChannelList swipe actions', () => {
         expect(mockDeleteChannel).not.toHaveBeenCalled();
         await waitFor(() => expect(mockToast).toHaveBeenCalledWith({ title: 'chat.settings.leftRoomToast' }));
         await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    });
+
+    it('holds the row open while the leave waits for confirmation and lets it go on cancel', () => {
+        renderList({ id: 'g1', ownerId: 'someone' });
+        const row = screen.getByTestId('swipe-row');
+
+        fireEvent.click(screen.getByRole('button', { name: 'channelList.swipe.leave' }));
+        expect(row).toHaveAttribute('data-held', 'true');
+
+        fireEvent.click(screen.getByTestId('dialog-dismiss'));
+
+        expect(row).toHaveAttribute('data-held', 'false');
+        expect(row).toHaveAttribute('data-dismissed', 'false');
+        expect(mockLeaveChannel).not.toHaveBeenCalled();
+    });
+
+    it('slides a left room out, keeping it drawn after the data drops it until it has gone', async () => {
+        const channel = makeChannel({ id: 'g1', ownerId: 'someone' });
+        const other = makeChannel({ id: 'g2', ownerId: 'someone' });
+        const { rerender } = render(<ChannelList channels={[channel, other]} isLoading={false} sid="s1" />);
+
+        fireEvent.click(screen.getAllByRole('button', { name: 'channelList.swipe.leave' })[0]);
+        fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button'));
+        await waitFor(() => expect(screen.getAllByTestId('swipe-row')[0]).toHaveAttribute('data-dismissed', 'true'));
+
+        rerender(<ChannelList channels={[other]} isLoading={false} sid="s1" />);
+        expect(screen.getAllByTestId('swipe-row')).toHaveLength(2);
+
+        fireEvent.animationEnd(screen.getAllByTestId('swipe-row')[0]);
+
+        expect(screen.getAllByTestId('swipe-row')).toHaveLength(1);
+        expect(screen.getByTestId('swipe-row')).toHaveAttribute('data-dismissed', 'false');
+    });
+
+    it('keeps a left room open and in place while the cache drops it before the server answers', async () => {
+        let answer: () => void = () => undefined;
+        mockLeaveChannel.mockImplementationOnce(() => new Promise<void>(resolve => (answer = resolve)));
+        const channel = makeChannel({ id: 'g1', ownerId: 'someone' });
+        const other = makeChannel({ id: 'g2', ownerId: 'someone' });
+        const { rerender } = render(<ChannelList channels={[channel, other]} isLoading={false} sid="s1" />);
+
+        fireEvent.click(screen.getAllByRole('button', { name: 'channelList.swipe.leave' })[0]);
+        fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button'));
+        await waitFor(() => expect(mockLeaveChannel).toHaveBeenCalled());
+        rerender(<ChannelList channels={[other]} isLoading={false} sid="s1" />);
+
+        const rows = screen.getAllByTestId('swipe-row');
+        expect(rows).toHaveLength(2);
+        expect(rows[0]).toHaveAttribute('data-held', 'true');
+        expect(rows[0]).toHaveAttribute('data-dismissed', 'false');
+
+        await act(async () => answer());
+
+        await waitFor(() => expect(screen.getAllByTestId('swipe-row')[0]).toHaveAttribute('data-dismissed', 'true'));
+        fireEvent.animationEnd(screen.getAllByTestId('swipe-row')[0]);
+        expect(screen.getAllByTestId('swipe-row')).toHaveLength(1);
+    });
+
+    it('lets the row go and keeps it when leaving fails', async () => {
+        mockLeaveChannel.mockRejectedValueOnce(new Error('offline'));
+        renderList({ id: 'g1', ownerId: 'someone' });
+
+        fireEvent.click(screen.getByRole('button', { name: 'channelList.swipe.leave' }));
+        fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button'));
+
+        await waitFor(() => expect(screen.getByTestId('swipe-row')).toHaveAttribute('data-held', 'false'));
+        expect(screen.getByTestId('swipe-row')).toHaveAttribute('data-dismissed', 'false');
+    });
+
+    it('draws the glyph of what each action will do for a pinned, muted room', () => {
+        render(
+            <ChannelList
+                channels={[makeChannel({ id: 'g1', ownerId: 'someone' })]}
+                joinByChannel={new Map([['g1', { notify: 'none' } as never]])}
+                pinnedChannelIds={new Set(['g1'])}
+                onTogglePin={jest.fn()}
+                isLoading={false}
+                sid="s1"
+            />
+        );
+
+        expect(screen.getByRole('button', { name: 'channelList.swipe.unpin' }).querySelector('i')).toHaveAttribute(
+            'data-glyph',
+            'unpin'
+        );
+        expect(screen.getByRole('button', { name: 'channelList.swipe.unmute' }).querySelector('i')).toHaveAttribute(
+            'data-glyph',
+            'bell'
+        );
+        expect(screen.getByRole('button', { name: 'channelList.swipe.leave' }).querySelector('i')).toHaveAttribute(
+            'data-glyph',
+            'leave'
+        );
     });
 
     it("asks with the 1:1's own copy before leaving a 1:1", () => {

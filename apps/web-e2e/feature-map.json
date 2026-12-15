@@ -31,6 +31,7 @@
             "cloud-list-kinds.spec.ts",
             "cloud-switch.spec.ts",
             "home-banner-motion.spec.ts",
+            "home-swipe-actions.spec.ts",
             "home-thread-reply.spec.ts",
             "overlay-exit-before-transition.spec.ts",
             "room-list-reorder.spec.ts",

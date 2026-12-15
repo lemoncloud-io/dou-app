@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import type { FakeShell, ShellPlatform } from './fake-shell/fakeShell';
 
@@ -29,3 +29,29 @@ export const roomRow = (page: Page, title: string) =>
     page.getByRole('button', { name: new RegExp(`^(MY )?${title}(\\s|$)`) });
 
 export const home = (page: Page) => page.getByRole('tab', { name: /^(All|Chats)\b/ });
+
+export const swipe = async (target: Locator, deltaX: number, durationMs = 60, steps = 6): Promise<void> => {
+    await target.evaluate(
+        async (element, gesture) => {
+            const box = element.getBoundingClientRect();
+            const startX = box.left + box.width / 2;
+            const y = box.top + box.height / 2;
+            const fire = (type: string, x: number, lifted = false) => {
+                const event = new Event(type, { bubbles: true, cancelable: true });
+                const point = { identifier: 7, clientX: x, clientY: y, target: element };
+                Object.defineProperty(event, 'touches', { value: lifted ? [] : [point] });
+                Object.defineProperty(event, 'changedTouches', { value: [point] });
+                element.dispatchEvent(event);
+            };
+            fire('touchstart', startX);
+            for (let step = 1; step <= gesture.steps; step += 1) {
+                const until = performance.now() + gesture.durationMs / gesture.steps;
+                let spins = 0;
+                while (performance.now() < until) spins += 1;
+                fire('touchmove', startX + (gesture.deltaX * step) / gesture.steps);
+            }
+            fire('touchend', startX + gesture.deltaX, true);
+        },
+        { deltaX, durationMs, steps }
+    );
+};

@@ -23,16 +23,16 @@
     "include": ["src/**/*.ts", "src/**/*.tsx"],
     "references": [
         {
+            "path": "../../components/mobile/tsconfig.lib.json"
+        },
+        {
             "path": "../../assets/tsconfig.lib.json"
         },
         {
             "path": "../../patterns/mobile/tsconfig.lib.json"
         },
         {
-            "path": "../../components/mobile/tsconfig.lib.json"
-        },
-        {
-            "path": "../../../design-system/primitives/tsconfig.lib.json"
+            "path": "../../primitives/tsconfig.lib.json"
         }
     ]
 }

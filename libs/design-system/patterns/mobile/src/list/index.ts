@@ -4,6 +4,7 @@ export * from './SelectedAvatarRow';
 export * from './InviteLinkCard';
 export * from './ManageChannelItem';
 export * from './SwipeActionRow';
+export * from './swipePhysics';
 export * from './NotificationRow';
 export * from './RoomFileRow';
 export * from './MonthGroupHeader';

@@ -474,6 +474,7 @@ export const HomePage = () => {
                             leadsWithSelf={chatTab !== 'group'}
                             joinByChannel={myJoins}
                             sid={selectedPlaceId ?? selectedSiteId ?? ''}
+                            listKey={chatTab}
                             isLoading={isChannelSectionLoading || isCloudSelfLoading}
                             emptyLabel={
                                 chatTab === 'group'

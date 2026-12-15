@@ -20,7 +20,7 @@
     "include": ["src/**/*.ts", "src/**/*.tsx"],
     "references": [
         {
-            "path": "../../../design-system/primitives/tsconfig.lib.json"
+            "path": "../../primitives/tsconfig.lib.json"
         }
     ]
 }
