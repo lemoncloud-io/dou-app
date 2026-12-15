@@ -5,7 +5,7 @@
 > light-theme navy gives way to the same BK_800 grey in both themes;
 > [ADR-0422](./0422-the-mobile-snackbar-closes-on-its-own-timer-just-above-the-bottom-bar.md) — the toaster runs
 > its own timer and rests 8px above the tallest bar;
-> [ADR-0424](./0424-an-open-sheet-lifts-the-snackbar-above-it-or-to-the-top.md) — an open sheet lifts the snackbar
+> [ADR-0425](./0425-an-open-sheet-lifts-the-snackbar-above-it-or-to-the-top.md) — an open sheet lifts the snackbar
 > too, and the snackbar stops below the status bar
 > · Scope: `libs/ui-kit/src/components/ui/toaster.tsx` · `libs/ui-kit/src/utils/index.ts` ·
 > `apps/web/tailwind.config.js` · `apps/web/src/styles.css` ·

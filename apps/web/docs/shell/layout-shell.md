@@ -199,7 +199,7 @@ Unlike `BottomNavSpacer`, the offset is one `calc()` — the keyframes need the 
 the bottom edge: worse-placed, still visible. The offset is capped at `SNACKBAR_CEILING`, so a lift taller than the
 screen leaves room for (the toaster measures what it shows as `--snackbar-stack` and the visible height as
 `--snackbar-room`) puts the snackbar 16px below `--safe-top` instead of past it. That is where a tall sheet's
-snackbar goes: over the top of the sheet, not the rows its actions live on (ADR-0424).
+snackbar goes: over the top of the sheet, not the rows its actions live on (ADR-0425).
 
 The snackbar's keyframes are declared in this app's Tailwind config, and the toaster's classes only mean
 anything against it. Reduced motion has to name each state (`motion-reduce:data-[state=open]:animate-none`
@@ -210,7 +210,7 @@ and which falls back to 0 in a browser; only `top` is set, so bottom toasts keep
 On screens with a bottom composer (the chat room, a thread) the composer publishes its height above the
 inset through `useBottomChromeToastLift`, and the attach panel its own while it is open. The snackbar closes
 on the toaster's timer, which nothing pauses: Radix's pause on touch and window blur never resumed in the
-WebView. The decisions and their alternatives are ADR-0160, ADR-0422 and ADR-0424.
+WebView. The decisions and their alternatives are ADR-0160, ADR-0422 and ADR-0425.
 
 ## The attach panel takes the keyboard's place
 

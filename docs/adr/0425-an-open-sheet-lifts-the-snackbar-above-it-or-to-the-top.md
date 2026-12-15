@@ -1,4 +1,4 @@
-# ADR-0424: An open sheet lifts the snackbar above it, or to the top of the screen
+# ADR-0425: An open sheet lifts the snackbar above it, or to the top of the screen
 
 > Status: Accepted · Decided: 2026-12-14
 > · Amends: [ADR-0160](./0160-the-mobile-snackbar-sits-at-the-bottom-and-screens-lift-it-over-their-bars.md) — a
