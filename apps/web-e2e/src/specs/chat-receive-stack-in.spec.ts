@@ -25,10 +25,15 @@ const watchEntrances = (page: Page) =>
 const centreRow = (page: Page) =>
     messageList(page).evaluate(list => {
         const box = list.getBoundingClientRect();
-        const row = document
-            .elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
-            ?.closest<HTMLElement>('[data-chat-no]');
-        if (!row) throw new Error('no row at the centre of the list');
+        const centre = box.top + box.height / 2;
+        const distance = (el: HTMLElement) => {
+            const rect = el.getBoundingClientRect();
+            return Math.abs(rect.top + rect.height / 2 - centre);
+        };
+        const row = Array.from(list.querySelectorAll<HTMLElement>('[data-chat-no]')).sort(
+            (a, b) => distance(a) - distance(b)
+        )[0];
+        if (!row) throw new Error('no row in the list');
         return { chatNo: row.dataset.chatNo, top: row.getBoundingClientRect().top };
     });
 
