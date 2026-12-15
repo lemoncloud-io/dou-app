@@ -1,7 +1,9 @@
 import type { PairingRequestView, PairingTarget } from '@chatic/http';
+import { logger } from '@chatic/logger';
 
 import type { PairingClaimAnswer } from './pairingClaims';
 import { httpErrorReason, httpErrorStatus } from '../session/utils/httpError';
+import { pairedClouds } from './pairedClouds';
 
 export type PairingRequestState =
     | { phase: 'requesting' }
@@ -18,6 +20,7 @@ export interface PairingRequestFlowDeps {
     claim(pairingId: string): Promise<PairingClaimAnswer>;
     applySession(sessionHandle: string): Promise<void>;
     enterCloud(cloudId: string): Promise<void>;
+    addPairedCloud?(cloudId: string): void;
     onChange(state: PairingRequestState): void;
     now?: () => number;
     schedule?: (run: () => void, ms: number) => unknown;
@@ -96,10 +99,12 @@ export class PairingRequestFlow {
 
     private async finish(answer: Extract<PairingClaimAnswer, { status: 'approved' }>): Promise<void> {
         this.set({ phase: 'applying', target: answer.target });
+        const targets = answer.targets?.length ? answer.targets : [answer.target];
         try {
             if (answer.target.type === 'cloud') {
                 if (!answer.target.cloudId) throw new Error('a cloud approval without a cloudId');
                 await this.deps.enterCloud(answer.target.cloudId);
+                this.addOtherClouds(answer.target.cloudId, targets);
             } else {
                 if (!answer.sessionHandle) throw new Error('a relay approval without its session');
                 await this.deps.applySession(answer.sessionHandle);
@@ -107,12 +112,28 @@ export class PairingRequestFlow {
             this.set({
                 phase: 'done',
                 target: answer.target,
-                targets: answer.targets?.length ? answer.targets : [answer.target],
+                targets,
                 approverName: answer.approver?.name,
             });
         } catch {
             this.set({ phase: 'lost' });
         }
+    }
+
+    private addOtherClouds(enteredCloudId: string, targets: ReadonlyArray<PairingTarget>): void {
+        const add = this.deps.addPairedCloud ?? ((cloudId: string) => pairedClouds.add(cloudId));
+        const others = new Set(targets.flatMap(item => (item.type === 'cloud' && item.cloudId ? [item.cloudId] : [])));
+        others.delete(enteredCloudId);
+        others.forEach(cloudId => {
+            try {
+                add(cloudId);
+            } catch (error) {
+                logger.warn('SESSION', '[pairingRequestFlow] a paired cloud was not added to the list', {
+                    error,
+                    data: { cloudId },
+                });
+            }
+        });
     }
 
     private async claimOnce(): Promise<void> {
