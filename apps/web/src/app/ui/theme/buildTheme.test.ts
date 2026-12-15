@@ -310,3 +310,27 @@ describe('mergeThemeLayers', () => {
         );
     });
 });
+
+describe('the lime in light mode', () => {
+    const LIME = '76 87% 49%';
+
+    it('fills with the lime primary and puts the dark ink on it', () => {
+        expect(resolve(pages.light, 'primary')).toBe(LIME);
+        expect(DEFAULT_THEME.light.primary).toBe(LIME);
+        expect(resolve(pages.light, 'primary-foreground')).toBe('220 20% 10%');
+        expect(tailwindMap).toMatch(/primary:\s*\{\s*DEFAULT: hsl\('primary'\)/);
+    });
+
+    it('keeps the lime ink for text and does not hand it to the accent fills', () => {
+        expect(resolve(pages.light, 'primary-ink')).toBe('76 93% 24%');
+        expect(resolve(pages.light, 'main-accent')).toBe('76 93% 39%');
+        expect(resolve(pages.light, 'main-accent')).not.toBe(resolve(pages.light, 'primary-ink'));
+        expect(rootOf(files.legacy)).not.toHaveProperty('main-accent');
+    });
+
+    it('leaves dark mode as it was', () => {
+        expect(resolve(pages.dark, 'primary')).toBe(LIME);
+        expect(resolve(pages.dark, 'primary-ink')).toBe(LIME);
+        expect(resolve(pages.dark, 'main-accent')).toBe(LIME);
+    });
+});
