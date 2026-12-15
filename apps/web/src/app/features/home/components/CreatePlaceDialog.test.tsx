@@ -31,6 +31,8 @@ jest.mock('../../../ui/components/PlaceProfileCreateDialog', () => ({
 }));
 jest.mock('../../../runtime/useSiteSwitch', () => ({ useSiteSwitch: () => ({ switchSite: switchSiteMock }) }));
 jest.mock('@chatic/host-web-browser', () => ({ prepareImage: jest.fn() }));
+let keyboardOpenMock = false;
+jest.mock('../../../ui/hooks/useKeyboardOpen', () => ({ useKeyboardOpen: () => keyboardOpenMock }));
 jest.mock('@chatic/logger', () => ({
     logger: { error: jest.fn() },
 }));
@@ -47,6 +49,7 @@ const header = () => screen.queryByRole('heading', { name: 'createPlace.title', 
 beforeEach(() => {
     jest.clearAllMocks();
     profileStep = null;
+    keyboardOpenMock = false;
 });
 
 const createAndEnter = async (onOpenChange = jest.fn()) => {
@@ -182,25 +185,28 @@ describe('CreatePlaceDialog', () => {
         expect(onOpenChange).toHaveBeenCalledWith(false);
     });
 
-    it('이름 입력칸에 포커스하면 헤더를 접고, 포커스가 빠지면 되돌린다', () => {
+    it('floats the done button over the content, with no panel, while the keyboard is up', () => {
+        const { rerender } = render(<CreatePlaceDialog open onOpenChange={jest.fn()} />);
+        const panel = () => done().parentElement as HTMLElement;
+
+        expect(panel()).toHaveClass('bg-surface');
+        expect(panel().parentElement).not.toHaveClass('absolute');
+
+        keyboardOpenMock = true;
+        rerender(<CreatePlaceDialog open onOpenChange={jest.fn()} />);
+
+        expect(panel()).toHaveClass('bg-transparent', 'shadow-none');
+        expect(panel()).not.toHaveClass('bg-surface');
+        expect(panel().parentElement).toHaveClass('absolute');
+    });
+
+    it('keeps the header and the photo label in place while the name field has focus', () => {
         render(<CreatePlaceDialog open onOpenChange={jest.fn()} />);
+
+        fireEvent.focus(nameField());
 
         expect(header()).toBeInTheDocument();
         expect(screen.getByText('createPlace.photoOptional')).toBeVisible();
-
-        fireEvent.focus(nameField());
-        expect(header()).not.toBeInTheDocument();
-
-        fireEvent.blur(nameField());
-        expect(header()).toBeInTheDocument();
-    });
-
-    it('keeps the photo at full size while the name field has focus', () => {
-        render(<CreatePlaceDialog open onOpenChange={jest.fn()} />);
-
-        fireEvent.focus(nameField());
-
-        expect(header()).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'createPlace.photoLabel' })).toHaveStyle({
             width: '86px',
             height: '86px',

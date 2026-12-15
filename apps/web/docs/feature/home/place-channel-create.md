@@ -101,16 +101,23 @@ The place overlay calls `createPlace`, switches to the new site, and then asks f
 profile there before closing; the room overlay calls `createChannel` with `stereo: 'private'` and
 navigates into the room. Rule 2 is why the move happens before the close.
 
-**While the name field has focus the overlay folds its title and subtitle away** (compact mode, a
-`0fr`/`1fr` grid row faded alongside), and the avatar block tightens its spacing and drops its caption.
-The keyboard rises over a WebView that is never resized, so the field can only be kept readable by
-moving it up; folding the decorative header lands it just under the top bar, above any keyboard, and
-does not depend on the keyboard height being reported or on the scroller having room to scroll — the
-two things that fail on the devices where the field stayed buried. The avatar itself keeps its size,
-because a photo that shrank on every focus read as the screen changing under the user. The folded
-header stays mounted and is hidden with `aria-hidden`. A tap on the avatar cancels the mousedown
-default so the input keeps focus: blurring would expand the layout between pointerdown and click,
-and the tap would land on whatever moved into its place.
+**The overlay keeps its whole layout while the name field has focus; it scrolls instead of folding.**
+The title, subtitle, photo and its caption stay where they are, and the scroller above the docked
+button is what gives way: `KeyboardSafeAreaSpacer` grows by `--keyboard-height`, the scroller shrinks
+to the band left above the button, and the focus auto-scroll
+([chrome-and-focus-notes.md](../../shell/chrome-and-focus-notes.md#useautoscrollonfocus-the-readable-band))
+moves the field into that band. It once folded the header and the photo caption away on focus, so the
+field rose without depending on a reported keyboard height; the shell now reports it on both
+platforms and the docked button already depends on it, and the fold read as the screen losing its
+title, leaving a bare photo above an empty gap. While the keyboard is up (`useKeyboardOpen`) the done button drops its panel and floats over the
+content just above the keyboard: its wrapper leaves the flow (`absolute`, `bottom` set to the same
+`keyboardSafeBottom` the spacer below uses), the panel turns transparent and loses its shadow, and the
+scroller takes `pb-16` and the form a shorter `pb-4`, so its end clears the button without the
+resting 40 px bottom padding stacked on top; the focus auto-scroll then parks the field just above the
+button. The wrapper is the
+dialog's `data-chrome-overlay="bottom"`, so the focus auto-scroll keeps the field above the button
+rather than behind it. A notice sits in the same wrapper, above the button, so it floats with it. A tap on the avatar still cancels the mousedown
+default so the input keeps focus and the keyboard does not drop and rise again under the tap.
 
 **The safe-area insets belong to the children, not the dialog.** The slide-up variant bakes in top
 and bottom padding, and both are zeroed inline on the dialog. The top bar carries the status-bar inset

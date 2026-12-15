@@ -51,8 +51,19 @@ come back in as body padding.
 ## `useAutoScrollOnFocus`: the readable band
 
 When a text field takes focus on a touch device, the page waits 300 ms (the keyboard is still animating
-in) and, if the field is outside the readable band, scrolls so the field's centre is the band's centre.
+in) and, if the field is outside the readable band, scrolls it just inside the nearer edge: a field below
+the band ends 44 px above its bottom, which leaves room for the hint under it; one above starts 44 px
+below its top. It used to centre the field, which left a wide empty strip between the field and a CTA
+docked on the keyboard and pushed the content above the field out of sight for nothing.
 A desktop keeps its native caret-into-view behaviour (gated on `navigator.maxTouchPoints`).
+
+A rise in `--keyboard-height` while a field has focus starts the 300 ms wait again (the probe is
+`observeKeyboardHeight`, shared with `useKeyboardOpen`). The shell reports the keyboard on
+`keyboardWillShow` on iOS but on `keyboardDidShow` on Android, after the keyboard has finished rising, so
+on Android a check timed from the focus alone still saw the full-height layout, found the field readable
+and never scrolled. The wait restarts rather than running at once because `KeyboardAwareLayout` pads its
+body from React state (`useChromeInsets`), which renders after the probe's callback; checking first would
+measure the old scroll height and stop short of the field. A keyboard going down schedules nothing.
 
 - The band is the viewport minus the soft keyboard and the docked chrome that overlaps its edges.
   `KeyboardAwareLayout` floats header and CTA panel _over_ the scrolled body (`data-chrome-root` and
@@ -63,8 +74,14 @@ A desktop keeps its native caret-into-view behaviour (gated on `navigator.maxTou
   `visualViewport` already reports the shrink the two agree; where the WebView leaves the viewport alone
   and injects the variable instead, the variable is the only signal, and without it a sheet's field buried
   under the keyboard would count as readable.
-- It scrolls by the measured offset rather than `scrollIntoView({ block: 'center' })`, which centres in
-  the scroller's own box — and that box runs under the keyboard and the docked CTA.
+- The field's scroller clips the band too. A full-screen dialog stacks its CTA _below_ the scroller
+  rather than over it (the create place and room overlays), so the scroller ends above the button and
+  the keyboard: a field under that edge is hidden though no overlay covers it.
+- The offset is capped at what the scroller has left to scroll. With the keyboard up, iOS WebKit lets a
+  script scroll an overflow box past its last line, so an uncapped offset parked the field over an empty
+  strip, with the screen's title pushed out of sight for nothing.
+- It scrolls by the measured offset rather than `scrollIntoView({ block: 'nearest' })`, which aligns to
+  the scroller's own box — and in `KeyboardAwareLayout` that box runs under the keyboard and the docked CTA.
 
 ## `useKeyboardOpen`: two signals, whichever reports more
 

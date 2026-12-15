@@ -9,6 +9,8 @@ const navigateMock = jest.fn();
 
 jest.mock('../../channels/hooks', () => ({ useCreateChannel: () => ({ createChannel: createChannelMock }) }));
 jest.mock('@chatic/host-web-browser', () => ({ prepareImage: jest.fn() }));
+let keyboardOpenMock = false;
+jest.mock('../../../ui/hooks/useKeyboardOpen', () => ({ useKeyboardOpen: () => keyboardOpenMock }));
 jest.mock('../../../navigation/usePageTransition', () => ({ useNavigateWithTransition: () => navigateMock }));
 jest.mock('@chatic/logger', () => ({
     logger: { error: jest.fn() },
@@ -23,7 +25,10 @@ const type = (value: string) => fireEvent.change(screen.getByRole('textbox'), { 
 const nameField = () => screen.getByRole('textbox');
 const header = () => screen.queryByRole('heading', { name: 'createChannel.title', level: 1 });
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+    jest.clearAllMocks();
+    keyboardOpenMock = false;
+});
 
 describe('CreateChannelDialog', () => {
     it('완료 버튼은 유효한 이름 전에는 비활성, 입력하면 활성화된다', () => {
@@ -76,27 +81,32 @@ describe('CreateChannelDialog', () => {
         expect(done()).toBeEnabled();
     });
 
-    it('이름 입력칸에 포커스하면 헤더를 접고, 포커스가 빠지면 되돌린다', () => {
+    it('floats the done button over the content, with no panel, while the keyboard is up', () => {
+        const { rerender } = render(<CreateChannelDialog open onOpenChange={jest.fn()} />);
+        const panel = () => done().parentElement as HTMLElement;
+
+        expect(panel()).toHaveClass('bg-surface');
+        expect(panel().parentElement).not.toHaveClass('absolute');
+
+        keyboardOpenMock = true;
+        rerender(<CreateChannelDialog open onOpenChange={jest.fn()} />);
+
+        expect(panel()).toHaveClass('bg-transparent', 'shadow-none');
+        expect(panel()).not.toHaveClass('bg-surface');
+        expect(panel().parentElement).toHaveClass('absolute');
+    });
+
+    it('keeps the header and the photo label in place while the name field has focus', () => {
         render(<CreateChannelDialog open onOpenChange={jest.fn()} />);
+
+        fireEvent.focus(nameField());
 
         expect(header()).toBeInTheDocument();
         expect(screen.getByText('createChannel.photoOptional')).toBeVisible();
-
-        fireEvent.focus(nameField());
-        expect(header()).not.toBeInTheDocument();
-
-        fireEvent.blur(nameField());
-        expect(header()).toBeInTheDocument();
-    });
-
-    it('keeps the photo at full size while the name field has focus', () => {
-        render(<CreateChannelDialog open onOpenChange={jest.fn()} />);
-        const photo = () => screen.getByRole('button', { name: 'createChannel.photoLabel' });
-
-        fireEvent.focus(nameField());
-
-        expect(header()).not.toBeInTheDocument();
-        expect(photo()).toHaveStyle({ width: '86px', height: '86px' });
+        expect(screen.getByRole('button', { name: 'createChannel.photoLabel' })).toHaveStyle({
+            width: '86px',
+            height: '86px',
+        });
     });
 
     it('leaves the keyboard done key to close the keyboard — only the button creates the room', () => {
