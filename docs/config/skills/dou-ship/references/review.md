@@ -24,13 +24,45 @@ git --no-pager status --porcelain
 
 ## What the reviewer checks
 
-| Check          | Against                                                                     |
-| -------------- | --------------------------------------------------------------------------- |
-| Architecture   | the touched modules' `README.md`/`docs/`: layer boundaries, shell contracts |
-| Quality        | bugs, simpler ways, hidden side effects, missing tests for changed logic    |
-| Docs, ADRs     | module docs current, ADR shaped and numbered, no working notes committed    |
-| Public surface | English, no internal paths or private issue numbers, no secrets             |
-| Branch name    | carries the domain noun of the work                                         |
+| Check          | Against                                                                    |
+| -------------- | -------------------------------------------------------------------------- |
+| Architecture   | the touched modules' `README.md`/`docs/` and [Architecture](#architecture) |
+| Structure      | [Structure](#structure): splits, wrappers and abstractions the change adds |
+| Quality        | bugs, simpler ways, hidden side effects, missing tests for changed logic   |
+| Docs, ADRs     | module docs current, ADR shaped and numbered, no working notes committed   |
+| Public surface | English, no internal paths or private issue numbers, no secrets            |
+| Branch name    | carries the domain noun of the work                                        |
+
+### Architecture
+
+Lint (`@nx/workspace-project-tags`) already rejects a dependency against the tag direction; do not repeat it. Check
+where the new code sits, which lint cannot see. Cite the ADR or module doc a finding breaks.
+
+| #   | Question                                                                                                                                                                             | From      |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
+| A1  | Do the `layer:`, `platform:` and `formfactor:` tags of a new or moved project match its code? Does a temporary widening (for example `platform:any`) say why and when it ends?       | ADR-0377  |
+| A2  | Did a platform implementation land inside an app? It belongs in the `libs/` family of its port (`host`, `storage`, `db`, `checkout`, `push`, `sign-in`, `mini-app`, `design-system`) | ADR-0375  |
+| A3  | Did React, the DOM, `@tanstack/*` or `zustand` reach the headless `@chatic/runtime`?                                                                                                 | ADR-0376  |
+| A4  | Is a hook added to `@chatic/runtime-react` used by two apps or more? Count the app folders under `apps/` that import it, this change included. A hook one app uses stays in that app | ADR-0378  |
+| A5  | Is a new package, port or family needed, or would an existing family or port do the job?                                                                                             | ADR-0375  |
+| A6  | When the change moves a boundary, did the touched modules' `README.md` and `docs/` move with it?                                                                                     | AGENTS.md |
+
+### Structure
+
+S1 to S5 look for a split that does not pay for itself; S6 looks the other way. Each finding gives the count it
+rests on (call sites, implementations) from `git grep`; a finding without a count is unverified. S1 to S5 are
+simplifications, not bugs, unless the extra layer blurs a boundary in A2 or A5.
+
+| #   | Signal                                                                                   | Not a finding when                                                                                  |
+| --- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| S1  | A function or component the change adds is called from one place and is only a few lines | its name explains a step, a test calls it directly, or it is public API                             |
+| S2  | A wrapper that passes its arguments through or only renames                              | it is a port implementation or bridge handler at a boundary, or it narrows a type                   |
+| S3  | A file that only re-exports                                                              | it is a module's public `index.ts`, or a compatibility re-export with its removal step written down |
+| S4  | An interface, type, port or factory with one implementation                              | it is a port contract (ADR-0375), or a test double is the second implementation                     |
+| S5  | A hook that only calls one other hook                                                    | it fixes query keys or options that several callers share                                           |
+| S6  | A function or file the change grows that mixes concerns, or a helper that already exists | it was that size before and this change did not grow it                                             |
+
+When a new file departs from the shape of an example in `AGENTS.md` § Copy these, not prose, name the example.
 
 Diff-triggered questions: `node docs/config/skills/dou-ship/references/review-items.mjs` prints the `REVIEW.md`
 items the diff fires, read from `origin/develop` so a PR cannot edit its own checklist. Each fired item is answered
