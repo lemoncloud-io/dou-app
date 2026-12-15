@@ -16,7 +16,7 @@ pub trait Host: Send + Sync + 'static {
     fn screenshot(&self, scope: &str) -> Result<Vec<u8>, String>;
     fn logs_tail(&self, file: &str, lines: usize) -> Result<Vec<String>, String>;
     fn focus(&self);
-    fn profile_open(&self, dir: &str) -> Result<Value, String>;
+    fn profile_open(&self, dir: &str, source: Option<&str>) -> Result<Value, String>;
     fn mini_app_open(&self, source: &str) -> Result<Value, String>;
     fn mini_app_list(&self) -> Value;
     fn mini_app_close(&self, view_id: Option<&str>) -> Result<Value, String>;
@@ -196,7 +196,13 @@ pub fn dispatch(host: &dyn Host, line: &str) -> Value {
             Ok(json!({ "focused": true }))
         }
         "profile_open" => match params["dir"].as_str() {
-            Some(dir) if !dir.is_empty() => host.profile_open(dir).map_err(|e| (-32000, e)),
+            Some(dir) if !dir.is_empty() => match params.get("source") {
+                None | Some(Value::Null) => host.profile_open(dir, None).map_err(|e| (-32000, e)),
+                Some(Value::String(source)) => host
+                    .profile_open(dir, Some(source))
+                    .map_err(|e| (-32000, e)),
+                Some(_) => Err((-32602, "source must be a string".to_string())),
+            },
             _ => Err((-32602, "dir must be a folder".to_string())),
         },
         "second_instance" => match params["argv"].as_array().map(|a| {
@@ -378,7 +384,12 @@ mod tests {
         fn focus(&self) {
             self.calls.lock().expect("lock").push("focus".into());
         }
-        fn profile_open(&self, dir: &str) -> Result<Value, String> {
+        fn profile_open(&self, dir: &str, source: Option<&str>) -> Result<Value, String> {
+            let dir = match source {
+                Some(source) => format!("{dir}@{source}"),
+                None => dir.to_string(),
+            };
+            let dir = dir.as_str();
             self.calls
                 .lock()
                 .expect("lock")
@@ -595,9 +606,18 @@ mod tests {
         assert_eq!(opened["result"]["opening"], "/h/dev-2");
         let missing = ask(&host, json!({ "id": 2, "method": "profile_open" }));
         assert_eq!(missing["error"]["code"], -32602);
+        ask(
+            &host,
+            json!({ "id": 3, "method": "profile_open", "params": { "dir": "/h/dev-3", "source": "http://localhost:5003" } }),
+        );
+        let bad = ask(
+            &host,
+            json!({ "id": 4, "method": "profile_open", "params": { "dir": "/h/dev-4", "source": 1 } }),
+        );
+        assert_eq!(bad["error"]["code"], -32602);
         assert_eq!(
             host.calls.lock().expect("lock").as_slice(),
-            ["profile:/h/dev-2"]
+            ["profile:/h/dev-2", "profile:/h/dev-3@http://localhost:5003"]
         );
     }
 

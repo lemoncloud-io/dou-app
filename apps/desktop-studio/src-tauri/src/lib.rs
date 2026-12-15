@@ -16,6 +16,7 @@ pub mod profile;
 mod profile_host;
 pub use profile_host::MAX_PANES;
 mod profile_open;
+mod profile_source;
 mod runtime_link;
 pub mod shell_client;
 mod shell_host;

@@ -75,6 +75,27 @@ pub fn default_root(home: &Path, stage: &str) -> PathBuf {
         .join(if stage == "prod" { "prod" } else { "dev" })
 }
 
+pub const STAGE_FILE: &str = "stage";
+
+pub fn stage_of(root: &Path, build: &'static str) -> &'static str {
+    let recorded = std::fs::read_to_string(root.join(STAGE_FILE)).unwrap_or_default();
+    match recorded.trim() {
+        "prod" => return "prod",
+        "dev" => return "dev",
+        _ => {}
+    }
+    let name = root
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    for stage in ["prod", "dev"] {
+        if crate::studio::profiles::kind_of(&name, stage).is_some() {
+            return stage;
+        }
+    }
+    build
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Paths {
     root: PathBuf,
@@ -97,6 +118,10 @@ impl Paths {
 
     pub fn root(&self) -> &Path {
         &self.root
+    }
+
+    pub fn stage(&self) -> &'static str {
+        stage_of(&self.root, crate::bridge::build_stage())
     }
 
     pub fn app_json(&self) -> PathBuf {
@@ -153,8 +178,12 @@ impl Paths {
         self.root.join("vault.key")
     }
 
-    pub fn secrets(&self) -> PathBuf {
-        self.root.join("secrets.bin")
+    pub fn secrets_for(&self, identifier: &str, build: &'static str) -> PathBuf {
+        if stage_of(&self.root, build) == build {
+            self.root.join("secrets.bin")
+        } else {
+            self.root.join(format!("secrets-{identifier}.bin"))
+        }
     }
 
     pub fn store_identifier(&self) -> [u8; 16] {
@@ -234,6 +263,46 @@ impl Lock {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_profile_stage_is_its_stage_file_then_its_folder_name_then_the_build() {
+        let home = tempfile::tempdir().expect("dir");
+        let at = |name: &str| {
+            let root = home.path().join(name);
+            std::fs::create_dir_all(&root).expect("mkdir");
+            root
+        };
+        assert_eq!(stage_of(&at("dev"), "prod"), "dev");
+        assert_eq!(stage_of(&at("dev-4"), "prod"), "dev");
+        assert_eq!(stage_of(&at("prod-2"), "dev"), "prod");
+        assert_eq!(stage_of(&at("verify-x"), "prod"), "prod");
+        assert_eq!(stage_of(&at("verify-x"), "dev"), "dev");
+        std::fs::write(at("verify-x").join(STAGE_FILE), "dev\n").expect("stage");
+        assert_eq!(stage_of(&at("verify-x"), "prod"), "dev");
+        std::fs::write(at("prod-2").join(STAGE_FILE), "dev\n").expect("stage");
+        assert_eq!(stage_of(&at("prod-2"), "prod"), "dev");
+        std::fs::write(at("dev-4").join(STAGE_FILE), "staging\n").expect("stage");
+        assert_eq!(stage_of(&at("dev-4"), "prod"), "dev");
+    }
+
+    #[test]
+    fn a_profile_of_the_other_stage_keeps_its_secrets_apart_from_its_own_build() {
+        let home = tempfile::tempdir().expect("dir");
+        let dev = Paths::prepare(&home.path().join("dev")).expect("dev");
+        let prod = Paths::prepare(&home.path().join("prod")).expect("prod");
+        assert_eq!(
+            dev.secrets_for("io.chatic.dou.studio.dev", "dev"),
+            dev.root().join("secrets.bin")
+        );
+        assert_eq!(
+            dev.secrets_for("io.chatic.dou.studio", "prod"),
+            dev.root().join("secrets-io.chatic.dou.studio.bin")
+        );
+        assert_eq!(
+            prod.secrets_for("io.chatic.dou.studio", "prod"),
+            prod.root().join("secrets.bin")
+        );
+    }
 
     fn args(list: &[&str]) -> Vec<String> {
         list.iter().map(|s| s.to_string()).collect()

@@ -128,6 +128,7 @@ fn start(host: &Arc<ProfileHost>, opening: &Opening) -> Result<(), String> {
 
     let config_path = paths.app_json();
     let mut config = AppConfig::load(&config_path);
+    let default_web = window::web_url_for(paths.stage());
     let source = match &opening.app {
         Some(wanted) => {
             let source =
@@ -138,9 +139,9 @@ fn start(host: &Arc<ProfileHost>, opening: &Opening) -> Result<(), String> {
             });
             source
         }
-        None => AppSource::from_config(&config, |l| host.warn(l)),
+        None => AppSource::from_config(&config, &default_web, |l| host.warn(l)),
     };
-    let resolved = crate::app_source::resolve_source(source, &window::web_url(), config.port)?;
+    let resolved = crate::app_source::resolve_source(source, &default_web, config.port)?;
     if resolved.port.is_some() && resolved.port != config.port {
         config.port = resolved.port;
     }
@@ -205,7 +206,8 @@ fn start(host: &Arc<ProfileHost>, opening: &Opening) -> Result<(), String> {
     }
     let engine_expected = node.is_some() || mcp_pipe::is_served(&paths);
     runtime_link::install(host, resolved.web_url.clone(), engine_expected);
-    host.put(Arc::new(fcm::TokenSlot::new(node.is_some())));
+    let push_here = node.is_some() && paths.stage() == bridge::build_stage();
+    host.put(Arc::new(fcm::TokenSlot::new(push_here)));
     host.put(Arc::new(agent::Agent::new(paths.clone(), node)));
     window::open_main(host, &resolved.web_url, &installed.init_script)
         .map_err(|e| e.to_string())?;

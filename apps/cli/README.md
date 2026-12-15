@@ -142,6 +142,8 @@ Node 20 (Electron 33) has no global `WebSocket`, so the engine passes undici's, 
 
 `serve` receives FCM for the shell when `VITE_FCM_API_KEY`, `VITE_FCM_PROJECT_ID`, `VITE_FCM_SENDER_ID`, `VITE_FCM_APP_ID` and `VITE_FCM_PACKAGE` all have a value. Each comes from the runtime environment (or `--env-file`) first, then from the bundle: `yarn nx build cli` and `build-sidecar` bake the five in when the build environment has all of them, and bake nothing otherwise. It runs [`@chatic/push-desktop`](../../libs/push/desktop/README.md) with a Node host: credentials in `<dir>/node/fcm.json`, and a 30 s timer that reconnects when a tick comes more than 60 s late (the machine slept). It forwards over `shell.sock`:
 
+`DOU_PUSH=off` in the environment turns this off whatever the values (stderr says `push: off (DOU_PUSH=off)`): DoU Studio sets it for a profile whose stage is not the Studio build's, since that build's FCM project and sign-in scheme belong to its own stage.
+
 | Method         | Params                                             | Sent                                                                                                                                        |
 | -------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `push_token`   | `{token}`, `null` when FCM is not configured       | at start when not configured, then on every new token; retried every 2 s up to 30 tries until the shell answers, a newer token replacing it |

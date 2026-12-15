@@ -44,7 +44,7 @@ Device presets are the virtual shell's (`iphone-15`, `iphone-15-pro-max`, `iphon
 | `theme.save`           | a name (`a-z`, `0-9`, `-`, not `light` or `dark`)  | `theme`    | live                        |
 | `theme.remove`         | a saved name                                       | `theme`    | live                        |
 | `app.<config key>`     | the key's type; `null` clears it                   | `app`      | reload                      |
-| `env.source`           | a folder, a URL or `default`                       | `env`      | restart                     |
+| `env.source`           | `prod`, `dev`, a URL, a folder or `default`        | `env`      | this profile's page reopens |
 | `panel.expanded`       | boolean; not in a `batch`                          | `screen`   | the window, event           |
 | `perms.<area>`         | boolean                                            | —          | [Permissions](#permissions) |
 | `batch`                | a list of up to 64 `{ key, value }`                | each key's | together, one reload        |
@@ -68,7 +68,7 @@ The page gets a mirror of the state: `{ launch, rev, offline, latencyMs, css, sa
 - **App settings.** The value is written to `config.json` as JSON text, the store `SaveConfigValue` uses, and the page reloads. Every shell-writable key present in `config.json`, `port.*` included, reaches the page as `CHATIC_APP_CONFIG_BAG`, the global the phone shell injects, which the web reads at start into its shell lane (above its local lane).
 - **Checkout.** `CHATIC_APP_CAPABILITIES.checkout` is `[]` for `none` and `['web']` for `web`: `globals.rs` reads it through `studio::globals_patch()` when the init script is built, and the runtime replaces it on each load. The page reloads to pick it up. A release build that is not on the dev stage refuses the sandbox and drops `checkout.sandbox` from the bag.
 - **Screen.** Stored, then the window lays the view out again ([studio](../studio/README.md#layout)): the `main` webview takes the frame's size times the zoom, scaled down whole to fit the stage, and `Webview::set_zoom` keeps the page at the frame's CSS size. In the device layout with `safeArea` on and the panel expanded, `safe` carries the preset's top and bottom insets and the runtime sets `--safe-top` and `--safe-bottom` on the root element, the variables the phone shell injects; otherwise it removes them. A new mirror is sent only when the insets change.
-- **Source.** `env.source` goes through the same path as `shell.sock` `app_source` and restarts the shell.
+- **Source.** `env.source` goes through the same path as `shell.sock` `app_source`: only this profile's page reopens on the new source ([Changing the source](./README.md#changing-the-source)).
 
 Every change emits the event `studio-changed` to the `studio` webview only, with what `studio.get` returns. Besides the state, the app settings, the source, the devices and the keys, that carries `panel` (whether it is expanded) and `tokens`: the `light` and `dark` preset tokens and the `effective` ones, for the Theme tab.
 

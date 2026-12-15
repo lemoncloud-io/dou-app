@@ -145,7 +145,7 @@ const STUDIO_KEYS = [
     'checkout.mode (none|web), checkout.sandbox (boolean);',
     'theme.preset (none|light|dark|a saved name), theme.token.<--name> (a CSS value, null removes), theme.tokens ({"--name": value} or null), theme.reset (any value, clears the preset and tokens), theme.save (a name), theme.remove (a saved name); every key needs a value, so an action key like theme.reset takes any value;',
     'app.<config key> (ui.theme, ui.language, debug.*, log.* and the other shell-writable settings; null clears; the page reloads);',
-    'env.source (a folder, a URL or default; the shell restarts);',
+    "env.source (prod, dev, a localhost URL, a folder in a debug build, or default; only this profile's page reopens);",
     'panel.expanded (boolean) opens or closes the Studio panel, so screen changes show in a window screenshot; not in a batch;',
     'perms.<area> false narrows the table (never true);',
     'batch ([{key, value}, …] up to 64, applied all or nothing with one reload).',
@@ -222,7 +222,7 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
             name: 'app_source',
             annotations: LOCAL_UI,
             description:
-                'Show which web app the window loads. With "set" (a built folder or an http(s) URL) switch to it and restart the shell.',
+                'Show which web app this profile loads, its engine stage and the Studio build stage. With "set" ("prod" or "dev" for the deployed web, an http://localhost URL, a built folder in a debug build, or "default") reopen only this profile\'s page on it; other profiles and every engine keep running. A localhost source lasts for this run only.',
             inputSchema: object({ set: { type: 'string' } }),
             async handler(params) {
                 const { set } = asParams(params);

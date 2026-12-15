@@ -96,10 +96,10 @@ impl AppSource {
         }
     }
 
-    pub fn from_config(config: &AppConfig, warn: impl FnOnce(&str)) -> Self {
+    pub fn from_config(config: &AppConfig, default_web: &str, warn: impl FnOnce(&str)) -> Self {
         let keeps = format!(
             "loading the default web {}",
-            Self::Url(crate::window::web_url()).redacted()
+            Self::Url(default_web.to_string()).redacted()
         );
         config
             .app
@@ -320,6 +320,18 @@ fn answer(root: &Path, request: tiny_http::Request) {
     let _ = request.respond(response);
 }
 
+pub fn deployed_web(wanted: &str) -> String {
+    match wanted {
+        "prod" => crate::window::PROD_WEB_URL.to_string(),
+        "dev" => crate::window::DEV_WEB_URL.to_string(),
+        other => other.to_string(),
+    }
+}
+
+pub fn is_loopback_web(web_url: &str) -> bool {
+    Url::parse(web_url).is_ok_and(|url| crate::bridge::is_loopback(&url))
+}
+
 pub struct Resolved {
     pub source: AppSource,
     pub web_url: String,
@@ -382,6 +394,20 @@ mod tests {
         std::fs::write(dir.path().join("secret.txt"), "no").expect("secret");
         let root = root.canonicalize().expect("canonical");
         (dir, root)
+    }
+
+    #[test]
+    fn prod_and_dev_name_the_deployed_webs_and_anything_else_passes_through() {
+        assert_eq!(deployed_web("prod"), crate::window::PROD_WEB_URL);
+        assert_eq!(deployed_web("dev"), crate::window::DEV_WEB_URL);
+        assert_eq!(
+            deployed_web("http://localhost:5003"),
+            "http://localhost:5003"
+        );
+        assert_eq!(deployed_web("default"), "default");
+        assert!(is_loopback_web("http://localhost:5003/"));
+        assert!(is_loopback_web("http://127.0.0.1:4200/"));
+        assert!(!is_loopback_web("https://dou.chatic.io/"));
     }
 
     #[test]

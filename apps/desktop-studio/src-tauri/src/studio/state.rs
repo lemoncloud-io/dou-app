@@ -710,9 +710,9 @@ pub fn set(
                 raw: Some(on.to_string()),
             }
         }
-        "env.source" => {
-            Effect::Source(want_str(key, value, "a folder, a URL or default")?.to_string())
-        }
+        "env.source" => Effect::Source(
+            want_str(key, value, "prod, dev, a URL, a folder or default")?.to_string(),
+        ),
         _ if key.starts_with("theme.") => {
             set_theme(&mut next.theme, key, value)?;
             Effect::Live
@@ -780,7 +780,7 @@ pub const KEYS: &[(&str, &str)] = &[
     ("theme.save", "preset name"),
     ("theme.remove", "saved preset name"),
     ("app.<config key>", "the key's type, null clears"),
-    ("env.source", "folder | URL | default"),
+    ("env.source", "prod | dev | URL | folder | default"),
     (
         "perms.<area>",
         "boolean; chat stays off until it has a method",

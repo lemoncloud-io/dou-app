@@ -797,6 +797,9 @@ p {
     margin: 12px 2px 0;
     font-size: 12px;
 }
+.note.warn {
+    color: var(--warn);
+}
 
 .card {
     margin: 0 0 12px;
