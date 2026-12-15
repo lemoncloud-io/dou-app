@@ -41,6 +41,40 @@ the package's hook let the browser capture the incoming screen before it existed
   pinned by both sides' tests. It is not set on Android — the WebView there is Blink, which paints the frost
   inside the snapshots (measured in Chrome 154), so holding a header opaque there would only delay its glass.
 
+## An overlay leaves first
+
+A dropdown item or a full-screen popup that changes screens closes itself and navigates from the same tap.
+Radix plays the overlay's exit (about 150 ms for a menu, 300 ms for a `slide-up` dialog), and a view
+transition captures the outgoing document when it starts, so a transition started at once would paint the
+closing overlay into the old screen and slide it away with it. The hook therefore lets the overlay go first and
+starts the screen change after it. Every caller gets this; nothing opts in (`overlayDismissal.ts` beside the
+hook).
+
+- **Only a page with an overlay waits.** With no element of role `menu`, `listbox`, `dialog` or `alertdialog`
+  on the page, the navigation starts in the same tick, as it does in a hidden document, which runs no frames
+  and takes no snapshot.
+- **It waits two frames, then for every overlay marked `data-state="closed"` to unmount.** When the caller
+  runs, Radix has not closed anything yet. A close made in the tap's own handler commits before the next frame;
+  one made after an awaited request (create a room, then close and go to it) commits in a scheduler task that
+  can land after the first frame, so the look happens a frame later. An overlay still open then is its caller's to
+  close (next point but one), so it adds nothing more. The wait ends on the unmount,
+  not on `animationend`, because Radix unmounts only after the exit has played, however the overlay was closed;
+  an overlay that reopens ends it too.
+- **There is a ceiling, `OVERLAY_EXIT_TIMEOUT_MS` = 450 ms,** armed before anything else, for an overlay that
+  never unmounts (one kept mounted, or a change in how Radix's Presence unmounts): a tap that silently does
+  nothing is worse than a transition that is slightly imperfect. It leaves room above the slowest Radix exit,
+  the `slide-up` dialog's 300 ms, on a loaded device.
+- **A caller closes its overlay before it navigates.** The wait only covers an overlay that is leaving: one left
+  open is captured into the old screen and is still there when back slides that screen in again. So a dialog,
+  sheet or menu that changes screens sets itself closed first (`setOpen(false)`, then `navigate`); a
+  conditionally rendered one is dropped from state first. Nothing closes an overlay on a route change.
+- **One wait at a time.** The closing overlay stays clickable through its exit, so a second tap on it returns
+  the pending navigation instead of pushing the screen twice.
+- **A navigation the reader has already left behind is dropped.** If the history entry changed during the wait
+  (a push tap, the system back), the old target is not pushed on top of the new screen.
+- The `data-page-transition` mark goes on only once the wait is over, when the navigation itself starts. A
+  `replace`, which does not animate, waits as well, so every caller follows one rule.
+
 ## The capture waits for the destination
 
 The browser captures the incoming screen as soon as the transition's update callback settles. A
@@ -136,7 +170,7 @@ the screens in one frame.
 ## Verify
 
 ```bash
-../../node_modules/.bin/jest -c jest.config.js --no-watchman src/app/navigation/usePageTransition.test.ts src/app/navigation/useStackBack.test.ts   # in apps/web
+../../node_modules/.bin/jest -c jest.config.js --no-watchman src/app/navigation/usePageTransition.test.ts src/app/navigation/overlayDismissal.test.ts src/app/navigation/useStackBack.test.ts   # in apps/web
 ```
 
 What the tests cannot show is the capture itself. To see it, wrap `document.startViewTransition` in a

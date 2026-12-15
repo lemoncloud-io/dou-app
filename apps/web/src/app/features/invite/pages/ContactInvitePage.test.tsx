@@ -197,6 +197,7 @@ describe('ContactInvitePage', () => {
 
         fireEvent.click(screen.getByText('go-to-waiting'));
         expect(navigate).toHaveBeenCalledWith('/invite/invite-old/waiting');
+        expect(screen.queryByText('reinvite-dialog:pending')).not.toBeInTheDocument();
         expect(createInvite).not.toHaveBeenCalled();
     });
 

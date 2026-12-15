@@ -138,6 +138,8 @@ describe('AccountLogoutDialog', () => {
 
         await waitFor(() => expect(navigate).toHaveBeenCalledWith('/auth/logout'));
         expect(revokePairing.mock.calls).toEqual([['p1'], ['p2']]);
+        expect(onClose).toHaveBeenCalledTimes(1);
+        expect(onClose.mock.invocationCallOrder[0]).toBeLessThan(navigate.mock.invocationCallOrder[0]);
     });
 
     it('stays open while revoking and revokes once on a double confirm', async () => {

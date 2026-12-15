@@ -238,7 +238,10 @@ export const PlaceEditPage = () => {
                 title={t('placeEdit.exitTitle')}
                 description={t('placeEdit.exitDescription')}
                 cancelLabel={t('placeEdit.exitLeave')}
-                onCancel={() => navigate(-1)}
+                onCancel={() => {
+                    setIsExitGuardOpen(false);
+                    navigate(-1);
+                }}
                 confirmLabel={t('placeEdit.exitContinue')}
                 onConfirm={() => undefined}
             />

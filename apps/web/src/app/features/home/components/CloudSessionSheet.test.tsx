@@ -102,9 +102,10 @@ const activeCloud = (id: string, over: Record<string, unknown> = {}) => ({
 });
 
 const onAddCloud = jest.fn();
+const onOpenChange = jest.fn();
 let cloudUnread: Record<string, number> = {};
 const renderSheet = () =>
-    render(<CloudSessionSheet open onOpenChange={jest.fn()} onAddCloud={onAddCloud} cloudUnread={cloudUnread} />);
+    render(<CloudSessionSheet open onOpenChange={onOpenChange} onAddCloud={onAddCloud} cloudUnread={cloudUnread} />);
 
 beforeEach(() => {
     jest.clearAllMocks();
@@ -159,6 +160,16 @@ describe('CloudSessionSheet — add cloud affordance', () => {
 
         fireEvent.click(screen.getByRole('button', { name: /cloudSessionSheet\.addAccount/ }));
         expect(onAddCloud).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes the sheet before the add flow runs, since it may change screens', () => {
+        catalog.clouds = [activeCloud('c1')];
+
+        renderSheet();
+        fireEvent.click(screen.getByRole('button', { name: /cloudSessionSheet\.addAccount/ }));
+
+        expect(onOpenChange).toHaveBeenCalledWith(false);
+        expect(onOpenChange.mock.invocationCallOrder[0]).toBeLessThan(onAddCloud.mock.invocationCallOrder[0]);
     });
 
     it('keeps the add button reachable while the owned section is collapsed', () => {

@@ -8,6 +8,8 @@ import { hostProfile } from '@chatic/bridge-client';
 
 import { waitForDestination } from '@chatic/runtime-react/react-utils';
 
+import { hasOverlay, waitForOverlayDismissal } from './overlayDismissal';
+
 const getPageTransitionPlatform = (platform: string | undefined): PlatformType | undefined => {
     switch (platform) {
         case 'android':
@@ -35,6 +37,10 @@ const markNavigationStarted = (): (() => void) => {
     };
 };
 
+let pendingOverlayWait: Promise<void> | undefined;
+
+const currentEntryKey = (): unknown => (window.history.state as { key?: unknown } | null)?.key;
+
 let transitionsRunning = 0;
 let latestTransitionNavigated: Promise<void> = Promise.resolve();
 
@@ -43,7 +49,7 @@ export const useNavigateWithTransition = (): NavigateWithTransitionFn => {
     const platform = getPageTransitionPlatform(hostProfile().globals.CHATIC_APP_PLATFORM);
     const marksDocument = platform !== 'android';
 
-    return useCallback<NavigateWithTransitionFn>(
+    const start = useCallback<NavigateWithTransitionFn>(
         (to, options) => {
             const { transition, direction, animation, customization, ...navigateOptions } = options ?? {};
             const go = () => (typeof to === 'number' ? navigate(to) : navigate(to, navigateOptions));
@@ -103,5 +109,21 @@ export const useNavigateWithTransition = (): NavigateWithTransitionFn => {
             }
         },
         [navigate, platform, marksDocument]
+    );
+
+    return useCallback<NavigateWithTransitionFn>(
+        (to, options) => {
+            if (pendingOverlayWait) return pendingOverlayWait;
+            if (document.visibilityState === 'hidden' || !hasOverlay()) return start(to, options);
+            const entry = currentEntryKey();
+            const pending = waitForOverlayDismissal().then(() => {
+                pendingOverlayWait = undefined;
+                if (currentEntryKey() !== entry) return;
+                return start(to, options);
+            });
+            pendingOverlayWait = pending;
+            return pending;
+        },
+        [start]
     );
 };

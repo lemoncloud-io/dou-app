@@ -142,6 +142,7 @@ export const AccountLogoutDialog = ({ open, onClose }: AccountLogoutDialogProps)
         try {
             await revokeShown();
         } finally {
+            onClose();
             navigate(ROUTES.auth.logout);
         }
     };

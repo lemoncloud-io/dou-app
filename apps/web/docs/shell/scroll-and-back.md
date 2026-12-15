@@ -1,6 +1,6 @@
-# scroll, menus and back — shared hooks that every screen leans on
+# scroll and back — shared hooks that every screen leans on
 
-Four small hooks in `app/hooks/` that screens use without owning. Each exists because the obvious
+Three small hooks in `app/hooks/` that screens use without owning. Each exists because the obvious
 approach fails in a specific way.
 
 ## Scroll position — `useScrollRestoration`
@@ -45,26 +45,6 @@ sticky row itself cannot be measured once it is stuck.
 - It is driven by the scroll event alone. A programmatic offset (a restore) fires one too, so returning to a
   list part-way down lands with the right chrome.
 
-## Letting a menu leave before the screen changes — `useMenuNavigate`
-
-A dropdown item that navigates starts two animations with no agreed order. Radix closes the menu on select
-and its exit takes about 150 ms, while the page transition (View Transitions) snapshots the outgoing document
-in the same tick, still with the menu in it, so the menu is painted into the old page and slides away with it.
-`menuDismissal.ts` sequences them: the menu goes, then the screen changes. `useMenuNavigate` is `navigate`
-with that wait in front; use it from a `DropdownMenuItem` that changes screens, and plain
-`useNavigateWithTransition` anywhere else.
-
-- **It waits for the menu to leave the DOM, not for `animationend`.** When an item's `onClick` runs Radix has
-  not closed anything yet, so a listener attached then would wait on an animation not yet declared and could
-  catch the tail of the enter animation. Unmounting means the same thing however the menu was closed, and
-  Radix unmounts only after its exit has played.
-- **There is a ceiling, `MENU_EXIT_TIMEOUT_MS` = 260 ms.** The unmount never comes for a menu kept mounted,
-  under `prefers-reduced-motion` (the keyframe resolves to nothing), or if Radix changes how Presence
-  unmounts, and a tap that silently does nothing is worse than a transition that is slightly imperfect. It is
-  above Radix's exit, and would not be noticed if it were ever spent. It is armed before the observer so a
-  menu that never unmounts cannot strand the navigation.
-- It resolves immediately when no menu is open, so it is safe in front of any navigation.
-
 ## Back inside the WebView — `useBackHandler`
 
 It tells the frame, where it has a back gesture (the host's `appShell` port), whether a back press is the
@@ -84,5 +64,7 @@ to the navigation module; this hook supplies the overlay half.
   press is still spent on it, it just declines to act. `AlertDialog` does not close on Escape by design (it
   wants an explicit choice), so the press goes to its first button; everything else gets an Escape on the
   document, where Radix listens.
+- A screen change made from an overlay waits for the overlay to leave first; that lives in the page transition,
+  see [page-transitions.md § An overlay leaves first](./page-transitions.md#an-overlay-leaves-first).
 - The outcome is returned, not dropped: "nothing open, nothing behind" is the case the shell needs in order to
   decide about exiting.

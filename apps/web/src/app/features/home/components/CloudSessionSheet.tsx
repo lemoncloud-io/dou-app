@@ -76,6 +76,10 @@ export const CloudSessionSheet = ({ open, onOpenChange, onAddCloud, cloudUnread 
         cloudId !== selectedCloudId && catalogCloudIds.has(cloudId) && !!badged[cloudId];
 
     const handleClose = useCallback(() => onOpenChange(false), [onOpenChange]);
+    const handleAddCloud = () => {
+        handleClose();
+        onAddCloud();
+    };
     const prevCloudStatusesRef = useRef<Map<string, NonNullable<CloudView['status']>>>(new Map());
 
     const invitedCloudIds = new Set(invitedClouds.map(c => c.id ?? ''));
@@ -246,7 +250,7 @@ export const CloudSessionSheet = ({ open, onOpenChange, onAddCloud, cloudUnread 
                             toggleLabel={t('cloudSessionSheet.toggleSection')}
                             count={clouds.length}
                             description={clouds.length > 0 ? t('cloudSessionSheet.myCloudsDescription') : undefined}
-                            footer={<AddAccountButton onClick={onAddCloud} />}
+                            footer={<AddAccountButton onClick={handleAddCloud} />}
                         >
                             {ownedBody}
                         </CollapsibleSection>
@@ -290,7 +294,7 @@ export const CloudSessionSheet = ({ open, onOpenChange, onAddCloud, cloudUnread 
                                 footer={showPairedClouds ? pairingAddButton : undefined}
                             />
                             <Divider variant="block" className="mt-[14px]" />
-                            <AddAccountButton onClick={onAddCloud} label={t('guestCloud.list.create')} />
+                            <AddAccountButton onClick={handleAddCloud} label={t('guestCloud.list.create')} />
                         </>
                     ) : (
                         <InvitedCloudSection {...invitedSectionProps} clouds={sortedInvited} />
