@@ -55,7 +55,10 @@
       treatment on a dark tint with dimmer rims.
     - Every tab carries its label as the accessible name, since unselected tabs show only an icon. A badge folds into
       the name as "{label}, {badgeLabel}" (an `aria-label` on the button would hide the badge text); `dot` is a count-less
-      "something new" marker, ignored while `badge` is above zero. `badgeMax` defaults to 999.
+      "something new" marker, ignored while `badge` is above zero. `badgeMax` defaults to 999. The dot and the count
+      scale in when they appear while the bar is mounted (`base`, `spring`; off under reduced motion), in
+      place, so nothing around them moves. Marks already there when the bar mounts, as on coming back from a
+      room, do not replay.
     - The label folds with a `0fr` to `1fr` grid track (`width: auto` cannot animate), so the selected tab widens as
       the previous one narrows. Both glyphs stay mounted to cross-fade. The easing is written as an arbitrary property
       because an arbitrary `ease` utility is ambiguous between Tailwind's transition and tailwindcss-animate's

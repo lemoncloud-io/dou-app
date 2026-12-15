@@ -3,5 +3,6 @@
     "gate-before-commit": "enforce",
     "verified-by-trailer": "observe",
     "verify-before-stop": "observe",
-    "check-escalation": "observe"
+    "check-escalation": "observe",
+    "studio-not-browser-pane": "enforce"
 }

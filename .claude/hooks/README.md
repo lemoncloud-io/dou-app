@@ -9,9 +9,14 @@ from `observe` to `enforce`: [ADR-0369](../../docs/adr/0369-agent-gates-start-in
 | `gate-before-commit.cjs` | PreToolUse `Bash`                                           | a `git commit` whose `yarn gate` fails; a missing `Verified-by:` trailer is its own check, `verified-by-trailer` |
 | `check-escalation.cjs`   | PreToolUse, PostToolUse, PostToolUseFailure `Bash`; prompts | the same check failing a third time in a row                    |
 | `verify-before-stop.cjs` | Stop                                                        | a turn that changed source and produced no verify report        |
+| `studio-not-browser-pane.cjs` | PreToolUse browser `preview_start`, `navigate`, `browser_batch` | opening this repo's web (`apps/web` dev server) in a browser tab while DoU Studio is installed |
+
+`studio-not-browser-pane` starts in `enforce`, an exception recorded in
+[ADR-0424](../../docs/adr/0424-the-web-app-opens-in-dou-studio-and-a-hook-refuses-the-browser.md).
 
 Modes live in `modes.json`. Records go to `dou-hooks/` in the git common directory (shared by every worktree,
-never committed); `DOU_HOOK_LOG_DIR` and `DOU_HOOK_MODES` point them elsewhere for tests.
+never committed); `DOU_HOOK_LOG_DIR` and `DOU_HOOK_MODES` point them elsewhere for tests, and `DOU_STUDIO_APPS_DIR` the folder
+`studio-not-browser-pane` looks in for an installed Studio.
 
 ## Which checkout runs them
 

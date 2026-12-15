@@ -12,6 +12,7 @@ export interface PlaceProfileNudgeOptions {
 
 export interface PlaceProfileNudge {
     isVisible: boolean;
+    isSettled: boolean;
     dismiss: () => void;
     markPresent: () => void;
 }
@@ -37,5 +38,7 @@ export const usePlaceProfileNudge = ({ nick }: PlaceProfileNudgeOptions): PlaceP
 
     const isVisible = !!profileId && absent === true && !isSwitching && !hasNick && !isDismissed;
 
-    return { isVisible, dismiss, markPresent };
+    const isSettled = !profileId || isSwitching || hasNick || isDismissed || absent !== undefined;
+
+    return { isVisible, isSettled, dismiss, markPresent };
 };
