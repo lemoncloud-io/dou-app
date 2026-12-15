@@ -52,7 +52,7 @@ hub.
 
 - Tauri capabilities can be added at run time but not removed, so the previous origin stays in the ACL of
   that webview label until the process quits. Every command the page may call checks the bridge's current
-  origin (`bridge_request`, `log_event`, `back_pressed`, `pane_pointer`), so a page left on the old origin is
+  origin (`bridge_request`, `log_event`, `back_pressed`, `pane_pointer`, `page_reply`), so a page left on the old origin is
   refused there; a new page-callable command has to do the same.
 - Each switch adds one capability and nothing else: the bridge host, its background tasks and the vault
   are the ones the profile opened with. A load watchdog or reachability probe of the closed page does

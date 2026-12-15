@@ -57,4 +57,4 @@ export {
 export type { Place, RateLimit, Scope, Settings, Tier } from './settings';
 export { POSTS, POST_TOOL_NAMES, READ_ONLY, READ_TOOL_NAMES } from './toolTypes';
 export type { ToolAnnotations, ToolDef } from './toolTypes';
-export { UNTRUSTED_NOTICE, wrapUntrusted } from './untrusted';
+export { UNTRUSTED_NOTICE, untrustedText, wrapUntrusted } from './untrusted';

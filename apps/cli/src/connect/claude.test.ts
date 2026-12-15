@@ -248,7 +248,15 @@ describe('connecting Claude', () => {
             ])
         );
         expect(saved.permissions.allow).not.toContain('mcp__dou__thread_reply');
-        expect(saved.permissions.ask).toEqual(['Bash(rm *)', 'mcp__dou__settings_update', 'mcp__dou__profile_delete']);
+        expect(saved.permissions.ask).toEqual([
+            'Bash(rm *)',
+            'mcp__dou__settings_update',
+            'mcp__dou__profile_delete',
+            'mcp__dou__page_type',
+            'mcp__dou__page_key',
+        ]);
+        expect(saved.permissions.allow).toContain('mcp__dou__page_query');
+        expect(saved.permissions.allow).not.toContain('mcp__dou__page_click');
         expect(existsSync(`${claudeSettingsPath(env)}.dou-backup`)).toBe(true);
         expect(grantClaudeCodePermissions(env, 'dou')).toEqual({ added: [] });
     });
@@ -258,7 +266,12 @@ describe('connecting Claude', () => {
         expect('added' in grantClaudeCodePermissions(env, 'dou-dev')).toBe(true);
         const saved = JSON.parse(readFileSync(claudeSettingsPath(env), 'utf8'));
         expect(saved.permissions.allow[0]).toBe('mcp__dou-dev__clouds_list');
-        expect(saved.permissions.ask).toEqual(['mcp__dou-dev__settings_update', 'mcp__dou-dev__profile_delete']);
+        expect(saved.permissions.ask).toEqual([
+            'mcp__dou-dev__settings_update',
+            'mcp__dou-dev__profile_delete',
+            'mcp__dou-dev__page_type',
+            'mcp__dou-dev__page_key',
+        ]);
         writeFileSync(claudeSettingsPath(env), '{ nope');
         expect(grantClaudeCodePermissions(env, 'dou')).toMatchObject({ failed: expect.stringContaining('not a JSON') });
     });

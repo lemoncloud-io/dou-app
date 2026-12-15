@@ -29,6 +29,21 @@ pub trait Host: Send + Sync + 'static {
     fn profiles_list(&self) -> Value;
     fn profiles_show(&self, dir: &str) -> Result<Value, String>;
     fn profiles_split(&self, dirs: Vec<String>) -> Result<Value, String>;
+    fn page(&self, method: &str, params: &Value) -> Result<Value, Value>;
+}
+
+fn page_call(host: &dyn Host, method: &str, params: &Value) -> Result<Value, Value> {
+    use crate::studio::input;
+    let checked = input::checked(method, params).map_err(|e| e.to_json())?;
+    let area = input::area_of(method);
+    host.permit(area.name()).map_err(|message| {
+        let message = message
+            .strip_prefix("not_allowed: ")
+            .unwrap_or(&message)
+            .to_string();
+        json!({ "code": "not_allowed", "message": message, "area": area.name() })
+    })?;
+    host.page(method, &checked)
 }
 
 use crate::profile_host::MAX_PANES;
@@ -107,6 +122,12 @@ pub fn dispatch(host: &dyn Host, line: &str) -> Value {
     let params = &request["params"];
     if method.starts_with("studio.") {
         return match host.studio(method, params) {
+            Ok(result) => success(&id, result),
+            Err(error) => studio_failure(&id, error),
+        };
+    }
+    if crate::studio::input::is_page_method(method) {
+        return match page_call(host, method, params) {
             Ok(result) => success(&id, result),
             Err(error) => studio_failure(&id, error),
         };
@@ -444,6 +465,16 @@ mod tests {
                 .push(format!("split:{}", dirs.join(",")));
             Ok(json!({ "panes": dirs, "focused": dirs[0] }))
         }
+        fn page(&self, method: &str, params: &Value) -> Result<Value, Value> {
+            self.calls
+                .lock()
+                .expect("lock")
+                .push(format!("{method}:{params}"));
+            if params["target"]["text"] == "missing" {
+                return Err(json!({ "code": "not_found", "message": "no missing" }));
+            }
+            Ok(json!({ "method": method }))
+        }
     }
 
     fn ask(host: &Fake, request: Value) -> Value {
@@ -639,6 +670,61 @@ mod tests {
                 "{method}"
             );
         }
+    }
+
+    #[test]
+    fn the_page_methods_check_params_and_areas_before_the_page_runs() {
+        let host = Fake::default();
+        let clicked = ask(
+            &host,
+            json!({ "id": 1, "method": "page.click", "params": { "target": { "text": "Send" }, "extra": 1 } }),
+        );
+        assert_eq!(clicked["result"]["method"], "page.click");
+        let missing = ask(
+            &host,
+            json!({ "id": 2, "method": "page.click", "params": { "target": { "text": "missing" } } }),
+        );
+        assert_eq!(missing["error"]["code"], STUDIO_ERROR);
+        assert_eq!(missing["error"]["data"]["code"], "not_found");
+        let bad = ask(
+            &host,
+            json!({ "id": 3, "method": "page.type", "params": { "text": "" } }),
+        );
+        assert_eq!(bad["error"]["data"]["code"], "bad_params");
+        assert_eq!(
+            *host.calls.lock().expect("lock"),
+            vec![
+                r#"page.click:{"target":{"text":"Send"}}"#.to_string(),
+                r#"page.click:{"target":{"text":"missing"}}"#.to_string(),
+            ]
+        );
+        host.calls.lock().expect("lock").push("deny-input".into());
+        for (method, params) in [
+            ("page.scroll", json!({ "by": { "y": 100 } })),
+            ("page.click", json!({ "target": { "selector": "#a" } })),
+            ("page.type", json!({ "text": "hi" })),
+            ("page.key", json!({ "key": "Enter" })),
+        ] {
+            let refused = ask(
+                &host,
+                json!({ "id": 4, "method": method, "params": params }),
+            );
+            assert_eq!(refused["error"]["data"]["code"], "not_allowed", "{method}");
+            assert_eq!(refused["error"]["data"]["area"], "input", "{method}");
+            assert!(
+                refused["error"]["message"]
+                    .as_str()
+                    .is_some_and(|m| m.starts_with("not_allowed: ")),
+                "{method}"
+            );
+        }
+        let query = ask(&host, json!({ "id": 5, "method": "page.query" }));
+        assert_eq!(query["result"]["method"], "page.query");
+        host.calls.lock().expect("lock").push("deny-shot".into());
+        let hidden = ask(&host, json!({ "id": 6, "method": "page.query" }));
+        assert_eq!(hidden["error"]["data"]["area"], "shot");
+        let unknown = ask(&host, json!({ "id": 7, "method": "page.eval" }));
+        assert_eq!(unknown["error"]["code"], -32601);
     }
 
     #[test]

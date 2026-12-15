@@ -202,6 +202,7 @@ pub fn run() {
             studio::switcher::studio_profile_select,
             studio::switcher::studio_split,
             studio::switcher::pane_pointer,
+            studio::input::page_reply,
             start_page::start_state,
             start_page::start_retry,
             studio::commands::studio_get,
