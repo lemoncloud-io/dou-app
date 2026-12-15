@@ -237,7 +237,7 @@ export const CreatePlaceDialog = ({ open, onOpenChange }: CreatePlaceDialogProps
                             label={t('createPlace.done')}
                             disabled={!canSubmit}
                             onClick={handleSubmit}
-                            wrapperClassName={cn(keyboardOpen && 'bg-transparent pt-3 shadow-none')}
+                            wrapperClassName={cn(keyboardOpen && 'bg-transparent pt-3 shadow-none before:hidden')}
                         />
                     </div>
                     <KeyboardSafeAreaSpacer />
