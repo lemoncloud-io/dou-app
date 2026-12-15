@@ -1,6 +1,6 @@
 import { classifyPairingError, refusedCloudIdsOf } from './pairingErrors';
 
-const fail = (status: number, data = '') =>
+const fail = (status: number, data: unknown = '') =>
     Object.assign(new Error(`status ${status}`), { response: { status, data } });
 
 describe('classifyPairingError', () => {
