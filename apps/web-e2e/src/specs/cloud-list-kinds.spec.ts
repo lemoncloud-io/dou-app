@@ -200,6 +200,16 @@ const expectTooltip = async (page: Page, trigger: Locator, text: string) => {
 
 const toast = (page: Page, text: string) => page.getByText(text, { exact: true });
 
+const expectToastClearOf = (page: Page, target: Locator, text: string) =>
+    expect
+        .poll(async () => {
+            const snackbar = await page.locator('li[data-state="open"]').filter({ hasText: text }).boundingBox();
+            const box = await target.boundingBox();
+            if (!snackbar || !box) return false;
+            return snackbar.y >= 0 && (snackbar.y + snackbar.height <= box.y || box.y + box.height <= snackbar.y);
+        })
+        .toBe(true);
+
 for (const lang of ['ko', 'en'] as const) {
     test.describe(`cloud list kinds [${lang}]`, () => {
         test.beforeEach(async ({ page }) => {
@@ -447,6 +457,7 @@ for (const lang of ['ko', 'en'] as const) {
             const sheet = await openList(page, lang);
             await linkButton(sheet, DEVICE_ONLY.id).click();
             await expect(toast(page, COPY[lang].failed)).toBeVisible();
+            await expectToastClearOf(page, linkButton(sheet, DEVICE_ONLY.id), COPY[lang].failed);
             await expect(linkButton(sheet, DEVICE_ONLY.id)).toHaveText(COPY[lang].link);
             await expect(linkButton(sheet, DEVICE_ONLY.id)).toBeEnabled();
             expect(deviceRecord(shell, DEVICE_ONLY.id)?.linkedAccount).toBeUndefined();

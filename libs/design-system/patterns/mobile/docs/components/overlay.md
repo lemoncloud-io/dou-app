@@ -6,6 +6,10 @@ Sheets, dialogs, full-screen viewers and the helpers they share.
 
 - `BottomSheet`: built on the shared Radix sheet (`side="bottom"`) and honours the bottom safe-area inset. The title
   is always rendered, visually hidden when empty, for accessibility.
+    - While open it lifts the snackbar with `useToastLift` by its own height less the safe-area padding, so a
+      snackbar raised from a row rests above the sheet instead of over the rows; a sheet too tall for that sends it
+      to the top of the screen. The lift goes once the panel has left the screen. The wide-column panel publishes no
+      lift, and `liftsSnackbar={false}` opts out for a sheet whose content lifts it (`PhotoGridSheet`'s footer).
     - In a wide column (the host sets `data-wide-column` on `<html>` and the window is wider than 600px) the sheet is a
       centred panel at most 480px wide; `useWideColumn` turns off the grabber and drag to dismiss there.
     - `hideHeader` drops the title bar for sheets whose content names itself (a row of emoji); `title` and

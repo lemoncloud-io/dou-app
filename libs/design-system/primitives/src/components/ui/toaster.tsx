@@ -15,6 +15,8 @@ export const SNACKBAR_BAR_GAP_PX = 8;
 
 export const SNACKBAR_OFFSET = `calc(max(var(--safe-bottom, 0px), var(--keyboard-height, 0px)) + max(var(--toast-lift, 0px) + ${SNACKBAR_BAR_GAP_PX}px, ${SNACKBAR_EDGE_GAP_PX}px))`;
 
+export const SNACKBAR_CEILING = `calc(var(--snackbar-room, 100vh) - var(--safe-top, 0px) - ${SNACKBAR_EDGE_GAP_PX}px - var(--snackbar-stack, 0px))`;
+
 const lifts = new Map<symbol, number>();
 
 const publishLift = () => {
@@ -55,9 +57,39 @@ export const useToastLiftOverInset = (height: number | null, insetVars: readonly
 };
 
 const VIEWPORT_STYLE = {
-    '--snackbar-offset': SNACKBAR_OFFSET,
+    '--snackbar-offset': `min(${SNACKBAR_OFFSET}, ${SNACKBAR_CEILING})`,
     paddingBottom: 'var(--snackbar-offset)',
 } as CSSProperties;
+
+const stackHeight = (list: HTMLElement) => {
+    const items = Array.from(list.children) as HTMLElement[];
+    const total = items.reduce((sum, item) => sum + item.offsetHeight, 0);
+    const gap = parseFloat(getComputedStyle(list).rowGap) || 0;
+    return total + Math.max(0, items.length - 1) * gap;
+};
+
+const useStackHeight = () => {
+    const ref = useRef<HTMLOListElement>(null);
+
+    useLayoutEffect(() => {
+        const list = ref.current;
+        if (!list) return undefined;
+        const publish = () => {
+            list.style.setProperty('--snackbar-stack', `${stackHeight(list)}px`);
+            list.style.setProperty('--snackbar-room', `${window.innerHeight}px`);
+        };
+        publish();
+        window.addEventListener('resize', publish);
+        const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(publish);
+        observer?.observe(list);
+        return () => {
+            window.removeEventListener('resize', publish);
+            observer?.disconnect();
+        };
+    }, []);
+
+    return ref;
+};
 
 interface ToasterProps {
     viewportClassName?: string;
@@ -124,6 +156,7 @@ const ACTION_SLOT =
 
 export const Toaster = ({ viewportClassName, label, closeLabel }: ToasterProps) => {
     const { toasts } = useToast();
+    const viewportRef = useStackHeight();
 
     return (
         <ToastProvider duration={Infinity} swipeDirection="down">
@@ -169,6 +202,7 @@ export const Toaster = ({ viewportClassName, label, closeLabel }: ToasterProps) 
                 );
             })}
             <ToastViewport
+                ref={viewportRef}
                 className={cn(
                     'bottom-0 top-auto transition-[padding-bottom] duration-200 motion-reduce:transition-none',
                     viewportClassName
