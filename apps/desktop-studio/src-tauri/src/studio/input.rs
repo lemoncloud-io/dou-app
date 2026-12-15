@@ -14,13 +14,17 @@ pub const SELECTOR_MAX: usize = 1_000;
 pub const QUERY_MAX: u64 = 500;
 pub const SCROLL_MAX: f64 = 1_000_000.0;
 pub const REPLY_MAX: usize = 1024 * 1024;
+pub const SCRIPT_MAX: usize = 100_000;
+pub const EVAL_RESULT_MAX: usize = 64 * 1024;
+pub const EVAL_TIMEOUT_MAX_MS: u64 = 30_000;
 
-const METHODS: [&str; 5] = [
+const METHODS: [&str; 6] = [
     "page.scroll",
     "page.click",
     "page.type",
     "page.key",
     "page.query",
+    "page.eval",
 ];
 
 const NAMED_KEYS: [&str; 13] = [
@@ -41,16 +45,20 @@ const NAMED_KEYS: [&str; 13] = [
 
 const MODIFIERS: [&str; 4] = ["shift", "ctrl", "alt", "meta"];
 
-const PAGE_CODES: [&str; 6] = [
+const PAGE_CODES: [&str; 9] = [
     "not_found",
     "bad_target",
     "not_editable",
     "bad_params",
     "page_failed",
     "page_timeout",
+    "script_failed",
+    "not_serialisable",
+    "too_large",
 ];
 
 const SCRIPT: &str = include_str!("input.js");
+const EVAL_SCRIPT: &str = include_str!("eval.js");
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct PageError {
@@ -82,10 +90,31 @@ pub fn is_page_method(method: &str) -> bool {
 }
 
 pub fn area_of(method: &str) -> Area {
-    if method == "page.query" {
-        Area::Shot
-    } else {
-        Area::Input
+    match method {
+        "page.query" => Area::Shot,
+        "page.eval" => Area::Eval,
+        _ => Area::Input,
+    }
+}
+
+pub fn eval_allowed(origin: &str) -> bool {
+    crate::app_source::is_loopback_web(origin)
+}
+
+pub fn eval_refused(origin: &str) -> PageError {
+    PageError {
+        code: "not_allowed",
+        message: format!(
+            "page_eval runs only on a profile whose page is a local web (localhost or 127.0.0.1); this profile shows {origin}"
+        ),
+        area: Some(Area::Eval),
+    }
+}
+
+pub fn timeout_of(method: &str, params: &Value) -> Duration {
+    match (method, params["timeoutMs"].as_u64()) {
+        ("page.eval", Some(ms)) => Duration::from_millis(ms),
+        _ => PAGE_TIMEOUT,
     }
 }
 
@@ -267,6 +296,34 @@ pub fn checked(method: &str, params: &Value) -> Result<Value, PageError> {
                 },
             }
         }
+        "page.eval" => {
+            match params["script"].as_str() {
+                Some(script) if !script.trim().is_empty() && script.len() <= SCRIPT_MAX => {
+                    out.insert("script".into(), json!(script));
+                }
+                _ => {
+                    return Err(PageError::bad(format!(
+                        "script must be 1 to {SCRIPT_MAX} bytes of JavaScript"
+                    )));
+                }
+            }
+            match &params["timeoutMs"] {
+                Value::Null => {}
+                ms => match ms
+                    .as_u64()
+                    .filter(|n| (1..=EVAL_TIMEOUT_MAX_MS).contains(n))
+                {
+                    Some(n) => {
+                        out.insert("timeoutMs".into(), json!(n));
+                    }
+                    None => {
+                        return Err(PageError::bad(format!(
+                            "timeoutMs must be 1 to {EVAL_TIMEOUT_MAX_MS}"
+                        )));
+                    }
+                },
+            }
+        }
         _ => return Err(PageError::bad(format!("unknown page method {method}"))),
     }
     Ok(Value::Object(out))
@@ -281,8 +338,13 @@ pub fn js_literal(value: &Value) -> String {
 }
 
 pub fn script(origin: &str, id: &str, method: &str, params: &Value, deadline_ms: u64) -> String {
+    let body = if method == "page.eval" {
+        EVAL_SCRIPT
+    } else {
+        SCRIPT
+    };
     format!(
-        "(() => {{\nif (location.origin !== {origin}) return;\nconst ID = {id};\nconst METHOD = {method};\nconst PARAMS = {params};\nconst DEADLINE = {deadline_ms};\n{SCRIPT}\n}})();",
+        "(() => {{\nif (location.origin !== {origin}) return;\nconst ID = {id};\nconst METHOD = {method};\nconst PARAMS = {params};\nconst DEADLINE = {deadline_ms};\n{body}\n}})();",
         origin = js_literal(&json!(origin)),
         id = js_literal(&json!(id)),
         method = js_literal(&json!(method)),
@@ -334,6 +396,11 @@ pub fn outcome(reply: Value) -> Result<Value, PageError> {
     if reply["ok"] == true {
         return Ok(reply.get("result").cloned().unwrap_or(Value::Null));
     }
+    let limit = if reply["code"] == "script_failed" {
+        2_000
+    } else {
+        500
+    };
     let code = reply["code"]
         .as_str()
         .and_then(|code| PAGE_CODES.iter().find(|known| **known == code).copied())
@@ -342,9 +409,23 @@ pub fn outcome(reply: Value) -> Result<Value, PageError> {
         .as_str()
         .unwrap_or("the page could not do this")
         .chars()
-        .take(500)
+        .take(limit)
         .collect();
     Err(PageError::new(code, message))
+}
+
+pub fn capped(method: &str, result: Value) -> Result<Value, PageError> {
+    if method != "page.eval" {
+        return Ok(result);
+    }
+    let size = result.to_string().len();
+    if size > EVAL_RESULT_MAX {
+        return Err(PageError::new(
+            "too_large",
+            format!("the result is {size} bytes as JSON; return at most {EVAL_RESULT_MAX}"),
+        ));
+    }
+    Ok(result)
 }
 
 pub fn await_reply(
@@ -366,7 +447,7 @@ pub fn await_reply(
             "page_timeout",
             format!(
                 "the page did not answer within {} s; it may be loading or busy, and an action it had already started may still have happened, so check with page_query or a screenshot before trying again",
-                timeout.as_secs()
+                timeout.as_secs_f64()
             ),
         )),
     }
@@ -382,6 +463,10 @@ pub fn request(host: &ProfileHost, method: &str, params: &Value) -> Result<Value
     })?;
     let origin = crate::bridge::origin(host)
         .ok_or_else(|| PageError::new("page_failed", "this profile's page is not ready yet"))?;
+    if area == Area::Eval && !eval_allowed(&origin) {
+        return Err(eval_refused(&origin));
+    }
+    let timeout = timeout_of(method, &params);
     let replies = host
         .get::<PageReplies>()
         .ok_or_else(|| PageError::new("page_failed", "this profile's page is not ready yet"))?;
@@ -392,7 +477,7 @@ pub fn request(host: &ProfileHost, method: &str, params: &Value) -> Result<Value
     let started = Instant::now();
     let deadline_ms = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map(|now| (now + PAGE_TIMEOUT).as_millis() as u64)
+        .map(|now| (now + timeout).as_millis() as u64)
         .unwrap_or(0);
     host.log(&format!("page {method} {id} started"));
     let result = await_reply(
@@ -403,8 +488,9 @@ pub fn request(host: &ProfileHost, method: &str, params: &Value) -> Result<Value
                 .eval(script(&origin, &id, method, &params, deadline_ms))
                 .map_err(|e| e.to_string())
         },
-        PAGE_TIMEOUT,
-    );
+        timeout,
+    )
+    .and_then(|result| capped(method, result));
     host.log(&format!(
         "page {method} {id} {} in {} ms",
         match &result {
@@ -614,7 +700,148 @@ mod tests {
             assert!(is_page_method(method));
         }
         assert_eq!(area_of("page.query"), Area::Shot);
-        assert!(!is_page_method("page.eval"));
+        assert_eq!(area_of("page.eval"), Area::Eval);
+        assert!(is_page_method("page.eval"));
+        assert!(!is_page_method("page.nope"));
+    }
+
+    #[test]
+    fn eval_runs_only_on_a_loopback_page() {
+        for origin in [
+            "http://localhost:5004",
+            "http://127.0.0.1:5004",
+            "https://localhost:8443",
+        ] {
+            assert!(eval_allowed(origin), "{origin}");
+        }
+        for origin in [
+            "https://dou.chatic.io",
+            "https://dou-dev.chatic.io",
+            "https://desktop.dou.chatic.io",
+            "https://desktop.dou-dev.chatic.io",
+            "https://example.test",
+            "http://localhost.evil.test",
+            "http://10.0.0.2:5004",
+            "not a url",
+        ] {
+            assert!(!eval_allowed(origin), "{origin}");
+        }
+    }
+
+    #[test]
+    fn a_refused_eval_names_the_eval_area_and_the_page() {
+        let refused = eval_refused("https://dou.chatic.io");
+        assert_eq!(refused.code, "not_allowed");
+        assert_eq!(refused.area, Some(Area::Eval));
+        assert!(refused.message.contains("https://dou.chatic.io"));
+        assert_eq!(refused.to_json()["area"], "eval");
+    }
+
+    #[test]
+    fn eval_checks_its_script_and_timeout() {
+        assert_eq!(
+            checked(
+                "page.eval",
+                &json!({ "script": "document.title", "extra": 1 })
+            )
+            .expect("eval"),
+            json!({ "script": "document.title" })
+        );
+        assert_eq!(
+            checked("page.eval", &json!({ "script": "1", "timeoutMs": 250 })).expect("eval"),
+            json!({ "script": "1", "timeoutMs": 250 })
+        );
+        for bad in [
+            json!({}),
+            json!({ "script": "" }),
+            json!({ "script": "  " }),
+            json!({ "script": 1 }),
+            json!({ "script": "x".repeat(SCRIPT_MAX + 1) }),
+            json!({ "script": "1", "timeoutMs": 0 }),
+            json!({ "script": "1", "timeoutMs": EVAL_TIMEOUT_MAX_MS + 1 }),
+            json!({ "script": "1", "timeoutMs": "5" }),
+            json!({ "script": "1", "timeoutMs": 1.5 }),
+        ] {
+            assert_eq!(
+                checked("page.eval", &bad).expect_err("bad").code,
+                "bad_params",
+                "{bad}"
+            );
+        }
+        assert_eq!(
+            timeout_of("page.eval", &json!({ "timeoutMs": 250 })),
+            Duration::from_millis(250)
+        );
+        assert_eq!(timeout_of("page.eval", &json!({})), PAGE_TIMEOUT);
+        assert_eq!(
+            timeout_of("page.click", &json!({ "timeoutMs": 250 })),
+            PAGE_TIMEOUT
+        );
+    }
+
+    #[test]
+    fn eval_results_over_64_kb_are_refused() {
+        let fits = json!("x".repeat(EVAL_RESULT_MAX - 2));
+        assert_eq!(capped("page.eval", fits.clone()), Ok(fits));
+        let over = json!("x".repeat(EVAL_RESULT_MAX - 1));
+        assert_eq!(
+            capped("page.eval", over.clone()).expect_err("big").code,
+            "too_large"
+        );
+        assert_eq!(capped("page.query", over.clone()), Ok(over));
+        let reply =
+            json!({ "ok": false, "code": "too_large", "message": "the result is 70000 bytes" });
+        assert_eq!(outcome(reply).expect_err("big").code, "too_large");
+    }
+
+    #[test]
+    fn an_eval_that_never_answers_times_out_at_its_own_timeout() {
+        let replies = PageReplies::default();
+        let timeout = timeout_of("page.eval", &json!({ "timeoutMs": 30 }));
+        let started = Instant::now();
+        let silent = await_reply(&replies, "slow", || Ok(()), timeout).expect_err("timeout");
+        assert_eq!(silent.code, "page_timeout");
+        assert!(
+            silent.message.contains("within 0.03 s"),
+            "{}",
+            silent.message
+        );
+        assert!(started.elapsed() < Duration::from_secs(2));
+        assert_eq!(replies.pending(), 0);
+    }
+
+    #[test]
+    fn script_errors_keep_their_name_and_a_longer_stack() {
+        let failed = outcome(json!({
+            "ok": false,
+            "code": "script_failed",
+            "message": format!("TypeError: x is not a function\n{}", "at f (eval)\n".repeat(400)),
+        }))
+        .expect_err("failed");
+        assert_eq!(failed.code, "script_failed");
+        assert!(failed.message.starts_with("TypeError: x is not a function"));
+        assert_eq!(failed.message.chars().count(), 2_000);
+        let unserialisable =
+            outcome(json!({ "ok": false, "code": "not_serialisable", "message": "cycle" }));
+        assert_eq!(unserialisable.expect_err("cycle").code, "not_serialisable");
+    }
+
+    #[test]
+    fn the_eval_script_is_its_own_body_and_still_checks_origin_and_deadline() {
+        let params = json!({ "script": "})(); alert(1); (() => {" });
+        let built = script("http://localhost:5004", "id", "page.eval", &params, 9);
+        assert!(
+            built.starts_with(
+                "(() => {\nif (location.origin !== \"http://localhost:5004\") return;"
+            )
+        );
+        assert!(built.contains(&format!("\nconst PARAMS = {};\n", js_literal(&params))));
+        assert!(built.ends_with(&format!("{EVAL_SCRIPT}\n}})();")));
+        assert!(!built.contains(SCRIPT));
+        assert!(EVAL_SCRIPT.contains("if (Date.now() > DEADLINE)"));
+        assert!(EVAL_SCRIPT.contains("invoke('page_reply', { id: ID, reply })"));
+        assert!(EVAL_SCRIPT.contains("const RESULT_MAX = 64 * 1024;"));
+        assert_eq!(EVAL_RESULT_MAX, 64 * 1024);
     }
 
     #[test]

@@ -95,11 +95,14 @@ Calls from the Studio view may change anything, the table included. Calls from `
 | `checkout` | off     | `checkout.*`                                                                                                       |
 | `env`      | off     | `env.source`, `app_source` with `set`                                                                              |
 | `input`    | off     | `page.scroll`, `page.click`, `page.type`, `page.key`                                                               |
+| `eval`     | off     | `page.eval`, on a profile showing a local web only                                                                 |
 | `chat`     | off     | sending chat from the page (no method yet)                                                                         |
 
 `studio.get` is always allowed.
 
 `input` lets an agent operate this profile's DoU page with script events ([Page input](./README.md#page-input)). Typing into the composer and pressing Enter sends a message as the person, so turning it on in the Agent tab asks first and says so. `dou connect claude` also keeps `page_type` and `page_key` in Claude Code's `permissions.ask`, so each one is approved in the chat even with `input` on; `page_scroll` and `page_click` rely on the area alone.
+
+`eval` lets an agent run its own script in this profile's DoU page ([Page script](./README.md#page-script)), which can read and change everything the profile's account and storage hold. Turning it on in the Agent tab asks first and says so. Even with it on, `page.eval` runs only while the profile shows a local web (`localhost` or `127.0.0.1`), and Claude Code asks before every `page_eval`. The account stays with the profile when its source changes, so turn it on for a test profile, not one signed in to a real account.
 
 ## Events
 

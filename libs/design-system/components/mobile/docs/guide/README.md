@@ -126,6 +126,13 @@ grep -rln "from '@chatic/design-system-primitives'" libs/design-system/{componen
    wrong layer.
 6. **Every component has a test.** 136 spec files against 117 exported components; the test is the
    behavioural contract, and `apps/web` is where a component is seen.
+7. **Targetable by what it means.** A click target is a `<button>` or a link, never a `<div onClick>`;
+   an icon-only button gets its name from a label prop (`IconButton`'s `label` is required), a
+   component that draws repeated items passes a `testId` or spreads `data-*` through, and a one-of-a-kind
+   control (the composer's input and send button) carries its fixed test id. Agents, e2e
+   specs and screen readers find a control by role and name; the lint block in the root
+   `eslint.config.mjs` holds it, and [`apps/web` § Semantic targets](../../../../../../apps/web/README.md#semantic-targets)
+   has the convention.
 
 ## Scope
 
@@ -207,12 +214,13 @@ libs/design-system/chat/mobile/src/         22 components (was composites/chat/)
 Ten files are internal — used across a group but absent from every group barrel, so grepping the
 public API will not find them. Two of them are now used across a package boundary, so their
 package's root entry exports what the next package needs:
-`FLOATING_PANEL` (components, for the photo grid's footer), and `useSlidePresence`, `SLIDE_MOTION`
+`FLOATING_PANEL` and `SHEET_PANEL` (components, for `apps/web` and the photo grid's footer), and `useSlidePresence`, `SLIDE_MOTION`
 and `SLIDE_FALLBACK_MS` (patterns, for the chat `AttachPanel` and its test):
 
 - `components/…/avatar/avatarBase.tsx` — `AvatarFrame`, the circle `ImageAvatar`, `DefaultAvatar`,
   `ProfileAvatar`, `PlaceAvatar` and `ChatAvatar` are drawn in. It owns the stroke (see [Picking an avatar](#4-picking-an-avatar)).
-- `components/…/button/floatingPanel.ts` — the shared class string for floating surfaces.
+- `components/…/button/floatingPanel.ts` — `FLOATING_PANEL`, the bottom call-to-action panel, and
+  `SHEET_PANEL`, the opaque rounded footer of a sheet.
 - `patterns/…/header/HeaderGlass.tsx` — the blurred header backdrop. Mounted while `<html>` carries
   `data-page-transition` (set by `apps/web`'s `useNavigateWithTransition`), it holds its opaque
   pane until the attribute comes off — 1.5s at most: WebKit paints no `backdrop-filter` inside a view

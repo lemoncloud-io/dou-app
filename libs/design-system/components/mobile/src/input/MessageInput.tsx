@@ -93,6 +93,7 @@ export const MessageInput = ({
                 value={value}
                 disabled={disabled}
                 placeholder={placeholder}
+                data-testid="composer-input"
                 aria-label={label}
                 onChange={event => onChange(event.target.value)}
                 onKeyDown={onKeyDown}
@@ -101,6 +102,7 @@ export const MessageInput = ({
             <button
                 type="button"
                 onClick={handleSend}
+                data-testid="composer-send"
                 disabled={disabled}
                 aria-disabled={!canSend}
                 aria-label={sendLabel}

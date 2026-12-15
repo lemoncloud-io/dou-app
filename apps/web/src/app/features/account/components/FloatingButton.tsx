@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react';
 
 import { cn } from '@chatic/design-system-primitives';
+import { FLOATING_PANEL } from '@chatic/design-system-components-mobile';
 
 interface FloatingButtonProps {
     label: string;
@@ -11,7 +12,7 @@ interface FloatingButtonProps {
 
 export const FloatingButton = ({ label, disabled = false, loading = false, onClick }: FloatingButtonProps) => {
     return (
-        <div className="rounded-t-[16px] px-4 pb-4 pt-5">
+        <div className={FLOATING_PANEL}>
             <button
                 type="button"
                 disabled={disabled || loading}

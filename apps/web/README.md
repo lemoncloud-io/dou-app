@@ -72,6 +72,33 @@ directly, and it should stay that way — the command above says whether it has.
    carries a comment naming what breaks if a line crosses it.
 8. **Source comments and documents are English.**
 
+## Semantic targets
+
+Agents (DoU Studio's `page_*` tools), web-e2e and screen readers all find a control by what it is,
+not where it is drawn:
+
+- **A semantic element.** A click target is a `<button>`, a link or a form control. A `<div>` with
+  `onClick` needs a role; a backdrop that closes on a tap is `role="presentation"` and checks
+  `event.target === event.currentTarget` instead of stopping propagation in its content.
+- **An accessible name.** Text content names a button; an icon-only one gets `aria-label={t(...)}`
+  (or `IconButton` with `label`). Names go through i18n like any copy, `common.*` first.
+- **`data-testid` at a few key spots**, for what an agent drives on most turns and whose name
+  changes with state:
+
+    | Target         | Handle                                                                                 |
+    | -------------- | -------------------------------------------------------------------------------------- |
+    | Composer input | `composer-input`                                                                       |
+    | Send button    | `composer-send`                                                                        |
+    | Room list row  | `room-row`, with `data-room-id` holding the channel id                                 |
+    | Bottom tabs    | `bottom-tab-chat`, `bottom-tab-mini-apps`, `bottom-tab-notifications`, `bottom-tab-my` |
+
+    A test id is never renamed — specs and agents hold it. Anything else is found by role and name.
+
+Lint holds the first two for `apps/web/src` and `libs/design-system`: `jsx-a11y`'s
+`click-events-have-key-events`, `no-static-element-interactions` and
+`no-noninteractive-element-interactions` (for `onClick`), and `@nx/workspace-icon-button-label`
+([tools/eslint-rules](../../tools/eslint-rules/README.md)).
+
 ## Scope
 
 **In** — routes and route guards; pages and their components; feature-local hooks and state; layout

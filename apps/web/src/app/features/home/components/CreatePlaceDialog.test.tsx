@@ -189,14 +189,14 @@ describe('CreatePlaceDialog', () => {
         const { rerender } = render(<CreatePlaceDialog open onOpenChange={jest.fn()} />);
         const panel = () => done().parentElement as HTMLElement;
 
-        expect(panel()).toHaveClass('bg-surface');
+        expect(panel()).toHaveClass('bg-background');
         expect(panel().parentElement).not.toHaveClass('absolute');
 
         keyboardOpenMock = true;
         rerender(<CreatePlaceDialog open onOpenChange={jest.fn()} />);
 
-        expect(panel()).toHaveClass('bg-transparent', 'shadow-none');
-        expect(panel()).not.toHaveClass('bg-surface');
+        expect(panel()).toHaveClass('bg-transparent', 'before:hidden');
+        expect(panel()).not.toHaveClass('bg-background');
         expect(panel().parentElement).toHaveClass('absolute');
     });
 

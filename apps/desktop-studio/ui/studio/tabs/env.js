@@ -74,6 +74,18 @@ const isLoopback = url => {
     }
 };
 
+export const sourceNotes = (context, kind, stage, url = '') => {
+    const k = kit(context);
+    const T = k.pick(TEXT);
+    const { el } = k;
+    return [
+        ...((kind === 'prod' || kind === 'dev') && kind !== stage
+            ? [el('p', { class: 'note warn' }, T.crossNote(kind, stage))]
+            : []),
+        ...(kind === 'url' || isLoopback(url) ? [el('p', { class: 'note muted' }, T.loopbackNote)] : []),
+    ];
+};
+
 let draftKind = null;
 let draftText = '';
 
@@ -146,9 +158,6 @@ export const render = async (container, context) => {
         ...(typed ? [input] : []),
         el('div', { class: 'row' }, el('button', { type: 'button', class: 'action primary', onclick: apply }, T.apply)),
         el('p', { class: 'note muted' }, T.applyNote),
-        ...((kind === 'prod' || kind === 'dev') && kind !== stage
-            ? [el('p', { class: 'note warn' }, T.crossNote(kind, stage))]
-            : []),
-        ...(kind === 'url' || isLoopback(source.url || '') ? [el('p', { class: 'note muted' }, T.loopbackNote)] : [])
+        ...sourceNotes(context, kind, stage, source.url || '')
     );
 };

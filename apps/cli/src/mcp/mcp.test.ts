@@ -112,9 +112,10 @@ posix('dou MCP server', () => {
                 'page_click',
                 'page_type',
                 'page_key',
+                'page_eval',
             ])
         );
-        expect(names).toHaveLength(agent.tools.length + 17);
+        expect(names).toHaveLength(agent.tools.length + 18);
         expect((await rpc(handler, 'dou/ping')).result).toEqual({ pong: true });
         expect((await rpc(handler, 'nope')).error.code).toBe(-32601);
     });

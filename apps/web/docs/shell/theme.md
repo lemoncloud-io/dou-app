@@ -25,9 +25,8 @@ type Theme = 'dark' | 'light' | 'system';
   each resolve it independently, and a frame where only one side had resolved would show a visibly
   split screen.
 - `'system'` is still a supported value, and choosing it keeps a live OS change reflected through
-  a `matchMedia` `change` listener. But **no current UI lets a user choose it** — all three
-  toggles ([`SettingsControl`](../../src/app/ui/components/SettingsControl.tsx),
-  [`Sidebar`](../../src/app/ui/components/Sidebar.tsx),
+  a `matchMedia` `change` listener. But **no current UI lets a user choose it** — both
+  toggles ([`Sidebar`](../../src/app/ui/components/Sidebar.tsx),
   [`MyPage`](../../src/app/features/mypage/pages/MyPage.tsx)) are light↔dark binary switches.
 
 ## Components

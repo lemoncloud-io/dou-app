@@ -66,7 +66,7 @@ export const CloudGuidePage = () => {
                 <FloatingButton
                     label={ctaLabel}
                     onClick={() => navigate(ROUTES.subscription.plans)}
-                    wrapperClassName="flex-col-reverse rounded-none shadow-none"
+                    wrapperClassName="flex-col-reverse"
                     link={
                         <p className="text-center text-[15px] font-medium leading-[normal] tracking-[-0.075px] text-foreground">
                             {t('mypage.subscription.cloudGuide.ctaCaption')}

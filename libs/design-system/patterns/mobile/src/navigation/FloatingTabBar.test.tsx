@@ -18,6 +18,12 @@ describe('FloatingTabBar', () => {
         expect(onSelect).toHaveBeenCalledWith('my');
     });
 
+    it('puts an item testId on its tab as data-testid', () => {
+        render(<FloatingTabBar items={[{ ...items[1], testId: 'bottom-tab-my' }]} onSelect={jest.fn()} />);
+
+        expect(screen.getByTestId('bottom-tab-my')).toBe(screen.getByRole('button', { name: 'MY' }));
+    });
+
     it('marks the active tab with aria-current and uses its activeIcon', () => {
         render(<FloatingTabBar items={items} onSelect={jest.fn()} />);
         const chat = screen.getByRole('button', { name: '채팅' });

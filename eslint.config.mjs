@@ -2,6 +2,7 @@ import nx from '@nx/eslint-plugin';
 import unusedImports from 'eslint-plugin-unused-imports';
 import importPlugin from 'eslint-plugin-import';
 import reactHooks from 'eslint-plugin-react-hooks';
+import jsxA11y from 'eslint-plugin-jsx-a11y';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -805,6 +806,18 @@ export default [
                 'error',
                 { ports: ['media', 'files', 'links', 'appShell', 'signIn', 'diagnostics', 'push'] },
             ],
+        },
+    },
+    {
+        basePath: REPO_ROOT,
+        files: ['apps/web/src/**/*.tsx', 'libs/design-system/**/*.tsx'],
+        ignores: ['**/*.spec.tsx', '**/*.test.tsx', '**/*.stories.tsx', '**/testing/**', '**/__mocks__/**'],
+        plugins: { 'jsx-a11y': jsxA11y },
+        rules: {
+            'jsx-a11y/click-events-have-key-events': 'error',
+            'jsx-a11y/no-static-element-interactions': ['error', { handlers: ['onClick'] }],
+            'jsx-a11y/no-noninteractive-element-interactions': ['error', { handlers: ['onClick'] }],
+            '@nx/workspace-icon-button-label': ['error', { components: ['Button'] }],
         },
     },
     {

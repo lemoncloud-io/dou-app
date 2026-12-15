@@ -12,6 +12,7 @@ export interface FloatingTabBarItem {
     dot?: boolean;
     dotLabel?: string;
     active?: boolean;
+    testId?: string;
 }
 
 export interface FloatingTabBarProps {
@@ -85,6 +86,7 @@ export const FloatingTabBar = ({ items, onSelect, badgeMax = 999, className }: F
                             onClick={() => onSelect(item.key)}
                             aria-label={ariaLabel}
                             aria-current={isActive ? 'page' : undefined}
+                            data-testid={item.testId}
                             className={cn(
                                 'relative flex h-full shrink-0 items-center justify-center rounded-full px-6 text-nav-ink',
                                 crowded && !isActive && 'min-w-14 flex-1 px-4',

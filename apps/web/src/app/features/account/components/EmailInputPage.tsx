@@ -44,7 +44,7 @@ export const EmailInputPage = ({
         <KeyboardAwareLayout
             header={
                 <header className="flex items-center px-[6px]">
-                    <button onClick={() => navigate(-1)} className="rounded-full p-[9px]">
+                    <button aria-label={t('common.back')} onClick={() => navigate(-1)} className="rounded-full p-[9px]">
                         <ChevronLeft size={26} strokeWidth={2} />
                     </button>
                 </header>
@@ -83,6 +83,7 @@ export const EmailInputPage = ({
                                 />
                                 {email.length > 0 && (
                                     <button
+                                        aria-label={t('common.clear')}
                                         type="button"
                                         onClick={() => setEmail('')}
                                         className="absolute right-3 top-1/2 -translate-y-1/2 text-placeholder"
