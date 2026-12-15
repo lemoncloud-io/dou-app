@@ -200,7 +200,10 @@ When permission is refused, `PermissionDeniedBanner` explains and offers the app
 settings (`runtime.appShell.systemSettings`; a host without one leaves the button doing nothing).
 The page believes the permission the app reports, so a granted but empty address book shows the
 empty-list message rather than the banner. A failed or timed-out request lands on the banner too,
-which an app only produces when something is actually broken.
+which an app only produces when something is actually broken. On the app the guide (banner and link
+button) sits in a `CollapsePresence` inside the scroll area that takes the list's place while the contacts are
+read, so it opens in place once the read comes back refused; the web guide is there from the first paint and
+does not animate.
 
 **Partial contact access** arrives as `granted` and lists what the OS returned; neither the list nor
 the permission says it is partial. The app cannot tell: the contacts library's status call never

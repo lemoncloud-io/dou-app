@@ -34,6 +34,7 @@ import {
     DateDivider,
     FloatingDateChip,
     JumpPill,
+    type JumpPillVariant,
     SystemNotice,
     UnreadDivider,
 } from '@chatic/design-system-chat-mobile';
@@ -132,6 +133,8 @@ import { readCursorOf, readPositionOf, unreadOf } from '../../../utils/countUnre
 const MAX_INPUT_LENGTH = 5000;
 
 const LIST_COMPOSER_GAP = 16;
+
+const noop = (): void => undefined;
 
 const messageRowKey = (message: ClientChatView): string => message.tempId ?? message.id ?? '';
 
@@ -659,6 +662,9 @@ export const ChannelRoomPage = () => {
         readCursor: myJoin ? (readCursorOf(readPositionOf(myJoin, channel?.$join)) ?? 0) : undefined,
         awayFromCursor,
     });
+    const lastPillVariant = useRef<JumpPillVariant>('latest');
+    if (jumpPill) lastPillVariant.current = jumpPill.variant;
+    const pillVariant = lastPillVariant.current;
 
     useEffect(() => {
         const entry = entryRef.current;
@@ -1458,22 +1464,21 @@ export const ChannelRoomPage = () => {
                     <FloatingDateChip label={floatingDate} visible={showFloatingDate && !!floatingDate} />
                 </div>
 
-                {jumpPill && !roomSearch.isOpen && (
-                    <div
-                        className="pointer-events-none absolute inset-x-0 flex justify-center"
-                        style={{ bottom: composerHeight + 16 }}
-                    >
-                        <JumpPill
-                            key={jumpPill.variant}
-                            variant={jumpPill.variant}
-                            label={t(jumpPill.variant === 'mention' ? 'chat.jump.mentions' : 'chat.jump.latest', {
-                                count: jumpPill.count,
-                            })}
-                            onClick={jumpPill.onClick}
-                            className="pointer-events-auto"
-                        />
-                    </div>
-                )}
+                <div
+                    className="pointer-events-none absolute inset-x-0 flex justify-center"
+                    style={{ bottom: composerHeight + 16 }}
+                >
+                    <JumpPill
+                        key={`${stableChannelId}:${pillVariant}`}
+                        shown={!!jumpPill && !roomSearch.isOpen}
+                        variant={pillVariant}
+                        label={t(pillVariant === 'mention' ? 'chat.jump.mentions' : 'chat.jump.latest', {
+                            count: jumpPill?.count ?? 0,
+                        })}
+                        onClick={jumpPill?.onClick ?? noop}
+                        className="pointer-events-auto"
+                    />
+                </div>
             </div>
 
             <div

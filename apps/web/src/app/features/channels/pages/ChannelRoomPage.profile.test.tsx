@@ -68,6 +68,7 @@ jest.mock('@chatic/design-system-patterns-mobile', () => ({
 jest.mock('@chatic/design-system-chat-mobile', () => ({
     DateDivider: () => null,
     FloatingDateChip: () => null,
+    JumpPill: () => null,
     SystemNotice: () => null,
 }));
 jest.mock('../../../bridge', () => ({ appBridge: {} }));

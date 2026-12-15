@@ -123,7 +123,10 @@ A banner, card or notice that appears and leaves inside a column, so what is bel
   unknown, as it did before, so a profile that turns out linked collapses it once that arrives.
 - The six home and account banners use it: the cloud-move card, the place-profile and cloud promos on home,
   the social-sign-in shortcut on phone verification, the subscription status on cloud management and the
-  held-clouds warning on the subscription screen.
+  held-clouds warning on the subscription screen. The contact invite's permission guide uses it too, inside its
+  own scroll area, so it opens in place once the contacts read comes back refused.
+- Animating `height` needs a wrapper sized by its content: give it no `flex-1` (a `flex-basis: 0` child keeps
+  its full height throughout). Put a scroll area that fills the space outside the presence, not on it.
 
 ## `useFlipList(listRef, keys, options)`
 
