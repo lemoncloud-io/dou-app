@@ -156,3 +156,44 @@ describe('ReactionChips — 메시지 하단 리액션 칩', () => {
         });
     });
 });
+
+describe('ReactionChips motion', () => {
+    const setup = (reducedMotion = false) => {
+        window.matchMedia = jest.fn(() => ({ matches: reducedMotion }) as MediaQueryList);
+        const animate = jest.fn((_keyframes: Keyframe[], _options?: KeyframeAnimationOptions) => ({
+            cancel: jest.fn(),
+        }));
+        HTMLElement.prototype.animate = animate as unknown as HTMLElement['animate'];
+        return animate;
+    };
+
+    it('pops the first chip of a message that had none, and a chip whose count rose, without changing its height', () => {
+        const animate = setup();
+        const { rerender } = render(<ReactionChips tallies={[]} nameOf={nameOf} onToggle={jest.fn()} />);
+
+        rerender(<ReactionChips tallies={[tally()]} nameOf={nameOf} onToggle={jest.fn()} />);
+        expect(animate).toHaveBeenCalledTimes(1);
+        expect(animate.mock.calls[0][0]).toEqual([
+            { transform: 'scale(0.6)', opacity: 0 },
+            { transform: 'scale(1)', opacity: 1 },
+        ]);
+
+        rerender(<ReactionChips tallies={[tally({ userIds: ['ada', 'bob'] })]} nameOf={nameOf} onToggle={jest.fn()} />);
+        expect(animate).toHaveBeenCalledTimes(2);
+        expect(animate.mock.calls[1][0]).toEqual([{ transform: 'scale(0.88)' }, { transform: 'scale(1)' }]);
+        expect(screen.getByRole('button', { name: /chat.room.reactionWho/ }).className).toContain('h-[26px]');
+    });
+
+    it('does not pop chips already there when the message is drawn', () => {
+        const animate = setup();
+        render(<ReactionChips tallies={[tally()]} nameOf={nameOf} onToggle={jest.fn()} />);
+        expect(animate).not.toHaveBeenCalled();
+    });
+
+    it('does not animate under reduced motion', () => {
+        const animate = setup(true);
+        const { rerender } = render(<ReactionChips tallies={[]} nameOf={nameOf} onToggle={jest.fn()} />);
+        rerender(<ReactionChips tallies={[tally()]} nameOf={nameOf} onToggle={jest.fn()} />);
+        expect(animate).not.toHaveBeenCalled();
+    });
+});

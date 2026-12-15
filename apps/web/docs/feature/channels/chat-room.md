@@ -79,13 +79,41 @@ inference that flipped as pages landed and walked the intro down the history.
 height it grows to is the content's live height, not one measured at mount — see [chat-room-ui.md §
 The list](./chat-room-ui.md#the-list). It animates layout, not a transform: at the bottom of a
 reversed list, only a growing row moves its neighbours, and the sender is always pinned to the bottom
-while it runs, so the WebKit history correction in **Scrolling** never measures a row mid-growth. Only
-a row of mine that mounts pending plays it, so an older page or someone else's message appears at
-once. A send still in flight when I left and came back mounts pending too and plays it again on return
-— rare enough to leave alone. Rows are keyed by `tempId ?? id`, because the server's answer replaces
-the optimistic id and a key that changed with it would remount the row and play the entrance again.
-The decision is read at mount, so a retried failed row does not replay it, and reduced motion skips
-it.
+while it runs, so the WebKit history correction in **Scrolling** never measures a row mid-growth. A
+row of mine that mounts pending plays it unless motion is off (reduced motion, a hidden page). A send
+still in flight when I left and came back mounts pending too and plays it again on return — rare
+enough to leave alone. Rows are keyed by `tempId ?? id` (`messageRowKey`), because the server's answer
+replaces the optimistic id and a key that changed with it would remount the row and play the entrance
+again. The decision is read at mount, so a retried failed row does not replay it.
+
+**A message that arrives while I am at the bottom stacks in too.** Someone else's message, or mine
+from another device, plays the same entrance when all of these hold (`useStackInArrivals`, read in
+`ChannelRoomPage`):
+
+- It lands after the newest numbered row already drawn. An older page loading above appears at once,
+  and so does a room switch. A pending or failed send of mine has no `chatNo` and sorts last, so the
+  walk anchors on the newest row that has one and steps over mine.
+- It was created within `ARRIVAL_FRESH_MS` (30 s) of now. The room re-reads its newest page on entry
+  and on return to the foreground ([data-layer.md](./data-layer.md)); those rows were sent while I was
+  away and appear at once, even though they land after the cached rows. A device clock far off the
+  server's only turns the motion off.
+- The room is live: the feed is not loading, the entry landing is decided and no jump is pending, so
+  the first page and a cache restore appear at once.
+- No more than ten new rows came together (`STACK_IN_MAX_ARRIVALS`), so a reconnect catch-up lays out
+  at once.
+- The reader is pinned to the bottom (`readingHistoryRef`, the flag `useChatScroll` keeps) when the
+  row first renders. While I am reading history the list holds my view, the row appears without
+  motion, and the jump pill is the only sign.
+
+The same freshness and bulk rule, applied to every new raw row (`useCalmFeed`), gates the status
+fade and the reaction pops through `motionGate`, a ref the page sets each render, so a catch-up page
+full of reactions does not pop every chip.
+
+**The send status changes quietly.** When a row of mine goes from sending to sent or failed, the
+status beside the time fades in over `fast` with `standard` (`useStatusFade`). It animates opacity
+only, so the line keeps its height, and it plays only for a change after the row was drawn, never
+for a row that is drawn already sent. It follows the same live gate and reduced motion as the
+entrance.
 
 While the list is scrolling, `FloatingDateChip` shows the date of the group crossing the top edge
 and fades once scrolling stops.
@@ -889,7 +917,13 @@ opened (a home search result in that room) was dropped on the first, throwaway m
   the content box), `web-e2e` `chat-stack-in.spec.ts` (five rapid sends, sampled per frame: no row is
   off its eased share of its content as it is now, or wider than the list) and by the stacking cases in
   `ChannelRoomPage.test.tsx` (only my pending row asks for it, and the optimistic-to-server id swap
-  does not remount the row).
+  does not remount the row). The arrival rule is pinned by `useStackInArrivals.test.ts` (rows after the
+  newest numbered row only, past my pending row, none on the first draw, an older page, a room switch or
+  a stale catch-up row, a bulk catch-up laid out at once, nothing while not live), the `a message from
+someone else` cases in `ChannelRoomPage.test.tsx` (fresh at the bottom plays; stale, before landing or
+  while reading history does not), `useCalmFeed.test.ts` and `web-e2e` `chat-receive-stack-in.spec.ts` (a message from the relay
+  animates while pinned and does not while scrolled up). The status fade is pinned by
+  `useStatusFade.test.tsx`.
 - Opening a person is pinned by the `opening the sender profile` cases in
   `ChannelMessageRow.test.tsx` (what the row hands over, which rows are inert),
   `ChannelRoomPage.profile.test.tsx` (the sheet's props, the 1:1 header, where the group stack and
