@@ -348,7 +348,10 @@ goes, so the row never prints the raw cloud id.
 ## Scrolling under the header
 
 The header stays put; everything under it — the banners or the place row, then the chat tabs and the
-rooms — is one scrolling body. As it scrolls:
+rooms — is one scrolling body. It draws no scrollbar (the app's `scrollbar-hide` utility), so no bar
+runs down the right edge of the list: neither the one a desktop shell or a Mac with a mouse keeps on
+screen, nor the brief one a phone shows mid-scroll. Wheel, trackpad, touch and keyboard scrolling are
+unchanged; there is no thumb to drag. As it scrolls:
 
 - **The place row scrolls away and the chat tabs pin under the header.** The tabs are `sticky`, so a
   reader far down a long list can still change tab or start a room without scrolling back up.
