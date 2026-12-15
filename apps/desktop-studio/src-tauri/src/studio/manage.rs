@@ -230,21 +230,76 @@ pub fn delete(app: &AppHandle, root: &Path) -> Result<Value, String> {
     Ok(answer)
 }
 
-pub fn create(app: &AppHandle) -> Result<Value, String> {
-    let default_root = profiles::default_root(app).ok_or("no home folder")?;
+pub fn stage_root(home: &Path, build: &str, stage: Option<&str>) -> Result<PathBuf, String> {
+    match stage.map(str::trim).filter(|stage| !stage.is_empty()) {
+        None => Ok(crate::profile::default_root(home, build)),
+        Some(stage @ ("prod" | "dev")) => Ok(crate::profile::default_root(home, stage)),
+        Some(_) => Err("stage is prod or dev".to_string()),
+    }
+}
+
+pub fn new_source(source: Option<&str>, stage_web: &str) -> Result<Option<String>, String> {
+    let Some(source) = source.map(str::trim).filter(|source| !source.is_empty()) else {
+        return Ok(None);
+    };
+    let wanted = if source == "prod" || source == "dev" {
+        crate::app_source::deployed_web(source)
+    } else if crate::app_source::is_loopback_web(source) {
+        source.to_string()
+    } else {
+        return Err("source is prod, dev or an http://localhost address".to_string());
+    };
+    Ok((wanted.trim_end_matches('/') != stage_web.trim_end_matches('/')).then_some(wanted))
+}
+
+fn open_new(app: &AppHandle, root: &Path, source: Option<&str>) -> Result<(), String> {
+    let host = match source {
+        Some(source) => profiles::open_new_with_source(app, root, source),
+        None => profiles::host_for(app, root),
+    }
+    .inspect_err(|_| {
+        if profiles::is_new_folder(root) {
+            let _ = std::fs::remove_dir_all(root);
+        }
+    })?;
+    profiles::show(&host);
+    crate::shell_ui::panes_changed(app);
+    profiles::focus_studio(app);
+    Ok(())
+}
+
+pub fn create(
+    app: &AppHandle,
+    stage: Option<&str>,
+    source: Option<&str>,
+    name: Option<&str>,
+) -> Result<Value, String> {
     if profiles::hosts_one_profile() {
         return Err("this macOS shows one profile per window".to_string());
     }
-    let target = profiles::create(&default_root)?;
+    let home = app.path().home_dir().map_err(|_| "no home folder")?;
+    let stage_root = stage_root(&home, crate::bridge::build_stage(), stage)?;
+    let stage = crate::profile::stage_of(&stage_root, crate::bridge::build_stage());
+    let source = new_source(source, &crate::window::web_url_for(stage))?;
+    let name = name.and_then(profiles::clean_name);
+    let target = profiles::create_named(&stage_root, name.as_deref())?;
     let opened = target.clone();
-    crate::shell_host::on_main(app, move |app| {
-        let host = profiles::host_for(app, &opened)?;
-        profiles::show(&host);
-        crate::shell_ui::panes_changed(app);
-        profiles::focus_studio(app);
-        Ok(())
-    })?;
-    Ok(json!({ "dir": target.display().to_string() }))
+    let wanted = source.clone();
+    crate::shell_host::on_main(app, move |app| open_new(app, &opened, wanted.as_deref()))?;
+    crate::logs::shell(&format!(
+        "created {stage} profile {}{}",
+        target.display(),
+        if source.is_some() {
+            " on its own source"
+        } else {
+            ""
+        }
+    ));
+    Ok(json!({
+        "dir": target.display().to_string(),
+        "stage": stage,
+        "source": source,
+    }))
 }
 
 pub fn show(app: &AppHandle, root: &Path) -> Result<(), String> {
@@ -271,7 +326,7 @@ pub fn listing(app: &AppHandle) -> Value {
     let panes = registry.as_ref().map(|all| all.panes()).unwrap_or_default();
     let starting = registry.as_ref().and_then(|all| all.starting());
     let chosen = hub_default(&default_root);
-    let entries = profiles::list_with(&default_root, &roots);
+    let entries = profiles::list_all(&default_root, &roots);
     let statuses: Vec<(Status, Option<&Arc<ProfileHost>>)> = entries
         .iter()
         .map(|entry| {
@@ -335,10 +390,19 @@ pub fn listing(app: &AppHandle) -> Value {
                 "default": is_default,
                 "deletable": deletable(&entry.kind, is_default, is_starting),
                 "account": account,
+                "stage": Paths::new(&entry.root).stage(),
+                "loopback": host.is_some_and(|host| {
+                    host.get::<crate::shell_host::Running>()
+                        .is_some_and(|running| crate::app_source::is_loopback_web(&running.web_url))
+                }),
             })
         })
         .collect();
-    json!({ "profiles": rows, "sharesWindow": !profiles::hosts_one_profile() })
+    json!({
+        "profiles": rows,
+        "build": crate::bridge::build_stage(),
+        "sharesWindow": !profiles::hosts_one_profile(),
+    })
 }
 
 pub fn tab_menu(app: &AppHandle, id: &ProfileId, x: f64, y: f64) -> Result<(), String> {
@@ -515,9 +579,15 @@ pub async fn studio_profile_delete(
 }
 
 #[tauri::command]
-pub async fn studio_profile_create(webview: Webview, app: AppHandle) -> Result<Value, String> {
+pub async fn studio_profile_create(
+    webview: Webview,
+    app: AppHandle,
+    stage: Option<String>,
+    source: Option<String>,
+    name: Option<String>,
+) -> Result<Value, String> {
     super::from_studio(&webview)?;
-    blocking(move || create(&app)).await
+    blocking(move || create(&app, stage.as_deref(), source.as_deref(), name.as_deref())).await
 }
 
 #[tauri::command]
@@ -656,6 +726,49 @@ mod tests {
     fn the_hub_file_name_matches_the_dou_command() {
         let folders = include_str!("../../../../cli/src/profile/folders.ts");
         assert!(folders.contains(&format!("export const HUB_FILE = '{HUB_FILE}';")));
+    }
+
+    #[test]
+    fn a_new_profile_goes_to_the_folder_of_its_stage() {
+        let home = Path::new("/h");
+        let prod = home.join(".dou").join("prod");
+        let dev = home.join(".dou").join("dev");
+        assert_eq!(stage_root(home, "prod", None), Ok(prod.clone()));
+        assert_eq!(stage_root(home, "prod", Some(" ")), Ok(prod.clone()));
+        assert_eq!(stage_root(home, "prod", Some("prod")), Ok(prod.clone()));
+        assert_eq!(stage_root(home, "prod", Some("dev")), Ok(dev.clone()));
+        assert_eq!(stage_root(home, "dev", Some("prod")), Ok(prod));
+        assert_eq!(stage_root(home, "dev", None), Ok(dev));
+        assert!(stage_root(home, "prod", Some("staging")).is_err());
+    }
+
+    #[test]
+    fn a_new_profile_source_is_a_deployed_web_or_a_loopback_address() {
+        let prod = crate::window::PROD_WEB_URL;
+        let dev = crate::window::DEV_WEB_URL;
+        let baked = "http://localhost:4173";
+        assert_eq!(new_source(None, prod), Ok(None));
+        assert_eq!(new_source(Some("  "), prod), Ok(None));
+        assert_eq!(new_source(Some("prod"), prod), Ok(None));
+        assert_eq!(new_source(Some("prod"), &format!("{prod}/")), Ok(None));
+        assert_eq!(new_source(Some("prod"), baked), Ok(Some(prod.to_string())));
+        assert_eq!(new_source(Some("dev"), prod), Ok(Some(dev.to_string())));
+        assert_eq!(
+            new_source(Some(" http://localhost:5003 "), prod),
+            Ok(Some("http://localhost:5003".to_string()))
+        );
+        assert_eq!(
+            new_source(Some("http://127.0.0.1:4200"), dev),
+            Ok(Some("http://127.0.0.1:4200".to_string()))
+        );
+        for refused in [
+            "https://example.com",
+            "/Users/me/dist",
+            "staging",
+            "localhost:5003",
+        ] {
+            assert!(new_source(Some(refused), prod).is_err(), "{refused}");
+        }
     }
 
     #[test]

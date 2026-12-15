@@ -1,3 +1,4 @@
+import { sourceNotes } from './env.js';
 import { kit } from './kit.js';
 
 const TEXT = {
@@ -28,6 +29,20 @@ const TEXT = {
         closed: name => `${name}을(를) 닫았다`,
         none: '프로필이 없다',
         oneWindow: '이 macOS에서는 창 하나에 프로필 하나만 연다.',
+        newTitle: '새 프로필',
+        newName: '이름 (선택)',
+        stage: 'Stage',
+        source: '웹',
+        kinds: { prod: '배포 prod 웹', dev: '배포 dev 웹', url: '로컬 주소' },
+        urlHint: 'http://localhost:5003',
+        otherBuild: (stage, build) =>
+            `이 Studio는 ${build} 빌드라서 ${stage} 프로필은 전화번호로 로그인하고 푸시를 받지 않는다.`,
+        create: '만들기',
+        creating: '만드는 중…',
+        created: name => `${name}을(를) 만들었다`,
+        needUrl: 'http://localhost 주소를 적는다',
+        local: 'local',
+        localTip: '로컬 웹, 이번 실행 동안만',
     },
     en: {
         title: 'Profiles',
@@ -56,6 +71,20 @@ const TEXT = {
         closed: name => `Closed ${name}`,
         none: 'No profiles',
         oneWindow: 'This macOS opens one profile per window.',
+        newTitle: 'New profile',
+        newName: 'Name (optional)',
+        stage: 'Stage',
+        source: 'Web',
+        kinds: { prod: 'Deployed prod web', dev: 'Deployed dev web', url: 'Local address' },
+        urlHint: 'http://localhost:5003',
+        otherBuild: (stage, build) =>
+            `This Studio is a ${build} build, so a ${stage} profile signs in with a phone number and gets no push.`,
+        create: 'Create',
+        creating: 'Creating…',
+        created: name => `Created ${name}`,
+        needUrl: 'Enter an http://localhost address',
+        local: 'local',
+        localTip: 'Local web, this run only',
     },
 };
 
@@ -64,6 +93,19 @@ const REFRESH_MS = 5_000;
 const folderOf = dir => dir.split(/[\\/]/).filter(Boolean).pop() || dir;
 
 let renaming = null;
+let draft = null;
+
+let repaintCard = () => undefined;
+
+export const openCreate = build => {
+    draft = draft || {
+        stage: build === 'prod' || build === 'dev' ? build : null,
+        kind: null,
+        url: '',
+        name: '',
+        busy: false,
+    };
+};
 
 export const confirmDelete = async (row, context) => {
     const k = kit(context);
@@ -144,6 +186,16 @@ export const render = async (container, context) => {
         const tags = [
             row.default ? el('span', { class: 'tag on', 'data-tip': T.hubDefaultTip }, T.hubDefault) : null,
             row.starting ? el('span', { class: 'tag', 'data-tip': T.startingTip }, T.starting) : null,
+            row.stage === 'prod' || row.stage === 'dev'
+                ? el('span', { class: 'build-badge profile-stage', 'data-build': row.stage }, row.stage)
+                : null,
+            row.loopback
+                ? el(
+                      'span',
+                      { class: 'build-badge profile-stage', 'data-build': 'local', 'data-tip': T.localTip },
+                      T.local
+                  )
+                : null,
         ];
         const name =
             renaming === row.dir
@@ -211,6 +263,114 @@ export const render = async (container, context) => {
         );
     };
 
+    let build = null;
+    const form = el('div', { class: 'card profile-new', hidden: true });
+
+    const create = () => {
+        const stage = draft.stage || build || 'prod';
+        const kind = draft.kind || stage;
+        const source = kind === 'url' ? draft.url.trim() : kind;
+        if (!source) {
+            k.fail(T.needUrl);
+            return;
+        }
+        draft.busy = true;
+        paintForm();
+        const name = draft.name.trim();
+        k.invoke('studio_profile_create', { stage, source, name: name || null })
+            .then(answer => {
+                draft = null;
+                context.notice(T.created(name || folderOf(answer?.dir || '')));
+            })
+            .catch(error => {
+                if (draft) draft.busy = false;
+                k.fail(error);
+            })
+            .finally(() => repaintCard());
+    };
+
+    const paintForm = () => {
+        form.hidden = !draft;
+        if (!draft) {
+            form.replaceChildren();
+            return;
+        }
+        const stage = draft.stage || build || 'prod';
+        const kind = draft.kind || stage;
+        const pick = key => value => {
+            draft[key] = value;
+            paintForm();
+        };
+        const name = el('input', {
+            type: 'text',
+            class: 'filter-input wide',
+            maxlength: '40',
+            spellcheck: 'false',
+            placeholder: T.newName,
+            'aria-label': T.newName,
+            value: draft.name,
+            disabled: draft.busy,
+            oninput: () => {
+                draft.name = name.value;
+            },
+        });
+        const url = el('input', {
+            type: 'text',
+            class: 'filter-input wide',
+            spellcheck: 'false',
+            placeholder: T.urlHint,
+            'aria-label': T.kinds.url,
+            value: draft.url,
+            disabled: draft.busy,
+            oninput: () => {
+                draft.url = url.value;
+            },
+        });
+        form.replaceChildren(
+            el('h2', {}, T.newTitle),
+            name,
+            k.line(
+                T.stage,
+                build && stage !== build ? T.otherBuild(stage, build) : null,
+                k.seg(
+                    T.stage,
+                    [
+                        ['prod', 'prod'],
+                        ['dev', 'dev'],
+                    ],
+                    stage,
+                    pick('stage'),
+                    draft.busy
+                )
+            ),
+            k.seg(T.source, Object.entries(T.kinds), kind, pick('kind'), draft.busy),
+            ...(kind === 'url' ? [url] : []),
+            ...sourceNotes(context, kind, stage, kind === 'url' ? draft.url : ''),
+            el(
+                'div',
+                { class: 'row' },
+                el(
+                    'button',
+                    { type: 'button', class: 'action primary', disabled: draft.busy, onclick: create },
+                    draft.busy ? T.creating : T.create
+                ),
+                el(
+                    'button',
+                    {
+                        type: 'button',
+                        class: 'action',
+                        disabled: draft.busy,
+                        onclick: () => {
+                            draft = null;
+                            paintForm();
+                        },
+                    },
+                    T.cancel
+                )
+            )
+        );
+    };
+
     let lastRows = [];
     const paint = rows => {
         lastRows = rows;
@@ -225,9 +385,19 @@ export const render = async (container, context) => {
         });
         if (!answer || renaming) return;
         note.hidden = answer.sharesWindow !== false;
+        if (answer.build === 'prod' || answer.build === 'dev') {
+            const first = build === null;
+            build = answer.build;
+            if (first && draft && !draft.stage) paintForm();
+        }
         paint(Array.isArray(answer.profiles) ? answer.profiles : []);
     };
 
-    container.replaceChildren(...k.head(T.title, T.lead), list, note);
+    repaintCard = () => {
+        paintForm();
+        refresh();
+    };
+    paintForm();
+    container.replaceChildren(...k.head(T.title, T.lead), form, list, note);
     k.poll(list, REFRESH_MS, refresh);
 };

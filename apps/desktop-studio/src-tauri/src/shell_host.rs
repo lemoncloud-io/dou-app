@@ -196,7 +196,7 @@ impl Host for ShellHost {
             let wanted = crate::app_source::deployed_web(source.trim());
             let opened = wanted.clone();
             on_main(&self.app, move |app| {
-                crate::studio::profiles::open_new_with_source(app, &root, &opened)
+                crate::studio::profiles::open_new_with_source(app, &root, &opened).map(|_| ())
             })?;
             return Ok(json!({ "opening": dir, "source": wanted }));
         }
