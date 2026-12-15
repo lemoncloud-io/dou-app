@@ -26,7 +26,7 @@
             "path": "../../assets/tsconfig.lib.json"
         },
         {
-            "path": "../../../design-system/primitives/tsconfig.lib.json"
+            "path": "../../primitives/tsconfig.lib.json"
         }
     ]
 }

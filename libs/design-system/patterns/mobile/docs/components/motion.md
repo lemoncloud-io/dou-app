@@ -128,6 +128,33 @@ A banner, card or notice that appears and leaves inside a column, so what is bel
 - Animating `height` needs a wrapper sized by its content: give it no `flex-1` (a `flex-basis: 0` child keeps
   its full height throughout). Put a scroll area that fills the space outside the presence, not on it.
 
+## `springTrajectory(options)`
+
+A damped spring integrated once into one position per 60Hz frame (`SPRING_FRAME_MS`), for a settle that has to
+start at a known speed — a gesture's release. Play the positions as linear WAAPI keyframes over `durationMs`.
+
+```ts
+const { positions, durationMs } = springTrajectory({
+    from: -40,
+    to: -144,
+    velocity: -1.2,
+    stiffness: 420,
+    damping: 36,
+});
+element.animate(
+    positions.map(x => ({ transform: `translateX(${x}px)` })),
+    { duration: durationMs, easing: 'linear' }
+);
+```
+
+- `velocity` is in px/ms, the unit a touch gives. The last position is exactly `to`.
+- `overshoot: false` stops the spring on the target instead of letting it pass and come back.
+- It ends when it is within 0.3px and 10px/s of the target, or at `maxMs` (800ms by default).
+- `sampleTrajectory(trajectory, elapsedMs)` reads the position at a time between frames, for a touch that
+  interrupts the settle.
+- The swipe row is the only caller ([ADR-0429](../../../../../../docs/adr/0429-a-swipe-release-springs-from-the-finger-velocity-on-sampled-keyframes.md)).
+  Time-based motion keeps the duration and easing tokens.
+
 ## `useFlipList(listRef, keys, options)`
 
 Animates a reorder. Mark each row with `data-flip-key={key}` (`FLIP_KEY_ATTRIBUTE`) and pass the keys in render

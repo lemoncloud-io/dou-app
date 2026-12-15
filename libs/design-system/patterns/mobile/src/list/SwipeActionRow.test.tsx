@@ -2,14 +2,9 @@ import * as React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import { PullToRefresh } from '../layout/PullToRefresh';
-import {
-    resolveSwipeOffset,
-    resolveSwipeRelease,
-    SWIPE_ACTION_WIDTH,
-    SwipeActionRow,
-    type SwipeAction,
-    type SwipeSide,
-} from './SwipeActionRow';
+import * as reducedMotion from '../motion/prefersReducedMotion';
+import { SwipeActionRow, type SwipeAction } from './SwipeActionRow';
+import { SWIPE_ACTION_WIDTH, type SwipeSide } from './swipePhysics';
 
 const touch = (clientX: number, clientY = 0, identifier = 1) => ({ touches: [{ identifier, clientX, clientY }] });
 
@@ -29,9 +24,18 @@ interface HarnessProps {
     onReveal?: (side: SwipeSide) => void;
     onOpenChange?: (side: SwipeSide | null) => void;
     onContentClick?: () => void;
+    held?: boolean;
 }
 
-const Harness = ({ leading, trailing, initialOpen = null, onReveal, onOpenChange, onContentClick }: HarnessProps) => {
+const Harness = ({
+    leading,
+    trailing,
+    initialOpen = null,
+    onReveal,
+    onOpenChange,
+    onContentClick,
+    held,
+}: HarnessProps) => {
     const [open, setOpen] = React.useState<SwipeSide | null>(initialOpen);
     return (
         <>
@@ -44,6 +48,7 @@ const Harness = ({ leading, trailing, initialOpen = null, onReveal, onOpenChange
                     setOpen(side);
                 }}
                 onReveal={onReveal}
+                held={held}
             >
                 <button type="button" onClick={onContentClick}>
                     content
@@ -57,35 +62,6 @@ const Harness = ({ leading, trailing, initialOpen = null, onReveal, onOpenChange
 };
 
 const content = () => screen.getByRole('button', { name: 'content' });
-
-describe('resolveSwipeOffset', () => {
-    it('follows the finger 1:1 within a side', () => {
-        expect(resolveSwipeOffset(40, 72, 144)).toBe(40);
-        expect(resolveSwipeOffset(-100, 72, 144)).toBe(-100);
-    });
-
-    it('turns elastic past the side’s full width', () => {
-        expect(resolveSwipeOffset(72 + 100, 72, 0)).toBe(72 + 30);
-    });
-
-    it('does not move toward a side with no actions', () => {
-        expect(resolveSwipeOffset(50, 0, 144)).toBe(0);
-        expect(resolveSwipeOffset(-50, 72, 0)).toBe(0);
-    });
-});
-
-describe('resolveSwipeRelease', () => {
-    it('opens the side once the release is past half its width', () => {
-        expect(resolveSwipeRelease(36, 72, 0)).toBe('leading');
-        expect(resolveSwipeRelease(-72, 0, 144)).toBe('trailing');
-    });
-
-    it('closes short of half', () => {
-        expect(resolveSwipeRelease(35, 72, 0)).toBeNull();
-        expect(resolveSwipeRelease(-71, 0, 144)).toBeNull();
-        expect(resolveSwipeRelease(0, 72, 144)).toBeNull();
-    });
-});
 
 describe('SwipeActionRow', () => {
     it('opens the trailing side on a left swipe past half its width', () => {
@@ -296,5 +272,238 @@ describe('SwipeActionRow', () => {
         act(() => drag(screen.getByText('content'), -SWIPE_ACTION_WIDTH));
 
         expect(onOpenChange).not.toHaveBeenCalled();
+    });
+});
+
+describe('SwipeActionRow motion', () => {
+    let clock = 0;
+    let animate: jest.Mock;
+
+    const fakeAnimation = () => {
+        const animation = {
+            currentTime: 0 as number | null,
+            cancel: jest.fn(),
+            onfinish: null as (() => void) | null,
+            finished: Promise.resolve(),
+        };
+        return animation;
+    };
+
+    beforeEach(() => {
+        clock = 1000;
+        jest.spyOn(performance, 'now').mockImplementation(() => clock);
+        animate = jest.fn(() => fakeAnimation());
+        (HTMLElement.prototype as unknown as { animate: jest.Mock }).animate = animate;
+    });
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+        delete (HTMLElement.prototype as unknown as { animate?: jest.Mock }).animate;
+    });
+
+    const flick = (node: HTMLElement, distance: number, durationMs: number) => {
+        fireEvent.touchStart(node, touch(0));
+        fireEvent.touchMove(node, touch(Math.sign(distance) * 10));
+        clock += durationMs;
+        fireEvent.touchMove(node, touch(Math.sign(distance) * 10 + distance));
+        fireEvent.touchEnd(node, { touches: [] });
+    };
+
+    it('opens on a quick flick that a slow drag of the same length would not', () => {
+        const slow = jest.fn();
+        const { unmount } = render(<Harness trailing={[action('mute'), action('leave')]} onOpenChange={slow} />);
+        act(() => {
+            fireEvent.touchStart(content(), touch(0));
+            fireEvent.touchMove(content(), touch(-10));
+            clock += 100;
+            fireEvent.touchMove(content(), touch(-40));
+            clock += 200;
+            fireEvent.touchEnd(content(), { touches: [] });
+        });
+        expect(slow).not.toHaveBeenCalled();
+        unmount();
+
+        const quick = jest.fn();
+        render(<Harness trailing={[action('mute'), action('leave')]} onOpenChange={quick} />);
+        act(() => flick(content(), -30, 40));
+
+        expect(quick).toHaveBeenLastCalledWith('trailing');
+    });
+
+    it('closes on a flick back even from far open', () => {
+        const onOpenChange = jest.fn();
+        render(
+            <Harness trailing={[action('mute'), action('leave')]} initialOpen="trailing" onOpenChange={onOpenChange} />
+        );
+
+        act(() => flick(content(), 30, 40));
+
+        expect(onOpenChange).toHaveBeenLastCalledWith(null);
+    });
+
+    it('springs the content and every action along one trajectory on release', () => {
+        render(<Harness trailing={[action('mute'), action('leave')]} />);
+
+        act(() => flick(content(), -60, 40));
+
+        const calls = animate.mock.calls as [Keyframe[], KeyframeAnimationOptions][];
+        expect(calls).toHaveLength(3);
+        const [contentFrames, timing] = calls[0];
+        expect(contentFrames.length).toBeGreaterThan(2);
+        expect(contentFrames[contentFrames.length - 1]).toEqual({
+            transform: `translateX(${-SWIPE_ACTION_WIDTH * 2}px)`,
+        });
+        expect(timing.easing).toBe('linear');
+        expect(
+            calls.every(
+                ([frames, options]) => frames.length === contentFrames.length && options.duration === timing.duration
+            )
+        ).toBe(true);
+    });
+
+    it('snaps without animating under reduced motion', () => {
+        jest.spyOn(reducedMotion, 'prefersReducedMotion').mockReturnValue(true);
+        render(<Harness trailing={[action('leave')]} />);
+
+        act(() => flick(content(), -60, 40));
+
+        expect(animate).not.toHaveBeenCalled();
+        expect(content().parentElement).toHaveStyle({ transform: `translateX(${-SWIPE_ACTION_WIDTH}px)` });
+    });
+
+    it('catches a row mid-spring where it is drawn', () => {
+        render(<Harness trailing={[action('leave')]} />);
+        act(() => flick(content(), -60, 40));
+        const running = animate.mock.results[0].value as ReturnType<typeof fakeAnimation>;
+        running.currentTime = 40;
+
+        act(() => {
+            fireEvent.touchStart(content(), touch(0));
+        });
+
+        expect(running.cancel).toHaveBeenCalled();
+        const drawn = content().parentElement?.style.transform ?? '';
+        expect(drawn).toMatch(/^translateX\(-\d/);
+        expect(drawn).not.toBe(`translateX(${-SWIPE_ACTION_WIDTH}px)`);
+    });
+
+    it('springs a row caught mid-spring back to where it rests when the touch is only a tap', () => {
+        render(<Harness trailing={[action('leave')]} />);
+        act(() => flick(content(), -60, 40));
+        const running = animate.mock.results[0].value as ReturnType<typeof fakeAnimation>;
+        running.currentTime = 40;
+        const before = animate.mock.calls.length;
+
+        act(() => {
+            fireEvent.touchStart(content(), touch(0));
+            fireEvent.touchEnd(content(), { touches: [] });
+        });
+
+        expect(animate.mock.calls.length).toBeGreaterThan(before);
+        const frames = animate.mock.calls[before][0] as Keyframe[];
+        expect(frames[frames.length - 1].transform).toBe(`translateX(${-SWIPE_ACTION_WIDTH}px)`);
+    });
+
+    it('springs a row caught mid-spring back to rest when the touch turns into a scroll', () => {
+        render(<Harness trailing={[action('leave')]} />);
+        act(() => flick(content(), -60, 40));
+        const running = animate.mock.results[0].value as ReturnType<typeof fakeAnimation>;
+        running.currentTime = 40;
+        const before = animate.mock.calls.length;
+
+        act(() => {
+            fireEvent.touchStart(content(), touch(0, 0));
+            fireEvent.touchMove(content(), touch(1, 30));
+        });
+
+        expect(animate.mock.calls.length).toBeGreaterThan(before);
+    });
+
+    it('does not throw the row toward a side that has no actions', () => {
+        render(<Harness trailing={[action('leave')]} />);
+
+        act(() => flick(content(), 60, 20));
+
+        expect(animate).not.toHaveBeenCalled();
+        expect(content().parentElement?.style.transform ?? '').toBe('');
+    });
+
+    it('keeps the row open for an action that asks to, such as a leave waiting for confirmation', () => {
+        const onSelect = jest.fn();
+        const onOpenChange = jest.fn();
+        render(
+            <Harness
+                trailing={[{ ...action('leave', onSelect), keepsOpen: true }]}
+                initialOpen="trailing"
+                onOpenChange={onOpenChange}
+            />
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'leave' }));
+
+        expect(onSelect).toHaveBeenCalledTimes(1);
+        expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('stays put while held: no close on a touch elsewhere or a tap on the content', () => {
+        const onOpenChange = jest.fn();
+        const onContentClick = jest.fn();
+        render(
+            <Harness
+                trailing={[action('leave')]}
+                initialOpen="trailing"
+                held
+                onOpenChange={onOpenChange}
+                onContentClick={onContentClick}
+            />
+        );
+
+        act(() => {
+            fireEvent.touchStart(screen.getByTestId('outside'), touch(0));
+        });
+        fireEvent.click(content());
+
+        expect(onOpenChange).not.toHaveBeenCalled();
+        expect(onContentClick).not.toHaveBeenCalled();
+    });
+
+    it('slides a dismissed row out, collapses it, then reports it gone', async () => {
+        const onDismissed = jest.fn();
+        const { rerender } = render(
+            <SwipeActionRow trailingActions={[action('leave')]} open="trailing" onDismissed={onDismissed}>
+                <span>content</span>
+            </SwipeActionRow>
+        );
+        animate.mockClear();
+
+        rerender(
+            <SwipeActionRow trailingActions={[action('leave')]} open="trailing" dismissed onDismissed={onDismissed}>
+                <span>content</span>
+            </SwipeActionRow>
+        );
+        await act(async () => {
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+
+        const targets = animate.mock.contexts as HTMLElement[];
+        expect(targets[0]).toBe(screen.getByText('content').parentElement);
+        expect((animate.mock.calls[2][0] as Keyframe[])[1]).toEqual({ height: '0px' });
+        expect(targets[2]).toBe(screen.getByText('content').parentElement?.parentElement);
+        expect(onDismissed).toHaveBeenCalledTimes(1);
+    });
+
+    it('reports a dismissed row gone at once under reduced motion', () => {
+        jest.spyOn(reducedMotion, 'prefersReducedMotion').mockReturnValue(true);
+        const onDismissed = jest.fn();
+
+        render(
+            <SwipeActionRow trailingActions={[action('leave')]} dismissed onDismissed={onDismissed}>
+                <span>content</span>
+            </SwipeActionRow>
+        );
+
+        expect(onDismissed).toHaveBeenCalledTimes(1);
+        expect(animate).not.toHaveBeenCalled();
     });
 });

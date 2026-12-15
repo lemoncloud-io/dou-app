@@ -34,11 +34,41 @@
   touch elsewhere. The click that last touch would become is swallowed too, so a tap meant to put the row away does
   not also press whatever it landed on.
 - `onReveal` fires once per crossing of the point where letting go would open a side, never on the way back (a haptic
-  hook). Past its full width a side follows the finger at a fraction, so it reads as elastic. Trailing actions are
-  ordered from the content's edge so the last sits at the screen edge, where a destructive action belongs.
-  Action `tone`: `accent` for a change to the row's own standing (pin), `neutral` for a reversible setting,
-  `destructive` for a way out (leave, delete). An action's `onSelect` runs after the row has asked to close, so a
-  dialog it opens appears over a closed row.
+  hook). Trailing actions are ordered from the content's edge so the last sits at the screen edge, where a
+  destructive action belongs.
+- Each action is a 40px circle holding its icon, with its label under it, in a 72px slot
+  (`SWIPE_ACTION_WIDTH`). `tone`: `accent` for a change to the row's own standing (pin) — `primary` at 18% with
+  `primary-ink`; `neutral` for a reversible setting — `muted` with `foreground`; `destructive` for a way out (leave,
+  delete) — `destructive` at 12% with a `destructive` icon and label. An action's `onSelect` runs after the row has
+  asked to close, unless the action sets `keepsOpen` (a leave that waits for a confirmation keeps its row open
+  behind the dialog).
+- `held` freezes an open row: no gesture, and neither a touch elsewhere nor a tap on the content closes it. The host
+  sets it while a dialog an action opened is up, since a tap on that dialog is a touch elsewhere.
+- `dismissed` plays the row's exit: the content slides off to the left (`fast`, `standard`) while the actions fade,
+  then the row's height collapses (`base`, `emphasized`), and `onDismissed` fires. The slide and the collapse never
+  overlap. Under reduced motion `onDismissed` fires at once.
+
+### Motion
+
+The decision and its alternatives are [ADR-0429](../../../../../../docs/adr/0429-a-swipe-release-springs-from-the-finger-velocity-on-sampled-keyframes.md).
+The pure parts are in `src/list/swipePhysics.ts`:
+
+- `resolveSwipeOffset`: 1:1 up to the side's width, then a rubber band that tends to `SWIPE_RUBBER_LIMIT` (48px)
+  more. A side with no actions does not move.
+- `resolveSwipeRelease(offset, leading, trailing, velocity)`: past `SWIPE_FLICK_VELOCITY` (0.45px/ms) the
+  direction alone decides; slower, the position `SWIPE_PROJECTION_MS` (120ms) ahead must be past half the width.
+- `swipeVelocity`: over the last 100ms of samples; zero when the finger rested 60ms before letting go or the
+  samples span under 10ms.
+- `swipeRevealFrame`: where an action sits and how large and opaque it is for an open distance. Actions spread
+  with the open distance and grow from 55% to full size, the one at the screen edge first
+  (`SWIPE_REVEAL_STAGGER`); under reduced motion they only fade.
+
+The row draws by writing `transform` and `opacity` itself, never through React state, so a drag re-renders
+nothing. On release it settles with [`springTrajectory`](./motion.md#springtrajectory) from the release velocity
+(`SWIPE_SPRING`: stiffness 420, damping 36): one set of keyframes for the content and every action, all played
+together. Opening may pass the width and come back; closing stops at zero, and a flick toward a side with no
+actions does not move the row. A touch during the spring takes the row from where it is drawn; if it ends
+as a tap or a scroll, the row springs back to where it rests. Under reduced motion the row snaps.
 
 ## Sections
 

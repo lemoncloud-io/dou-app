@@ -5,7 +5,7 @@ The icon set and the brand images, shared by every web surface. Tags: `layer:ui`
 
 ```text
 src/icons/    Icon* aliases over lucide-react, plus the Figma-exported glyphs that have no lucide
-              equivalent (duotone thread, pin, gallery, tier, nav, notify, file-kind…), one per file
+              equivalent (duotone thread, pin, gallery, tier, nav, notify, swipe, file-kind…), one per file
 src/images/   brand marks and illustrations, exported as bundler-resolved URLs
               (douLogo, douMark, douWordmarkNavy, douWordmarkLime, defaultPlaceAvatar,
               douHomeAvatar, myCloudIllustration)
@@ -34,3 +34,11 @@ repository's root `assets/` folder, which holds the images `apps/web` and
 
 `jest.config.js` runs the glyph tests (`npx jest` in this folder, or `nx test
 @chatic/design-system-assets`). Image imports resolve to a file stub there.
+
+## Swipe glyphs
+
+`SwipeActionGlyphs.tsx` draws the room list's swipe actions on a 24 grid: a 1.8 outline in `currentColor` over the
+same shape filled at 22%, so on a tinted circle the glyph reads as one colour in two strengths. The "off"
+variants (`IconSwipeUnpin`, `IconSwipeBellOff`) cut a gap around their slash with a mask, so the slash stays
+legible over the outline whatever the background; each glyph takes its own mask id. They sit beside the lucide
+aliases rather than replacing `IconBell`, `IconLeave` or `IconTrash`, which other screens keep.

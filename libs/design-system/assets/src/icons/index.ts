@@ -127,3 +127,12 @@ export {
     type NavIconProps,
 } from './NavIcons';
 export { IconCheckSmall, IconJumpArrow, IconThreadChip, type NotifyGlyphProps } from './NotifyGlyphs';
+export {
+    IconSwipeBell,
+    IconSwipeBellOff,
+    IconSwipeDelete,
+    IconSwipeLeave,
+    IconSwipePin,
+    IconSwipeUnpin,
+    type SwipeGlyphProps,
+} from './SwipeActionGlyphs';

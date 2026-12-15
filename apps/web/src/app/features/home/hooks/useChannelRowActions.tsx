@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/logger';
@@ -17,7 +17,7 @@ interface PendingRemoval {
 
 export interface ChannelRowActions {
     setMuted: (channel: DomainChannel, join: DomainJoin | undefined, muted: boolean) => void;
-    requestRemoval: (channel: DomainChannel, action: Removal) => void;
+    requestRemoval: (channel: DomainChannel, action: Removal, onSettled?: (removed: boolean) => void) => void;
     dialog: ReactNode;
 }
 
@@ -29,6 +29,13 @@ export const useChannelRowActions = (): ChannelRowActions => {
     const { leaveChannel, deleteChannel, isPending } = useChannelMutations();
     const [pending, setPending] = useState<PendingRemoval | null>(null);
     const [open, setOpen] = useState(false);
+    const settleRef = useRef<((removed: boolean) => void) | null>(null);
+
+    const settle = (removed: boolean) => {
+        const onSettled = settleRef.current;
+        settleRef.current = null;
+        onSettled?.(removed);
+    };
 
     const setMuted = useCallback(
         (channel: DomainChannel, join: DomainJoin | undefined, muted: boolean) => {
@@ -49,10 +56,14 @@ export const useChannelRowActions = (): ChannelRowActions => {
         [t, toast, updateJoin, userId]
     );
 
-    const requestRemoval = useCallback((channel: DomainChannel, action: Removal) => {
-        setPending({ channel, action });
-        setOpen(true);
-    }, []);
+    const requestRemoval = useCallback(
+        (channel: DomainChannel, action: Removal, onSettled?: (removed: boolean) => void) => {
+            settleRef.current = onSettled ?? null;
+            setPending({ channel, action });
+            setOpen(true);
+        },
+        []
+    );
 
     const confirm = async () => {
         if (!pending || !open) return;
@@ -61,6 +72,7 @@ export const useChannelRowActions = (): ChannelRowActions => {
             if (action === 'delete') await deleteChannel({ channelId: channel.id });
             else await leaveChannel({ channelId: channel.id });
             toast({ title: t(action === 'delete' ? 'chat.settings.deletedRoom' : 'chat.settings.leftRoomToast') });
+            settle(true);
         } catch (error) {
             logger.error('CHAT', action === 'delete' ? 'Failed to delete room' : 'Failed to leave room', {
                 error,
@@ -70,6 +82,7 @@ export const useChannelRowActions = (): ChannelRowActions => {
                 title: t(action === 'delete' ? 'chat.settings.deleteFailed' : 'chat.settings.leaveFailed'),
                 variant: 'destructive',
             });
+            settle(false);
         } finally {
             setOpen(false);
         }
@@ -86,7 +99,10 @@ export const useChannelRowActions = (): ChannelRowActions => {
     const dialog = (
         <ConfirmDialog
             open={open}
-            onOpenChange={setOpen}
+            onOpenChange={next => {
+                if (!next) settle(false);
+                setOpen(next);
+            }}
             title={t(`${copyKey}.title`)}
             description={t(`${copyKey}.description`)}
             confirmLabel={t(`${copyKey}.confirm`)}

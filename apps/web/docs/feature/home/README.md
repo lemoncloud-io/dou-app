@@ -508,6 +508,20 @@ starts on it and a touch anywhere else all close it, and none of them also does 
 otherwise have done — the row does not open its room, the button elsewhere is not pressed. A drag
 that crosses the point where letting go opens a side gives a `selection` haptic.
 
+Each action is a tinted circle with its label under it, drawn with the swipe glyphs
+(`IconSwipePin`/`IconSwipeUnpin`, `IconSwipeBellOff`/`IconSwipeBell`, `IconSwipeLeave`, `IconSwipeDelete`): the glyph
+and label show what the tap will do, so a pinned room offers the struck-through pin and "Unpin". Letting go
+settles the row on a spring that starts at the finger's speed, so a quick flick opens or closes however short it
+was ([lists-and-sections](../../../../../libs/design-system/patterns/mobile/docs/components/lists-and-sections.md#swipe-actions)).
+
+**Leaving keeps the row in view.** Leave and Delete keep their row open behind the confirmation (`held`), so it is
+plain which room is going; cancelling closes it. The repository drops the room from the cache before the server
+answers, so `useDepartingRows` starts holding the row at its place as soon as the action is picked, not when the
+leave succeeds. Once the server confirms, the row slides out to the left and then collapses, and the rows below
+close up; the hook keeps drawing it until the collapse is done and lets go of it once the data no longer has it,
+so a room joined again later is drawn normally. A failed leave closes the row and lets the data decide whether it
+stays. Holds belong to one list (`sid` plus `listKey`, the chat tab), so switching tab or place drops them.
+
 The gesture is touch-only, like the pull, and decides at the pull's own 6px (the kit shares the
 constant): the pull claims a touch leaning down, the row one leaning sideways, and judged on the same
 move those cannot both hold, so the two never share a touch. Before that point a sideways-leaning
