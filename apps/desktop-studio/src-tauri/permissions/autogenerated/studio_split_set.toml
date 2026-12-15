@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-studio-split-set"
+description = "Enables the studio_split_set command without any pre-configured scope."
+commands.allow = ["studio_split_set"]
+
+[[permission]]
+identifier = "deny-studio-split-set"
+description = "Denies the studio_split_set command without any pre-configured scope."
+commands.deny = ["studio_split_set"]

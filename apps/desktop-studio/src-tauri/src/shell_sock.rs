@@ -27,8 +27,9 @@ pub trait Host: Send + Sync + 'static {
     fn permit(&self, area: &str) -> Result<(), String>;
     fn studio(&self, method: &str, params: &Value) -> Result<Value, Value>;
     fn profiles_list(&self) -> Value;
-    fn profiles_show(&self, dir: &str) -> Result<Value, String>;
-    fn profiles_split(&self, dirs: Vec<String>) -> Result<Value, String>;
+    fn profiles_show(&self, dir: &str, rev: Option<u64>) -> Result<Value, String>;
+    fn profiles_split(&self, request: SplitRequest) -> Result<Value, String>;
+    fn window_place(&self, place: Place, rev: Option<u64>) -> Result<Value, String>;
     fn profiles_close(&self, dir: &str) -> Result<Value, String>;
     fn page(&self, method: &str, params: &Value) -> Result<Value, Value>;
 }
@@ -48,6 +49,137 @@ fn page_call(host: &dyn Host, method: &str, params: &Value) -> Result<Value, Val
 }
 
 use crate::profile_host::MAX_PANES;
+use crate::studio::panel::{Arrangement, Direction, MAX_WEIGHT, Place, Preset};
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct SplitRequest {
+    pub dirs: Option<Vec<String>>,
+    pub count: Option<usize>,
+    pub direction: Option<Direction>,
+    pub weights: Option<Vec<f64>>,
+    pub rev: Option<u64>,
+}
+
+impl SplitRequest {
+    pub fn arrangement(&self, kept: &Arrangement) -> Option<Arrangement> {
+        if self.direction.is_none() && self.weights.is_none() {
+            return None;
+        }
+        Some(Arrangement {
+            direction: self.direction.unwrap_or(kept.direction),
+            weights: self.weights.clone().unwrap_or_else(|| kept.weights.clone()),
+        })
+    }
+}
+
+fn bad(message: impl Into<String>) -> (i64, String) {
+    (-32602, message.into())
+}
+
+fn rev_of(params: &Value) -> Result<Option<u64>, (i64, String)> {
+    match params.get("rev") {
+        None | Some(Value::Null) => Ok(None),
+        Some(rev) => rev
+            .as_u64()
+            .map(Some)
+            .ok_or_else(|| bad("rev must be a whole number from profiles.list")),
+    }
+}
+
+pub fn split_request(params: &Value) -> Result<SplitRequest, (i64, String)> {
+    let dirs = match params.get("dirs") {
+        None | Some(Value::Null) => None,
+        Some(dirs) => Some(
+            dirs.as_array()
+                .filter(|dirs| (1..=MAX_PANES).contains(&dirs.len()))
+                .and_then(|dirs| dirs.iter().map(absolute_dir).collect::<Option<Vec<_>>>())
+                .ok_or_else(|| bad(format!("dirs must be 1 to {MAX_PANES} absolute folders")))?,
+        ),
+    };
+    let preset = match params.get("preset") {
+        None | Some(Value::Null) => None,
+        Some(name) => Some(
+            name.as_str()
+                .and_then(Preset::parse)
+                .ok_or_else(|| bad(format!("preset must be one of {}", Preset::names())))?,
+        ),
+    };
+    let direction = match params.get("direction") {
+        None | Some(Value::Null) => None,
+        Some(name) => Some(
+            name.as_str()
+                .and_then(Direction::parse)
+                .ok_or_else(|| bad("direction must be row, column or grid"))?,
+        ),
+    };
+    let weights = match params.get("weights") {
+        None | Some(Value::Null) => None,
+        Some(weights) => Some(
+            weights
+                .as_array()
+                .filter(|weights| (1..=MAX_PANES).contains(&weights.len()))
+                .and_then(|weights| {
+                    weights
+                        .iter()
+                        .map(|w| {
+                            w.as_f64()
+                                .filter(|w| crate::studio::panel::valid_weight(*w))
+                        })
+                        .collect::<Option<Vec<_>>>()
+                })
+                .ok_or_else(|| {
+                    bad(format!(
+                        "weights must be 1 to {MAX_PANES} numbers above 0 and at most {MAX_WEIGHT}"
+                    ))
+                })?,
+        ),
+    };
+    let rev = rev_of(params)?;
+    if preset.is_some() && (direction.is_some() || weights.is_some()) {
+        return Err(bad(
+            "preset sets the direction and weights; pass preset or direction and weights",
+        ));
+    }
+    if dirs.is_none() && preset.is_none() && direction.is_none() && weights.is_none() {
+        return Err(bad(format!(
+            "dirs must be 1 to {MAX_PANES} absolute folders, or pass preset, weights or direction"
+        )));
+    }
+    let count = preset
+        .map(|p| p.count)
+        .or(dirs.as_ref().map(Vec::len))
+        .or(weights.as_ref().map(Vec::len));
+    if let (Some(preset), Some(dirs)) = (preset, &dirs)
+        && dirs.len() != preset.count
+    {
+        return Err(bad(format!(
+            "preset {} shows {} profiles; dirs has {}",
+            preset.name,
+            preset.count,
+            dirs.len()
+        )));
+    }
+    if let (Some(weights), Some(dirs)) = (&weights, &dirs)
+        && weights.len() != dirs.len()
+    {
+        return Err(bad("weights must have one number per folder in dirs"));
+    }
+    let (direction, weights) = match preset {
+        Some(preset) => (Some(preset.direction), Some(preset.weights.to_vec())),
+        None => (direction, weights),
+    };
+    Ok(SplitRequest {
+        count: if dirs.is_some() || preset.is_some() {
+            count
+        } else {
+            None
+        },
+        dirs,
+        direction,
+        weights,
+        rev,
+    })
+}
 
 fn absolute_dir(value: &Value) -> Option<String> {
     value
@@ -57,28 +189,35 @@ fn absolute_dir(value: &Value) -> Option<String> {
 }
 
 fn profiles_call(host: &dyn Host, method: &str, params: &Value) -> Result<Value, (i64, String)> {
+    enum Checked {
+        List,
+        Show(String, Option<u64>),
+        Close(String),
+        Split(SplitRequest),
+        Place(Place, Option<u64>),
+    }
+    let dir = || absolute_dir(&params["dir"]).ok_or_else(|| bad("dir must be an absolute folder"));
     let checked = match method {
-        "profiles.list" => Ok(None),
-        "profiles.show" | "profiles.close" => absolute_dir(&params["dir"])
-            .map(|dir| Some(vec![dir]))
-            .ok_or((-32602, "dir must be an absolute folder".to_string())),
-        "profiles.split" => params["dirs"]
-            .as_array()
-            .filter(|dirs| (1..=MAX_PANES).contains(&dirs.len()))
-            .and_then(|dirs| dirs.iter().map(absolute_dir).collect::<Option<Vec<_>>>())
-            .map(Some)
-            .ok_or((
-                -32602,
-                format!("dirs must be 1 to {MAX_PANES} absolute folders"),
-            )),
+        "profiles.list" => Checked::List,
+        "profiles.show" => Checked::Show(dir()?, rev_of(params)?),
+        "profiles.close" => Checked::Close(dir()?),
+        "profiles.split" => Checked::Split(split_request(params)?),
+        "window.place" => Checked::Place(
+            params["area"]
+                .as_str()
+                .and_then(Place::parse)
+                .ok_or_else(|| bad("area must be left, right, full or center"))?,
+            rev_of(params)?,
+        ),
         _ => return Err((-32601, format!("unknown method {method}"))),
-    }?;
+    };
     host.permit("screen").map_err(|e| (-32000, e))?;
-    match (method, checked) {
-        ("profiles.show", Some(mut dirs)) => host.profiles_show(&dirs.remove(0)),
-        ("profiles.close", Some(mut dirs)) => host.profiles_close(&dirs.remove(0)),
-        ("profiles.split", Some(dirs)) => host.profiles_split(dirs),
-        _ => Ok(host.profiles_list()),
+    match checked {
+        Checked::List => Ok(host.profiles_list()),
+        Checked::Show(dir, rev) => host.profiles_show(&dir, rev),
+        Checked::Close(dir) => host.profiles_close(&dir),
+        Checked::Split(request) => host.profiles_split(request),
+        Checked::Place(place, rev) => host.window_place(place, rev),
     }
     .map_err(|e| (-32000, e))
 }
@@ -134,7 +273,7 @@ pub fn dispatch(host: &dyn Host, line: &str) -> Value {
             Err(error) => studio_failure(&id, error),
         };
     }
-    if method.starts_with("profiles.") {
+    if method.starts_with("profiles.") || method.starts_with("window.") {
         return match profiles_call(host, method, params) {
             Ok(result) => success(&id, result),
             Err((code, message)) => failure(&id, code, &message),
@@ -459,7 +598,10 @@ mod tests {
         fn profiles_list(&self) -> Value {
             json!({ "profiles": [], "panes": ["/h/prod"], "focused": "/h/prod" })
         }
-        fn profiles_show(&self, dir: &str) -> Result<Value, String> {
+        fn profiles_show(&self, dir: &str, rev: Option<u64>) -> Result<Value, String> {
+            if rev == Some(1) {
+                return Err(crate::profile_host::screen_changed(1, 2));
+            }
             self.calls.lock().expect("lock").push(format!("show:{dir}"));
             Ok(json!({ "panes": [dir], "focused": dir }))
         }
@@ -476,15 +618,32 @@ mod tests {
                 .push(format!("close-profile:{dir}"));
             Ok(json!({ "closed": dir, "panes": [], "focused": null }))
         }
-        fn profiles_split(&self, dirs: Vec<String>) -> Result<Value, String> {
+        fn profiles_split(&self, request: SplitRequest) -> Result<Value, String> {
+            if request.rev == Some(1) {
+                return Err(crate::profile_host::screen_changed(1, 2));
+            }
+            let dirs = request.dirs.clone().unwrap_or_default();
             if dirs.iter().any(|dir| dir.ends_with("elsewhere")) {
                 return Err("elsewhere runs in another process".into());
+            }
+            self.calls.lock().expect("lock").push(format!(
+                "split:{}:{:?}:{:?}:{:?}",
+                dirs.join(","),
+                request.count,
+                request.direction.map(Direction::name),
+                request.weights
+            ));
+            Ok(json!({ "panes": dirs, "focused": dirs.first() }))
+        }
+        fn window_place(&self, place: Place, rev: Option<u64>) -> Result<Value, String> {
+            if rev == Some(1) {
+                return Err(crate::profile_host::screen_changed(1, 2));
             }
             self.calls
                 .lock()
                 .expect("lock")
-                .push(format!("split:{}", dirs.join(",")));
-            Ok(json!({ "panes": dirs, "focused": dirs[0] }))
+                .push(format!("place:{}", place.name()));
+            Ok(json!({ "area": place.name(), "rev": 3 }))
         }
         fn page(&self, method: &str, params: &Value) -> Result<Value, Value> {
             self.calls
@@ -648,7 +807,7 @@ mod tests {
             *host.calls.lock().expect("lock"),
             vec![
                 format!("show:{}", at("prod-2")),
-                format!("split:{},{}", at("a"), at("b"))
+                format!("split:{},{}:Some(2):None:None", at("a"), at("b"))
             ]
         );
         for params in [json!({}), json!({ "dir": "relative" }), json!({ "dir": 3 })] {
@@ -726,6 +885,132 @@ mod tests {
                 "{method}"
             );
         }
+    }
+
+    #[test]
+    fn a_split_takes_a_preset_or_weights_and_a_stale_rev_is_screen_changed() {
+        let host = Fake::default();
+        let call = |params: Value| {
+            ask(
+                &host,
+                json!({ "id": 9, "method": "profiles.split", "params": params }),
+            )
+        };
+        let preset = call(json!({ "preset": "two-one" }));
+        assert!(preset.get("result").is_some(), "{preset}");
+        let weighted =
+            call(json!({ "dirs": [at("a"), at("b")], "weights": [2, 1], "direction": "column" }));
+        assert!(weighted.get("result").is_some(), "{weighted}");
+        let only = call(json!({ "weights": [1, 3] }));
+        assert!(only.get("result").is_some(), "{only}");
+        assert_eq!(
+            host.calls.lock().expect("lock")[..],
+            [
+                "split::Some(2):Some(\"row\"):Some([2.0, 1.0])".to_string(),
+                format!(
+                    "split:{},{}:Some(2):Some(\"column\"):Some([2.0, 1.0])",
+                    at("a"),
+                    at("b")
+                ),
+                "split::None:None:Some([1.0, 3.0])".to_string(),
+            ]
+        );
+        for params in [
+            json!({}),
+            json!({ "preset": "diagonal" }),
+            json!({ "preset": "halves", "weights": [1, 1] }),
+            json!({ "preset": "halves", "dirs": [at("a")] }),
+            json!({ "dirs": [at("a"), at("b")], "weights": [1] }),
+            json!({ "weights": [0, 1] }),
+            json!({ "weights": [1, 1000] }),
+            json!({ "weights": [1, 1, 1, 1, 1] }),
+            json!({ "direction": "diagonal" }),
+            json!({ "preset": "halves", "rev": -1 }),
+            json!({ "preset": "halves", "rev": "7" }),
+        ] {
+            assert_eq!(call(params.clone())["error"]["code"], -32602, "{params}");
+        }
+        let stale = call(json!({ "preset": "halves", "rev": 1 }));
+        assert_eq!(stale["error"]["code"], -32000);
+        assert!(
+            stale["error"]["message"]
+                .as_str()
+                .is_some_and(|m| m.starts_with("screen_changed: ")),
+            "{stale}"
+        );
+        let show = ask(
+            &host,
+            json!({ "id": 10, "method": "profiles.show", "params": { "dir": at("a"), "rev": 1 } }),
+        );
+        assert!(
+            show["error"]["message"]
+                .as_str()
+                .is_some_and(|m| m.starts_with("screen_changed: "))
+        );
+    }
+
+    #[test]
+    fn a_direction_alone_keeps_the_weights_on_screen() {
+        let kept = Arrangement {
+            direction: Direction::Row,
+            weights: vec![2.0, 1.0],
+        };
+        let turned = split_request(&json!({ "direction": "column" })).expect("request");
+        assert_eq!(
+            turned.arrangement(&kept),
+            Some(Arrangement {
+                direction: Direction::Column,
+                weights: vec![2.0, 1.0],
+            })
+        );
+        let order = split_request(&json!({ "dirs": [at("a"), at("b")] })).expect("request");
+        assert_eq!(order.arrangement(&kept), None);
+    }
+
+    #[test]
+    fn window_place_snaps_to_a_named_area_within_the_screen_area() {
+        let host = Fake::default();
+        for area in ["left", "right", "full", "center"] {
+            let placed = ask(
+                &host,
+                json!({ "id": 1, "method": "window.place", "params": { "area": area } }),
+            );
+            assert_eq!(placed["result"]["area"], area);
+        }
+        for params in [
+            json!({}),
+            json!({ "area": "top" }),
+            json!({ "area": "left", "rev": 2.5 }),
+        ] {
+            let reply = ask(
+                &host,
+                json!({ "id": 2, "method": "window.place", "params": params }),
+            );
+            assert_eq!(reply["error"]["code"], -32602, "{params}");
+        }
+        let stale = ask(
+            &host,
+            json!({ "id": 3, "method": "window.place", "params": { "area": "left", "rev": 1 } }),
+        );
+        assert!(
+            stale["error"]["message"]
+                .as_str()
+                .is_some_and(|m| m.starts_with("screen_changed: "))
+        );
+        assert_eq!(
+            ask(&host, json!({ "id": 4, "method": "window.move" }))["error"]["code"],
+            -32601
+        );
+        host.calls.lock().expect("lock").push("deny-screen".into());
+        let refused = ask(
+            &host,
+            json!({ "id": 5, "method": "window.place", "params": { "area": "left" } }),
+        );
+        assert!(
+            refused["error"]["message"]
+                .as_str()
+                .is_some_and(|m| m.contains("screen"))
+        );
     }
 
     #[test]

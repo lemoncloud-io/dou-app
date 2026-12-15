@@ -144,8 +144,21 @@ body {
     inset: 2px 2px auto 2px;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 2px;
     height: 22px;
+    padding: 0 2px 0 0;
+}
+.pane-head[data-drop-target='true'] {
+    background: color-mix(in srgb, var(--profile-color) 22%, transparent);
+    border-radius: 4px;
+}
+.pane-title {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    height: 100%;
     padding: 0 8px;
     border: 0;
     background: transparent;
@@ -154,9 +167,68 @@ body {
     text-align: left;
     cursor: pointer;
 }
-.pane[data-focused='true'] .pane-head {
+.pane[data-focused='true'] .pane-title {
     color: var(--text);
     font-weight: 600;
+}
+.pane-actions {
+    display: inline-flex;
+    flex: none;
+    gap: 1px;
+}
+.pane-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 18px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--label);
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+}
+.pane-action:hover,
+.pane-action:focus-visible {
+    background: var(--hover);
+    color: var(--text);
+}
+.pane-divider {
+    position: absolute;
+    z-index: 2;
+}
+.pane-divider[data-line='row'] {
+    top: 0;
+    bottom: 0;
+    width: 8px;
+    cursor: col-resize;
+}
+.pane-divider[data-line='column'] {
+    left: 0;
+    right: 0;
+    height: 8px;
+    cursor: row-resize;
+}
+.pane-divider:hover,
+.pane-divider[data-dragging='true'] {
+    background: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+:root[data-resizing='row'] * {
+    cursor: col-resize !important;
+}
+:root[data-resizing='column'] * {
+    cursor: row-resize !important;
+}
+:root[data-tab-drag='true'] * {
+    cursor: grabbing !important;
+}
+.profile-tab[data-dragging='true'] {
+    opacity: 0.55;
+}
+.profile-tab[data-drop-target='true'] {
+    box-shadow: inset 2px 0 0 var(--accent);
 }
 .pane-name {
     min-width: 0;
@@ -325,16 +397,30 @@ body {
     background: var(--bg);
     color: var(--text);
 }
-.split-icon {
-    display: inline-flex;
-    gap: 1px;
+.split-button:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+.placement {
+    margin-left: 6px;
+}
+.box-icon {
+    position: relative;
+    display: inline-block;
     width: 16px;
     height: 12px;
-}
-.split-icon span {
-    flex: 1;
     border: 1.2px solid currentColor;
     border-radius: 2px;
+    box-sizing: border-box;
+}
+.box-icon span {
+    position: absolute;
+    box-sizing: border-box;
+    border: 0.6px solid currentColor;
+}
+.box-icon[data-filled='true'] span {
+    background: currentColor;
+    opacity: 0.75;
 }
 .applies {
     display: inline-flex;

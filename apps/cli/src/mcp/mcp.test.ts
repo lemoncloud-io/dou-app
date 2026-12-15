@@ -102,6 +102,7 @@ posix('dou MCP server', () => {
                 'mini_app_open',
                 'mini_app_list',
                 'mini_app_close',
+                'window_set',
                 'studio_get',
                 'studio_set',
                 'studio_events',
@@ -113,7 +114,7 @@ posix('dou MCP server', () => {
                 'page_key',
             ])
         );
-        expect(names).toHaveLength(agent.tools.length + 16);
+        expect(names).toHaveLength(agent.tools.length + 17);
         expect((await rpc(handler, 'dou/ping')).result).toEqual({ pong: true });
         expect((await rpc(handler, 'nope')).error.code).toBe(-32601);
     });

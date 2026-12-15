@@ -294,6 +294,7 @@ pub fn open_main(host: &Arc<ProfileHost>, web: &str, init_script: &str) -> tauri
 }
 
 pub const STUDIO_MENU_ID: &str = "toggle-studio";
+pub const PLACE_PREFIX: &str = "studio-window:";
 
 pub fn set_menu(app: &AppHandle) -> tauri::Result<()> {
     use crate::locale::{Text, current, text};
@@ -306,11 +307,39 @@ pub fn set_menu(app: &AppHandle) -> tauri::Result<()> {
         true,
         Some("CmdOrCtrl+Shift+A"),
     )?;
+    let places = studio::panel::Place::ALL
+        .into_iter()
+        .map(|place| {
+            let (label, keys) = match place {
+                studio::panel::Place::Left => (Text::PlaceLeft, "Ctrl+Alt+ArrowLeft"),
+                studio::panel::Place::Right => (Text::PlaceRight, "Ctrl+Alt+ArrowRight"),
+                studio::panel::Place::Full => (Text::PlaceFull, "Ctrl+Alt+ArrowUp"),
+                studio::panel::Place::Center => (Text::PlaceCenter, "Ctrl+Alt+C"),
+            };
+            MenuItem::with_id(
+                app,
+                format!("{PLACE_PREFIX}{}", place.name()),
+                text(lang, label),
+                true,
+                Some(keys),
+            )
+        })
+        .collect::<tauri::Result<Vec<_>>>()?;
+    let place_items: Vec<&dyn tauri::menu::IsMenuItem<tauri::Wry>> = places
+        .iter()
+        .map(|item| item as &dyn tauri::menu::IsMenuItem<tauri::Wry>)
+        .collect();
+    let placement =
+        Submenu::with_items(app, text(lang, Text::WindowPlacement), true, &place_items)?;
     menu.append(&Submenu::with_items(
         app,
         text(lang, Text::StudioMenu),
         true,
-        &[&toggle],
+        &[
+            &toggle,
+            &tauri::menu::PredefinedMenuItem::separator(app)?,
+            &placement,
+        ],
     )?)?;
     app.set_menu(menu)?;
     Ok(())
@@ -330,6 +359,14 @@ pub fn install_menu(app: &AppHandle) -> tauri::Result<()> {
             studio::profiles::on_menu(app, id);
         } else if id.starts_with(studio::manage::TAB_PREFIX) {
             studio::manage::on_menu(app, id);
+        } else if id.starts_with(studio::switcher::PANE_PREFIX) {
+            studio::switcher::on_pane_menu(app, id);
+        } else if let Some(place) = id
+            .strip_prefix(PLACE_PREFIX)
+            .and_then(studio::panel::Place::parse)
+            && let Err(error) = studio::switcher::place(app, place, None)
+        {
+            crate::logs::shell_warn(&format!("the window could not be placed: {error}"));
         }
     });
     Ok(())

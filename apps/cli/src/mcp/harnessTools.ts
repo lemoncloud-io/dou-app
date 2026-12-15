@@ -44,6 +44,7 @@ export const HARNESS_WRITE_TOOLS = [
     'app_source',
     'mini_app_open',
     'mini_app_close',
+    'window_set',
     'studio_set',
     'studio_push',
     'page_scroll',
@@ -56,6 +57,7 @@ export const HARNESS_ASK_TOOLS = ['page_type', 'page_key'] as const;
 
 const LOG_FILES = ['webview', 'node', 'shell'];
 const SHOT_SCOPES = ['window', 'page'];
+const WINDOW_AREAS = ['left', 'right', 'full', 'center'];
 const DEFAULT_LOG_LINES = 100;
 const MAX_LOG_LINES = 1000;
 
@@ -63,7 +65,7 @@ const MAX_STUDIO_WAIT_MS = 25_000;
 const PUSH_FIELDS = ['body', 'roomId', 'cid', 'sid'] as const;
 
 const STUDIO_PERMS =
-    "The person's Studio permission table decides what is allowed: screen, net, notify (and studio_push), logs, events and shot start allowed; theme, app, checkout, env, input and chat start off. The table also covers screenshot and page_query (shot), logs_tail (logs), app_source with set (env) and page_scroll, page_click, page_type and page_key (input). A refused call is the tool error not_allowed naming the area; only the person can allow it.";
+    "The person's Studio permission table decides what is allowed: screen, net, notify (and studio_push), logs, events and shot start allowed; theme, app, checkout, env, input and chat start off. The table also covers screenshot and page_query (shot), logs_tail (logs), window_set (screen), app_source with set (env) and page_scroll, page_click, page_type and page_key (input). A refused call is the tool error not_allowed naming the area; only the person can allow it.";
 
 const PAGE_KEYS = [
     'Enter',
@@ -288,6 +290,30 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
             description: 'Close a mini-app view.',
             inputSchema: object({ id: { type: 'string' } }, { additionalProperties: true }),
             handler: forward('mini_app_close', true),
+        },
+        {
+            name: 'window_set',
+            annotations: LOCAL_UI,
+            description:
+                'Place the DoU Studio window on the screen it is on: left or right is exactly half of the screen work area, full is all of it, center keeps the size and centres it. rev, the screen.rev the hub profiles_list gives, refuses the move with screen_changed when the screen changed since. Changes what the person sees; use it when asked.',
+            inputSchema: object(
+                {
+                    area: { type: 'string', enum: WINDOW_AREAS },
+                    rev: { type: 'integer', minimum: 0 },
+                },
+                { required: ['area'] }
+            ),
+            async handler(params) {
+                allow(true);
+                const { area, rev } = asParams(params);
+                if (typeof area !== 'string' || !WINDOW_AREAS.includes(area)) {
+                    throw new AgentToolError('bad_params', `area must be one of ${WINDOW_AREAS.join(', ')}`);
+                }
+                if (rev !== undefined && (typeof rev !== 'number' || !Number.isInteger(rev) || rev < 0)) {
+                    throw new AgentToolError('bad_params', 'rev must be a whole number');
+                }
+                return call('window.place', rev === undefined ? { area } : { area, rev });
+            },
         },
         {
             name: 'studio_get',

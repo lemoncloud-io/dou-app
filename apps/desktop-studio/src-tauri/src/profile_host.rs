@@ -3,13 +3,14 @@ use std::collections::HashMap;
 use std::fmt;
 use std::ops::Deref;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock, Weak};
 
 use tauri::ipc::{CommandArg, CommandItem, InvokeBody, InvokeError};
 use tauri::{AppHandle, Manager, Webview};
 
 use crate::profile::Paths;
+use crate::studio::panel::Arrangement;
 
 pub const MAIN_VIEW: &str = "main";
 pub const STUDIO_VIEW: &str = "studio";
@@ -135,10 +136,11 @@ struct Entry<H> {
 
 pub const MAX_PANES: usize = 4;
 
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Panes {
     pub shown: Vec<ProfileId>,
     pub focused: Option<ProfileId>,
+    pub arrangement: Arrangement,
 }
 
 impl Panes {
@@ -161,6 +163,28 @@ impl Panes {
         }
         self.focused = Some(id.clone());
         *self != before
+    }
+
+    pub fn arrangement(&self) -> Arrangement {
+        self.arrangement.for_count(self.shown.len())
+    }
+
+    pub fn arrange(&mut self, ids: &[ProfileId], arrangement: Option<Arrangement>) -> bool {
+        if ids.is_empty() && arrangement.is_none() {
+            return false;
+        }
+        let kept = self.arrangement();
+        let before = (self.shown.clone(), self.focused.clone(), kept.clone());
+        if !ids.is_empty() {
+            self.split(ids);
+        }
+        let count = self.shown.len();
+        self.arrangement = match arrangement {
+            Some(chosen) => chosen.for_count(count),
+            None if kept.weights.len() == count => kept,
+            None => Arrangement::even(kept.direction),
+        };
+        before != (self.shown.clone(), self.focused.clone(), self.arrangement())
     }
 
     pub fn split(&mut self, ids: &[ProfileId]) -> bool {
@@ -194,6 +218,9 @@ impl Panes {
             }
             (Some(at), None) => {
                 self.shown.remove(at);
+                if self.arrangement.weights.len() > at {
+                    self.arrangement.weights.remove(at);
+                }
                 None
             }
             (None, fallback) => {
@@ -243,6 +270,7 @@ pub struct Registry<H> {
     entries: RwLock<Vec<Entry<H>>>,
     panes: RwLock<Panes>,
     starting: RwLock<Option<ProfileId>>,
+    rev: AtomicU64,
 }
 
 impl<H> Default for Registry<H> {
@@ -251,8 +279,15 @@ impl<H> Default for Registry<H> {
             entries: RwLock::new(Vec::new()),
             panes: RwLock::new(Panes::default()),
             starting: RwLock::new(None),
+            rev: AtomicU64::new(1),
         }
     }
+}
+
+pub fn screen_changed(asked: u64, now: u64) -> String {
+    format!(
+        "screen_changed: the screen changed since rev {asked}; it is rev {now} now. read profiles.list again and decide with what is on screen"
+    )
 }
 
 impl<H> Registry<H> {
@@ -262,6 +297,29 @@ impl<H> Registry<H> {
 
     fn panes_mut(&self) -> std::sync::RwLockWriteGuard<'_, Panes> {
         self.panes.write().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn change(&self, edit: impl FnOnce(&mut Panes) -> bool) -> bool {
+        let changed = edit(&mut self.panes_mut());
+        if changed {
+            self.bump();
+        }
+        changed
+    }
+
+    pub fn rev(&self) -> u64 {
+        self.rev.load(Ordering::SeqCst)
+    }
+
+    pub fn bump(&self) -> u64 {
+        self.rev.fetch_add(1, Ordering::SeqCst) + 1
+    }
+
+    pub fn check_rev(&self, asked: Option<u64>) -> Result<(), String> {
+        match asked {
+            Some(asked) if asked != self.rev() => Err(screen_changed(asked, self.rev())),
+            _ => Ok(()),
+        }
     }
 
     pub fn insert(
@@ -285,10 +343,7 @@ impl<H> Registry<H> {
             .write()
             .unwrap_or_else(|e| e.into_inner())
             .get_or_insert_with(|| id.clone());
-        let mut panes = self.panes_mut();
-        if panes.shown.is_empty() {
-            panes.show(&id);
-        }
+        self.change(|panes| panes.shown.is_empty() && panes.show(&id));
         Ok(host)
     }
 
@@ -377,6 +432,8 @@ impl<H> Registry<H> {
             .or_else(|| entries.first().map(|entry| entry.id.clone()));
         drop(entries);
         panes.remove(id, next);
+        drop(panes);
+        self.bump();
         Some(removed.host)
     }
 
@@ -388,7 +445,7 @@ impl<H> Registry<H> {
     }
 
     pub fn show(&self, id: &ProfileId) -> bool {
-        self.get(id).is_some() && self.panes_mut().show(id)
+        self.get(id).is_some() && self.change(|panes| panes.show(id))
     }
 
     pub fn split(&self, ids: &[ProfileId]) -> bool {
@@ -397,7 +454,19 @@ impl<H> Registry<H> {
             .filter(|id| self.get(id).is_some())
             .cloned()
             .collect();
-        self.panes_mut().split(&hosted)
+        !hosted.is_empty() && self.change(|panes| panes.arrange(&hosted, None))
+    }
+
+    pub fn arrange(&self, ids: &[ProfileId], arrangement: Option<Arrangement>) -> bool {
+        let hosted: Vec<ProfileId> = ids
+            .iter()
+            .filter(|id| self.get(id).is_some())
+            .cloned()
+            .collect();
+        if hosted.is_empty() && !ids.is_empty() {
+            return false;
+        }
+        self.change(|panes| panes.arrange(&hosted, arrangement))
     }
 }
 
@@ -670,6 +739,67 @@ mod tests {
             .expect_err("already hosted");
         assert!(Arc::ptr_eq(&first, &again));
         assert_eq!(registry.all().len(), 1);
+    }
+
+    #[test]
+    fn every_screen_change_moves_the_rev_and_a_stale_rev_is_refused() {
+        use crate::studio::panel::Direction;
+        let registry = Registry::<Fake>::default();
+        let start = registry.rev();
+        let a = insert(&registry, "/h/prod");
+        let b = insert(&registry, "/h/prod-2");
+        let c = insert(&registry, "/h/prod-3");
+        let shown = registry.rev();
+        assert_eq!(shown, start + 1);
+        assert!(registry.check_rev(None).is_ok());
+        assert!(registry.check_rev(Some(shown)).is_ok());
+        assert!(registry.split(&[a.clone(), b.clone()]));
+        let split = registry.rev();
+        assert_eq!(split, shown + 1);
+        let refused = registry.check_rev(Some(shown)).expect_err("stale");
+        assert!(refused.starts_with("screen_changed: "), "{refused}");
+        assert!(refused.contains(&format!("rev {split} now")), "{refused}");
+        assert!(!registry.split(&[a.clone(), b.clone()]));
+        assert_eq!(registry.rev(), split);
+        let wide = Arrangement {
+            direction: Direction::Row,
+            weights: vec![2.0, 1.0],
+        };
+        assert!(registry.arrange(&[], Some(wide.clone())));
+        assert_eq!(registry.panes().arrangement(), wide);
+        assert!(!registry.arrange(&[], Some(wide.clone())));
+        assert!(registry.arrange(&[b.clone(), a.clone()], None));
+        assert_eq!(registry.panes().shown, vec![b.clone(), a.clone()]);
+        assert_eq!(registry.panes().arrangement(), wide);
+        assert!(registry.arrange(&[a.clone(), b.clone(), c.clone()], None));
+        assert_eq!(registry.panes().arrangement().weights, vec![1.0; 3]);
+        assert!(!registry.arrange(&[ProfileId::parse("gone").expect("id")], None));
+        let before = registry.rev();
+        assert!(registry.show(&c));
+        assert_eq!(registry.rev(), before + 1);
+        assert_eq!(registry.bump(), before + 2);
+        registry.remove(&c);
+        assert_eq!(registry.rev(), before + 3);
+        assert_eq!(
+            registry.panes().shown.len(),
+            registry.panes().arrangement().weights.len()
+        );
+    }
+
+    #[test]
+    fn removing_a_pane_drops_its_weight() {
+        let [a, b, c] = ["a", "b", "c"].map(|id| ProfileId::parse(id).expect("id"));
+        let mut panes = Panes::default();
+        assert!(panes.arrange(
+            &[a.clone(), b.clone(), c.clone()],
+            Some(Arrangement {
+                direction: crate::studio::panel::Direction::Row,
+                weights: vec![3.0, 2.0, 1.0],
+            })
+        ));
+        panes.remove(&b, None);
+        assert_eq!(panes.shown, vec![a, c]);
+        assert_eq!(panes.arrangement().weights, vec![3.0, 1.0]);
     }
 
     #[test]

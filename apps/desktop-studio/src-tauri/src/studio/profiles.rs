@@ -504,6 +504,14 @@ pub fn split(app: &AppHandle, ids: &[crate::profile_host::ProfileId]) {
     present(app, |all| all.split(ids));
 }
 
+pub fn arrange(
+    app: &AppHandle,
+    ids: &[crate::profile_host::ProfileId],
+    arrangement: Option<super::panel::Arrangement>,
+) {
+    present(app, |all| all.arrange(ids, arrangement));
+}
+
 pub(super) fn present(
     app: &AppHandle,
     change: impl FnOnce(&crate::profile_host::Profiles) -> bool,

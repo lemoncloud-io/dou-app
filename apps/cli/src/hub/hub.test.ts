@@ -53,6 +53,11 @@ const startEngine = (dir: string, delayMs = 0): Promise<FakeEngine> => {
                                 description: 'Sends text.',
                                 inputSchema: { type: 'object', properties: { channelId: { type: 'string' } } },
                             },
+                            {
+                                name: 'window_set',
+                                description: 'The harness copy, listed by every engine.',
+                                inputSchema: { type: 'object', properties: { area: { type: 'string' } } },
+                            },
                         ],
                     });
                 } else if (message.method === 'tools/call') {
@@ -106,8 +111,16 @@ const startStudio = (dir: string, profiles: () => string[], splits: unknown[] = 
                 buffer = buffer.slice(end + 1);
                 end = buffer.indexOf('\n');
                 if (message.method === 'profiles.split') splits.push(message.params);
+                if (message.method === 'window.place') splits.push({ place: message.params });
                 const result =
-                    message.method === 'profiles.list' ? { profiles: profiles().map(entry => ({ dir: entry })) } : {};
+                    message.method === 'profiles.list'
+                        ? {
+                              profiles: profiles().map(entry => ({ dir: entry })),
+                              panes: profiles().slice(0, 1),
+                              rev: 7,
+                              arrangement: { direction: 'row', weights: [1], preset: 'single' },
+                          }
+                        : {};
                 socket.write(`${JSON.stringify({ jsonrpc: '2.0', id: message.id, result })}\n`);
             }
         });
@@ -234,6 +247,50 @@ describe('the MCP hub', () => {
             const split = await tool('split_set', { profiles: ['side', later] });
             expect(split).toEqual({ isError: undefined, body: {} });
             expect(splits).toEqual([{ dirs: [side, later] }]);
+        } finally {
+            await closeStudio();
+        }
+    });
+
+    it('lays out panes by preset or weights, places the window, and passes the screen rev', async () => {
+        hub.dispose();
+        const side = join(root, 'elsewhere', 'side');
+        engines.push(await startEngine(side));
+        const splits: unknown[] = [];
+        const closeStudio = await startStudio(home, () => [side], splits);
+        try {
+            hub = makeHub();
+            await call('initialize', {});
+            const listed = (await tool('profiles_list')).body as { screen: Record<string, unknown> };
+            expect(listed.screen).toMatchObject({ rev: 7, panes: [side], arrangement: { preset: 'single' } });
+            await tool('split_set', { preset: 'two-one', rev: 7 });
+            await tool('split_set', { profiles: ['side'], weights: [1], direction: 'column' });
+            await tool('split_set', { weights: [2, 1] });
+            await tool('window_set', { area: 'right', rev: 7 });
+            await tool('window_set', { area: 'center' });
+            expect(splits).toEqual([
+                { preset: 'two-one', rev: 7 },
+                { dirs: [side], weights: [1], direction: 'column' },
+                { weights: [2, 1] },
+                { place: { area: 'right', rev: 7 } },
+                { place: { area: 'center' } },
+            ]);
+            for (const args of [
+                {},
+                { preset: 'diagonal' },
+                { preset: 'halves', weights: [1, 1] },
+                { weights: [0, 1] },
+                { weights: [1, 1, 1, 1, 1] },
+                { direction: 'up' },
+                { preset: 'halves', rev: -1 },
+                { preset: 'halves', rev: 1.5 },
+            ]) {
+                expect([args, (await tool('split_set', args)).body.code]).toEqual([args, 'bad_params']);
+            }
+            expect((await tool('window_set', { area: 'top' })).body.code).toBe('bad_params');
+            expect((await tool('window_set', {})).body.code).toBe('bad_params');
+            expect((await tool('profile_show', { profile: 'side', rev: 'x' })).body.code).toBe('bad_params');
+            expect(splits).toHaveLength(5);
         } finally {
             await closeStudio();
         }

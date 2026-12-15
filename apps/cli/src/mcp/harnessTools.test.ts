@@ -50,6 +50,20 @@ describe('studio harness tools', () => {
         ]);
     });
 
+    it('sends window_set as window.place with the area and an optional rev, and refuses bad ones', async () => {
+        const { calls, run } = setup();
+        await run('window_set', { area: 'left' });
+        await run('window_set', { area: 'center', rev: 4 });
+        expect(calls.map(({ method, params }) => [method, params])).toEqual([
+            ['window.place', { area: 'left' }],
+            ['window.place', { area: 'center', rev: 4 }],
+        ]);
+        expect(await codeOf(run('window_set', { area: 'top' }))).toBe('bad_params');
+        expect(await codeOf(run('window_set', { area: 'left', rev: -1 }))).toBe('bad_params');
+        expect(calls).toHaveLength(2);
+        expect(await codeOf(setup('read').run('window_set', { area: 'left' }))).toBe('tier_read_only');
+    });
+
     it('refuses a studio_set without a key or a value', async () => {
         const { calls, run } = setup();
         expect(await codeOf(run('studio_set', { value: true }))).toBe('bad_params');

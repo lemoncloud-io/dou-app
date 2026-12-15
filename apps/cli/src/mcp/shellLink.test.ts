@@ -29,6 +29,8 @@ describe('shellError', () => {
         ]);
         const hosted = shellError({ message: 'not_hosted: DoU Studio does not host this profile' });
         expect([hosted.code, hosted.message]).toEqual(['not_hosted', 'DoU Studio does not host this profile.']);
+        const moved = shellError({ message: 'screen_changed: the screen changed since rev 3; it is rev 4 now.' });
+        expect(moved.code).toBe('screen_changed');
     });
 
     it('maps unavailable and failed to Studio codes with fixed texts', () => {

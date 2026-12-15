@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-studio-pane-menu"
+description = "Enables the studio_pane_menu command without any pre-configured scope."
+commands.allow = ["studio_pane_menu"]
+
+[[permission]]
+identifier = "deny-studio-pane-menu"
+description = "Denies the studio_pane_menu command without any pre-configured scope."
+commands.deny = ["studio_pane_menu"]

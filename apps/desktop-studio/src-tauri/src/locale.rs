@@ -138,6 +138,11 @@ pub enum Text {
     PutRight,
     CloseProfile,
     DeleteProfile,
+    WindowPlacement,
+    PlaceLeft,
+    PlaceRight,
+    PlaceFull,
+    PlaceCenter,
 }
 
 pub fn text(lang: Lang, key: Text) -> &'static str {
@@ -181,6 +186,11 @@ pub fn text(lang: Lang, key: Text) -> &'static str {
         (Lang::Ko, PutRight) => "오른쪽 패널에 놓기",
         (Lang::Ko, CloseProfile) => "닫기",
         (Lang::Ko, DeleteProfile) => "삭제…",
+        (Lang::Ko, WindowPlacement) => "창 배치",
+        (Lang::Ko, PlaceLeft) => "화면 왼쪽 절반",
+        (Lang::Ko, PlaceRight) => "화면 오른쪽 절반",
+        (Lang::Ko, PlaceFull) => "화면 전체",
+        (Lang::Ko, PlaceCenter) => "가운데",
         (Lang::En, SignedIn) => "Signed in",
         (Lang::En, SignedInShared) => "Signed in · shared with the dou command",
         (Lang::En, Guest) => "Using DoU as a guest",
@@ -221,6 +231,11 @@ pub fn text(lang: Lang, key: Text) -> &'static str {
         (Lang::En, PutRight) => "Put in the Right Pane",
         (Lang::En, CloseProfile) => "Close",
         (Lang::En, DeleteProfile) => "Delete…",
+        (Lang::En, WindowPlacement) => "Window Placement",
+        (Lang::En, PlaceLeft) => "Left Half of the Screen",
+        (Lang::En, PlaceRight) => "Right Half of the Screen",
+        (Lang::En, PlaceFull) => "Whole Screen",
+        (Lang::En, PlaceCenter) => "Center",
     }
 }
 
@@ -276,6 +291,11 @@ mod tests {
             Text::PutRight,
             Text::CloseProfile,
             Text::DeleteProfile,
+            Text::WindowPlacement,
+            Text::PlaceLeft,
+            Text::PlaceRight,
+            Text::PlaceFull,
+            Text::PlaceCenter,
         ] {
             assert_ne!(text(Lang::Ko, key), text(Lang::En, key));
         }
