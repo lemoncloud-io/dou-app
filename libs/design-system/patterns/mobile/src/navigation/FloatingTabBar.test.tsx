@@ -159,6 +159,23 @@ describe('FloatingTabBar', () => {
         expect(screen.getByRole('button', { name: '알림' })).toBeInTheDocument();
     });
 
+    it('scales a dot and a count in only when they appear while the bar is on screen', () => {
+        const bell = (extra: Partial<FloatingTabBarItem>): FloatingTabBarItem[] => [
+            { key: 'chat', label: 'Chat', icon: <span>c</span>, badge: 4 },
+            { key: 'bell', label: 'Alerts', icon: <span>b</span>, ...extra },
+        ];
+        const { container, rerender } = render(<FloatingTabBar items={bell({ dot: true })} onSelect={jest.fn()} />);
+        const dot = () => container.querySelector('[data-dot]');
+        const count = () => screen.getByText('4');
+        expect(dot()).not.toHaveClass('animate-in');
+        expect(count()).not.toHaveClass('animate-in');
+
+        rerender(<FloatingTabBar items={bell({})} onSelect={jest.fn()} />);
+        rerender(<FloatingTabBar items={bell({ dot: true })} onSelect={jest.fn()} />);
+        expect(dot()).toHaveClass('animate-in', 'zoom-in-0', 'ease-spring', 'duration-base');
+        expect(count()).not.toHaveClass('animate-in');
+    });
+
     it('spreads four tabs across the full width, the unselected ones sharing the room', () => {
         const four: FloatingTabBarItem[] = [
             { key: 'chat', label: 'Chat', icon: <span>c</span> },

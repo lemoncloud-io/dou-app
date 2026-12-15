@@ -96,6 +96,16 @@ describe('useStackIn', () => {
         expect(animate).not.toHaveBeenCalled();
     });
 
+    it('skips the animation while the page is hidden', () => {
+        const { animate, rowRef, contentRef } = setup();
+        const visibility = jest.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+
+        renderHook(() => useStackIn(rowRef, contentRef, true));
+
+        expect(animate).not.toHaveBeenCalled();
+        visibility.mockRestore();
+    });
+
     it('cancels the animation and releases the clip on unmount', () => {
         const { row, content, animation, rowRef, contentRef } = setup();
 

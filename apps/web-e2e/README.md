@@ -267,7 +267,7 @@ await chaos.expireToken({ refreshFailures: 1 }); // next sign-in refused as expi
 chaos.recovered('relay socket signed in again');
 ```
 
-Two choices in how the faults are made decide what a scenario can trust:
+These choices in how the faults are made decide what a scenario can trust:
 
 - **A refused socket fails the way an unreachable host does.** While the relay is down or the device
   offline, a socket the page opens is connected to its real `.test` address, which never resolves:
@@ -288,8 +288,16 @@ Two choices in how the faults are made decide what a scenario can trust:
   connection closes before the delay ends, its handler never runs: a dead connection's request must
   not move the fakes' state (the place a cloud session sits on, say) under the connection that
   replaced it, which the real server would not do either.
+- **A slow disk is the fake shell's, outside the timeline.** Inside the shell the chat cache is the
+  app's SQLite over the bridge, which the fake shell answers from memory; a scenario may slow one of
+  its replies with `shell.handle`, wrapping `shell.cache.handlers()`. `chaos` does not know about it,
+  so the spec counts the replies it held and fails when there were none.
+  `send-confirm-slow-cache.spec.ts` holds each read of a pending send's row by 200 ms, which keeps the
+  swap of a confirmed send (write the server row, then delete the pending one) open past the 50 ms
+  list re-emit, as a busy phone does.
 
-The scenarios in `src/specs/chaos/` are on the riskiest flows: a message sent offline, a room entered
+The scenarios in `src/specs/chaos/` are on the riskiest flows: a message sent offline, a message
+confirmed while the cache is slow, a room entered
 while the relay is down, a room whose first page is refused, a cloud entry and a place switch on a failing cloud, a credential that
 expired in the background, and a cold start whose side reads fail. Where the page may legitimately
 take one of two paths — a refused switch retried by itself or rolled back — the scenario asserts the
@@ -299,8 +307,8 @@ session) and then that trying again gets there.
 ## Load
 
 The `@load` scenarios (`src/specs/load/`) put bulk data behind the same fake relay — 200 rooms, a
-5,000-message room, 200 photos served as real PNGs, 300 messages pushed into an open room, typing in a
-room showing about 230 rows — and
+5,000-message room, 200 photos served as real PNGs, 300 messages pushed into an open room, 50 messages moving rooms
+to the top of a 300-room home, typing in a room showing about 230 rows — and
 measure: time until something is on screen, time per older page, the JS heap (Chromium only; WebKit
 does not expose it to Playwright), and how many requests the page made. `evidence.metric(...)` attaches
 each number, and the report shows the median over the run's repeats (`e2e-load` repeats each scenario

@@ -14,13 +14,7 @@ import {
 import type { MyInviteView } from '@lemoncloud/chatic-backend-api';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
-import {
-    ActivityCountBadge,
-    Badge,
-    DefaultAvatar,
-    ImageAvatar,
-    UnreadBadge,
-} from '@chatic/design-system-components-mobile';
+import { ActivityCountBadge, Badge, DefaultAvatar, ImageAvatar } from '@chatic/design-system-components-mobile';
 import {
     CollapsibleSection,
     ListRow,
@@ -61,6 +55,8 @@ import { useNotificationStore } from '../../../stores/useNotificationStore';
 import { channelBadges, type ChannelBadges } from '../../../utils/notifications';
 import { useChannelRowActions } from '../hooks/useChannelRowActions';
 import { useComposerDraftStore } from '../../channels/stores/useComposerDraftStore';
+import { useRoomListMotion } from '../hooks/useRoomListMotion';
+import { ChannelUnreadBadge } from './ChannelUnreadBadge';
 
 const ChannelSkeleton = ({ delayMs = 0 }: { delayMs?: number }) => (
     <div className="flex animate-pulse items-center gap-3 px-4 py-3" style={{ animationDelay: `${delayMs}ms` }}>
@@ -87,6 +83,7 @@ const ChannelItem = ({
     lastChat,
     lastChatSender,
     inboxActivity,
+    animate,
 }: {
     channel: DomainChannel;
     unread: number;
@@ -102,6 +99,7 @@ const ChannelItem = ({
     lastChat?: DomainChat;
     lastChatSender?: string;
     inboxActivity?: ChannelBadges;
+    animate: boolean;
 }) => {
     const { t, i18n } = useTranslation();
     const navigate = useNavigateWithTransition();
@@ -241,7 +239,7 @@ const ChannelItem = ({
                             count={inboxActivity?.threads ?? 0}
                             label={t('channelList.activity.threads', { count: inboxActivity?.threads ?? 0 })}
                         />
-                        <UnreadBadge count={unread} variant="pill" />
+                        <ChannelUnreadBadge count={unread} animate={animate} />
                     </div>
                 </div>
             }
@@ -412,6 +410,9 @@ export const ChannelList = ({
         [channels, lastActivities, unreadByChannel, sortMethod, pinnedChannelIds, leadsWithSelf]
     );
 
+    const roomKeys = useMemo(() => sortedChannels.map(channel => channel.id), [sortedChannels]);
+    const { listRef, animate } = useRoomListMotion<HTMLDivElement>(roomKeys, sid);
+
     const showGroupCreate = canCreate && (!isDefaultCloud || !isPro);
 
     const createMenu =
@@ -452,41 +453,46 @@ export const ChannelList = ({
                     />
                 ))
             ) : (
-                sortedChannels.map(channel => {
-                    const join = joinByChannel?.get(channel.id);
-                    const pinned =
-                        !(leadsWithSelf && channel.stereo === 'self') && (pinnedChannelIds?.has(channel.id) ?? false);
-                    const notifyLevel = notifyLevelOf(join?.notify, channel.stereo === 'dm');
-                    const muted = notifyLevel === 'none';
-                    const { leading, trailing } = swipeActionsFor(channel, join, pinned, muted);
-                    return (
-                        <SwipeActionRow
-                            key={channel.id}
-                            leadingActions={leading}
-                            trailingActions={trailing}
-                            open={openRow?.id === channel.id ? openRow.side : null}
-                            onOpenChange={side => setOpenRow(side ? { id: channel.id, side } : null)}
-                            onReveal={() => haptics.play('selection')}
-                        >
-                            <ChannelItem
-                                channel={channel}
-                                unread={unreadByChannel[channel.id] ?? 0}
-                                myNick={myNick}
-                                myThumbnail={myThumbnail}
-                                joinNick={join?.nick}
-                                uid={uid ?? undefined}
-                                dmPeer={dmPeers.get(channel.id)}
-                                pinned={pinned}
-                                muted={muted}
-                                mentionOnly={notifyLevel === 'mention'}
-                                myMemberId={join?.userId}
-                                lastChat={lastActivities.get(channel.id)}
-                                lastChatSender={lastChatSenders.get(channel.id)}
-                                inboxActivity={activityByChannel.get(channel.id)}
-                            />
-                        </SwipeActionRow>
-                    );
-                })
+                <div ref={listRef} className="flex flex-col">
+                    {sortedChannels.map(channel => {
+                        const join = joinByChannel?.get(channel.id);
+                        const pinned =
+                            !(leadsWithSelf && channel.stereo === 'self') &&
+                            (pinnedChannelIds?.has(channel.id) ?? false);
+                        const notifyLevel = notifyLevelOf(join?.notify, channel.stereo === 'dm');
+                        const muted = notifyLevel === 'none';
+                        const { leading, trailing } = swipeActionsFor(channel, join, pinned, muted);
+                        return (
+                            <div key={channel.id} data-flip-key={channel.id}>
+                                <SwipeActionRow
+                                    leadingActions={leading}
+                                    trailingActions={trailing}
+                                    open={openRow?.id === channel.id ? openRow.side : null}
+                                    onOpenChange={side => setOpenRow(side ? { id: channel.id, side } : null)}
+                                    onReveal={() => haptics.play('selection')}
+                                >
+                                    <ChannelItem
+                                        channel={channel}
+                                        unread={unreadByChannel[channel.id] ?? 0}
+                                        myNick={myNick}
+                                        myThumbnail={myThumbnail}
+                                        joinNick={join?.nick}
+                                        uid={uid ?? undefined}
+                                        dmPeer={dmPeers.get(channel.id)}
+                                        pinned={pinned}
+                                        muted={muted}
+                                        mentionOnly={notifyLevel === 'mention'}
+                                        myMemberId={join?.userId}
+                                        lastChat={lastActivities.get(channel.id)}
+                                        lastChatSender={lastChatSenders.get(channel.id)}
+                                        inboxActivity={activityByChannel.get(channel.id)}
+                                        animate={animate}
+                                    />
+                                </SwipeActionRow>
+                            </div>
+                        );
+                    })}
+                </div>
             )}
             {rowActions.dialog}
         </>

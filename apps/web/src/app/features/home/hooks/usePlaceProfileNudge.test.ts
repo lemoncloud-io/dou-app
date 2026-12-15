@@ -42,6 +42,29 @@ beforeEach(() => {
 });
 
 describe('usePlaceProfileNudge', () => {
+    it.each([
+        ['the read answered absent', () => undefined, true],
+        ['the read answered present', () => mockUsePlaceProfileAbsent.mockReturnValue({ absent: false }), true],
+        ['no place is selected', () => (mockSid = null), true],
+        ['a switch is in flight', () => (mockSwitches = { 'session/switch-site': 1 }), true],
+        ['the read is still out', () => mockUsePlaceProfileAbsent.mockReturnValue({ absent: undefined }), false],
+    ])('is settled when %s: %s', (_label, setup, expected) => {
+        setup();
+        const { result } = renderHook(() => usePlaceProfileNudge(settled));
+
+        expect(result.current.isSettled).toBe(expected);
+    });
+
+    it('is settled by a cached nick or a dismissal without waiting for the read', () => {
+        mockUsePlaceProfileAbsent.mockReturnValue({ absent: undefined, markPresent: mockMarkPresent });
+        const { result: withNick } = renderHook(() => usePlaceProfileNudge({ nick: 'Raine' }));
+        expect(withNick.current.isSettled).toBe(true);
+
+        usePlaceProfileBannerStore.getState().dismiss('site-1@user-1');
+        const { result: dismissed } = renderHook(() => usePlaceProfileNudge(settled));
+        expect(dismissed.current.isSettled).toBe(true);
+    });
+
     it('shows once the server says I have no profile in the active place', () => {
         const { result } = renderHook(() => usePlaceProfileNudge(settled));
 

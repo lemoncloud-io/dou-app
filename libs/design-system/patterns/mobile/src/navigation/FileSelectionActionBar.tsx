@@ -3,6 +3,8 @@ import * as React from 'react';
 import { cn } from '@chatic/design-system-primitives';
 import { useToastLiftOverInset } from '@chatic/design-system-primitives/components/ui/toaster';
 
+const SAFE_INSET = ['--safe-bottom'] as const;
+
 export interface FileSelectionAction {
     key: string;
     icon: React.ReactNode;
@@ -32,7 +34,7 @@ export const FileSelectionActionBar = ({
         const next = ref.current?.offsetHeight || null;
         if (next !== height) setHeight(next);
     });
-    useToastLiftOverInset(height);
+    useToastLiftOverInset(height, SAFE_INSET);
 
     return (
         <div

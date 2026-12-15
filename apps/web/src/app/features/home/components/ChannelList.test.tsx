@@ -94,7 +94,12 @@ jest.mock('@chatic/design-system-components-mobile', () => ({
     ImageAvatar: ({ src }: any) => <img alt="" src={src} data-testid="image-avatar" />,
     SubscriptionBadge: ({ tier }: any) => <span data-testid="tier-badge">{tier}</span>,
     StatusBadge: ({ label }: any) => <span data-testid="status-badge">{label}</span>,
-    UnreadBadge: ({ count }: any) => <span data-testid="unread">{count}</span>,
+}));
+jest.mock('../hooks/useRoomListMotion', () => ({
+    useRoomListMotion: () => ({ listRef: { current: null }, animate: false }),
+}));
+jest.mock('./ChannelUnreadBadge', () => ({
+    ChannelUnreadBadge: ({ count }: any) => (count > 0 ? <span data-testid="unread">{count}</span> : null),
 }));
 jest.mock('@chatic/design-system-patterns-mobile', () => ({
     CollapsibleSection: ({ actions, children, count, open, onOpenChange }: any) => (

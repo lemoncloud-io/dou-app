@@ -1,9 +1,11 @@
-import { useRef, type MouseEvent as ReactMouseEvent } from 'react';
+import { useMemo, useRef, type MouseEvent as ReactMouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { cn } from '@chatic/design-system-primitives';
 import { ReactionAddButton, ReactionChip } from '@chatic/design-system-chat-mobile';
 
+import { useReactionPop } from '../hooks/useReactionPop';
+import type { RoomMotionGate } from '../hooks/useRoomMotion';
 import type { ReactionTally } from '../utils/foldReactions';
 import { LONG_PRESS_DELAY_MS } from '../utils/longPress';
 
@@ -14,6 +16,7 @@ interface ReactionChipsProps {
     onAdd?: () => void;
     onShowReactors?: (key: string) => void;
     align?: 'start' | 'end';
+    motionGate?: RoomMotionGate;
 }
 
 export const ReactionChips = ({
@@ -23,8 +26,15 @@ export const ReactionChips = ({
     onAdd,
     onShowReactors,
     align = 'start',
+    motionGate,
 }: ReactionChipsProps) => {
     const { t } = useTranslation();
+
+    const counts = useMemo(
+        () => tallies.map(tally => ({ emoji: tally.emoji, count: tally.userIds.length })),
+        [tallies]
+    );
+    const chipRef = useReactionPop(counts, motionGate);
 
     const timerRef = useRef<number | null>(null);
     const longPressFiredRef = useRef(false);
@@ -64,6 +74,7 @@ export const ReactionChips = ({
                 return (
                     <ReactionChip
                         key={tally.emoji}
+                        ref={chipRef(tally.emoji)}
                         emoji={tally.emoji}
                         count={tally.userIds.length}
                         mine={tally.mine}

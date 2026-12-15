@@ -125,11 +125,21 @@ import { useRecentEmojiStore } from '../stores/useRecentEmojiStore';
 import { ROUTES } from '../../../routes/paths';
 import { RoomMiniPlayer } from '../components/RoomMiniPlayer';
 import { useRoomAudioSurface } from '../hooks/useRoomAudioSurface';
+import { useCalmFeed } from '../hooks/useCalmFeed';
+import { useStackInArrivals, type FeedRow } from '../hooks/useStackInArrivals';
 import { readCursorOf, readPositionOf, unreadOf } from '../../../utils/countUnread';
 
 const MAX_INPUT_LENGTH = 5000;
 
 const LIST_COMPOSER_GAP = 16;
+
+const messageRowKey = (message: ClientChatView): string => message.tempId ?? message.id ?? '';
+
+const feedRowOf = (chat: Pick<ClientChatView, 'tempId' | 'id' | 'chatNo' | 'createdAtMs'>): FeedRow => ({
+    key: chat.tempId ?? chat.id ?? '',
+    chatNo: chat.chatNo,
+    createdAtMs: chat.createdAtMs,
+});
 
 const clearComposer = (list: HTMLElement | null, height: number) => {
     if (list) list.style.paddingBottom = `${height + LIST_COMPOSER_GAP}px`;
@@ -524,6 +534,14 @@ export const ChannelRoomPage = () => {
         readingHistoryRef,
         onReadingRow: revalidateAround,
     });
+
+    const motionLive = !isChatLoading && !isLandingPending && !isJumpPending;
+    const feedRows = useMemo(() => messages.map(feedRowOf), [messages]);
+    const rawFeedRows = useMemo(() => rawChats.map(feedRowOf), [rawChats]);
+    const calmFeed = useCalmFeed(rawFeedRows);
+    const motionGate = useRef(motionLive);
+    motionGate.current = motionLive && calmFeed;
+    const stackInArrivals = useStackInArrivals(feedRows, motionLive);
 
     useEffect(() => {
         const raw = searchParams.get('chatNo');
@@ -1329,9 +1347,13 @@ export const ChannelRoomPage = () => {
 
                                                     return (
                                                         <StackInRow
-                                                            key={message.tempId ?? message.id}
+                                                            key={messageRowKey(message)}
                                                             data-chat-no={message.chatNo}
-                                                            enter={!!message.isPending && message.isOwner}
+                                                            enter={
+                                                                (!!message.isPending && message.isOwner) ||
+                                                                (stackInArrivals.has(messageRowKey(message)) &&
+                                                                    !readingHistoryRef.current)
+                                                            }
                                                         >
                                                             <MemoChannelMessageRow
                                                                 message={message}
@@ -1401,6 +1423,7 @@ export const ChannelRoomPage = () => {
                                                                         : undefined
                                                                 }
                                                                 onOpenProfile={rowActions.openProfile}
+                                                                motionGate={motionGate}
                                                             />
                                                         </StackInRow>
                                                     );

@@ -10,6 +10,7 @@ import {
     Toaster,
     useToastLift,
 } from '@chatic/design-system-primitives/components/ui/toaster';
+import { ToastAction } from '@chatic/design-system-primitives/components/ui/toast';
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 describe('snackbar (ui-kit Toaster in apps/web)', () => {
@@ -184,6 +185,38 @@ describe('snackbar (ui-kit Toaster in apps/web)', () => {
             act(() => void toast({ title: 'Reconnecting.', duration: Infinity }));
             act(() => void jest.advanceTimersByTime(SNACKBAR_ERROR_DURATION_MS * 3));
             expect(state('Reconnecting.')).toBe('open');
+        });
+
+        it('keeps a snackbar with an action up as long as an error, so the action can be reached', () => {
+            render(<Toaster label="Notifications" closeLabel="Close" />);
+            act(
+                () =>
+                    void toast({
+                        title: 'Hidden from this room.',
+                        action: <ToastAction altText="Undo">Undo</ToastAction>,
+                    })
+            );
+
+            act(() => void jest.advanceTimersByTime(TOAST_DURATION_MS + 500));
+            expect(state('Hidden from this room.')).toBe('open');
+            act(() => void jest.advanceTimersByTime(SNACKBAR_ERROR_DURATION_MS - TOAST_DURATION_MS));
+            expect(state('Hidden from this room.')).toBe('closed');
+        });
+
+        it('closes at once for a duration of zero', () => {
+            render(<Toaster label="Notifications" closeLabel="Close" />);
+            act(() => void toast({ title: 'Saved.', duration: 0 }));
+            act(() => void jest.advanceTimersByTime(1));
+
+            expect(state('Saved.')).toBe('closed');
+        });
+
+        it('leaves no timer behind when the toaster unmounts', () => {
+            const view = render(<Toaster label="Notifications" closeLabel="Close" />);
+            raise();
+            view.unmount();
+
+            expect(jest.getTimerCount()).toBe(0);
         });
 
         it('hands focus to the region when it closes with focus inside it', () => {
