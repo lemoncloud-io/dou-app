@@ -14,8 +14,10 @@
         'studio_profile_show',
         'studio_profiles',
         'studio_profiles_all',
+        'studio_pane_menu',
         'studio_set_expanded',
-        'studio_split',
+        'studio_split_set',
+        'studio_window_place',
     ]);
     let profile = null;
     const scoped = (command, args) =>

@@ -50,6 +50,26 @@ interface ToolSpec {
     annotations?: Record<string, unknown>;
 }
 
+export const SPLIT_PRESETS = ['single', 'halves', 'stacked', 'two-one', 'thirds', 'grid'];
+export const SPLIT_DIRECTIONS = ['row', 'column', 'grid'];
+export const WINDOW_AREAS = ['left', 'right', 'full', 'center'];
+const MAX_WEIGHT = 100;
+
+const REV_PROPERTY = {
+    type: 'integer',
+    minimum: 0,
+    description:
+        'The screen rev from profiles_list. When the screen changed since, the call is refused with screen_changed and nothing moves; read profiles_list again. Leave it out to apply regardless.',
+};
+
+const revOf = (value: unknown): number | undefined => {
+    if (value === undefined || value === null) return undefined;
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+        throw new AgentToolError('bad_params', 'rev is the whole number profiles_list gives as screen.rev.');
+    }
+    return value;
+};
+
 const PROFILE_PROPERTY = {
     type: 'string',
     description:
@@ -138,7 +158,7 @@ export const HUB_TOOLS: ToolSpec[] = [
         name: 'profile_show',
         description:
             'Show a profile in DoU Studio: puts it in the focused pane and focuses it, opening it in Studio when needed. Changes what the person sees; use it when asked.',
-        inputSchema: object({ profile: PROFILE_PROPERTY }, ['profile']),
+        inputSchema: object({ profile: PROFILE_PROPERTY, rev: REV_PROPERTY }, ['profile']),
     },
     {
         name: 'profile_close',
@@ -149,12 +169,29 @@ export const HUB_TOOLS: ToolSpec[] = [
     {
         name: 'split_set',
         description:
-            'Show 1 to 4 profiles side by side in DoU Studio, in this order. Changes what the person sees; use it when asked.',
-        inputSchema: object({ profiles: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 4 } }, [
-            'profiles',
-        ]),
+            'Lay out DoU Studio panes. profiles: 1 to 4 profiles in pane order (left to right, or top to bottom). preset: single, halves, stacked (top and bottom), two-one (wide left), thirds or grid (2 x 2); without profiles it fills from the tabs. weights: the share of each pane, [1,1] is exactly half each, [2,1] two thirds and one third; without profiles they apply to the panes on screen. direction: row, column or grid. A column stays at least 280 px wide, so a narrow window wraps. Changes what the person sees; use it when asked.',
+        inputSchema: object({
+            profiles: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 4 },
+            preset: { type: 'string', enum: SPLIT_PRESETS },
+            weights: {
+                type: 'array',
+                items: { type: 'number', exclusiveMinimum: 0, maximum: MAX_WEIGHT },
+                minItems: 1,
+                maxItems: 4,
+            },
+            direction: { type: 'string', enum: SPLIT_DIRECTIONS },
+            rev: REV_PROPERTY,
+        }),
+    },
+    {
+        name: 'window_set',
+        description:
+            'Place the DoU Studio window on the screen it is on: left or right is exactly half of the screen work area, full is all of it, center keeps the size and centres it. Changes what the person sees; use it when asked.',
+        inputSchema: object({ area: { type: 'string', enum: WINDOW_AREAS }, rev: REV_PROPERTY }, ['area']),
     },
 ];
+
+const HUB_TOOL_NAMES = new Set(HUB_TOOLS.map(tool => tool.name));
 
 export const withProfileParam = (tool: ToolSpec): ToolSpec => {
     const schema = tool.inputSchema ?? object({});
@@ -195,6 +232,7 @@ type StudioEntry = { dir?: string; shown?: boolean; focused?: boolean };
 interface StudioView {
     studio: string | null;
     entries: StudioEntry[];
+    screen?: Record<string, unknown> | null;
 }
 
 export interface Hub {
@@ -322,14 +360,26 @@ export const createHub = ({
             return { studio: null, entries: [] };
         }
         let entries: StudioEntry[] = [];
+        let screen: Record<string, unknown> | null = null;
         try {
-            const listed = (await shell(studio)('profiles.list')) as { profiles?: StudioEntry[] };
+            const listed = (await shell(studio)('profiles.list')) as Record<string, unknown> & {
+                profiles?: StudioEntry[];
+            };
             entries = listed.profiles ?? [];
+            if (typeof listed.rev === 'number') {
+                screen = {
+                    rev: listed.rev,
+                    panes: listed.panes ?? [],
+                    focused: listed.focused ?? null,
+                    arrangement: listed.arrangement ?? null,
+                    window: listed.window ?? null,
+                };
+            }
         } catch {
             entries = [];
         }
         settle(entries.map(entry => entry.dir).filter((dir): dir is string => typeof dir === 'string' && !!dir));
-        return { studio, entries };
+        return { studio, entries, screen };
     };
 
     const loadEngineTools = (): Promise<ToolSpec[]> => {
@@ -337,7 +387,7 @@ export const createHub = ({
         loadingTools ??= (async () => {
             const upstream = await upstreamFor(defaultDir(), true);
             const listed = (await upstream.request('tools/list')) as { tools?: ToolSpec[] };
-            engineTools = (listed.tools ?? []).map(withProfileParam);
+            engineTools = (listed.tools ?? []).filter(tool => !HUB_TOOL_NAMES.has(tool.name)).map(withProfileParam);
             if (listedWithoutEngine) write({ method: 'notifications/tools/list_changed' });
             return engineTools;
         })().finally(() => {
@@ -421,7 +471,7 @@ export const createHub = ({
 
     const hubTools: Record<string, (args: Record<string, unknown>) => Promise<unknown>> = {
         profiles_list: async () => {
-            const { studio, entries } = await connectAll();
+            const { studio, entries, screen } = await connectAll();
             const chosen = profileKey(defaultDir());
             const profiles = await Promise.all(
                 known().map(async dir => {
@@ -440,7 +490,7 @@ export const createHub = ({
                     };
                 })
             );
-            return { profiles, studio: studio !== null };
+            return screen ? { profiles, studio: true, screen } : { profiles, studio: studio !== null };
         },
         profile_create: async args => {
             const stage = stageOf(args.stage, roots.stage);
@@ -589,7 +639,8 @@ export const createHub = ({
         },
         profile_show: async args => {
             const dir = await target(args);
-            const shown = await studioCall('profiles.show', { dir }, 'split view');
+            const rev = revOf(args.rev);
+            const shown = await studioCall('profiles.show', rev === undefined ? { dir } : { dir, rev }, 'split view');
             clearStopped(dir);
             starter.forget?.(dir);
             return shown;
@@ -603,13 +654,60 @@ export const createHub = ({
             return { ...closed, profile: folderOf(dir), closed: true };
         },
         split_set: async args => {
-            const list = Array.isArray(args.profiles) ? args.profiles : [];
-            if (list.length < 1 || list.length > 4 || list.some(ref => typeof ref !== 'string')) {
-                throw new AgentToolError('bad_params', 'profiles holds 1 to 4 profiles.');
+            const params: Record<string, unknown> = {};
+            if (args.profiles !== undefined) {
+                const list = Array.isArray(args.profiles) ? args.profiles : [];
+                if (list.length < 1 || list.length > 4 || list.some(ref => typeof ref !== 'string')) {
+                    throw new AgentToolError('bad_params', 'profiles holds 1 to 4 profiles.');
+                }
+                const dirs: string[] = [];
+                for (const ref of list as string[]) dirs.push(await resolveKnown(ref));
+                params.dirs = dirs;
             }
-            const dirs: string[] = [];
-            for (const ref of list as string[]) dirs.push(await resolveKnown(ref));
-            return studioCall('profiles.split', { dirs }, 'split view');
+            if (args.preset !== undefined) {
+                if (typeof args.preset !== 'string' || !SPLIT_PRESETS.includes(args.preset)) {
+                    throw new AgentToolError('bad_params', `preset is one of ${SPLIT_PRESETS.join(', ')}.`);
+                }
+                params.preset = args.preset;
+            }
+            if (args.weights !== undefined) {
+                const weights = Array.isArray(args.weights) ? args.weights : [];
+                const valid = (weight: unknown): boolean =>
+                    typeof weight === 'number' && Number.isFinite(weight) && weight > 0 && weight <= MAX_WEIGHT;
+                if (weights.length < 1 || weights.length > 4 || !weights.every(valid)) {
+                    throw new AgentToolError(
+                        'bad_params',
+                        `weights holds 1 to 4 numbers above 0 and at most ${MAX_WEIGHT}, one per pane.`
+                    );
+                }
+                params.weights = weights;
+            }
+            if (args.direction !== undefined) {
+                if (typeof args.direction !== 'string' || !SPLIT_DIRECTIONS.includes(args.direction)) {
+                    throw new AgentToolError('bad_params', `direction is one of ${SPLIT_DIRECTIONS.join(', ')}.`);
+                }
+                params.direction = args.direction;
+            }
+            if (params.preset !== undefined && (params.weights !== undefined || params.direction !== undefined)) {
+                throw new AgentToolError('bad_params', 'preset sets the direction and weights; pass one or the other.');
+            }
+            if (Object.keys(params).length === 0) {
+                throw new AgentToolError('bad_params', 'Pass profiles, preset, weights or direction.');
+            }
+            const rev = revOf(args.rev);
+            if (rev !== undefined) params.rev = rev;
+            return studioCall('profiles.split', params, 'split view');
+        },
+        window_set: async args => {
+            if (typeof args.area !== 'string' || !WINDOW_AREAS.includes(args.area)) {
+                throw new AgentToolError('bad_params', `area is one of ${WINDOW_AREAS.join(', ')}.`);
+            }
+            const rev = revOf(args.rev);
+            return studioCall(
+                'window.place',
+                rev === undefined ? { area: args.area } : { area: args.area, rev },
+                'window placement'
+            );
         },
     };
 

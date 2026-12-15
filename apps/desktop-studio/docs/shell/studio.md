@@ -82,21 +82,21 @@ Every change emits the event `studio-changed` to the `studio` webview only, with
 
 Calls from the Studio view may change anything, the table included. Calls from `shell.sock` (an agent, the MCP tools, `dou-shellctl`) act only inside allowed areas and may turn an area off but never on. `chat` stays off for everyone, the Studio view included, until it has a method: turning it on answers `unavailable`, and a stored `true` is read as off. A refusal answers `not_allowed` with the area (`the agent may not change net`, or `may not read` for `logs`, `events` and `shot`).
 
-| Area       | Default | Covers                                                                                             |
-| ---------- | ------- | -------------------------------------------------------------------------------------------------- |
-| `screen`   | allowed | `screen.*`, `panel.expanded`, `profiles.list`, `profiles.show`, `profiles.split`, `profiles.close` |
-| `net`      | allowed | `net.*`                                                                                            |
-| `notify`   | allowed | `notify.*`, `studio.push`                                                                          |
-| `logs`     | allowed | `logs_tail`                                                                                        |
-| `events`   | allowed | `studio.events`                                                                                    |
-| `shot`     | allowed | `screenshot`, `page.query`, the panel covered unless `logs` and `events` allowed                   |
-| `theme`    | off     | `theme.*`                                                                                          |
-| `app`      | off     | `app.*`                                                                                            |
-| `checkout` | off     | `checkout.*`                                                                                       |
-| `env`      | off     | `env.source`, `app_source` with `set`                                                              |
-| `input`    | off     | `page.scroll`, `page.click`, `page.type`, `page.key`                                               |
-| `eval`     | off     | `page.eval`, on a profile showing a local web only                                                 |
-| `chat`     | off     | sending chat from the page (no method yet)                                                         |
+| Area       | Default | Covers                                                                                                             |
+| ---------- | ------- | ------------------------------------------------------------------------------------------------------------------ |
+| `screen`   | allowed | `screen.*`, `panel.expanded`, `profiles.list`, `profiles.show`, `profiles.split`, `profiles.close`, `window.place` |
+| `net`      | allowed | `net.*`                                                                                                            |
+| `notify`   | allowed | `notify.*`, `studio.push`                                                                                          |
+| `logs`     | allowed | `logs_tail`                                                                                                        |
+| `events`   | allowed | `studio.events`                                                                                                    |
+| `shot`     | allowed | `screenshot`, `page.query`, the panel covered unless `logs` and `events` allowed                                   |
+| `theme`    | off     | `theme.*`                                                                                                          |
+| `app`      | off     | `app.*`                                                                                                            |
+| `checkout` | off     | `checkout.*`                                                                                                       |
+| `env`      | off     | `env.source`, `app_source` with `set`                                                                              |
+| `input`    | off     | `page.scroll`, `page.click`, `page.type`, `page.key`                                                               |
+| `eval`     | off     | `page.eval`, on a profile showing a local web only                                                                 |
+| `chat`     | off     | sending chat from the page (no method yet)                                                                         |
 
 `studio.get` is always allowed.
 
@@ -108,12 +108,13 @@ Calls from the Studio view may change anything, the table included. Calls from `
 
 A ring of the last 500 entries, each `{ cursor, at, kind, data }`, with a cursor that only grows:
 
-| Kind      | Data                                                                                      |
-| --------- | ----------------------------------------------------------------------------------------- |
-| `changed` | `{ key, value, origin }`, `origin` `person` or `agent`                                    |
-| `error`   | `{ key, origin, error: { code, message, area } }`: a refused change or a failed apply     |
-| `push`    | `{ test, route }`, plus `title` and `origin` for a test push; a real push carries no text |
-| `page`    | `{ event: "finished", path }`                                                             |
+| Kind      | Data                                                                                                                                                                                       |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `changed` | `{ key, value, origin }`, `origin` `person` or `agent`                                                                                                                                     |
+| `error`   | `{ key, origin, error: { code, message, area } }`: a refused change or a failed apply                                                                                                      |
+| `push`    | `{ test, route }`, plus `title` and `origin` for a test push; a real push carries no text                                                                                                  |
+| `page`    | `{ event: "finished", path }`                                                                                                                                                              |
+| `screen`  | `{ rev, change, panes, focused, arrangement }`: the panes, the focus, the weights or the window placement changed ([Layout and window placement](./README.md#layout-and-window-placement)) |
 
 `studio.events { cursor, timeoutMs }` answers the entries after `cursor`, or waits up to `timeoutMs` (at most 30 s) for one. `dropped` counts entries that fell out of the ring since `cursor`; `reset` is true when `cursor` came from an earlier run, and the whole ring comes back.
 

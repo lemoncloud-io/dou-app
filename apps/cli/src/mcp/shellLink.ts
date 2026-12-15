@@ -13,7 +13,15 @@ const unavailable = (): AgentToolError =>
 
 const AREA_HINT = 'The person allows areas in the Studio permission table; an agent cannot turn one on.';
 
-const SHELL_CODES = ['not_allowed', 'not_hosted', 'unknown_key', 'bad_value', 'unavailable', 'failed'];
+const SHELL_CODES = [
+    'not_allowed',
+    'not_hosted',
+    'unknown_key',
+    'bad_value',
+    'unavailable',
+    'failed',
+    'screen_changed',
+];
 
 const STUDIO_NOT_READY = 'This profile is not ready in DoU Studio yet; try again in a moment.';
 const STUDIO_FAILED = 'The shell could not apply this; logs_tail with file shell has the details.';

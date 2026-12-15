@@ -5,7 +5,7 @@ pub mod events;
 pub mod input;
 pub mod manage;
 pub mod page;
-mod panel;
+pub mod panel;
 pub mod profiles;
 pub mod state;
 pub mod switcher;

@@ -36,13 +36,32 @@ const TEXT = {
         localSource: '로컬 웹, 이번 실행 동안만',
         focusedProfile: '포커스',
         onScreen: '화면에 있음',
-        split: '나란히 볼 프로필 수',
-        splitCount: count => `${count}개`,
+        split: '패널 배치',
+        presets: {
+            single: '하나',
+            halves: '좌우 반반',
+            stacked: '위아래',
+            'two-one': '왼쪽 넓게 2:1',
+            thirds: '3열',
+            grid: '2×2',
+        },
+        presetNeeds: count => `프로필이 ${count}개 있어야 한다`,
+        placement: '창 배치 (Studio가 앞에 있을 때 ⌃⌥←·⌃⌥→·⌃⌥↑·⌃⌥C)',
+        places: {
+            left: '화면 왼쪽 절반 (⌃⌥←)',
+            right: '화면 오른쪽 절반 (⌃⌥→)',
+            full: '화면 전체 (⌃⌥↑)',
+            center: '가운데 (⌃⌥C)',
+        },
+        paneSwap: '옆 패널과 자리 바꾸기',
+        paneSwitch: '다른 프로필로 바꾸기',
+        paneRemove: '분할에서 빼기 (프로필은 계속 실행)',
+        divider: '끌어서 비율 조정, 두 번 누르면 같은 비율',
         appliesTo: name => `${name}에 적용`,
         profileName: '프로필 이름',
         newProfile: '새 프로필 만들기',
         closeProfile: name => `${name} 닫기`,
-        tabMenu: '우클릭하면 이름 바꾸기, 패널에 놓기, 닫기, 삭제',
+        tabMenu: '끌어서 순서·패널 바꾸기, 우클릭하면 이름 바꾸기, 패널에 놓기, 닫기, 삭제',
         profileHint: '비우면 기본 이름으로 돌아간다. Enter로 저장, Esc로 취소.',
         web: '웹',
         offline: '오프라인',
@@ -88,13 +107,32 @@ const TEXT = {
         localSource: 'local web, this run only',
         focusedProfile: 'focused',
         onScreen: 'on screen',
-        split: 'Profiles side by side',
-        splitCount: count => `${count} side by side`,
+        split: 'Pane layout',
+        presets: {
+            single: 'One',
+            halves: 'Side by side',
+            stacked: 'Top and bottom',
+            'two-one': 'Wide left, 2:1',
+            thirds: 'Three columns',
+            grid: '2 × 2',
+        },
+        presetNeeds: count => `Needs ${count} profiles`,
+        placement: 'Window placement (⌃⌥←, ⌃⌥→, ⌃⌥↑, ⌃⌥C while Studio is in front)',
+        places: {
+            left: 'Left half of the screen (⌃⌥←)',
+            right: 'Right half of the screen (⌃⌥→)',
+            full: 'Whole screen (⌃⌥↑)',
+            center: 'Center (⌃⌥C)',
+        },
+        paneSwap: 'Swap with the next pane',
+        paneSwitch: 'Show another profile here',
+        paneRemove: 'Take out of the split (the profile keeps running)',
+        divider: 'Drag to resize, double-click for equal sizes',
         appliesTo: name => `Applies to ${name}`,
         profileName: 'Profile name',
         newProfile: 'New profile',
         closeProfile: name => `Close ${name}`,
-        tabMenu: 'Right-click to rename, place in a pane, close or delete',
+        tabMenu: 'Drag to reorder or drop on a pane; right-click to rename, place in a pane, close or delete',
         profileHint: 'Leave it empty for the default name. Enter saves, Esc cancels.',
         web: 'Web',
         offline: 'Offline',
@@ -146,6 +184,7 @@ const S = {
     profiles: [],
     sharesWindow: false,
     layout: null,
+    arrangement: null,
 };
 try {
     const saved = localStorage.getItem(TAB_KEY);
@@ -292,7 +331,9 @@ const applyLayout = layout => {
     badge.dataset.build = layout.build || '';
     const size = $('device-size');
     S.layout = layout;
+    if (layout.arrangement) S.arrangement = layout.arrangement;
     paintPanes();
+    paintSplit();
     if (S.expanded && layout.main && layout.stage) {
         size.hidden = false;
         size.textContent = sizeText(layout);
@@ -426,6 +467,79 @@ const tabMenu = (event, row) => {
     invoke('studio_profile_menu', { id: row.id, x: event.clientX, y: event.clientY }).catch(agent.fail);
 };
 
+const drag = { id: null, x: 0, y: 0, moved: false, target: null, swallow: false };
+
+const dropTarget = (x, y) => {
+    const hit = document.elementFromPoint(x, y);
+    const pane = hit?.closest?.('[data-pane-at]');
+    if (pane) return { node: pane, pane: Number(pane.dataset.paneAt) };
+    const tab = hit?.closest?.('#profile-tabs .profile-tab[data-id]');
+    if (tab && tab.dataset.id !== drag.id) return { node: tab, tab: tab.dataset.id };
+    return null;
+};
+
+const markTarget = target => {
+    if (drag.target?.node === target?.node) return;
+    if (drag.target) delete drag.target.node.dataset.dropTarget;
+    drag.target = target;
+    if (target) target.node.dataset.dropTarget = 'true';
+};
+
+const dropTab = (id, target) => {
+    if (!S.layout) return;
+    const shown = shownIds();
+    if (target.pane !== undefined) {
+        if (target.pane >= shown.length) return;
+        const from = shown.indexOf(id);
+        if (from === target.pane) return;
+        if (from >= 0) [shown[from], shown[target.pane]] = [shown[target.pane], shown[from]];
+        else shown[target.pane] = id;
+        splitSet({ ids: shown });
+        return;
+    }
+    const order = S.profiles.map(row => row.id).filter(other => other !== id);
+    const to = S.profiles.findIndex(row => row.id === target.tab);
+    const from = S.profiles.findIndex(row => row.id === id);
+    if (to < 0 || from < 0) return;
+    order.splice(to, 0, id);
+    const next = order.slice(0, Math.max(shown.length, 1));
+    if (next.join('\n') === shown.join('\n')) return;
+    splitSet({ ids: next });
+};
+
+const startTabDrag = (event, row) => {
+    if (event.button !== 0) return;
+    const tab = event.currentTarget;
+    Object.assign(drag, { id: row.id, x: event.clientX, y: event.clientY, moved: false, target: null });
+    const move = moved => {
+        if (!drag.moved && Math.hypot(moved.clientX - drag.x, moved.clientY - drag.y) < 6) return;
+        if (!drag.moved) {
+            drag.moved = true;
+            document.documentElement.dataset.tabDrag = 'true';
+            tab.dataset.dragging = 'true';
+        }
+        markTarget(dropTarget(moved.clientX, moved.clientY));
+    };
+    const up = ended => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointercancel', up);
+        delete tab.dataset.dragging;
+        delete document.documentElement.dataset.tabDrag;
+        const target = ended.type === 'pointerup' ? dropTarget(ended.clientX, ended.clientY) : null;
+        markTarget(null);
+        if (drag.moved) {
+            drag.swallow = true;
+            setTimeout(() => (drag.swallow = false), 0);
+            if (target) dropTab(drag.id, target);
+        }
+        drag.id = null;
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+};
+
 const paintTabs = () => {
     const T = t();
     const rows = S.profiles;
@@ -454,7 +568,8 @@ const paintTabs = () => {
                             'aria-current': row.focused ? 'true' : 'false',
                             'aria-label': profileLabel(row),
                             'data-tip': T.tabMenu,
-                            onclick: () => selectProfile(row.id),
+                            onpointerdown: event => startTabDrag(event, row),
+                            onclick: () => drag.swallow || selectProfile(row.id),
                         },
                         dot(row.color),
                         el('span', { class: 'profile-tab-name' }, row.name),
@@ -501,32 +616,126 @@ const paintTabs = () => {
     $('app-profile').hidden = many || !S.profile.shown;
 };
 
+const PRESETS = [
+    { name: 'single', count: 1, cells: [[0, 0, 100, 100]] },
+    {
+        name: 'halves',
+        count: 2,
+        cells: [
+            [0, 0, 50, 100],
+            [50, 0, 50, 100],
+        ],
+    },
+    {
+        name: 'stacked',
+        count: 2,
+        cells: [
+            [0, 0, 100, 50],
+            [0, 50, 100, 50],
+        ],
+    },
+    {
+        name: 'two-one',
+        count: 2,
+        cells: [
+            [0, 0, 66, 100],
+            [66, 0, 34, 100],
+        ],
+    },
+    {
+        name: 'thirds',
+        count: 3,
+        cells: [
+            [0, 0, 34, 100],
+            [33, 0, 34, 100],
+            [66, 0, 34, 100],
+        ],
+    },
+    {
+        name: 'grid',
+        count: 4,
+        cells: [
+            [0, 0, 50, 50],
+            [50, 0, 50, 50],
+            [0, 50, 50, 50],
+            [50, 50, 50, 50],
+        ],
+    },
+];
+const PLACES = [
+    { name: 'left', cells: [[0, 0, 50, 100]] },
+    { name: 'right', cells: [[50, 0, 50, 100]] },
+    { name: 'full', cells: [[0, 0, 100, 100]] },
+    { name: 'center', cells: [[22, 18, 56, 64]] },
+];
+
+const boxIcon = (cells, filled = false) =>
+    el(
+        'span',
+        { class: 'box-icon', 'data-filled': String(filled), 'aria-hidden': 'true' },
+        ...cells.map(([x, y, w, h]) => {
+            const cell = el('span');
+            cell.style.left = x + '%';
+            cell.style.top = y + '%';
+            cell.style.width = w + '%';
+            cell.style.height = h + '%';
+            return cell;
+        })
+    );
+
+const currentPreset = () => S.layout?.arrangement?.preset ?? S.arrangement?.preset ?? null;
+
+let paintedSplit = null;
+
 const paintSplit = () => {
     const T = t();
     const rows = S.profiles;
+    const key = [S.lang, rows.length, currentPreset()].join('|');
+    if (key === paintedSplit) return;
+    paintedSplit = key;
     const box = $('split');
-    const most = Math.min(4, rows.length);
-    const shown = rows.filter(row => row.shown).length;
-    box.hidden = most < 2;
+    box.hidden = rows.length < 2;
     box.setAttribute('aria-label', T.split);
+    const chosen = currentPreset();
     box.replaceChildren(
-        ...Array.from({ length: most < 2 ? 0 : most }, (_, at) => at + 1).map(count =>
-            el(
+        ...(rows.length < 2 ? [] : PRESETS).map(preset => {
+            const enough = rows.length >= preset.count;
+            const label = enough
+                ? T.presets[preset.name]
+                : `${T.presets[preset.name]} · ${T.presetNeeds(preset.count)}`;
+            return el(
                 'button',
                 {
                     type: 'button',
                     role: 'radio',
                     class: 'split-button',
-                    'aria-checked': String(count === shown),
-                    'aria-label': T.splitCount(count),
-                    'data-tip': T.splitCount(count),
-                    onclick: () => setSplit(count),
+                    'data-preset': preset.name,
+                    'aria-checked': String(chosen === preset.name),
+                    'aria-label': label,
+                    'data-tip': label,
+                    disabled: !enough,
+                    onclick: () => setPreset(preset.name),
                 },
-                el(
-                    'span',
-                    { class: 'split-icon', 'aria-hidden': 'true' },
-                    ...Array.from({ length: count }, () => el('span'))
-                )
+                boxIcon(preset.cells)
+            );
+        })
+    );
+    const place = $('placement');
+    place.hidden = false;
+    place.setAttribute('aria-label', T.placement);
+    place.replaceChildren(
+        ...PLACES.map(item =>
+            el(
+                'button',
+                {
+                    type: 'button',
+                    class: 'split-button',
+                    'data-place': item.name,
+                    'aria-label': T.places[item.name],
+                    'data-tip': T.places[item.name],
+                    onclick: () => placeWindow(item.name),
+                },
+                boxIcon(item.cells, true)
             )
         )
     );
@@ -541,7 +750,126 @@ const paintApplies = () => {
     $('applies-name').textContent = t().appliesTo(focused.name);
 };
 
+const shownIds = () => (S.layout?.panes || []).map(pane => pane.id).filter(Boolean);
+
+const paneAction = (event, action) => {
+    event.stopPropagation();
+    action();
+};
+
+const swapPane = at => {
+    const ids = shownIds();
+    const other = at + 1 < ids.length ? at + 1 : at - 1;
+    if (other < 0) return;
+    [ids[at], ids[other]] = [ids[other], ids[at]];
+    splitSet({ ids });
+};
+
+const removePane = at => {
+    const ids = shownIds();
+    if (ids.length < 2) return;
+    ids.splice(at, 1);
+    splitSet({ ids });
+};
+
+const paneMenu = (event, at) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    invoke('studio_pane_menu', { at, x: box.left, y: box.bottom + 2 }).catch(agent.fail);
+};
+
+const lineOf = panes => {
+    const direction = S.layout?.arrangement?.direction;
+    if (panes.length < 2) return null;
+    if (direction === 'row' && panes.every(pane => pane.area.y === panes[0].area.y)) return 'row';
+    if (direction === 'column' && panes.every(pane => pane.area.x === panes[0].area.x)) return 'column';
+    return null;
+};
+
+const divider = { busy: false, pending: null, active: false };
+
+const asWeights = sizes => {
+    const most = Math.max(...sizes, 1);
+    return sizes.map(size => Math.max(0.01, Math.round((size / most) * 10000) / 100));
+};
+
+const sendWeights = weights => {
+    if (divider.busy) {
+        divider.pending = weights;
+        return;
+    }
+    divider.busy = true;
+    invoke('studio_split_set', { weights })
+        .catch(agent.fail)
+        .finally(() => {
+            divider.busy = false;
+            const next = divider.pending;
+            divider.pending = null;
+            if (next) sendWeights(next);
+        });
+};
+
+const dividerFor = (panes, at, line, origin) => {
+    const T = t();
+    const across = line === 'row';
+    const before = panes[at].area;
+    const after = panes[at + 1].area;
+    const edge = across ? after.x - origin.x : after.y - origin.y;
+    const handle = el('div', {
+        class: 'pane-divider',
+        'data-line': line,
+        role: 'separator',
+        'aria-orientation': across ? 'vertical' : 'horizontal',
+        'aria-label': T.divider,
+        'data-tip': T.divider,
+    });
+    if (across) handle.style.left = edge - 4 + 'px';
+    else handle.style.top = edge - 4 + 'px';
+    const least = across ? (S.layout?.minPane?.width ?? 280) : (S.layout?.minPane?.height ?? 160);
+    const sizes = () => panes.map(pane => (across ? pane.area.width : pane.area.height));
+    handle.addEventListener('pointerdown', event => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        if (event.detail >= 2) {
+            sendWeights(panes.map(() => 1));
+            return;
+        }
+        handle.setPointerCapture(event.pointerId);
+        handle.dataset.dragging = 'true';
+        divider.active = true;
+        document.documentElement.dataset.resizing = line;
+        const stage = $('stage').getBoundingClientRect();
+        const start = across ? before.x - origin.x : before.y - origin.y;
+        const end = across ? after.x + after.width - origin.x : after.y + after.height - origin.y;
+        const move = moved => {
+            const at0 = (across ? moved.clientX - stage.left : moved.clientY - stage.top) - start;
+            const pair = end - start;
+            const first = Math.round(Math.min(Math.max(at0, least), pair - least));
+            if (!(pair >= 2 * least)) return;
+            const next = sizes();
+            next[at] = first;
+            next[at + 1] = pair - first;
+            handle.style[across ? 'left' : 'top'] = start + first - 4 + 'px';
+            sendWeights(asWeights(next));
+        };
+        const up = () => {
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', up);
+            window.removeEventListener('pointercancel', up);
+            delete handle.dataset.dragging;
+            delete document.documentElement.dataset.resizing;
+            divider.active = false;
+            paintPanes();
+        };
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', up);
+        window.addEventListener('pointercancel', up);
+    });
+    return handle;
+};
+
 const paintPanes = () => {
+    if (divider.active) return;
+    const T = t();
     const layout = S.layout;
     const stage = $('stage');
     const panes = Array.isArray(layout?.panes) ? layout.panes : [];
@@ -553,8 +881,9 @@ const paintPanes = () => {
         node.style.width = rect.width + 'px';
         node.style.height = rect.height + 'px';
     };
+    const line = lineOf(panes);
     stage.replaceChildren(
-        ...panes.map(pane => {
+        ...panes.map((pane, at) => {
             const row = S.profiles.find(item => item.id === pane.id);
             const color = pane.color || row?.color || 'var(--accent)';
             const box = tint(
@@ -577,22 +906,46 @@ const paintPanes = () => {
                 box.append(device);
             }
             if (many) {
-                box.append(
+                const action = (text, glyph, run) =>
                     el(
                         'button',
                         {
                             type: 'button',
-                            class: 'pane-head',
-                            'aria-label': row ? profileLabel(row) : pane.id,
-                            onclick: () => pane.id && selectProfile(pane.id),
+                            class: 'pane-action',
+                            'aria-label': text,
+                            'data-tip': text,
+                            onclick: event => paneAction(event, () => run(event)),
                         },
-                        dot(color),
-                        el('span', { class: 'pane-name' }, row?.name || pane.id || '')
+                        el('span', { 'aria-hidden': 'true' }, glyph)
+                    );
+                box.append(
+                    el(
+                        'div',
+                        { class: 'pane-head', 'data-pane-at': String(at) },
+                        el(
+                            'button',
+                            {
+                                type: 'button',
+                                class: 'pane-title',
+                                'aria-label': row ? profileLabel(row) : pane.id,
+                                onclick: () => pane.id && selectProfile(pane.id),
+                            },
+                            dot(color),
+                            el('span', { class: 'pane-name' }, row?.name || pane.id || '')
+                        ),
+                        el(
+                            'span',
+                            { class: 'pane-actions' },
+                            action(T.paneSwap, '⇄', () => swapPane(at)),
+                            action(T.paneSwitch, '⋯', event => paneMenu(event, at)),
+                            action(T.paneRemove, '×', () => removePane(at))
+                        )
                     )
                 );
             }
             return box;
-        })
+        }),
+        ...(line ? panes.slice(0, -1).map((_, at) => dividerFor(panes, at, line, origin)) : [])
     );
 };
 
@@ -617,6 +970,7 @@ const applyProfiles = listing => {
     const list = rowsOf(listing);
     if (!Array.isArray(list)) return;
     if (typeof listing?.sharesWindow === 'boolean') S.sharesWindow = listing.sharesWindow;
+    if (listing?.arrangement) S.arrangement = listing.arrangement;
     S.profiles = list
         .filter(row => row && typeof row.id === 'string')
         .map(row => ({
@@ -657,10 +1011,14 @@ const selectProfile = id => {
         .catch(agent.fail);
 };
 
-const setSplit = count =>
-    invoke('studio_split', { count })
+const splitSet = args =>
+    invoke('studio_split_set', args)
         .then(listing => (rowsOf(listing) ? applyProfiles(listing) : refreshProfiles()))
         .catch(agent.fail);
+
+const setPreset = preset => splitSet({ preset });
+
+const placeWindow = area => invoke('studio_window_place', { area }).catch(agent.fail);
 
 const paintProfile = profile => {
     S.profile = profile || S.profile;

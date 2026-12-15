@@ -306,9 +306,10 @@ impl Host for ShellHost {
         crate::studio::input::request(&host, method, params).map_err(|e| e.to_json())
     }
 
-    fn profiles_show(&self, dir: &str) -> Result<Value, String> {
+    fn profiles_show(&self, dir: &str, rev: Option<u64>) -> Result<Value, String> {
         let root = PathBuf::from(dir);
         on_main(&self.app, move |app| {
+            crate::studio::switcher::check_rev(app, rev)?;
             let host =
                 crate::studio::profiles::host_for(app, &root).inspect_err(|_| settle(app))?;
             crate::studio::profiles::show(&host);
@@ -321,19 +322,32 @@ impl Host for ShellHost {
         crate::studio::manage::close(&self.app, std::path::Path::new(dir))
     }
 
-    fn profiles_split(&self, dirs: Vec<String>) -> Result<Value, String> {
+    fn profiles_split(&self, request: crate::shell_sock::SplitRequest) -> Result<Value, String> {
         on_main(&self.app, move |app| {
-            let ids = dirs
+            crate::studio::switcher::check_rev(app, request.rev)?;
+            let ids = request
+                .dirs
                 .iter()
+                .flatten()
                 .map(|dir| {
                     crate::studio::profiles::host_for(app, std::path::Path::new(dir))
                         .map(|host| host.id.clone())
                 })
                 .collect::<Result<Vec<_>, String>>()
                 .inspect_err(|_| settle(app))?;
-            crate::studio::profiles::split(app, &ids);
+            let listing = crate::studio::switcher::arrange(app, ids, &request)?;
             crate::shell_ui::panes_changed(app);
-            Ok(crate::studio::switcher::panes(app))
+            Ok(listing)
+        })
+    }
+
+    fn window_place(
+        &self,
+        place: crate::studio::panel::Place,
+        rev: Option<u64>,
+    ) -> Result<Value, String> {
+        on_main(&self.app, move |app| {
+            crate::studio::switcher::place(app, place, rev)
         })
     }
 }

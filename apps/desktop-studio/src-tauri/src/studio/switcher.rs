@@ -4,7 +4,9 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Webview};
 
+use super::panel::Place;
 use crate::profile_host::{self, MAX_PANES, ProfileHost, ProfileId};
+use crate::shell_sock::SplitRequest;
 
 pub const CHANGED_EVENT: &str = "studio-profiles";
 
@@ -71,13 +73,21 @@ pub fn listing(app: &AppHandle) -> Value {
         "profiles": profiles,
         "panes": panes.shown.iter().filter_map(dir_of).collect::<Vec<_>>(),
         "focused": panes.focused.as_ref().and_then(dir_of),
+        "arrangement": panes.arrangement().value(panes.shown.len()),
+        "rev": all.rev(),
         "sharesWindow": !super::profiles::hosts_one_profile(),
+        "window": crate::window::main_window(app).and_then(|w| super::panel::window_frame(&w)),
     })
 }
 
 pub fn panes(app: &AppHandle) -> Value {
     let listing = listing(app);
-    json!({ "panes": listing["panes"], "focused": listing["focused"] })
+    json!({
+        "panes": listing["panes"],
+        "focused": listing["focused"],
+        "arrangement": listing["arrangement"],
+        "rev": listing["rev"],
+    })
 }
 
 pub fn emit(app: &AppHandle) {
@@ -120,16 +130,54 @@ pub fn select(app: &AppHandle, id: &str) -> Result<Value, String> {
     Ok(listing(app))
 }
 
-pub fn split_count(app: &AppHandle, count: usize) -> Result<Value, String> {
-    if !(1..=MAX_PANES).contains(&count) {
-        return Err(format!("a split has 1 to {MAX_PANES} panes"));
+pub fn check_rev(app: &AppHandle, rev: Option<u64>) -> Result<(), String> {
+    profile_host::profiles(app).map_or(Ok(()), |all| all.check_rev(rev))
+}
+
+pub fn arrange(
+    app: &AppHandle,
+    mut ids: Vec<ProfileId>,
+    request: &SplitRequest,
+) -> Result<Value, String> {
+    let all = profile_host::profiles(app).ok_or("no profile registry")?;
+    let now = all.panes();
+    if ids.is_empty()
+        && let Some(count) = request.count
+    {
+        ids = all.ordered().into_iter().take(count).collect();
+        if ids.len() < count {
+            return Err(format!(
+                "bad_value: this layout shows {count} profiles and DoU Studio hosts {}",
+                ids.len()
+            ));
+        }
     }
-    let ordered = profile_host::profiles(app)
-        .map(|all| all.ordered())
-        .unwrap_or_default();
-    let ids: Vec<ProfileId> = ordered.into_iter().take(count).collect();
-    super::profiles::split(app, &ids);
-    Ok(listing(app))
+    let count = if ids.is_empty() {
+        now.shown.len()
+    } else {
+        ids.len()
+    };
+    if let Some(weights) = &request.weights
+        && weights.len() != count
+    {
+        return Err(format!(
+            "bad_value: weights must have one number per pane: {count} on screen"
+        ));
+    }
+    super::profiles::arrange(app, &ids, request.arrangement(&now.arrangement()));
+    Ok(panes(app))
+}
+
+pub fn place(app: &AppHandle, place: Place, rev: Option<u64>) -> Result<Value, String> {
+    let all = profile_host::profiles(app).ok_or("no profile registry")?;
+    all.check_rev(rev)?;
+    let window = crate::window::main_window(app).ok_or("unavailable: the main window is gone")?;
+    let mut placed = super::panel::place(&window, place)?;
+    all.bump();
+    super::panel::note_screen(app, "window");
+    super::panel::apply(&window);
+    placed["rev"] = json!(all.rev());
+    Ok(placed)
 }
 
 #[tauri::command]
@@ -149,9 +197,120 @@ pub fn studio_profile_select(
 }
 
 #[tauri::command]
-pub fn studio_split(webview: Webview, app: AppHandle, count: usize) -> Result<Value, String> {
+pub fn studio_split_set(
+    webview: Webview,
+    app: AppHandle,
+    ids: Option<Vec<String>>,
+    preset: Option<String>,
+    weights: Option<Vec<f64>>,
+    direction: Option<String>,
+) -> Result<Value, String> {
     super::from_studio(&webview)?;
-    split_count(&app, count)
+    let ids = ids
+        .unwrap_or_default()
+        .iter()
+        .map(|id| ProfileId::parse(id).ok_or_else(|| format!("{id} is not a profile id")))
+        .collect::<Result<Vec<_>, String>>()?;
+    let params = json!({ "preset": preset, "weights": weights, "direction": direction });
+    let request = if params
+        .as_object()
+        .is_some_and(|p| p.values().all(Value::is_null))
+    {
+        SplitRequest::default()
+    } else {
+        crate::shell_sock::split_request(&params).map_err(|(_, message)| message)?
+    };
+    if ids.is_empty() && request == SplitRequest::default() {
+        return Err("pass ids, preset, weights or direction".to_string());
+    }
+    arrange(&app, ids, &request)
+}
+
+#[tauri::command]
+pub fn studio_window_place(
+    webview: Webview,
+    app: AppHandle,
+    area: String,
+) -> Result<Value, String> {
+    super::from_studio(&webview)?;
+    let area = Place::parse(&area).ok_or("area must be left, right, full or center")?;
+    place(&app, area, None)
+}
+
+pub const PANE_PREFIX: &str = "studio-pane:";
+
+pub fn pane_menu_id(at: usize, id: &ProfileId) -> String {
+    format!("{PANE_PREFIX}{at}:{id}")
+}
+
+pub fn parse_pane_menu_id(menu_id: &str) -> Option<(usize, ProfileId)> {
+    let (at, id) = menu_id.strip_prefix(PANE_PREFIX)?.split_once(':')?;
+    Some((
+        at.parse().ok().filter(|at| *at < MAX_PANES)?,
+        ProfileId::parse(id)?,
+    ))
+}
+
+pub fn put_in_pane(shown: &[ProfileId], at: usize, id: &ProfileId) -> Vec<ProfileId> {
+    let mut next = shown.to_vec();
+    if at >= next.len() {
+        return next;
+    }
+    match next.iter().position(|shown| shown == id) {
+        Some(from) => next.swap(from, at),
+        None => next[at] = id.clone(),
+    }
+    next
+}
+
+pub fn on_pane_menu(app: &AppHandle, menu_id: &str) {
+    let Some((at, id)) = parse_pane_menu_id(menu_id) else {
+        return;
+    };
+    let Some(all) = profile_host::profiles(app) else {
+        return;
+    };
+    let next = put_in_pane(&all.panes().shown, at, &id);
+    super::profiles::arrange(app, &next, None);
+    crate::shell_ui::panes_changed(app);
+}
+
+#[tauri::command]
+pub fn studio_pane_menu(
+    webview: Webview,
+    app: AppHandle,
+    at: usize,
+    x: f64,
+    y: f64,
+) -> Result<(), String> {
+    use tauri::menu::{CheckMenuItem, Menu};
+    super::from_studio(&webview)?;
+    let window = crate::window::main_window(&app).ok_or("the main window is gone")?;
+    let all = profile_host::profiles(&app).ok_or("no profile registry")?;
+    let panes = all.panes();
+    let here = panes.shown.get(at).cloned().ok_or("no pane there")?;
+    let failed = |e: tauri::Error| e.to_string();
+    let menu = Menu::new(&app).map_err(failed)?;
+    let listed = listing(&app);
+    for row in listed["profiles"].as_array().into_iter().flatten() {
+        let Some(id) = row["id"].as_str().and_then(ProfileId::parse) else {
+            continue;
+        };
+        let name = row["name"].as_str().unwrap_or(id.as_str()).to_string();
+        let item = CheckMenuItem::with_id(
+            &app,
+            pane_menu_id(at, &id),
+            name,
+            id != here,
+            id == here,
+            None::<&str>,
+        )
+        .map_err(failed)?;
+        menu.append(&item).map_err(failed)?;
+    }
+    window
+        .popup_menu_at(&menu, tauri::LogicalPosition::new(x.max(0.0), y.max(0.0)))
+        .map_err(failed)
 }
 
 pub fn pane_script(origin: &str) -> String {
@@ -191,6 +350,25 @@ mod tests {
         assert!(script.contains("if (e.isTrusted)"));
         let hostile = pane_script("https://a\"; alert(1); \"");
         assert!(hostile.contains("\\\"; alert(1); \\\""));
+    }
+
+    #[test]
+    fn a_pane_menu_puts_a_profile_in_that_pane_or_swaps_it_there() {
+        let [a, b, c] = ["a", "b", "c"].map(|id| ProfileId::parse(id).expect("id"));
+        let shown = vec![a.clone(), b.clone()];
+        assert_eq!(put_in_pane(&shown, 0, &c), vec![c.clone(), b.clone()]);
+        assert_eq!(put_in_pane(&shown, 0, &b), vec![b.clone(), a.clone()]);
+        assert_eq!(put_in_pane(&shown, 1, &b), shown);
+        assert_eq!(put_in_pane(&shown, 5, &c), shown);
+        assert_eq!(parse_pane_menu_id(&pane_menu_id(1, &c)), Some((1, c)));
+        for bad in [
+            "studio-pane:9:a",
+            "studio-pane:x:a",
+            "studio-pane:1",
+            "studio-tab-close:a",
+        ] {
+            assert_eq!(parse_pane_menu_id(bad), None, "{bad}");
+        }
     }
 
     #[test]

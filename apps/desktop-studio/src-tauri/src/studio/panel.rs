@@ -1,5 +1,5 @@
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use serde_json::{Value, json};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
@@ -143,6 +143,216 @@ fn fitted_in(room: Rect, margin: f64, frame: &Frame) -> Pane {
     }
 }
 
+pub const PANE_MIN_HEIGHT: f64 = 160.0;
+pub const MAX_WEIGHT: f64 = 100.0;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Direction {
+    #[default]
+    Row,
+    Column,
+    Grid,
+}
+
+impl Direction {
+    pub const ALL: [Direction; 3] = [Direction::Row, Direction::Column, Direction::Grid];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Direction::Row => "row",
+            Direction::Column => "column",
+            Direction::Grid => "grid",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Direction> {
+        Self::ALL.into_iter().find(|d| d.name() == text)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Arrangement {
+    pub direction: Direction,
+    pub weights: Vec<f64>,
+}
+
+impl Arrangement {
+    pub fn even(direction: Direction) -> Arrangement {
+        Arrangement {
+            direction,
+            weights: Vec::new(),
+        }
+    }
+
+    pub fn weights_for(&self, count: usize) -> Vec<f64> {
+        if self.direction != Direction::Grid
+            && self.weights.len() == count
+            && self.weights.iter().all(|w| valid_weight(*w))
+        {
+            self.weights.clone()
+        } else {
+            vec![1.0; count]
+        }
+    }
+
+    pub fn for_count(&self, count: usize) -> Arrangement {
+        Arrangement {
+            direction: self.direction,
+            weights: self.weights_for(count),
+        }
+    }
+
+    pub fn value(&self, count: usize) -> Value {
+        let weights = self.weights_for(count);
+        let total: f64 = weights.iter().sum();
+        let ratios: Vec<f64> = weights
+            .iter()
+            .map(|w| if total > 0.0 { w / total } else { 0.0 })
+            .collect();
+        json!({
+            "direction": self.direction.name(),
+            "weights": weights,
+            "ratios": ratios,
+            "preset": Preset::matching(count, self).map(|p| p.name),
+        })
+    }
+}
+
+pub fn valid_weight(weight: f64) -> bool {
+    weight.is_finite() && weight > 0.0 && weight <= MAX_WEIGHT
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Preset {
+    pub name: &'static str,
+    pub count: usize,
+    pub direction: Direction,
+    pub weights: &'static [f64],
+}
+
+pub const PRESETS: [Preset; 6] = [
+    Preset {
+        name: "single",
+        count: 1,
+        direction: Direction::Row,
+        weights: &[1.0],
+    },
+    Preset {
+        name: "halves",
+        count: 2,
+        direction: Direction::Row,
+        weights: &[1.0, 1.0],
+    },
+    Preset {
+        name: "stacked",
+        count: 2,
+        direction: Direction::Column,
+        weights: &[1.0, 1.0],
+    },
+    Preset {
+        name: "two-one",
+        count: 2,
+        direction: Direction::Row,
+        weights: &[2.0, 1.0],
+    },
+    Preset {
+        name: "thirds",
+        count: 3,
+        direction: Direction::Row,
+        weights: &[1.0, 1.0, 1.0],
+    },
+    Preset {
+        name: "grid",
+        count: 4,
+        direction: Direction::Grid,
+        weights: &[1.0, 1.0, 1.0, 1.0],
+    },
+];
+
+impl Preset {
+    pub fn parse(name: &str) -> Option<Preset> {
+        PRESETS.into_iter().find(|p| p.name == name)
+    }
+
+    pub fn names() -> String {
+        PRESETS.map(|p| p.name).join(", ")
+    }
+
+    pub fn matching(count: usize, arrangement: &Arrangement) -> Option<Preset> {
+        let ratios = |weights: &[f64]| {
+            let total: f64 = weights.iter().sum();
+            weights.iter().map(|w| w / total).collect::<Vec<_>>()
+        };
+        let have = ratios(&arrangement.weights_for(count));
+        PRESETS.into_iter().find(|p| {
+            p.count == count
+                && (count == 1 || p.direction == arrangement.direction)
+                && ratios(p.weights)
+                    .iter()
+                    .zip(&have)
+                    .all(|(a, b)| (a - b).abs() < 0.005)
+        })
+    }
+}
+
+pub fn shares(total: f64, weights: &[f64], min: f64) -> Vec<f64> {
+    let count = weights.len();
+    if count == 0 {
+        return Vec::new();
+    }
+    let total = if total.is_finite() {
+        total.max(0.0)
+    } else {
+        0.0
+    };
+    let weights: Vec<f64> = weights
+        .iter()
+        .map(|w| if valid_weight(*w) { *w } else { 1.0 })
+        .collect();
+    let min = if min * count as f64 > total {
+        0.0
+    } else {
+        min.max(0.0)
+    };
+    let mut pinned = vec![false; count];
+    loop {
+        let free = total - min * pinned.iter().filter(|p| **p).count() as f64;
+        let weight: f64 = (0..count)
+            .filter(|at| !pinned[*at])
+            .map(|at| weights[at])
+            .sum();
+        let mut moved = false;
+        for at in 0..count {
+            if !pinned[at] && free * weights[at] / weight < min {
+                pinned[at] = true;
+                moved = true;
+            }
+        }
+        if !moved {
+            let sizes: Vec<f64> = (0..count)
+                .map(|at| {
+                    if pinned[at] {
+                        min
+                    } else {
+                        free * weights[at] / weight
+                    }
+                })
+                .collect();
+            let end = total.floor();
+            let mut edges = Vec::with_capacity(count + 1);
+            let mut sum = 0.0;
+            edges.push(0.0);
+            for size in &sizes[..count - 1] {
+                sum += size;
+                let last = *edges.last().unwrap_or(&0.0);
+                edges.push((sum + 1e-6).floor().clamp(last, end));
+            }
+            edges.push(end);
+            return edges.windows(2).map(|pair| pair[1] - pair[0]).collect();
+        }
+    }
+}
+
 pub fn grid(count: usize, width: f64) -> (usize, usize) {
     if count == 0 {
         return (0, 0);
@@ -152,8 +362,8 @@ pub fn grid(count: usize, width: f64) -> (usize, usize) {
     (columns, count.div_ceil(columns))
 }
 
-fn cells(stage: Rect, count: usize) -> Vec<Rect> {
-    let (columns, rows) = grid(count, stage.width);
+fn even_cells(stage: Rect, count: usize, columns: usize) -> Vec<Rect> {
+    let rows = count.div_ceil(columns.max(1));
     let edge = |start: f64, length: f64, at: usize, of: usize| {
         start + (length * at as f64 / of as f64).floor()
     };
@@ -172,6 +382,56 @@ fn cells(stage: Rect, count: usize) -> Vec<Rect> {
         .collect()
 }
 
+fn line_cells(stage: Rect, sizes: &[f64], across: bool) -> Vec<Rect> {
+    let mut at = 0.0;
+    sizes
+        .iter()
+        .map(|size| {
+            let rect = if across {
+                Rect {
+                    x: stage.x + at,
+                    width: *size,
+                    ..stage
+                }
+            } else {
+                Rect {
+                    y: stage.y + at,
+                    height: *size,
+                    ..stage
+                }
+            };
+            at += size;
+            rect
+        })
+        .collect()
+}
+
+pub fn cells(stage: Rect, count: usize, arrangement: &Arrangement) -> Vec<Rect> {
+    if count == 0 {
+        return Vec::new();
+    }
+    let weights = arrangement.weights_for(count);
+    match arrangement.direction {
+        Direction::Row if stage.width >= PANE_MIN_WIDTH * count as f64 => {
+            line_cells(stage, &shares(stage.width, &weights, PANE_MIN_WIDTH), true)
+        }
+        Direction::Row => even_cells(stage, count, grid(count, stage.width).0),
+        Direction::Column => line_cells(
+            stage,
+            &shares(stage.height, &weights, PANE_MIN_HEIGHT),
+            false,
+        ),
+        Direction::Grid => {
+            let columns = if count > 1 && stage.width >= 2.0 * PANE_MIN_WIDTH {
+                2
+            } else {
+                1
+            };
+            even_cells(stage, count, columns)
+        }
+    }
+}
+
 fn inner(area: Rect) -> Rect {
     let head = PANE_HEAD.min(area.height);
     Rect {
@@ -182,7 +442,18 @@ fn inner(area: Rect) -> Rect {
     }
 }
 
+#[cfg(test)]
 pub fn layout(width: f64, height: f64, expanded: bool, frames: &[Frame]) -> Layout {
+    arranged(width, height, expanded, frames, &Arrangement::default())
+}
+
+pub fn arranged(
+    width: f64,
+    height: f64,
+    expanded: bool,
+    frames: &[Frame],
+    arrangement: &Arrangement,
+) -> Layout {
     let width = width.max(0.0);
     let height = height.max(0.0);
     let bar = TITLE_BAR.min(height);
@@ -214,7 +485,7 @@ pub fn layout(width: f64, height: f64, expanded: bool, frames: &[Frame]) -> Layo
             main: stage,
             scale: 1.0,
         }],
-        _ => cells(stage, frames.len())
+        _ => cells(stage, frames.len(), arrangement)
             .into_iter()
             .zip(frames)
             .map(|(area, frame)| {
@@ -284,6 +555,29 @@ pub fn shifted_x(x: f64, width: f64, left: f64, right: f64) -> f64 {
 #[derive(Default)]
 pub struct Panel {
     expanded: AtomicBool,
+    noted: AtomicU64,
+}
+
+pub fn note_screen(app: &AppHandle, change: &str) {
+    let (Some(panel), Some(all)) = (app.try_state::<Panel>(), crate::profile_host::profiles(app))
+    else {
+        return;
+    };
+    let rev = all.rev();
+    if panel.noted.swap(rev, Ordering::SeqCst) == rev {
+        return;
+    }
+    let listing = super::switcher::panes(app);
+    let data = json!({
+        "rev": rev,
+        "change": change,
+        "panes": listing["panes"],
+        "focused": listing["focused"],
+        "arrangement": listing["arrangement"],
+    });
+    for host in crate::profile_host::all(app) {
+        super::record(&host, "screen", data.clone());
+    }
 }
 
 pub fn is_expanded(app: &AppHandle) -> bool {
@@ -300,6 +594,8 @@ fn remember(app: &AppHandle, expanded: bool) {
 pub struct Shown {
     pub hosts: Vec<Arc<ProfileHost>>,
     pub focused: Option<ProfileId>,
+    pub arrangement: Arrangement,
+    pub rev: u64,
 }
 
 pub fn shown(app: &AppHandle) -> Shown {
@@ -307,12 +603,17 @@ pub fn shown(app: &AppHandle) -> Shown {
         return Shown {
             hosts: Vec::new(),
             focused: None,
+            arrangement: Arrangement::default(),
+            rev: 0,
         };
     };
     let panes = all.panes();
+    let arrangement = panes.arrangement();
     Shown {
         hosts: panes.shown.iter().filter_map(|id| all.get(id)).collect(),
         focused: panes.focused,
+        arrangement,
+        rev: all.rev(),
     }
 }
 
@@ -364,6 +665,9 @@ fn layout_value(layout: &Layout, expanded: bool, shown: &Shown) -> Value {
         "stage": layout.stage.value(),
         "panes": panes,
         "panel": layout.panel.map(Rect::value),
+        "arrangement": shown.arrangement.value(shown.hosts.len()),
+        "minPane": { "width": PANE_MIN_WIDTH, "height": PANE_MIN_HEIGHT },
+        "rev": shown.rev,
     })
 }
 
@@ -375,7 +679,13 @@ fn logical_size(window: &Window) -> Option<LogicalSize<f64>> {
 pub fn layout_for(window: &Window, expanded: bool, shown: &Shown) -> Layout {
     let size = logical_size(window)
         .unwrap_or_else(|| LogicalSize::new(window_width(expanded), START_HEIGHT));
-    layout(size.width, size.height, expanded, &frames_of(shown))
+    arranged(
+        size.width,
+        size.height,
+        expanded,
+        &frames_of(shown),
+        &shown.arrangement,
+    )
 }
 
 pub fn current_layout(window: &Window, expanded: bool) -> Layout {
@@ -396,6 +706,7 @@ pub fn apply(window: &Window) {
     let expanded = is_expanded(app);
     let shown = shown(app);
     let layout = layout_for(window, expanded, &shown);
+    note_screen(app, "panes");
     if let Some(view) = app.get_webview(STUDIO) {
         let _ = view.set_bounds(layout.studio.bounds());
     }
@@ -425,6 +736,151 @@ pub fn apply(window: &Window) {
         LAYOUT_EVENT,
         layout_value(&layout, expanded, &shown),
     );
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Place {
+    Left,
+    Right,
+    Full,
+    Center,
+}
+
+impl Place {
+    pub const ALL: [Place; 4] = [Place::Left, Place::Right, Place::Full, Place::Center];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Place::Left => "left",
+            Place::Right => "right",
+            Place::Full => "full",
+            Place::Center => "center",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Place> {
+        Self::ALL.into_iter().find(|p| p.name() == text)
+    }
+
+    pub fn frame(self, area: Rect, current: (f64, f64)) -> Rect {
+        let half = (area.width / 2.0).floor();
+        match self {
+            Place::Left => Rect {
+                width: half,
+                ..area
+            },
+            Place::Right => Rect {
+                x: area.x + half,
+                width: area.width - half,
+                ..area
+            },
+            Place::Full => area,
+            Place::Center => {
+                let width = current.0.clamp(0.0, area.width.max(0.0));
+                let height = current.1.clamp(0.0, area.height.max(0.0));
+                Rect {
+                    x: area.x + ((area.width - width) / 2.0).floor(),
+                    y: area.y + ((area.height - height) / 2.0).floor(),
+                    width,
+                    height,
+                }
+            }
+        }
+    }
+}
+
+const FULL_SCREEN_EXIT: std::time::Duration = std::time::Duration::from_millis(900);
+
+fn physical_work_area(window: &Window) -> Option<Rect> {
+    let monitor = window.current_monitor().ok()??;
+    let area = monitor.work_area();
+    Some(Rect {
+        x: f64::from(area.position.x),
+        y: f64::from(area.position.y),
+        width: f64::from(area.size.width),
+        height: f64::from(area.size.height),
+    })
+}
+
+pub fn place(window: &Window, chosen: Place) -> Result<Value, String> {
+    let failed = |e: tauri::Error| e.to_string();
+    let area = physical_work_area(window).ok_or("the window is on no screen")?;
+    if window.is_fullscreen().map_err(failed)? {
+        window.set_fullscreen(false).map_err(failed)?;
+        let later = window.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(FULL_SCREEN_EXIT);
+            let app = later.app_handle().clone();
+            let _ = app.run_on_main_thread(move || {
+                if let Err(error) = place(&later, chosen) {
+                    crate::logs::shell_warn(&format!("the window could not be placed: {error}"));
+                }
+            });
+        });
+        return Ok(json!({ "area": chosen.name(), "pending": "leaving full screen" }));
+    }
+    #[cfg(not(target_os = "macos"))]
+    if window.is_maximized().map_err(failed)? {
+        window.unmaximize().map_err(failed)?;
+    }
+    let outer = window.outer_size().map_err(failed)?;
+    let inner = window.inner_size().map_err(failed)?;
+    let chrome = (
+        f64::from(outer.width.saturating_sub(inner.width)),
+        f64::from(outer.height.saturating_sub(inner.height)),
+    );
+    let target = chosen.frame(area, (f64::from(outer.width), f64::from(outer.height)));
+    let scale = window.scale_factor().map_err(failed)?;
+    let (min_width, min_height) = min_size(is_expanded(window.app_handle()));
+    let floor = (
+        min_width.min(target.width / scale),
+        min_height.min(target.height / scale),
+    );
+    window
+        .set_min_size(Some(LogicalSize::new(floor.0, floor.1)))
+        .map_err(failed)?;
+    window
+        .set_size(tauri::PhysicalSize::new(
+            (target.width - chrome.0).max(1.0) as u32,
+            (target.height - chrome.1).max(1.0) as u32,
+        ))
+        .map_err(failed)?;
+    window
+        .set_position(tauri::PhysicalPosition::new(
+            target.x as i32,
+            target.y as i32,
+        ))
+        .map_err(failed)?;
+    let logical = |rect: Rect| {
+        Rect {
+            x: rect.x / scale,
+            y: rect.y / scale,
+            width: rect.width / scale,
+            height: rect.height / scale,
+        }
+        .value()
+    };
+    Ok(json!({
+        "area": chosen.name(),
+        "frame": logical(target),
+        "workArea": logical(area),
+    }))
+}
+
+pub fn window_frame(window: &Window) -> Option<Value> {
+    let scale = window.scale_factor().ok()?;
+    let position = window.outer_position().ok()?.to_logical::<f64>(scale);
+    let size = window.outer_size().ok()?.to_logical::<f64>(scale);
+    let area = physical_work_area(window)?;
+    Some(json!({
+        "frame": Rect { x: position.x, y: position.y, width: size.width, height: size.height }.value(),
+        "workArea": Rect {
+            x: area.x / scale,
+            y: area.y / scale,
+            width: area.width / scale,
+            height: area.height / scale,
+        }.value(),
+    }))
 }
 
 fn work_area(window: &Window) -> Option<(f64, f64, f64)> {
@@ -832,6 +1288,259 @@ mod tests {
         assert_eq!(shifted_x(-200.0, 420.0, 0.0, 1280.0), 0.0);
         assert_eq!(shifted_x(-7.0, 420.0, 0.0, 1280.0), -7.0);
         assert_eq!(shifted_x(867.0, 420.0, 0.0, 1280.0), 867.0);
+    }
+
+    struct Rng(u64);
+
+    impl Rng {
+        fn next(&mut self) -> u64 {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            self.0
+        }
+
+        fn below(&mut self, top: u64) -> u64 {
+            self.next() % top
+        }
+
+        fn weight(&mut self) -> f64 {
+            0.05 + (self.below(10_000) as f64 / 10_000.0) * 19.95
+        }
+    }
+
+    #[test]
+    fn shares_always_fill_the_length_in_order_and_keep_the_minimum_when_it_fits() {
+        let mut rng = Rng(0x9e37_79b9_7f4a_7c15);
+        for _ in 0..20_000 {
+            let count = 1 + rng.below(4) as usize;
+            let total = rng.below(4_000) as f64 + rng.below(100) as f64 / 100.0;
+            let weights: Vec<f64> = (0..count).map(|_| rng.weight()).collect();
+            let sizes = shares(total, &weights, PANE_MIN_WIDTH);
+            assert_eq!(sizes.len(), count);
+            assert_eq!(
+                sizes.iter().sum::<f64>(),
+                total.floor(),
+                "{total} {weights:?}"
+            );
+            assert!(
+                sizes.iter().all(|s| *s >= 0.0 && s.fract() == 0.0),
+                "{sizes:?}"
+            );
+            if total >= PANE_MIN_WIDTH * count as f64 {
+                assert!(
+                    sizes.iter().all(|s| *s >= PANE_MIN_WIDTH),
+                    "{total} {weights:?} {sizes:?}"
+                );
+            }
+            for a in 0..count {
+                for b in 0..count {
+                    if weights[a] >= weights[b] {
+                        assert!(sizes[a] + 1.0 >= sizes[b], "{weights:?} {sizes:?}");
+                    }
+                }
+            }
+            let scaled: Vec<f64> = weights.iter().map(|w| w * 3.0).collect();
+            let again = shares(total, &scaled, PANE_MIN_WIDTH);
+            for (a, b) in sizes.iter().zip(&again) {
+                assert!((a - b).abs() <= 1.0, "{sizes:?} {again:?}");
+            }
+            let even = shares(total, &vec![1.0; count], PANE_MIN_WIDTH);
+            let (low, high) = even
+                .iter()
+                .fold((f64::MAX, 0.0_f64), |(l, h), s| (l.min(*s), h.max(*s)));
+            assert!(high - low <= 1.0, "{even:?}");
+        }
+    }
+
+    #[test]
+    fn equal_weights_split_an_even_length_exactly_in_half() {
+        for total in [560.0, 900.0, 1440.0, 2560.0] {
+            assert_eq!(
+                shares(total, &[1.0, 1.0], PANE_MIN_WIDTH),
+                vec![total / 2.0; 2]
+            );
+        }
+        assert_eq!(
+            shares(901.0, &[1.0, 1.0], PANE_MIN_WIDTH),
+            vec![450.0, 451.0]
+        );
+        assert_eq!(
+            shares(900.0, &[2.0, 1.0], PANE_MIN_WIDTH),
+            vec![600.0, 300.0]
+        );
+        assert_eq!(
+            shares(900.0, &[1.0, 20.0], PANE_MIN_WIDTH),
+            vec![280.0, 620.0]
+        );
+        assert_eq!(
+            shares(400.0, &[1.0, 1.0], PANE_MIN_WIDTH),
+            vec![200.0, 200.0]
+        );
+        assert_eq!(
+            shares(900.0, &[f64::NAN, 1.0], PANE_MIN_WIDTH),
+            vec![450.0, 450.0]
+        );
+        assert_eq!(shares(-3.0, &[1.0], PANE_MIN_WIDTH), vec![0.0]);
+        assert!(shares(900.0, &[], PANE_MIN_WIDTH).is_empty());
+    }
+
+    fn arrangement(direction: Direction, weights: &[f64]) -> Arrangement {
+        Arrangement {
+            direction,
+            weights: weights.to_vec(),
+        }
+    }
+
+    #[test]
+    fn weighted_rows_tile_the_stage_and_keep_each_column_at_least_the_minimum() {
+        let mut rng = Rng(0x2545_f491_4f6c_dd1d);
+        for _ in 0..3_000 {
+            let count = 2 + rng.below(3) as usize;
+            let width = 600.0 + rng.below(2_400) as f64;
+            let height = 500.0 + rng.below(1_000) as f64;
+            let expanded = rng.below(2) == 0;
+            let weights: Vec<f64> = (0..count).map(|_| rng.weight()).collect();
+            for direction in Direction::ALL {
+                let chosen = arrangement(direction, &weights);
+                let split = arranged(width, height, expanded, &frames(count), &chosen);
+                let stage = split.stage;
+                assert_eq!(split.panes.len(), count);
+                let area: f64 = split
+                    .panes
+                    .iter()
+                    .map(|p| p.area.width * p.area.height)
+                    .sum();
+                assert!(area <= stage.width * stage.height + 1.0, "{direction:?}");
+                if direction != Direction::Grid && stage.width >= PANE_MIN_WIDTH * count as f64 {
+                    assert!(
+                        (area - stage.width * stage.height).abs() < 1.0,
+                        "{direction:?}"
+                    );
+                }
+                for (at, pane) in split.panes.iter().enumerate() {
+                    assert!(pane.area.x >= stage.x && pane.area.y >= stage.y);
+                    assert!(pane.area.x + pane.area.width <= stage.x + stage.width + 1e-9);
+                    assert!(pane.area.y + pane.area.height <= stage.y + stage.height + 1e-9);
+                    for other in &split.panes[at + 1..] {
+                        let apart = pane.area.x + pane.area.width <= other.area.x
+                            || other.area.x + other.area.width <= pane.area.x
+                            || pane.area.y + pane.area.height <= other.area.y
+                            || other.area.y + other.area.height <= pane.area.y;
+                        assert!(apart, "{direction:?} {:?} {:?}", pane.area, other.area);
+                    }
+                    assert!(pane.main.width >= 0.0 && pane.main.height >= 0.0);
+                }
+                let fits = stage.width >= PANE_MIN_WIDTH * count as f64;
+                if direction == Direction::Row && fits {
+                    assert!(split.panes.iter().all(|p| p.area.y == stage.y));
+                    assert!(split.panes.iter().all(|p| p.area.width >= PANE_MIN_WIDTH));
+                }
+                if direction == Direction::Column && stage.height >= PANE_MIN_HEIGHT * count as f64
+                {
+                    assert!(split.panes.iter().all(|p| p.area.x == stage.x));
+                    assert!(split.panes.iter().all(|p| p.area.height >= PANE_MIN_HEIGHT));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn each_preset_lays_out_its_panes() {
+        let stage_width = 1400.0 - PANEL;
+        let at = |name: &str| {
+            let preset = Preset::parse(name).expect(name);
+            let chosen = arrangement(preset.direction, preset.weights);
+            assert_eq!(Preset::matching(preset.count, &chosen), Some(preset));
+            arranged(1400.0, 900.0, true, &frames(preset.count), &chosen).panes
+        };
+        let halves = at("halves");
+        assert_eq!(halves[0].area.width, stage_width / 2.0);
+        assert_eq!(halves[1].area.x, stage_width / 2.0);
+        let stacked = at("stacked");
+        assert_eq!(stacked[0].area.width, stage_width);
+        assert_eq!(stacked[0].area.height, 430.0);
+        assert_eq!(stacked[1].area.y, TITLE_BAR + 430.0);
+        let wide = at("two-one");
+        assert_eq!(wide[0].area.width, 600.0);
+        assert_eq!(wide[1].area.width, 300.0);
+        let thirds = at("thirds");
+        assert_eq!(
+            thirds.iter().map(|p| p.area.width).sum::<f64>(),
+            stage_width
+        );
+        assert!(thirds.iter().all(|p| p.area.y == TITLE_BAR));
+        let grid = at("grid");
+        assert_eq!(grid[0].area, rect(0.0, TITLE_BAR, 450.0, 430.0));
+        assert_eq!(grid[3].area, rect(450.0, TITLE_BAR + 430.0, 450.0, 430.0));
+        assert_eq!(at("single").len(), 1);
+        assert_eq!(Preset::parse("nope"), None);
+        assert_eq!(
+            Preset::matching(2, &arrangement(Direction::Row, &[4.0, 2.0])).map(|p| p.name),
+            Some("two-one")
+        );
+        assert_eq!(
+            Preset::matching(2, &arrangement(Direction::Row, &[3.0, 1.0])),
+            None
+        );
+        assert_eq!(
+            Preset::matching(1, &arrangement(Direction::Column, &[1.0])).map(|p| p.name),
+            Some("single")
+        );
+    }
+
+    #[test]
+    fn an_arrangement_with_the_wrong_count_falls_back_to_even() {
+        let chosen = arrangement(Direction::Row, &[2.0, 1.0]);
+        assert_eq!(chosen.weights_for(3), vec![1.0; 3]);
+        assert_eq!(chosen.weights_for(2), vec![2.0, 1.0]);
+        assert_eq!(
+            arrangement(Direction::Grid, &[2.0, 1.0]).weights_for(2),
+            vec![1.0; 2]
+        );
+        assert_eq!(
+            arrangement(Direction::Row, &[0.0, 1.0]).weights_for(2),
+            vec![1.0; 2]
+        );
+        let value = chosen.value(2);
+        assert_eq!(value["direction"], "row");
+        assert_eq!(value["preset"], "two-one");
+        assert_eq!(
+            value["ratios"][1].as_f64().map(|r| (r * 3.0).round()),
+            Some(1.0)
+        );
+        assert_eq!(Direction::parse("column"), Some(Direction::Column));
+        assert_eq!(Direction::parse("diagonal"), None);
+    }
+
+    #[test]
+    fn a_placed_window_takes_exactly_half_the_work_area_or_all_of_it() {
+        let area = rect(0.0, 25.0, 2880.0, 1775.0);
+        assert_eq!(
+            Place::Left.frame(area, (800.0, 600.0)),
+            rect(0.0, 25.0, 1440.0, 1775.0)
+        );
+        assert_eq!(
+            Place::Right.frame(area, (800.0, 600.0)),
+            rect(1440.0, 25.0, 1440.0, 1775.0)
+        );
+        assert_eq!(Place::Full.frame(area, (800.0, 600.0)), area);
+        assert_eq!(
+            Place::Center.frame(area, (800.0, 600.0)),
+            rect(1040.0, 612.0, 800.0, 600.0)
+        );
+        assert_eq!(Place::Center.frame(area, (4000.0, 3000.0)), area);
+        let odd = rect(-1921.0, 0.0, 1921.0, 1080.0);
+        let (left, right) = (
+            Place::Left.frame(odd, (1.0, 1.0)),
+            Place::Right.frame(odd, (1.0, 1.0)),
+        );
+        assert_eq!(left.width + right.width, odd.width);
+        assert_eq!(left.x + left.width, right.x);
+        for place in Place::ALL {
+            assert_eq!(Place::parse(place.name()), Some(place));
+        }
+        assert_eq!(Place::parse("top"), None);
     }
 
     #[test]
