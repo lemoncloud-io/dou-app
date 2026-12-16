@@ -20,7 +20,7 @@ export default defineConfig<E2EOptions>({
     fullyParallel: true,
     forbidOnly: CI,
     retries: 0,
-    workers: BROWSER_SERVER ? 2 : CI ? 3 : undefined,
+    workers: CI || BROWSER_SERVER ? 2 : undefined,
     reporter: [
         ['list'],
         ['./src/reporter/evidence-reporter.ts'],
