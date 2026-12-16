@@ -21,11 +21,33 @@ interface Point {
 
 const MIN_DELTA_PX = 0.5;
 
-const readTranslate = (element: HTMLElement): Point => {
-    const match = /^matrix\(([^)]+)\)$/.exec(getComputedStyle(element).transform ?? '');
-    if (!match) return { x: 0, y: 0 };
-    const parts = match[1].split(',').map(Number);
-    return { x: parts[4] || 0, y: parts[5] || 0 };
+interface Row {
+    element: HTMLElement;
+    key: string;
+    top: number;
+    height: number;
+    at: Point;
+}
+
+const measure = (list: HTMLElement): { origin: DOMRect; rows: Row[] } => {
+    const origin = list.getBoundingClientRect();
+    const rows = Array.from(list.querySelectorAll<HTMLElement>(`[${FLIP_KEY_ATTRIBUTE}]`), element => {
+        const box = element.getBoundingClientRect();
+        return {
+            element,
+            key: element.getAttribute(FLIP_KEY_ATTRIBUTE) as string,
+            top: box.top,
+            height: box.height,
+            at: { x: box.left - origin.left + list.scrollLeft, y: box.top - origin.top + list.scrollTop },
+        };
+    });
+    return { origin, rows };
+};
+
+const glideFrames = (row: HTMLElement, dx: number, dy: number): Keyframe[] => {
+    const own = getComputedStyle(row).transform;
+    const rest = own && own !== 'none' ? own : '';
+    return [{ transform: `translate(${dx}px, ${dy}px) ${rest}`.trim() }, { transform: rest || 'none' }];
 };
 
 const longestIncreasingRun = (values: number[]): number => {
@@ -60,20 +82,29 @@ export const useFlipList = <T extends HTMLElement>(
     keys: readonly string[],
     options: FlipListOptions = {}
 ): void => {
-    const positions = React.useRef<Map<string, Point> | null>(null);
+    const committed = React.useRef<string | null>(null);
+    const first = React.useRef<{ signature: string; positions: Map<string, Point> } | null>(null);
     const order = React.useRef<string[]>([]);
     const running = React.useRef(new Map<string, Animation>());
     const optionsRef = React.useRef(options);
     optionsRef.current = options;
     const signature = keys.join('\u0000');
 
+    if (options.enabled !== false && committed.current !== null && committed.current !== signature && listRef.current) {
+        const { rows } = measure(listRef.current);
+        first.current = { signature, positions: new Map(rows.map(row => [row.key, row.at])) };
+    }
+
     React.useLayoutEffect(() => {
         const list = listRef.current;
+        const before = first.current?.signature === signature ? first.current.positions : null;
+        first.current = null;
         if (!list) {
-            positions.current = null;
+            committed.current = null;
             order.current = [];
             return;
         }
+        committed.current = signature;
         const {
             duration = MOTION_DURATION_MS.slow,
             easing = MOTION_EASING.emphasized,
@@ -81,49 +112,35 @@ export const useFlipList = <T extends HTMLElement>(
             enabled = true,
         } = optionsRef.current;
 
-        const rows = Array.from(list.querySelectorAll<HTMLElement>(`[${FLIP_KEY_ATTRIBUTE}]`));
-        const carried = new Map<string, Point>();
-        for (const row of rows) {
-            const key = row.getAttribute(FLIP_KEY_ATTRIBUTE) as string;
-            if (running.current.has(key)) carried.set(key, readTranslate(row));
-        }
         for (const animation of running.current.values()) animation.cancel();
         running.current.clear();
 
-        const origin = list.getBoundingClientRect();
-        const before = positions.current;
+        const { origin, rows } = measure(list);
         const previousOrder = order.current;
-        const next = new Map<string, Point>();
-        const nextOrder: string[] = [];
-        const moves: { row: HTMLElement; key: string; dx: number; dy: number }[] = [];
-        for (const row of rows) {
-            const key = row.getAttribute(FLIP_KEY_ATTRIBUTE) as string;
-            const box = row.getBoundingClientRect();
-            const at = { x: box.left - origin.left + list.scrollLeft, y: box.top - origin.top + list.scrollTop };
-            next.set(key, at);
-            nextOrder.push(key);
-            const from = before?.get(key);
-            if (!from) continue;
-            const carry = carried.get(key) ?? { x: 0, y: 0 };
-            const dx = from.x + carry.x - at.x;
-            const dy = from.y + carry.y - at.y;
-            if (Math.abs(dx) < MIN_DELTA_PX && Math.abs(dy) < MIN_DELTA_PX) continue;
-            if (!inViewport(box.top, box.height) && !inViewport(box.top + dy, box.height)) continue;
-            moves.push({ row, key, dx, dy });
-        }
-        positions.current = next;
+        const nextOrder = rows.map(row => row.key);
         order.current = nextOrder;
 
-        if (!before || !enabled || moves.length === 0) return;
-        if (prefersReducedMotion() || document.visibilityState === 'hidden' || !isOnScreen(origin)) return;
+        if (!before || !enabled) return;
+        const moves: { element: HTMLElement; key: string; dx: number; dy: number }[] = [];
+        for (const { element, key, top, height, at } of rows) {
+            const from = before.get(key);
+            if (!from) continue;
+            const dx = from.x - at.x;
+            const dy = from.y - at.y;
+            if (Math.abs(dx) < MIN_DELTA_PX && Math.abs(dy) < MIN_DELTA_PX) continue;
+            if (!inViewport(top, height) && !inViewport(top + dy, height)) continue;
+            moves.push({ element, key, dx, dy });
+        }
+
+        if (moves.length === 0 || prefersReducedMotion() || document.visibilityState === 'hidden') return;
+        if (!isOnScreen(origin)) return;
         if (countChanges(previousOrder, nextOrder) > maxMoves) return;
 
-        for (const { row, key, dx, dy } of moves) {
-            if (typeof row.animate !== 'function') continue;
-            const animation = row.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], {
-                duration,
-                easing,
-            });
+        const glides = moves
+            .filter(({ element }) => typeof element.animate === 'function')
+            .map(move => ({ ...move, frames: glideFrames(move.element, move.dx, move.dy) }));
+        for (const { element, key, frames } of glides) {
+            const animation = element.animate(frames, { duration, easing });
             running.current.set(key, animation);
             const release = () => {
                 if (running.current.get(key) === animation) running.current.delete(key);
