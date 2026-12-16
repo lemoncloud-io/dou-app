@@ -555,7 +555,9 @@ jobs:
               id: visual
               if: ${{ steps.affected.outputs.run == 'true' && matrix.visual }}
               continue-on-error: true
-              run: npx nx run web-e2e:e2e-visual
+              # Two workers, as before the e2e entries moved to more: a screen held up by a busy
+              # runner fails as a missing element, not as a pixel difference.
+              run: npx nx run web-e2e:e2e-visual -- --workers=2
 
             # `visual-result.json` says `pass`, `fail` (a screen differs or has no baseline) or
             # `error` (scenarios failed before comparing). No file means the run broke before the
