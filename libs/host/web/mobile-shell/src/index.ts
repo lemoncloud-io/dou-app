@@ -1,5 +1,6 @@
 export type { ShellBridge } from './bridge';
 export { mobileShellAppShell } from './appShell';
+export type { MobileShellAppShellOptions } from './appShell';
 export { FETCH_PRODUCTS_TIMEOUT_MS, PURCHASE_TIMEOUT_MS, mobileShellStoreCheckout } from './checkout';
 export { mobileShellDiagnostics } from './diagnostics';
 export { READ_VIDEO_FRAME_TIMEOUT_MS, SHELL_USE_TIMEOUT_MS, mobileShellFiles } from './files';

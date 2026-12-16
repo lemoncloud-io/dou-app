@@ -46,6 +46,17 @@ describe('mobileShellAppShell — the phone app', () => {
         expect(bridge.request.mock.calls[0]).toHaveLength(1);
     });
 
+    it('says the shell draws the back swipe unless told the page does', () => {
+        expect(phone().backGesture?.edgeSwipe).toBe('shell');
+
+        const drawnByPage = mobileShellAppShell(bridge as unknown as ShellBridge, { edgeSwipe: 'browser' })({
+            kind: 'shell',
+            os: 'ios',
+        });
+
+        expect(drawnByPage.backGesture?.edgeSwipe).toBe('browser');
+    });
+
     it('tells the shell whether back is the page’s to spend', () => {
         phone().backGesture?.setCanGoBack(true);
 

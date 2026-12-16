@@ -6,8 +6,8 @@ switch, a `replace`, and anything under the system's reduce-motion setting do no
 
 There is no native screen transition behind any of this. The whole app is one WebView, so every
 animation is the web's own, drawn with the View Transitions API: the browser snapshots the screen
-being left, lets the page render the next one, and animates the two pseudo-elements. The one native
-motion is iOS's edge swipe, below.
+being left, lets the page render the next one, and animates the two pseudo-elements. iOS's edge swipe
+is drawn by the page too ([below](#the-edge-swipe-on-ios)).
 
 ## Who starts one
 
@@ -109,15 +109,13 @@ rarely hits this; the other lazy groups can on their first visit.
 
 ## Back, by platform
 
-| Back                             | Platform | What moves                                                                                   |
-| -------------------------------- | -------- | -------------------------------------------------------------------------------------------- |
-| The header's back arrow          | both     | the back transition, through the hook                                                        |
-| The system back button / gesture | Android  | the same back transition: `useStackBack` rewinds through the hook                            |
-| The edge swipe                   | iOS      | WKWebView's own swipe (`allowsBackForwardNavigationGestures`); the page only sees `popstate` |
+| Back                             | Platform | What moves                                                                        |
+| -------------------------------- | -------- | --------------------------------------------------------------------------------- |
+| The header's back arrow          | both     | the back transition, through the hook                                             |
+| The system back button / gesture | Android  | the same back transition: `useStackBack` rewinds through the hook                 |
+| The edge swipe                   | iOS      | the screen follows the finger, then the same back transition (`useEdgeSwipeBack`) |
 
-The iOS swipe is native: the WebView slides a snapshot of the previous page under the finger and fires
-`popstate` once the swipe completes. The page starts no transition for a `popstate` it did not cause,
-so the swipe is never followed by a second, web-drawn slide. Android's system back reaches the page
+Android's system back reaches the page
 as `OnBackPressed` instead (see [routing.md](./routing.md) for the judgement), and before it rewound
 with a bare `navigate(-1)` — the screen switched with no motion while the arrow on the same screen
 slid.
@@ -134,6 +132,41 @@ Two back presses in quick succession are ordinary on Android, and two things kee
   have not landed yet (`noteRewindStarted` in `app/navigation/stackDepth.ts`), because the transition
   moves the browser a frame or more after the press. Without it, two presses on the screen right above
   the first one both read "one entry behind", and the second stepped out of the app.
+
+## The edge swipe on iOS
+
+The phone app turns WKWebView's own swipe off (`allowsBackForwardNavigationGestures={false}`) and declares
+`backSwipe: 'browser'`, which reaches the page as `runtime.appShell.backGesture.edgeSwipe`. Only then does
+`useEdgeSwipeBack` (`src/app/navigation/`, mounted by `useBackHandler`) listen; an older build that keeps
+the native swipe declares nothing, and the page leaves the edge alone. The page never owns the swipe and
+WKWebView's at once.
+
+WKWebView's swipe was replaced because it is built on snapshots the page cannot reach:
+
+- **It showed white in dark mode.** The swipe slides a snapshot taken when the screen was left. An entry
+  with no snapshot gets a hard-coded white placeholder, and WebKit records none while an earlier swipe's
+  snapshot is still on screen.
+- **It held a stale screen for up to 3 seconds.** After the swipe, the snapshot stays over the page until
+  the page's render tree is half the size it had when it was left. A room left with a long history loaded
+  comes back with one page of messages, so the snapshot stayed until WebKit's 3-second watchdog.
+
+The page's swipe, from a touch that starts within 24px of the left edge:
+
+- **It decides on the first 10px.** A rightward move engages it; a vertical or leftward one is left to the
+  page (a scroll, a row's swipe actions). Once engaged, the moves are taken from the page; the end of the
+  touch is not, so a row that had started its own swipe settles.
+- **The whole screen (`#root`) follows the finger.** Behind it is the document's background, the theme's
+  colour, dimmed: `data-edge-swipe` on `<html>` adds the dim and the edge shadow while it is held. A
+  transformed `#root` would hold its `position: fixed` descendants (Tailwind `.fixed`, such as the tab bar)
+  to the document instead of the screen, so each is shifted back to where it was drawn until release.
+- **Release past 35% of the width, or a flick past 0.45px/ms after 40px, goes back** in the time the
+  distance left takes at the back transition's speed. `#root` gets its own transition name
+  (`edge-swipe`) and `<html>` gets `data-edge-swipe-leaving`, so the transition slides only the screen out
+  from where the finger left it, over the destination, which brightens from the dim; the dimmed edge is not
+  carried along. The offset and the name are cleared on `popstate`, before the destination is captured.
+  Without View Transitions the screen slides out first and the history moves after.
+- **Anything else springs the screen back.** So does a cancelled touch.
+- **It does nothing on the first screen, under an open dialog or menu, or during a transition.**
 
 ## The animations
 
@@ -170,7 +203,7 @@ the screens in one frame.
 ## Verify
 
 ```bash
-../../node_modules/.bin/jest -c jest.config.js --no-watchman src/app/navigation/usePageTransition.test.ts src/app/navigation/overlayDismissal.test.ts src/app/navigation/useStackBack.test.ts   # in apps/web
+../../node_modules/.bin/jest -c jest.config.js --no-watchman src/app/navigation/usePageTransition.test.ts src/app/navigation/overlayDismissal.test.ts src/app/navigation/useStackBack.test.ts src/app/navigation/edgeSwipe.test.ts src/app/navigation/useEdgeSwipeBack.test.ts   # in apps/web
 ```
 
 What the tests cannot show is the capture itself. To see it, wrap `document.startViewTransition` in a

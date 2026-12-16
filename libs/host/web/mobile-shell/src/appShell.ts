@@ -1,9 +1,13 @@
-import type { AppShellPort } from '@chatic/ports';
+import type { AppShellPort, ShellOrBrowser } from '@chatic/ports';
 
 import type { ShellBridge } from './bridge';
 
+export interface MobileShellAppShellOptions {
+    readonly edgeSwipe: ShellOrBrowser;
+}
+
 export const mobileShellAppShell =
-    (bridge: ShellBridge) =>
+    (bridge: ShellBridge, { edgeSwipe }: MobileShellAppShellOptions = { edgeSwipe: 'shell' }) =>
     (base: Pick<AppShellPort, 'kind' | 'os'>): AppShellPort => ({
         ...base,
         ownsWindow: true,
@@ -16,6 +20,7 @@ export const mobileShellAppShell =
             read: async key => (await bridge.request({ type: 'FetchPreference', data: { key } })).data.value,
         },
         backGesture: {
+            edgeSwipe,
             setCanGoBack: canGoBack =>
                 bridge.post({ type: 'SetCanGoBack', data: { canGoBack, includesHistory: true } }),
         },
