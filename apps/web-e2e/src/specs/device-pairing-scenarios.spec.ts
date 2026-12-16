@@ -327,7 +327,7 @@ for (const lang of ['en', 'ko'] as const) {
                 await expect(page.getByTestId('pairing-done-title')).toBeVisible({ timeout: 20_000 });
                 chaos.recovered('the computer signed in after 503s and an offline spell');
                 expect(pairing.requests).toHaveLength(1);
-                expect(backend.sent('auth.logout')).toHaveLength(1);
+                await expect.poll(() => backend.sent('auth.logout').length).toBe(1);
                 await expect(page.getByTestId('pairing-outcome')).toHaveCount(0);
             }
         );
@@ -351,7 +351,7 @@ for (const lang of ['en', 'ko'] as const) {
 
                 await expect(page.getByTestId('pairing-done-title')).toBeVisible({ timeout: 25_000 });
                 chaos.recovered('the done screen after a socket drop mid-apply');
-                expect(backend.sent('auth.logout')).toHaveLength(1);
+                await expect.poll(() => backend.sent('auth.logout').length).toBe(1);
                 await page.getByTestId('pairing-done-start').click();
                 await myTab(page).click();
                 await expect(page.getByText(t('mypage.subscription.title')).first()).toBeVisible();
