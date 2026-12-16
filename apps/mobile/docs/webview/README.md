@@ -358,10 +358,10 @@ instead of surfacing as an opaque "Script error.":
 - `CHATIC_APP_CAPABILITIES` — what this build declares it can do (`utils/hostCapabilities.ts`): version
   5, with `checkout: ['apple']` on iOS and `['google']` on Android — never the website, which a
   store-distributed app may not point a buyer at — `'shell'` for `media`, `files`, `links`, `appShell`,
-  `signIn`, `diagnostics` and `push`, since this app does each of those itself, and `backSwipe`:
-  `'browser'` on iOS, where `AppWebView` turns WKWebView's own swipe off and the page draws it
-  ([web `page-transitions`](../../../web/docs/shell/page-transitions.md#the-edge-swipe-on-ios)), `'shell'`
-  on Android, whose system back is the app's. The web chooses its host ports (`runtime.<port>`) from it
+  `signIn`, `diagnostics`, `push` and `backSwipe`, since this app does each of those itself: on iOS
+  `AppWebView` keeps WKWebView's own swipe on, and on Android the system back is the app's
+  ([web `page-transitions`](../../../web/docs/shell/page-transitions.md#the-edge-swipe-on-ios)). Only 0.32.8,
+  released to the dev app, declared `'browser'` on iOS, with the swipe off. The web chooses its host ports (`runtime.<port>`) from it
   before its first render; a build without it gets the web's rule for an app that declares nothing,
   which gives the same answer. Builds up to 0.32.x declared these keys as `'app'` (and `'page'`), from
   before the values were renamed; the web keeps reading those, since installed builds go on sending

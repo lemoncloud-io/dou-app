@@ -11,7 +11,7 @@ import { commonRoutes } from './CommonRoutes';
 import { privateRoutes } from './PrivateRoutes';
 import { publicRoutes } from './PublicRoutes';
 import { ROUTES } from './paths';
-import { observeRouterRoutes } from '../navigation';
+import { fillsSwipeSnapshots, installSwipeSnapshotFill, observeRouterRoutes } from '../navigation';
 import { observeScreenViews } from '../runtime/telemetry';
 import { bootSplash } from '../runtime/bootSplash';
 
@@ -44,6 +44,8 @@ export const Router = () => {
     }, [isAuthenticated, handleRouterError]);
 
     useEffect(() => observeRouterRoutes(router), [router]);
+    // ratchet-allow useEffect -- wraps history.pushState and listens to popstate for the app's lifetime, undone on unmount
+    useEffect(() => (fillsSwipeSnapshots(runtime.appShell) ? installSwipeSnapshotFill() : undefined), []);
     useEffect(() => observeScreenViews(router), [router]);
 
     if (!isInitialized) {

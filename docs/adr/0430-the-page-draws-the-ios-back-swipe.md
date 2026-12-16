@@ -1,6 +1,6 @@
 # ADR-0430: The page draws the iOS back swipe
 
-> Status: Accepted · Decided: 2026-12-15 · Scope: `apps/mobile/src/app/webview/` · `apps/web/src/app/navigation/` ·
+> Status: Superseded by [ADR-0431](./0431-wkwebview-keeps-the-ios-back-swipe.md) · Decided: 2026-12-15 · Scope: `apps/mobile/src/app/webview/` · `apps/web/src/app/navigation/` ·
 > `libs/contracts/ports` · `libs/host/web/mobile-shell` · `libs/runtime/adapters/hybrid-web`
 
 ## Context

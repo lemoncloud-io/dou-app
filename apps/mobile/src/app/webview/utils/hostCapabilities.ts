@@ -21,5 +21,5 @@ export const hostCapabilities = (os: string): HostCapabilities => ({
     signIn: 'shell',
     diagnostics: 'shell',
     push: 'shell',
-    backSwipe: os === 'ios' ? 'browser' : 'shell',
+    backSwipe: 'shell',
 });

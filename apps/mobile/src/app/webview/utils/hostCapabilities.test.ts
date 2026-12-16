@@ -8,6 +8,7 @@ const APP_DOES_IT = {
     signIn: 'shell',
     diagnostics: 'shell',
     push: 'shell',
+    backSwipe: 'shell',
 };
 
 describe('hostCapabilities', () => {
@@ -16,7 +17,6 @@ describe('hostCapabilities', () => {
             version: 5,
             checkout: ['apple'],
             ...APP_DOES_IT,
-            backSwipe: 'browser',
         });
     });
 
@@ -25,7 +25,6 @@ describe('hostCapabilities', () => {
             version: 5,
             checkout: ['google'],
             ...APP_DOES_IT,
-            backSwipe: 'shell',
         });
     });
 
