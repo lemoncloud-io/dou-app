@@ -1,7 +1,16 @@
+import type { Locator } from '@playwright/test';
 import { DM_CHANNEL, dmRoom, MINA, roomsSocket } from '../fixtures/rooms';
 import { GUEST } from '../fixtures/guest';
 import { roomRow, swipe } from '../support/app';
 import { expect, test } from '../support/test';
+
+const rowAnimations = (row: Locator) =>
+    row.evaluate(
+        element =>
+            document
+                .getAnimations()
+                .filter(animation => (animation.effect as KeyframeEffect | null)?.target?.contains(element)).length
+    );
 
 test('a home row swiped open pins, mutes and leaves, and a room left slides out of the list', async ({
     page,
@@ -55,6 +64,7 @@ test('a home row swiped open pins, mutes and leaves, and a room left slides out 
     await expect(page.getByLabel('Pinned chat')).toBeVisible();
     await expect(pin).toBeHidden();
 
+    await expect.poll(() => rowAnimations(row)).toBe(0);
     await swipe(row, -40, 40, 3);
     const leave = page.getByRole('button', { name: 'Leave', exact: true });
     await expect(leave).toBeVisible();
@@ -63,6 +73,7 @@ test('a home row swiped open pins, mutes and leaves, and a room left slides out 
     await expect(page.getByLabel('Notifications off')).toBeVisible();
     await expect.poll(() => relay.notify).toBe('none');
 
+    await expect.poll(() => rowAnimations(row)).toBe(0);
     await swipe(row, -40, 40, 3);
     await expect(page.getByRole('button', { name: 'Unmute', exact: true })).toBeVisible();
     await leave.click();
