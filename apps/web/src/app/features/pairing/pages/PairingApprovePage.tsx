@@ -77,7 +77,10 @@ const useApprovableClouds = (): ApprovableClouds => {
     const clouds = pairingClouds(
         owned.filter(cloud => cloud.id !== RELAY_CLOUD_ID),
         joined.isSuccess ? joined.data : invitedClouds
-    ).map(cloud => ({ ...cloud, name: cloudName(cloud.id) || cloud.name }));
+    ).map(cloud => {
+        const known = cloudName(cloud.id);
+        return { ...cloud, name: known && known !== cloud.id ? known : cloud.name || known };
+    });
     return { clouds, ready: hasCloudCatalog && hasReadInvitedClouds && !joinedLoading, joinedFailed: joined.isError };
 };
 

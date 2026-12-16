@@ -403,6 +403,18 @@ describe('PairingApprovePage', () => {
             );
         });
 
+        it('names a joined cloud by the server list when no cached name knows it', () => {
+            approval.state = { step: 'confirm', check: CHECK };
+            mockClouds = [{ id: '1000002', name: 'Lemon' }];
+            mockJoined = [{ id: '1000009', name: 'Lime' }];
+            mockSelected = '1000009';
+            render(<PairingApprovePage />);
+            fireEvent.click(screen.getByTestId('pairing-approve-one-cloud'));
+
+            expect(row('1000009').textContent).toContain('Lime');
+            expect(submit().textContent).toBe('pairing.approve.pickSubmitOne:{"cloud":"Lime"}');
+        });
+
         it('has no account row', () => {
             open();
 
