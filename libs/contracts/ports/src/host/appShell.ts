@@ -48,6 +48,7 @@ export interface ShellPreferenceStore {
 }
 
 export interface ShellBackGesture {
+    readonly edgeSwipe: ShellOrBrowser;
     setCanGoBack(canGoBack: boolean): void;
 }
 

@@ -62,7 +62,8 @@ that moves one port to the page, or a host that does the work a third way, chang
   browser there is no close to hear, since the page opens in a tab.
 - **appShell** — `ownsWindow` and `reportsKeyboardHeight` (the keyboard in the attach panel), and the
   phone app's `haptics`, `preferences` (its own store: the theme and language sync, the preference
-  loader), `backGesture`, `iconBadge` (the badge `UnreadBadgeRunner` reads for logs; the iOS/Android
+  loader), `backGesture` (whether back is the page's to spend, and `edgeSwipe`: who draws iOS's edge
+  swipe, [page-transitions](../shell/page-transitions.md#the-edge-swipe-on-ios)), `iconBadge` (the badge `UnreadBadgeRunner` reads for logs; the iOS/Android
   split lives in the implementation), `appIcon`, `storeUpdate` (the update check, the update prompt,
   the required-update screen and the settings page's store link) and `systemSettings` (the app's page
   in the OS settings, which the contact invite's permission banner, `PermissionDeniedBanner`, opens).

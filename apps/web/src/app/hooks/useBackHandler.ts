@@ -3,15 +3,18 @@ import { useLocation } from 'react-router-dom';
 
 import { runtime } from '@chatic/runtime-react';
 import { useOnBackPressed } from '../bridge';
-import { backIsTheAppsToSpend, useStackBack } from '../navigation';
+import { backIsTheAppsToSpend, useEdgeSwipeBack, useStackBack } from '../navigation';
 
 const OPEN_DIALOG_SELECTOR =
     '[data-state="open"][role="dialog"], [data-state="open"][role="alertdialog"], [data-state="open"][role="menu"], [data-state="open"][role="listbox"]';
+
+const hasOpenOverlay = (): boolean => document.querySelector(OPEN_DIALOG_SELECTOR) !== null;
 
 export const useBackHandler = () => {
     const location = useLocation();
     const backGesture = runtime.appShell.backGesture;
     const consumeBack = useStackBack();
+    useEdgeSwipeBack(hasOpenOverlay);
 
     const reportCanGoBack = useCallback(() => {
         if (!backGesture) return;

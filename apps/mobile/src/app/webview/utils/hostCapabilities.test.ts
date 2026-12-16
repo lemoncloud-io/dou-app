@@ -12,11 +12,21 @@ const APP_DOES_IT = {
 
 describe('hostCapabilities', () => {
     it("declares Apple's store on iOS", () => {
-        expect(hostCapabilities('ios')).toEqual({ version: 4, checkout: ['apple'], ...APP_DOES_IT });
+        expect(hostCapabilities('ios')).toEqual({
+            version: 5,
+            checkout: ['apple'],
+            ...APP_DOES_IT,
+            backSwipe: 'browser',
+        });
     });
 
     it("declares Google's store on Android", () => {
-        expect(hostCapabilities('android')).toEqual({ version: 4, checkout: ['google'], ...APP_DOES_IT });
+        expect(hostCapabilities('android')).toEqual({
+            version: 5,
+            checkout: ['google'],
+            ...APP_DOES_IT,
+            backSwipe: 'shell',
+        });
     });
 
     it('never offers the website, which a store-distributed app may not point a buyer at', () => {

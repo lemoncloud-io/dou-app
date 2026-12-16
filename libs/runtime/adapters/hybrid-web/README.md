@@ -261,8 +261,9 @@ page's own profile:
 | `resolveMediaMethod`                                                                                      | `media`, 2 (`MEDIA_INTRODUCED_IN`)                | `'shell' \| 'browser'`                                                                                                                                           |
 | `resolveFilesMethod`                                                                                      | `files`, 3 (`FILES_INTRODUCED_IN`)                | `'shell' \| 'browser'`                                                                                                                                           |
 | `resolveLinksMethod`, `resolveDiagnosticsMethod`, `resolvePushMethod`, `resolveAppShell`, `resolveSignIn` | their own keys, 4 (`SHELL_DOMAINS_INTRODUCED_IN`) | `'shell' \| 'browser'`; `resolveAppShell` and `resolveSignIn` (`Pick<AppShellPort \| SignInPort, 'kind' \| 'os'>`, the choice alone) add `os` through `hostOsOf` |
+| `resolveBackSwipeMethod`                                                                                  | `backSwipe`, 5 (`BACK_SWIPE_INTRODUCED_IN`)       | `'shell' \| 'browser'`, `'browser'` only when declared so: a shell that says nothing keeps its own swipe, and the page must never draw one over it               |
 
-Every `'shell' | 'browser'` key goes through `resolveShellOrBrowser`, which holds these rules:
+Every other `'shell' | 'browser'` key goes through `resolveShellOrBrowser`, which holds these rules:
 
 - **No declaration, or one older than the key** — the shell never knew it — answers what the page did
   before ports: the shell wherever there is a bridge. For `checkout` the old rule is a phone store

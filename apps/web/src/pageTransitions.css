@@ -41,3 +41,46 @@
 .android.back-navigation::view-transition-new(root) {
     animation-name: slide-in-from-left;
 }
+
+html[data-edge-swipe] {
+    overflow: hidden;
+}
+
+html[data-edge-swipe],
+html[data-edge-swipe] body {
+    background-image: linear-gradient(rgb(0 0 0 / 0.3), rgb(0 0 0 / 0.3));
+}
+
+html[data-edge-swipe] #root {
+    box-shadow: -12px 0 24px rgb(0 0 0 / 0.16);
+    will-change: transform;
+}
+
+@keyframes edge-swipe-out {
+    to {
+        transform: translateX(100vw);
+    }
+}
+
+@keyframes edge-swipe-reveal {
+    from {
+        filter: brightness(0.7);
+    }
+    to {
+        filter: brightness(1);
+    }
+}
+
+html[data-edge-swipe-leaving]::view-transition-old(root) {
+    animation: none;
+    opacity: 0;
+}
+
+html[data-edge-swipe-leaving]::view-transition-new(root) {
+    animation-name: edge-swipe-reveal;
+    z-index: 1;
+}
+
+html[data-edge-swipe-leaving]::view-transition-old(edge-swipe) {
+    animation: edge-swipe-out var(--pt-duration-override, var(--pt-slide-duration)) var(--pt-slide-easing) both;
+}

@@ -149,7 +149,7 @@ export const AppWebView = forwardRef<WebView, AppWebViewProps>((props, ref) => {
                 showsVerticalScrollIndicator={false}
                 javaScriptEnabled={true}
                 domStorageEnabled={true}
-                allowsBackForwardNavigationGestures={true}
+                allowsBackForwardNavigationGestures={false}
                 applicationNameForUserAgent={userAgentSuffix}
                 injectedJavaScript={syncInjectionScript}
                 injectedJavaScriptBeforeContentLoaded={syncInjectionScript}
