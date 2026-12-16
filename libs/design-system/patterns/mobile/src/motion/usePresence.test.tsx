@@ -9,7 +9,9 @@ interface FakeAnimation {
     options: KeyframeAnimationOptions;
     cancel: jest.Mock;
     onfinish: (() => void) | null;
+    oncancel: (() => void) | null;
     finish: () => void;
+    cancelFromOutside: () => void;
 }
 
 const animations: FakeAnimation[] = [];
@@ -34,9 +36,11 @@ beforeEach(() => {
         const animation: FakeAnimation = {
             keyframes: keyframes as Keyframe[],
             options: options as KeyframeAnimationOptions,
-            cancel: jest.fn(),
+            cancel: jest.fn(() => animation.oncancel?.()),
             onfinish: null,
+            oncancel: null,
             finish: () => act(() => animation.onfinish?.()),
+            cancelFromOutside: () => act(() => animation.oncancel?.()),
         };
         animations.push(animation);
         return animation as unknown as Animation;
@@ -49,6 +53,22 @@ afterEach(() => {
 });
 
 describe('usePresence', () => {
+    it('stays mounted when shown again mid-exit, though the exit it cancels reports a cancel', () => {
+        const { rerender } = render(<Banner shown options={{ exit: EXIT }} />);
+        rerender(<Banner shown={false} options={{ exit: EXIT }} />);
+        rerender(<Banner shown options={{ exit: EXIT }} />);
+        expect(animations[0].cancel).toHaveBeenCalled();
+        expect(banner()).toBeInTheDocument();
+        expect(banner()).toHaveAttribute('data-exiting', 'false');
+    });
+
+    it('unmounts when its exit animation is cancelled from outside', () => {
+        const { rerender } = render(<Banner shown options={{ exit: EXIT }} />);
+        rerender(<Banner shown={false} options={{ exit: EXIT }} />);
+        animations[0].cancelFromOutside();
+        expect(banner()).not.toBeInTheDocument();
+    });
+
     it('keeps the element mounted until its exit animation finishes', () => {
         const { rerender } = render(<Banner shown options={{ exit: EXIT }} />);
         rerender(<Banner shown={false} options={{ exit: EXIT }} />);

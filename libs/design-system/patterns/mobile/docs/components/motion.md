@@ -81,7 +81,8 @@ return mounted ? (
 ) : null;
 ```
 
-- `mounted` is true while `present` is, and after it turns false until the exit animation's `finish`.
+- `mounted` is true while `present` is, and after it turns false until the exit animation finishes or is
+  cancelled from outside (another script calling `cancel()` on it).
 - `enter` plays when `present` turns true. It does not play on the first render (a banner already there when the
   screen opens does not slide in) unless `appear` is set.
 - `exit` plays with `fill: 'forwards'`, so the last frame holds until the element unmounts. Unmount it (or hide
@@ -92,7 +93,8 @@ return mounted ? (
 - Turning `present` back on mid-exit cancels the exit; the element stays and the enter plays from its own first
   frame, so an element half faded out jumps to the enter's start. Hiding it mid-enter does the same with the exit.
 - Under StrictMode the double mount does not swallow an `appear`.
-- There is no fallback timer: unmounting waits for the exit's `finish`, so keep exits short.
+- There is no fallback timer: unmounting waits for the exit to finish or be cancelled, so keep exits
+  short.
 
 ## `CollapsePresence`
 
@@ -161,9 +163,15 @@ Animates a reorder. Mark each row with `data-flip-key={key}` (`FLIP_KEY_ATTRIBUT
 order; `listRef` is the element the rows are positioned in. Positions are taken against it and its own scroll
 offset, so scrolling the list, or a scroller around it, does not read as movement.
 
-When `keys` change, the hook measures each row against the list, plays the inverse of the change
-(`translate(dx, dy)` → `none`, `slow` and `emphasized` by default) and stores the new positions. A row caught
-mid-animation starts from where it is drawn. Rows outside the viewport before and after are not animated.
+When `keys` change, the hook measures each row twice: during the render that brings the new keys, while the
+page still shows the old order, and again after the commit. It plays the inverse of the difference
+(`translate(dx, dy)` → the row's own transform, `none` for most rows; `slow` and `emphasized` by default). Because the first measurement is taken just
+before the change, a row that grew, shrank or collapsed while the keys stayed the same does not glide by that
+amount on the next reorder. A row caught mid-animation is measured where it is drawn, so it starts from there.
+A row's static `transform` stays under the glide; one
+that is itself animating is held at its value when the glide starts. Pass keys from an ordinary update, not a
+transition: a render that waits frames before its commit measures rows that kept moving meanwhile. With
+`enabled: false` nothing is measured. Rows outside the viewport before and after are not animated.
 
 It lays out at once, with no animation:
 
@@ -173,6 +181,3 @@ It lays out at once, with no animation:
 - when more than `maxMoves` rows (default `FLIP_MAX_MOVES`, 10) change place together. A change is a row that
   left the order the others kept, or a row added or removed. A room moving to the top of three hundred is one
   change, however many rows it pushes down.
-
-Positions are measured when the keys change, so a row that grew between two reorders glides by that amount on
-the next one.

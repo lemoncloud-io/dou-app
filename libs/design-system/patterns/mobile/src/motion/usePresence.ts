@@ -39,6 +39,7 @@ export const usePresence = <T extends HTMLElement>(present: boolean, options: Pr
         running.current = null;
         if (!animation) return;
         animation.onfinish = null;
+        animation.oncancel = null;
         animation.cancel();
     }, []);
 
@@ -63,11 +64,14 @@ export const usePresence = <T extends HTMLElement>(present: boolean, options: Pr
         }
         const animation = element.animate(framesFor(exit, element), { duration, easing, fill: 'forwards' });
         running.current = animation;
-        animation.onfinish = () => {
+        const leave = () => {
             if (running.current !== animation) return;
             animation.onfinish = null;
+            animation.oncancel = null;
             setLingering(false);
         };
+        animation.onfinish = leave;
+        animation.oncancel = leave;
     }, [present, stop]);
 
     React.useLayoutEffect(
