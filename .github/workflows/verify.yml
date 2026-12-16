@@ -442,8 +442,10 @@ jobs:
     # Each browser project runs in three shards, a job each, so the suite runs side by side instead
     # of sharing two workers in one job. Two Playwright workers per job: the runner has four cores
     # and the Vite dev server shares them; three or four workers ran no faster and timed out
-    # locators (apps/web-e2e/README.md § Limits). Playwright splits by test, so one spec's
-    # scenarios may land in different shards.
+    # locators (apps/web-e2e/README.md § Limits). The shards split by spec file, not by test:
+    # `apps/web-e2e/scripts/e2e-shards.mjs` deals the files out by their recorded scenario time in
+    # `apps/web-e2e/e2e-seconds.json`, longest first, so the heavy specs no longer pile into one
+    # shard, and fails when the shards would not hold every spec file exactly once.
     #
     # Inside Playwright's own image, because the browsers' system libraries are already in it.
     # Installing them on the runner (`playwright install --with-deps`) went through the runner's apt
@@ -546,9 +548,15 @@ jobs:
               if: ${{ steps.affected.outputs.run == 'true' && !matrix.visual }}
               env:
                   PROJECT: ${{ matrix.project }}
-                  SHARD: ${{ matrix.shard }}/${{ matrix.total }}
-              # After `--`, so nx hands it to Playwright instead of reading it as an nx project.
-              run: npx nx run web-e2e:e2e -- --project="$PROJECT" --shard="$SHARD"
+                  SHARD: ${{ matrix.shard }}
+                  TOTAL: ${{ matrix.total }}
+              # After `--`, so nx hands them to Playwright instead of reading them as nx projects.
+              # Each line is a file filter anchored to one spec file under src/specs.
+              run: |
+                  files=$(node apps/web-e2e/scripts/e2e-shards.mjs --project "$PROJECT" --index "$SHARD" --total "$TOTAL")
+                  mapfile -t filters <<<"$files"
+                  echo "Shard $SHARD/$TOTAL of $PROJECT runs ${#filters[@]} spec file(s)"
+                  npx nx run web-e2e:e2e -- --project="$PROJECT" "${filters[@]}"
 
             # Fails when feature-map.json has drifted from the feature folders or the specs; a feature
             # with no scenario is only listed. Once per run, so on one entry.

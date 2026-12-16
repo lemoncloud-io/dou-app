@@ -53,7 +53,7 @@
             "executor": "nx:run-commands",
             "options": {
                 "cwd": "apps/web-e2e",
-                "command": "node --test scripts/pr-verification.test.mjs"
+                "command": "node --test scripts/pr-verification.test.mjs scripts/e2e-shards.test.mjs"
             }
         }
     }

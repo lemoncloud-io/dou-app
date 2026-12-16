@@ -487,14 +487,31 @@ What a passing run does **not** say:
   names a Playwright version. When it no longer matches the `@playwright/test` that `yarn.lock`
   installs, the browser revisions that version expects are missing from the image, and the job fails
   naming them and the tag to set. Bumping one means bumping the other in the same change.
-- **CI splits each project into three shards**, a job each (`web e2e · <project> · <n>/3`, run with
-  `--shard=<n>/3`), and each job runs two Playwright workers. One job per project took about 18
+- **CI splits each project into three shards**, a job each (`web e2e · <project> · <n>/3`), and each
+  job runs two Playwright workers. One job per project took about 18
   minutes of scenarios and set the time of the whole workflow. More workers in one job did not help:
   the runner has four cores and the Vite dev server shares them, and with three or four workers the
   suite ran no faster and scenarios timed out waiting for elements that appear with two. The evidence
   artifacts are named `web-e2e-evidence-<project>-<n>`, and the pull request comment still shows one
   column per project. The `visual` entry is not sharded. `feature-coverage` runs on the first
   `chromium-android` shard only.
+- **Shards split by spec file and recorded time, not by Playwright's `--shard`.** `--shard` cuts the
+  tests into equal counts in file order, and the heaviest specs sit next to each other
+  alphabetically, so one shard took twice as long as another. `scripts/e2e-shards.mjs` deals the
+  spec files under `src/specs/` out longest first to the lightest shard, using
+  `e2e-seconds.json`: for each project, every spec file's summed scenario time in seconds, without
+  the `@visual` and `@load` scenarios the `e2e` target leaves out. A spec file with no recorded time
+  counts as the median; a recorded file that is gone is ignored; ties go by path, so the same files
+  and times always give the same shards. The job passes the shard's files to Playwright as filters
+  anchored to `src/specs/`, and the script fails if the shards would not hold every spec file
+  exactly once. The record goes stale as specs are added or grow. Re-record it when the E2E steps
+  of one project's shards differ by more than three minutes: download the evidence of a recent
+  `develop` run of `verify` and rewrite the file from the six e2e shards (not `visual`):
+
+    ```bash
+    gh run download <run id> --pattern 'web-e2e-evidence-*' --dir /tmp/e2e-evidence
+    node apps/web-e2e/scripts/e2e-shards.mjs --record /tmp/e2e-evidence/web-e2e-evidence-*-[0-9]
+    ```
 
 ## Adding a scenario
 
