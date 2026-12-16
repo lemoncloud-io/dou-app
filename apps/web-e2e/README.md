@@ -416,7 +416,7 @@ a pushed image stays in git history after the branch is deleted. `npx nx run web
 script's own tests (`node --test`), one of which pushes to and deletes from a local bare repository.
 
 In CI, every `web e2e` job in `.github/workflows/verify.yml` uploads its evidence folder as the artifact
-`web-e2e-evidence-<entry>` whatever the result, and the `web e2e · results in the pull request` job runs
+`web-e2e-evidence-<entry>` (`<project>-<shard>`, or `visual`) whatever the result, and the `web e2e · results in the pull request` job runs
 `publish` with one `--evidence` per artifact once they are all done. `.github/workflows/pr-assets-cleanup.yml`
 runs `cleanup` when a pull request closes without merging; a merged one keeps its branch, because its body
 and comment still link the images. A pull request from a fork has no token that can write, so
@@ -487,6 +487,14 @@ What a passing run does **not** say:
   names a Playwright version. When it no longer matches the `@playwright/test` that `yarn.lock`
   installs, the browser revisions that version expects are missing from the image, and the job fails
   naming them and the tag to set. Bumping one means bumping the other in the same change.
+- **CI splits each project into three shards**, a job each (`web e2e · <project> · <n>/3`, run with
+  `--shard=<n>/3`), and each job runs two Playwright workers. One job per project took about 18
+  minutes of scenarios and set the time of the whole workflow. More workers in one job did not help:
+  the runner has four cores and the Vite dev server shares them, and with three or four workers the
+  suite ran no faster and scenarios timed out waiting for elements that appear with two. The evidence
+  artifacts are named `web-e2e-evidence-<project>-<n>`, and the pull request comment still shows one
+  column per project. The `visual` entry is not sharded. `feature-coverage` runs on the first
+  `chromium-android` shard only.
 
 ## Adding a scenario
 
