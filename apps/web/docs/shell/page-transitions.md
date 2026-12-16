@@ -7,7 +7,7 @@ switch, a `replace`, and anything under the system's reduce-motion setting do no
 There is no native screen transition behind any of this. The whole app is one WebView, so every
 animation is the web's own, drawn with the View Transitions API: the browser snapshots the screen
 being left, lets the page render the next one, and animates the two pseudo-elements. iOS's edge swipe
-is drawn by the page too ([below](#the-edge-swipe-on-ios)).
+is the exception: WKWebView draws it ([below](#the-edge-swipe-on-ios)).
 
 ## Who starts one
 
@@ -109,11 +109,11 @@ rarely hits this; the other lazy groups can on their first visit.
 
 ## Back, by platform
 
-| Back                             | Platform | What moves                                                                        |
-| -------------------------------- | -------- | --------------------------------------------------------------------------------- |
-| The header's back arrow          | both     | the back transition, through the hook                                             |
-| The system back button / gesture | Android  | the same back transition: `useStackBack` rewinds through the hook                 |
-| The edge swipe                   | iOS      | the screen follows the finger, then the same back transition (`useEdgeSwipeBack`) |
+| Back                             | Platform | What moves                                                          |
+| -------------------------------- | -------- | ------------------------------------------------------------------- |
+| The header's back arrow          | both     | the back transition, through the hook                               |
+| The system back button / gesture | Android  | the same back transition: `useStackBack` rewinds through the hook   |
+| The edge swipe                   | iOS      | WKWebView's own swipe; the page only fills the screen it returns to |
 
 Android's system back reaches the page
 as `OnBackPressed` instead (see [routing.md](./routing.md) for the judgement), and before it rewound
@@ -135,38 +135,53 @@ Two back presses in quick succession are ordinary on Android, and two things kee
 
 ## The edge swipe on iOS
 
-The phone app turns WKWebView's own swipe off (`allowsBackForwardNavigationGestures={false}`) and declares
-`backSwipe: 'browser'`, which reaches the page as `runtime.appShell.backGesture.edgeSwipe`. Only then does
-`useEdgeSwipeBack` (`src/app/navigation/`, mounted by `useBackHandler`) listen; an older build that keeps
-the native swipe declares nothing, and the page leaves the edge alone. The page never owns the swipe and
-WKWebView's at once.
+The swipe is WKWebView's (`allowsBackForwardNavigationGestures`): the previous screen is under the finger
+and UIKit decides the release. The page hears of it as a `popstate` once the swipe has finished
+([ADR-0431](../../../../docs/adr/0431-wkwebview-keeps-the-ios-back-swipe.md)).
 
-WKWebView's swipe was replaced because it is built on snapshots the page cannot reach:
+WKWebView slides a snapshot it took when the screen was left, then keeps that snapshot over the page until
+the page has drawn enough of the screen it went back to, or for 3 seconds. For a same-document back, the
+event it waits for is `RenderTreeSizeThreshold`: the render tree must reach half the size it had when the
+screen was left. A room left with a long history loaded comes back with one page of messages and missed
+it, so the old picture stayed over the page for 3 seconds. A swipe made while a snapshot is held records
+no snapshot, and the next swipe to that entry slides a white placeholder, even in dark mode.
 
-- **It showed white in dark mode.** The swipe slides a snapshot taken when the screen was left. An entry
-  with no snapshot gets a hard-coded white placeholder, and WebKit records none while an earlier swipe's
-  snapshot is still on screen.
-- **It held a stale screen for up to 3 seconds.** After the swipe, the snapshot stays over the page until
-  the page's render tree is half the size it had when it was left. A room left with a long history loaded
-  comes back with one page of messages, so the snapshot stayed until WebKit's 3-second watchdog.
+`installSwipeSnapshotFill` (`src/app/navigation/swipeSnapshotFill.ts`) keeps the screen from coming back
+that small. The router root (`src/app/routes/index.tsx`) installs it once for the app's lifetime, so the
+counts outlive layout changes, and only when `fillsSwipeSnapshots` says so: `runtime.appShell.os` is
+`'ios'` and `backGesture.edgeSwipe` is `'shell'`.
 
-The page's swipe, from a touch that starts within 24px of the left edge:
+- **On leaving a screen** it notes the screen's element count under its history index: in a wrapper around
+  `history.pushState`, before the push, and on `popstate`, for the entry being left. WebKit pairs its
+  snapshot with that moment, and React has not rendered the next screen yet. The `popstate` count is what a
+  forward swipe (the right edge, also WKWebView's) is compared with.
+- **Two frames after a `popstate`** it compares the screen with the count noted for its index. Under three
+  quarters of it, it appends `#swipe-snapshot-fill` to `<body>`: the missing number of hidden inline
+  elements, each with a text node, in a 1px box (`visibility: hidden`, `contain: strict`, no pointer events,
+  `aria-hidden`). Hidden elements still get renderers, which is what WebKit counts; a text node per element
+  keeps the fill large enough when the left screen had more renderers than elements.
+- **Not when the page started the back.** A back arrow or a rewind (`data-page-transition` on `<html>`, or
+  `isRewindInFlight`) moves the history without WebKit's snapshot, so nothing waits.
+- **A second later, or on the next `popstate` or push**, the fill goes. At most 20,000 elements are added.
 
-- **It decides on the first 10px.** A rightward move engages it; a vertical or leftward one is left to the
-  page (a scroll, a row's swipe actions). Once engaged, the moves are taken from the page; the end of the
-  touch is not, so a row that had started its own swipe settles.
-- **The whole screen (`#root`) follows the finger.** Behind it is the document's background, the theme's
-  colour, dimmed: `data-edge-swipe` on `<html>` adds the dim and the edge shadow while it is held. A
-  transformed `#root` would hold its `position: fixed` descendants (Tailwind `.fixed`, such as the tab bar)
-  to the document instead of the screen, so each is shifted back to where it was drawn until release.
-- **Release past 35% of the width, or a flick past 0.45px/ms after 40px, goes back** in the time the
-  distance left takes at the back transition's speed. `#root` gets its own transition name
-  (`edge-swipe`) and `<html>` gets `data-edge-swipe-leaving`, so the transition slides only the screen out
-  from where the finger left it, over the destination, which brightens from the dim; the dimmed edge is not
-  carried along. The offset and the name are cleared on `popstate`, before the destination is captured.
-  Without View Transitions the screen slides out first and the history moves after.
-- **Anything else springs the screen back.** So does a cancelled touch.
-- **It does nothing on the first screen, under an open dialog or menu, or during a transition.**
+Measured on the iOS 26 simulator with WebKit's `ViewGestures` log
+(`xcrun simctl spawn <udid> log stream --level debug --predicate 'subsystem == "com.apple.WebKit" AND category == "ViewGestures"'`):
+a screen left with 3,000 elements and drawn again with a dozen held the snapshot 3,003 ms
+(`watchdog timer fired`, `RenderTreeSizeThreshold` outstanding); with the fill it was removed after 398 ms.
+The home screen coming back at its own size took about 450 ms. Repeat that measurement if WebKit's
+threshold is suspected to have changed.
+
+A host that declares `backSwipe: 'browser'` (0.32.8, released to the dev app only, which turned WKWebView's swipe off) gets
+the page-drawn swipe instead, `useEdgeSwipeBack`, and no fill:
+
+- **It decides on the first 10px** of a touch that starts within 24px of the left edge. A rightward move
+  engages it; a vertical or leftward one is left to the page.
+- **The whole screen (`#root`) follows the finger**, over the dimmed theme background (`data-edge-swipe` on
+  `<html>`), with `position: fixed` descendants shifted back to where they were drawn.
+- **Release past 35% of the width, or a flick past 0.45px/ms after 40px, goes back** through the back
+  transition, with `#root` named `edge-swipe` and `data-edge-swipe-leaving` on `<html>` so only the screen
+  slides out. Anything else springs it back. It does nothing on the first screen, under an open dialog or
+  menu, or during a transition.
 
 ## The animations
 

@@ -9,6 +9,7 @@ export { canGoBackInApp, readHistoryIndex } from './stackDepth';
 export { backIsTheAppsToSpend, useStackBack } from './useStackBack';
 export { useScreenBack } from './useScreenBack';
 export { EDGE_SWIPE_ATTRIBUTE, useEdgeSwipeBack } from './useEdgeSwipeBack';
+export { fillsSwipeSnapshots, installSwipeSnapshotFill } from './swipeSnapshotFill';
 export type { BackInput, BackOutcome } from './useStackBack';
 
 export { observeRouterRoutes, onTransientUiTransition } from './stackObserver';

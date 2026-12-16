@@ -200,8 +200,8 @@ two-entry rewind a sign-in by code ends with
 ([mobile `docs/webview/README.md` § Android back](../../../mobile/docs/webview/README.md#android-back)).
 
 A rewind `useStackBack` takes plays the back page transition, the same one the header's back arrow
-plays — that is Android's system back. iOS's edge swipe is drawn by the page (`useEdgeSwipeBack`) and goes back
-through the same navigate, not through `useStackBack`.
+plays — that is Android's system back. iOS's edge swipe is WKWebView's and reaches the page as a `popstate`,
+not through `useStackBack`.
 [page-transitions.md](./page-transitions.md) has the per-platform table.
 
 Not to be confused with `app/bridge/navigation/`, which is the push-tap seam
