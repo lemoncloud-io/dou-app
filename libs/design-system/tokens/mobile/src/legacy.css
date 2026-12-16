@@ -24,7 +24,6 @@
     --avatar-stroke: var(--border);
     --tile-ring: var(--border-strong);
     --focus-border: var(--ring);
-    --main-accent: var(--primary-ink);
     --point-blue: var(--link);
     --verified: var(--link);
     --alert-red: var(--notice);
