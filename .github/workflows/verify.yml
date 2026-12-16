@@ -439,8 +439,11 @@ jobs:
     # shell and a fake relay (`apps/web-e2e`). A job of its own so it runs beside the gate above
     # rather than after it.
     #
-    # One job per browser project, so the two halves of the suite run side by side instead of
-    # sharing two workers in one job.
+    # Each browser project runs in three shards, a job each, so the suite runs side by side instead
+    # of sharing two workers in one job. Two Playwright workers per job: the runner has four cores
+    # and the Vite dev server shares them; three or four workers ran no faster and timed out
+    # locators (apps/web-e2e/README.md § Limits). Playwright splits by test, so one spec's
+    # scenarios may land in different shards.
     #
     # Inside Playwright's own image, because the browsers' system libraries are already in it.
     # Installing them on the runner (`playwright install --with-deps`) went through the runner's apt
@@ -458,7 +461,7 @@ jobs:
     # its evidence folder, whatever the result, for the `e2e-results` job below.
     e2e:
         needs: base
-        name: web e2e · ${{ matrix.project }}
+        name: web e2e · ${{ matrix.project }}${{ matrix.shard && format(' · {0}/{1}', matrix.shard, matrix.total) || '' }}
         runs-on: ubuntu-latest
         container:
             image: mcr.microsoft.com/playwright:v1.64.0-noble
@@ -469,11 +472,12 @@ jobs:
             fail-fast: false
             matrix:
                 include:
-                    - project: webkit-ios
-                      target: e2e
-                    - project: chromium-android
-                      target: e2e
-                      coverage: true
+                    - { project: webkit-ios, target: e2e, shard: 1, total: 3 }
+                    - { project: webkit-ios, target: e2e, shard: 2, total: 3 }
+                    - { project: webkit-ios, target: e2e, shard: 3, total: 3 }
+                    - { project: chromium-android, target: e2e, shard: 1, total: 3, coverage: true }
+                    - { project: chromium-android, target: e2e, shard: 2, total: 3 }
+                    - { project: chromium-android, target: e2e, shard: 3, total: 3 }
                     - project: visual
                       target: e2e-visual
                       visual: true
@@ -542,8 +546,9 @@ jobs:
               if: ${{ steps.affected.outputs.run == 'true' && !matrix.visual }}
               env:
                   PROJECT: ${{ matrix.project }}
+                  SHARD: ${{ matrix.shard }}/${{ matrix.total }}
               # After `--`, so nx hands it to Playwright instead of reading it as an nx project.
-              run: npx nx run web-e2e:e2e -- --project="$PROJECT"
+              run: npx nx run web-e2e:e2e -- --project="$PROJECT" --shard="$SHARD"
 
             # Fails when feature-map.json has drifted from the feature folders or the specs; a feature
             # with no scenario is only listed. Once per run, so on one entry.
@@ -592,7 +597,7 @@ jobs:
               if: ${{ !cancelled() && steps.affected.outputs.run == 'true' }}
               uses: actions/upload-artifact@v4
               with:
-                  name: web-e2e-evidence-${{ matrix.project }}
+                  name: web-e2e-evidence-${{ matrix.project }}${{ matrix.shard && format('-{0}', matrix.shard) || '' }}
                   path: dist/.playwright/apps/web-e2e/evidence
                   retention-days: 14
 
@@ -600,7 +605,7 @@ jobs:
               if: ${{ failure() && steps.affected.outputs.run == 'true' }}
               uses: actions/upload-artifact@v4
               with:
-                  name: web-e2e-report-${{ matrix.project }}
+                  name: web-e2e-report-${{ matrix.project }}${{ matrix.shard && format('-{0}', matrix.shard) || '' }}
                   path: dist/.playwright/apps/web-e2e
                   retention-days: 14
 
