@@ -62,11 +62,12 @@ describe('usePresence', () => {
         expect(banner()).toHaveAttribute('data-exiting', 'false');
     });
 
-    it('unmounts when its exit animation is cancelled from outside', () => {
+    it('stays mounted when its exit animation is cancelled from outside, so a test can hold a frame', () => {
         const { rerender } = render(<Banner shown options={{ exit: EXIT }} />);
         rerender(<Banner shown={false} options={{ exit: EXIT }} />);
         animations[0].cancelFromOutside();
-        expect(banner()).not.toBeInTheDocument();
+        expect(banner()).toBeInTheDocument();
+        expect(banner()).toHaveAttribute('data-exiting', 'true');
     });
 
     it('keeps the element mounted until its exit animation finishes', () => {

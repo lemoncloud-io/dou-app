@@ -81,8 +81,9 @@ return mounted ? (
 ) : null;
 ```
 
-- `mounted` is true while `present` is, and after it turns false until the exit animation finishes or is
-  cancelled from outside (another script calling `cancel()` on it).
+- `mounted` is true while `present` is, and after it turns false until the exit animation's `finish`. A
+  `cancel()` from outside does not end it: the element stays, which is how a spec holds a mid frame
+  (`commitStyles()`, `cancel()`, shoot, then `finish()`).
 - `enter` plays when `present` turns true. It does not play on the first render (a banner already there when the
   screen opens does not slide in) unless `appear` is set.
 - `exit` plays with `fill: 'forwards'`, so the last frame holds until the element unmounts. Unmount it (or hide
@@ -93,8 +94,7 @@ return mounted ? (
 - Turning `present` back on mid-exit cancels the exit; the element stays and the enter plays from its own first
   frame, so an element half faded out jumps to the enter's start. Hiding it mid-enter does the same with the exit.
 - Under StrictMode the double mount does not swallow an `appear`.
-- There is no fallback timer: unmounting waits for the exit to finish or be cancelled, so keep exits
-  short.
+- There is no fallback timer: unmounting waits for the exit's `finish`, so keep exits short.
 
 ## `CollapsePresence`
 
