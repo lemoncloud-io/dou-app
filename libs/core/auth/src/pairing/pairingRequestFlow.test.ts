@@ -13,6 +13,7 @@ const setup = () => {
         claim: jest.fn().mockResolvedValue({ status: 'pending' }),
         applySession: jest.fn().mockResolvedValue(undefined),
         enterCloud: jest.fn().mockResolvedValue(undefined),
+        addPairedCloud: jest.fn(),
         onChange: (state: PairingRequestState) => states.push(state),
         now: () => clock,
         schedule: (run: () => void, ms: number) => {
@@ -145,6 +146,99 @@ describe('PairingRequestFlow', () => {
         expect(deps.enterCloud).toHaveBeenCalledWith('1000002');
         expect(deps.applySession).not.toHaveBeenCalled();
         expect(flow.getState()).toMatchObject({ phase: 'done', target: { type: 'cloud', cloudId: '1000002' } });
+    });
+
+    it('enters the first cloud of a cloud-only approval and adds the others to the list without entering them', async () => {
+        const { flow, deps, settle, advance } = setup();
+        const targets = [
+            { type: 'cloud' as const, cloudId: '1000002' },
+            { type: 'cloud' as const, cloudId: '1000003' },
+            { type: 'cloud' as const, cloudId: '1000004' },
+        ];
+        deps.claim.mockResolvedValueOnce({ status: 'approved', target: targets[0], targets, approver: {} });
+
+        flow.start();
+        await settle();
+        await advance(5000);
+
+        expect(deps.enterCloud).toHaveBeenCalledTimes(1);
+        expect(deps.enterCloud).toHaveBeenCalledWith('1000002');
+        expect(deps.addPairedCloud.mock.calls).toEqual([['1000003'], ['1000004']]);
+        expect(deps.applySession).not.toHaveBeenCalled();
+        expect(flow.getState()).toEqual({ phase: 'done', target: targets[0], targets, approverName: undefined });
+    });
+
+    it('adds nothing for a single cloud', async () => {
+        const { flow, deps, settle, advance } = setup();
+        deps.claim.mockResolvedValueOnce({
+            status: 'approved',
+            target: { type: 'cloud', cloudId: '1000002' },
+            targets: [{ type: 'cloud', cloudId: '1000002' }],
+            approver: {},
+        });
+
+        flow.start();
+        await settle();
+        await advance(5000);
+
+        expect(deps.enterCloud).toHaveBeenCalledWith('1000002');
+        expect(deps.addPairedCloud).not.toHaveBeenCalled();
+    });
+
+    it('adds nothing for the account and its clouds, because the session already reaches them', async () => {
+        const { flow, deps, settle, advance } = setup();
+        const targets = [{ type: 'relay' as const }, { type: 'cloud' as const, cloudId: '1000002' }];
+        deps.claim.mockResolvedValueOnce({
+            status: 'approved',
+            target: targets[0],
+            targets,
+            approver: {},
+            sessionHandle: 'held-session',
+        });
+
+        flow.start();
+        await settle();
+        await advance(5000);
+
+        expect(deps.addPairedCloud).not.toHaveBeenCalled();
+        expect(flow.getState()).toMatchObject({ phase: 'done', targets });
+    });
+
+    it('keeps the cloud it entered and the rest of the list when one add throws', async () => {
+        const { flow, deps, settle, advance } = setup();
+        const targets = [
+            { type: 'cloud' as const, cloudId: '1000002' },
+            { type: 'cloud' as const, cloudId: '1000003' },
+            { type: 'cloud' as const, cloudId: '1000004' },
+        ];
+        deps.claim.mockResolvedValueOnce({ status: 'approved', target: targets[0], targets, approver: {} });
+        deps.addPairedCloud.mockImplementationOnce(() => {
+            throw new Error('slot full');
+        });
+
+        flow.start();
+        await settle();
+        await advance(5000);
+
+        expect(deps.addPairedCloud.mock.calls).toEqual([['1000003'], ['1000004']]);
+        expect(flow.getState()).toMatchObject({ phase: 'done', targets });
+    });
+
+    it('adds no cloud to the list when entering the first one fails', async () => {
+        const { flow, deps, settle, advance } = setup();
+        const targets = [
+            { type: 'cloud' as const, cloudId: '1000002' },
+            { type: 'cloud' as const, cloudId: '1000003' },
+        ];
+        deps.claim.mockResolvedValueOnce({ status: 'approved', target: targets[0], targets, approver: {} });
+        deps.enterCloud.mockRejectedValueOnce(new Error('switch failed'));
+
+        flow.start();
+        await settle();
+        await advance(5000);
+
+        expect(deps.addPairedCloud).not.toHaveBeenCalled();
+        expect(flow.getState()).toEqual({ phase: 'lost' });
     });
 
     it('ends lost when applying the session throws', async () => {

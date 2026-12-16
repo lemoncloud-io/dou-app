@@ -71,6 +71,7 @@ const GROUPS: Record<string, readonly string[]> = {
         'needsInvitePhoneVerify',
         'saveGuestClouds',
         'summarizeGuestSave',
+        'refusedCloudIdsOf',
         'registerSessionLogoutCallback',
         'registerUserWithInviteCode',
         'retryPhoneLogin',

@@ -34,7 +34,7 @@ export { forgetRefusedPairedCloud } from './sessionCommands';
 export { isRefusedForEndedPairing } from '@chatic/auth';
 export { deviceDisplayName } from '@chatic/auth';
 export { pairingClientOf } from './pageDevice';
-export { classifyPairingError } from '@chatic/auth';
+export { classifyPairingError, refusedCloudIdsOf } from '@chatic/auth';
 export type { PairingApprovalError } from '@chatic/auth';
 export type { PairingRequestState } from '@chatic/auth';
 export { PHONE_LOGIN_NOTHING_PENDING, PHONE_LOGIN_NO_TOKEN, PHONE_LOGIN_SWITCH_FAILED } from '@chatic/auth';

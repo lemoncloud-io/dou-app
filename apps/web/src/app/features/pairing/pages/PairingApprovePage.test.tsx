@@ -28,6 +28,7 @@ const approval = {
     setCode: jest.fn(),
     state: { step: 'input' } as { step: string; check?: unknown },
     error: null as string | null,
+    refusedIds: [] as string[],
     approve: jest.fn(),
     deny: jest.fn(),
     retry: jest.fn(),
@@ -107,7 +108,7 @@ beforeEach(() => {
     mockCatalogRead = true;
     mockInvitedRead = true;
     mockLive = false;
-    Object.assign(approval, { code: '', state: { step: 'input' }, error: null });
+    Object.assign(approval, { code: '', state: { step: 'input' }, error: null, refusedIds: [] });
 });
 
 describe('PairingApprovePage', () => {
@@ -369,22 +370,151 @@ describe('PairingApprovePage', () => {
         expect(approval.approve).toHaveBeenCalledWith([{ type: 'relay' }]);
     });
 
-    it('opens one cloud only from the list, the active cloud first', () => {
-        approval.state = { step: 'confirm', check: CHECK };
-        mockClouds = [{ id: '1000002', name: 'Lemon' }];
-        mockInvited = [{ id: '1000009', name: 'Lime' }];
-        mockSelected = '1000009';
-        render(<PairingApprovePage />);
+    describe('picking clouds', () => {
+        const open = () => {
+            approval.state = { step: 'confirm', check: CHECK };
+            mockClouds = [{ id: '1000002', name: 'Lemon' }];
+            mockInvited = [
+                { id: '1000009', name: 'Lime' },
+                { id: '1000010', name: 'Kiwi' },
+            ];
+            mockSelected = '1000009';
+            const view = render(<PairingApprovePage />);
+            fireEvent.click(screen.getByTestId('pairing-approve-one-cloud'));
+            return view;
+        };
+        const row = (id: string) => screen.getByTestId(`pairing-target-${id}`);
+        const submit = () => screen.getByTestId('pairing-approve-pick-submit');
 
-        fireEvent.click(screen.getByTestId('pairing-approve-one-cloud'));
-        const rows = screen.getAllByTestId(/^pairing-target-/);
-        expect(rows.map(row => row.getAttribute('data-testid'))).toEqual([
-            'pairing-target-1000009',
-            'pairing-target-1000002',
-        ]);
-        fireEvent.click(screen.getByTestId('pairing-target-1000002'));
+        it('lists the clouds as checkboxes, the active cloud first and the only one checked', () => {
+            open();
 
-        expect(approval.approve).toHaveBeenCalledWith({ type: 'cloud', cloudId: '1000002' });
+            expect(screen.getAllByTestId(/^pairing-target-/).map(item => item.getAttribute('data-testid'))).toEqual([
+                'pairing-target-1000009',
+                'pairing-target-1000002',
+                'pairing-target-1000010',
+            ]);
+            expect(row('1000009').getAttribute('aria-checked')).toBe('true');
+            expect(row('1000002').getAttribute('aria-checked')).toBe('false');
+            expect(row('1000002').textContent).toContain('pairing.done.owned');
+            expect(row('1000010').textContent).toContain('pairing.done.joined');
+            expect(screen.getByTestId('pairing-approve-pick-count').textContent).toBe(
+                'pairing.approve.pickCount:{"count":1,"max":20}'
+            );
+        });
+
+        it('names a joined cloud by the server list when no cached name knows it', () => {
+            approval.state = { step: 'confirm', check: CHECK };
+            mockClouds = [{ id: '1000002', name: 'Lemon' }];
+            mockJoined = [{ id: '1000009', name: 'Lime' }];
+            mockSelected = '1000009';
+            render(<PairingApprovePage />);
+            fireEvent.click(screen.getByTestId('pairing-approve-one-cloud'));
+
+            expect(row('1000009').textContent).toContain('Lime');
+            expect(submit().textContent).toBe('pairing.approve.pickSubmitOne:{"cloud":"Lime"}');
+        });
+
+        it('has no account row', () => {
+            open();
+
+            expect(screen.getByTestId('pairing-approve-cloud-list').textContent).not.toContain('pairing.done.home');
+            expect(screen.getAllByTestId(/^pairing-target-/)).toHaveLength(3);
+        });
+
+        it('sends one checked cloud as an object', () => {
+            open();
+
+            expect(submit().textContent).toBe('pairing.approve.pickSubmitOne:{"cloud":"Lime"}');
+            fireEvent.click(submit());
+
+            expect(approval.approve).toHaveBeenCalledWith({ type: 'cloud', cloudId: '1000009' });
+        });
+
+        it('sends several checked clouds as an array, the active one first', () => {
+            open();
+            fireEvent.click(row('1000010'));
+            fireEvent.click(row('1000002'));
+
+            expect(submit().textContent).toBe('pairing.approve.pickSubmitMany:{"count":3}');
+            fireEvent.click(submit());
+
+            expect(approval.approve).toHaveBeenCalledWith([
+                { type: 'cloud', cloudId: '1000009' },
+                { type: 'cloud', cloudId: '1000002' },
+                { type: 'cloud', cloudId: '1000010' },
+            ]);
+        });
+
+        it('turns the button off with nothing checked', () => {
+            open();
+            fireEvent.click(row('1000009'));
+
+            expect(submit().hasAttribute('disabled')).toBe(true);
+            expect(submit().textContent).toBe('pairing.approve.pickSubmitNone');
+        });
+
+        it('selects all and clears all with one button', () => {
+            open();
+            const all = screen.getByTestId('pairing-approve-pick-all');
+            expect(all.textContent).toBe('pairing.approve.pickSelectAll');
+
+            fireEvent.click(all);
+            expect(
+                screen.getAllByRole('checkbox').filter(item => item.getAttribute('aria-checked') === 'true')
+            ).toHaveLength(3);
+            expect(all.textContent).toBe('pairing.approve.pickClearAll');
+
+            fireEvent.click(all);
+            expect(submit().hasAttribute('disabled')).toBe(true);
+        });
+
+        it('turns the other rows off at 20 checked clouds', () => {
+            approval.state = { step: 'confirm', check: CHECK };
+            mockClouds = Array.from({ length: 22 }, (_, i) => ({ id: `${1000100 + i}`, name: `C${i}` }));
+            mockSelected = '1000100';
+            render(<PairingApprovePage />);
+            fireEvent.click(screen.getByTestId('pairing-approve-one-cloud'));
+            fireEvent.click(screen.getByTestId('pairing-approve-pick-all'));
+
+            expect(screen.getByTestId('pairing-approve-pick-count').textContent).toBe(
+                'pairing.approve.pickCount:{"count":20,"max":20}'
+            );
+            expect(row('1000120').hasAttribute('disabled')).toBe(true);
+            expect(row('1000100').hasAttribute('disabled')).toBe(false);
+            fireEvent.click(screen.getByTestId('pairing-approve-pick-all'));
+            expect(row('1000120').hasAttribute('disabled')).toBe(false);
+        });
+
+        it('keeps the sheet open on a partial refusal, unchecks and turns off the refused row, and says why', () => {
+            const view = open();
+            fireEvent.click(row('1000002'));
+            approval.error = 'targetRefused';
+            approval.refusedIds = ['1000002'];
+            view.rerender(<PairingApprovePage />);
+
+            expect(screen.getByTestId('pairing-approve-pick-refused').textContent).toBe(
+                'pairing.approve.pickRefusedNote'
+            );
+            expect(row('1000002').getAttribute('aria-checked')).toBe('false');
+            expect(row('1000002').hasAttribute('disabled')).toBe(true);
+            expect(row('1000002').textContent).toContain('pairing.approve.pickRefused');
+            expect(submit().textContent).toBe('pairing.approve.pickSubmitOne:{"cloud":"Lime"}');
+
+            fireEvent.click(submit());
+            expect(approval.approve).toHaveBeenCalledWith({ type: 'cloud', cloudId: '1000009' });
+        });
+
+        it('keeps a refused cloud out of select all', () => {
+            const view = open();
+            approval.refusedIds = ['1000002'];
+            view.rerender(<PairingApprovePage />);
+
+            fireEvent.click(screen.getByTestId('pairing-approve-pick-all'));
+
+            expect(row('1000002').getAttribute('aria-checked')).toBe('false');
+            expect(submit().textContent).toBe('pairing.approve.pickSubmitMany:{"count":2}');
+        });
     });
 
     it('explains a shared computer in a tip', () => {

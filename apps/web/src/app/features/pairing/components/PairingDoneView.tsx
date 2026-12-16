@@ -40,11 +40,20 @@ export const PairingDoneView = ({ target, targets, approverName, onStart }: Pair
     const withAccount = pairingTargetsOf({ target, targets }).some(item => item.type === 'relay');
     const nameOf = (cloud: PairingCloud) => cloudName(cloud.id);
 
+    const many = !withAccount && clouds.length > 1;
+    const first = clouds[0] ? nameOf(clouds[0]) : '';
     const title = withAccount
         ? approverName
             ? t('pairing.done.title', { name: approverName })
             : t('pairing.done.titleUnnamed')
-        : t('pairing.done.cloudTitle', { cloud: clouds[0] ? nameOf(clouds[0]) : '' });
+        : many
+          ? t('pairing.done.cloudsTitle', { count: clouds.length })
+          : t('pairing.done.cloudTitle', { cloud: first });
+    const body = withAccount
+        ? t('pairing.done.body')
+        : many
+          ? t('pairing.done.cloudsBody', { cloud: first })
+          : t('pairing.done.cloudBody');
 
     return (
         <div className="flex h-full flex-col bg-background" data-testid="pairing-done">
@@ -59,9 +68,7 @@ export const PairingDoneView = ({ target, targets, approverName, onStart }: Pair
                     >
                         {title}
                     </h1>
-                    <p className="text-[15px] leading-[1.5] text-description">
-                        {withAccount ? t('pairing.done.body') : t('pairing.done.cloudBody')}
-                    </p>
+                    <p className="text-[15px] leading-[1.5] text-description">{body}</p>
                 </div>
 
                 <MenuCard>
