@@ -15,6 +15,9 @@ interface FakeAnimation {
 }
 
 const animations: FakeAnimation[] = [];
+const heights: Record<string, number> = {};
+
+const rowHeight = (row: Element): number => heights[row.getAttribute(FLIP_KEY_ATTRIBUTE) ?? ''] ?? ROW_PX;
 const originalAnimate = HTMLElement.prototype.animate;
 const originalRect = HTMLElement.prototype.getBoundingClientRect;
 const originalMatchMedia = window.matchMedia;
@@ -42,13 +45,21 @@ const moved = () => Object.fromEntries(animations.map(animation => [animation.ke
 
 beforeEach(() => {
     animations.length = 0;
+    for (const key of Object.keys(heights)) delete heights[key];
     window.matchMedia = jest.fn().mockReturnValue({ matches: false }) as unknown as typeof window.matchMedia;
     HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+        const siblings = Array.from(this.parentElement?.children ?? []);
         if (this.hasAttribute(FLIP_KEY_ATTRIBUTE)) {
-            const index = Array.from(this.parentElement?.children ?? []).indexOf(this);
-            return rect(index * ROW_PX, ROW_PX);
+            const above = siblings.slice(0, siblings.indexOf(this));
+            return rect(
+                above.reduce((sum, row) => sum + rowHeight(row), 0),
+                rowHeight(this)
+            );
         }
-        return rect(0, this.children.length * ROW_PX);
+        return rect(
+            0,
+            Array.from(this.children).reduce((sum, row) => sum + rowHeight(row), 0)
+        );
     };
     HTMLElement.prototype.animate = jest.fn(function (this: HTMLElement, keyframes, options) {
         const animation: FakeAnimation = {
@@ -195,20 +206,40 @@ describe('useFlipList', () => {
         const { rerender } = render(<List keys={['A', 'B', 'C']} />);
         rerender(<List keys={['C', 'A', 'B']} />);
         const first = animations.find(animation => animation.key === 'C') as FakeAnimation;
-        jest.spyOn(window, 'getComputedStyle').mockImplementation(
-            element =>
-                ({
-                    transform:
-                        (element as HTMLElement).getAttribute(FLIP_KEY_ATTRIBUTE) === 'C'
-                            ? 'matrix(1, 0, 0, 1, 0, 30)'
-                            : 'none',
-                }) as CSSStyleDeclaration
-        );
+        const restRect = HTMLElement.prototype.getBoundingClientRect;
+        HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+            const box = restRect.call(this);
+            const drawn = this.getAttribute(FLIP_KEY_ATTRIBUTE) === 'C' && !first.cancel.mock.calls.length;
+            return drawn ? rect(box.top + 30, box.height) : box;
+        };
         animations.length = 0;
         rerender(<List keys={['A', 'C', 'B']} />);
 
         expect(first.cancel).toHaveBeenCalled();
         expect(moved()['C']).toBe(`translate(0px, ${30 - ROW_PX}px)`);
+    });
+
+    it('measures where rows are just before the change, not where they were at the last one', () => {
+        const { rerender } = render(<List keys={['A', 'B', 'C']} />);
+        heights['A'] = 2 * ROW_PX;
+        rerender(<List keys={['A', 'C', 'B']} />);
+
+        expect(moved()).toEqual({
+            C: `translate(0px, ${ROW_PX}px)`,
+            B: `translate(0px, ${-ROW_PX}px)`,
+        });
+    });
+
+    it("keeps a row's own transform under the glide", () => {
+        const { container, rerender } = render(<List keys={['A', 'B']} />);
+        (container.querySelector(`[${FLIP_KEY_ATTRIBUTE}="A"]`) as HTMLElement).style.transform = 'scale(0.5)';
+        rerender(<List keys={['B', 'A']} />);
+
+        const glide = animations.find(animation => animation.key === 'A') as FakeAnimation;
+        expect(glide.keyframes).toEqual([
+            { transform: `translate(0px, ${-ROW_PX}px) scale(0.5)` },
+            { transform: 'scale(0.5)' },
+        ]);
     });
 
     it('cancels running animations on unmount', () => {
