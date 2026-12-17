@@ -391,6 +391,7 @@ pub fn listing(app: &AppHandle) -> Value {
                 "deletable": deletable(&entry.kind, is_default, is_starting),
                 "account": account,
                 "stage": Paths::new(&entry.root).stage(),
+                "engine": host.map_or(Value::Null, |host| super::engine_view(host)),
                 "loopback": host.is_some_and(|host| {
                     host.get::<crate::shell_host::Running>()
                         .is_some_and(|running| crate::app_source::is_loopback_web(&running.web_url))

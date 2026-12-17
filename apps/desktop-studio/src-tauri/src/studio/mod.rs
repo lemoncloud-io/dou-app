@@ -1,12 +1,14 @@
 pub mod commands;
 pub mod config;
 pub mod engine;
+pub mod env_file;
 pub mod events;
 pub mod input;
 pub mod manage;
 pub mod page;
 pub mod panel;
 pub mod profiles;
+pub mod stage_switch;
 pub mod state;
 pub mod switcher;
 pub mod theme;
@@ -281,6 +283,8 @@ pub fn view(host: &ProfileHost) -> Value {
         "state": state,
         "app": config::app_view(read_config(host)),
         "source": source,
+        "envFile": env_file::view(&host.paths),
+        "engine": engine_view(host),
         "devices": state::DEVICES,
         "sandboxAllowed": sandbox_allowed(),
         "panel": { "expanded": panel::is_expanded(app) },
@@ -295,6 +299,139 @@ pub fn view(host: &ProfileHost) -> Value {
             .map(|(key, takes)| json!({ "key": key, "takes": takes }))
             .collect::<Vec<_>>(),
     })
+}
+
+pub fn engine_status(host: &ProfileHost) -> Option<crate::sidecar::Status> {
+    host.get::<crate::agent::Agent>()
+        .and_then(|agent| agent.sidecar().map(|sidecar| sidecar.status()))
+}
+
+pub fn engine_view(host: &ProfileHost) -> Value {
+    use crate::sidecar::{Status, failure_reason};
+    match engine_status(host) {
+        None => json!({ "status": "off" }),
+        Some(Status::Starting) => json!({ "status": "starting" }),
+        Some(Status::Running) => json!({ "status": "running" }),
+        Some(Status::Attached) => json!({ "status": "attached" }),
+        Some(Status::Stopped) => json!({ "status": "stopped" }),
+        Some(Status::Failed(message)) => json!({
+            "status": "failed",
+            "reason": failure_reason(&message),
+            "message": message,
+        }),
+    }
+}
+
+pub fn show_start_page(host: &ProfileHost) {
+    let (Some(view), Some(start)) = (host.main_webview(), crate::runtime_link::start_url()) else {
+        return;
+    };
+    if !view
+        .url()
+        .is_ok_and(|url| crate::runtime_link::is_start_page(&url))
+    {
+        let _ = view.navigate(start);
+    }
+}
+
+fn restart_engine(host: &ProfileHost) -> &'static str {
+    let Some(sidecar) = host
+        .get::<crate::agent::Agent>()
+        .and_then(|agent| agent.sidecar().cloned())
+    else {
+        return "off";
+    };
+    let Some(spec) = crate::sidecar::serve_spec(&host.paths) else {
+        return "off";
+    };
+    let attached = sidecar.status() == crate::sidecar::Status::Attached;
+    sidecar.restart(spec);
+    if attached { "attached" } else { "restarting" }
+}
+
+const ENGINE_MOVE_WAIT: Duration = Duration::from_secs(10);
+
+fn emit_when_engine_moves(host: &ProfileHost) {
+    let Some(host) = crate::profile_host::find(host.app(), &host.id) else {
+        return;
+    };
+    let weak = host.weak();
+    let before = engine_view(&host);
+    std::thread::spawn(move || {
+        let until = std::time::Instant::now() + ENGINE_MOVE_WAIT;
+        while std::time::Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(200));
+            let Some(host) = weak.upgrade() else {
+                return;
+            };
+            let now = engine_view(&host);
+            if now != before && now["status"] != "starting" {
+                emit_changed(&host);
+                return;
+            }
+        }
+    });
+}
+
+pub fn apply_env_file(
+    host: &ProfileHost,
+    action: env_file::Action,
+    origin: Origin,
+) -> Result<Value, StudioError> {
+    let folder = host.paths.root().display().to_string();
+    let (outcome, keys) = match action {
+        env_file::Action::Set(path) => {
+            let keys = env_file::set(&host.paths, Path::new(&path))
+                .map_err(|message| StudioError::bad_value(env_file::KEY, &message))?;
+            host.log(&format!(
+                "env file set for the profile {folder}; restarting its engine"
+            ));
+            ("set", keys)
+        }
+        env_file::Action::Clear => {
+            env_file::clear(&host.paths).map_err(StudioError::failed)?;
+            host.log(&format!(
+                "env file cleared for the profile {folder}; restarting its engine"
+            ));
+            ("cleared", Vec::new())
+        }
+    };
+    let engine = restart_engine(host);
+    emit_when_engine_moves(host);
+    record(
+        host,
+        "changed",
+        json!({ "key": env_file::KEY, "value": outcome, "origin": origin.name() }),
+    );
+    emit_changed(host);
+    Ok(json!({
+        "key": env_file::KEY,
+        "envFile": outcome,
+        "keys": keys,
+        "engine": engine,
+        "state": env_file::view(&host.paths),
+    }))
+}
+
+fn set_env_file(host: &ProfileHost, value: &Value, origin: Origin) -> Result<Value, StudioError> {
+    if origin == Origin::Agent {
+        return Err(StudioError::unavailable(
+            "the env file is set from the Studio panel or the env_file call of shell.sock",
+        ));
+    }
+    let action =
+        env_file::action(value).map_err(|wanted| StudioError::bad_value(env_file::KEY, &wanted))?;
+    apply_env_file(host, action, origin)
+}
+
+pub fn env_file_sock(host: &ProfileHost, params: &Value) -> Result<Value, StudioError> {
+    agent_may(host, Area::Env)?;
+    match env_file::socket_action(params)
+        .map_err(|wanted| StudioError::bad_value("env_file", &wanted))?
+    {
+        None => Ok(env_file::view(&host.paths)),
+        Some(action) => apply_env_file(host, action, Origin::Agent),
+    }
 }
 
 fn emit_changed(host: &ProfileHost) {
@@ -418,6 +555,12 @@ pub fn set(
     value: &Value,
     origin: Origin,
 ) -> Result<Value, StudioError> {
+    if key == env_file::KEY {
+        return set_env_file(host, value, origin);
+    }
+    if key == stage_switch::KEY {
+        return stage_switch::set(host, value, origin);
+    }
     let studio = ready(host)?;
     if key == PANEL_KEY || batches_panel(key, value) {
         return set_alone(host, &studio, key, value, origin);
@@ -565,6 +708,7 @@ pub fn handle_sock(host: &ProfileHost, method: &str, params: &Value) -> Result<V
             serde_json::to_value(page).map_err(|e| StudioError::failed(e.to_string()))
         }
         "studio.push" => push(host, params, Origin::Agent),
+        "env_file" => env_file_sock(host, params),
         other => Err(StudioError::unknown_key(other)),
     }
 }

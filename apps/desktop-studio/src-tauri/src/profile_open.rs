@@ -201,8 +201,16 @@ fn start(host: &Arc<ProfileHost>, opening: &Opening) -> Result<(), String> {
             Box::new(move || mcp_pipe::is_served(&served_paths)),
         ))
     });
-    if node.is_none() {
-        host.log("dou sidecar not found; MCP and the engine are off");
+    match &node {
+        Some(node) => {
+            let weak = host.weak();
+            node.when_unconfigured(Box::new(move || {
+                if let Some(host) = weak.upgrade() {
+                    studio::show_start_page(&host);
+                }
+            }));
+        }
+        None => host.log("dou sidecar not found; MCP and the engine are off"),
     }
     let engine_expected = node.is_some() || mcp_pipe::is_served(&paths);
     runtime_link::install(host, resolved.web_url.clone(), engine_expected);

@@ -12,6 +12,9 @@
             failedCall: '요청하지 못했다. 잠시 뒤 다시 시도해야 한다.',
             gaveUpLead:
                 '이 컴퓨터의 dou는 게스트 시작을 지원하지 않는 버전이다. dou를 업데이트하거나 Studio의 에이전트 탭(⌘⇧A, Ctrl+Shift+A)에서 계정을 연결해야 한다.',
+            noServerTitle: '이 프로필의 엔진이 서버 주소를 모른다',
+            noServerLead: stage =>
+                `이 빌드에는 ${stage} 서버 주소가 없다. Studio 패널의 환경 탭 고급 설정에서 이 프로필의 env 파일을 지정하면 엔진이 다시 뜬다.`,
         },
         en: {
             connecting: 'Connecting to DoU…',
@@ -22,6 +25,9 @@
             failedCall: 'That did not go through. Try again in a moment.',
             gaveUpLead:
                 'The dou on this computer is too old to start as a guest. Update dou, or connect an account from the Agent tab in Studio (⌘⇧A, Ctrl+Shift+A).',
+            noServerTitle: "This profile's engine has no server address",
+            noServerLead: stage =>
+                `This build has no ${stage} server address. Choose an env file for this profile under Advanced in the Environment tab of the Studio panel and the engine starts again.`,
         },
     };
     let lang = (navigator.language || 'en').toLowerCase().startsWith('ko') ? 'ko' : 'en';
@@ -57,7 +63,9 @@
 
     const render = () => {
         const parts = [];
-        if (view.kind === 'failed' || view.kind === 'gave-up') {
+        if (view.kind === 'no-server') {
+            parts.push(el('h1', {}, t.noServerTitle), el('p', { class: 'muted' }, t.noServerLead(view.stage || 'dev')));
+        } else if (view.kind === 'failed' || view.kind === 'gave-up') {
             const button = el('button', { type: 'button' }, t.retry);
             button.addEventListener('click', retry);
             parts.push(

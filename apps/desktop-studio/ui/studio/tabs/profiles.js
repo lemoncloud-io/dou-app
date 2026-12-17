@@ -6,6 +6,7 @@ const TEXT = {
         title: '프로필',
         lead: '이 컴퓨터의 DoU 프로필. 프로필마다 계정, 기기, 저장소가 따로다.',
         statuses: { shown: '화면에', open: '열림', elsewhere: '다른 창에서 실행', stopped: '정지' },
+        noServer: stage => `엔진이 ${stage} 서버 주소를 모른다. 환경 탭에서 env 파일을 지정한다.`,
         focused: '포커스',
         hubDefault: '허브 기본',
         hubDefaultTip: 'Claude가 프로필을 고르지 않으면 이 프로필로 보낸다.',
@@ -48,6 +49,7 @@ const TEXT = {
         title: 'Profiles',
         lead: 'The DoU profiles on this computer. Each has its own account, device and storage.',
         statuses: { shown: 'On screen', open: 'Open', elsewhere: 'Running in another window', stopped: 'Stopped' },
+        noServer: stage => `The engine has no ${stage} server address. Choose an env file in the Environment tab.`,
         focused: 'focused',
         hubDefault: 'Hub default',
         hubDefaultTip: 'Claude sends calls here when it names no profile.',
@@ -229,7 +231,10 @@ export const render = async (container, context) => {
                 'div',
                 { class: 'grow' },
                 el('span', { class: 'profile-row-head' }, name, ...tags),
-                el('span', { class: 'desc' }, `${folderOf(row.dir)} · ${accountText(T, row.account)}`)
+                el('span', { class: 'desc' }, `${folderOf(row.dir)} · ${accountText(T, row.account)}`),
+                row.engine?.reason === 'no_server'
+                    ? el('span', { class: 'desc warn' }, T.noServer(row.stage || 'dev'))
+                    : null
             ),
             el('span', { class: 'badge ' + (STATUS_KIND[row.status] || '') }, T.statuses[row.status] || row.status),
             el(

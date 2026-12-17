@@ -800,6 +800,9 @@ p {
 .note.warn {
     color: var(--warn);
 }
+.desc.warn {
+    color: var(--warn);
+}
 
 .card {
     margin: 0 0 12px;

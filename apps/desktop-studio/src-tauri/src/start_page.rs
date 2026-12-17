@@ -27,7 +27,17 @@ pub fn from_start_page(label: &str, url: Option<&url::Url>) -> Result<(), String
 }
 
 /// What the page shows: connecting, or the failure with "try again".
-pub fn start_view(engine_up: bool, phase: &Phase) -> Value {
+pub fn start_view(
+    engine: Option<&crate::sidecar::Status>,
+    engine_up: bool,
+    phase: &Phase,
+) -> Value {
+    if let Some(crate::sidecar::Status::Failed(message)) = engine
+        && crate::sidecar::failure_reason(message).is_some()
+        && !engine_up
+    {
+        return json!({ "kind": "no-server" });
+    }
     match phase {
         _ if !engine_up => json!({ "kind": "engine-off" }),
         Phase::Failed(message) => json!({ "kind": "failed", "message": message }),
@@ -58,7 +68,13 @@ pub fn start_state(
     guard(&webview)?;
     // The session can arrive before this page finished loading; the page then leaves by itself.
     crate::runtime_link::leave_start_page_if_held(&host);
-    let mut view = start_view(crate::mcp_pipe::is_served(&page.paths), &guest.phase());
+    let engine = crate::studio::engine_status(&host);
+    let mut view = start_view(
+        engine.as_ref(),
+        crate::mcp_pipe::is_served(&page.paths),
+        &guest.phase(),
+    );
+    view["stage"] = json!(page.paths.stage());
     view["lang"] = json!(lang_tag(crate::locale::current(host.app())));
     Ok(view)
 }
@@ -80,19 +96,38 @@ mod tests {
 
     #[test]
     fn the_page_connects_and_offers_try_again_only_after_a_failure() {
-        assert_eq!(start_view(true, &Phase::Idle)["kind"], "connecting");
-        assert_eq!(start_view(true, &Phase::Trying)["kind"], "connecting");
+        assert_eq!(start_view(None, true, &Phase::Idle)["kind"], "connecting");
+        assert_eq!(start_view(None, true, &Phase::Trying)["kind"], "connecting");
         assert_eq!(
-            start_view(true, &Phase::Failed("guest_failed: offline".into())),
+            start_view(None, true, &Phase::Failed("guest_failed: offline".into())),
             json!({ "kind": "failed", "message": "guest_failed: offline" })
         );
         assert_eq!(
-            start_view(true, &Phase::GaveUp("unknown method".into()))["kind"],
+            start_view(None, true, &Phase::GaveUp("unknown method".into()))["kind"],
             "gave-up"
         );
         assert_eq!(
-            start_view(false, &Phase::Failed("x".into()))["kind"],
+            start_view(None, false, &Phase::Failed("x".into()))["kind"],
             "engine-off"
+        );
+    }
+
+    #[test]
+    fn an_engine_without_a_server_address_says_so_instead_of_starting() {
+        use crate::sidecar::Status;
+        let no_server = Status::Failed(format!("no_server: {}", crate::sidecar::NO_DEV_PRESET));
+        assert_eq!(
+            start_view(Some(&no_server), false, &Phase::Idle)["kind"],
+            "no-server"
+        );
+        let other = Status::Failed("dou keeps stopping; see logs/node.log".into());
+        assert_eq!(
+            start_view(Some(&other), false, &Phase::Idle)["kind"],
+            "engine-off"
+        );
+        assert_eq!(
+            start_view(Some(&no_server), true, &Phase::Idle)["kind"],
+            "connecting"
         );
     }
 
