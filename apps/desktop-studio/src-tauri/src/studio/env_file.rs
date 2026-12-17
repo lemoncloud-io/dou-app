@@ -255,18 +255,20 @@ mod tests {
 
     #[test]
     fn set_takes_an_absolute_path_or_null_and_the_socket_takes_set_or_clear() {
+        let file = std::env::temp_dir().join("dev.env");
+        let file = file.to_string_lossy().into_owned();
         assert_eq!(action(&Value::Null), Ok(Action::Clear));
         assert_eq!(
-            action(&json!({ "path": "/a/dev.env" })),
-            Ok(Action::Set("/a/dev.env".to_string()))
+            action(&json!({ "path": file })),
+            Ok(Action::Set(file.clone()))
         );
         assert!(action(&json!({ "path": "dev.env" })).is_err());
-        assert!(action(&json!("/a/dev.env")).is_err());
+        assert!(action(&json!(file)).is_err());
         assert_eq!(socket_action(&json!({})), Ok(None));
         assert_eq!(socket_action(&Value::Null), Ok(None));
         assert_eq!(
-            socket_action(&json!({ "set": "/a/dev.env" })),
-            Ok(Some(Action::Set("/a/dev.env".to_string())))
+            socket_action(&json!({ "set": file })),
+            Ok(Some(Action::Set(file.clone())))
         );
         assert_eq!(
             socket_action(&json!({ "clear": true })),
