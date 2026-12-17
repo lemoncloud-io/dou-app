@@ -96,8 +96,7 @@ const seedCountry = (code = 'KR') => {
     seedPhoneCountry(code);
 };
 
-const fillForm = (name: string, phone: string) => {
-    fireEvent.change(screen.getByPlaceholderText('contactInvite.namePlaceholder'), { target: { value: name } });
+const fillPhone = (phone: string) => {
     fireEvent.change(screen.getByPlaceholderText('contactInvite.phonePlaceholder'), { target: { value: phone } });
 };
 
@@ -121,7 +120,7 @@ describe('ContactInvitePage', () => {
         render(<ContactInvitePage />);
 
         expect(screen.getByText('contactInvite.verifyPrompt.cta')).toBeInTheDocument();
-        expect(screen.queryByPlaceholderText('contactInvite.namePlaceholder')).not.toBeInTheDocument();
+        expect(screen.queryByPlaceholderText('contactInvite.phonePlaceholder')).not.toBeInTheDocument();
         expect(screen.queryByText(/^verify-sheet:/)).not.toBeInTheDocument();
     });
 
@@ -143,7 +142,7 @@ describe('ContactInvitePage', () => {
         fireEvent.click(screen.getByText('sheet-verified'));
         rerender(<ContactInvitePage />);
 
-        expect(screen.getByPlaceholderText('contactInvite.namePlaceholder')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('contactInvite.phonePlaceholder')).toBeInTheDocument();
         expect(screen.queryByText('contactInvite.verifyPrompt.cta')).not.toBeInTheDocument();
         expect(screen.queryByText(/^verify-sheet:/)).not.toBeInTheDocument();
     });
@@ -151,13 +150,13 @@ describe('ContactInvitePage', () => {
     it('게스트가 아니면 유도 화면 없이 곧장 폼이다', () => {
         render(<ContactInvitePage />);
 
-        expect(screen.getByPlaceholderText('contactInvite.namePlaceholder')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('contactInvite.phonePlaceholder')).toBeInTheDocument();
         expect(screen.queryByText('contactInvite.verifyPrompt.cta')).not.toBeInTheDocument();
     });
 
     it('유효하지 않은 전화번호면 인라인 에러를 보여주고 발급하지 않는다', () => {
         render(<ContactInvitePage />);
-        fillForm('홍길동', '02012345678');
+        fillPhone('02012345678');
 
         fireEvent.click(screen.getByText('contactInvite.submit'));
 
@@ -169,15 +168,19 @@ describe('ContactInvitePage', () => {
         createInvite.mockResolvedValue({ id: 'invite-1', deeplink: 'https://dou.chatic.io/s?code=abc' });
 
         render(<ContactInvitePage />);
-        fillForm('홍길동', '01012345678');
+        fillPhone('01012345678');
         fireEvent.click(screen.getByText('contactInvite.submit'));
 
         await waitFor(() =>
-            expect(createInvite).toHaveBeenCalledWith({ phone: '+821012345678', name: '홍길동', countryCode: 'KR' })
+            expect(createInvite).toHaveBeenCalledWith({
+                phone: '+821012345678',
+                name: '***5678',
+                countryCode: 'KR',
+            })
         );
         expect(record).toHaveBeenCalledWith(
             { id: 'invite-1', deeplink: 'https://dou.chatic.io/s?code=abc' },
-            { phone: '+821012345678', name: '홍길동' }
+            { phone: '+821012345678', name: '***5678' }
         );
         await waitFor(() => expect(sendInviteMessage).toHaveBeenCalledWith('+821012345678', expect.any(String)));
         await waitFor(() => expect(navigate).toHaveBeenCalledWith('/invite/invite-1/waiting', { replace: true }));
@@ -189,7 +192,7 @@ describe('ContactInvitePage', () => {
         mockInvites = [{ id: 'invite-old', state: 'pending' }];
 
         render(<ContactInvitePage />);
-        fillForm('홍길동', '01012345678');
+        fillPhone('01012345678');
         fireEvent.click(screen.getByText('contactInvite.submit'));
 
         expect(screen.getByText('reinvite-dialog:pending')).toBeInTheDocument();
@@ -207,7 +210,7 @@ describe('ContactInvitePage', () => {
         createInvite.mockResolvedValue({ id: 'invite-new', deeplink: 'https://dou.chatic.io/s?code=def' });
 
         render(<ContactInvitePage />);
-        fillForm('홍길동', '01012345678');
+        fillPhone('01012345678');
         fireEvent.click(screen.getByText('contactInvite.submit'));
 
         expect(screen.getByText('reinvite-dialog:expired')).toBeInTheDocument();
@@ -216,7 +219,11 @@ describe('ContactInvitePage', () => {
 
         await waitFor(() => expect(retire).toHaveBeenCalledWith(mockInvites[0]));
         await waitFor(() =>
-            expect(createInvite).toHaveBeenCalledWith({ phone: '+821012345678', name: '홍길동', countryCode: 'KR' })
+            expect(createInvite).toHaveBeenCalledWith({
+                phone: '+821012345678',
+                name: '홍길동',
+                countryCode: 'KR',
+            })
         );
         await waitFor(() => expect(navigate).toHaveBeenCalledWith('/invite/invite-new/waiting', { replace: true }));
         expect(retire.mock.invocationCallOrder[0]).toBeLessThan(createInvite.mock.invocationCallOrder[0]);
@@ -228,7 +235,7 @@ describe('ContactInvitePage', () => {
         createInvite.mockResolvedValue({ id: 'invite-new', deeplink: 'https://dou.chatic.io/s?code=def' });
 
         render(<ContactInvitePage />);
-        fillForm('홍길동', '01012345678');
+        fillPhone('01012345678');
         fireEvent.click(screen.getByText('contactInvite.submit'));
 
         expect(screen.getByText('reinvite-dialog:declined')).toBeInTheDocument();
@@ -238,7 +245,11 @@ describe('ContactInvitePage', () => {
 
         await waitFor(() => expect(retire).toHaveBeenCalledWith(mockInvites[0]));
         await waitFor(() =>
-            expect(createInvite).toHaveBeenCalledWith({ phone: '+821012345678', name: '홍길동', countryCode: 'KR' })
+            expect(createInvite).toHaveBeenCalledWith({
+                phone: '+821012345678',
+                name: '홍길동',
+                countryCode: 'KR',
+            })
         );
     });
 
@@ -248,7 +259,7 @@ describe('ContactInvitePage', () => {
         createInvite.mockResolvedValue({ id: 'invite-new', deeplink: 'https://dou.chatic.io/s?code=def' });
 
         render(<ContactInvitePage />);
-        fillForm('홍길동', '01012345678');
+        fillPhone('01012345678');
         fireEvent.click(screen.getByText('contactInvite.submit'));
 
         expect(screen.getByText('reinvite-dialog:expired')).toBeInTheDocument();
@@ -263,7 +274,7 @@ describe('ContactInvitePage', () => {
         createInvite.mockRejectedValue(new Error('403 FORBIDDEN - not a main user'));
 
         render(<ContactInvitePage />);
-        fillForm('홍길동', '01012345678');
+        fillPhone('01012345678');
         fireEvent.click(screen.getByText('contactInvite.submit'));
 
         await waitFor(() => expect(screen.getByText(/^verify-sheet:/)).toBeInTheDocument());
@@ -272,14 +283,14 @@ describe('ContactInvitePage', () => {
         fireEvent.click(screen.getByText('sheet-verified'));
         expect(screen.queryByText(/^verify-sheet:/)).not.toBeInTheDocument();
         expect(createInvite).toHaveBeenCalledTimes(1);
-        expect(screen.getByPlaceholderText('contactInvite.namePlaceholder')).toHaveValue('홍길동');
+        expect(screen.getByPlaceholderText('contactInvite.phonePlaceholder')).toHaveValue('01012345678');
     });
 
     it('인증으로 풀리지 않는 403(탈퇴·정지)은 시트를 다시 열지 않고 안내한다', async () => {
         createInvite.mockRejectedValue(new Error('403 FORBIDDEN - suspended'));
 
         render(<ContactInvitePage />);
-        fillForm('홍길동', '01012345678');
+        fillPhone('01012345678');
         fireEvent.click(screen.getByText('contactInvite.submit'));
         await waitFor(() => expect(screen.getByText(/^verify-sheet:/)).toBeInTheDocument());
         fireEvent.click(screen.getByText('sheet-verified'));
@@ -296,7 +307,7 @@ describe('ContactInvitePage', () => {
         createInvite.mockRejectedValue(new Error('403 FORBIDDEN - not a main user'));
 
         render(<ContactInvitePage />);
-        fillForm('홍길동', '01012345678');
+        fillPhone('01012345678');
         fireEvent.click(screen.getByText('contactInvite.submit'));
 
         await waitFor(() => expect(screen.getByText('verify-sheet:login')).toBeInTheDocument());
@@ -307,7 +318,7 @@ describe('ContactInvitePage', () => {
         createInvite.mockRejectedValue(new Error('403 FORBIDDEN - not a main user'));
 
         render(<ContactInvitePage />);
-        fillForm('홍길동', '01012345678');
+        fillPhone('01012345678');
         fireEvent.click(screen.getByText('contactInvite.submit'));
         await waitFor(() => expect(screen.getByText('verify-sheet:login')).toBeInTheDocument());
 
@@ -325,7 +336,7 @@ describe('ContactInvitePage', () => {
         createInvite.mockRejectedValue(new Error('500 INTERNAL'));
 
         render(<ContactInvitePage />);
-        fillForm('홍길동', '01012345678');
+        fillPhone('01012345678');
         fireEvent.click(screen.getByText('contactInvite.submit'));
 
         await waitFor(() =>
@@ -357,19 +368,26 @@ describe('ContactInvitePage — 국가 (ADR-0044)', () => {
         render(<ContactInvitePage />);
         fireEvent.click(screen.getByLabelText('phoneInput.countrySheetTitle'));
         fireEvent.click(screen.getByText('일본'));
-        fillForm('타로', '09012345678');
+        fillPhone('09012345678');
         fireEvent.click(screen.getByText('contactInvite.submit'));
 
         await waitFor(() =>
-            expect(createInvite).toHaveBeenCalledWith({ phone: '+819012345678', name: '타로', countryCode: 'JP' })
+            expect(createInvite).toHaveBeenCalledWith({
+                phone: '+819012345678',
+                name: '***5678',
+                countryCode: 'JP',
+            })
         );
         expect(findByPhone).toHaveBeenCalledWith('+819012345678');
-        expect(record).toHaveBeenCalledWith(expect.anything(), { phone: '+819012345678', name: '타로' });
+        expect(record).toHaveBeenCalledWith(expect.anything(), {
+            phone: '+819012345678',
+            name: '***5678',
+        });
     });
 
     it('국제 표기를 붙여넣으면 선택기가 따라간다 (S3)', () => {
         render(<ContactInvitePage />);
-        fillForm('타로', '+819012345678');
+        fillPhone('+819012345678');
 
         expect(screen.getByPlaceholderText('contactInvite.phonePlaceholder')).toHaveValue('09012345678');
         expect(screen.getByText('+81')).toBeInTheDocument();
@@ -380,7 +398,7 @@ describe('ContactInvitePage — 국가 (ADR-0044)', () => {
         Object.defineProperty(window.navigator, 'language', { value: 'en', configurable: true });
 
         render(<ContactInvitePage />);
-        fillForm('홍길동', '01012345678');
+        fillPhone('01012345678');
 
         expect(screen.getByText('contactInvite.submit').closest('button')).toBeDisabled();
         expect(screen.queryByText('contactInvite.phoneInvalidFormat')).not.toBeInTheDocument();
@@ -391,7 +409,7 @@ describe('ContactInvitePage — 국가 (ADR-0044)', () => {
         render(<ContactInvitePage />);
         fireEvent.click(screen.getByLabelText('phoneInput.countrySheetTitle'));
         fireEvent.click(screen.getByText('일본'));
-        fillForm('타로', '01012345678');
+        fillPhone('01012345678');
         fireEvent.click(screen.getByText('contactInvite.submit'));
 
         expect(screen.getByText('contactInvite.phoneInvalidFormat')).toBeInTheDocument();
@@ -417,7 +435,7 @@ describe('ContactInvitePage — 번호 연결 전제조건 게이트 (ADR-0042)'
         render(<ContactInvitePage />);
 
         expect(screen.getByText('contactInvite.verifyPrompt.cta')).toBeInTheDocument();
-        expect(screen.queryByPlaceholderText('contactInvite.namePlaceholder')).not.toBeInTheDocument();
+        expect(screen.queryByPlaceholderText('contactInvite.phonePlaceholder')).not.toBeInTheDocument();
     });
 
     it('메인 유저의 시트는 link 모드로 연다 — 이미 있는 세션에 번호만 건다', () => {
@@ -438,7 +456,7 @@ describe('ContactInvitePage — 번호 연결 전제조건 게이트 (ADR-0042)'
         fireEvent.click(screen.getByText('sheet-verified'));
         rerender(<ContactInvitePage />);
 
-        expect(screen.getByPlaceholderText('contactInvite.namePlaceholder')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('contactInvite.phonePlaceholder')).toBeInTheDocument();
         expect(screen.queryByText('contactInvite.verifyPrompt.cta')).not.toBeInTheDocument();
         expect(screen.queryByText(/^verify-sheet:/)).not.toBeInTheDocument();
     });
@@ -447,14 +465,14 @@ describe('ContactInvitePage — 번호 연결 전제조건 게이트 (ADR-0042)'
         mockLinkedPhone = 'unknown';
         render(<ContactInvitePage />);
 
-        expect(screen.getByPlaceholderText('contactInvite.namePlaceholder')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('contactInvite.phonePlaceholder')).toBeInTheDocument();
         expect(screen.queryByText('contactInvite.verifyPrompt.cta')).not.toBeInTheDocument();
     });
 
     it("'linked'는 예전과 같다 — 곧장 폼이다", () => {
         render(<ContactInvitePage />);
 
-        expect(screen.getByPlaceholderText('contactInvite.namePlaceholder')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('contactInvite.phonePlaceholder')).toBeInTheDocument();
         expect(screen.queryByText('contactInvite.verifyPrompt.cta')).not.toBeInTheDocument();
     });
 });
@@ -477,7 +495,7 @@ describe('ContactInvitePage — 프로필 전제조건 게이트 (ADR-0041)', ()
         render(<ContactInvitePage />);
 
         expect(screen.getByText('profile-dialog:두유 홈')).toBeInTheDocument();
-        expect(screen.queryByPlaceholderText('contactInvite.namePlaceholder')).not.toBeInTheDocument();
+        expect(screen.queryByPlaceholderText('contactInvite.phonePlaceholder')).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'contactInvite.submit' })).not.toBeInTheDocument();
     });
 
@@ -486,7 +504,7 @@ describe('ContactInvitePage — 프로필 전제조건 게이트 (ADR-0041)', ()
         render(<ContactInvitePage />);
 
         expect(screen.queryByText(/^profile-dialog:/)).not.toBeInTheDocument();
-        expect(screen.queryByPlaceholderText('contactInvite.namePlaceholder')).not.toBeInTheDocument();
+        expect(screen.queryByPlaceholderText('contactInvite.phonePlaceholder')).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'contactInvite.submit' })).not.toBeInTheDocument();
     });
 
@@ -538,14 +556,14 @@ describe('ContactInvitePage — 프로필 전제조건 게이트 (ADR-0041)', ()
 
         expect(markPresent).toHaveBeenCalledTimes(1);
         expect(screen.queryByText(/^profile-dialog:/)).not.toBeInTheDocument();
-        expect(screen.getByPlaceholderText('contactInvite.namePlaceholder')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('contactInvite.phonePlaceholder')).toBeInTheDocument();
     });
 
     it('프로필이 있으면 게이트 없이 곧장 폼이다', () => {
         render(<ContactInvitePage />);
 
         expect(screen.queryByText(/^profile-dialog:/)).not.toBeInTheDocument();
-        expect(screen.getByPlaceholderText('contactInvite.namePlaceholder')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('contactInvite.phonePlaceholder')).toBeInTheDocument();
     });
 });
 
@@ -563,22 +581,37 @@ describe('ContactInvitePage — 재초대 모드 (ADR-0068)', () => {
         seedCountry();
     });
 
-    it('이름과 번호를 프리필한다 — 번호는 E.164에서 국가와 로컬 번호로 갈라진다', () => {
+    it('번호를 프리필한다 — 번호는 E.164에서 국가와 로컬 번호로 갈라진다', () => {
         mockRouteState = { reinvite: { channelId: 'ch-1', name: '레몬', phone: '+821012345678' } };
 
         render(<ContactInvitePage />);
 
-        expect(screen.getByPlaceholderText('contactInvite.namePlaceholder')).toHaveValue('레몬');
         expect(screen.getByPlaceholderText('contactInvite.phonePlaceholder')).toHaveValue('01012345678');
     });
 
-    it('번호를 모르면 이름만 채운 빈 폼으로 시작한다', () => {
+    it('번호를 모르면 빈 폼으로 시작한다', () => {
         mockRouteState = { reinvite: { channelId: 'ch-1', name: '레몬' } };
 
         render(<ContactInvitePage />);
 
-        expect(screen.getByPlaceholderText('contactInvite.namePlaceholder')).toHaveValue('레몬');
         expect(screen.getByPlaceholderText('contactInvite.phonePlaceholder')).toHaveValue('');
+    });
+
+    it('이름 없이 들어온 재초대는 번호 뒷자리로 가린 이름을 실어 발급한다', async () => {
+        mockRouteState = { reinvite: { channelId: 'ch-1', phone: '+821012345678' } };
+        createInvite.mockResolvedValue({ id: 'invite-new', deeplink: 'https://dou.chatic.io/s?code=abc' });
+
+        render(<ContactInvitePage />);
+        fireEvent.click(screen.getByText('contactInvite.submit'));
+
+        await waitFor(() =>
+            expect(createInvite).toHaveBeenCalledWith({
+                phone: '+821012345678',
+                name: '***5678',
+                countryCode: 'KR',
+                channelId: 'ch-1',
+            })
+        );
     });
 
     it('channelId와 24시간 만료를 실어 발급하고 방으로 돌아간다', async () => {

@@ -41,9 +41,26 @@ describe('InviteChannelRow', () => {
     });
 
     it('last4가 있으면 마스킹된 번호 문구를 부제목으로 보여준다', () => {
-        render(<InviteChannelRow invite={invite({ state: 'pending', last4: '5678' })} onClick={jest.fn()} />);
+        render(
+            <InviteChannelRow
+                invite={invite({ state: 'pending', name: '홍길동', last4: '5678' })}
+                onClick={jest.fn()}
+            />
+        );
 
         expect(screen.getByText('contactInvite.maskedPhone')).toBeInTheDocument();
+    });
+
+    it('이름이 번호 뒷자리로 가린 값이면 제목도 마스킹된 번호로 보여준다', () => {
+        render(
+            <InviteChannelRow
+                invite={invite({ state: 'expired', name: '***5678', last4: '5678' })}
+                onClick={jest.fn()}
+            />
+        );
+
+        expect(screen.getByText('contactInvite.maskedPhone')).toBeInTheDocument();
+        expect(screen.queryByText('***5678')).not.toBeInTheDocument();
     });
 
     it('행을 탭하면 onClick이 호출된다', () => {

@@ -1,7 +1,7 @@
 # invite — issuing a 1:1 invitation, and accepting one
 
 **`apps/web/src/app/features/invite` owns both ends of a relay 1:1 invitation.** One person types a
-name and a phone number, the app issues a relay invite and hands the deeplink to the SMS composer;
+phone number, the app issues a relay invite and hands the deeplink to the SMS composer;
 the other person opens that link, proves the number is theirs, and lands in a DM room that did not
 exist a moment earlier.
 

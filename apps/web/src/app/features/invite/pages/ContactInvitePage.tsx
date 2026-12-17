@@ -44,8 +44,9 @@ import { composeInviteSmsBody } from '../utils/inviteMessageCopy';
 import { sendInviteMessage } from '../utils/sendInviteMessage';
 import { copyMessageToClipboard } from '../../channels/utils/copyMessageToClipboard';
 
-const NAME_MAX = 20;
 const PHONE_INPUT_MAX = 20;
+
+const maskedNameFor = (e164: string): string => `***${e164.replace(/\D/g, '').slice(-4)}`;
 
 interface IssueTarget {
     country: PhoneCountry;
@@ -55,6 +56,7 @@ interface IssueTarget {
 interface PendingReinvite {
     variant: ReinviteVariant;
     inviteId: string;
+    name: string;
     target: IssueTarget;
 }
 
@@ -77,7 +79,6 @@ export const ContactInvitePage = () => {
         [reinviteEntry?.phone]
     );
 
-    const [name, setName] = useState(reinviteEntry?.name ?? '');
     const [phoneInput, setPhoneInput] = useState(() => prefilledPhone?.national ?? '');
     const [country, setCountry] = useState<PhoneCountry | null>(
         () => prefilledPhone?.country ?? resolveDefaultCountry()
@@ -142,7 +143,8 @@ export const ContactInvitePage = () => {
         }
     };
 
-    const finishIssue = async (target: IssueTarget, recipientName: string) => {
+    const finishIssue = async (target: IssueTarget, knownName?: string) => {
+        const recipientName = knownName?.trim() || maskedNameFor(target.e164);
         setIsSubmitting(true);
         try {
             const invite = await createInvite({
@@ -177,7 +179,7 @@ export const ContactInvitePage = () => {
         }
     };
 
-    const reissueIntoChannel = async (channelId: string, target: IssueTarget, recipientName: string) => {
+    const reissueIntoChannel = async (channelId: string, target: IssueTarget, knownName?: string) => {
         const prior = invites.find(
             row =>
                 row.channelId === channelId &&
@@ -185,7 +187,7 @@ export const ContactInvitePage = () => {
                 (row.state === 'pending' || row.state === 'expired' || row.state === 'rejected')
         );
         if (!prior) {
-            await finishIssue(target, recipientName);
+            await finishIssue(target, knownName);
             return;
         }
 
@@ -207,18 +209,16 @@ export const ContactInvitePage = () => {
             return;
         }
 
-        await finishIssue(target, recipientName);
+        await finishIssue(target, knownName);
     };
 
     const handleSubmit = () => {
         if (isSubmitting) return;
-        const trimmedName = name.trim();
-        if (!trimmedName) return;
         const target = validatePhone();
         if (!target) return;
 
         if (reinviteEntry) {
-            void reissueIntoChannel(reinviteEntry.channelId, target, trimmedName);
+            void reissueIntoChannel(reinviteEntry.channelId, target, reinviteEntry.name);
             return;
         }
 
@@ -228,12 +228,13 @@ export const ContactInvitePage = () => {
             setPendingReinvite({
                 variant: resolveReinviteVariant(matched?.state),
                 inviteId: priorEntry.inviteId,
+                name: priorEntry.name,
                 target,
             });
             return;
         }
 
-        void finishIssue(target, trimmedName);
+        void finishIssue(target);
     };
 
     const handleQuickIssue = async () => {
@@ -257,11 +258,11 @@ export const ContactInvitePage = () => {
 
     const handleReissue = async () => {
         if (!pendingReinvite) return;
-        const { target, inviteId } = pendingReinvite;
+        const { target, inviteId, name } = pendingReinvite;
         setPendingReinvite(null);
         const prior = invites.find(item => item.id === inviteId);
         if (prior) await retire(prior);
-        void finishIssue(target, name.trim());
+        void finishIssue(target, name);
     };
 
     const handleViewWaiting = () => {
@@ -271,9 +272,7 @@ export const ContactInvitePage = () => {
         navigate(ROUTES.invite.waiting(inviteId));
     };
 
-    const nameError = name.length > NAME_MAX ? t('contactInvite.nameTooLong') : '';
-    const isSubmitDisabled =
-        !name.trim() || !phoneInput.trim() || !country || isSubmitting || !!phoneError || !!nameError;
+    const isSubmitDisabled = !phoneInput.trim() || !country || isSubmitting || !!phoneError;
 
     return (
         <KeyboardAwareLayout
@@ -307,18 +306,6 @@ export const ContactInvitePage = () => {
                     </div>
 
                     <div className="flex flex-col gap-6 pb-6 pt-8">
-                        <TextField
-                            label={t('contactInvite.nameLabel')}
-                            required
-                            value={name}
-                            onChange={setName}
-                            placeholder={t('contactInvite.namePlaceholder')}
-                            maxLength={NAME_MAX}
-                            enforceMaxLength={false}
-                            error={nameError || undefined}
-                            description={t('contactInvite.nameHint')}
-                        />
-
                         <TextField
                             label={t('contactInvite.phoneLabel')}
                             required
