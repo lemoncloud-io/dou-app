@@ -87,6 +87,14 @@ jest.mock('../hooks/useImageExports', () => ({
     }),
 }));
 jest.mock('../utils/openExternalUrl', () => ({ openExternalUrl: jest.fn() }));
+const mockRefresh = jest.fn().mockResolvedValue(true);
+jest.mock('../hooks/useImageAddressRefresh', () => ({ useImageAddressRefresh: () => mockRefresh }));
+jest.mock('../hooks/useCachedImages', () => ({
+    useCachedImages: (requests: ({ url: string } | undefined)[]) => ({
+        images: requests.map(request => (request ? { status: 'direct', src: request.url } : undefined)),
+        reject: () => false,
+    }),
+}));
 
 const NOV_2026 = Date.UTC(2026, 10, 11, 12);
 const OCT_2026 = Date.UTC(2026, 9, 3, 12);
@@ -312,6 +320,19 @@ describe('RoomFilesPage', () => {
             'save',
             expect.objectContaining({ uploadId: 'up-9', kind: 'image', chatId: 'ch-1:9' })
         );
+    });
+
+    it('fetches the message again once when the viewer cannot cache the original', async () => {
+        mockRefresh.mockClear();
+        photoPage([photoItem(9)]);
+        renderPage('media');
+        fireEvent.click(await screen.findByLabelText(/chat\.attach\.tile/));
+        await screen.findByRole('dialog');
+
+        await waitFor(() =>
+            expect(mockRefresh).toHaveBeenCalledWith({ cid: 'c1', chatId: 'ch-1:9', src: 'https://s3/9.png' })
+        );
+        expect(mockRefresh).toHaveBeenCalledTimes(1);
     });
 
     it('hides the picked files on this device after a confirm, and an undo shows them again', async () => {

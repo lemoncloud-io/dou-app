@@ -16,7 +16,6 @@ import {
     RoomFileRow,
     RoomFilesHeader,
     RoomFilesTabs,
-    RoomMediaGrid,
     type FileSelectionAction,
     type RoomFileMoreAction,
 } from '@chatic/design-system-patterns-mobile';
@@ -37,9 +36,12 @@ import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpace
 import { threadRootNo } from '../../../utils/notifications/notificationModel';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DocumentPreview, type DocumentPreviewTarget } from '../components/DocumentPreview';
+import { drawnImage, roomMediaRequest, RoomMediaMonthGrid } from '../components/RoomMediaMonthGrid';
 import { SaveShareButtons } from '../components/SaveShareButtons';
+import { useCachedImages } from '../hooks/useCachedImages';
 import { useChannel } from '../hooks/useChannel';
 import { useFileDownloads } from '../hooks/useFileDownloads';
+import { useImageAddressRefresh } from '../hooks/useImageAddressRefresh';
 import { useImageExports, type ExportableMedia } from '../hooks/useImageExports';
 import { useRoomFiles, useRoomMediaCounts } from '../hooks/useRoomFiles';
 import { useRoomSenderName } from '../hooks/useRoomSenderName';
@@ -172,10 +174,33 @@ export const RoomFilesPage = () => {
     const { stopOnClose } = exports;
     const viewerOpen = viewerAt !== null;
     const wasViewerOpen = useRef(false);
+
+    const refresh = useImageAddressRefresh();
+    const nearViewer = (at: number) => viewerAt !== null && Math.abs(at - viewerAt) <= 1;
+    const { images: viewerThumbs } = useCachedImages(
+        viewable.map((entry, at) => (nearViewer(at) ? roomMediaRequest(entry, cid, 'thumb') : undefined))
+    );
+    const { images: originals, reject: rejectOriginal } = useCachedImages(
+        viewable.map((entry, at) =>
+            entry.media?.kind === 'image' && nearViewer(at) ? roomMediaRequest(entry, cid, 'original') : undefined
+        ),
+        viewerAt ?? undefined
+    );
+    const refreshTarget = (entry: RoomFileEntry | undefined) =>
+        entry?.media?.src ? { cid: entry.chat.cid || cid, chatId: entry.chatId, src: entry.media.src } : undefined;
+    const staleOriginals = JSON.stringify(
+        viewable.flatMap((entry, at) => {
+            const target = originals[at]?.status === 'direct' ? refreshTarget(entry) : undefined;
+            return target ? [target] : [];
+        })
+    );
     useEffect(() => {
         if (wasViewerOpen.current && !viewerOpen) stopOnClose();
         wasViewerOpen.current = viewerOpen;
-    }, [viewerOpen, stopOnClose]);
+        (JSON.parse(staleOriginals) as { cid: string; chatId: string; src: string }[]).forEach(
+            target => void refresh(target)
+        );
+    }, [viewerOpen, stopOnClose, staleOriginals, refresh]);
 
     const setTab = (next: RoomFilesTab) => {
         setQuery('');
@@ -403,12 +428,9 @@ export const RoomFilesPage = () => {
                         <section key={group.key}>
                             <MonthGroupHeader label={group.label} sticky />
                             {tab === 'media' ? (
-                                <RoomMediaGrid
-                                    items={group.entries.map(entry => ({
-                                        key: entry.key,
-                                        src: entry.media?.preview,
-                                        kind: entry.media?.kind ?? 'image',
-                                    }))}
+                                <RoomMediaMonthGrid
+                                    entries={group.entries}
+                                    cid={cid}
                                     onOpen={key => {
                                         if (selecting) return toggle(key);
                                         const at = viewable.findIndex(entry => entry.key === key);
@@ -526,11 +548,11 @@ export const RoomFilesPage = () => {
                 }}
             />
             <MediaViewer
-                items={viewable.map(entry => ({
+                items={viewable.map((entry, at) => ({
                     key: entry.key,
                     kind: entry.media!.kind,
-                    src: entry.media!.src,
-                    preview: entry.media!.preview,
+                    src: drawnImage(originals[at], entry.media!.src),
+                    preview: drawnImage(viewerThumbs[at], entry.media!.preview),
                     state: 'ready' as const,
                 }))}
                 index={viewerAt}
@@ -554,6 +576,11 @@ export const RoomFilesPage = () => {
                           }
                         : undefined
                 }
+                onError={at => {
+                    if (rejectOriginal(at)) return;
+                    const target = refreshTarget(viewable[at]);
+                    if (target) void refresh(target);
+                }}
                 labels={{
                     title: t('chat.attach.viewer'),
                     close: t('chat.attach.viewerClose'),

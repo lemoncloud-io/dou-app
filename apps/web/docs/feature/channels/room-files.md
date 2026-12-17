@@ -45,6 +45,17 @@ date · length · size` — the length once the file was played on this device �
   room viewer's share and save for the showing item (`SaveShareButtons`, without save all: the list's
   own selection saves several). Closing the viewer stops a share still downloading.
 
+  Tiles draw from the room's image cache, under the same keys as the conversation
+  (`imageCacheKey(cid, uploadId, thumb|org)`, [image-send.md § The image cache](./image-send.md#the-image-cache)),
+  so a signed thumbnail address that has expired on a cached message still shows the copy kept on this device.
+  Each month is its own `RoomMediaMonthGrid`: it asks the cache only while that month is on screen
+  (`useInView`), and a tile stays grey while its copy is pending. A tile that fails to load drops a broken
+  cached copy first (`reject`) and draws the signed address; when the address itself fails, the message is
+  fetched again (`useImageAddressRefresh`, once per message in the month), the rewritten row reaches the
+  media index, and the list reads it with the new address. The viewer asks the cache for the open item's
+  original and one on each side; an original the cache cannot keep (`direct`) fetches its message again
+  the same way.
+
 Senders are named the way the room's rows name them (`useRoomSenderName`). Each row's ⋮ opens a sheet with
 its name and details: Details (audio), View in chat, Save (or Copy link), Share, Delete.
 
@@ -80,6 +91,7 @@ thing — the server delete, for everyone, of a message of mine.
 ## Verifying
 
 - Unit: `hooks/useRoomFiles.test.ts`, `pages/RoomFilesPage.test.tsx`, `components/RoomFilesEntry.test.tsx`,
+  `components/RoomMediaMonthGrid.test.tsx`,
   `utils/roomFiles.test.ts`, `lib/localMediaPrefs.test.ts`, `components/ChannelMessageRow.test.tsx`.
 - By hand: send audio and a photo in a room, open settings → Room files; play from the audio tab; select
   and delete one, undo, delete again and check it is gone from the conversation too.
