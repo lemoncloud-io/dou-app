@@ -57,6 +57,28 @@ describe('connecting Claude', () => {
         expect(serverName('prod', `/work/${'x'.repeat(40)}`, '/home/a')).toBe(`dou-${'x'.repeat(32)}`);
     });
 
+    it('finds the Claude Desktop config where each install keeps it', () => {
+        const at = (platform: NodeJS.Platform, present: string[] = [], dirs: Partial<ConnectEnv> = {}): string =>
+            desktopConfigPath({ ...fakeEnv('/home/a').env, platform, exists: path => present.includes(path), ...dirs });
+        expect(at('darwin')).toBe('/home/a/Library/Application Support/Claude/claude_desktop_config.json');
+        expect(at('linux')).toBe('/home/a/.config/Claude/claude_desktop_config.json');
+        const win = { home: 'C:\\Users\\a', appData: 'D:\\Roaming', localAppData: 'D:\\Local' };
+        expect(at('win32', [], win)).toBe('D:\\Roaming\\Claude\\claude_desktop_config.json');
+        const store = 'D:\\Local\\Packages\\Claude_pzs8sxrjxfjjc\\LocalCache\\Roaming\\Claude';
+        expect(at('win32', [store], win)).toBe(`${store}\\claude_desktop_config.json`);
+        const roamingConfig = 'D:\\Roaming\\Claude\\claude_desktop_config.json';
+        expect(at('win32', [store, roamingConfig], win)).toBe(roamingConfig);
+        expect(at('win32', [store, roamingConfig, `${store}\\claude_desktop_config.json`], win)).toBe(
+            `${store}\\claude_desktop_config.json`
+        );
+        expect(at('win32', [], { ...win, appData: '', localAppData: '' })).toBe(
+            'C:\\Users\\a\\AppData\\Roaming\\Claude\\claude_desktop_config.json'
+        );
+        expect(at('win32', [], { home: 'C:\\Users\\a' })).toBe(
+            'C:\\Users\\a\\AppData\\Roaming\\Claude\\claude_desktop_config.json'
+        );
+    });
+
     it('reads a Windows verbatim path and a symlinked profile as the same folder', () => {
         expect(serverName('prod', '\\\\?\\C:\\Users\\A\\.dou\\prod', 'C:\\Users\\a', 'win32')).toBe('dou');
         expect(serverName('prod', '\\\\?\\C:\\Users\\A\\.dou\\Prod-2', 'C:\\Users\\a', 'win32')).toBe('dou-prod-2');
