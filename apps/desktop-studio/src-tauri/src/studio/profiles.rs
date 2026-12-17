@@ -150,6 +150,27 @@ pub fn list_all(default_root: &Path, kept: &[PathBuf]) -> Vec<Entry> {
     entries
 }
 
+pub fn stage_kind(default_root: &Path, root: &Path) -> Kind {
+    let stage_root = stage_root_for(default_root, root);
+    list_with(&stage_root, &[root.to_path_buf()])
+        .into_iter()
+        .find(|entry| same(&entry.root, root))
+        .map(|entry| entry.kind)
+        .unwrap_or(Kind::Default)
+}
+
+pub fn stage_root_for(default_root: &Path, root: &Path) -> PathBuf {
+    let build = if default_root.file_name().is_some_and(|name| name == "prod") {
+        "prod"
+    } else {
+        "dev"
+    };
+    if crate::profile::stage_of(root, build) == build {
+        return default_root.to_path_buf();
+    }
+    other_stage_root(default_root).unwrap_or_else(|| default_root.to_path_buf())
+}
+
 pub fn others(default_root: &Path, current: &Path) -> Vec<PathBuf> {
     list(default_root, current)
         .into_iter()
@@ -611,7 +632,10 @@ pub fn rename(app: &AppHandle, dir: Option<PathBuf>, name: &str) -> Result<Value
     let target = dir.or_else(|| current_root(app)).ok_or("no profile")?;
     let default_root = default_root(app).ok_or("no home folder")?;
     let folder = target.display().to_string();
-    dou_profile(&default_root, &["rename", &folder, "--name", name])?;
+    dou_profile(
+        &stage_root_for(&default_root, &target),
+        &["rename", &folder, "--name", name],
+    )?;
     apply_title(app);
     let value = view(app);
     let _ = app.emit_to(crate::window::STUDIO, CHANGED_EVENT, value.clone());
@@ -1098,6 +1122,42 @@ mod tests {
             ]
         );
         assert_eq!(other_stage_root(&base.join("verify")), None);
+    }
+
+    #[test]
+    fn a_profile_of_the_other_stage_is_numbered_in_its_stage_and_run_with_its_flag() {
+        let home = tempfile::tempdir().expect("dir");
+        let base = home.path().join(".dou");
+        for name in ["prod", "prod-2", "dev", "dev-2"] {
+            std::fs::create_dir_all(base.join(name)).expect("mkdir");
+        }
+        std::fs::write(base.join("dev-2").join(STAGE_FILE), "dev\n").expect("stage");
+        let prod = base.join("prod");
+        assert_eq!(stage_kind(&prod, &base.join("dev-2")), Kind::Numbered(2));
+        assert_eq!(stage_kind(&prod, &base.join("dev")), Kind::Default);
+        assert_eq!(stage_kind(&prod, &base.join("prod-2")), Kind::Numbered(2));
+        assert_eq!(stage_root_for(&prod, &base.join("dev-2")), base.join("dev"));
+        assert_eq!(stage_root_for(&prod, &base.join("prod-2")), prod);
+        assert_eq!(
+            stage_root_for(&base.join("dev"), &base.join("prod-2")),
+            prod
+        );
+        let folder = base.join("dev-2").display().to_string();
+        assert_eq!(
+            profile_command(
+                &stage_root_for(&prod, &base.join("dev-2")),
+                &["delete", &folder]
+            ),
+            vec!["--dev", "profile", "delete", folder.as_str(), "--json"]
+        );
+        let prod_folder = base.join("prod-2").display().to_string();
+        assert_eq!(
+            profile_command(
+                &stage_root_for(&prod, &base.join("prod-2")),
+                &["delete", &prod_folder]
+            ),
+            vec!["profile", "delete", prod_folder.as_str(), "--json"]
+        );
     }
 
     #[test]
