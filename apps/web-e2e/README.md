@@ -487,8 +487,8 @@ What a passing run does **not** say:
   names a Playwright version. When it no longer matches the `@playwright/test` that `yarn.lock`
   installs, the browser revisions that version expects are missing from the image, and the job fails
   naming them and the tag to set. Bumping one means bumping the other in the same change.
-- **CI splits each project into three shards**, a job each (`web e2e · <project> · <n>/3`, run with
-  `--shard=<n>/3`), and each job runs two Playwright workers. One job per project took about 18
+- **CI splits each project into four shards**, a job each (`web e2e · <project> · <n>/4`, run with
+  `--shard=<n>/4`), and each job runs two Playwright workers. One job per project took about 18
   minutes of scenarios and set the time of the whole workflow. More workers in one job did not help:
   the runner has four cores and the Vite dev server shares them, and with three or four workers the
   suite ran no faster and scenarios timed out waiting for elements that appear with two. The evidence

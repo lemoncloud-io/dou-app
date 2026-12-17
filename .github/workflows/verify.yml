@@ -439,7 +439,7 @@ jobs:
     # shell and a fake relay (`apps/web-e2e`). A job of its own so it runs beside the gate above
     # rather than after it.
     #
-    # Each browser project runs in three shards, a job each, so the suite runs side by side instead
+    # Each browser project runs in four shards, a job each, so the suite runs side by side instead
     # of sharing two workers in one job. Two Playwright workers per job: the runner has four cores
     # and the Vite dev server shares them; three or four workers ran no faster and timed out
     # locators (apps/web-e2e/README.md § Limits). Playwright splits by test, so one spec's
@@ -472,12 +472,14 @@ jobs:
             fail-fast: false
             matrix:
                 include:
-                    - { project: webkit-ios, target: e2e, shard: 1, total: 3 }
-                    - { project: webkit-ios, target: e2e, shard: 2, total: 3 }
-                    - { project: webkit-ios, target: e2e, shard: 3, total: 3 }
-                    - { project: chromium-android, target: e2e, shard: 1, total: 3, coverage: true }
-                    - { project: chromium-android, target: e2e, shard: 2, total: 3 }
-                    - { project: chromium-android, target: e2e, shard: 3, total: 3 }
+                    - { project: webkit-ios, target: e2e, shard: 1, total: 4 }
+                    - { project: webkit-ios, target: e2e, shard: 2, total: 4 }
+                    - { project: webkit-ios, target: e2e, shard: 3, total: 4 }
+                    - { project: webkit-ios, target: e2e, shard: 4, total: 4 }
+                    - { project: chromium-android, target: e2e, shard: 1, total: 4, coverage: true }
+                    - { project: chromium-android, target: e2e, shard: 2, total: 4 }
+                    - { project: chromium-android, target: e2e, shard: 3, total: 4 }
+                    - { project: chromium-android, target: e2e, shard: 4, total: 4 }
                     - project: visual
                       target: e2e-visual
                       visual: true
