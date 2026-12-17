@@ -29,6 +29,16 @@ describe('dou profile arguments', () => {
         expect(profileArgs([])).toBeNull();
     });
 
+    it('takes a kind only on create', () => {
+        expect(profileArgs(['profile', 'create', '--kind', 'mini-app', '--name', 'Pay'])).toEqual({
+            stage: 'prod',
+            json: false,
+            action: 'create',
+            name: 'Pay',
+            kind: 'mini-app',
+        });
+    });
+
     it('answers a malformed profile command with usage', () => {
         for (const argv of [
             ['profile'],
@@ -36,6 +46,9 @@ describe('dou profile arguments', () => {
             ['profile', 'rename', 'prod-2'],
             ['profile', 'delete'],
             ['profile', 'create', '--bogus'],
+            ['profile', 'create', '--kind', 'plugin'],
+            ['profile', 'list', '--kind', 'mini-app'],
+            ['profile', 'create', '--kind'],
         ]) {
             expect(profileArgs(argv)?.action).toBe('usage');
         }
@@ -77,7 +90,7 @@ describe('dou profile', () => {
         const created = await run(['--dev', 'profile', 'create', '--name', ' Ping  A ', '--json']);
         expect(created).toEqual({
             code: 0,
-            body: { profile: 'dev-2', dir: dou('dev-2'), name: 'Ping A', default: false },
+            body: { profile: 'dev-2', dir: dou('dev-2'), name: 'Ping A', kind: 'dou-web', default: false },
         });
         expect(readFileSync(join(dou('dev-2'), STAGE_FILE), 'utf8')).toBe('dev\n');
         await run(['--dev', 'profile', 'create', '--json']);
@@ -91,6 +104,12 @@ describe('dou profile', () => {
         ]);
         expect(listed.body.profiles[0]).toMatchObject({ name: 'Default profile', default: true });
         expect((await run(['--dev', 'profile', 'create', '--json'])).body.profile).toBe('dev-4');
+        const app = await run(['--dev', 'profile', 'create', '--kind', 'mini-app', '--json']);
+        expect(app.body).toMatchObject({ profile: 'dev-5', kind: 'mini-app' });
+        expect((await run(['--dev', 'profile', 'rename', 'dev-5', 'Pay', '--json'])).body).toMatchObject({
+            name: 'Pay',
+            kind: 'mini-app',
+        });
     });
 
     it('renames by folder or path and clears the name with an empty one', async () => {

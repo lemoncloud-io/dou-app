@@ -327,24 +327,24 @@
             "clean": "tab sep"
         },
         {
-            "raw": "a\u00a0\u3000b",
+            "raw": "a 　b",
             "clean": "a b"
         },
         {
-            "raw": "a\u0085b",
+            "raw": "ab",
             "clean": "a b"
         },
         {
-            "raw": "a\u2028b",
+            "raw": "a b",
             "clean": "a b"
         },
         {
-            "raw": "\ufeffname",
-            "clean": "\ufeffname"
+            "raw": "﻿name",
+            "clean": "﻿name"
         },
         {
-            "raw": "a\u200bb",
-            "clean": "a\u200bb"
+            "raw": "a​b",
+            "clean": "a​b"
         },
         {
             "raw": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
@@ -355,16 +355,58 @@
             "clean": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
         },
         {
-            "raw": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
-            "clean": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00"
+            "raw": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+            "clean": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
         },
         {
-            "raw": "\uc5c5\ubb34 \ud504\ub85c\ud544",
-            "clean": "\uc5c5\ubb34 \ud504\ub85c\ud544"
+            "raw": "업무 프로필",
+            "clean": "업무 프로필"
         },
         {
             "raw": "  Ping   B ",
             "clean": "Ping B"
+        }
+    ],
+    "kinds": [
+        {
+            "file": null,
+            "kind": "dou-web"
+        },
+        {
+            "file": "{\"name\":\"Work\"}",
+            "kind": "dou-web"
+        },
+        {
+            "file": "{\"kind\":\"mini-app\"}",
+            "kind": "mini-app"
+        },
+        {
+            "file": "{\"name\":\"Pay\",\"kind\":\"mini-app\"}",
+            "kind": "mini-app"
+        },
+        {
+            "file": "{\"kind\":\"dou-web\"}",
+            "kind": "dou-web"
+        },
+        {
+            "file": "{\"kind\":\"MINI-APP\"}",
+            "kind": "dou-web"
+        },
+        {
+            "file": "{\"kind\":\"plugin\"}",
+            "kind": "dou-web"
+        },
+        {
+            "file": "{\"kind\":1}",
+            "kind": "dou-web"
+        },
+        {
+            "file": "[\"mini-app\"]",
+            "kind": "dou-web"
+        },
+        {
+            "file": "not json",
+            "kind": "dou-web"
         }
     ]
 }
