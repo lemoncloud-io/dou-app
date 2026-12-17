@@ -175,43 +175,61 @@ jobs:
 
             - run: yarn install --frozen-lockfile --ignore-scripts
 
-            # The bundled dou reads its endpoints from the preset baked for its stage; without
-            # one, pairing fails before any request and the Studio Agent tab cannot sign in.
-            - name: write the stage preset
+            # The bundled dou reads its endpoints from the preset baked for each stage; without one,
+            # pairing fails before any request. Every Studio build bakes both stages, because a profile
+            # carries its own stage and a dev profile runs a --dev engine in a prod Studio too.
+            # The standalone dou of release-cli keeps the prod preset alone.
+            - name: write the stage presets
               shell: bash
               env:
-                  VITE_ENV: ${{ env.BUILD_STAGE == 'prod' && secrets.WEB_PROD_ENV || secrets.WEB_DEV_ENV }}
-                  VITE_PROJECT: ${{ env.BUILD_STAGE == 'prod' && secrets.WEB_PROD_PROJECT || secrets.WEB_DEV_PROJECT }}
-                  VITE_HOST: ${{ env.BUILD_STAGE == 'prod' && secrets.WEB_PROD_HOST || secrets.WEB_DEV_HOST }}
-                  VITE_OAUTH_ENDPOINT: ${{ env.BUILD_STAGE == 'prod' && secrets.WEB_PROD_OAUTH_ENDPOINT || secrets.WEB_DEV_OAUTH_ENDPOINT }}
-                  VITE_SOCIAL_OAUTH_ENDPOINT: ${{ env.BUILD_STAGE == 'prod' && secrets.WEB_PROD_SOCIAL_OAUTH_ENDPOINT || secrets.WEB_DEV_SOCIAL_OAUTH_ENDPOINT }}
-                  VITE_BACKEND_ENDPOINT: ${{ env.BUILD_STAGE == 'prod' && secrets.WEB_PROD_BACKEND_ENDPOINT || secrets.WEB_DEV_BACKEND_ENDPOINT }}
-                  VITE_WS_ENDPOINT: ${{ env.BUILD_STAGE == 'prod' && secrets.WEB_PROD_WS_ENDPOINT || secrets.WEB_DEV_WS_ENDPOINT }}
-                  VITE_DOU_ENDPOINT: ${{ env.BUILD_STAGE == 'prod' && secrets.WEB_PROD_DOU_ENDPOINT || secrets.WEB_DEV_DOU_ENDPOINT }}
-                  VITE_ARCHIVE_ENDPOINT: ${{ env.BUILD_STAGE == 'prod' && secrets.WEB_PROD_ARCHIVE_ENDPOINT || secrets.WEB_DEV_ARCHIVE_ENDPOINT }}
-                  VITE_IAP_ENDPOINT: ${{ env.BUILD_STAGE == 'prod' && secrets.WEB_PROD_IAP_ENDPOINT || secrets.WEB_DEV_IAP_ENDPOINT }}
+                  PROD_VITE_ENV: ${{ secrets.WEB_PROD_ENV }}
+                  PROD_VITE_PROJECT: ${{ secrets.WEB_PROD_PROJECT }}
+                  PROD_VITE_HOST: ${{ secrets.WEB_PROD_HOST }}
+                  PROD_VITE_OAUTH_ENDPOINT: ${{ secrets.WEB_PROD_OAUTH_ENDPOINT }}
+                  PROD_VITE_SOCIAL_OAUTH_ENDPOINT: ${{ secrets.WEB_PROD_SOCIAL_OAUTH_ENDPOINT }}
+                  PROD_VITE_BACKEND_ENDPOINT: ${{ secrets.WEB_PROD_BACKEND_ENDPOINT }}
+                  PROD_VITE_WS_ENDPOINT: ${{ secrets.WEB_PROD_WS_ENDPOINT }}
+                  PROD_VITE_DOU_ENDPOINT: ${{ secrets.WEB_PROD_DOU_ENDPOINT }}
+                  PROD_VITE_ARCHIVE_ENDPOINT: ${{ secrets.WEB_PROD_ARCHIVE_ENDPOINT }}
+                  PROD_VITE_IAP_ENDPOINT: ${{ secrets.WEB_PROD_IAP_ENDPOINT }}
+                  DEV_VITE_ENV: ${{ secrets.WEB_DEV_ENV }}
+                  DEV_VITE_PROJECT: ${{ secrets.WEB_DEV_PROJECT }}
+                  DEV_VITE_HOST: ${{ secrets.WEB_DEV_HOST }}
+                  DEV_VITE_OAUTH_ENDPOINT: ${{ secrets.WEB_DEV_OAUTH_ENDPOINT }}
+                  DEV_VITE_SOCIAL_OAUTH_ENDPOINT: ${{ secrets.WEB_DEV_SOCIAL_OAUTH_ENDPOINT }}
+                  DEV_VITE_BACKEND_ENDPOINT: ${{ secrets.WEB_DEV_BACKEND_ENDPOINT }}
+                  DEV_VITE_WS_ENDPOINT: ${{ secrets.WEB_DEV_WS_ENDPOINT }}
+                  DEV_VITE_DOU_ENDPOINT: ${{ secrets.WEB_DEV_DOU_ENDPOINT }}
+                  DEV_VITE_ARCHIVE_ENDPOINT: ${{ secrets.WEB_DEV_ARCHIVE_ENDPOINT }}
+                  DEV_VITE_IAP_ENDPOINT: ${{ secrets.WEB_DEV_IAP_ENDPOINT }}
               run: |
-                  FILE="$RUNNER_TEMP/$BUILD_STAGE.env"
-                  : > "$FILE"
-                  for key in VITE_ENV VITE_PROJECT VITE_HOST VITE_OAUTH_ENDPOINT VITE_SOCIAL_OAUTH_ENDPOINT \
-                             VITE_BACKEND_ENDPOINT VITE_WS_ENDPOINT VITE_DOU_ENDPOINT VITE_ARCHIVE_ENDPOINT VITE_IAP_ENDPOINT; do
-                      value="$(printenv "$key" || true)"
-                      [ -n "$value" ] && printf '%s=%s\n' "$key" "$value" >> "$FILE"
-                  done
-                  missing=()
-                  for key in VITE_ENV VITE_HOST VITE_OAUTH_ENDPOINT VITE_DOU_ENDPOINT; do
-                      grep -q "^$key=" "$FILE" || missing+=("$key")
-                  done
-                  if [ ${#missing[@]} -gt 0 ]; then
-                      echo "::error::the $BUILD_STAGE preset has no ${missing[*]}"
+                  write_preset() {
+                      local stage="$1" prefix="$2" file="$RUNNER_TEMP/$1.env" key value missing=()
+                      : > "$file"
+                      for key in VITE_ENV VITE_PROJECT VITE_HOST VITE_OAUTH_ENDPOINT VITE_SOCIAL_OAUTH_ENDPOINT \
+                                 VITE_BACKEND_ENDPOINT VITE_WS_ENDPOINT VITE_DOU_ENDPOINT VITE_ARCHIVE_ENDPOINT VITE_IAP_ENDPOINT; do
+                          value="$(printenv "$prefix$key" || true)"
+                          [ -n "$value" ] && printf '%s=%s\n' "$key" "$value" >> "$file"
+                      done
+                      for key in VITE_ENV VITE_HOST VITE_OAUTH_ENDPOINT VITE_DOU_ENDPOINT; do
+                          grep -q "^$key=" "$file" || missing+=("$key")
+                      done
+                      if [ ${#missing[@]} -gt 0 ]; then
+                          echo "::error::the $stage preset has no ${missing[*]}"
+                          exit 1
+                      fi
+                  }
+                  write_preset prod PROD_
+                  write_preset dev DEV_
+                  grep -qx 'VITE_ENV=PROD' "$RUNNER_TEMP/prod.env" || { echo "::error::the prod preset's VITE_ENV is not PROD"; exit 1; }
+                  if grep -qx 'VITE_ENV=PROD' "$RUNNER_TEMP/dev.env"; then
+                      echo "::error::the dev preset's VITE_ENV is PROD"
                       exit 1
                   fi
-                  if [ "$BUILD_STAGE" = prod ]; then
-                      grep -qx 'VITE_ENV=PROD' "$FILE" || { echo "::error::VITE_ENV is not PROD"; exit 1; }
-                      echo "DOU_PRESET_PROD_ENV_FILE=$FILE" >> "$GITHUB_ENV"
-                  else
-                      echo "DOU_PRESET_DEV_ENV_FILE=$FILE" >> "$GITHUB_ENV"
-                  fi
+                  {
+                      echo "DOU_PRESET_PROD_ENV_FILE=$RUNNER_TEMP/prod.env"
+                      echo "DOU_PRESET_DEV_ENV_FILE=$RUNNER_TEMP/dev.env"
+                  } >> "$GITHUB_ENV"
 
             - name: build the dou sidecar
               shell: bash
@@ -224,7 +242,7 @@ jobs:
               run: |
                   yarn nx build cli
                   node apps/cli/scripts/build-sidecar.mjs "$GITHUB_WORKSPACE/apps/desktop-studio/src-tauri/binaries"
-                  rm -f "$RUNNER_TEMP/$BUILD_STAGE.env"
+                  rm -f "$RUNNER_TEMP/prod.env" "$RUNNER_TEMP/dev.env"
 
             - name: run the sidecar once
               shell: bash
@@ -232,6 +250,26 @@ jobs:
               run: |
                   ls
                   for bin in ./dou-*; do case "$bin" in ./dou-mcp-*) continue ;; esac; "$bin" --help; done
+
+            # A dev profile runs the bundled dou with --dev, so it must carry the dev preset. The
+            # phrase is the one release-cli checks the other way round.
+            - name: check the sidecar carries the dev preset
+              shell: bash
+              working-directory: apps/desktop-studio/src-tauri/binaries
+              run: |
+                  for bin in ./dou-*; do
+                      case "$bin" in ./dou-mcp-*) continue ;; esac
+                      err="$RUNNER_TEMP/dev-check.err"
+                      perl -e 'alarm 60; exec @ARGV' "$bin" --dev --profile "$RUNNER_TEMP/dev-check" whoami >/dev/null 2>"$err" || true
+                      found=false
+                      grep -q 'has no dev preset' "$err" && found=true
+                      rm -rf "$RUNNER_TEMP/dev-check" "$err"
+                      if [ "$found" = true ]; then
+                          echo "::error::$bin has no dev preset"
+                          exit 1
+                      fi
+                      echo "$bin carries the dev preset"
+                  done
 
             - name: stage dou-mcp
               working-directory: apps/desktop-studio
