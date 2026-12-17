@@ -21,6 +21,7 @@ export interface RoomMediaGridProps {
     onOpen: (key: string) => void;
     selection?: { selectedKeys: ReadonlySet<string>; onToggle: (key: string) => void };
     onLongPress?: (key: string) => void;
+    onImageError?: (key: string) => void;
     tileLabel?: (index: number, kind: PhotoItemKind) => string;
     className?: string;
 }
@@ -32,9 +33,11 @@ export const RoomMediaGrid = ({
     onOpen,
     selection,
     onLongPress,
+    onImageError,
     tileLabel = defaultTileLabel,
     className,
 }: RoomMediaGridProps) => {
+    const [failed, setFailed] = React.useState<ReadonlySet<string>>(() => new Set());
     const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
     const origin = React.useRef<{ x: number; y: number } | null>(null);
     const fired = React.useRef(false);
@@ -66,6 +69,10 @@ export const RoomMediaGrid = ({
         const dy = event.clientY - origin.current.y;
         if (Math.hypot(dx, dy) > PRESS_SLOP_PX) cancel();
     };
+    const handleImageError = (key: string, src: string) => {
+        setFailed(previous => new Set(previous).add(src));
+        onImageError?.(key);
+    };
     const handleClick = (key: string) => {
         if (fired.current) {
             fired.current = false;
@@ -95,9 +102,10 @@ export const RoomMediaGrid = ({
                             onContextMenu={event => longPressArmed && event.preventDefault()}
                             className="relative block aspect-square w-full select-none overflow-hidden bg-muted"
                         >
-                            {item.src && (
+                            {item.src && !failed.has(item.src) && (
                                 <img
                                     src={item.src}
+                                    onError={() => item.src && handleImageError(item.key, item.src)}
                                     alt=""
                                     loading="lazy"
                                     decoding="async"

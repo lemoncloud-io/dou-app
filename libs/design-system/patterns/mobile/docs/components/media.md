@@ -115,6 +115,8 @@ The in-app photo picker, the photo editor, audio detail and the room file list's
   thumbnails and the browser should fetch only what scrolls near. Long press is `ROOM_MEDIA_LONG_PRESS_MS` (500ms);
   the click that ends a long press is swallowed on whichever tile it lands, including once the host has switched to
   selection mode, so the same press does not pick and unpick.
+  A tile whose `<img>` fails to load stops drawing that address and stays a grey tile, and the grid calls
+  `onImageError(key)` so the host can find a working address; a new `src` for the tile is drawn again.
 - `PhotoGridTile`: the lime badge shows pick order so the order the message will send in is visible while choosing.
   `disabled` is for unpicked tiles once the cap is reached. A video carries a play mark and its length clear of the
   ring.

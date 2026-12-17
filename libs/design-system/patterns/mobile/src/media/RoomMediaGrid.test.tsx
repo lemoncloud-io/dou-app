@@ -115,4 +115,30 @@ describe('RoomMediaGrid', () => {
         act(() => jest.advanceTimersByTime(ROOM_MEDIA_LONG_PRESS_MS));
         expect(onLongPress).not.toHaveBeenCalled();
     });
+
+    it('drops a thumbnail that fails to load, keeps the tile, and reports its key', () => {
+        const onImageError = jest.fn();
+        const { container } = render(<RoomMediaGrid items={items} onOpen={jest.fn()} onImageError={onImageError} />);
+
+        fireEvent.error(container.querySelector('img[src="https://example.com/a.jpg"]')!);
+
+        expect(onImageError).toHaveBeenCalledWith('a');
+        expect(container.querySelector('img[src="https://example.com/a.jpg"]')).toBeNull();
+        expect(container.querySelectorAll('img')).toHaveLength(1);
+        expect(screen.getByRole('button', { name: 'Photo 1' })).toBeInTheDocument();
+    });
+
+    it('draws the tile again once its address changes', () => {
+        const { container, rerender } = render(<RoomMediaGrid items={items} onOpen={jest.fn()} />);
+        fireEvent.error(container.querySelector('img[src="https://example.com/a.jpg"]')!);
+
+        rerender(
+            <RoomMediaGrid
+                items={[{ ...items[0]!, src: 'blob:cached-a' }, ...items.slice(1)]}
+                onOpen={jest.fn()}
+            />
+        );
+
+        expect(container.querySelector('img[src="blob:cached-a"]')).not.toBeNull();
+    });
 });
