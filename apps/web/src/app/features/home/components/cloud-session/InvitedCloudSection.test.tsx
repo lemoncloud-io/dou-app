@@ -186,9 +186,8 @@ describe('MergedJoinedCloudSection (flag on)', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'guestCloud.list.move' }));
 
-        expect(await screen.findByTestId('cloud-move-failure-c1')).toHaveTextContent(
-            'guestCloud.list.failure.anotherAccount'
-        );
+        await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'guestCloud.list.failure.anotherAccount' }));
+        expect(screen.queryByTestId('cloud-move-failure-c1')).not.toBeInTheDocument();
     });
 
     it('holds Move until the joined list has been read', () => {

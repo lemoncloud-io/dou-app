@@ -49,6 +49,7 @@ const DevicesGroup = ({ canApprovePairing, canListDevices }: Omit<MyPageEntries,
             {canApprovePairing && (
                 <ListRow
                     title={t('mypage.accountScreens.row.qrSignIn')}
+                    wrapSubtitle
                     subtitle={t('mypage.accountScreens.row.qrSignInHint')}
                     trailing={<Chevron />}
                     onClick={() => navigate(ROUTES.mypage.pairing.approve)}
@@ -214,6 +215,7 @@ export const PairedSections = ({ entries }: { entries: MyPageEntries }) => {
                     data-testid="mypage-paired"
                     leading={<ProfileAvatar photo={myUser?.photo} />}
                     title={<span className="text-[17px] font-bold">{myUser?.name}</span>}
+                    wrapSubtitle
                     subtitle={t('mypage.accountScreens.profile.paired')}
                 />
             </MenuCard>

@@ -60,6 +60,7 @@ export const CloudHubPage = () => {
                         <MenuCard>
                             <ListRow
                                 title={t('mypage.cloudManage.hub.profile')}
+                                wrapSubtitle
                                 subtitle={canEnter ? undefined : t('mypage.cloudManage.hub.notEnterable')}
                                 trailing={chevron}
                                 disabled={!canEnter}
@@ -72,6 +73,7 @@ export const CloudHubPage = () => {
                             />
                             <ListRow
                                 title={t('mypage.cloudManage.hub.places')}
+                                wrapSubtitle
                                 subtitle={canEnter ? undefined : t('mypage.cloudManage.hub.notEnterable')}
                                 trailing={chevron}
                                 disabled={!canEnter}
@@ -79,6 +81,7 @@ export const CloudHubPage = () => {
                             />
                             <ListRow
                                 title={t('mypage.cloudManage.hub.keys')}
+                                wrapSubtitle
                                 subtitle={canEnter ? undefined : t('mypage.cloudManage.hub.notEnterable')}
                                 trailing={chevron}
                                 disabled={!canEnter}

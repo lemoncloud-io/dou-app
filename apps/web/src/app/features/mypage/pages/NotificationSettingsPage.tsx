@@ -24,6 +24,7 @@ export const NotificationSettingsPage = () => {
                 <MenuCard>
                     <ListRow
                         title={t('mypage.pushNotifications')}
+                        wrapSubtitle
                         subtitle={pushSupported ? undefined : t('mypage.push.appOnly')}
                         trailing={
                             <Switch

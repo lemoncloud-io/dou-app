@@ -36,6 +36,15 @@ describe('ListRow', () => {
         expect(screen.getByRole('img', { name: 'Draft' })).toBeInTheDocument();
     });
 
+    it('truncates the subtitle by default and wraps it when asked', () => {
+        const { rerender } = render(<ListRow title="Row" subtitle="a long hint" />);
+        expect(screen.getByText('a long hint')).toHaveClass('truncate');
+
+        rerender(<ListRow title="Row" subtitle="a long hint" wrapSubtitle />);
+        expect(screen.getByText('a long hint')).not.toHaveClass('truncate');
+        expect(screen.getByText('a long hint')).toHaveClass('break-keep');
+    });
+
     it('is not a button without onClick', () => {
         render(<ListRow title="대화방 알림" trailing={<input type="checkbox" />} />);
         expect(screen.queryByRole('button')).not.toBeInTheDocument();

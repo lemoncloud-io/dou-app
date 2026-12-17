@@ -7,6 +7,7 @@ export interface ListRowProps extends Omit<React.HTMLAttributes<HTMLElement>, 't
     title: React.ReactNode;
     subtitle?: React.ReactNode;
     subtitleIcon?: React.ReactNode;
+    wrapSubtitle?: boolean;
     trailing?: React.ReactNode;
     destructive?: boolean;
     onClick?: () => void;
@@ -19,6 +20,7 @@ export const ListRow = ({
     title,
     subtitle,
     subtitleIcon,
+    wrapSubtitle = false,
     trailing,
     destructive = false,
     onClick,
@@ -48,7 +50,12 @@ export const ListRow = ({
                     {title}
                 </span>
                 {(subtitle || subtitleIcon) && (
-                    <span className="truncate text-[14px] leading-[1.4] text-description">
+                    <span
+                        className={cn(
+                            'text-[14px] leading-[1.4] text-description',
+                            wrapSubtitle ? 'break-keep' : 'truncate'
+                        )}
+                    >
                         {subtitleIcon && (
                             <span className="mr-1 inline-flex align-[-2px]" data-slot="subtitle-icon">
                                 {subtitleIcon}

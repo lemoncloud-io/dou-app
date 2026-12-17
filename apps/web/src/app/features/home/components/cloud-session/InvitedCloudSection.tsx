@@ -185,7 +185,7 @@ export const JoinedCloudSection = ({
                                 <MoveCloudButton cloudId={cloud.id} cloudName={cloud.name} />
                             )}
                         </div>
-                        {failure && (
+                        {failure && failure !== 'anotherAccount' && (
                             <p
                                 role="alert"
                                 data-testid={`cloud-move-failure-${cloud.id}`}

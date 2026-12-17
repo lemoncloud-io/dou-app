@@ -98,6 +98,7 @@ export const MyPage = () => {
                             <ListRow
                                 leading={<DefaultAvatar size={60} />}
                                 title={t('mypage.loginPrompt')}
+                                wrapSubtitle
                                 subtitle={t('mypage.loginDescription')}
                                 trailing={<Chevron />}
                                 onClick={goToLogin}
