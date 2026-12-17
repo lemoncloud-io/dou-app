@@ -50,10 +50,15 @@ and to refresh the background clouds.
 
 - The hook is the runtime's `runtime.connection.useSocketWakeRecovery`
   ([connection docs](../../../../libs/runtime/core/docs/connection/README.md#waking-the-sockets)); the app file
-  only sets the web policy: the shell's foreground message as the signal (`signals: 'none'`, no window
-  listeners), the resume pass that also pings verified sockets, and the background refresh.
-- Foreground arrives twice (native message and `visibilitychange`), so kicks are throttled to one per
-  five seconds.
+  only sets the web policy: the foreground signal (`useAppForeground`) and the window's `online` event as the signals
+  (`signals: 'online'`: the runtime hook adds no `focus` or `visibilitychange` listener of its own), the resume pass that also pings verified
+  sockets, and the background refresh.
+- `online` is there because the socket SDK waits up to 5 s between failed connects: without it, a socket
+  that failed while offline waits for its next try after the network returns, and a sign-in that finishes
+  in that gap finds the socket not yet verified. An `online` on a hidden page is skipped, as every window
+  signal is; the foreground signal (the shell's message, or `visibilitychange` in a browser) wakes it when
+  the page shows again.
+- Foreground and `online` can arrive together, so kicks are throttled to one per five seconds.
 - The recovery is a no-op for a slot not yet booted, so mounting it before login is inert.
 - `useBackgroundSync` skips its own foreground refresh on an unverified socket; the rising edge after
   recovery re-syncs, so the refresh is deferred, not lost.

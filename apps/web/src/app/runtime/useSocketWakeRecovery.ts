@@ -3,7 +3,7 @@ import { runtime } from '@chatic/runtime-react';
 import { useAppForeground } from '../bridge';
 
 const WEB_WAKE_POLICY: runtime.connection.SocketWakeRecoveryOptions = {
-    signals: 'none',
+    signals: 'online',
     mode: 'resume',
     refreshBackgroundClouds: true,
 };

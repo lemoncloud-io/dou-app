@@ -86,6 +86,51 @@ describe('useSocketWakeRecovery', () => {
             renderHook(() => useSocketWakeRecovery({ signals: 'none' }));
 
             fire(window, 'focus');
+            fire(window, 'online');
+
+            expect(unverified).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('online signal only', () => {
+        it('recovers on online and ignores focus and visibilitychange', () => {
+            renderHook(() => useSocketWakeRecovery({ signals: 'online' }));
+
+            fire(window, 'focus');
+            fire(document, 'visibilitychange');
+            expect(unverified).not.toHaveBeenCalled();
+
+            fire(window, 'online');
+            expect(unverified).toHaveBeenCalledTimes(1);
+        });
+
+        it('ignores online while the page is hidden, without starting the throttle window', () => {
+            renderHook(() => useSocketWakeRecovery({ signals: 'online' }));
+            visibility = 'hidden';
+            fire(window, 'online');
+            expect(unverified).not.toHaveBeenCalled();
+
+            visibility = 'visible';
+            now += 1_000;
+            fire(window, 'online');
+            expect(unverified).toHaveBeenCalledTimes(1);
+        });
+
+        it('folds online into the window a returned wake started', () => {
+            const { result } = renderHook(() => useSocketWakeRecovery({ signals: 'online' }));
+
+            act(() => result.current());
+            now += 1_000;
+            fire(window, 'online');
+
+            expect(unverified).toHaveBeenCalledTimes(1);
+        });
+
+        it('stops listening once unmounted', () => {
+            const { unmount } = renderHook(() => useSocketWakeRecovery({ signals: 'online' }));
+            unmount();
+
+            fire(window, 'online');
 
             expect(unverified).not.toHaveBeenCalled();
         });
