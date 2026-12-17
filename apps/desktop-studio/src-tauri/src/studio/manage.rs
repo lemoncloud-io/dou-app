@@ -201,17 +201,19 @@ pub fn close(app: &AppHandle, root: &Path) -> Result<Value, String> {
     Ok(answer)
 }
 
+pub fn is_hub_default(default_root: &Path, root: &Path) -> bool {
+    same(root, &hub_default(default_root))
+        || profiles::other_stage_root(default_root)
+            .is_some_and(|other| same(root, &hub_default(&other)))
+}
+
 fn may_delete(app: &AppHandle, default_root: &Path, root: &Path) -> Result<(), String> {
-    let kind = profiles::list_with(default_root, &[root.to_path_buf()])
-        .into_iter()
-        .find(|entry| same(&entry.root, root))
-        .map(|entry| entry.kind)
-        .unwrap_or(Kind::Default);
+    let kind = profiles::stage_kind(default_root, root);
     let starting = profile_host::profiles(app)
         .and_then(|all| all.starting())
         .and_then(|id| profile_host::find(app, &id))
         .is_some_and(|host| same(host.paths.root(), root));
-    if deletable(&kind, same(root, &hub_default(default_root)), starting) {
+    if deletable(&kind, is_hub_default(default_root, root), starting) {
         Ok(())
     } else {
         Err("not_allowed: the default profile, the one Claude reaches by default and the one that started DoU Studio are not deleted".to_string())
@@ -225,7 +227,10 @@ pub fn delete(app: &AppHandle, root: &Path) -> Result<Value, String> {
         close(app, root)?;
     }
     let folder = root.display().to_string();
-    let answer = profiles::dou_profile(&default_root, &["delete", &folder])?;
+    let answer = profiles::dou_profile(
+        &profiles::stage_root_for(&default_root, root),
+        &["delete", &folder],
+    )?;
     crate::logs::shell(&format!("deleted profile {folder}"));
     super::switcher::emit(app);
     Ok(answer)
@@ -395,7 +400,11 @@ pub fn listing(app: &AppHandle) -> Value {
                 "starting": is_starting,
                 "closable": closable,
                 "default": is_default,
-                "deletable": deletable(&entry.kind, is_default, is_starting),
+                "deletable": deletable(
+                    &profiles::stage_kind(&default_root, &entry.root),
+                    is_default || is_hub_default(&default_root, &entry.root),
+                    is_starting,
+                ),
                 "account": account,
                 "stage": Paths::new(&entry.root).stage(),
                 "kind": super::kind::read(&entry.root).as_str(),
@@ -424,15 +433,11 @@ pub fn tab_menu(app: &AppHandle, id: &ProfileId, x: f64, y: f64) -> Result<(), S
     let closable = all.may_close(id).is_ok();
     let many = all.ids().len() > 1;
     let default_root = profiles::default_root(app).ok_or("no home folder")?;
-    let kind = profiles::list_with(&default_root, &[host.paths.root().to_path_buf()])
-        .into_iter()
-        .find(|entry| same(&entry.root, host.paths.root()))
-        .map(|entry| entry.kind)
-        .unwrap_or(Kind::Default);
+    let kind = profiles::stage_kind(&default_root, host.paths.root());
     let removable = closable
         && deletable(
             &kind,
-            same(host.paths.root(), &hub_default(&default_root)),
+            is_hub_default(&default_root, host.paths.root()),
             false,
         );
     let failed = |e: tauri::Error| e.to_string();
@@ -720,6 +725,29 @@ mod tests {
         assert!(!deletable(&Kind::Numbered(2), false, true));
         assert!(!deletable(&Kind::Default, false, false));
         assert!(!deletable(&Kind::Other("work".into()), false, false));
+    }
+
+    #[test]
+    fn a_numbered_profile_of_the_other_stage_is_deleted_by_the_same_rule() {
+        let home = tempfile::tempdir().expect("dir");
+        let base = home.path().join(".dou");
+        for name in ["prod", "dev", "dev-2", "dev-3"] {
+            std::fs::create_dir_all(base.join(name)).expect("mkdir");
+        }
+        let prod = base.join("prod");
+        let kind = |name: &str| profiles::stage_kind(&prod, &base.join(name));
+        let hub = |name: &str| is_hub_default(&prod, &base.join(name));
+        assert!(deletable(&kind("dev-2"), hub("dev-2"), false));
+        assert!(!deletable(&kind("dev-2"), hub("dev-2"), true));
+        assert!(!deletable(&kind("dev"), hub("dev"), false));
+        std::fs::write(
+            base.join("dev").join(HUB_FILE),
+            json!({ "default": base.join("dev-3") }).to_string(),
+        )
+        .expect("hub");
+        assert!(hub("dev-3"));
+        assert!(!deletable(&kind("dev-3"), hub("dev-3"), false));
+        assert!(deletable(&kind("dev-2"), hub("dev-2"), false));
     }
 
     #[test]
