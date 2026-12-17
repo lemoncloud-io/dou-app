@@ -29,14 +29,16 @@ belong to a DoU account and cloud, so a mini-app still needs the profile's engin
    Screen, Logs, Agent and then Profiles (window-wide, so every kind has it), and hides Theme, App settings,
    Notifications, Environment and Network. The Studio state keeps its keys for hidden tabs; the panel just does not
    show them. Permissions, Keys, Deploy and Register say what they will hold and that they come later.
-3. **A mini-app profile opens its mini-app on its own, in the mini-app window.** The Mini-app tab
+3. **A mini-app profile shows its mini-app on the stage.** The Mini-app tab
    (`studio_mini_app_open { source, params }`) takes a deployed `https` address or an `http://localhost` one, through
    the path `--mini-app` and `shell.sock` already use, so a localhost mini-app is trusted as a reviewed app and a
    page's own `OpenSubWebView` still cannot open one. Only a `mini-app` profile is served (`not_mini_app` otherwise).
    The address and the `params` are saved in `app.json` (`miniApp`, `miniParams`), so the next start opens the same
-   mini-app with the same `params` once the DoU web has loaded. The DoU web keeps its pane, since it carries the
-   sign-in and the bridge. Viewing the mini-app inside the DoU mini-app tab is shown as a switch that is off and
-   disabled.
+   mini-app with the same `params` once the window has loaded any page, reachable DoU web or not. The mini-app is a
+   view of the main window placed where a DoU web profile's DoU web goes, so the Screen tab's device size and scale
+   apply to it and the panel beside it holds the mini-app's tools. The profile's DoU web still runs, out of sight,
+   for the sign-in and the account; a reload of it does not close the mini-app. A DoU web profile's mini-apps keep
+   their own window. Viewing the mini-app inside the DoU mini-app tab is shown as a switch that is off and disabled.
 4. **A mini-app opened from the shell reports its console and bridge traffic to the panel.** For a view opened that
    way (`dev`), the page gets a script that forwards `console.*`, `error` and `unhandledrejection` as a
    `StudioConsole` message, which the shell records and does not hand to the bridge. Every other message in either

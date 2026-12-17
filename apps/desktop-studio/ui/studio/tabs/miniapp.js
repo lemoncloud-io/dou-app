@@ -3,7 +3,7 @@ import { kit } from './kit.js';
 const TEXT = {
     ko: {
         title: '미니앱',
-        lead: '이 프로필의 미니앱을 미니앱 창에서 연다. 다음에 프로필을 열면 같은 주소로 다시 연다.',
+        lead: '이 프로필의 미니앱을 가운데 화면에 연다. 다음에 프로필을 열면 같은 주소로 다시 연다.',
         address: '열 주소',
         addressHint: 'https://my-app.example.com 또는 http://localhost:5173',
         addressNote:
@@ -31,7 +31,7 @@ const TEXT = {
     },
     en: {
         title: 'Mini-app',
-        lead: "Open this profile's mini-app in the mini-app window. The next time the profile opens, the same address opens again.",
+        lead: "Open this profile's mini-app on the stage. The next time the profile opens, the same address opens again.",
         address: 'Address',
         addressHint: 'https://my-app.example.com or http://localhost:5173',
         addressNote:

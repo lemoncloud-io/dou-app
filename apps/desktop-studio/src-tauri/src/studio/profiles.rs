@@ -617,7 +617,7 @@ pub(super) fn present(
     let Some(host) = crate::profile_host::focused(app) else {
         return;
     };
-    if let Some(view) = host.main_webview() {
+    if let Some(view) = crate::handlers::stage_view(&host).or_else(|| host.main_webview()) {
         let _ = view.set_focus();
     }
     if before.focused == after.focused {

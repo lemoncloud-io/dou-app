@@ -65,6 +65,22 @@ pub fn read(root: &Path) -> ProfileKind {
         .unwrap_or(ProfileKind::DouWeb)
 }
 
+struct Known(ProfileKind);
+
+/// A running profile's kind. The kind never changes, so the first read is kept on the host.
+pub fn of(host: &crate::profile_host::ProfileHost) -> ProfileKind {
+    if let Some(known) = host.get::<Known>() {
+        return known.0;
+    }
+    let kind = read(host.paths.root());
+    host.put(std::sync::Arc::new(Known(kind)));
+    kind
+}
+
+pub fn is_mini_app(host: &crate::profile_host::ProfileHost) -> bool {
+    of(host) == ProfileKind::MiniApp
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
