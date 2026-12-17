@@ -307,18 +307,21 @@ pub fn engine_status(host: &ProfileHost) -> Option<crate::sidecar::Status> {
 }
 
 pub fn engine_view(host: &ProfileHost) -> Value {
-    use crate::sidecar::{Status, failure_reason};
+    use crate::sidecar::Status;
     match engine_status(host) {
         None => json!({ "status": "off" }),
         Some(Status::Starting) => json!({ "status": "starting" }),
         Some(Status::Running) => json!({ "status": "running" }),
         Some(Status::Attached) => json!({ "status": "attached" }),
         Some(Status::Stopped) => json!({ "status": "stopped" }),
-        Some(Status::Failed(message)) => json!({
-            "status": "failed",
-            "reason": failure_reason(&message),
-            "message": message,
-        }),
+        Some(Status::Failed(message)) => failure_view(&message),
+    }
+}
+
+pub fn failure_view(message: &str) -> Value {
+    match crate::sidecar::failure_reason(message) {
+        Some(reason) => json!({ "status": "failed", "reason": reason }),
+        None => json!({ "status": "failed", "message": message }),
     }
 }
 
@@ -425,7 +428,7 @@ fn set_env_file(host: &ProfileHost, value: &Value, origin: Origin) -> Result<Val
 }
 
 pub fn env_file_sock(host: &ProfileHost, params: &Value) -> Result<Value, StudioError> {
-    agent_may(host, Area::Env)?;
+    agent_may_with_studio(host, Area::Env)?;
     match env_file::socket_action(params)
         .map_err(|wanted| StudioError::bad_value("env_file", &wanted))?
     {
@@ -716,6 +719,18 @@ pub fn handle_sock(host: &ProfileHost, method: &str, params: &Value) -> Result<V
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_failure_with_a_reason_shows_the_reason_and_not_the_engine_output() {
+        let line = "/Users/me/x: This build has no dev preset. Use --env-file.";
+        let view = failure_view(&format!("{}: {line}", crate::sidecar::NO_SERVER));
+        assert_eq!(view, json!({ "status": "failed", "reason": "no_server" }));
+        assert!(!view.to_string().contains("/Users"));
+        assert_eq!(
+            failure_view("dou keeps stopping; see logs/node.log"),
+            json!({ "status": "failed", "message": "dou keeps stopping; see logs/node.log" })
+        );
+    }
 
     fn opened() -> (tempfile::TempDir, Studio) {
         let dir = tempfile::tempdir().expect("dir");

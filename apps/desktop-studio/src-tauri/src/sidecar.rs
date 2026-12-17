@@ -592,6 +592,16 @@ mod tests {
     }
 
     #[test]
+    fn the_studio_build_checks_for_the_same_phrases() {
+        let workflow = include_str!("../../../../.github/workflows/build-desktop-studio.yml");
+        assert!(workflow.contains(&format!(
+            "-e '{}'",
+            NO_DEV_PRESET.trim_end_matches(". Use --env-file.")
+        )));
+        assert!(workflow.contains(&format!("-e '{MISSING_SERVER}'")));
+    }
+
+    #[test]
     fn a_no_server_exit_is_told_from_any_other() {
         let lines = |items: &[&str]| items.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         assert_eq!(

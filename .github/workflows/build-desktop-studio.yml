@@ -257,12 +257,15 @@ jobs:
               shell: bash
               working-directory: apps/desktop-studio/src-tauri/binaries
               run: |
+                  limited() {
+                      if command -v timeout >/dev/null; then timeout 60 "$@"; else perl -e 'alarm 60; exec @ARGV' "$@"; fi
+                  }
                   for bin in ./dou-*; do
                       case "$bin" in ./dou-mcp-*) continue ;; esac
                       err="$RUNNER_TEMP/dev-check.err"
-                      perl -e 'alarm 60; exec @ARGV' "$bin" --dev --profile "$RUNNER_TEMP/dev-check" whoami >/dev/null 2>"$err" || true
+                      limited "$bin" --dev --profile "$RUNNER_TEMP/dev-check" whoami >/dev/null 2>"$err" || true
                       found=false
-                      grep -q 'has no dev preset' "$err" && found=true
+                      grep -q -e 'This build has no dev preset' -e 'This build has no server address for the ' "$err" && found=true
                       rm -rf "$RUNNER_TEMP/dev-check" "$err"
                       if [ "$found" = true ]; then
                           echo "::error::$bin has no dev preset"

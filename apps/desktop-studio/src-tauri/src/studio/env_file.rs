@@ -86,9 +86,13 @@ pub fn read(source: &Path) -> Result<String, String> {
 
 fn write_private(path: &Path, text: &str) -> std::io::Result<()> {
     let dir = path.parent().ok_or(std::io::ErrorKind::NotFound)?;
-    let temp = dir.join(format!(".dou.env.{}.tmp", std::process::id()));
+    let temp = dir.join(format!(
+        ".dou.env.{}.{}.tmp",
+        std::process::id(),
+        uuid::Uuid::new_v4().simple()
+    ));
     let mut options = std::fs::OpenOptions::new();
-    options.write(true).create(true).truncate(true);
+    options.write(true).create_new(true);
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;

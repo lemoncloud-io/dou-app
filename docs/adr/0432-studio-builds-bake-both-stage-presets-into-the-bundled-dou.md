@@ -54,6 +54,9 @@ the app.
 - Anyone who installs the prod Studio can run its bundled `dou` with `--dev` and reach the development backend. This
   is the outcome ADR-0389's alternatives turned down; it is accepted for the Studio, a development tool whose users
   work on dev, and the dev endpoints are public endpoints as ADR-0389 states.
-- The prod Studio build reads the `WEB_DEV_*` secrets as well. No new secret is needed.
+- The prod Studio build reads the `WEB_DEV_*` secrets as well, and the dev build the `WEB_PROD_*` ones. No new secret
+  is needed, but both sets must stay readable by the workflow: moving either into a GitHub environment scoped to one
+  stage breaks the step that writes the presets.
 - If the CLI changes the wording of either no-server message, a test fails: the shell's phrases are checked against
-  `apps/cli/src/stage/presets.ts`. Without that test the shell would fall back to the eight restarts.
+  `apps/cli/src/stage/presets.ts`. Without that test the shell would fall back to the eight restarts. The build's
+  dev-preset check greps the same phrases, and a test reads the workflow to keep them in step.
