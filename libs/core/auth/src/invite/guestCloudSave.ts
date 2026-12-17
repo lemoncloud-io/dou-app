@@ -110,6 +110,7 @@ export interface JoinedCloudMergeInput {
     device: readonly DeviceCloudRecord[];
     accountUid: string | null;
     qrOpenedIds?: ReadonlySet<string>;
+    ownedIds?: ReadonlySet<string>;
 }
 
 export interface JoinedCloudMerge {
@@ -122,13 +123,18 @@ export const mergeJoinedClouds = ({
     device,
     accountUid,
     qrOpenedIds,
+    ownedIds,
 }: JoinedCloudMergeInput): JoinedCloudMerge => {
     const joined = accountUid ? server.filter(cloud => !cloud.isOwner) : [];
     const joinedIds = new Set(joined.map(cloud => cloud.id));
+    const accountOwnedIds = new Set([
+        ...(ownedIds ?? []),
+        ...(accountUid ? server.filter(cloud => cloud.isOwner).map(cloud => cloud.id) : []),
+    ]);
     const rows: JoinedCloudRow[] = joined.map(cloud => ({ id: cloud.id, name: cloud.name, kind: 'joined' }));
     let hiddenSavedCount = 0;
     for (const cloud of device) {
-        if (joinedIds.has(cloud.id)) continue;
+        if (joinedIds.has(cloud.id) || accountOwnedIds.has(cloud.id)) continue;
         if (qrOpenedIds?.has(cloud.id)) {
             rows.push({ id: cloud.id, name: cloud.name, kind: 'qrOpened' });
             continue;

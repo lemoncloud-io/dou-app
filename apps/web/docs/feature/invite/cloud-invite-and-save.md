@@ -124,7 +124,7 @@ flowchart LR
   button, "나중에" (Later) under it. Rows start checked. The button calls `link-guest` for each in turn
   and marks every row with its outcome; a blocked row shows its reason in place. All moved closes the
   screen; any failure shows the partial result ("2곳 중 1곳 연동됨") with a retry for the rows that
-  lost the connection. "Later" closes it; My page keeps a row that counts the clouds only on this phone
+  lost the connection. "Later" closes it; My page keeps a row (title "이 휴대폰에만 있는 클라우드 N곳", with the hint "계정에 연동하면 다른 기기에서도 볼 수 있어요" under it, so nothing is cut off) that counts the clouds only on this phone
   and reopens the screen. Details are in [auth/login-entry.md](../auth/login-entry.md#move-screen).
 - **The cloud list** (`CloudSessionSheet`) is titled "클라우드" (en `Clouds`) and has three sections:
   "기본" (`Default`, DoU Home), "내 클라우드" (`My clouds`) and "초대받은 클라우드" (`Invited clouds`), with "클라우드 만들기"
@@ -142,6 +142,14 @@ flowchart LR
   turns the row into "연동할 수 없음" (`Can't link`) with no button for that account only (kept per account on the
   device); another account still sees the button. A 403 or 404 only says it can't be linked now. Signed in, the button waits
   until the joined list has been read, and Invited clouds shows a placeholder, not "nothing joined", while it loads.
+  A cloud the account owns never gets the button, whatever the device record says: `mergeJoinedClouds` skips it, whether
+  the server marks it `isOwner` or the caller passes its id in `ownedIds`.
+- **A link that fails says why**, in a red line under the row that stays until the next try (`useMoveFailureStore`,
+  memory only): another account is already linked, this account is already a member as another user, the cloud is gone
+  or not open to this account (403, 404), any other 409, or a lost connection. Only the lost connection leaves a button,
+  and it reads "다시 시도" (`Try again`). A cloud another account has linked leaves the list at once, so that reason also
+  shows as a toast. A cloud linked by another account is hidden from this account, so the account that signs in
+  after "A links, logs out" never sees it or a Link button.
 - **A cloud opened by QR** on a computer sits under Invited clouds, tagged "이것만 연동됨" (`Only this one is linked`),
   and never offers to link. It no longer has a section of its own while the flag is on. A browser opened by QR
   is not signed in to an account, so these rows only appear in the signed-out column.

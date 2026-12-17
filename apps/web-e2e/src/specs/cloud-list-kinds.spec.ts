@@ -25,9 +25,11 @@ const COPY = {
         later: '나중에',
         about: (kind: string) => `${kind} 설명`,
         linked: '계정에 연동했어요',
-        refused: '이 클라우드는 연동할 수 없어요. 이 휴대폰에서는 지금처럼 쓰면 돼요.',
-        failed: '계정에 연동하지 못했어요. 잠시 뒤 다시 연동해 주세요.',
-        unavailable: '지금은 이 클라우드를 연동할 수 없어요.',
+        refused: '연동하지 못했어요. 이 계정이 다른 사용자로 이미 참여 중인 클라우드예요.',
+        anotherAccount: '연동하지 못했어요. 다른 계정에 이미 연동된 클라우드예요.',
+        failed: '연결이 불안정해서 연동하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
+        unavailable: '연동하지 못했어요. 클라우드가 없어졌거나 접근 권한이 없어요.',
+        retry: '다시 시도',
         hiddenTwo: '계정에 연동한 클라우드 2곳은 로그인하면 다시 보입니다.',
         emptyJoined: '초대받은 클라우드 없음',
         signInTitle: (name: string) => `${name} 클라우드를 계정에 연동할까요?`,
@@ -56,9 +58,11 @@ const COPY = {
         later: 'Later',
         about: (kind: string) => `About ${kind}`,
         linked: 'Linked to your account',
-        refused: "This cloud can't be linked. You can keep using it on this phone as before.",
-        failed: "We couldn't link it to your account. Try again in a moment.",
-        unavailable: "This cloud can't be linked right now.",
+        refused: "Couldn't link. This account is already a member of this cloud as another user.",
+        anotherAccount: "Couldn't link. Another account is already linked to this cloud.",
+        failed: "Couldn't link because the connection is unstable. Try again in a moment.",
+        unavailable: "Couldn't link. The cloud is gone or you no longer have access.",
+        retry: 'Try again',
         hiddenTwo: '2 clouds linked to an account show again when you sign in.',
         emptyJoined: 'You have no invited clouds',
         signInTitle: (name: string) => `Link ${name} to your account?`,
@@ -199,16 +203,6 @@ const expectTooltip = async (page: Page, trigger: Locator, text: string) => {
 };
 
 const toast = (page: Page, text: string) => page.getByText(text, { exact: true });
-
-const expectToastClearOf = (page: Page, target: Locator, text: string) =>
-    expect
-        .poll(async () => {
-            const snackbar = await page.locator('li[data-state="open"]').filter({ hasText: text }).boundingBox();
-            const box = await target.boundingBox();
-            if (!snackbar || !box) return false;
-            return snackbar.y >= 0 && (snackbar.y + snackbar.height <= box.y || box.y + box.height <= snackbar.y);
-        })
-        .toBe(true);
 
 for (const lang of ['ko', 'en'] as const) {
     test.describe(`cloud list kinds [${lang}]`, () => {
@@ -418,7 +412,7 @@ for (const lang of ['ko', 'en'] as const) {
             const sheet = await openList(page, lang);
             await linkButton(sheet, DEVICE_ONLY.id).click();
 
-            await expect(toast(page, COPY[lang].refused)).toBeVisible();
+            await expect(toast(page, COPY[lang].anotherAccount)).toBeVisible();
             await expect.poll(() => deviceRecord(shell, DEVICE_ONLY.id)?.linkedAccount).toEqual({ state: 'other' });
             await expect(row(sheet, DEVICE_ONLY.id)).toHaveCount(0);
             expect(relay.links).toEqual([DEVICE_ONLY.id]);
@@ -457,8 +451,7 @@ for (const lang of ['ko', 'en'] as const) {
             const sheet = await openList(page, lang);
             await linkButton(sheet, DEVICE_ONLY.id).click();
             await expect(toast(page, COPY[lang].failed)).toBeVisible();
-            await expectToastClearOf(page, linkButton(sheet, DEVICE_ONLY.id), COPY[lang].failed);
-            await expect(linkButton(sheet, DEVICE_ONLY.id)).toHaveText(COPY[lang].link);
+            await expect(linkButton(sheet, DEVICE_ONLY.id)).toHaveText(COPY[lang].retry);
             await expect(linkButton(sheet, DEVICE_ONLY.id)).toBeEnabled();
             expect(deviceRecord(shell, DEVICE_ONLY.id)?.linkedAccount).toBeUndefined();
 

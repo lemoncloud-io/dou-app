@@ -53,6 +53,7 @@ const SignedInSaveRow = () => {
         <MenuCard>
             <ListRow
                 title={t('guestCloud.myPageRow', { count: candidates.length })}
+                subtitle={t('guestCloud.myPageRowHint')}
                 trailing={<IconChevronRight className="size-[18px] text-description" />}
                 onClick={() => setSheetOpen(true)}
             />

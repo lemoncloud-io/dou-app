@@ -3214,14 +3214,20 @@
             "sectionHome": "Default",
             "moved": "Linked to your account",
             "move": "Link",
-            "moveBlocked": "This cloud can't be linked. You can keep using it on this phone as before.",
-            "moveFailed": "We couldn't link it to your account. Try again in a moment.",
-            "moveUnavailable": "This cloud can't be linked right now.",
             "create": "Create a cloud",
-            "emptyJoinedDescription": "Clouds you are invited to show up here"
+            "emptyJoinedDescription": "Clouds you are invited to show up here",
+            "failure": {
+                "anotherAccount": "Couldn't link. Another account is already linked to this cloud.",
+                "memberAsAnotherUser": "Couldn't link. This account is already a member of this cloud as another user.",
+                "unavailable": "Couldn't link. The cloud is gone or you no longer have access.",
+                "unknown": "This cloud can't be linked. You can keep using it on this phone.",
+                "network": "Couldn't link because the connection is unstable. Try again in a moment."
+            },
+            "retry": "Try again"
         },
-        "myPageRow_one": "{{count}} cloud only on this phone · Link to account",
-        "myPageRow_other": "{{count}} clouds only on this phone · Link to account",
+        "myPageRowHint": "Link it to your account to see it on your other devices",
+        "myPageRow_one": "{{count}} cloud only on this phone",
+        "myPageRow_other": "{{count}} clouds only on this phone",
         "hidden": {
             "signIn": {
                 "title": "Sign in to open this cloud",

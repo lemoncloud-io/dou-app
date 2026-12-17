@@ -32,6 +32,7 @@ export const useJoinedCloudRows = (
                 .map(c => ({ id: c.id, name: c.name, isOwner: c.isOwner })),
             device: [...byId.values()].map(c => ({ id: c.id as string, name: c.name, linkedAccount: c.linkedAccount })),
             accountUid: accountId,
+            ownedIds: accountId ? excludeIds : undefined,
         });
         return {
             hiddenSavedCount: merged.hiddenSavedCount,

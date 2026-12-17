@@ -95,6 +95,18 @@ describe('mergeJoinedClouds', () => {
         expect(merged.hiddenSavedCount).toBe(1);
     });
 
+    it('leaves out a device cloud the account owns, whether the server marks it owner or the caller lists it', () => {
+        const unlinked: DeviceCloudRecord[] = [{ id: 'own' }, { id: 'mine' }, { id: 'free' }];
+        const merged = mergeJoinedClouds({
+            server: [{ id: 'own', isOwner: true }],
+            device: unlinked,
+            accountUid: 'A',
+            ownedIds: new Set(['mine']),
+        });
+
+        expect(merged.rows).toEqual([{ id: 'free', name: undefined, kind: 'deviceOnly' }]);
+    });
+
     it('E12: shows only server clouds when the device has none', () => {
         const merged = mergeJoinedClouds({
             server: [
