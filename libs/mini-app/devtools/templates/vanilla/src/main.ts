@@ -1,8 +1,15 @@
 import { ChaticAppsError, connect, type ChaticApps } from '@lemoncloud/chatic-apps-sdk';
 import { installChaticAppsMock, type MockPermission } from '@lemoncloud/chatic-apps-sdk/mock';
 
-import manifest from '../public/.well-known/chatic-app.json';
 import { mockData } from './mockData';
+
+/** A tag of index.html: the page says its name and permissions there, where the app reads them. */
+const meta = (name: string) => document.querySelector(`meta[name="${name}"]`)?.getAttribute('content') ?? '';
+const permissions = () =>
+    meta('chatic:permissions')
+        .split(',')
+        .map(name => name.trim())
+        .filter(Boolean) as MockPermission[];
 
 type Screen = 'home' | 'about';
 
@@ -53,7 +60,7 @@ async function start(apps: ChaticApps) {
         const header = document.createElement('header');
         if (screens.length > 1) header.append(button('Back', 'back', back));
         const title = document.createElement('h1');
-        title.textContent = screen === 'home' ? manifest.name : 'About';
+        title.textContent = screen === 'home' ? meta('application-name') || document.title : 'About';
         header.append(title);
 
         if (screen === 'home') {
@@ -79,7 +86,7 @@ async function start(apps: ChaticApps) {
 
 async function main() {
     if (import.meta.env.DEV) {
-        installChaticAppsMock({ permissions: manifest.permissions as MockPermission[], data: mockData });
+        installChaticAppsMock({ permissions: permissions(), data: mockData });
     }
     try {
         await start(await connect());

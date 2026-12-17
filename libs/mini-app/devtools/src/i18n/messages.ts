@@ -3,7 +3,7 @@ import type { IssueKind, ScenarioIssue } from '../scenarios';
 
 /** The groups `verify` folds its results into, in the order it prints them. */
 export const GROUPS = [
-    'manifest',
+    'meta',
     'permissions',
     'code',
     'bundle',
@@ -39,6 +39,8 @@ export interface ProjectFacts {
 
 export interface InitText {
     askName: (fallback: string) => string;
+    /** The description `index.html` starts with, for the author (or their AI tool) to replace. */
+    description: string;
     notEmpty: (dir: string) => string;
     unknownPermission: (names: string) => string;
     sdkFileMissing: (file: string) => string;
@@ -58,6 +60,8 @@ export interface Messages {
     issues: Record<IssueKind, IssueText>;
     passed: string;
     failed: (count: number) => string;
+    /** Under the result, when warnings were said: they do not stop the hand-over. */
+    warned: (count: number) => string;
     noScenarioFile: string;
     notBuilt: string;
     talksTo: (hosts: string) => string;

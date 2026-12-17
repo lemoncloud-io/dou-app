@@ -1,7 +1,18 @@
 export { bundle, zip, type BundleOptions, type BundleResult } from './bundle';
-export { RULES, check, formatCheck, type CheckOptions, type CheckResult, type Finding, type RuleId } from './check';
+export {
+    RULES,
+    WARNINGS,
+    check,
+    formatCheck,
+    type CheckOptions,
+    type CheckResult,
+    type Finding,
+    type RuleId,
+    type Severity,
+} from './check';
 export { CONFIG_FILES, loadScenarioConfig } from './config';
 export { InitError, SKILL_PATH, TEMPLATES, init, type InitOptions, type InitResult, type Template } from './init';
+export { META_NAMES, readDeclared, readMetaTags, type Declared, type MetaTags } from './meta';
 export {
     DEFAULT_MOCK_MODULE,
     PAGE_URL,

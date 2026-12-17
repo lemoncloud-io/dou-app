@@ -18,22 +18,23 @@ npx @lemoncloud/chatic-apps-devtools init my-quiz
 
 It asks one thing, the mini-app's name as people will see it (Enter takes the folder's name), and
 nothing technical: what the page does, its screens and its permissions are settled afterwards with an AI
-tool, which edits the manifest. Running `init` is the consent to install, so it then runs `npm install`,
+tool, which edits the meta tags in `index.html`. Running `init` is the consent to install, so it then runs `npm install`,
 builds the page and verifies it once, and ends with two lines: `cd my-quiz`, and "open your AI tool in this
 folder and say start".
 
 What it writes:
 
-| File                                            | What it is                                                                                                                                      |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `package.json`                                  | The SDK and this package at the versions `init` came with, Vite and TypeScript, pinned; the scripts `dev`, `build`, `verify` and `bundle`       |
-| `index.html`, `tsconfig.json`, `vite.config.ts` | A Vite project; `vite.config.ts` allows `.trycloudflare.com`, for trying the page in the app                                                    |
-| `public/.well-known/chatic-app.json`            | The manifest: the name, no permissions, `clean`, `portrait`                                                                                     |
-| `src/main.ts`, `src/mockData.ts`                | A page that connects, follows the app's theme, saves to `apps.storage` and keeps a stack of screens with `onBack`; the mock in development only |
-| `AGENTS.md`                                     | The SDK's `AGENTS.md`, under a first line that points at the skill, with a "This project" section at the end                                    |
-| `.claude/skills/chatic-app/SKILL.md`            | A copy of the SDK's skill, where Claude Code finds it; other tools reach it through `AGENTS.md`                                                 |
-| `MINIAPP.md`                                    | The skill's plan file, with the name filled in and stage 1 next                                                                                 |
-| `.gitignore`                                    | `node_modules`, `dist`, `.env`, `*.local`, `*.zip`                                                                                              |
+| File                                 | What it is                                                                                                                                      |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `package.json`                       | The SDK and this package at the versions `init` came with, Vite and TypeScript, pinned; the scripts `dev`, `build`, `verify` and `bundle`       |
+| `index.html`                         | The page, with its [meta tags](#the-pages-meta-tags): the name, a placeholder description, the icon, no permissions, `clean`, `portrait`        |
+| `public/icon.png`                    | A 180×180 placeholder icon, linked as both `icon` and `apple-touch-icon`; replace the picture, keep the name                                    |
+| `tsconfig.json`, `vite.config.ts`    | A Vite project; `vite.config.ts` builds with relative paths (`base: './'`) and allows `.trycloudflare.com`, for trying the page in the app      |
+| `src/main.ts`, `src/mockData.ts`     | A page that connects, follows the app's theme, saves to `apps.storage` and keeps a stack of screens with `onBack`; the mock in development only |
+| `AGENTS.md`                          | The SDK's `AGENTS.md`, under a first line that points at the skill, with a "This project" section at the end                                    |
+| `.claude/skills/chatic-app/SKILL.md` | A copy of the SDK's skill, where Claude Code finds it; other tools reach it through `AGENTS.md`                                                 |
+| `MINIAPP.md`                         | The skill's plan file, with the name filled in and stage 1 next                                                                                 |
+| `.gitignore`                         | `node_modules`, `dist`, `.env`, `*.local`, `*.zip`                                                                                              |
 
 With the system in Korean (or `--lang ko`) it speaks Korean and copies `AGENTS.ko.md` and `SKILL.ko.md`.
 
@@ -48,9 +49,43 @@ With the system in Korean (or `--lang ko`) it speaks Korean and copies `AGENTS.k
 - **It makes no server, account or deployment** and no git repository, and reaches the network only
   through `npm install`.
 
-The starting files live in `templates/`; `init` fills in the name, the versions and the manifest. The
+The starting files live in `templates/`; `init` fills in the name, the versions and the meta tags. It writes
+no manifest. The
 SDK's files come from the SDK installed beside this package, so `init` needs both, which `npx` fetches
 together. It came with 0.2.0 and needs SDK 0.3.1 or later, the first release whose skill calls `init`.
+
+## The page's meta tags
+
+The app learns a page's name, description, icon, permissions, display and orientation from tags in its
+built `index.html`. Only tags written in the file count: the app reads the file and runs nothing, so a
+tag a script adds is never seen. `init` writes them all:
+
+```html
+<title>Quiz night</title>
+<meta name="application-name" content="Quiz night" />
+<meta name="description" content="One line on what this mini-app does." />
+<link rel="icon" type="image/png" sizes="180x180" href="./icon.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="./icon.png" />
+<meta name="chatic:permissions" content="" />
+<meta name="chatic:display" content="clean" />
+<meta name="chatic:orientation" content="portrait" />
+```
+
+| Tag                                | Holds                                                                           |
+| ---------------------------------- | ------------------------------------------------------------------------------- |
+| `application-name`, else `<title>` | The name people see, 1 to 100 characters                                        |
+| `description`                      | One line on what the page does                                                  |
+| `apple-touch-icon`, else `icon`    | The icon, a path relative to `index.html`                                       |
+| `chatic:permissions`               | The permissions, comma-separated (`share,openUrl`); empty when it asks for none |
+| `chatic:display`                   | `clean` (the app's default), `titled` or `immersive`                            |
+| `chatic:orientation`               | `any` (the app's default), `portrait` or `landscape`; `init` writes `portrait`  |
+
+The template builds with `base: './'`, so the icon, scripts and styles resolve from wherever the page is
+served, a sub-folder included.
+
+A page made before the tags declares itself in `.well-known/chatic-app.json`, the manifest. The app reads
+it only when the page has none of its tags (`application-name` or a `chatic:` one). `verify` warns about
+such a page and passes it; with tags and a manifest both, it warns that the manifest is ignored.
 
 ## `verify`
 
@@ -72,9 +107,9 @@ package owns that name, which is not this one.
 ```text
 Chatic app check
 
-✓ Manifest
+✓ Name, icon and display (meta tags)
 ✗ Permissions
-  • The page uses something that needs "share", and does not ask for it (src/app.ts:212) → add "share" to the manifest's permissions
+  • The page uses something that needs "share", and does not ask for it (src/app.ts:212) → add "share" to chatic:permissions in index.html
 ✓ Code
 ✓ Bundle
 ✓ Starting up
@@ -89,6 +124,8 @@ Bundle: 4 files, 23.0 KB.
 
 - **One line per thing to fix**: what is wrong → how to fix it, with the file and line, or the screen.
   A group with nothing to fix folds into one ✓ line.
+- **Warnings** (`!`) are worth fixing and do not stop the hand-over: a page with only a manifest, or a
+  manifest beside the tags.
 - **English or Korean**, following the system's language (`LC_ALL`, `LC_MESSAGES`, `LANG`); `--lang en`
   or `--lang ko` chooses.
 - **`--details`** adds the rule or scenario behind each line; **`--json`** prints everything as data.
@@ -96,9 +133,9 @@ Bundle: 4 files, 23.0 KB.
 - **No setup needed.** Without a scenario file it runs the behaviour checks that need no screens (start,
   back at the root, close, theme, hiding and coming back, a refused consent, a cloud change, a rate
   limit, and a turn of the phone for an `immersive` page) and says that a scenario file adds the screen checks. Not built yet, it says to build first.
-- Exits `0` when there is nothing to fix, `1` when there is.
+- Exits `0` when there is nothing to fix, warnings or not, `1` when there is.
 
-It is published as `@lemoncloud/chatic-apps-devtools` (command `chatic-apps`), from the manifest
+It is published as `@lemoncloud/chatic-apps-devtools` (command `chatic-apps`), from
 `package.publish.json`, and needs `@lemoncloud/chatic-apps-sdk` 0.3.1 or later beside it. Its releases (0.1.0,
 0.2.0) were published by hand, not from CI with provenance; the command runs on authors' machines, which
 makes it a worthwhile target, so moving its release to CI is still open.
@@ -106,7 +143,8 @@ makes it a worthwhile target, so moving its release to CI is still open.
 ## `bundle`
 
 `chatic-apps bundle` packs the build folder into the zip that is handed over: its contents at the top of
-the archive (`index.html`, `.well-known/chatic-app.json`, `assets/…`) and nothing else. Add it as the
+the archive (`index.html`, the icon, `assets/…`, and a manifest if the page still has one) and nothing
+else. Only `index.html` is required. Add it as the
 project's `bundle` script, as `verify`; it writes `<project folder>.zip` unless `--out` names another
 file, refuses a folder that is not built or holds a link, refuses an `--out` inside the build folder (the next
 bundle would pack the earlier zip too), and packs the same build to the same bytes —
@@ -124,7 +162,8 @@ node dist/libs/chatic-apps-devtools/cli.js check     --root <page> --dist <built
 node dist/libs/chatic-apps-devtools/cli.js scenarios --root <page> --dist <built folder> [--mock <module>]
 ```
 
-Each exits `1` when something fails, `0` when it passes, and prints `--json` on request. The plain
+Each exits `1` when something fails, `0` when it passes, and prints `--json` on request. A result's `ok`
+is true when no finding is an `error`: each finding carries a `severity`, and a `warning` passes. The plain
 messages `verify` prints live in `src/i18n/` (`en.ts`, `ko.ts`), keyed by every rule and every scenario
 issue, so a rule added without its message does not compile.
 
@@ -135,36 +174,52 @@ check catches its case. This repository holds no page of its own.
 
 ### `check`
 
-Reads the manifest, the source (`src/`, and `index.html`) and the built bundle (`dist/` by default). It
-never runs the page.
+Reads the meta tags of the built `index.html` (the manifest only when there are none), the source
+(`src/`, and `index.html`) and the built bundle (`dist/` by default). It never runs the page. Not built,
+it reports `bundle/missing` and reads no tags: the source `index.html` is not what the app gets.
 
-| Rule                          | What it holds                                                                    |
-| ----------------------------- | -------------------------------------------------------------------------------- |
-| `manifest/missing`            | There is a `.well-known/chatic-app.json` (the bundle's copy wins over `public/`) |
-| `manifest/invalid`            | It is a JSON object, and `permissions` an array                                  |
-| `manifest/version`            | `manifestVersion` is `1`                                                         |
-| `manifest/name`               | `name` is 1 to 100 characters                                                    |
-| `manifest/unknown-field`      | Every field is one the app reads                                                 |
-| `manifest/unknown-permission` | Every permission is one the app knows                                            |
-| `manifest/display`            | `display` is `clean`, `titled` or `immersive`                                    |
-| `manifest/orientation`        | `orientation` is `any`, `portrait` or `landscape`                                |
-| `manifest/unused-permission`  | Every permission asked for is used somewhere in the source                       |
-| `manifest/missing-permission` | Every call that needs a permission has it                                        |
-| `code/unknown-data-method`    | A quoted cloud data method name is one the SDK types                             |
-| `code/local-storage`          | No `localStorage`                                                                |
-| `code/os-theme`               | No `prefers-color-scheme`, in code or CSS                                        |
-| `code/history-routing`        | No `pushState`/`replaceState`, hash routes, `popstate`, browser or hash routers  |
-| `code/popup`                  | No `window.open` or `window.opener`                                              |
-| `code/version-compare`        | No comparison of `appVersion`/`protocolVersion`                                  |
-| `code/error-message`          | No branching on an error's `message`                                             |
-| `bundle/missing`              | The bundle folder exists                                                         |
-| `bundle/layout`               | `index.html` and the manifest at its top, and `index.html` is the built one      |
-| `bundle/build-output-only`    | No sources, source maps, package files or dotfiles in it                         |
-| `bundle/mock`                 | The SDK's mock is not in the production bundle                                   |
+| Rule                          | What it holds                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------------- |
+| `meta/missing`                | The built `index.html` has the app's tags, or there is a manifest               |
+| `meta/name`                   | `application-name` or `<title>` is 1 to 100 characters                          |
+| `meta/description`            | `description` is there and not empty                                            |
+| `meta/icon`                   | `apple-touch-icon` or `icon` is linked, and each linked file is in the build    |
+| `meta/permissions`            | `chatic:permissions` is there, empty when the page asks for nothing             |
+| `meta/unknown-permission`     | Every name in `chatic:permissions` is one the app knows                         |
+| `meta/display`                | `chatic:display` is `clean`, `titled` or `immersive`                            |
+| `meta/orientation`            | `chatic:orientation` is `any`, `portrait` or `landscape`                        |
+| `meta/script-only`            | No tag the app reads is made by the code instead of written in `index.html`     |
+| `meta/unused-permission`      | Every permission in `chatic:permissions` is used somewhere in the source        |
+| `meta/missing-permission`     | Every call that needs a permission has it in `chatic:permissions`               |
+| `meta/manifest-only`          | Warning: the page has no tags, only a manifest                                  |
+| `meta/manifest-ignored`       | Warning: the page has tags and a manifest, which the app ignores                |
+| `manifest/invalid`            | The manifest, when read, is a JSON object, and `permissions` an array           |
+| `manifest/version`            | `manifestVersion` is `1`                                                        |
+| `manifest/name`               | `name` is 1 to 100 characters                                                   |
+| `manifest/unknown-field`      | Every field is one the app reads                                                |
+| `manifest/unknown-permission` | Every permission is one the app knows                                           |
+| `manifest/display`            | `display` is `clean`, `titled` or `immersive`                                   |
+| `manifest/orientation`        | `orientation` is `any`, `portrait` or `landscape`                               |
+| `manifest/unused-permission`  | Every permission asked for is used somewhere in the source                      |
+| `manifest/missing-permission` | Every call that needs a permission has it                                       |
+| `code/unknown-data-method`    | A quoted cloud data method name is one the SDK types                            |
+| `code/local-storage`          | No `localStorage`                                                               |
+| `code/os-theme`               | No `prefers-color-scheme`, in code or CSS                                       |
+| `code/history-routing`        | No `pushState`/`replaceState`, hash routes, `popstate`, browser or hash routers |
+| `code/popup`                  | No `window.open` or `window.opener`                                             |
+| `code/version-compare`        | No comparison of `appVersion`/`protocolVersion`                                 |
+| `code/error-message`          | No branching on an error's `message`                                            |
+| `bundle/missing`              | The bundle folder exists                                                        |
+| `bundle/layout`               | `index.html` at its top, and the built one                                      |
+| `bundle/build-output-only`    | No sources, source maps, package files or dotfiles in it                        |
+| `bundle/mock`                 | The SDK's mock is not in the production bundle                                  |
 
 The code rules read the source with its comments blanked out, so a comment naming what a rule forbids
 does not trip it. They are patterns, not a parser: they can miss a violation written unusually, and a
-string that merely mentions a forbidden name can trip them.
+string that merely mentions a forbidden name can trip them. The `manifest/…` rules run only for a page
+read from its manifest. `meta/script-only` looks for code that both names one of the app's tags in quotes
+and makes or changes a tag (`createElement('meta')`, `setAttribute`, `head.append`, `innerHTML`, a JSX
+`<meta>`).
 
 **Permissions in use** come from the calls that need them (`copy`, `share`, `openUrl`, `getUserKey`,
 `data.sendMessage`, `data.react`, `data.session`, the place profile helpers), looked for only in files that import the
@@ -201,7 +256,7 @@ layout, the safe area and real touch are not tried here. The runner never reache
 | `cloud-change`    | A stream stays open, a page that had one open does not react, or it keeps sending data requests                                                       |
 | `big-list`        | A screen draws more than 2,000 elements for lists of 5,000 rows                                                                                       |
 | `rate-limited`    | A read refused with `RATE_LIMITED` is never tried again                                                                                               |
-| `rotation`        | An `immersive` page throws or reports an error when the phone turns and turns back (its insets change); it runs only for an `immersive` manifest      |
+| `rotation`        | An `immersive` page throws or reports an error when the phone turns and turns back (its insets change); it runs only for an `immersive` page          |
 
 Errors are what the page throws (synchronously, in an event listener, or as an unhandled rejection) and
 what it reports through `reportError`. Streams are counted on the wire: subscribed and answered, minus
@@ -232,7 +287,7 @@ export default {
 } satisfies ScenarioConfig;
 ```
 
-The permissions come from the bundle's manifest. The mock is imported from the project's own installed
+The permissions and the display come from the built `index.html`'s tags, or its manifest when it has none. The mock is imported from the project's own installed
 SDK (`@lemoncloud/chatic-apps-sdk/mock`); `--mock` names another module, as this repository does with
 `@chatic/chatic-apps-sdk/mock`, the SDK's name inside this workspace.
 
@@ -253,10 +308,11 @@ The tests here hold the parts that need no page: the comment stripping the code 
 permission table against the SDK's methods, every message in both languages, the language choice, the
 scenarios run without a scenario file, the printed format, `verify` on an empty folder, and this README
 against its Korean pair (`README.ko.md`: the same headings and code blocks, each pointing at the other —
-the SDK's own pairing check). `init` is tried in a temporary folder: the files it writes, the manifest's
-defaults, the versions against both packages' `package.publish.json`, the skill's copy and `AGENTS.md`'s
+the SDK's own pairing check). The checker's meta tag rules are tried on small built pages: every tag,
+each one missing or wrong, a tag made by a script, a manifest alone, and a manifest beside the tags.
+`init` is tried in a temporary folder: the files it writes, the meta tags and their defaults, no manifest, the versions against both packages' `package.publish.json`, the skill's copy and `AGENTS.md`'s
 first line, a single question, nothing written into a folder that has files, and each template, built,
-passing `verify`. The checks themselves are tried on the reference mini-app, outside this
+passing `verify`, and failing it with its tags taken out. The other checks are tried on the reference mini-app, outside this
 repository.
 
 A test runner (jest, `node --test`) takes an unhandled rejection from the page for itself and fails the

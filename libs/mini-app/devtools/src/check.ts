@@ -2,6 +2,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join } from 'node:path';
 
 import { lineOf, listFiles, withoutComments } from './files';
+import { MANIFEST, META_NAMES, hasAppTags, readMetaTags, splitPermissions, type MetaTags } from './meta';
 import {
     CALL_PATTERNS,
     DATA_METHOD_NAME,
@@ -15,12 +16,25 @@ import {
 } from './permissions';
 
 /**
- * The checker: reads a page's manifest, its source and its built bundle, and reports what breaks a
- * rule the app or the package guide sets. It only reads — nothing of the page runs here.
+ * The checker: reads the meta tags of a page's built `index.html` (its manifest only when it has none),
+ * its source and its built bundle, and reports what breaks a rule the app or the package guide sets. It
+ * only reads — nothing of the page runs here.
  */
 
 export type RuleId =
-    | 'manifest/missing'
+    | 'meta/missing'
+    | 'meta/name'
+    | 'meta/description'
+    | 'meta/icon'
+    | 'meta/permissions'
+    | 'meta/unknown-permission'
+    | 'meta/display'
+    | 'meta/orientation'
+    | 'meta/script-only'
+    | 'meta/unused-permission'
+    | 'meta/missing-permission'
+    | 'meta/manifest-only'
+    | 'meta/manifest-ignored'
     | 'manifest/invalid'
     | 'manifest/version'
     | 'manifest/name'
@@ -44,7 +58,19 @@ export type RuleId =
 
 /** Every rule, with what it is for: the README's table, and the list a broken page is tried against. */
 export const RULES: Readonly<Record<RuleId, string>> = {
-    'manifest/missing': 'The page has a `.well-known/chatic-app.json`.',
+    'meta/missing': 'The built `index.html` has the meta tags the app reads (or, for now, a manifest).',
+    'meta/name': '`application-name` (or `<title>`) names the page in 1 to 100 characters.',
+    'meta/description': '`description` says in a line what the page does.',
+    'meta/icon': '`apple-touch-icon` or `icon` points at a file in the build.',
+    'meta/permissions': '`chatic:permissions` is there, empty when the page asks for nothing.',
+    'meta/unknown-permission': 'Every name in `chatic:permissions` is one the app knows; it drops the rest.',
+    'meta/display': '`chatic:display` is `clean`, `titled` or `immersive`.',
+    'meta/orientation': '`chatic:orientation` is `any`, `portrait` or `landscape`.',
+    'meta/script-only': 'The tags are written in `index.html`; the app never sees a tag a script adds.',
+    'meta/unused-permission': 'Every permission asked for is used: ask only for what the page needs.',
+    'meta/missing-permission': 'Every call that needs a permission has it in `chatic:permissions`.',
+    'meta/manifest-only': 'Warning: the page declares itself in a manifest only; move it to meta tags.',
+    'meta/manifest-ignored': 'Warning: with meta tags the app ignores the manifest; it can go.',
     'manifest/invalid': 'The manifest is a JSON object.',
     'manifest/version': '`manifestVersion` is `1`; the app ignores any other manifest whole.',
     'manifest/name': '`name` is 1 to 100 characters.',
@@ -62,13 +88,20 @@ export const RULES: Readonly<Record<RuleId, string>> = {
     'code/version-compare': 'Ask `apps.supports(…)`; never compare version numbers.',
     'code/error-message': "Branch on an error's `code`, never its `message`.",
     'bundle/missing': 'The page is built: the bundle folder exists.',
-    'bundle/layout': 'The bundle has `index.html` and `.well-known/chatic-app.json` at its top, built.',
+    'bundle/layout': 'The bundle has the built `index.html` at its top.',
     'bundle/build-output-only': 'The bundle holds build output only: no sources, maps, packages or dotfiles.',
     'bundle/mock': 'The mock of the app is not in the production bundle.',
 };
 
+/** An `error` fails the check; a `warning` is said and passes. */
+export type Severity = 'error' | 'warning';
+
+/** The rules that warn and pass. */
+export const WARNINGS: ReadonlySet<RuleId> = new Set<RuleId>(['meta/manifest-only', 'meta/manifest-ignored']);
+
 export interface Finding {
     rule: RuleId;
+    severity: Severity;
     message: string;
     /** Relative to the project, with `/` between parts. */
     file?: string;
@@ -95,11 +128,14 @@ export interface BundleSize {
 }
 
 export interface CheckResult {
+    /** No finding is an error; warnings pass. */
     ok: boolean;
     findings: Finding[];
     networkTargets: NetworkTarget[];
     bundle: BundleSize | null;
-    /** The permissions the manifest asks for, as read. */
+    /** Where the page's details were read: its meta tags, its manifest (it has no tags), or neither. */
+    source: 'tags' | 'manifest' | 'none';
+    /** The permissions the page asks for, as read. */
     permissions: string[];
 }
 
@@ -127,7 +163,15 @@ const SOURCE_EXTENSIONS = new Set([
 ]);
 const SKIPPED_DIRS = new Set(['node_modules', 'dist', '.git', 'coverage']);
 const isTestFile = (file: string) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(file);
-const MANIFEST = '.well-known/chatic-app.json';
+const SCRIPT_SOURCE = /\.(?:[cm]?[jt]sx?|vue|svelte)$/;
+
+/** Names of the app's tags written in quotes, as code that makes the tag spells them. */
+const TAG_NAME = /['"`](application-name|chatic:[\w-]+)['"`]/g;
+/** What code that adds a tag to the page looks like. */
+const ADDS_TAG =
+    /\bcreateElement\s*\(\s*['"`]meta['"`]|\bsetAttribute\s*\(|\.(?:name|content)\s*=(?!=)|\b(?:head|document)\.(?:append|appendChild|prepend|insertAdjacentHTML)\s*\(|\binnerHTML\s*=|<meta\b/;
+
+const ICON_HREF_REMOTE = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
 
 /** What the mock writes into a bundle it is part of: its log prefix and its version. */
 const MOCK_MARKS = ['[chatic-apps mock]', 'installChaticAppsMock', '0.0.0-mock'];
@@ -192,10 +236,13 @@ const originOf = (expression: string): string => {
 
 const resolveDir = (root: string, dir: string) => (dir.startsWith('/') ? dir : join(root, dir));
 
+/** A finding before its severity is filled in from its rule. */
+type Found = Omit<Finding, 'severity'>;
+
 const readManifest = (
     path: string,
     file: string,
-    findings: Finding[]
+    findings: Found[]
 ): { permissions: string[]; fields: Record<string, unknown> } | null => {
     let value: unknown;
     try {
@@ -258,10 +305,87 @@ const readManifest = (
     return { permissions, fields: manifest };
 };
 
+const decodedOrAsWritten = (path: string) => {
+    try {
+        return decodeURIComponent(path);
+    } catch {
+        return path;
+    }
+};
+
+/** The rules on the tags themselves, for a page that has the app's tags. */
+const checkTags = (tags: MetaTags, distDir: string, file: string, byScript: ReadonlySet<string>, findings: Found[]) => {
+    const applicationName = tags.meta[META_NAMES.name]?.trim();
+    const name = applicationName || tags.title?.trim() || '';
+    if ((!name && !byScript.has(META_NAMES.name)) || name.length > NAME_LIMIT) {
+        findings.push({
+            rule: 'meta/name',
+            file,
+            message: name
+                ? `The name is ${name.length} characters; the app takes at most ${NAME_LIMIT}.`
+                : 'Neither application-name nor <title> names the page.',
+        });
+    }
+    if (!tags.meta[META_NAMES.description]?.trim() && !byScript.has(META_NAMES.description)) {
+        findings.push({ rule: 'meta/description', file, message: 'There is no description.' });
+    }
+    if (tags.icons.length === 0) {
+        findings.push({ rule: 'meta/icon', file, message: 'Neither apple-touch-icon nor icon is linked.' });
+    }
+    for (const href of tags.icons) {
+        if (!href.trim() || ICON_HREF_REMOTE.test(href)) continue;
+        const path = href.replace(/[?#].*$/, '').replace(/^(?:\.\/)+|^\/+/, '');
+        if (!existsSync(join(distDir, decodedOrAsWritten(path)))) {
+            findings.push({
+                rule: 'meta/icon',
+                file,
+                subject: href,
+                message: `The icon ${href} is not in the build.`,
+            });
+        }
+    }
+    const permissions = tags.meta[META_NAMES.permissions];
+    if (permissions === undefined && !byScript.has(META_NAMES.permissions)) {
+        findings.push({
+            rule: 'meta/permissions',
+            file,
+            message: 'There is no chatic:permissions tag; write it empty when the page asks for nothing.',
+        });
+    }
+    for (const permission of splitPermissions(permissions ?? '')) {
+        if (!(MANIFEST_PERMISSIONS as readonly string[]).includes(permission)) {
+            findings.push({
+                rule: 'meta/unknown-permission',
+                file,
+                subject: permission,
+                message: `"${permission}" is not a permission the app knows.`,
+            });
+        }
+    }
+    const display = tags.meta[META_NAMES.display];
+    if (display !== undefined && !(DISPLAYS as readonly string[]).includes(display.trim())) {
+        findings.push({
+            rule: 'meta/display',
+            file,
+            subject: display,
+            message: `chatic:display must be one of ${DISPLAYS.join(', ')}.`,
+        });
+    }
+    const orientation = tags.meta[META_NAMES.orientation];
+    if (orientation !== undefined && !(ORIENTATIONS as readonly string[]).includes(orientation.trim())) {
+        findings.push({
+            rule: 'meta/orientation',
+            file,
+            subject: orientation,
+            message: `chatic:orientation must be one of ${ORIENTATIONS.join(', ')}.`,
+        });
+    }
+};
+
 /** Checks the page in `options.root`. */
 export const check = (options: CheckOptions): CheckResult => {
     const { root } = options;
-    const findings: Finding[] = [];
+    const findings: Found[] = [];
     const networkTargets: NetworkTarget[] = [];
 
     const distDir = resolveDir(root, options.dist ?? 'dist');
@@ -285,19 +409,13 @@ export const check = (options: CheckOptions): CheckResult => {
         if (!files.includes('index.html')) {
             findings.push({
                 rule: 'bundle/layout',
-                message: `${distName}/index.html is missing: it is what / serves.`,
+                message: `${distName}/index.html is missing: it is what / serves, and where the app reads the page's tags.`,
             });
         } else if (/\bsrc=["']\/?src\//.test(readFileSync(join(distDir, 'index.html'), 'utf8'))) {
             findings.push({
                 rule: 'bundle/layout',
                 file: `${distName}/index.html`,
                 message: 'index.html still loads the sources (/src/…): it is the project page, not the built one.',
-            });
-        }
-        if (!files.includes(MANIFEST)) {
-            findings.push({
-                rule: 'bundle/layout',
-                message: `${distName}/${MANIFEST} is missing: with Vite, put it in public/${MANIFEST}.`,
             });
         }
         for (const file of files) {
@@ -343,20 +461,22 @@ export const check = (options: CheckOptions): CheckResult => {
         }
     }
 
+    const builtHtml = built && existsSync(join(distDir, 'index.html')) ? join(distDir, 'index.html') : null;
+    const tags: MetaTags | null = builtHtml ? readMetaTags(readFileSync(builtHtml, 'utf8')) : null;
+    const htmlFile = `${distName}/index.html`;
     const candidates = [
         ...(built ? [{ path: join(distDir, MANIFEST), file: `${distName}/${MANIFEST}` }] : []),
         { path: join(root, 'public', MANIFEST), file: `public/${MANIFEST}` },
         { path: join(root, MANIFEST), file: MANIFEST },
     ];
     const found = candidates.find(candidate => existsSync(candidate.path));
-    const manifest = found ? readManifest(found.path, found.file, findings) : null;
-    if (!found) {
-        findings.push({
-            rule: 'manifest/missing',
-            message: `No ${MANIFEST}: the page gets no permission without one.`,
-        });
-    }
-    const permissions = manifest?.permissions ?? [];
+    /** Read from the tags; or, with none, from the manifest; or, unbuilt, not at all. */
+    const source: CheckResult['source'] = !tags ? 'none' : hasAppTags(tags) ? 'tags' : found ? 'manifest' : 'none';
+    const manifest = tags && source === 'manifest' && found ? readManifest(found.path, found.file, findings) : null;
+    const permissions =
+        source === 'tags' && tags
+            ? splitPermissions(tags.meta[META_NAMES.permissions] ?? '')
+            : (manifest?.permissions ?? []);
 
     const srcName = options.src ?? (existsSync(join(root, 'src')) ? 'src' : '.');
     const srcDir = resolveDir(root, srcName);
@@ -367,6 +487,7 @@ export const check = (options: CheckOptions): CheckResult => {
         ...(srcName !== '.' && existsSync(join(root, 'index.html')) ? ['index.html'] : []),
     ].filter(file => SOURCE_EXTENSIONS.has(extname(file)) && !isTestFile(file));
 
+    const scripted = new Map<string, { file: string; line: number }>();
     const used = new Map<ManifestPermission, { file: string; line: number; call: string }>();
     const use = (permission: ManifestPermission, file: string, line: number, call: string) => {
         if (!used.has(permission)) used.set(permission, { file, line, call });
@@ -376,6 +497,11 @@ export const check = (options: CheckOptions): CheckResult => {
         for (const { rule, pattern, message } of CODE_RULES) {
             for (const match of text.matchAll(pattern)) {
                 findings.push({ rule, file, line: lineOf(text, match.index ?? 0), message });
+            }
+        }
+        if (SCRIPT_SOURCE.test(file) && ADDS_TAG.test(text)) {
+            for (const match of text.matchAll(TAG_NAME)) {
+                if (!scripted.has(match[1])) scripted.set(match[1], { file, line: lineOf(text, match.index ?? 0) });
             }
         }
         const namesSdk = /chatic-apps-sdk/.test(text);
@@ -410,31 +536,79 @@ export const check = (options: CheckOptions): CheckResult => {
         }
     }
 
-    if (manifest) {
+    if (tags) {
+        const statics = new Set([...Object.keys(tags.meta), ...(tags.title ? ['title'] : [])]);
+        const scriptOnly = [...scripted].filter(([name]) => !statics.has(name));
+        for (const [name, at] of scriptOnly) {
+            findings.push({
+                rule: 'meta/script-only',
+                file: at.file,
+                line: at.line,
+                subject: name,
+                message: `The code adds "${name}" while the page runs; the app reads only the tags in index.html.`,
+            });
+        }
+        const byScript = new Set(scriptOnly.map(([name]) => name));
+        if (source === 'tags') checkTags(tags, distDir, htmlFile, byScript, findings);
+        else if (source === 'manifest') {
+            findings.push({
+                rule: 'meta/manifest-only',
+                file: found?.file,
+                message: 'The page has no meta tags, only a manifest; the app still reads it, for now.',
+            });
+        } else if (byScript.size === 0) {
+            findings.push({
+                rule: 'meta/missing',
+                file: htmlFile,
+                message: 'The built index.html has none of the tags the app reads, and there is no manifest.',
+            });
+        }
+        if (source === 'tags' && found) {
+            findings.push({
+                rule: 'meta/manifest-ignored',
+                file: found.file,
+                message: 'The page has meta tags, so the app does not read the manifest.',
+            });
+        }
+    }
+
+    if (source !== 'none') {
+        const where = source === 'tags' ? 'chatic:permissions' : 'the manifest';
         for (const permission of permissions) {
             if ((MANIFEST_PERMISSIONS as readonly string[]).includes(permission) && !used.has(permission as never)) {
                 findings.push({
-                    rule: 'manifest/unused-permission',
-                    file: found?.file,
+                    rule: source === 'tags' ? 'meta/unused-permission' : 'manifest/unused-permission',
+                    file: source === 'tags' ? htmlFile : found?.file,
                     subject: permission,
                     message: `"${permission}" is asked for, and nothing in ${srcName} uses it.`,
                 });
             }
         }
-    }
-    for (const [permission, at] of used) {
-        if (!permissions.includes(permission)) {
-            findings.push({
-                rule: 'manifest/missing-permission',
-                file: at.file,
-                line: at.line,
-                subject: permission,
-                message: `${at.call} needs "${permission}" in the manifest; without it the app refuses it.`,
-            });
+        for (const [permission, at] of used) {
+            if (!permissions.includes(permission)) {
+                findings.push({
+                    rule: source === 'tags' ? 'meta/missing-permission' : 'manifest/missing-permission',
+                    file: at.file,
+                    line: at.line,
+                    subject: permission,
+                    message: `${at.call} needs "${permission}" in ${where}; without it the app refuses it.`,
+                });
+            }
         }
     }
 
-    return { ok: findings.length === 0, findings, networkTargets, bundle, permissions };
+    const graded = findings.map(finding => ({
+        ...finding,
+        severity: (WARNINGS.has(finding.rule) ? 'warning' : 'error') as Severity,
+    }));
+    return {
+        ok: graded.every(finding => finding.severity !== 'error'),
+        findings: graded,
+        networkTargets,
+        bundle,
+        source,
+        permissions,
+    };
 };
 
 /** The result as the command prints it. */
@@ -442,7 +616,7 @@ export const formatCheck = (result: CheckResult): string => {
     const lines: string[] = [];
     for (const finding of result.findings) {
         const at = finding.file ? `${finding.file}${finding.line ? `:${finding.line}` : ''}  ` : '';
-        lines.push(`✗ ${finding.rule}  ${at}${finding.message}`);
+        lines.push(`${finding.severity === 'warning' ? '!' : '✗'} ${finding.rule}  ${at}${finding.message}`);
     }
     lines.push('', 'Network targets (review what each one receives; the checker does not block them):');
     if (result.networkTargets.length === 0) lines.push('  none found');
@@ -459,11 +633,13 @@ export const formatCheck = (result: CheckResult): string => {
             `Bundle: ${result.bundle.files} files, ${result.bundle.bytes.toLocaleString('en')} bytes (${types})`
         );
     }
+    const errors = result.findings.filter(finding => finding.severity === 'error').length;
+    const warnings = result.findings.length - errors;
     lines.push(
         '',
         result.ok
-            ? `✓ check passed (${Object.keys(RULES).length} rules)`
-            : `✗ check failed: ${result.findings.length} finding(s)`
+            ? `✓ check passed (${Object.keys(RULES).length} rules${warnings ? `, ${warnings} warning(s)` : ''})`
+            : `✗ check failed: ${errors} finding(s)${warnings ? `, ${warnings} warning(s)` : ''}`
     );
     return lines.join('\n');
 };

@@ -145,7 +145,7 @@ export const init = async (options: InitOptions): Promise<InitResult> => {
     const values = { name };
 
     mkdirSync(dir, { recursive: true });
-    const write = (path: string, contents: string) => {
+    const write = (path: string, contents: string | Buffer) => {
         mkdirSync(dirname(join(dir, path)), { recursive: true });
         writeFileSync(join(dir, path), contents);
     };
@@ -153,8 +153,17 @@ export const init = async (options: InitOptions): Promise<InitResult> => {
     const own = join(templatesDir, template);
     for (const path of listFiles(own)) {
         const source = join(own, path);
-        if (path === 'index.html') write(path, fill(readFileSync(source, 'utf8'), { name: escapeHtml(name) }));
-        else write(path, readFileSync(source, 'utf8'));
+        if (path === 'index.html') {
+            const tags = {
+                name,
+                description: text.description,
+                permissions: permissions.join(','),
+                display,
+                orientation,
+            };
+            const escaped = Object.fromEntries(Object.entries(tags).map(([key, value]) => [key, escapeHtml(value)]));
+            write(path, fill(readFileSync(source, 'utf8'), escaped));
+        } else write(path, readFileSync(source));
     }
 
     const pinned = PINNED[template];
@@ -177,10 +186,6 @@ export const init = async (options: InitOptions): Promise<InitResult> => {
             null,
             4
         )}\n`
-    );
-    write(
-        'public/.well-known/chatic-app.json',
-        `${JSON.stringify({ manifestVersion: 1, name, permissions, display, orientation }, null, 4)}\n`
     );
     const plan = existsSync(join(dir, 'MINIAPP.md'));
     if (!plan) write('MINIAPP.md', fill(readFileSync(join(templatesDir, 'MINIAPP.md'), 'utf8'), values));

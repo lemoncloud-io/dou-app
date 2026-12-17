@@ -1,10 +1,11 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import { build } from 'esbuild';
 
 import { InitError, SKILL_PATH, init, type InitOptions, type Template } from './init';
+import { readMetaTags } from './meta';
 import { verify } from './verify';
 
 const REPO = resolve(__dirname, '../../../..');
@@ -80,31 +81,41 @@ describe('init', () => {
             'MINIAPP.md',
             'index.html',
             'package.json',
-            'public/.well-known/chatic-app.json',
+            'public/icon.png',
             'src/main.ts',
             'src/mockData.ts',
             'tsconfig.json',
             'vite.config.ts',
         ]);
-        expect(readFileSync(join(created.dir, 'vite.config.ts'), 'utf8')).toContain(
-            "allowedHosts: ['.trycloudflare.com']"
-        );
+        const vite = readFileSync(join(created.dir, 'vite.config.ts'), 'utf8');
+        expect(vite).toContain("allowedHosts: ['.trycloudflare.com']");
+        expect(vite).toContain("base: './'");
+        const icon = readFileSync(join(created.dir, 'public/icon.png'));
+        expect(icon.subarray(1, 4).toString()).toBe('PNG');
+        expect([icon.readUInt32BE(16), icon.readUInt32BE(20)]).toEqual([180, 180]);
         expect(readFileSync(join(created.dir, '.gitignore'), 'utf8').split('\n')).toEqual(
             expect.arrayContaining(['node_modules', 'dist', '.env', '*.zip'])
         );
     });
 
-    it('writes a manifest with no permissions, clean and portrait', async () => {
-        const created = await create({ name: 'Quiz night' });
-        expect(readJson(join(created.dir, 'public/.well-known/chatic-app.json'))).toEqual({
-            manifestVersion: 1,
-            name: 'Quiz night',
-            permissions: [],
-            display: 'clean',
-            orientation: 'portrait',
+    it('writes the meta tags into index.html: no permissions, clean and portrait, and no manifest', async () => {
+        const created = await create({ name: 'Quiz & "night"' });
+        const tags = readMetaTags(readFileSync(join(created.dir, 'index.html'), 'utf8'));
+        expect(tags).toEqual({
+            title: 'Quiz & "night"',
+            meta: {
+                viewport: 'width=device-width, initial-scale=1.0',
+                'application-name': 'Quiz & "night"',
+                description: 'One line on what this mini-app does.',
+                'chatic:permissions': '',
+                'chatic:display': 'clean',
+                'chatic:orientation': 'portrait',
+            },
+            icons: ['./icon.png', './icon.png'],
         });
+        expect(existsSync(join(created.dir, 'public/.well-known/chatic-app.json'))).toBe(false);
         expect(readFileSync(join(created.dir, 'MINIAPP.md'), 'utf8')).toMatch(
-            /^# Quiz night\n\nStage: 1 idea — next · /
+            /^# Quiz & "night"\n\nStage: 1 idea — next · /
         );
     });
 
@@ -167,14 +178,17 @@ describe('init', () => {
         const created = await create({ language: 'ko' });
         expect(readFileSync(join(created.dir, 'AGENTS.md'), 'utf8')).toContain('## 이 프로젝트');
         expect(readFileSync(join(created.dir, SKILL_PATH), 'utf8')).toContain('## 1단계');
+        expect(readFileSync(join(created.dir, 'index.html'), 'utf8')).toContain(
+            '<meta name="description" content="이 미니앱이 하는 일을 한 줄로 적어 주세요." />'
+        );
     });
 
     it('takes the options for those who know them', async () => {
         const created = await create({ template: 'react', permissions: ['share'], display: 'titled' });
         expect(created.files).toEqual(expect.arrayContaining(['src/main.tsx', 'src/App.tsx']));
-        expect(readJson(join(created.dir, 'public/.well-known/chatic-app.json'))).toMatchObject({
-            permissions: ['share'],
-            display: 'titled',
+        expect(readMetaTags(readFileSync(join(created.dir, 'index.html'), 'utf8')).meta).toMatchObject({
+            'chatic:permissions': 'share',
+            'chatic:display': 'titled',
         });
         await expect(create({ permissions: ['camera'] })).rejects.toBeInstanceOf(InitError);
     });
@@ -190,4 +204,25 @@ describe('init', () => {
         },
         60_000
     );
+
+    it('makes a page whose tags verify checks: taken out, it fails; put back, it passes', async () => {
+        const created = await create({ name: 'Quiz' });
+        await buildPage(created.dir);
+        const built = join(created.dir, 'dist/index.html');
+        const html = readFileSync(built, 'utf8');
+        writeFileSync(
+            built,
+            html.replace(
+                /^\s*<(?:meta name="(?:application-name|description|chatic:[\w-]+)"|link rel="(?:icon|apple-touch-icon)")[^>]*>\n/gm,
+                ''
+            )
+        );
+        const stripped = await verify({ root: created.dir, language: 'en', mockModule: MOCK });
+        expect(stripped.ok).toBe(false);
+        expect(stripped.items.map(item => item.source)).toEqual(['meta/missing']);
+        writeFileSync(built, html);
+        const fixed = await verify({ root: created.dir, language: 'en', mockModule: MOCK });
+        expect(fixed.items).toEqual([]);
+        expect(fixed.ok).toBe(true);
+    }, 60_000);
 });
