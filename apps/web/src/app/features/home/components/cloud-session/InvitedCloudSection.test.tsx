@@ -54,6 +54,7 @@ jest.mock('../../../invite/components/GuestCloudLoginSheet', () => ({
 
 import { useGuestCloudStore } from '../../../invite/stores/useGuestCloudStore';
 import { InvitedCloudSection, joinedRowKind, MergedJoinedCloudSection } from './InvitedCloudSection';
+import { useMoveFailureStore } from './useMoveFailureStore';
 import { useRefusedMoveStore } from './useRefusedMoveStore';
 
 const common = { selectedId: null, isSwitching: false, hasUnread: () => false, onSelectCloud: jest.fn() };
@@ -71,6 +72,7 @@ beforeEach(() => {
     joinedList = { isFetched: true, isError: false, refetch: jest.fn() };
     useGuestCloudStore.setState({ sheetOpen: false });
     useRefusedMoveStore.setState({ refused: {} });
+    useMoveFailureStore.setState({ failures: {} });
 });
 
 describe('InvitedCloudSection (flag off)', () => {
@@ -142,7 +144,7 @@ describe('MergedJoinedCloudSection (flag on)', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'guestCloud.list.move' }));
 
-        await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'guestCloud.list.moveBlocked' }));
+        expect(await screen.findByTestId('cloud-move-failure-c1')).toHaveTextContent('guestCloud.list.failure.unknown');
         expect(useRefusedMoveStore.getState().refused).toEqual({ A: { c1: true } });
     });
 
@@ -154,7 +156,9 @@ describe('MergedJoinedCloudSection (flag on)', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'guestCloud.list.move' }));
 
-        await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'guestCloud.list.moveUnavailable' }));
+        expect(await screen.findByTestId('cloud-move-failure-c1')).toHaveTextContent(
+            'guestCloud.list.failure.unavailable'
+        );
         expect(useRefusedMoveStore.getState().refused).toEqual({});
     });
 
@@ -166,9 +170,24 @@ describe('MergedJoinedCloudSection (flag on)', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'guestCloud.list.move' }));
 
-        await waitFor(() =>
-            expect(toast).toHaveBeenCalledWith({ title: 'guestCloud.list.moveFailed', variant: 'destructive' })
-        );
+        expect(await screen.findByTestId('cloud-move-failure-c1')).toHaveTextContent('guestCloud.list.failure.network');
+        expect(screen.getByRole('button', { name: 'guestCloud.list.retry' })).toBeInTheDocument();
+    });
+
+    it('names why a link was refused: another account, or a member as another user', async () => {
+        accountId = 'A';
+        const refusal = (message: string) =>
+            Object.assign(new Error('409'), { response: { status: 409, data: message } });
+        save.mockResolvedValueOnce([
+            { id: 'c1', outcome: 'conflict', error: refusal('another account is already linked') },
+        ]);
+        merged = { hiddenSavedCount: 0, rows: [row('c1', 'Device', true)] };
+        renderMerged();
+
+        fireEvent.click(screen.getByRole('button', { name: 'guestCloud.list.move' }));
+
+        await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'guestCloud.list.failure.anotherAccount' }));
+        expect(screen.queryByTestId('cloud-move-failure-c1')).not.toBeInTheDocument();
     });
 
     it('holds Move until the joined list has been read', () => {

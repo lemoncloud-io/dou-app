@@ -67,6 +67,7 @@ export const LabPage = () => {
                 <MenuCard title={t('mypage.lab.experiments')}>
                     <ListRow
                         title={t('mypage.lab.placeInvite')}
+                        wrapSubtitle
                         subtitle={t('mypage.lab.placeInviteSubtitle')}
                         trailing={
                             <Switch
@@ -81,6 +82,7 @@ export const LabPage = () => {
                     />
                     <ListRow
                         title={t('mypage.lab.chatInputLock')}
+                        wrapSubtitle
                         subtitle={t('mypage.lab.chatInputLockSubtitle')}
                         trailing={
                             <Switch
@@ -100,6 +102,7 @@ export const LabPage = () => {
                         <ListRow
                             key={page.id}
                             title={t(page.titleKey)}
+                            wrapSubtitle
                             subtitle={t(page.subtitleKey)}
                             trailing={<IconChevronRight className="size-[18px] text-description" />}
                             onClick={() => void openPage(page.appId)}
@@ -125,6 +128,7 @@ export const LabPage = () => {
                                 <ListRow
                                     key={page.id}
                                     title={t(page.titleKey)}
+                                    wrapSubtitle
                                     subtitle={t(page.subtitleKey)}
                                     trailing={<IconChevronRight className="size-[18px] text-description" />}
                                     onClick={() => void openPage(page.appId)}

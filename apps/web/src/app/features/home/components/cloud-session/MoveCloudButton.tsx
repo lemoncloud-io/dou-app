@@ -8,14 +8,8 @@ import { useSignedInAccountId } from '../../../../hooks/useCloudAccess';
 import { GuestCloudLoginSheet } from '../../../invite/components/GuestCloudLoginSheet';
 import { useGuestCloudSave } from '../../../invite/hooks/useGuestCloudSave';
 import { useGuestCloudStore } from '../../../invite/stores/useGuestCloudStore';
+import { moveFailureReasonOf, useMoveFailureStore } from './useMoveFailureStore';
 import { useRefusedMoveStore } from './useRefusedMoveStore';
-
-const NOTICE: Partial<Record<string, { key: string; variant?: 'destructive' }>> = {
-    saved: { key: 'guestCloud.list.moved' },
-    conflict: { key: 'guestCloud.list.moveBlocked' },
-    hidden: { key: 'guestCloud.list.moveUnavailable' },
-    retry: { key: 'guestCloud.list.moveFailed', variant: 'destructive' },
-};
 
 interface MoveCloudButtonProps {
     cloudId: string;
@@ -29,6 +23,9 @@ export const MoveCloudButton = ({ cloudId, cloudName }: MoveCloudButtonProps) =>
     const { enabled, save, candidates, joinedFetched } = useGuestCloudSave();
     const setSheetOpen = useGuestCloudStore(state => state.setSheetOpen);
     const markRefused = useRefusedMoveStore(state => state.markRefused);
+    const failure = useMoveFailureStore(state => state.failures[cloudId]);
+    const setFailure = useMoveFailureStore(state => state.setFailure);
+    const clearFailure = useMoveFailureStore(state => state.clearFailure);
     const [moving, setMoving] = useState(false);
     const [signInOpen, setSignInOpen] = useState(false);
 
@@ -39,11 +36,17 @@ export const MoveCloudButton = ({ cloudId, cloudName }: MoveCloudButtonProps) =>
         try {
             const [result] = await save([cloudId]);
             if (result?.outcome === 'conflict') markRefused(account, cloudId);
-            const notice = result ? NOTICE[result.outcome] : undefined;
-            if (notice) toast({ title: t(notice.key), variant: notice.variant });
+            const reason = result ? moveFailureReasonOf(result) : undefined;
+            if (reason) {
+                setFailure(cloudId, reason);
+                if (reason === 'anotherAccount') toast({ title: t(`guestCloud.list.failure.${reason}`) });
+            } else {
+                clearFailure(cloudId);
+                if (result?.outcome === 'saved') toast({ title: t('guestCloud.list.moved') });
+            }
             if (candidates.some(c => c.id !== cloudId)) setSheetOpen(true);
         } catch {
-            toast({ title: t('guestCloud.list.moveFailed'), variant: 'destructive' });
+            setFailure(cloudId, 'network');
         } finally {
             setMoving(false);
         }
@@ -60,7 +63,7 @@ export const MoveCloudButton = ({ cloudId, cloudName }: MoveCloudButtonProps) =>
                 onClick={() => (accountId ? void moveNow(accountId) : setSignInOpen(true))}
                 className="shrink-0 whitespace-nowrap"
             >
-                {t('guestCloud.list.move')}
+                {t(failure === 'network' ? 'guestCloud.list.retry' : 'guestCloud.list.move')}
             </Button>
             {signInOpen && (
                 <GuestCloudLoginSheet cloudId={cloudId} cloudName={cloudName} onClose={() => setSignInOpen(false)} />

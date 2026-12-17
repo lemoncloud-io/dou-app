@@ -53,6 +53,8 @@ const SignedInSaveRow = () => {
         <MenuCard>
             <ListRow
                 title={t('guestCloud.myPageRow', { count: candidates.length })}
+                wrapSubtitle
+                subtitle={t('guestCloud.myPageRowHint')}
                 trailing={<IconChevronRight className="size-[18px] text-description" />}
                 onClick={() => setSheetOpen(true)}
             />
@@ -129,6 +131,7 @@ const DeviceOnlyMoveRowBody = () => {
         <ListRow
             data-testid="device-only-move-row"
             title={t('mypage.accountScreens.deviceOnly.title', { count: candidates.length })}
+            wrapSubtitle
             subtitle={
                 <span className="font-semibold text-foreground">{t('mypage.accountScreens.row.moveToAccount')}</span>
             }

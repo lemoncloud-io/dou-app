@@ -83,7 +83,9 @@ describe('GuestCloudSaveRow', () => {
         state.candidates = [{ id: 'c1' }, { id: 'c2' }];
         render(<GuestCloudSaveRow />);
 
-        fireEvent.click(screen.getByText('guestCloud.myPageRow 2'));
+        const row = screen.getByRole('button', { name: /guestCloud\.myPageRow 2/ });
+        expect(row).toHaveTextContent('guestCloud.myPageRowHint');
+        fireEvent.click(row);
         expect(setSheetOpen).toHaveBeenCalledWith(true);
     });
 

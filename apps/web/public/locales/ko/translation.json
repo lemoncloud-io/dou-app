@@ -3214,14 +3214,20 @@
             "sectionHome": "기본",
             "moved": "계정에 연동했어요",
             "move": "연동",
-            "moveBlocked": "이 클라우드는 연동할 수 없어요. 이 휴대폰에서는 지금처럼 쓰면 돼요.",
-            "moveFailed": "계정에 연동하지 못했어요. 잠시 뒤 다시 연동해 주세요.",
-            "moveUnavailable": "지금은 이 클라우드를 연동할 수 없어요.",
             "create": "클라우드 만들기",
-            "emptyJoinedDescription": "초대를 받으면 여기에 표시"
+            "emptyJoinedDescription": "초대를 받으면 여기에 표시",
+            "failure": {
+                "anotherAccount": "연동하지 못했어요. 다른 계정에 이미 연동된 클라우드예요.",
+                "memberAsAnotherUser": "연동하지 못했어요. 이 계정이 다른 사용자로 이미 참여 중인 클라우드예요.",
+                "unavailable": "연동하지 못했어요. 클라우드가 없어졌거나 접근 권한이 없어요.",
+                "unknown": "이 클라우드는 연동할 수 없어요. 이 휴대폰에서는 지금처럼 쓸 수 있어요.",
+                "network": "연결이 불안정해서 연동하지 못했어요. 잠시 뒤 다시 시도해 주세요."
+            },
+            "retry": "다시 시도"
         },
-        "myPageRow_one": "이 휴대폰에만 있는 클라우드 {{count}}곳 · 계정에 연동하기",
-        "myPageRow_other": "이 휴대폰에만 있는 클라우드 {{count}}곳 · 계정에 연동하기",
+        "myPageRowHint": "계정에 연동하면 다른 기기에서도 볼 수 있어요",
+        "myPageRow_one": "이 휴대폰에만 있는 클라우드 {{count}}곳",
+        "myPageRow_other": "이 휴대폰에만 있는 클라우드 {{count}}곳",
         "hidden": {
             "signIn": {
                 "title": "로그인하면 이 클라우드를 열 수 있어요",

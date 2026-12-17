@@ -13,6 +13,7 @@ import { CloudKindInfo, CloudKindTag } from './CloudKindTag';
 import { cloudKindCanMove, CLOUD_KINDS, type CloudKind } from './cloudKinds';
 import { InviteCloudItem } from './InviteCloudItem';
 import { MoveCloudButton } from './MoveCloudButton';
+import { useMoveFailureStore } from './useMoveFailureStore';
 import { PairedCloudItem } from './PairedCloudItem';
 import { isMoveRefused, useRefusedMoveStore } from './useRefusedMoveStore';
 
@@ -139,6 +140,7 @@ export const JoinedCloudSection = ({
     onSelectCloud,
 }: JoinedCloudSectionProps) => {
     const { t } = useTranslation();
+    const failures = useMoveFailureStore(state => state.failures);
 
     return (
         <SectionFrame
@@ -164,23 +166,37 @@ export const JoinedCloudSection = ({
                 ) : undefined
             }
         >
-            {rows.map(({ cloud, kind }) => (
-                <div key={cloud.id} data-testid={`joined-cloud-${cloud.id}`} className="flex items-center gap-1.5 pr-2">
-                    <div className="min-w-0 flex-1">
-                        <InviteCloudItem
-                            inviteCloud={cloud}
-                            isSelected={selectedId === cloud.id}
-                            isDisabled={isSwitching}
-                            hasUnread={hasUnread(cloud.id ?? '')}
-                            onSelectCloud={onSelectCloud}
-                        />
+            {rows.map(({ cloud, kind }) => {
+                const failure = cloud.id ? failures[cloud.id] : undefined;
+                return (
+                    <div key={cloud.id} data-testid={`joined-cloud-${cloud.id}`}>
+                        <div className="flex items-center gap-1.5 pr-2">
+                            <div className="min-w-0 flex-1">
+                                <InviteCloudItem
+                                    inviteCloud={cloud}
+                                    isSelected={selectedId === cloud.id}
+                                    isDisabled={isSwitching}
+                                    hasUnread={hasUnread(cloud.id ?? '')}
+                                    onSelectCloud={onSelectCloud}
+                                />
+                            </div>
+                            {kind !== 'joined' && <CloudKindTag kind={kind} />}
+                            {cloudKindCanMove(kind) && cloud.id && (
+                                <MoveCloudButton cloudId={cloud.id} cloudName={cloud.name} />
+                            )}
+                        </div>
+                        {failure && failure !== 'anotherAccount' && (
+                            <p
+                                role="alert"
+                                data-testid={`cloud-move-failure-${cloud.id}`}
+                                className="mx-4 mb-2 break-keep rounded-[10px] bg-[hsl(var(--destructive)/0.08)] px-2.5 py-1.5 text-[13px] leading-[1.4] text-destructive"
+                            >
+                                {t(`guestCloud.list.failure.${failure}`)}
+                            </p>
+                        )}
                     </div>
-                    {kind !== 'joined' && <CloudKindTag kind={kind} />}
-                    {cloudKindCanMove(kind) && cloud.id && (
-                        <MoveCloudButton cloudId={cloud.id} cloudName={cloud.name} />
-                    )}
-                </div>
-            ))}
+                );
+            })}
             {pairedRows.map(({ cloudId, name }) => (
                 <div key={cloudId} className="flex items-center gap-1.5 pr-2">
                     <div className="min-w-0 flex-1">

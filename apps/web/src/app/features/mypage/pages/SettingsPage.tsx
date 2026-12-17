@@ -149,6 +149,7 @@ export const SettingsPage = () => {
                     />
                     <ListRow
                         title={t('mypage.lab.title')}
+                        wrapSubtitle
                         subtitle={t('mypage.lab.settingsHint')}
                         trailing={<Chevron />}
                         onClick={() => navigate(ROUTES.mypage.settings.lab)}
