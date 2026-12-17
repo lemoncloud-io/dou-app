@@ -20,7 +20,7 @@ import { fromTrustedFrame } from '../ipcSenderGate';
 import { agentIpcHandler } from './agentIpc';
 import { createEngineHost, type EngineProcess } from './engineHost';
 import { createEngineSession, type EngineConnectOptions, type EngineSession } from './engineSession';
-import { claudeTrayItems, engineMcpProgram } from './mcp';
+import { claudeTrayItems, engineEndpoint, engineEndpointFile, engineMcpProgram } from './mcp';
 import { trackEngineState } from './engineState';
 import { createRuntimeLink, type RuntimeLink } from './runtimeLink';
 import { backupVaultOnce, clearingBackup } from './vaultBackup';
@@ -29,8 +29,8 @@ export const ENGINE_OFFER_CHANNEL = 'chatic-engine:offer';
 
 export const ENGINE_RUNTIME_CONTRACTS: readonly number[] = [1];
 
-export const engineSessionEnabled = (setting: string | undefined, platform: string): boolean =>
-    setting === 'on' && platform !== 'win32';
+export const engineSessionEnabled = (setting: string | undefined, platform: string, devChannel: boolean): boolean =>
+    setting === 'on' && (platform !== 'win32' || devChannel);
 
 const ENGINE_READY_TIMEOUT_MS = 20_000;
 const CONNECT_TRIES = 20;
@@ -43,7 +43,12 @@ const engineProfile = (): string => join(app.getPath('userData'), 'engine');
 
 const connectOnce = (path: string, options: EngineConnectOptions): Promise<RuntimeLink | null> =>
     new Promise(resolve => {
-        const socket = createConnection(path);
+        const endpoint = engineEndpoint(path);
+        if (!endpoint) {
+            resolve(null);
+            return;
+        }
+        const socket = createConnection(endpoint);
         socket.once('connect', () => resolve(createRuntimeLink(socket, options)));
         socket.once('error', () => {
             socket.destroy();
@@ -87,7 +92,7 @@ export const createDesktopEngineSession = ({ vault, reloadPage }: DesktopEngineO
     const session = createEngineSession({
         host: tracker.host,
         backup: () => backupVaultOnce(userData),
-        connect: options => connectEngine(join(profile, 'mcp.sock'), options),
+        connect: options => connectEngine(engineEndpointFile(profile), options),
         reloadPage,
         contracts: ENGINE_RUNTIME_CONTRACTS,
         log: (event, data) => {
@@ -100,7 +105,7 @@ export const createDesktopEngineSession = ({ vault, reloadPage }: DesktopEngineO
 
 export const engineClaudeTrayItems = (): MenuItemConstructorOptions[] =>
     claudeTrayItems({
-        socketPath: join(engineProfile(), 'mcp.sock'),
+        socketPath: engineEndpointFile(engineProfile()),
         ask: async (message, detail) =>
             (await dialog.showMessageBox({ type: 'question', message, detail, buttons: ['Replace', 'Cancel'] }))
                 .response === 0,
@@ -124,7 +129,7 @@ export const registerEngineOffer = (engine: EngineSession | undefined): void => 
 export const registerEngineAgent = (engine: DesktopEngineSession | undefined): void => {
     let confirming = false;
     const handler = agentIpcHandler<IpcMainInvokeEvent>({
-        socketPath: engine ? join(engineProfile(), 'mcp.sock') : null,
+        socketPath: engine ? engineEndpointFile(engineProfile()) : null,
         state: () => engine?.agentState() ?? { kind: 'absent' },
         copy: text => clipboard.writeText(text),
         confirm: async (event, text) => {

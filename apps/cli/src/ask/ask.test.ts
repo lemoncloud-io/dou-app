@@ -33,6 +33,7 @@ import type { AskUser } from './methods';
 import { ASK_KINDS, ASK_SYSTEM_PROMPT, askPrompt } from './prompts';
 import type { AskKind } from './prompts';
 import { claudeArgs, outsideTarget } from './runner';
+import type { McpLine } from './runner';
 import { projectKey } from './transcripts';
 import { readStreamLine } from './streamJson';
 
@@ -307,6 +308,15 @@ describe('draft rooms', () => {
 
 describe('tools the agent gets', () => {
     const args = claudeArgs(MCP, { resume: false, id: 'c1' });
+
+    it('starts the DoU server with the environment its command line carries', () => {
+        const config = (line: McpLine) => {
+            const at = claudeArgs(line, { resume: false, id: 'c1' });
+            return JSON.parse(at[at.indexOf('--mcp-config') + 1] ?? '{}').mcpServers.dou;
+        };
+        expect(config(MCP)).not.toHaveProperty('env');
+        expect(config({ ...MCP, env: { ELECTRON_RUN_AS_NODE: '1' } }).env).toEqual({ ELECTRON_RUN_AS_NODE: '1' });
+    });
     const listAfter = (flag: string): string[] => {
         const from = args.indexOf(flag) + 1;
         const end = args.findIndex((arg, index) => index >= from && arg.startsWith('--'));

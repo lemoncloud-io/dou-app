@@ -5,6 +5,8 @@ import { mkdirSync } from 'node:fs';
 
 import { AgentToolError } from '@chatic/agent-tools';
 
+import type { McpCommandLine } from '../connect/claude';
+
 import { draftAsText, splitAnswer } from './blocks';
 import type { AnswerPart, Draft, Source } from './blocks';
 import { checkClaude, findClaude, withPath } from './claudeBinary';
@@ -50,10 +52,7 @@ export interface AskRunEnd {
     events: AskEvent[];
 }
 
-export interface McpLine {
-    command: string;
-    args: string[];
-}
+export type McpLine = McpCommandLine;
 
 export type Spawn = (
     file: string,
@@ -106,7 +105,9 @@ export const claudeArgs = (mcp: McpLine, session: AskSession): string[] => [
     '--setting-sources',
     '',
     '--mcp-config',
-    JSON.stringify({ mcpServers: { [ASK_SERVER]: { command: mcp.command, args: mcp.args } } }),
+    JSON.stringify({
+        mcpServers: { [ASK_SERVER]: { command: mcp.command, args: mcp.args, ...(mcp.env ? { env: mcp.env } : {}) } },
+    }),
     '--strict-mcp-config',
     '--tools',
     '',
