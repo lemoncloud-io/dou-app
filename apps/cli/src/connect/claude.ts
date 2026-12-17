@@ -22,6 +22,8 @@ export interface Registration {
 export interface ConnectEnv {
     home: string;
     platform: NodeJS.Platform;
+    appData?: string | undefined;
+    localAppData?: string | undefined;
     exists: (path: string) => boolean;
     read: (path: string) => string | null;
     exec: (
@@ -54,6 +56,8 @@ export const programFor = (file: string, find: (() => string | null) | undefined
 export const defaultConnectEnv = (): ConnectEnv => ({
     home: homedir(),
     platform: process.platform,
+    appData: process.env['APPDATA'],
+    localAppData: process.env['LOCALAPPDATA'],
     exists: existsSync,
     read: path => {
         try {
@@ -137,10 +141,21 @@ export const conflicts = (
             !sameProfile(registration.profile, profile, platform)
     );
 
+const DESKTOP_STORE_PACKAGE = 'Claude_pzs8sxrjxfjjc';
+const DESKTOP_CONFIG = 'claude_desktop_config.json';
+
+const desktopConfigDir = (env: ConnectEnv): string => {
+    if (env.platform === 'darwin') return posix.join(env.home, 'Library', 'Application Support', 'Claude');
+    if (env.platform !== 'win32') return posix.join(env.home, '.config', 'Claude');
+    const local = env.localAppData || win32.join(env.home, 'AppData', 'Local');
+    const store = win32.join(local, 'Packages', DESKTOP_STORE_PACKAGE, 'LocalCache', 'Roaming', 'Claude');
+    const roaming = win32.join(env.appData || win32.join(env.home, 'AppData', 'Roaming'), 'Claude');
+    const holding = [store, roaming].find(dir => env.exists(win32.join(dir, DESKTOP_CONFIG)));
+    return holding ?? (env.exists(store) ? store : roaming);
+};
+
 export const desktopConfigPath = (env: ConnectEnv): string =>
-    env.platform === 'darwin'
-        ? join(env.home, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json')
-        : join(env.home, '.config', 'Claude', 'claude_desktop_config.json');
+    pathsFor(env.platform).join(desktopConfigDir(env), DESKTOP_CONFIG);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
