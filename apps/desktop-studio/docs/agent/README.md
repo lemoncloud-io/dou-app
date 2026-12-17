@@ -20,7 +20,7 @@ The shell starts one `dou --profile <dir> serve` per profile, or uses the one al
 
 Without a `dou` beside the app (or, in a debug build, `DOU_CLI_BIN` / `DOU_CLI_NODE_SCRIPT`) the engine shows as stopped, and every tab that needs it reports that `mcp.sock` does not answer.
 
-The `dou` beside the app needs the stage's server address: the build bakes it as a preset (`DOU_PRESET_DEV_ENV_FILE` or `DOU_PRESET_PROD_ENV_FILE` when the sidecar is built), or the profile folder holds a `dou.env` that the shell passes as `--env-file`. A local `DOU_CLI_NODE_SCRIPT` build has neither unless you add `dou.env`. Without an address, Sign in fails at once and the Agent tab says the build has no server address (`reason: 'no_server'` from `dou/pair/start`).
+The `dou` beside the app needs the stage's server address: the build bakes it as a preset (`DOU_PRESET_DEV_ENV_FILE` or `DOU_PRESET_PROD_ENV_FILE` when the sidecar is built), or the profile folder holds a `dou.env` that the shell passes as `--env-file`. A local `DOU_CLI_NODE_SCRIPT` build has neither unless you add `dou.env`. Without an address, Sign in fails at once and the Agent tab says the build has no server address (`reason: 'no_server'` from `dou/pair/start`). Every Studio build bakes both stages' presets, so a `dev` profile in the prod Studio has its address too; an engine that exits for want of one is not restarted and the Environment tab offers an env file ([Env file](../shell/README.md#env-file)).
 
 ## Running dou on its own
 
