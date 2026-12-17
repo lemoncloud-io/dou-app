@@ -5,7 +5,7 @@ const MANIFEST = 'public/.well-known/chatic-app.json';
 export const en: Messages = {
     title: 'Chatic app check',
     groups: {
-        manifest: 'Manifest',
+        meta: 'Name, icon and display (meta tags)',
         permissions: 'Permissions',
         code: 'Code',
         bundle: 'Bundle',
@@ -17,9 +17,59 @@ export const en: Messages = {
         cloudData: 'Cloud data',
     },
     rules: {
-        'manifest/missing': {
-            problem: () => 'There is no manifest',
-            fix: () => `create ${MANIFEST} with manifestVersion 1, a name and the permissions the page uses`,
+        'meta/missing': {
+            problem: () => 'The page does not say its name, icon or permissions',
+            fix: () =>
+                'write them as tags in the <head> of index.html: <meta name="application-name" content="…">, <meta name="description" content="…">, <link rel="icon" href="./icon.png">, <meta name="chatic:permissions" content="">',
+        },
+        'meta/name': {
+            problem: () => 'The page has no usable name',
+            fix: () => 'write <meta name="application-name" content="…"> in index.html, 1 to 100 characters',
+        },
+        'meta/description': {
+            problem: () => 'The page has no description',
+            fix: () => 'write <meta name="description" content="…"> in index.html: one line on what it does',
+        },
+        'meta/icon': {
+            problem: icon => (icon ? `The icon ${icon} is not in the build` : 'The page has no icon'),
+            fix: () => 'put the picture in public/ and point at it: <link rel="icon" href="./icon.png">',
+        },
+        'meta/permissions': {
+            problem: () => 'The page does not say which permissions it asks for',
+            fix: () => 'write <meta name="chatic:permissions" content=""> in index.html, empty when it asks for none',
+        },
+        'meta/unknown-permission': {
+            problem: permission => `"${permission}" is not a permission the app knows`,
+            fix: () => 'remove it from chatic:permissions, or fix its spelling',
+        },
+        'meta/display': {
+            problem: () => '"chatic:display" is not one the app knows',
+            fix: () => 'use "clean", "titled" or "immersive"',
+        },
+        'meta/orientation': {
+            problem: () => '"chatic:orientation" is not one the app knows',
+            fix: () => 'use "any", "portrait" or "landscape"',
+        },
+        'meta/script-only': {
+            problem: tag => `The code adds the "${tag}" tag while the page runs; the app never sees it`,
+            fix: () => 'write the tag in index.html itself, and take it out of the code',
+        },
+        'meta/unused-permission': {
+            problem: permission => `The page asks for "${permission}" and never uses it`,
+            fix: permission => `remove "${permission}" from chatic:permissions in index.html`,
+        },
+        'meta/missing-permission': {
+            problem: permission => `The page uses something that needs "${permission}", and does not ask for it`,
+            fix: permission => `add "${permission}" to chatic:permissions in index.html`,
+        },
+        'meta/manifest-only': {
+            problem: () => 'The page says its name and permissions in a manifest only',
+            fix: () =>
+                `move them to tags in index.html (application-name, chatic:permissions, …); the app still reads ${MANIFEST}, for now`,
+        },
+        'meta/manifest-ignored': {
+            problem: () => 'The page has tags and a manifest; the app reads only the tags',
+            fix: () => `delete ${MANIFEST}`,
         },
         'manifest/invalid': {
             problem: () => 'The manifest cannot be read',
@@ -90,8 +140,8 @@ export const en: Messages = {
             fix: () => 'run your build (npm run build), then verify again',
         },
         'bundle/layout': {
-            problem: () => 'The build folder is missing index.html or the manifest at its top',
-            fix: () => `put the manifest at ${MANIFEST} and build again`,
+            problem: () => 'The build folder has no built index.html at its top',
+            fix: () => 'build again (npm run build), and keep index.html at the top of the project',
         },
         'bundle/build-output-only': {
             problem: () => 'The build folder has files that are not build output (sources, maps, dotfiles)',
@@ -202,6 +252,7 @@ export const en: Messages = {
     },
     passed: '✓ Ready to hand over.',
     failed: count => `✗ ${count} thing(s) to fix.`,
+    warned: count => `! ${count} warning(s) above: worth fixing, and they do not stop the hand-over.`,
     noScenarioFile: "Screen checks were skipped: add chatic-apps.scenarios.ts to try each screen's back and clean-up.",
     notBuilt: 'Behaviour checks were skipped: build the page first.',
     talksTo: hosts => `The page talks to: ${hosts} — check what each one receives.`,
@@ -211,6 +262,7 @@ export const en: Messages = {
     bundleFailed: reason => `✗ Could not pack the page: ${reason}`,
     init: {
         askName: fallback => `Name of the mini-app, as people will see it (Enter for "${fallback}"): `,
+        description: 'One line on what this mini-app does.',
         notEmpty: dir => `${dir} already has files in it. Run init in an empty folder, or name a new one.`,
         unknownPermission: names => `Unknown permission(s): ${names}.`,
         sdkFileMissing: file => `${file} is missing: install @lemoncloud/chatic-apps-sdk 0.3.1 or later.`,
@@ -232,7 +284,7 @@ export const en: Messages = {
                 `- Name: ${facts.name}`,
                 `- Made with \`chatic-apps init\`, template \`${facts.template}\`; the plan and progress are in \`MINIAPP.md\`.`,
                 `- Packages: ${facts.sdk}, ${facts.devtools}. \`GUIDE.md\` and \`README.md\` are in \`node_modules/@lemoncloud/chatic-apps-sdk/\`.`,
-                '- Manifest: `public/.well-known/chatic-app.json` — its permissions, display and orientation are the truth, not this file.',
+                '- Name, description, icon, permissions, display and orientation: the meta tags in `index.html` are the truth, not this file. Change them there; the app reads only the tags written in that file.',
                 '- Done means `npm run build` and then `npm run verify` ends with "Ready to hand over".',
             ].join('\n'),
     },

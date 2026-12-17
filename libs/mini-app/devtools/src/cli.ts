@@ -1,11 +1,11 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { relative, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 
 import { bundle } from './bundle';
 import { check, formatCheck } from './check';
 import { loadScenarioConfig } from './config';
 import { InitError, TEMPLATES, init, runInstall, type Template } from './init';
+import { readDeclared } from './meta';
 import { loadDist } from './page';
 import { SCENARIOS, formatScenarios, runScenarios, type ScenarioName } from './scenarios';
 import { MESSAGES, formatVerify, systemLanguage, verify, type Language } from './verify';
@@ -26,7 +26,7 @@ const USAGE = `Usage:
 
 Advanced, for CI:
   chatic-apps check [--root <dir>] [--src <dir>] [--dist <dir>] [--json]
-      Checks the manifest, the source and the built bundle against the rules.
+      Checks the meta tags, the source and the built bundle against the rules.
   chatic-apps scenarios [--root <dir>] [--dist <dir>] [--mock <module>] [--only <name,...>] [--json]
       Runs the built page against the library's mock of the app, scenario by scenario.
 
@@ -133,11 +133,7 @@ const main = async (args: string[]): Promise<number> => {
 
     if (command === 'scenarios') {
         const distDir = resolve(root, dist);
-        const manifestPath = join(distDir, '.well-known', 'chatic-app.json');
-        const manifest = existsSync(manifestPath)
-            ? (JSON.parse(readFileSync(manifestPath, 'utf8')) as { permissions?: unknown; display?: unknown })
-            : {};
-        const permissions = Array.isArray(manifest.permissions) ? manifest.permissions.map(String) : [];
+        const { permissions, display } = readDeclared(distDir);
         const { config, file } = loadScenarioConfig(root);
         const only = option(args, 'only')?.split(',');
         const unknown = only?.filter(name => !Object.hasOwn(SCENARIOS, name)) ?? [];
@@ -148,7 +144,7 @@ const main = async (args: string[]): Promise<number> => {
         const results = await runScenarios({
             source: await loadDist(distDir),
             permissions,
-            display: typeof manifest.display === 'string' ? manifest.display : undefined,
+            display,
             config,
             mockModule: option(args, 'mock'),
             resolveDir: root,

@@ -6,7 +6,8 @@ import { listFiles } from './files';
 
 /**
  * `bundle`: packs a built page into the zip that is handed over — the build folder's contents at the
- * top of the archive (`index.html`, `.well-known/chatic-app.json`, `assets/…`) and nothing else.
+ * top of the archive (`index.html`, its icon, `assets/…`, and a manifest if the page still has one) and
+ * nothing else.
  * Entries are sorted and dated 1980-01-01, so the same build always packs to the same bytes.
  */
 
@@ -26,7 +27,7 @@ export interface BundleResult {
     bytes: number;
 }
 
-const REQUIRED = ['index.html', '.well-known/chatic-app.json'];
+const REQUIRED = ['index.html'];
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
     let c = n;

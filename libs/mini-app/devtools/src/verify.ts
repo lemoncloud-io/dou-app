@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { check, type CheckResult, type RuleId } from './check';
@@ -6,6 +6,7 @@ import { loadScenarioConfig } from './config';
 import { en } from './i18n/en';
 import { ko } from './i18n/ko';
 import { GROUPS, type GroupId, type Messages } from './i18n/messages';
+import { readDeclared } from './meta';
 import { loadDist } from './page';
 import { SCREENLESS_SCENARIOS, runScenarios, type ScenarioName, type ScenarioResult } from './scenarios';
 
@@ -20,13 +21,25 @@ export type Language = 'en' | 'ko';
 export const MESSAGES: Record<Language, Messages> = { en, ko };
 
 const RULE_GROUPS: Record<RuleId, GroupId> = {
-    'manifest/missing': 'manifest',
-    'manifest/invalid': 'manifest',
-    'manifest/version': 'manifest',
-    'manifest/name': 'manifest',
-    'manifest/unknown-field': 'manifest',
-    'manifest/display': 'manifest',
-    'manifest/orientation': 'manifest',
+    'meta/missing': 'meta',
+    'meta/name': 'meta',
+    'meta/description': 'meta',
+    'meta/icon': 'meta',
+    'meta/display': 'meta',
+    'meta/orientation': 'meta',
+    'meta/script-only': 'meta',
+    'meta/manifest-only': 'meta',
+    'meta/manifest-ignored': 'meta',
+    'meta/permissions': 'permissions',
+    'meta/unknown-permission': 'permissions',
+    'meta/unused-permission': 'permissions',
+    'meta/missing-permission': 'permissions',
+    'manifest/invalid': 'meta',
+    'manifest/version': 'meta',
+    'manifest/name': 'meta',
+    'manifest/unknown-field': 'meta',
+    'manifest/display': 'meta',
+    'manifest/orientation': 'meta',
     'manifest/unknown-permission': 'permissions',
     'manifest/unused-permission': 'permissions',
     'manifest/missing-permission': 'permissions',
@@ -70,9 +83,12 @@ export interface VerifyItem {
     where?: string;
     /** The checker rule or scenario behind it, for `--details`. */
     source: string;
+    /** Said, and does not stop the hand-over. */
+    warning?: boolean;
 }
 
 export interface VerifyResult {
+    /** Nothing to fix; warnings pass. */
     ok: boolean;
     language: Language;
     items: VerifyItem[];
@@ -125,6 +141,7 @@ export const verify = async (options: VerifyOptions): Promise<VerifyResult> => {
             fix: rule.fix(subject),
             where: finding.file ? `${finding.file}${finding.line ? `:${finding.line}` : ''}` : undefined,
             source: finding.rule,
+            ...(finding.severity === 'warning' ? { warning: true } : {}),
         };
     });
 
@@ -132,19 +149,7 @@ export const verify = async (options: VerifyOptions): Promise<VerifyResult> => {
     const { config, file } = loadScenarioConfig(root);
     let scenarios: ScenarioResult[] = [];
     if (built) {
-        const manifestPath = join(distDir, '.well-known', 'chatic-app.json');
-        let permissions: string[] = [];
-        let display: string | undefined;
-        try {
-            const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
-                permissions?: unknown;
-                display?: unknown;
-            };
-            if (Array.isArray(manifest.permissions)) permissions = manifest.permissions.map(String);
-            if (typeof manifest.display === 'string') display = manifest.display;
-        } catch {
-            // The checker has said what is wrong with the manifest; the scenarios run with no permission.
-        }
+        const { permissions, display } = readDeclared(distDir);
         scenarios = await runScenarios({
             source: await loadDist(distDir),
             permissions,
@@ -170,10 +175,10 @@ export const verify = async (options: VerifyOptions): Promise<VerifyResult> => {
         }
     }
 
-    const ran = new Set<GroupId>(['manifest', 'permissions', 'code', 'bundle']);
+    const ran = new Set<GroupId>(['meta', 'permissions', 'code', 'bundle']);
     for (const result of scenarios) if (result.ran) ran.add(SCENARIO_GROUPS[result.name]);
     return {
-        ok: items.length === 0,
+        ok: items.every(item => item.warning),
         language,
         items,
         groups: GROUPS.filter(group => ran.has(group)),
@@ -190,15 +195,11 @@ export const formatVerify = (result: VerifyResult, { details = false } = {}): st
     const lines: string[] = [text.title, ''];
     for (const group of result.groups) {
         const items = result.items.filter(item => item.group === group);
-        if (items.length === 0) {
-            lines.push(`✓ ${text.groups[group]}`);
-            continue;
-        }
-        lines.push(`✗ ${text.groups[group]}`);
+        lines.push(`${items.some(item => !item.warning) ? '✗' : '✓'} ${text.groups[group]}`);
         for (const item of items) {
             const where = item.where ? ` (${item.where})` : '';
             const source = details ? `  [${item.source}]` : '';
-            lines.push(`  • ${item.problem}${where} → ${item.fix}${source}`);
+            lines.push(`  ${item.warning ? '!' : '•'} ${item.problem}${where} → ${item.fix}${source}`);
         }
     }
     const notes: string[] = [];
@@ -210,7 +211,10 @@ export const formatVerify = (result: VerifyResult, { details = false } = {}): st
         notes.push(text.bundle(result.check.bundle.files, (result.check.bundle.bytes / 1024).toFixed(1)));
     }
     if (notes.length) lines.push('', ...notes);
-    lines.push('', result.ok ? text.passed : text.failed(result.items.length));
+    const toFix = result.items.filter(item => !item.warning).length;
+    const warnings = result.items.length - toFix;
+    lines.push('', result.ok ? text.passed : text.failed(toFix));
+    if (warnings) lines.push(text.warned(warnings));
     if (!result.ok && !details) lines.push(text.detailsHint);
     return lines.join('\n');
 };

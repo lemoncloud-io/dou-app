@@ -70,13 +70,13 @@ describe('formatVerify', () => {
         items: [
             {
                 group: 'permissions',
-                problem: (language === 'en' ? en : ko).rules['manifest/missing-permission'].problem('share'),
-                fix: (language === 'en' ? en : ko).rules['manifest/missing-permission'].fix('share'),
+                problem: (language === 'en' ? en : ko).rules['meta/missing-permission'].problem('share'),
+                fix: (language === 'en' ? en : ko).rules['meta/missing-permission'].fix('share'),
                 where: 'src/app.ts:12',
-                source: 'manifest/missing-permission',
+                source: 'meta/missing-permission',
             },
         ],
-        groups: ['manifest', 'permissions', 'code', 'bundle', 'start'],
+        groups: ['meta', 'permissions', 'code', 'bundle', 'start'],
         screensSkipped: true,
         scenariosSkipped: false,
         check: {
@@ -84,6 +84,7 @@ describe('formatVerify', () => {
             findings: [],
             networkTargets: [],
             bundle: { files: 4, bytes: 23_552, byType: {} },
+            source: 'tags',
             permissions: [],
         },
         scenarios: [],
@@ -91,25 +92,47 @@ describe('formatVerify', () => {
 
     it('folds passing groups and gives one plain line per problem, without rule names', () => {
         const out = formatVerify(result('en'));
-        expect(out).toContain('✓ Manifest');
+        expect(out).toContain('✓ Name, icon and display (meta tags)');
         expect(out).toContain('✗ Permissions');
         expect(out).toContain(
-            '  • The page uses something that needs "share", and does not ask for it (src/app.ts:12) → add "share" to the manifest\'s permissions'
+            '  • The page uses something that needs "share", and does not ask for it (src/app.ts:12) → add "share" to chatic:permissions in index.html'
         );
-        expect(out).not.toContain('manifest/missing-permission');
+        expect(out).not.toContain('meta/missing-permission');
         expect(out).toContain('Screen checks were skipped: add chatic-apps.scenarios.ts');
         expect(out).toContain('Bundle: 4 files, 23.0 KB.');
         expect(out).toContain('✗ 1 thing(s) to fix.');
     });
 
     it('shows the rule names with details', () => {
-        expect(formatVerify(result('en'), { details: true })).toContain('[manifest/missing-permission]');
+        expect(formatVerify(result('en'), { details: true })).toContain('[meta/missing-permission]');
+    });
+
+    it('says a warning under a passing group, and still hands over', () => {
+        const passing: VerifyResult = {
+            ...result('en'),
+            ok: true,
+            items: [
+                {
+                    group: 'meta',
+                    problem: en.rules['meta/manifest-only'].problem(''),
+                    fix: en.rules['meta/manifest-only'].fix(''),
+                    source: 'meta/manifest-only',
+                    warning: true,
+                },
+            ],
+        };
+        const out = formatVerify(passing);
+        expect(out).toContain(
+            '✓ Name, icon and display (meta tags)\n  ! The page says its name and permissions in a manifest only'
+        );
+        expect(out).toContain('✓ Ready to hand over.');
+        expect(out).toContain('! 1 warning(s) above');
     });
 
     it('speaks Korean', () => {
         const out = formatVerify(result('ko'));
         expect(out).toContain('✗ 권한');
-        expect(out).toContain('(src/app.ts:12) → 매니페스트의 permissions에 "share" 권한을 넣으세요');
+        expect(out).toContain('(src/app.ts:12) → index.html의 chatic:permissions에 "share" 권한을 넣으세요');
         expect(out).toContain('✗ 고칠 것 1개.');
     });
 });
@@ -141,9 +164,7 @@ describe('verify', () => {
             const result = await verify({ root, language: 'en' });
             expect(result.ok).toBe(false);
             expect(result.scenariosSkipped).toBe(true);
-            expect(result.items.map(item => item.source)).toEqual(
-                expect.arrayContaining(['bundle/missing', 'manifest/missing'])
-            );
+            expect(result.items.map(item => item.source)).toEqual(['bundle/missing']);
             const out = formatVerify(result);
             expect(out).toContain('The page is not built yet → run your build (npm run build), then verify again');
             expect(out).toContain('Behaviour checks were skipped: build the page first.');

@@ -5,7 +5,7 @@ const MANIFEST = 'public/.well-known/chatic-app.json';
 export const ko: Messages = {
     title: 'Chatic 앱 검사',
     groups: {
-        manifest: '매니페스트',
+        meta: '이름 · 아이콘 · 화면(메타태그)',
         permissions: '권한',
         code: '코드',
         bundle: '번들',
@@ -17,9 +17,60 @@ export const ko: Messages = {
         cloudData: '클라우드 데이터',
     },
     rules: {
-        'manifest/missing': {
-            problem: () => '매니페스트가 없습니다',
-            fix: () => `${MANIFEST}를 만들고 manifestVersion 1, 이름, 페이지가 쓰는 권한을 넣으세요`,
+        'meta/missing': {
+            problem: () => '페이지가 이름 · 아이콘 · 권한을 밝히지 않습니다',
+            fix: () =>
+                'index.html의 <head>에 태그로 쓰세요: <meta name="application-name" content="…">, <meta name="description" content="…">, <link rel="icon" href="./icon.png">, <meta name="chatic:permissions" content="">',
+        },
+        'meta/name': {
+            problem: () => '페이지에 쓸 수 있는 이름이 없습니다',
+            fix: () => 'index.html에 <meta name="application-name" content="…">를 1~100자로 쓰세요',
+        },
+        'meta/description': {
+            problem: () => '페이지에 설명이 없습니다',
+            fix: () => 'index.html에 <meta name="description" content="…">로 무엇을 하는지 한 줄 쓰세요',
+        },
+        'meta/icon': {
+            problem: icon => (icon ? `아이콘 ${icon}이 빌드 결과에 없습니다` : '페이지에 아이콘이 없습니다'),
+            fix: () => '그림을 public/에 두고 가리키세요: <link rel="icon" href="./icon.png">',
+        },
+        'meta/permissions': {
+            problem: () => '페이지가 어떤 권한을 요청하는지 밝히지 않습니다',
+            fix: () =>
+                'index.html에 <meta name="chatic:permissions" content="">를 쓰세요. 요청할 권한이 없으면 비워 둡니다',
+        },
+        'meta/unknown-permission': {
+            problem: permission => `"${permission}" 권한은 앱이 모릅니다`,
+            fix: () => 'chatic:permissions에서 지우거나 철자를 고치세요',
+        },
+        'meta/display': {
+            problem: () => '"chatic:display" 값을 앱이 모릅니다',
+            fix: () => '"clean", "titled", "immersive" 중 하나를 쓰세요',
+        },
+        'meta/orientation': {
+            problem: () => '"chatic:orientation" 값을 앱이 모릅니다',
+            fix: () => '"any", "portrait", "landscape" 중 하나를 쓰세요',
+        },
+        'meta/script-only': {
+            problem: tag => `코드가 페이지 실행 중에 "${tag}" 태그를 넣습니다. 앱은 이 태그를 보지 못합니다`,
+            fix: () => '태그를 index.html에 직접 쓰고 코드에서 빼세요',
+        },
+        'meta/unused-permission': {
+            problem: permission => `"${permission}" 권한을 요청하지만 쓰지 않습니다`,
+            fix: permission => `index.html의 chatic:permissions에서 "${permission}" 권한을 지우세요`,
+        },
+        'meta/missing-permission': {
+            problem: permission => `"${permission}" 권한이 필요한 기능을 쓰는데 요청하지 않았습니다`,
+            fix: permission => `index.html의 chatic:permissions에 "${permission}" 권한을 넣으세요`,
+        },
+        'meta/manifest-only': {
+            problem: () => '페이지가 이름과 권한을 매니페스트에만 적었습니다',
+            fix: () =>
+                `index.html의 태그(application-name, chatic:permissions 등)로 옮기세요. 앱은 아직 ${MANIFEST}도 읽습니다`,
+        },
+        'meta/manifest-ignored': {
+            problem: () => '페이지에 태그와 매니페스트가 같이 있습니다. 앱은 태그만 읽습니다',
+            fix: () => `${MANIFEST}를 지우세요`,
         },
         'manifest/invalid': {
             problem: () => '매니페스트를 읽을 수 없습니다',
@@ -90,8 +141,8 @@ export const ko: Messages = {
             fix: () => '빌드(npm run build)한 뒤 다시 검사하세요',
         },
         'bundle/layout': {
-            problem: () => '빌드 폴더 맨 위에 index.html이나 매니페스트가 없습니다',
-            fix: () => `매니페스트를 ${MANIFEST}에 두고 다시 빌드하세요`,
+            problem: () => '빌드 폴더 맨 위에 빌드된 index.html이 없습니다',
+            fix: () => '다시 빌드(npm run build)하고, index.html은 프로젝트 맨 위에 두세요',
         },
         'bundle/build-output-only': {
             problem: () => '빌드 폴더에 빌드 결과가 아닌 파일(소스, 맵, 숨김 파일)이 있습니다',
@@ -202,6 +253,7 @@ export const ko: Messages = {
     },
     passed: '✓ 넘길 준비가 됐습니다.',
     failed: count => `✗ 고칠 것 ${count}개.`,
+    warned: count => `! 위 경고 ${count}개: 고치면 좋고, 넘기는 것을 막지는 않습니다.`,
     noScenarioFile:
         '화면 이동 검사는 건너뛰었습니다: 화면마다 뒤로가기와 정리를 검사하려면 chatic-apps.scenarios.ts를 두세요.',
     notBuilt: '동작 검사는 건너뛰었습니다: 먼저 페이지를 빌드하세요.',
@@ -212,6 +264,7 @@ export const ko: Messages = {
     bundleFailed: reason => `✗ 페이지를 묶지 못했습니다: ${reason}`,
     init: {
         askName: fallback => `화면에 보일 미니앱 이름 (Enter면 "${fallback}"): `,
+        description: '이 미니앱이 하는 일을 한 줄로 적어 주세요.',
         notEmpty: dir => `${dir}에 이미 파일이 있습니다. 빈 폴더에서 init을 실행하거나 새 폴더 이름을 주세요.`,
         unknownPermission: names => `모르는 권한: ${names}.`,
         sdkFileMissing: file => `${file}이 없습니다: @lemoncloud/chatic-apps-sdk 0.3.1 이상을 설치하세요.`,
@@ -232,7 +285,7 @@ export const ko: Messages = {
                 `- 이름: ${facts.name}`,
                 `- \`chatic-apps init\`으로 만들었다. 템플릿 \`${facts.template}\`. 계획과 진행 상황은 \`MINIAPP.md\`에 있다.`,
                 `- 패키지: ${facts.sdk}, ${facts.devtools}. \`GUIDE.ko.md\`와 \`README.ko.md\`는 \`node_modules/@lemoncloud/chatic-apps-sdk/\`에 있다.`,
-                '- 매니페스트: `public/.well-known/chatic-app.json` — 권한 · display · orientation은 이 파일이 아니라 매니페스트가 정본이다.',
+                '- 이름 · 설명 · 아이콘 · 권한 · display · orientation: 이 파일이 아니라 `index.html`의 메타태그가 정본이다. 바꿀 때는 거기서 바꾼다. 앱은 그 파일에 적힌 태그만 읽는다.',
                 '- 끝났다는 것은 `npm run build` 뒤 `npm run verify`가 "넘길 준비가 됐습니다"로 끝나는 것이다.',
             ].join('\n'),
     },

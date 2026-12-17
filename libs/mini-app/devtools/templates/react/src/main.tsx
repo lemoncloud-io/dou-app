@@ -3,15 +3,22 @@ import { installChaticAppsMock, type MockPermission } from '@lemoncloud/chatic-a
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import manifest from '../public/.well-known/chatic-app.json';
 import { App, type Progress } from './App';
 import { mockData } from './mockData';
+
+/** A tag of index.html: the page says its name and permissions there, where the app reads them. */
+const meta = (name: string) => document.querySelector(`meta[name="${name}"]`)?.getAttribute('content') ?? '';
+const permissions = () =>
+    meta('chatic:permissions')
+        .split(',')
+        .map(name => name.trim())
+        .filter(Boolean) as MockPermission[];
 
 const root = document.getElementById('app') as HTMLElement;
 
 async function main() {
     if (import.meta.env.DEV) {
-        installChaticAppsMock({ permissions: manifest.permissions as MockPermission[], data: mockData });
+        installChaticAppsMock({ permissions: permissions(), data: mockData });
     }
     try {
         const apps = await connect();
@@ -28,7 +35,7 @@ async function main() {
 
         createRoot(root).render(
             <StrictMode>
-                <App apps={apps} name={manifest.name} progress={progress} />
+                <App apps={apps} name={meta('application-name') || document.title} progress={progress} />
             </StrictMode>
         );
     } catch (error) {

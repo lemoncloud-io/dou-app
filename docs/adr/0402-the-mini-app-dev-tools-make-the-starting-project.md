@@ -6,6 +6,8 @@
 > · Amends: "It carries its own starting files" and the rejected "starter generator command" of
 > [ADR-0355](./0355-the-mini-app-sdk-ships-a-skill-that-leads-an-author-by-questions.md)
 > · Related: [ADR-0351](./0351-mini-app-dev-tools-are-a-package-beside-the-sdk-not-in-it.md)
+> · Amended by: [ADR-0433](./0433-the-mini-app-dev-tools-make-and-check-meta-tags.md) — the assistant edits the meta tags in
+> `index.html`, and `init` writes no manifest
 
 ## Context
 

@@ -577,7 +577,6 @@
     "libs/host/mobile/src/report/nativeErrorDetection.ts": {"comments":1},
     "libs/host/mobile/src/unfurl/UnfurlService.test.ts": {"asAny":7,"comments":1},
     "libs/host/mobile/src/unfurl/UnfurlService.ts": {"comments":1},
-    "libs/mini-app/devtools/src/verify.ts": {"comments":1},
     "libs/mini-app/sdk/src/client.test.ts": {"asAny":1},
     "libs/mini-app/sdk/src/client.ts": {"comments":1},
     "libs/mini-app/sdk/src/runtimeTypes.test.ts": {"comments":5,"tsExpectError":10},

@@ -72,13 +72,28 @@ describe('bundle', () => {
 
     it('refuses a folder that is not built, or not a page', () => {
         const empty = project({ 'src/main.ts': '' });
-        const noManifest = project({ 'dist/index.html': 'x' });
+        const noPage = project({ 'dist/assets/index.js': 'x' });
         try {
             expect(() => bundle({ root: empty })).toThrow(/build the page first/);
-            expect(() => bundle({ root: noManifest })).toThrow(/chatic-app\.json missing/);
+            expect(() => bundle({ root: noPage })).toThrow(/index\.html missing/);
         } finally {
             rmSync(empty, { recursive: true, force: true });
-            rmSync(noManifest, { recursive: true, force: true });
+            rmSync(noPage, { recursive: true, force: true });
+        }
+    });
+
+    it('packs a build with meta tags and no manifest', () => {
+        const root = project({
+            'dist/index.html': '<meta name="chatic:permissions" content="">',
+            'dist/icon.png': 'png',
+        });
+        try {
+            expect(readZip(readFileSync(bundle({ root }).file)).map(entry => entry.name)).toEqual([
+                'icon.png',
+                'index.html',
+            ]);
+        } finally {
+            rmSync(root, { recursive: true, force: true });
         }
     });
 
