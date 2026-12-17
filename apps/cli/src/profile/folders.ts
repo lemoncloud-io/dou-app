@@ -9,6 +9,9 @@ import { STAGE_FILE } from './index';
 export const HUB_FILE = 'hub.json';
 export const NAME_FILE = 'profile.json';
 export const NAME_LIMIT = 40;
+export const PROFILE_KINDS = ['dou-web', 'mini-app'] as const;
+export type ProfileKind = (typeof PROFILE_KINDS)[number];
+export const DEFAULT_KIND: ProfileKind = 'dou-web';
 const MAX_NUMBER = 0xffff_ffff;
 const WHITESPACE = /[\t\n\v\f\r \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]/gu;
 const CONTROL = /\p{Cc}/gu;
@@ -76,15 +79,29 @@ export const cleanName = (name: string): string =>
             .join('')
     );
 
-export const readName = (dir: string): string | null => {
+const readFields = (dir: string): Record<string, unknown> => {
     try {
         const value: unknown = JSON.parse(readFileSync(join(dir, NAME_FILE), 'utf8'));
-        const name = (value as { name?: unknown } | null)?.name;
-        return typeof name === 'string' ? cleanName(name) || null : null;
+        return value !== null && typeof value === 'object' && !Array.isArray(value)
+            ? (value as Record<string, unknown>)
+            : {};
     } catch {
-        return null;
+        return {};
     }
 };
+
+export const isProfileKind = (value: unknown): value is ProfileKind =>
+    typeof value === 'string' && (PROFILE_KINDS as readonly string[]).includes(value);
+
+export const kindOfFields = (fields: Record<string, unknown>): ProfileKind =>
+    isProfileKind(fields.kind) ? fields.kind : DEFAULT_KIND;
+
+export const readName = (dir: string): string | null => {
+    const name = readFields(dir).name;
+    return typeof name === 'string' ? cleanName(name) || null : null;
+};
+
+export const readKind = (dir: string): ProfileKind => kindOfFields(readFields(dir));
 
 export const writeAtomic = (file: string, text: string): void => {
     const staged = `${file}.${process.pid}.${randomUUID().slice(0, 8)}.tmp`;
@@ -92,14 +109,19 @@ export const writeAtomic = (file: string, text: string): void => {
     renameSync(staged, file);
 };
 
-export const writeName = (dir: string, name: string): string | null => {
-    const clean = cleanName(name);
+const writeFields = (dir: string, name: string | null, kind: ProfileKind): void => {
     const file = join(dir, NAME_FILE);
-    if (!clean) {
+    const fields = { ...(name ? { name } : {}), ...(kind !== DEFAULT_KIND ? { kind } : {}) };
+    if (Object.keys(fields).length === 0) {
         rmSync(file, { force: true });
-        return null;
+        return;
     }
-    writeAtomic(file, `${JSON.stringify({ name: clean })}\n`);
+    writeAtomic(file, `${JSON.stringify(fields)}\n`);
+};
+
+export const writeName = (dir: string, name: string): string | null => {
+    const clean = cleanName(name) || null;
+    writeFields(dir, clean, readKind(dir));
     return clean;
 };
 
@@ -162,7 +184,7 @@ export const nextFolder = (roots: ProfileRoots): string => {
 
 const MAX_CREATE_TRIES = 20;
 
-export const createFolder = (roots: ProfileRoots, name?: string): string => {
+export const createFolder = (roots: ProfileRoots, name?: string, kind: ProfileKind = DEFAULT_KIND): string => {
     mkdirSync(roots.root, { recursive: true, mode: 0o700 });
     let dir = nextFolder(roots);
     for (let tries = 0; ; tries += 1) {
@@ -176,7 +198,7 @@ export const createFolder = (roots: ProfileRoots, name?: string): string => {
     }
     writeFileSync(join(dir, STAGE_FILE), `${roots.stage}\n`, { mode: 0o600 });
     retireFolder(roots, dir);
-    if (name) writeName(dir, name);
+    writeFields(dir, name ? cleanName(name) || null : null, kind);
     return dir;
 };
 

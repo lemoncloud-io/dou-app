@@ -16,7 +16,8 @@ use subview::{Entry, MESSAGE_LIMIT, OpenRequest, Refusal, Trust, parse_dev, pars
 use tauri::ipc::CapabilityBuilder;
 use tauri::webview::NewWindowResponse;
 use tauri::{
-    AppHandle, Manager, Webview, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+    AppHandle, LogicalPosition, LogicalSize, Manager, Webview, WebviewBuilder, WebviewUrl,
+    WebviewWindowBuilder, WindowEvent,
 };
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 use tauri_plugin_opener::OpenerExt;
@@ -28,6 +29,7 @@ use crate::bridge::push_event;
 use crate::globals::language_subtag;
 use crate::profile_host::{ProfileHost, ProfileId, Scoped};
 use crate::shell_host::Running;
+use crate::studio::mini_app::{self, Journal};
 
 const MANIFEST_TIMEOUT: Duration = Duration::from_secs(3);
 const MANIFEST_LIMIT: usize = 64 * 1024;
@@ -37,6 +39,7 @@ pub struct SubHost {
     live: Mutex<Option<Live>>,
     served: Mutex<HashMap<PathBuf, u16>>,
     records: Arc<Records>,
+    journal: Arc<Journal>,
 }
 
 /// What the shell keeps for mini-app origins, under `mini-apps/` in the shell
@@ -178,9 +181,31 @@ fn closed_event(app: &SubScope, view_id: &str, reason: &str, result: Option<&Val
 }
 
 fn destroy_window(app: &SubScope, view_id: &str) {
-    if let Some(window) = app.get_webview_window(&app.label(view_id)) {
+    let label = app.label(view_id);
+    if let Some(window) = app.get_webview_window(&label) {
         let _ = window.destroy();
+    } else if let Some(view) = app.get_webview(&label) {
+        let _ = view.close();
+        if let Some(main) = crate::window::main_window(app) {
+            crate::studio::apply(&main);
+        }
     }
+}
+
+/// A mini-app profile shows its mini-app on the stage, where a DoU web profile shows the DoU web.
+fn on_stage(app: &SubScope) -> bool {
+    app.host
+        .upgrade()
+        .is_some_and(|host| crate::studio::kind::is_mini_app(&host))
+        && crate::window::main_window(app).is_some()
+}
+
+/// The mini-app a mini-app profile shows on the stage, if one is open.
+pub fn stage_view(host: &ProfileHost) -> Option<Webview> {
+    let app = host.get::<SubScope>()?;
+    let label = app.label(&app.sub.views.current()?.view_id);
+    app.get_webview(&label)
+        .filter(|view| view.window().label() == crate::window::WINDOW)
 }
 
 fn close_view(
@@ -198,6 +223,10 @@ fn close_view(
 }
 
 pub fn reset_for_new_host(host: &ProfileHost) {
+    // A mini-app profile's mini-app does not hang on its DoU web: a reload of that page keeps it.
+    if crate::studio::kind::is_mini_app(host) {
+        return;
+    }
     let Some(app) = host.get::<SubScope>() else {
         return;
     };
@@ -247,8 +276,10 @@ fn new_host(app: &SubScope, entry: &Entry, user_key: bool) -> Arc<BridgeHost> {
     let mut host = BridgeHost::new(Config {
         version: BRIDGE_VERSION.to_string(),
         send_to_web: Arc::new(move |message| {
-            if let Some(window) = sender.get_webview_window(&send_label) {
-                let _ = window.eval(page::deliver_script(&origin, &message));
+            let (level, text) = mini_app::bridge_line(true, &message);
+            sender.sub.journal.record("bridge", level, text);
+            if let Some(view) = sender.get_webview(&send_label) {
+                let _ = view.eval(page::deliver_script(&origin, &message));
             }
         }),
         sub_webview_open_scope: None,
@@ -604,23 +635,50 @@ fn hand_off(app: &SubScope, view_id: &str, target: &Url) {
     }
 }
 
-fn isolate_storage<'a, R: tauri::Runtime, M: Manager<R>>(
-    app: &SubScope,
-    builder: WebviewWindowBuilder<'a, R, M>,
-    origin: &str,
-) -> WebviewWindowBuilder<'a, R, M> {
+/// The two builders a mini-app view is made with: its own window, or a view on the stage.
+trait Storage: Sized {
+    fn store_identifier(self, id: [u8; 16]) -> Self;
+    fn store_directory(self, dir: PathBuf) -> Self;
+}
+
+impl<'a, R: tauri::Runtime, M: Manager<R>> Storage for WebviewWindowBuilder<'a, R, M> {
+    #[cfg(target_os = "macos")]
+    fn store_identifier(self, id: [u8; 16]) -> Self {
+        self.data_store_identifier(id)
+    }
+    #[cfg(not(target_os = "macos"))]
+    fn store_identifier(self, _id: [u8; 16]) -> Self {
+        self
+    }
+    fn store_directory(self, dir: PathBuf) -> Self {
+        self.data_directory(dir)
+    }
+}
+
+impl<R: tauri::Runtime> Storage for WebviewBuilder<R> {
+    #[cfg(target_os = "macos")]
+    fn store_identifier(self, id: [u8; 16]) -> Self {
+        self.data_store_identifier(id)
+    }
+    #[cfg(not(target_os = "macos"))]
+    fn store_identifier(self, _id: [u8; 16]) -> Self {
+        self
+    }
+    fn store_directory(self, dir: PathBuf) -> Self {
+        self.data_directory(dir)
+    }
+}
+
+fn isolate_storage<B: Storage>(app: &SubScope, builder: B, origin: &str) -> B {
     let Some(running) = app.running() else {
         return builder;
     };
     let profile = uuid::Uuid::from_bytes(running.paths.store_identifier());
     let store = uuid::Uuid::new_v5(&profile, origin.as_bytes());
-    #[cfg(target_os = "macos")]
-    {
-        builder.data_store_identifier(*store.as_bytes())
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        builder.data_directory(
+    if cfg!(target_os = "macos") {
+        builder.store_identifier(*store.as_bytes())
+    } else {
+        builder.store_directory(
             running
                 .paths
                 .root()
@@ -659,18 +717,28 @@ fn build_window(
     entry: &Entry,
     display: Display,
     title: &str,
-) -> Result<WebviewWindow, String> {
+) -> Result<(), String> {
     let label = app.label(&entry.view_id);
     let url: Url = entry
         .url
         .parse()
         .map_err(|e: url::ParseError| e.to_string())?;
     let context = context_of(app, entry);
-    let script = page::page_script(&entry.origin, &context);
+    let mut script = page::page_script(&entry.origin, &context);
+    if entry.dev {
+        script.push('\n');
+        script.push_str(mini_app::CONSOLE_SCRIPT);
+    }
+    let stage = on_stage(app);
+    let capability = CapabilityBuilder::new(format!("sub-view-{}-{}", app.profile, entry.view_id))
+        .remote(format!("{}/*", entry.origin));
+    let capability = if stage {
+        capability.webview(&label)
+    } else {
+        capability.window(&label)
+    };
     app.add_capability(
-        CapabilityBuilder::new(format!("sub-view-{}-{}", app.profile, entry.view_id))
-            .remote(format!("{}/*", entry.origin))
-            .window(&label)
+        capability
             .permission("allow-sub-bridge-request")
             .permission("allow-sub-close-request"),
     )
@@ -684,6 +752,60 @@ fn build_window(
     let (popup_id, popup_origin) = (view_id.clone(), origin.clone());
     let title_app = app.clone();
     let title_id = view_id.clone();
+    let on_new_window = move |target: Url| match decide_navigation(target.as_str(), &popup_origin) {
+        Navigation::Load => {
+            if let Some(view) = popup_app.get_webview(&popup_app.label(&popup_id)) {
+                let _ = view.navigate(target);
+            }
+        }
+        Navigation::External => hand_off(&popup_app, &popup_id, &target),
+        Navigation::Block => {}
+    };
+    let on_title = move |document: String| {
+        let sub = host_state(&title_app);
+        let shown = lock(&sub.live)
+            .as_mut()
+            .filter(|l| l.entry.view_id == title_id)
+            .map(|l| {
+                l.titles.document = Some(document);
+                l.bar_title()
+            });
+        if let Some(shown) = shown {
+            refresh_title(&title_app, &title_id, &shown);
+        }
+    };
+
+    if stage && let Some(main) = crate::window::main_window(app) {
+        let builder = WebviewBuilder::new(&label, WebviewUrl::External(url))
+            .initialization_script(script)
+            .disable_drag_drop_handler()
+            .on_navigation(move |target| on_navigate(&nav_app, &nav_id, &nav_origin, target))
+            .on_new_window(move |target, _features| {
+                on_new_window(target);
+                NewWindowResponse::Deny
+            })
+            .on_download(|_, _| false)
+            .on_document_title_changed(move |_view, document| on_title(document));
+        let builder = isolate_storage(app, builder, &origin);
+        let rect = app
+            .host
+            .upgrade()
+            .and_then(|host| crate::studio::pane_of(&main, &host))
+            .map(|pane| pane.main);
+        let (position, size) = rect.map_or(
+            (LogicalPosition::new(0.0, 0.0), LogicalSize::new(1.0, 1.0)),
+            |rect| {
+                (
+                    LogicalPosition::new(rect.x, rect.y),
+                    LogicalSize::new(rect.width, rect.height),
+                )
+            },
+        );
+        main.add_child(builder, position, size)
+            .map_err(|e| e.to_string())?;
+        crate::studio::apply(&main);
+        return Ok(());
+    }
 
     let mut builder = WebviewWindowBuilder::new(&app.app, &label, WebviewUrl::External(url))
         .title(title)
@@ -692,32 +814,11 @@ fn build_window(
         .initialization_script(script)
         .on_navigation(move |target| on_navigate(&nav_app, &nav_id, &nav_origin, target))
         .on_new_window(move |target, _features| {
-            match decide_navigation(target.as_str(), &popup_origin) {
-                Navigation::Load => {
-                    if let Some(window) = popup_app.get_webview_window(&popup_app.label(&popup_id))
-                    {
-                        let _ = window.navigate(target);
-                    }
-                }
-                Navigation::External => hand_off(&popup_app, &popup_id, &target),
-                Navigation::Block => {}
-            }
+            on_new_window(target);
             NewWindowResponse::Deny
         })
         .on_download(|_, _| false)
-        .on_document_title_changed(move |_window, document| {
-            let sub = host_state(&title_app);
-            let shown = lock(&sub.live)
-                .as_mut()
-                .filter(|l| l.entry.view_id == title_id)
-                .map(|l| {
-                    l.titles.document = Some(document);
-                    l.bar_title()
-                });
-            if let Some(shown) = shown {
-                refresh_title(&title_app, &title_id, &shown);
-            }
-        });
+        .on_document_title_changed(move |_window, document| on_title(document));
     builder = isolate_storage(app, builder, &origin);
     if let Some(main) = crate::window::main_window(app) {
         builder = with_parent(builder, &main)?;
@@ -740,7 +841,7 @@ fn build_window(
             }
         }
     });
-    Ok(window)
+    Ok(())
 }
 
 async fn show(app: SubScope, entry: Entry) {
@@ -806,16 +907,30 @@ pub fn open_host_source(
     source: &str,
     port: Option<u16>,
 ) -> Result<(Entry, Option<u16>), String> {
+    open_host_source_with(host, source, port, &Value::Null)
+}
+
+pub fn open_host_source_with(
+    host: &ProfileHost,
+    source: &str,
+    port: Option<u16>,
+    params: &Value,
+) -> Result<(Entry, Option<u16>), String> {
     let app = host
         .get::<SubScope>()
         .ok_or("this profile has no mini-app host")?;
-    open_source(&app, source, port)
+    open_source(&app, source, port, params)
+}
+
+pub fn journal_of(host: &ProfileHost) -> Option<Arc<Journal>> {
+    Some(Arc::clone(&host.get::<SubScope>()?.sub.journal))
 }
 
 fn open_source(
     app: &SubScope,
     source: &str,
     port: Option<u16>,
+    params: &Value,
 ) -> Result<(Entry, Option<u16>), String> {
     let (url, served_port) = match AppSource::parse(source)? {
         AppSource::Default => return Err("a mini-app needs a folder or a URL".to_string()),
@@ -834,7 +949,10 @@ fn open_source(
             (served.0, Some(served.1))
         }
     };
-    let request = parse_dev(&url).map_err(|r| r.message().to_string())?;
+    let mut request = parse_dev(&url).map_err(|r| r.message().to_string())?;
+    if params.is_object() {
+        request.params = params.clone();
+    }
     let entry = open_view(app, &request, true).map_err(|r| r.message().to_string())?;
     Ok((entry, served_port))
 }
@@ -842,14 +960,16 @@ fn open_source(
 pub struct PendingMini {
     source: Mutex<Option<String>>,
     port: Option<u16>,
+    params: Value,
     config: PathBuf,
 }
 
 impl PendingMini {
-    pub fn new(source: Option<String>, port: Option<u16>, config: PathBuf) -> Self {
+    pub fn new(source: Option<String>, port: Option<u16>, params: Value, config: PathBuf) -> Self {
         Self {
             source: Mutex::new(source),
             port,
+            params,
             config,
         }
     }
@@ -864,13 +984,16 @@ pub fn open_pending_mini(host: &ProfileHost, loaded: &Url) {
         return;
     };
     let app = app.as_ref();
-    if crate::bridge::origin_of(&running.web_url) != crate::bridge::origin_of(loaded.as_str()) {
+    // A mini-app profile opens its mini-app once its window has any page, reachable DoU web or not.
+    if !crate::studio::kind::is_mini_app(host)
+        && crate::bridge::origin_of(&running.web_url) != crate::bridge::origin_of(loaded.as_str())
+    {
         return;
     }
     let Some(source) = lock(&pending.source).take() else {
         return;
     };
-    match open_source(app, &source, pending.port) {
+    match open_source(app, &source, pending.port, &pending.params) {
         Ok((entry, port)) => {
             app.log(&format!("mini-app {} opened from {source}", entry.view_id));
             if port.is_some() && port != pending.port {
@@ -947,6 +1070,7 @@ pub fn register(host: &mut bridge_host::BridgeHost, context: &Context) {
             live: Mutex::new(None),
             served: Mutex::new(HashMap::new()),
             records: Arc::new(Records::open(context.data_dir.join("mini-apps"))),
+            journal: Arc::new(Journal::default()),
         }),
     };
     profile.put(Arc::new(scope.clone()));
@@ -979,7 +1103,16 @@ pub async fn sub_bridge_request(
     sub: Scoped<SubScope>,
     message: String,
 ) -> Result<(), String> {
-    let (_, host) = caller(&webview, &sub)?;
+    let (entry, host) = caller(&webview, &sub)?;
+    if entry.dev
+        && let Ok(value) = serde_json::from_str::<Value>(&message)
+        && let Some((level, text)) = mini_app::console_line(&value)
+    {
+        sub.sub.journal.record("console", level, text);
+        return Ok(());
+    }
+    let (level, text) = mini_app::bridge_line(false, &message);
+    sub.sub.journal.record("bridge", level, text);
     host.handle_message(&message).await;
     Ok(())
 }

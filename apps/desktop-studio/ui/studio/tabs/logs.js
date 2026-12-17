@@ -4,8 +4,11 @@ const TEXT = {
     ko: {
         title: '로그',
         lead: '셸, 웹뷰, dou 엔진 로그와 Studio 이벤트를 실시간으로 본다. 이 탭이 보일 때만 새로 읽는다.',
+        miniLead:
+            '미니앱 콘솔과 미니앱 ↔ 셸 브리지 메시지를 시간순으로 함께 본다. 브리지 줄은 메시지 종류와 결과만 적는다.',
         source: '로그',
         sources: { webview: 'webview', shell: 'shell', node: 'node', events: '이벤트' },
+        miniSource: '미니앱',
         filter: '거르기',
         empty: '아직 줄이 없다',
         nothing: '거른 결과가 없다',
@@ -17,8 +20,11 @@ const TEXT = {
     en: {
         title: 'Logs',
         lead: 'Follow the shell, webview and dou engine logs and the Studio events live. It reads only while this tab is showing.',
+        miniLead:
+            "The mini-app's console and the bridge messages between the mini-app and the shell, in time order. A bridge line names only the message type and its outcome.",
         source: 'Log',
         sources: { webview: 'webview', shell: 'shell', node: 'node', events: 'events' },
+        miniSource: 'mini-app',
         filter: 'Filter',
         empty: 'No lines yet',
         nothing: 'Nothing matches the filter',
@@ -37,6 +43,20 @@ try {
 } catch {
     state.source = 'webview';
 }
+const miniState = { source: 'mini-app' };
+const sourceKey = mini => (mini ? `${SOURCE_KEY}:mini-app` : SOURCE_KEY);
+try {
+    const saved = localStorage.getItem(sourceKey(true));
+    if (saved) miniState.source = saved;
+} catch {
+    miniState.source = 'mini-app';
+}
+
+export const miniRow = (entry, lang) => ({
+    at: time(entry.at, lang),
+    level: entry.level === 'log' ? 'info' : entry.level || 'info',
+    text: `[${entry.source}] ${entry.text}`,
+});
 
 const levelOf = text => {
     const lower = text.toLowerCase();
@@ -66,7 +86,11 @@ export const render = async (container, context) => {
     const k = kit(context);
     const T = k.pick(TEXT);
     const { el } = k;
-    if (!T.sources[state.source]) state.source = 'webview';
+    const mini = context.kind?.() === 'mini-app';
+    const sources = mini ? { 'mini-app': T.miniSource, ...T.sources } : T.sources;
+    const chosen = mini ? miniState : state;
+    state.source = chosen.source;
+    if (!sources[state.source]) state.source = mini ? 'mini-app' : 'webview';
     state.cursor = 0;
     state.events = [];
     let primed = false;
@@ -148,7 +172,15 @@ export const render = async (container, context) => {
 
     const read = async () => {
         if (state.paused) return;
-        if (state.source === 'events') {
+        if (state.source === 'mini-app') {
+            const page = await k.invoke('studio_mini_app_log', { cursor: state.cursor });
+            const fresh = !primed || page.reset;
+            primed = true;
+            state.events = (fresh ? page.entries : [...state.events, ...page.entries]).slice(-ROW_MAX);
+            state.cursor = page.cursor;
+            if (fresh) replace(state.events.map(entry => miniRow(entry, k.lang)));
+            else append(page.entries.map(entry => miniRow(entry, k.lang)));
+        } else if (state.source === 'events') {
             const page = await k.invoke('studio_events', { cursor: state.cursor });
             const toRow = entry => ({
                 at: time(entry.at, k.lang),
@@ -185,11 +217,12 @@ export const render = async (container, context) => {
     );
 
     container.replaceChildren(
-        ...k.head(T.title, T.lead),
-        k.seg(T.source, Object.entries(T.sources), state.source, value => {
+        ...k.head(T.title, mini ? T.miniLead : T.lead),
+        k.seg(T.source, Object.entries(sources), state.source, value => {
             state.source = value;
+            chosen.source = value;
             try {
-                localStorage.setItem(SOURCE_KEY, value);
+                localStorage.setItem(sourceKey(mini), value);
             } catch {
                 state.source = value;
             }

@@ -167,6 +167,10 @@ fn start(host: &Arc<ProfileHost>, opening: &Opening) -> Result<(), String> {
     host.put(Arc::new(handlers::PendingMini::new(
         config.mini_app.clone(),
         config.mini_port,
+        config
+            .mini_params
+            .clone()
+            .unwrap_or(serde_json::Value::Null),
         config_path.clone(),
     )));
 

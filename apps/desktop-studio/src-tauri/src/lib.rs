@@ -218,7 +218,11 @@ pub fn run() {
             studio::commands::studio_events,
             studio::commands::studio_push,
             studio::commands::studio_perms_set,
-            studio::engine::studio_logs
+            studio::engine::studio_logs,
+            studio::mini_app::studio_mini_app,
+            studio::mini_app::studio_mini_app_open,
+            studio::mini_app::studio_mini_app_close,
+            studio::mini_app::studio_mini_app_log
         ])
         .setup(move |app| {
             app.manage(Profiles::default());

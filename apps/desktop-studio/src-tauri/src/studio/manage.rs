@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::{AppHandle, Emitter, LogicalPosition, Manager, Webview};
 
+use super::kind::ProfileKind;
 use super::profiles::{self, Kind, same};
 use crate::locale::{self, Text};
 use crate::profile::Paths;
@@ -278,7 +279,12 @@ pub fn create(
     stage: Option<&str>,
     source: Option<&str>,
     name: Option<&str>,
+    kind: Option<&str>,
 ) -> Result<Value, String> {
+    let kind = match kind {
+        None => ProfileKind::DouWeb,
+        Some(text) => ProfileKind::parse(text).ok_or("kind is dou-web or mini-app")?,
+    };
     if profiles::hosts_one_profile() {
         return Err("this macOS shows one profile per window".to_string());
     }
@@ -287,7 +293,7 @@ pub fn create(
     let stage = crate::profile::stage_of(&stage_root, crate::bridge::build_stage());
     let source = new_source(source, &crate::window::web_url_for(stage))?;
     let name = name.and_then(profiles::clean_name);
-    let target = profiles::create_named(&stage_root, name.as_deref())?;
+    let target = profiles::create_kind(&stage_root, name.as_deref(), kind)?;
     let opened = target.clone();
     let wanted = source.clone();
     crate::shell_host::on_main(app, move |app| open_new(app, &opened, wanted.as_deref()))?;
@@ -304,6 +310,7 @@ pub fn create(
         "dir": target.display().to_string(),
         "stage": stage,
         "source": source,
+        "kind": kind.as_str(),
     }))
 }
 
@@ -400,6 +407,7 @@ pub fn listing(app: &AppHandle) -> Value {
                 ),
                 "account": account,
                 "stage": Paths::new(&entry.root).stage(),
+                "kind": super::kind::read(&entry.root).as_str(),
                 "engine": host.map_or(Value::Null, |host| super::engine_view(host)),
                 "loopback": host.is_some_and(|host| {
                     host.get::<crate::shell_host::Running>()
@@ -591,9 +599,19 @@ pub async fn studio_profile_create(
     stage: Option<String>,
     source: Option<String>,
     name: Option<String>,
+    kind: Option<String>,
 ) -> Result<Value, String> {
     super::from_studio(&webview)?;
-    blocking(move || create(&app, stage.as_deref(), source.as_deref(), name.as_deref())).await
+    blocking(move || {
+        create(
+            &app,
+            stage.as_deref(),
+            source.as_deref(),
+            name.as_deref(),
+            kind.as_deref(),
+        )
+    })
+    .await
 }
 
 #[tauri::command]

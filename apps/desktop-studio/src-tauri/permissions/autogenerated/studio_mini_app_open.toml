@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-studio-mini-app-open"
+description = "Enables the studio_mini_app_open command without any pre-configured scope."
+commands.allow = ["studio_mini_app_open"]
+
+[[permission]]
+identifier = "deny-studio-mini-app-open"
+description = "Denies the studio_mini_app_open command without any pre-configured scope."
+commands.deny = ["studio_mini_app_open"]

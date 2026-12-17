@@ -11,8 +11,11 @@ import { waitForEngine, studioShell } from './engineStart';
 import type { EngineStarter } from './engineStart';
 import {
     createFolder,
+    isProfileKind,
     labelOf,
+    PROFILE_KINDS,
     readDefault,
+    readKind,
     removeFolder,
     retireFolder,
     rootsFor,
@@ -96,6 +99,12 @@ export const HUB_TOOLS: ToolSpec[] = [
             'Create a new profile: the next numbered folder of its stage, signed in as a new device guest. DoU Studio opens it when Studio runs. Connecting an account needs the person to approve a pairing code. A dev profile in a prod Studio (or the reverse) signs in with a phone code and gets no push.',
         inputSchema: object({
             name: { type: 'string', description: 'A name for the profile (at most 40 characters).' },
+            kind: {
+                type: 'string',
+                enum: [...PROFILE_KINDS],
+                description:
+                    'What the profile is for: "dou-web" (the DoU web, the default) or "mini-app" (a mini-app under development, with the mini-app tabs in DoU Studio). It cannot be changed later.',
+            },
             default: { type: 'boolean', description: 'Make it the default profile.' },
             stage: {
                 type: 'string',
@@ -481,6 +490,7 @@ export const createHub = ({
                         profile: folderOf(dir),
                         dir,
                         name: labelOf(dir, roots),
+                        kind: readKind(dir),
                         default: profileKey(dir) === chosen,
                         engine: connected && !connected.closed ? 'running' : 'stopped',
                         account: await status(dir),
@@ -498,6 +508,10 @@ export const createHub = ({
                 throw new AgentToolError('bad_params', 'source must be text: prod, dev, a URL or a folder.');
             }
             const source = textOf(args.source);
+            if (args.kind !== undefined && !isProfileKind(args.kind)) {
+                throw new AgentToolError('bad_params', `kind must be one of ${PROFILE_KINDS.join(', ')}.`);
+            }
+            const kind = isProfileKind(args.kind) ? args.kind : undefined;
             const otherStage = stage !== roots.stage;
             if ((source || otherStage) && !(await refreshStudio()).studio) {
                 throw new AgentToolError(
@@ -507,7 +521,7 @@ export const createHub = ({
                         : `DoU Studio is not running, so a ${stage} profile cannot be opened from this ${roots.stage} hub; open Studio or leave stage out.`
                 );
             }
-            const dir = createFolder(otherStage ? rootsFor(roots.home, stage) : roots, textOf(args.name));
+            const dir = createFolder(otherStage ? rootsFor(roots.home, stage) : roots, textOf(args.name), kind);
             let via: string;
             if (source || otherStage) {
                 let reply: unknown;
@@ -552,6 +566,7 @@ export const createHub = ({
                 profile: folderOf(dir),
                 dir,
                 name: labelOf(dir, roots),
+                kind: readKind(dir),
                 stage,
                 via,
                 default: args.default === true,

@@ -365,6 +365,7 @@ describe('the MCP hub', () => {
             profile: 'prod-3',
             dir: join(root, '.dou', 'prod-3'),
             name: 'Ping B',
+            kind: 'dou-web',
             stage: 'prod',
             via: 'spawned',
             default: false,
@@ -372,6 +373,12 @@ describe('the MCP hub', () => {
         });
         expect(readFileSync(join(root, '.dou', 'prod-3', 'stage'), 'utf8')).toBe('prod\n');
         expect((await tool('message_send', { profile: 'Ping B' })).body).toEqual({ from: 'prod-3' });
+        const app = (await tool('profile_create', { name: 'Pay', kind: 'mini-app' })).body;
+        expect(app).toMatchObject({ profile: 'prod-4', kind: 'mini-app' });
+        expect(JSON.parse(readFileSync(join(root, '.dou', 'prod-4', 'profile.json'), 'utf8'))).toEqual({
+            name: 'Pay',
+            kind: 'mini-app',
+        });
     });
 
     it('opens a profile of the other stage or on a source only through DoU Studio', async () => {
@@ -386,6 +393,7 @@ describe('the MCP hub', () => {
     it('refuses a stage or source it cannot read', async () => {
         expect((await tool('profile_create', { stage: 'staging' })).body.code).toBe('bad_params');
         expect((await tool('profile_create', { source: 1 })).body.code).toBe('bad_params');
+        expect((await tool('profile_create', { kind: 'plugin' })).body.code).toBe('bad_params');
     });
 
     it('deletes only a stopped numbered profile that is not the default', async () => {

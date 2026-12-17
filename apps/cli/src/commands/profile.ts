@@ -10,6 +10,7 @@ import {
     createFolder,
     labelOf,
     readDefault,
+    readKind,
     retireFolder,
     rootsFor,
     stageDefault,
@@ -77,6 +78,7 @@ const entryOf = (dir: string, roots: ProfileRoots) => ({
     profile: basename(dir),
     dir,
     name: labelOf(dir, roots),
+    kind: readKind(dir),
     default: profileKey(dir) === profileKey(chosenDefault(roots)),
 });
 
@@ -85,7 +87,7 @@ const act = async (args: ProfileArgs, roots: ProfileRoots, deps: ProfileDeps): P
         case 'list':
             return { profiles: profiles(roots).map(dir => entryOf(dir, roots)) };
         case 'create': {
-            const dir = createFolder(roots, args.name);
+            const dir = createFolder(roots, args.name, args.kind);
             return entryOf(dir, roots);
         }
         case 'rename': {

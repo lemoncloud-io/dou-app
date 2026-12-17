@@ -51,6 +51,10 @@ fn main() {
         "studio_push",
         "studio_perms_set",
         "studio_logs",
+        "studio_mini_app",
+        "studio_mini_app_open",
+        "studio_mini_app_close",
+        "studio_mini_app_log",
     ]);
     let mut attributes = tauri_build::Attributes::new().app_manifest(manifest);
     if embeds_manifest_in_every_exe() {

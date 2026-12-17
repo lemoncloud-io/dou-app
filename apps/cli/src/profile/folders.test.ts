@@ -9,6 +9,8 @@ import {
     createFolder,
     folderNumber,
     nextFolder,
+    NAME_FILE,
+    readKind,
     readName,
     rootsFor,
     stageFolders,
@@ -25,6 +27,7 @@ interface Fixture {
         next: string;
     }[];
     names: { raw: string; clean: string | null }[];
+    kinds: { file: string | null; kind: string }[];
 }
 
 const fixture = JSON.parse(readFileSync(join(__dirname, 'profile-folders.json'), 'utf8')) as Fixture;
@@ -85,5 +88,31 @@ describe('profile folder rules', () => {
         expect(writeName(dir, 'Work')).toBe('Work');
         expect(writeName(dir, ' \t ')).toBeNull();
         expect(readName(dir)).toBeNull();
+    });
+    it.each(fixture.kinds)('reads the kind of $file as $kind', ({ file, kind }) => {
+        const dir = join(home, 'p');
+        mkdirSync(dir);
+        if (file !== null) writeFileSync(join(dir, NAME_FILE), file);
+        expect(readKind(dir)).toBe(kind);
+    });
+
+    it('records a mini-app kind on create and keeps it through a rename and a cleared name', () => {
+        const roots = rootsFor(home, 'prod');
+        const dir = createFolder(roots, 'Pay', 'mini-app');
+        expect(JSON.parse(readFileSync(join(dir, NAME_FILE), 'utf8'))).toEqual({ name: 'Pay', kind: 'mini-app' });
+        expect(writeName(dir, 'Pay test')).toBe('Pay test');
+        expect(readKind(dir)).toBe('mini-app');
+        expect(writeName(dir, '')).toBeNull();
+        expect(readName(dir)).toBeNull();
+        expect(JSON.parse(readFileSync(join(dir, NAME_FILE), 'utf8'))).toEqual({ kind: 'mini-app' });
+    });
+
+    it('writes no kind for a DoU web profile, so the folder is as before', () => {
+        const roots = rootsFor(home, 'prod');
+        const named = createFolder(roots, 'Work', 'dou-web');
+        expect(JSON.parse(readFileSync(join(named, NAME_FILE), 'utf8'))).toEqual({ name: 'Work' });
+        const plain = createFolder(roots);
+        expect(() => statSync(join(plain, NAME_FILE))).toThrow();
+        expect(readKind(plain)).toBe('dou-web');
     });
 });

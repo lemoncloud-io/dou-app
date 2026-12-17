@@ -711,22 +711,28 @@ pub fn apply(window: &Window) {
         let _ = view.set_bounds(layout.studio.bounds());
     }
     for host in crate::profile_host::all(app) {
-        let Some(view) = host.main_webview() else {
-            continue;
-        };
         let pane = shown
             .hosts
             .iter()
             .position(|h| h.id == host.id)
             .and_then(|at| layout.panes.get(at));
-        match pane {
-            Some(pane) => {
-                let _ = view.set_bounds(pane.main.bounds());
-                let _ = view.set_zoom(pane.scale.max(0.1));
-                let _ = view.show();
-            }
-            None => {
-                let _ = view.hide();
+        // A mini-app profile puts its mini-app on the stage and keeps its DoU web out of sight.
+        let mini_app = super::kind::is_mini_app(&host);
+        let stage = crate::handlers::stage_view(&host);
+        let views = [
+            host.main_webview().map(|view| (view, !mini_app)),
+            stage.map(|view| (view, true)),
+        ];
+        for (view, on_stage) in views.into_iter().flatten() {
+            match pane.filter(|_| on_stage) {
+                Some(pane) => {
+                    let _ = view.set_bounds(pane.main.bounds());
+                    let _ = view.set_zoom(pane.scale.max(0.1));
+                    let _ = view.show();
+                }
+                None => {
+                    let _ = view.hide();
+                }
             }
         }
     }

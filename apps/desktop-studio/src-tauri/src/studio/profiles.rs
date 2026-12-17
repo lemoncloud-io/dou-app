@@ -7,6 +7,7 @@ use tauri::{AppHandle, Emitter, Manager, Wry};
 use crate::locale::{self, Lang, Text};
 use std::sync::Arc;
 
+use super::kind::ProfileKind;
 use crate::profile::Paths;
 use crate::profile_host::ProfileHost;
 
@@ -241,15 +242,40 @@ pub fn create(default_root: &Path) -> Result<PathBuf, String> {
 }
 
 pub fn create_named(default_root: &Path, name: Option<&str>) -> Result<PathBuf, String> {
+    create_kind(default_root, name, ProfileKind::DouWeb)
+}
+
+pub fn create_tail(name: Option<&str>, kind: ProfileKind) -> Vec<&str> {
     let mut tail = vec!["create"];
     if let Some(name) = name {
         tail.extend(["--name", name]);
     }
-    let answer = dou_profile(default_root, &tail)?;
-    answer["dir"]
+    if kind != ProfileKind::DouWeb {
+        tail.extend(["--kind", kind.as_str()]);
+    }
+    tail
+}
+
+pub fn create_kind(
+    default_root: &Path,
+    name: Option<&str>,
+    kind: ProfileKind,
+) -> Result<PathBuf, String> {
+    let answer = dou_profile(default_root, &create_tail(name, kind))?;
+    let dir = answer["dir"]
         .as_str()
         .map(PathBuf::from)
-        .ok_or_else(|| "dou profile create named no folder".to_string())
+        .ok_or_else(|| "dou profile create named no folder".to_string())?;
+    if super::kind::read(&dir) != kind {
+        if is_new_folder(&dir) {
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+        return Err(format!(
+            "the dou beside DoU Studio did not record the {} kind; update dou",
+            kind.as_str()
+        ));
+    }
+    Ok(dir)
 }
 
 pub fn label(lang: Lang, kind: &Kind) -> String {
@@ -416,12 +442,23 @@ fn current_entry(app: &AppHandle) -> Option<Entry> {
 pub fn view(app: &AppHandle) -> Value {
     let lang = locale::current(app);
     match current_entry(app) {
-        Some(entry) => json!({
-            "name": display_name(lang, &entry),
-            "custom": custom_name(&entry.root).is_some(),
-            "shown": shows_name(&entry),
+        Some(entry) => {
+            let kind = super::kind::read(&entry.root);
+            json!({
+                "name": display_name(lang, &entry),
+                "custom": custom_name(&entry.root).is_some(),
+                "shown": shows_name(&entry),
+                "kind": kind.as_str(),
+                "tabs": kind.tabs(),
+            })
+        }
+        None => json!({
+            "name": "",
+            "custom": false,
+            "shown": false,
+            "kind": ProfileKind::DouWeb.as_str(),
+            "tabs": ProfileKind::DouWeb.tabs(),
         }),
-        None => json!({ "name": "", "custom": false, "shown": false }),
     }
 }
 
@@ -580,7 +617,7 @@ pub(super) fn present(
     let Some(host) = crate::profile_host::focused(app) else {
         return;
     };
-    if let Some(view) = host.main_webview() {
+    if let Some(view) = crate::handlers::stage_view(&host).or_else(|| host.main_webview()) {
         let _ = view.set_focus();
     }
     if before.focused == after.focused {
@@ -920,6 +957,20 @@ mod tests {
                 "--Work",
                 "--json"
             ]
+        );
+        assert_eq!(
+            profile_command(
+                Path::new("/u/.dou/prod"),
+                &create_tail(Some("Pay"), ProfileKind::MiniApp)
+            ),
+            vec![
+                "profile", "create", "--name", "Pay", "--kind", "mini-app", "--json"
+            ]
+        );
+        assert_eq!(
+            create_tail(None, ProfileKind::DouWeb),
+            vec!["create"],
+            "a DoU web profile is made as before"
         );
         assert_eq!(
             answer_of("noise\n{\"dir\":\"/u/.dou/dev-3\"}\n\n").expect("ok")["dir"],

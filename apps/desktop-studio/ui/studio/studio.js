@@ -17,6 +17,11 @@ const shortcut = mac ? '⌘⇧A' : 'Ctrl+Shift+A';
 const TEXT = {
     ko: {
         tabs: {
+            'mini-app': '미니앱',
+            permissions: '권한',
+            keys: '키',
+            deploy: '배포',
+            register: '등록',
             screen: '화면',
             theme: '테마',
             app: '앱 설정',
@@ -88,6 +93,11 @@ const TEXT = {
     },
     en: {
         tabs: {
+            'mini-app': 'Mini-app',
+            permissions: 'Permissions',
+            keys: 'Keys',
+            deploy: 'Deploy',
+            register: 'Register',
             screen: 'Screen',
             theme: 'Theme',
             app: 'App settings',
@@ -161,7 +171,10 @@ const TEXT = {
 };
 
 const TABS = ['screen', 'theme', 'app', 'env', 'notify', 'net', 'logs', 'agent', 'profiles'];
+const SOON = ['permissions', 'keys', 'deploy', 'register'];
 const LOADERS = {
+    'mini-app': () => import('./tabs/miniapp.js'),
+    ...Object.fromEntries(SOON.map(id => [id, () => import('./tabs/soon.js').then(module => module.tab(id))])),
     screen: () => import('./tabs/screen.js'),
     theme: () => import('./tabs/theme.js'),
     app: () => import('./tabs/app.js'),
@@ -173,6 +186,7 @@ const LOADERS = {
     profiles: () => import('./tabs/profiles.js'),
 };
 const TAB_KEY = 'dou-studio-tab';
+const tabKey = kind => (kind === 'mini-app' ? `${TAB_KEY}:mini-app` : TAB_KEY);
 
 const S = {
     lang: (navigator.language || 'en').toLowerCase().startsWith('ko') ? 'ko' : 'en',
@@ -180,7 +194,7 @@ const S = {
     expanded: false,
     tab: 'agent',
     settingsOpen: false,
-    profile: { name: '', custom: false, shown: false },
+    profile: { name: '', custom: false, shown: false, kind: 'dou-web', tabs: TABS },
     profiles: [],
     sharesWindow: false,
     layout: null,
@@ -193,7 +207,25 @@ try {
     S.tab = 'agent';
 }
 const t = () => TEXT[S.lang] || TEXT.en;
-const context = { lang: () => S.lang, el, invoke, notice: agent.notice, fail: agent.fail };
+const context = {
+    lang: () => S.lang,
+    kind: () => S.profile.kind || 'dou-web',
+    el,
+    invoke,
+    notice: agent.notice,
+    fail: agent.fail,
+};
+const shownTabs = () => {
+    const known = (S.profile.tabs || TABS).filter(id => LOADERS[id]);
+    return known.length > 0 ? known : TABS;
+};
+const savedTab = kind => {
+    try {
+        return localStorage.getItem(tabKey(kind));
+    } catch {
+        return null;
+    }
+};
 
 const labelSwitch = () => {
     const { switchApp } = t();
@@ -214,7 +246,7 @@ const labelChrome = () => {
     $('profile-name').dataset.tip = T.profileHint;
     const nav = $('studio-nav');
     nav.replaceChildren(
-        ...TABS.map(id =>
+        ...shownTabs().map(id =>
             el(
                 'button',
                 {
@@ -304,7 +336,7 @@ document.addEventListener(
 const select = id => {
     S.tab = id;
     try {
-        localStorage.setItem(TAB_KEY, id);
+        localStorage.setItem(tabKey(S.profile.kind), id);
     } catch {
         S.tab = id;
     }
@@ -1021,7 +1053,19 @@ const setPreset = preset => splitSet({ preset });
 const placeWindow = area => invoke('studio_window_place', { area }).catch(agent.fail);
 
 const paintProfile = profile => {
-    S.profile = profile || S.profile;
+    const kind = S.profile.kind;
+    const tabs = (S.profile.tabs || []).join();
+    S.profile = profile ? { ...S.profile, ...profile } : S.profile;
+    if (S.profile.kind !== kind || (S.profile.tabs || []).join() !== tabs) {
+        const shown = shownTabs();
+        const saved = savedTab(S.profile.kind);
+        if (!shown.includes(S.tab) || S.profile.kind !== kind) {
+            S.tab = shown.includes(saved) ? saved : shown[0];
+        }
+        renderedTab = null;
+        labelChrome();
+        renderTab();
+    }
     const label = $('app-profile');
     label.textContent = S.profile.name;
     label.hidden = !S.profile.shown || S.profiles.length > 1;
