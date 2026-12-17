@@ -194,8 +194,9 @@ pub use oauth::listen as listen_for_sign_in;
 pub use oauth::take_links as deliver_links;
 pub use oauth::take_offered as take_offered_sign_in;
 pub use subview::{
-    PendingMini, SubScope, close_by_host, entry_json, list_views, open_host_source,
-    open_pending_mini, reset_for_new_host, sub_bridge_request, sub_close_request,
+    PendingMini, SubScope, close_by_host, entry_json, journal_of, list_views, open_host_source,
+    open_host_source_with, open_pending_mini, reset_for_new_host, sub_bridge_request,
+    sub_close_request,
 };
 pub use update::pubkey as update_pubkey;
 

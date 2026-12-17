@@ -32,6 +32,15 @@ const TEXT = {
         oneWindow: '이 macOS에서는 창 하나에 프로필 하나만 연다.',
         newTitle: '새 프로필',
         newName: '이름 (선택)',
+        profileKind: '종류',
+        profileKinds: { 'dou-web': 'DoU 웹', 'mini-app': '미니앱' },
+        profileKindNote: {
+            'dou-web': 'DoU 웹을 확인한다. 테마 · 앱 설정 · 알림 탭이 보인다.',
+            'mini-app':
+                '미니앱을 만든다. 미니앱 · 권한 · 키 · 배포 · 등록 탭이 보인다. 만든 뒤에는 종류를 바꾸지 못한다.',
+        },
+        miniApp: '미니앱',
+        miniAppTip: '미니앱 프로필',
         stage: 'Stage',
         source: '웹',
         kinds: { prod: '배포 prod 웹', dev: '배포 dev 웹', url: '로컬 주소' },
@@ -75,6 +84,15 @@ const TEXT = {
         oneWindow: 'This macOS opens one profile per window.',
         newTitle: 'New profile',
         newName: 'Name (optional)',
+        profileKind: 'Kind',
+        profileKinds: { 'dou-web': 'DoU web', 'mini-app': 'Mini-app' },
+        profileKindNote: {
+            'dou-web': 'Checks the DoU web. Shows the Theme, App settings and Notifications tabs.',
+            'mini-app':
+                'Builds a mini-app. Shows the Mini-app, Permissions, Keys, Deploy and Register tabs. The kind cannot be changed later.',
+        },
+        miniApp: 'mini-app',
+        miniAppTip: 'Mini-app profile',
         stage: 'Stage',
         source: 'Web',
         kinds: { prod: 'Deployed prod web', dev: 'Deployed dev web', url: 'Local address' },
@@ -102,6 +120,7 @@ let repaintCard = () => undefined;
 export const openCreate = build => {
     draft = draft || {
         stage: build === 'prod' || build === 'dev' ? build : null,
+        profileKind: 'dou-web',
         kind: null,
         url: '',
         name: '',
@@ -198,6 +217,7 @@ export const render = async (container, context) => {
                       T.local
                   )
                 : null,
+            row.kind === 'mini-app' ? el('span', { class: 'tag', 'data-tip': T.miniAppTip }, T.miniApp) : null,
         ];
         const name =
             renaming === row.dir
@@ -282,7 +302,7 @@ export const render = async (container, context) => {
         draft.busy = true;
         paintForm();
         const name = draft.name.trim();
-        k.invoke('studio_profile_create', { stage, source, name: name || null })
+        k.invoke('studio_profile_create', { stage, source, name: name || null, kind: draft.profileKind })
             .then(answer => {
                 draft = null;
                 context.notice(T.created(name || folderOf(answer?.dir || '')));
@@ -334,6 +354,11 @@ export const render = async (container, context) => {
         form.replaceChildren(
             el('h2', {}, T.newTitle),
             name,
+            k.line(
+                T.profileKind,
+                T.profileKindNote[draft.profileKind],
+                k.seg(T.profileKind, Object.entries(T.profileKinds), draft.profileKind, pick('profileKind'), draft.busy)
+            ),
             k.line(
                 T.stage,
                 build && stage !== build ? T.otherBuild(stage, build) : null,

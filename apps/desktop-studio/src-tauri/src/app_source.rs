@@ -9,7 +9,7 @@ use url::Url;
 
 use crate::bridge::origin_of;
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct AppConfig {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app: Option<String>,
@@ -19,6 +19,12 @@ pub struct AppConfig {
     pub mini_app: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none", rename = "miniPort")]
     pub mini_port: Option<u16>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        rename = "miniParams"
+    )]
+    pub mini_params: Option<serde_json::Value>,
 }
 
 impl AppConfig {
@@ -608,6 +614,7 @@ mod tests {
             port: Some(5000),
             mini_app: Some("./dist".into()),
             mini_port: Some(5001),
+            mini_params: None,
         };
         config.save(&path).expect("save");
         assert_eq!(AppConfig::load(&path), config);

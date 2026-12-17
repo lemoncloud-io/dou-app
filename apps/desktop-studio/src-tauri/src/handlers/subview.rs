@@ -28,6 +28,7 @@ use crate::bridge::push_event;
 use crate::globals::language_subtag;
 use crate::profile_host::{ProfileHost, ProfileId, Scoped};
 use crate::shell_host::Running;
+use crate::studio::mini_app::{self, Journal};
 
 const MANIFEST_TIMEOUT: Duration = Duration::from_secs(3);
 const MANIFEST_LIMIT: usize = 64 * 1024;
@@ -37,6 +38,7 @@ pub struct SubHost {
     live: Mutex<Option<Live>>,
     served: Mutex<HashMap<PathBuf, u16>>,
     records: Arc<Records>,
+    journal: Arc<Journal>,
 }
 
 /// What the shell keeps for mini-app origins, under `mini-apps/` in the shell
@@ -247,6 +249,8 @@ fn new_host(app: &SubScope, entry: &Entry, user_key: bool) -> Arc<BridgeHost> {
     let mut host = BridgeHost::new(Config {
         version: BRIDGE_VERSION.to_string(),
         send_to_web: Arc::new(move |message| {
+            let (level, text) = mini_app::bridge_line(true, &message);
+            sender.sub.journal.record("bridge", level, text);
             if let Some(window) = sender.get_webview_window(&send_label) {
                 let _ = window.eval(page::deliver_script(&origin, &message));
             }
@@ -666,7 +670,11 @@ fn build_window(
         .parse()
         .map_err(|e: url::ParseError| e.to_string())?;
     let context = context_of(app, entry);
-    let script = page::page_script(&entry.origin, &context);
+    let mut script = page::page_script(&entry.origin, &context);
+    if entry.dev {
+        script.push('\n');
+        script.push_str(mini_app::CONSOLE_SCRIPT);
+    }
     app.add_capability(
         CapabilityBuilder::new(format!("sub-view-{}-{}", app.profile, entry.view_id))
             .remote(format!("{}/*", entry.origin))
@@ -806,16 +814,30 @@ pub fn open_host_source(
     source: &str,
     port: Option<u16>,
 ) -> Result<(Entry, Option<u16>), String> {
+    open_host_source_with(host, source, port, &Value::Null)
+}
+
+pub fn open_host_source_with(
+    host: &ProfileHost,
+    source: &str,
+    port: Option<u16>,
+    params: &Value,
+) -> Result<(Entry, Option<u16>), String> {
     let app = host
         .get::<SubScope>()
         .ok_or("this profile has no mini-app host")?;
-    open_source(&app, source, port)
+    open_source(&app, source, port, params)
+}
+
+pub fn journal_of(host: &ProfileHost) -> Option<Arc<Journal>> {
+    Some(Arc::clone(&host.get::<SubScope>()?.sub.journal))
 }
 
 fn open_source(
     app: &SubScope,
     source: &str,
     port: Option<u16>,
+    params: &Value,
 ) -> Result<(Entry, Option<u16>), String> {
     let (url, served_port) = match AppSource::parse(source)? {
         AppSource::Default => return Err("a mini-app needs a folder or a URL".to_string()),
@@ -834,7 +856,10 @@ fn open_source(
             (served.0, Some(served.1))
         }
     };
-    let request = parse_dev(&url).map_err(|r| r.message().to_string())?;
+    let mut request = parse_dev(&url).map_err(|r| r.message().to_string())?;
+    if params.is_object() {
+        request.params = params.clone();
+    }
     let entry = open_view(app, &request, true).map_err(|r| r.message().to_string())?;
     Ok((entry, served_port))
 }
@@ -842,14 +867,16 @@ fn open_source(
 pub struct PendingMini {
     source: Mutex<Option<String>>,
     port: Option<u16>,
+    params: Value,
     config: PathBuf,
 }
 
 impl PendingMini {
-    pub fn new(source: Option<String>, port: Option<u16>, config: PathBuf) -> Self {
+    pub fn new(source: Option<String>, port: Option<u16>, params: Value, config: PathBuf) -> Self {
         Self {
             source: Mutex::new(source),
             port,
+            params,
             config,
         }
     }
@@ -870,7 +897,7 @@ pub fn open_pending_mini(host: &ProfileHost, loaded: &Url) {
     let Some(source) = lock(&pending.source).take() else {
         return;
     };
-    match open_source(app, &source, pending.port) {
+    match open_source(app, &source, pending.port, &pending.params) {
         Ok((entry, port)) => {
             app.log(&format!("mini-app {} opened from {source}", entry.view_id));
             if port.is_some() && port != pending.port {
@@ -947,6 +974,7 @@ pub fn register(host: &mut bridge_host::BridgeHost, context: &Context) {
             live: Mutex::new(None),
             served: Mutex::new(HashMap::new()),
             records: Arc::new(Records::open(context.data_dir.join("mini-apps"))),
+            journal: Arc::new(Journal::default()),
         }),
     };
     profile.put(Arc::new(scope.clone()));
@@ -979,7 +1007,16 @@ pub async fn sub_bridge_request(
     sub: Scoped<SubScope>,
     message: String,
 ) -> Result<(), String> {
-    let (_, host) = caller(&webview, &sub)?;
+    let (entry, host) = caller(&webview, &sub)?;
+    if entry.dev
+        && let Ok(value) = serde_json::from_str::<Value>(&message)
+        && let Some((level, text)) = mini_app::console_line(&value)
+    {
+        sub.sub.journal.record("console", level, text);
+        return Ok(());
+    }
+    let (level, text) = mini_app::bridge_line(false, &message);
+    sub.sub.journal.record("bridge", level, text);
     host.handle_message(&message).await;
     Ok(())
 }
