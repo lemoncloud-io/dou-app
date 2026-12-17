@@ -5,7 +5,7 @@ import { refreshBackgroundClouds as refreshBackgroundCloudsNow } from '@chatic/r
 
 export type SocketWakeRecoveryMode = 'resume' | 'unverified';
 
-export type SocketWakeSignals = 'window' | 'none';
+export type SocketWakeSignals = 'window' | 'online' | 'none';
 
 export interface SocketWakeRecoveryOptions {
     enabled?: boolean;
@@ -43,18 +43,23 @@ export const useSocketWakeRecovery = ({
 
     // ratchet-allow useEffect -- attaches the window wake listeners while enabled and detaches them after
     useEffect(() => {
-        if (!enabled || signals !== 'window' || typeof window === 'undefined') return;
+        if (!enabled || signals === 'none' || typeof window === 'undefined') return;
         const onWindowWake = () => {
             if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
             wake();
         };
-        window.addEventListener('focus', onWindowWake);
+        const everySignal = signals === 'window';
         window.addEventListener('online', onWindowWake);
-        document.addEventListener('visibilitychange', onWindowWake);
+        if (everySignal) {
+            window.addEventListener('focus', onWindowWake);
+            document.addEventListener('visibilitychange', onWindowWake);
+        }
         return () => {
-            window.removeEventListener('focus', onWindowWake);
             window.removeEventListener('online', onWindowWake);
-            document.removeEventListener('visibilitychange', onWindowWake);
+            if (everySignal) {
+                window.removeEventListener('focus', onWindowWake);
+                document.removeEventListener('visibilitychange', onWindowWake);
+            }
         };
     }, [enabled, signals, wake]);
 

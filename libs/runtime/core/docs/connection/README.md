@@ -88,16 +88,18 @@ place an app asks the runtime to recover its sockets when the user comes back. T
 the runtime's (`recoverUnverifiedSockets` or `recoverSocketsOnResume`, the table below); the app only
 says when and how much, as policy:
 
-| Option                    | Default        | Means                                                                                                                                                          |
-| ------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `enabled`                 | `true`         | `false` attaches nothing and makes the returned `wake` a no-op (a signed-out console, a person's tab)                                                          |
-| `signals`                 | `'window'`     | `'window'` listens to `focus`, `online` and `visibilitychange`, skipping a hidden page; `'none'` leaves the signal to the app, which calls the returned `wake` |
-| `mode`                    | `'unverified'` | `'unverified'` recovers the slots that are not verified; `'resume'` also pings the verified ones, for a shell that suspends the page                           |
-| `refreshBackgroundClouds` | `false`        | also asks the background clouds for their delta on the same wake                                                                                               |
-| `throttleMs`              | `5000`         | wakes inside this window fold into one, since a return fires several signals at once                                                                           |
+| Option                    | Default        | Means                                                                                                                                                                                                                                    |
+| ------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`                 | `true`         | `false` attaches nothing and makes the returned `wake` a no-op (a signed-out console, a person's tab)                                                                                                                                    |
+| `signals`                 | `'window'`     | `'window'` listens to `focus`, `online` and `visibilitychange`, skipping a hidden page; `'online'` listens to `online` only, skipping a hidden page the same way; `'none'` leaves the signal to the app, which calls the returned `wake` |
+| `mode`                    | `'unverified'` | `'unverified'` recovers the slots that are not verified; `'resume'` also pings the verified ones, for a shell that suspends the page                                                                                                     |
+| `refreshBackgroundClouds` | `false`        | also asks the background clouds for their delta on the same wake                                                                                                                                                                         |
+| `throttleMs`              | `5000`         | wakes inside this window fold into one, since a return fires several signals at once                                                                                                                                                     |
 
-The hook returns `wake`, the same function across renders. apps/web passes `signals: 'none'` and calls
-it from the shell's foreground message, with `mode: 'resume'` and the background refresh. desktop-web
+The hook returns `wake`, the same function across renders. apps/web passes `signals: 'online'` and also calls
+it from the shell's foreground message, with `mode: 'resume'` and the background refresh: the SDK backs off
+up to 5 s between failed connects, so the browser's `online` edge reconnects at once instead of waiting for
+the next try. desktop-web
 keeps the defaults, enabled only where the page owns its window; admin keeps them while signed in.
 Offline-first, a wake never blocks the screen: the cached lists keep showing while the sockets come back,
 and a failed recovery is dropped, since the next wake or the SDK's own retry tries again.

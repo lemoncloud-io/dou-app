@@ -29,10 +29,10 @@ beforeEach(() => {
 });
 
 describe('useSocketWakeRecovery — web policy', () => {
-    it('asks the runtime for the resume pass with the background refresh, and no window listeners', () => {
+    it('asks the runtime for the resume pass with the background refresh, woken by online only', () => {
         renderHook(() => useSocketWakeRecovery());
 
-        expect(mockCore).toHaveBeenCalledWith({ signals: 'none', mode: 'resume', refreshBackgroundClouds: true });
+        expect(mockCore).toHaveBeenCalledWith({ signals: 'online', mode: 'resume', refreshBackgroundClouds: true });
     });
 
     it('wakes the runtime on every foreground signal from the shell', () => {
