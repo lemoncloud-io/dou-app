@@ -20,6 +20,7 @@ import { deviceNameFor } from '../deviceName';
 import { listSites } from '../sites';
 import type { Stage } from '../stage/presets';
 import { activityMethods, createActivityLog, recordedTools } from './activity';
+import { deployTools } from './deployTools';
 import { eventMethods, feedEventStreams } from './eventMethods';
 import { createEventStreams } from './eventStreams';
 import { pairMethods, registerMethods, settingsMethods } from './engineMethods';
@@ -122,6 +123,7 @@ export const startMcp = async (
         tools: [
             ...recordedTools([...agent.tools, ...settingsTools({ profile })], activity),
             ...recordedTools(harnessTools(shellLink(profile), getSettings), activity, { kind: 'screen' }),
+            ...recordedTools(deployTools({ getSettings }), activity),
         ],
         name: MCP_NAME,
         version,

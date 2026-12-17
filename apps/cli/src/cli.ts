@@ -8,6 +8,7 @@ import { connectCommand } from './commands/connect';
 import { eventsCommand } from './commands/events';
 import { loginCommand } from './commands/login';
 import { mcpPipe } from './commands/mcp';
+import { miniAppCommand } from './commands/miniApp';
 import { pairCommand } from './commands/pair';
 import { roomsCommand } from './commands/rooms';
 import type { RoomsOptions } from './commands/rooms';
@@ -97,7 +98,7 @@ const COMMANDS = {
 type CommandName = keyof typeof COMMANDS;
 
 const USAGE =
-    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] [--log-file <file>] <setup [--json]|login [--method pair|phone] [--phone n [--code c]] [--country cc] [--dry-run] [--slack] [--skip-code] [--json]|status [--json]|cloud [--id id]|place [--id id]|connect claude|mcp|events [--rooms] [--socket] [--state] [--json]|logout|rooms [--tier t] [--allow ids] [--write ids] [--push ids]|pair|whoami|clouds|sites|stop|start|serve [--site <id>]>';
+    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] [--log-file <file>] <setup [--json]|login [--method pair|phone] [--phone n [--code c]] [--country cc] [--dry-run] [--slack] [--skip-code] [--json]|status [--json]|cloud [--id id]|place [--id id]|connect claude|mcp|events [--rooms] [--socket] [--state] [--json]|logout|rooms [--tier t] [--allow ids] [--write ids] [--push ids]|pair|whoami|clouds|sites|stop|start|serve [--site <id>]|mini-app pack <site folder>|mini-app deploy <site folder> --project <name> --aws-profile <profile>>';
 
 const SOCKET_COMMANDS: ReadonlySet<CommandName> = new Set(['serve', 'sites', 'cloud', 'place']);
 
@@ -137,6 +138,7 @@ export const runCli = async (
         stdio = { input: process.stdin, output: process.stdout },
     }: RunCliOptions
 ): Promise<number> => {
+    if (argv[0] === 'mini-app') return miniAppCommand(argv.slice(1), { io, deps: { env: process.env } });
     let parsed: ReturnType<typeof parse>;
     try {
         parsed = parse(argv);
