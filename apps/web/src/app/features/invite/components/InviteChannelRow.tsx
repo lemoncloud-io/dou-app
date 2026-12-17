@@ -6,6 +6,7 @@ import { DefaultAvatar, StatusBadge } from '@chatic/design-system-components-mob
 import { ListRow } from '@chatic/design-system-patterns-mobile';
 import { cn } from '@chatic/design-system-primitives';
 
+import { customJoinNick } from '../../channels/utils/nick';
 import { resolveInviteRowBadge } from '../utils/inviteStatus';
 
 interface InviteChannelRowProps {
@@ -17,7 +18,9 @@ export const InviteChannelRow = ({ invite, onClick }: InviteChannelRowProps) => 
     const { t } = useTranslation();
 
     const badge = resolveInviteRowBadge(invite.state);
-    const name = invite.name || t('contactInvite.unnamedRecipient');
+    const name =
+        customJoinNick(invite.name) ??
+        (invite.last4 ? t('contactInvite.maskedPhone', { last4: invite.last4 }) : t('contactInvite.unnamedRecipient'));
     const isSpent = badge?.variant === 'expired';
     const subtitle = isSpent
         ? t(badge?.kind === 'declined' ? 'contactInvite.rowStatus.declined' : 'contactInvite.rowStatus.expired')

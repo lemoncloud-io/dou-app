@@ -2675,12 +2675,8 @@
     },
     "contactInvite": {
         "title": "Invite a Friend",
-        "heading": "Enter your friend's name and number\nand we'll text them an invite link!",
+        "heading": "Enter your friend's number\nand we'll text them an invite link!",
         "headingNote": "The number is not saved and is used\nonly to send the invite link.",
-        "nameLabel": "Friend's name",
-        "namePlaceholder": "Enter the recipient's name",
-        "nameHint": "Up to 20 characters.",
-        "nameTooLong": "Up to 20 characters.",
         "phoneLabel": "Phone Number",
         "phonePlaceholder": "Enter a phone number",
         "phoneHint": "Digits only, no hyphens.",

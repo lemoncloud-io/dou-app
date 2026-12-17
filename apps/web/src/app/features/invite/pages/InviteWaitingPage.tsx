@@ -16,6 +16,7 @@ import { cn } from '@chatic/design-system-primitives';
 import { useMyProfile, useRelayInviteMutations, useSentInviteLog } from '../../../hooks';
 import { useInviteCountdown } from '@chatic/design-system-components';
 import { ConfirmDialog } from '../../channels/components';
+import { customJoinNick } from '../../channels/utils/nick';
 import { ROUTES } from '../../../routes/paths';
 import { getSocketErrorCode } from '../../../utils/errors';
 import { readInternationalInput } from '@chatic/format/phone';
@@ -159,7 +160,9 @@ export const InviteWaitingPage = () => {
         }
     };
 
-    const recipientName = invite?.name || t('contactInvite.unnamedRecipient');
+    const recipientName =
+        customJoinNick(invite?.name) ??
+        (invite?.last4 ? t('contactInvite.maskedPhone', { last4: invite.last4 }) : t('contactInvite.unnamedRecipient'));
 
     const header = (
         <ChatRoomHeader

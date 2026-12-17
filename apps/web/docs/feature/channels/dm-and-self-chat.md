@@ -235,8 +235,9 @@ plausible human name in `join.nick`. The header showed it; the picker, the entry
 every other surface showed the place profile. Same person, two names.
 
 So `resolveChannelTitle` drops that rung **for the cloud lineage only**. A relay 1:1 begins at an
-invite form where the sender types the friend's name into their own `join.nick` — a real choice, and
-the relay behaviour this must not disturb.
+invite form that has no name field any more: it sends the masked `***1234`, which `customJoinNick`
+ignores, so the sender's `join.nick` stays empty for the title and the friend's own profile nick shows.
+A name a re-invite already carries still reaches `join.nick` and must survive.
 
 **The settings name row follows.** It edits `join.nick`, so for a cloud 1:1 it stays as the title and
 stops being a button: an editor that saves a value no screen will show is worse than none.
@@ -322,8 +323,8 @@ that value walked in through the one door the chain never questions. `isServerSe
 that shape and the masked `***0101` alongside the raw id.
 
 Two things it deliberately does NOT do. It does not touch `isRawIdNick`, which `displayName` reads
-on a different axis. And it does not touch the SENDER's `join.nick`, which holds the friend name
-they typed on the invite form and has to survive. The accepted cost: somebody who genuinely names a
+on a different axis. And it does not touch the SENDER's `join.nick`, which can hold a friend name
+from before the invite form dropped its name field, and has to survive. The accepted cost: somebody who genuinely names a
 room `User_1234` loses that name — a narrow pattern against every invited person seeing a number
 where a name belongs.
 
