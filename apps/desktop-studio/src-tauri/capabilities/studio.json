@@ -8,6 +8,7 @@
         "core:event:allow-unlisten",
         "core:window:allow-start-dragging",
         "core:window:allow-internal-toggle-maximize",
+        "dialog:allow-open",
         "allow-studio-layout",
         "allow-studio-set-expanded",
         "allow-studio-app-menu",

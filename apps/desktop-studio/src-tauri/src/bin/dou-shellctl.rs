@@ -13,6 +13,7 @@ const USAGE: &str = "usage: dou-shellctl --profile <dir> <command>
   profiles show <folder>          (put it in the focused pane and focus it)
   profiles split <folder>...      (1 to 4 folders, one pane each, in order)
   app-source [<folder|url|default>]
+  env-file [set <file>|clear]     (VITE_ keys only; restarts this profile's engine)
   mini-app open <folder|url>
   mini-app list
   mini-app close [<viewId>]
@@ -58,6 +59,19 @@ fn studio_call(rest: &[String]) -> Result<(&'static str, Value), String> {
             ))
         }
         _ => Err("studio takes get, set, events or push".to_string()),
+    }
+}
+
+fn env_file_call(rest: &[String]) -> Result<Value, String> {
+    match rest.get(1).map(String::as_str) {
+        None => Ok(json!({})),
+        Some("set") => {
+            let file = rest.get(2).ok_or("env-file set needs a file")?;
+            let file = std::fs::canonicalize(file).map_err(|e| format!("{file}: {e}"))?;
+            Ok(json!({ "set": file.display().to_string() }))
+        }
+        Some("clear") => Ok(json!({ "clear": true })),
+        _ => Err("env-file takes set <file> or clear".to_string()),
     }
 }
 
@@ -146,6 +160,7 @@ fn run(args: &[String]) -> Result<String, String> {
             };
             show(call(&paths, "app_source", params)?)
         }
+        "env-file" => show(call(&paths, "env_file", env_file_call(&rest)?)?),
         "mini-app" => match rest.get(1).map(String::as_str) {
             Some("open") => {
                 let source = rest.get(2).ok_or("mini-app open needs a folder or a URL")?;
@@ -262,6 +277,22 @@ mod tests {
         );
         assert!(call(&["studio", "set", "net.offline"]).is_err());
         assert!(call(&["studio"]).is_err());
+    }
+
+    #[test]
+    fn env_file_commands_send_an_absolute_file_or_clear() {
+        let dir = tempfile::tempdir().expect("dir");
+        let file = dir.path().join("dev.env");
+        std::fs::write(&file, "VITE_ENV=DEV\n").expect("file");
+        let file = file.display().to_string();
+        let call = |items: &[&str]| env_file_call(&list(items));
+        assert_eq!(call(&["env-file"]), Ok(json!({})));
+        let set = call(&["env-file", "set", &file]).expect("set");
+        assert!(std::path::Path::new(set["set"].as_str().expect("path")).is_absolute());
+        assert_eq!(call(&["env-file", "clear"]), Ok(json!({ "clear": true })));
+        assert!(call(&["env-file", "set"]).is_err());
+        assert!(call(&["env-file", "set", "/no/such/dev.env"]).is_err());
+        assert!(call(&["env-file", "show"]).is_err());
     }
 
     #[test]

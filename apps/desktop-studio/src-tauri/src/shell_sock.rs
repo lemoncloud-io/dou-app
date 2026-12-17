@@ -273,6 +273,12 @@ pub fn dispatch(host: &dyn Host, line: &str) -> Value {
             Err(error) => studio_failure(&id, error),
         };
     }
+    if method == "env_file" {
+        return match host.studio(method, params) {
+            Ok(result) => success(&id, result),
+            Err(error) => studio_failure(&id, error),
+        };
+    }
     if method.starts_with("profiles.") || method.starts_with("window.") {
         return match profiles_call(host, method, params) {
             Ok(result) => success(&id, result),
@@ -1136,6 +1142,17 @@ mod tests {
             json!({ "id": 7, "method": "mini_app_close", "params": { "viewId": 1 } }),
         );
         assert_eq!(bad["error"]["code"], -32602);
+    }
+
+    #[test]
+    fn the_env_file_call_reaches_the_studio_under_its_own_name() {
+        let host = Fake::default();
+        let set = ask(
+            &host,
+            json!({ "id": 1, "method": "env_file", "params": { "set": "/a/dev.env" } }),
+        );
+        assert_eq!(set["result"]["method"], "env_file");
+        assert_eq!(set["result"]["params"]["set"], "/a/dev.env");
     }
 
     #[test]

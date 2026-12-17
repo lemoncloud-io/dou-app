@@ -1,6 +1,6 @@
 # ADR-0389: The cli bakes its public endpoints, and public builds know only prod
 
-> Status: Accepted · Decided: 2026-12-01 · Builds on: [ADR-0387](./0387-desktop-v2-runs-the-ts-runtime-in-node-and-rust-is-the-shell.md) · Scope: `apps/cli/`, `apps/desktop-tauri/`
+> Status: Accepted · Decided: 2026-12-01 · Amended by: [ADR-0432](./0432-studio-builds-bake-both-stage-presets-into-the-bundled-dou.md) decision 2 (the `dou` bundled in DoU Studio carries both presets) · Builds on: [ADR-0387](./0387-desktop-v2-runs-the-ts-runtime-in-node-and-rust-is-the-shell.md) · Scope: `apps/cli/`, `apps/desktop-tauri/`
 
 ## Context
 

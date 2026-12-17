@@ -23,31 +23,32 @@ Device presets are the virtual shell's (`iphone-15`, `iphone-15-pro-max`, `iphon
 
 `studio.set` and `studio_set` take one `key` and one `value`. An unknown key answers `unknown_key`, a value of the wrong type or range `bad_value`; neither changes anything.
 
-| Key                    | Value                                              | Area       | Applies                     |
-| ---------------------- | -------------------------------------------------- | ---------- | --------------------------- |
-| `screen.view`          | `device` or `web`                                  | `screen`   | stored, event               |
-| `screen.device`        | a preset id, or `{ width, height }` (240–3840)     | `screen`   | stored, event               |
-| `screen.webWidth`      | 240–3840                                           | `screen`   | stored, event               |
-| `screen.webHeight`     | 240–3840                                           | `screen`   | stored, event               |
-| `screen.webSize`       | `{ width, height }`, each 240–3840                 | `screen`   | stored, event               |
-| `screen.zoom`          | 50–200 (percent)                                   | `screen`   | stored, event               |
-| `screen.safeArea`      | boolean                                            | `screen`   | stored, event               |
-| `net.offline`          | boolean                                            | `net`      | live                        |
-| `net.latencyMs`        | 0–30000                                            | `net`      | live                        |
-| `notify.mode`          | `auto`, `inapp`, `os` or `off`                     | `notify`   | next push                   |
-| `checkout.mode`        | `none` or `web`                                    | `checkout` | reload                      |
-| `checkout.sandbox`     | boolean; `true` only in a debug or dev-stage build | `checkout` | reload                      |
-| `theme.preset`         | `none`, `light`, `dark` or a saved name            | `theme`    | live                        |
-| `theme.token.<--name>` | a CSS value; `null` removes the token              | `theme`    | live                        |
-| `theme.tokens`         | `{ "--name": value }`, or `null` to clear          | `theme`    | live                        |
-| `theme.reset`          | anything; clears the preset and the tokens         | `theme`    | live                        |
-| `theme.save`           | a name (`a-z`, `0-9`, `-`, not `light` or `dark`)  | `theme`    | live                        |
-| `theme.remove`         | a saved name                                       | `theme`    | live                        |
-| `app.<config key>`     | the key's type; `null` clears it                   | `app`      | reload                      |
-| `env.source`           | `prod`, `dev`, a URL, a folder or `default`        | `env`      | this profile's page reopens |
-| `panel.expanded`       | boolean; not in a `batch`                          | `screen`   | the window, event           |
-| `perms.<area>`         | boolean                                            | —          | [Permissions](#permissions) |
-| `batch`                | a list of up to 64 `{ key, value }`                | each key's | together, one reload        |
+| Key                    | Value                                              | Area       | Applies                                              |
+| ---------------------- | -------------------------------------------------- | ---------- | ---------------------------------------------------- |
+| `screen.view`          | `device` or `web`                                  | `screen`   | stored, event                                        |
+| `screen.device`        | a preset id, or `{ width, height }` (240–3840)     | `screen`   | stored, event                                        |
+| `screen.webWidth`      | 240–3840                                           | `screen`   | stored, event                                        |
+| `screen.webHeight`     | 240–3840                                           | `screen`   | stored, event                                        |
+| `screen.webSize`       | `{ width, height }`, each 240–3840                 | `screen`   | stored, event                                        |
+| `screen.zoom`          | 50–200 (percent)                                   | `screen`   | stored, event                                        |
+| `screen.safeArea`      | boolean                                            | `screen`   | stored, event                                        |
+| `net.offline`          | boolean                                            | `net`      | live                                                 |
+| `net.latencyMs`        | 0–30000                                            | `net`      | live                                                 |
+| `notify.mode`          | `auto`, `inapp`, `os` or `off`                     | `notify`   | next push                                            |
+| `checkout.mode`        | `none` or `web`                                    | `checkout` | reload                                               |
+| `checkout.sandbox`     | boolean; `true` only in a debug or dev-stage build | `checkout` | reload                                               |
+| `theme.preset`         | `none`, `light`, `dark` or a saved name            | `theme`    | live                                                 |
+| `theme.token.<--name>` | a CSS value; `null` removes the token              | `theme`    | live                                                 |
+| `theme.tokens`         | `{ "--name": value }`, or `null` to clear          | `theme`    | live                                                 |
+| `theme.reset`          | anything; clears the preset and the tokens         | `theme`    | live                                                 |
+| `theme.save`           | a name (`a-z`, `0-9`, `-`, not `light` or `dark`)  | `theme`    | live                                                 |
+| `theme.remove`         | a saved name                                       | `theme`    | live                                                 |
+| `app.<config key>`     | the key's type; `null` clears it                   | `app`      | reload                                               |
+| `env.source`           | `prod`, `dev`, a URL, a folder or `default`        | `env`      | this profile's page reopens                          |
+| `env.stage`            | `prod` or `dev`                                    | panel only | a profile of that stage is shown in the focused pane |
+| `panel.expanded`       | boolean; not in a `batch`                          | `screen`   | the window, event                                    |
+| `perms.<area>`         | boolean                                            | —          | [Permissions](#permissions)                          |
+| `batch`                | a list of up to 64 `{ key, value }`                | each key's | together, one reload                                 |
 
 `device` and `zoom` are accepted for `screen.device` and `screen.zoom`, the virtual shell's names.
 
@@ -68,9 +69,10 @@ The page gets a mirror of the state: `{ launch, rev, offline, latencyMs, css, sa
 - **App settings.** The value is written to `config.json` as JSON text, the store `SaveConfigValue` uses, and the page reloads. Every shell-writable key present in `config.json`, `port.*` included, reaches the page as `CHATIC_APP_CONFIG_BAG`, the global the phone shell injects, which the web reads at start into its shell lane (above its local lane).
 - **Checkout.** `CHATIC_APP_CAPABILITIES.checkout` is `[]` for `none` and `['web']` for `web`: `globals.rs` reads it through `studio::globals_patch()` when the init script is built, and the runtime replaces it on each load. The page reloads to pick it up. A release build that is not on the dev stage refuses the sandbox and drops `checkout.sandbox` from the bag.
 - **Screen.** Stored, then the window lays the view out again ([studio](../studio/README.md#layout)): the `main` webview takes the frame's size times the zoom, scaled down whole to fit the stage, and `Webview::set_zoom` keeps the page at the frame's CSS size. In the device layout with `safeArea` on and the panel expanded, `safe` carries the preset's top and bottom insets and the runtime sets `--safe-top` and `--safe-bottom` on the root element, the variables the phone shell injects; otherwise it removes them. A new mirror is sent only when the insets change.
+- **Stage.** `env.stage` does not rewrite the profile folder's `stage` file: a folder's node data, device id and vault belong to the stage `dou` recorded for it. Choosing the other stage shows a profile of that stage in the focused pane, the one already hosted or else that stage's default folder (`~/.dou/dev` or `~/.dou/prod`), opening it when needed, and answers `{ stage, switched, dir }`. An agent's `studio.set` of the key is refused; the hub opens a profile of another stage with `profile_create` or `profile_show`.
 - **Source.** `env.source` goes through the same path as `shell.sock` `app_source`: only this profile's page reopens on the new source ([Changing the source](./README.md#changing-the-source)).
 
-Every change emits the event `studio-changed` to the `studio` webview only, with what `studio.get` returns. Besides the state, the app settings, the source, the devices and the keys, that carries `panel` (whether it is expanded) and `tokens`: the `light` and `dark` preset tokens and the `effective` ones, for the Theme tab.
+Every change emits the event `studio-changed` to the `studio` webview only, with what `studio.get` returns. Besides the state, the app settings, the source, `envFile` (`{ stage, present, origin }`), `engine` (`{ status, reason?, message? }`, `reason` being `no_server` for an engine with no server address), the devices and the keys, that carries `panel` (whether it is expanded) and `tokens`: the `light` and `dark` preset tokens and the `effective` ones, for the Theme tab.
 
 ## Notify and test push
 
