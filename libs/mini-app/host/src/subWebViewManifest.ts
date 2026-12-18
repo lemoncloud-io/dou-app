@@ -4,9 +4,19 @@ import type {
     SubWebViewPermission,
     SubWebViewRuntimePermission,
 } from '@chatic/bridge-messages';
-import { subWebViewDisplayOf } from '@chatic/mini-app-protocol';
+import { SUB_WEBVIEW_TITLE_LIMIT, subWebViewDisplayOf } from '@chatic/mini-app-protocol';
 
 import { originOf } from './origin';
+import {
+    cleanSubWebViewText,
+    hasSubWebViewAppTags,
+    pickSubWebViewIcon,
+    readSubWebViewMetaTags,
+    splitSubWebViewPermissions,
+    SUB_WEBVIEW_DESCRIPTION_LIMIT,
+    SUB_WEBVIEW_DOCUMENT_PATH,
+    SUB_WEBVIEW_META_NAMES,
+} from './subWebViewMetaTags';
 
 export const SUB_WEBVIEW_MANIFEST_PATH = '/.well-known/chatic-app.json';
 
@@ -20,6 +30,9 @@ export interface SubWebViewManifestLogger {
 
 export interface ResolvedSubWebViewManifest {
     name?: string;
+    description?: string;
+    icon?: string;
+    source?: 'tags' | 'manifest';
     permissions: ReadonlySet<SubWebViewPermission>;
     runtimePermissions: ReadonlySet<SubWebViewRuntimePermission>;
     display: SubWebViewDisplay;
@@ -45,10 +58,34 @@ const RUNTIME_PERMISSIONS: readonly SubWebViewRuntimePermission[] = [
     'chatReact',
 ];
 const ORIENTATIONS: readonly SubWebViewOrientation[] = ['any', 'portrait', 'landscape'];
-const NAME_LIMIT = 100;
+const NAME_LIMIT = SUB_WEBVIEW_TITLE_LIMIT;
 
 const oneOf = <T extends string>(values: readonly T[], value: unknown, fallback: T): T =>
     values.includes(value as T) ? (value as T) : fallback;
+
+const permissionsOf = (declared: readonly unknown[]) => ({
+    permissions: new Set(declared.filter((p): p is SubWebViewPermission => PERMISSIONS.includes(p as never))),
+    runtimePermissions: new Set(
+        declared.filter((p): p is SubWebViewRuntimePermission => RUNTIME_PERMISSIONS.includes(p as never))
+    ),
+});
+
+export const parseSubWebViewMetaTags = (html: string, documentUrl: string): ResolvedSubWebViewManifest | null => {
+    const tags = readSubWebViewMetaTags(html);
+    if (!hasSubWebViewAppTags(tags)) return null;
+    const name = cleanSubWebViewText(tags.meta[SUB_WEBVIEW_META_NAMES.name]) || cleanSubWebViewText(tags.title);
+    const description = cleanSubWebViewText(tags.meta[SUB_WEBVIEW_META_NAMES.description]);
+    const icon = pickSubWebViewIcon(tags, documentUrl);
+    return {
+        ...(name && name.length <= NAME_LIMIT ? { name } : {}),
+        ...(description && description.length <= SUB_WEBVIEW_DESCRIPTION_LIMIT ? { description } : {}),
+        ...(icon ? { icon } : {}),
+        ...permissionsOf(splitSubWebViewPermissions(tags.meta[SUB_WEBVIEW_META_NAMES.permissions])),
+        display: subWebViewDisplayOf(tags.meta[SUB_WEBVIEW_META_NAMES.display]?.trim()) ?? 'clean',
+        orientation: oneOf(ORIENTATIONS, tags.meta[SUB_WEBVIEW_META_NAMES.orientation]?.trim(), 'any'),
+        source: 'tags',
+    };
+};
 
 export const parseSubWebViewManifest = (text: string): ResolvedSubWebViewManifest | null => {
     let value: unknown;
@@ -63,14 +100,9 @@ export const parseSubWebViewManifest = (text: string): ResolvedSubWebViewManifes
 
     const name = typeof manifest.name === 'string' ? manifest.name.trim() : '';
     const declared: unknown[] = Array.isArray(manifest.permissions) ? manifest.permissions : [];
-    const permissions = declared.filter((p): p is SubWebViewPermission => PERMISSIONS.includes(p as never));
-    const runtimePermissions = declared.filter((p): p is SubWebViewRuntimePermission =>
-        RUNTIME_PERMISSIONS.includes(p as never)
-    );
     return {
         ...(name && name.length <= NAME_LIMIT ? { name } : {}),
-        permissions: new Set(permissions),
-        runtimePermissions: new Set(runtimePermissions),
+        ...permissionsOf(declared),
         display: subWebViewDisplayOf(manifest.display) ?? 'clean',
         orientation: oneOf(ORIENTATIONS, manifest.orientation, 'any'),
     };
@@ -107,15 +139,25 @@ export const fetchSubWebViewManifest = async (
             timedOut = true;
             controller.abort();
         }, deps.timeoutMs ?? SUB_WEBVIEW_MANIFEST_TIMEOUT_MS);
+
+        const documentUrl = `${origin}${SUB_WEBVIEW_DOCUMENT_PATH}`;
+        const page = await deps.fetch(documentUrl, { signal: controller.signal });
+        if (page.ok && (!page.url || originOf(page.url) === origin)) {
+            const fromTags = parseSubWebViewMetaTags(await page.text(), page.url || documentUrl);
+            if (fromTags) return { manifest: fromTags, transient: false };
+        }
+
         const response = await deps.fetch(`${origin}${SUB_WEBVIEW_MANIFEST_PATH}`, { signal: controller.signal });
-        if (!response.ok) return fallback('not served', false, { status: response.status });
+        if (!response.ok) return fallback('no meta tags, and no manifest served', false, { status: response.status });
         if (response.url && originOf(response.url) !== origin) {
             return fallback('redirected off the origin', false, { url: response.url });
         }
         const text = await response.text();
         if (text.length > SUB_WEBVIEW_MANIFEST_LIMIT) return fallback('too large', false, { length: text.length });
         const manifest = parseSubWebViewManifest(text);
-        return manifest ? { manifest, transient: false } : fallback('not a version-1 manifest', false);
+        return manifest
+            ? { manifest: { ...manifest, source: 'manifest' }, transient: false }
+            : fallback('not a version-1 manifest', false);
     } catch (e) {
         return fallback(timedOut ? 'timed out' : 'fetch failed', true, { error: (e as Error)?.message });
     } finally {
