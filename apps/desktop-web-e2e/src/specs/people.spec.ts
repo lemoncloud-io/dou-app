@@ -7,6 +7,7 @@ import {
     feed,
     go,
     homeList,
+    joinPlaceWithInvite,
     marker,
     message,
     navTile,
@@ -133,25 +134,9 @@ test.describe('two people', () => {
         await expect(linkDialog.getByRole('textbox', { name: 'Invite link' })).toHaveValue(inviteLink);
         await linkDialog.getByRole('button', { name: 'Close' }).click();
 
-        const context = await browser.newContext();
-        const peer = await context.newPage();
-        await peer.goto('/');
-        await peer.getByRole('button', { name: 'I have an invite' }).click();
-        await peer.getByRole('textbox', { name: 'Paste an invite link or code' }).fill(inviteLink);
-        await peer.getByRole('button', { name: 'Join', exact: true }).click();
-        const tour = peer.getByRole('dialog').filter({ hasText: 'Welcome to DoU' });
-        const shell = peer.getByRole('navigation', { name: 'Navigation' });
-        await expect(shell.or(tour)).toBeVisible({ timeout: 30_000 });
-        if (await tour.isVisible()) await tour.getByRole('button', { name: 'Close' }).click();
-        await openPlace(peer, place);
-
-        await peer.getByRole('button', { name: 'Edit my profile here' }).click();
-        const profile = peer.getByRole('dialog', { name: 'Place profile' });
-        await profile.getByRole('textbox', { name: 'Nickname' }).fill(peerName);
-        await profile.getByRole('button', { name: 'Save' }).click();
-        await expect(profile).toBeHidden();
+        const peer = await joinPlaceWithInvite(browser, inviteLink, place, peerName);
         await saveSession(peer, 'peer');
-        await context.close();
+        await peer.context().close();
     });
 
     test('talks with them in a 1:1, both ways, as it happens', async ({ app, browser }) => {
