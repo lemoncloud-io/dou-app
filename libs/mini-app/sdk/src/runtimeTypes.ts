@@ -705,6 +705,8 @@ export interface CloudPlaceMember {
     thumbnail?: string;
     /** Owns this place. */
     isOwner?: boolean;
+    /** Set only for someone no longer in the cloud: `leaved` left on their own, `banned` removed by the cloud's owner. */
+    leaveStatus?: 'leaved' | 'banned';
 }
 
 /** What `user.listPlaceMembers` answers. */
@@ -739,7 +741,7 @@ export interface CloudInfo {
     error?: string;
     $?: CloudCores;
     owner$?: { id?: string; name?: string };
-    stereo?: '' | '#alias' | '#root';
+    stereo?: '' | '#alias' | '#root' | '#leaves';
     ownerId?: string;
     ns?: string;
     type?: 'cloud' | 'membership' | 'product';
