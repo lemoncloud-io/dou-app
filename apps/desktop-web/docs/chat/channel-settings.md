@@ -36,7 +36,8 @@ minus the channel's current members and me**. The members come from the server's
 (`place.list-user`, read through `userRepository.listPlaceMembers` each time the dialog opens), so
 someone with no channel at all — invited into the place only, accepted or not — and someone who
 shares no channel with me are both offered. Pending invitees are not marked apart; the server has
-nothing to tell them by.
+nothing to tell them by. Someone whose cloud membership ended stays in the place list with a
+`leaveStatus`, and is left out of the pool: they receive nothing from this cloud.
 
 - **Two exclusion sources** keep a current member out: the channel record's `memberIds` and the
   channel's roster, refreshed alongside the list. Either alone covers the happy path; both together

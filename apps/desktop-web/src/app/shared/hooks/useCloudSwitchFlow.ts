@@ -7,6 +7,7 @@ import { runtime, pushCloudIdOf, isRelayCloud } from '@chatic/runtime-react';
 
 import { MobileAppPointer } from '../components/MobileAppPointer';
 import { useOwnedCloudIds } from './useCloudCatalog';
+import { endedMembershipOf, useEndCloudMembership } from './useCloudMembership';
 import { useSelectedChannelStore } from '../stores';
 import { classifyWireError, extractErrorMessage, toastFailure } from '../utils';
 
@@ -29,6 +30,7 @@ export const useCloudSwitchFlow = () => {
     const { logoutCloudSession } = runtime.session.useLogoutCloudSession();
     const { selectedCloudId } = runtime.session.useSessionSelection();
     const ownedCloudIds = useOwnedCloudIds();
+    const endMembership = useEndCloudMembership();
     const { t } = useTranslation();
 
     const latestRef = useRef<(cloudId: string) => Promise<void>>(async () => undefined);
@@ -56,6 +58,11 @@ export const useCloudSwitchFlow = () => {
                 await switchCloudSession(cloudId);
             } catch (e) {
                 logger.error('SESSION', '[CloudSwitchFlow] switchFailed', { error: e });
+                const ended = endedMembershipOf(e);
+                if (ended) {
+                    await endMembership(cloudId, ended);
+                    return;
+                }
                 const cause = switchCauseKey(e);
                 const canRetry = cause === 'cloud.switchCause.network' || cause === 'cloud.switchCause.other';
                 toastFailure(t('cloud.switchFailed'), e, {
@@ -80,7 +87,7 @@ export const useCloudSwitchFlow = () => {
                 busyRef.current = false;
             }
         },
-        [switchCloudSession, logoutCloudSession, selectedCloudId, ownedCloudIds, isSwitching, t]
+        [switchCloudSession, logoutCloudSession, selectedCloudId, ownedCloudIds, isSwitching, endMembership, t]
     );
 
     latestRef.current = switchCloud;

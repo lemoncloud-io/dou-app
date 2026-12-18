@@ -94,8 +94,18 @@ export const useInviteCandidates = (
         }
 
         const members = listed.value.members
-            .filter(member => member.id && member.id !== myUid && member.id !== sessionUid && !excluded.has(member.id))
-            .map(({ isOwner: _isOwner, ...member }) => ({ ...member, viaChannels: viaById.get(member.id) ?? [] }));
+            .filter(
+                member =>
+                    member.id &&
+                    !member.leaveStatus &&
+                    member.id !== myUid &&
+                    member.id !== sessionUid &&
+                    !excluded.has(member.id)
+            )
+            .map(({ isOwner: _isOwner, leaveStatus: _leaveStatus, ...member }) => ({
+                ...member,
+                viaChannels: viaById.get(member.id) ?? [],
+            }));
         return { members, refreshedTarget };
     }, [
         userRepository,

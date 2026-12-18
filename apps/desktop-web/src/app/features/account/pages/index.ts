@@ -2,6 +2,7 @@ export * from './AccountHubPage';
 export * from './CloudListPage';
 export * from './CloudHubPage';
 export * from './CloudPlacesPage';
+export * from './CloudLeavesPage';
 export * from './PolicyListPage';
 export * from './PolicyProsePage';
 export * from './PrivacyPage';

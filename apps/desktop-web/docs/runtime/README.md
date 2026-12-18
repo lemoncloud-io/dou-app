@@ -133,6 +133,13 @@ the pull request, never a pushed frame, so subscribing to it would leave edits w
 The broadcast, the focus pull and the poll share one cursor (`profile-sync:{cloud}:{place}`), so they
 never double-apply.
 
+## Ended memberships (`useCloudLeftEvents`)
+
+The server pushes `cloud.left` once to the person who left a cloud or was removed from it. The hook
+listens on the active cloud's socket and, when the push names my id in that cloud, hands the cloud to
+`useEndCloudMembership`, which forgets it on the device and leaves it. The rest is in
+[`../shell/cloud-rail.md`](../shell/cloud-rail.md).
+
 ## Notifications run only while signed in
 
 The notification wiring (banners, toasts, the cross-cloud badge, inbox capture, the offline outbox,
