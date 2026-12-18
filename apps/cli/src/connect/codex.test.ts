@@ -97,6 +97,25 @@ describe('connecting codex', () => {
         ]);
     });
 
+    it('passes the variables a program starts with as --env', async () => {
+        const { env, calls } = codexEnv(listing([]));
+        await connectCodex(env, { ...request, program: ['ELECTRON_RUN_AS_NODE=1', 'C:\\DoU.exe', 'C:\\main.mjs'] });
+        expect(calls).toContainEqual([
+            'codex',
+            'mcp',
+            'add',
+            'dou-prod',
+            '--env',
+            'ELECTRON_RUN_AS_NODE=1',
+            '--',
+            'C:\\DoU.exe',
+            'C:\\main.mjs',
+            'mcp',
+            '--profile',
+            '/p/prod',
+        ]);
+    });
+
     it('reports another profile under the same name as a conflict unless it is replaced', async () => {
         const { env, calls } = codexEnv(listing([server('dou-prod', '/p/other')]));
         expect(await connectCodex(env, request)).toMatchObject({ conflict: [{ where: 'codex', profile: '/p/other' }] });

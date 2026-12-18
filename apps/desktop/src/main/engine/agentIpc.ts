@@ -14,7 +14,7 @@ import type {
 
 import { fromTrustedFrame, type IpcSenderEvent } from '../ipcSenderGate';
 import { deleteText, refusedText, replaceText, wideningText, type ConfirmText } from '../locales/agentDialog';
-import { claudeAddCommand, engineRequest, serially, type EngineRequest } from './mcp';
+import { claudeAddCommand, engineEnv, engineRequest, serially, type EngineRequest } from './mcp';
 
 export interface AgentDeps<E extends IpcSenderEvent = IpcSenderEvent> {
     socketPath: string | null;
@@ -191,7 +191,7 @@ const answer = async <E extends IpcSenderEvent>(deps: AgentDeps<E>, event: E, ra
                 if (!isRecord(list) || typeof list['name'] !== 'string' || !isIdList(list['argv'], Infinity)) {
                     throw unexpected();
                 }
-                deps.copy(claudeAddCommand(list['name'], list['argv']));
+                deps.copy(claudeAddCommand(list['name'], list['argv'], engineEnv(list['env'])));
                 return done(true);
             }
             case 'connect': {

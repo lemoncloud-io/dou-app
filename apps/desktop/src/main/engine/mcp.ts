@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { createConnection } from 'node:net';
+import { join } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
 
 import type { MenuItemConstructorOptions } from 'electron';
@@ -9,23 +11,58 @@ const MAX_ANSWER_BYTES = 1024 * 1024;
 
 const NOT_RUNNING = new Set(['ENOENT', 'ECONNREFUSED']);
 
-export const engineMcpProgram = (electronPath: string, pipePath: string): string[] => [
-    '/usr/bin/env',
-    'ELECTRON_RUN_AS_NODE=1',
-    electronPath,
-    pipePath,
-];
+export const engineMcpProgram = (
+    electronPath: string,
+    pipePath: string,
+    platform: NodeJS.Platform = process.platform
+): string[] =>
+    platform === 'win32'
+        ? ['ELECTRON_RUN_AS_NODE=1', electronPath, pipePath]
+        : ['/usr/bin/env', 'ELECTRON_RUN_AS_NODE=1', electronPath, pipePath];
+
+export const engineEndpointFile = (profile: string, platform: NodeJS.Platform = process.platform): string =>
+    join(profile, platform === 'win32' ? 'mcp.pipe' : 'mcp.sock');
+
+export const engineEndpoint = (file: string, platform: NodeJS.Platform = process.platform): string | null => {
+    if (platform !== 'win32') return file;
+    try {
+        return readFileSync(file, 'utf8').trim() || null;
+    } catch {
+        return null;
+    }
+};
 
 const quoted = (arg: string): string => (/^[\w@%+=:,./-]+$/.test(arg) ? arg : `'${arg.replace(/'/g, "'\\''")}'`);
 
-export const claudeAddCommand = (name: string, argv: readonly string[]): string =>
-    ['claude', 'mcp', 'add', '--scope', 'user', name, '--', ...argv].map(quoted).join(' ');
+export const claudeAddCommand = (name: string, argv: readonly string[], env: Record<string, string> = {}): string =>
+    [
+        'claude',
+        'mcp',
+        'add',
+        '--scope',
+        'user',
+        name,
+        ...Object.entries(env).flatMap(([key, value]) => ['-e', `${key}=${value}`]),
+        '--',
+        ...argv,
+    ]
+        .map(quoted)
+        .join(' ');
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
 export type EngineRequest = (socketPath: string, method: string, params: unknown) => Promise<unknown>;
 
 const failure = (message: string, code: string | undefined): Error => Object.assign(new Error(message), { code });
+
+const notRunning = (): Error => failure('The DoU engine is not running. Open DoU and sign in first.', 'not_running');
+
+export const engineEnv = (value: unknown): Record<string, string> =>
+    isRecord(value)
+        ? Object.fromEntries(
+              Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+          )
+        : {};
 
 const errorCode = (error: Record<string, unknown>): string | undefined => {
     const data = error['data'];
@@ -48,7 +85,12 @@ export const engineRequest = (
     timeoutMs = ENGINE_REQUEST_TIMEOUT_MS
 ): Promise<unknown> =>
     new Promise((resolve, reject) => {
-        const socket = createConnection(socketPath);
+        const endpoint = engineEndpoint(socketPath);
+        if (!endpoint) {
+            reject(notRunning());
+            return;
+        }
+        const socket = createConnection(endpoint);
         const decoder = new StringDecoder('utf8');
         let buffer = '';
         let settled = false;
@@ -67,7 +109,7 @@ export const engineRequest = (
             settle(() =>
                 reject(
                     NOT_RUNNING.has(error.code ?? '')
-                        ? failure('The DoU engine is not running. Open DoU and sign in first.', 'not_running')
+                        ? notRunning()
                         : failure(`The DoU engine could not be reached (${error.code ?? error.message}).`, undefined)
                 )
             )
@@ -141,7 +183,7 @@ const copyClaudeCommand = async ({ socketPath, request = engineRequest, tell, co
         const name = isRecord(list) && typeof list['name'] === 'string' ? list['name'] : null;
         const argv = isRecord(list) && Array.isArray(list['argv']) ? list['argv'].map(String) : null;
         if (!name || !argv) throw new Error('The DoU engine did not say how to run it.');
-        copy(claudeAddCommand(name, argv));
+        copy(claudeAddCommand(name, argv, engineEnv(isRecord(list) ? list['env'] : undefined)));
     } catch (error) {
         tell('The Claude Code command was not copied.', textOf(error));
     }
