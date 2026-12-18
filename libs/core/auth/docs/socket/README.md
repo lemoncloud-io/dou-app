@@ -389,7 +389,8 @@ a success it drops the record. Entering the cloud any other way drops it too: `r
 runs on every token a cloud is entered or renewed with, an invite login's included.
 
 **Only a refusal about the cloud counts** (`isCloudRefusal`): a 403 whose body names the cloud's
-permission, approval or availability, or the pairing or its approver, and a 404 for a cloud that is
+permission, approval or availability, the pairing or its approver, or a membership that ended (`member leaved`,
+`member banned`), and a 404 for a cloud that is
 gone. The same call also answers 403 for reasons that are the session's — a revoked session, a relay
 user or auth the server cannot match, a lapsed credential — and recording those would hold every
 background cloud for a day after the session recovers. Those, a 401, a 5xx and a dropped link keep the

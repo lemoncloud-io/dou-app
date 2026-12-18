@@ -35,6 +35,7 @@ export type SocketRoute = 'active' | 'relay';
 export type RoutedGateway<G> = Record<SocketRoute, G>;
 export type ConnectionSocketDomainGateway = Pick<DomainGateway, 'request'>;
 export type CloudSocketDomainGateway = Pick<CloudGateway, 'update' | 'get'>;
+export type CloudMembershipSocketDomainGateway = Pick<CloudGateway, 'leave' | 'rejoin' | 'listLeave'>;
 export type ProfileSocketDomainGateway = Pick<ProfileGateway, 'get' | 'getMine' | 'set' | 'sync'>;
 export type UserSocketDomainGateway = Pick<ChannelGateway, 'listUser' | 'syncUsers'> &
     Pick<UserGateway, 'update' | 'profile' | 'invite' | 'inviteBatch' | 'listDevice' | 'unlinkDevice'> & {
@@ -58,6 +59,7 @@ export interface SocketGatewayBundle {
     device: RoutedGateway<DeviceSocketDomainGateway>;
     connection: ConnectionSocketDomainGateway;
     cloud: CloudSocketDomainGateway;
+    cloudMembership: CloudMembershipSocketDomainGateway;
     profile: ProfileSocketDomainGateway;
     upload: UploadSocketDomainGateway;
     webhook: WebhookSocketDomainGateway;

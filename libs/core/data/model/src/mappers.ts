@@ -1,4 +1,4 @@
-import type { CloudView, MySiteView } from '@lemoncloud/chatic-backend-api';
+import type { CloudView, MySiteMemberView, MySiteView } from '@lemoncloud/chatic-backend-api';
 import type { PlaceUserView } from '@lemoncloud/chatic-sockets-api/dist/lib/place/types';
 import type {
     ChannelView,
@@ -156,12 +156,16 @@ export const toDomainUser = (
     };
 };
 
-export const toDomainPlaceMember = (view: PlaceUserView, context: DataContext): DomainPlaceMember => {
+export const toDomainPlaceMember = (
+    view: PlaceUserView & Pick<MySiteMemberView, 'leaveStatus'>,
+    context: DataContext
+): DomainPlaceMember => {
     const member: DomainPlaceMember = { id: toStringSafe(view.id), cid: context.cid || RELAY_CLOUD_ID };
     if (view.name) member.name = view.name;
     if (view.nick) member.nick = view.nick;
     if (view.photo) member.thumbnail = view.photo;
     if (view.isOwner != null) member.isOwner = !!view.isOwner;
+    if (view.leaveStatus === 'leaved' || view.leaveStatus === 'banned') member.leaveStatus = view.leaveStatus;
     return member;
 };
 

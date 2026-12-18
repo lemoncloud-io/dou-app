@@ -70,7 +70,7 @@ export const createSocketDataSources = ({ gateways }: { gateways: SocketGatewayB
     user: new UserSocketDataSource(gateways.user),
     device: new DeviceSocketDataSource(gateways.device),
     connection: new ConnectionSocketDataSource(gateways.connection),
-    cloud: new CloudSocketDataSource(gateways.cloud),
+    cloud: new CloudSocketDataSource(gateways.cloud, gateways.cloudMembership),
     profile: new ProfileSocketDataSource(gateways.profile),
     upload: new UploadSocketDataSource(gateways.upload),
     webhook: new WebhookSocketDataSource(gateways.webhook),

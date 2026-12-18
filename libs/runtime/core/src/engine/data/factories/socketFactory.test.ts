@@ -18,6 +18,8 @@ const socketManager = {
 
 jest.mock('@chatic/transport/socket/runtime', () => ({ getSocketManager: () => socketManager }));
 
+type CloudSources = ReturnType<typeof createSocketDataSources>['socketDataSources']['cloud'];
+
 describe('createSocketDataSources — relay-pinned gateways', () => {
     beforeEach(() => {
         activeRequest.mockClear();
@@ -165,6 +167,24 @@ describe('createSocketDataSources — bound to one slot', () => {
         expectRelayOnlyFor(type);
         expect(slotRequest).not.toHaveBeenCalled();
     });
+
+    it.each([
+        ['cloud.leave', { userId: 'u-2' }, (ds: CloudSources) => ds.leaveCloud('u-2')],
+        ['cloud.rejoin', { userId: 'u-2' }, (ds: CloudSources) => ds.rejoinCloud('u-2')],
+        ['cloud.list-leave', {}, (ds: CloudSources) => ds.listCloudLeaves()],
+    ])(
+        'sends %s through the cloud it was given, whose server keeps who left, never the relay',
+        async (type, payload, call) => {
+            slotRequest.mockResolvedValueOnce({ list: [] });
+            const { socketDataSources } = createSocketDataSources(slotClient);
+
+            await call(socketDataSources.cloud);
+
+            expect(slotRequest).toHaveBeenCalledWith(type, payload, undefined);
+            expect(relayRequest).not.toHaveBeenCalled();
+            expect(activeRequest).not.toHaveBeenCalled();
+        }
+    );
 });
 
 describe('createSocketDataSources — my devices follow the active slot', () => {

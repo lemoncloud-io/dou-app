@@ -1,5 +1,10 @@
 import type { CloudUpdateInput } from '@lemoncloud/chatic-sockets-api';
-import type { CloudBody, CloudVerifyEmailBody, CloudVerifyEmailView } from '@lemoncloud/chatic-backend-api';
+import type {
+    CloudBody,
+    CloudLeaveView,
+    CloudVerifyEmailBody,
+    CloudVerifyEmailView,
+} from '@lemoncloud/chatic-backend-api';
 import type { DomainCloud, DomainListResult, DomainMiniApp, MiniAppInput, MiniAppPatch } from '@chatic/data-model';
 import { createDomainListResult } from '@chatic/data-model';
 import type { ICloudLocalDataSource } from '@chatic/data-local';
@@ -23,6 +28,9 @@ export interface ICloudRepository extends DisposableRepository {
 
     getCloud(payload: CloudGetInput, opts?: CloudGetOptions): Promise<DomainCloud>;
     updateCloud(payload: CloudUpdateInput): Promise<DomainCloud>;
+    leaveCloud(userId?: string): Promise<CloudLeaveView>;
+    rejoinCloudMember(userId: string): Promise<CloudLeaveView>;
+    listCloudLeaves(): Promise<CloudLeaveView[]>;
 
     cacheRead(id: string): Promise<DomainCloud | null>;
     cacheReadList(): Promise<DomainListResult<DomainCloud> | null>;
@@ -99,6 +107,18 @@ export class CloudRepository extends BaseRepository implements ICloudRepository 
 
     public async makeCloud(body: CloudBody, opts?: CloudMakeOptions): Promise<DomainCloud> {
         return this.requireHttp().makeCloud(body, this.getRequestContext(), opts);
+    }
+
+    public leaveCloud(userId?: string): Promise<CloudLeaveView> {
+        return this.cloudSocketDataSource.leaveCloud(userId);
+    }
+
+    public rejoinCloudMember(userId: string): Promise<CloudLeaveView> {
+        return this.cloudSocketDataSource.rejoinCloud(userId);
+    }
+
+    public listCloudLeaves(): Promise<CloudLeaveView[]> {
+        return this.cloudSocketDataSource.listCloudLeaves();
     }
 
     public async releaseCloud(cloudId: string, opts?: CloudReleaseOptions): Promise<DomainCloud> {

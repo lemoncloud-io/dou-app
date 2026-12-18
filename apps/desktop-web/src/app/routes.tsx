@@ -77,6 +77,7 @@ const AccountHubPage = lazy(() => import('./features/account').then(m => ({ defa
 const CloudListPage = lazy(() => import('./features/account').then(m => ({ default: m.CloudListPage })));
 const CloudHubPage = lazy(() => import('./features/account').then(m => ({ default: m.CloudHubPage })));
 const CloudPlacesPage = lazy(() => import('./features/account').then(m => ({ default: m.CloudPlacesPage })));
+const CloudLeavesPage = lazy(() => import('./features/account').then(m => ({ default: m.CloudLeavesPage })));
 const PolicyListPage = lazy(() => import('./features/account').then(m => ({ default: m.PolicyListPage })));
 const PrivacyPage = lazy(() => import('./features/account').then(m => ({ default: m.PrivacyPage })));
 const TermsPage = lazy(() => import('./features/account').then(m => ({ default: m.TermsPage })));
@@ -132,6 +133,7 @@ export const AppRouter = () => {
                             <Route path="/account/clouds" element={<CloudListPage />} />
                             <Route path="/account/clouds/:cloudId" element={<CloudHubPage />} />
                             <Route path="/account/clouds/:cloudId/places" element={<CloudPlacesPage />} />
+                            <Route path="/account/clouds/:cloudId/leaves" element={<CloudLeavesPage />} />
                             <Route path="/account/policies" element={<PolicyListPage />} />
                             <Route path="/account/policies/terms" element={<TermsPage />} />
                             <Route path="/account/policies/privacy" element={<PrivacyPage />} />

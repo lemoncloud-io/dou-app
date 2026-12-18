@@ -148,6 +148,11 @@ export const CloudHubPage = () => {
                         hint={t('cloud.hub.placesHint')}
                         onClick={() => navigate(`/account/clouds/${cloudId}/places`)}
                     />
+                    <SettingsNavRow
+                        label={t('cloud.hub.leavesOpen')}
+                        hint={t('cloud.hub.leavesHint')}
+                        onClick={() => navigate(`/account/clouds/${cloudId}/leaves`)}
+                    />
                 </SettingsRowGroup>
             </section>
 

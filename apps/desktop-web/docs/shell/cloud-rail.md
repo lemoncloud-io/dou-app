@@ -237,6 +237,37 @@ subscription lapsed is also `expired` on the backend, so its row can stay in the
 "(expired)", after this toast; that row is the list as the backend has it, and it cannot be removed
 (see above). The toast is for a cloud that looked open but had been released in the meantime.
 
+## Leaving a cloud, and being removed from one
+
+**Leave this cloud** sits below the clouds when the active cloud is an invited one and the session is
+not its owner (`useIsActiveCloudOwner`: the session's `userRole` is `owner`). It is only offered for
+the active cloud: `cloud.leave` goes over that cloud's own socket, because the customer cloud's server
+records the leave, not the relay. An invited cloud that is not open keeps **Remove cloud**, which only
+forgets it on this device.
+
+The confirm dialog (`LeaveCloudDialog`) sends `cloud.leave` with no user. It only shows while the cloud it names is the open one, and `useCloudMembership` re-reads the open cloud right before sending: a switch in between (a notification click, say) sends nothing, so leave, remove and lift never reach a cloud other than the one on screen. A refusal keeps the dialog
+open and says why (`membershipCauseKey`). A `503 … leave not finished` means the server saved the leave
+but did not finish telling the other servers; the dialog offers the same request again, which finishes
+it, and nothing is cleaned up on the device until an answer comes back. A successful answer runs the
+same clean-up as being removed:
+
+- `useEndCloudMembership` drops the cloud from the device's joined list, the server joined list and
+  the cloud cache, clears the selected room and logs out of the cloud session when it is still the open one (read at
+  that moment, not from the last render; the rail lands on Home), and says so in a toast. A logout that
+  fails is logged, shows no toast, and the next call tries again. A clean-up already running or done in the last 30 seconds is skipped, so the
+  leave answer and the `cloud.left` push that follows it end the cloud once.
+- `cloud.left` (`useCloudLeftEvents`) is the server's one push to the person whose membership ended.
+  It names no cloud, so it is read on the active cloud's socket only, and only when its `userId` is
+  my id in that cloud. A push that lands on a background cloud's socket is not heard; that cloud
+  stops getting events and pushes from the server, and the switch into it ends it (below).
+- A switch into a cloud that answers `403 … member banned` or `member leaved` (`endedMembershipOf`)
+  runs the same clean-up instead of a failure toast: there is nothing to retry. The relay's refusal is
+  also remembered by `isCloudRefusal`, so background reads stop asking for that cloud.
+
+The server does not close a socket that is already open, and the SDK does not pass on why a socket
+re-authentication was refused. A person removed while the app was closed therefore sees the cloud
+lapse in the rail first; the switch into it ends it.
+
 ## When the cloud list cannot be loaded
 
 Owned clouds come from the relay catalog (`useCloudSessionCatalog`); invited ones do not. When that
