@@ -1,7 +1,20 @@
 import type { Browser, Page } from '@playwright/test';
 
 import { INVITE_PHONE, SANDBOX } from '../support/env';
-import { feed, go, homeList, marker, message, openPlace, panel, placeTile, send, switchCloud } from '../support/app';
+import {
+    cloudLabel,
+    feed,
+    go,
+    homeList,
+    joinPlaceWithInvite,
+    marker,
+    message,
+    openPlace,
+    panel,
+    placeTile,
+    send,
+    switchCloud,
+} from '../support/app';
 import { expect, ready, test } from '../support/test';
 
 test.describe.configure({ mode: 'serial' });
@@ -15,8 +28,6 @@ const shot = (page: Page, name: string) =>
 
 const cloudSwitch = (page: Page) =>
     page.getByRole('navigation', { name: 'Clouds and places' }).getByRole('button', { name: /^Switch cloud: / });
-
-const switched = (name: string) => new RegExp(`^Switch cloud: ${name}(,|$)`);
 
 const inviteGuest = async (app: Page, browser: Browser, name: string): Promise<Page> => {
     await switchCloud(app, cloud);
@@ -35,27 +46,7 @@ const inviteGuest = async (app: Page, browser: Browser, name: string): Promise<P
     expect(link).toMatch(/^https:\/\/\S+\/i\?t=\S+$/);
     await ready.getByRole('button', { name: 'Close' }).click();
 
-    const context = await browser.newContext();
-    await context.addInitScript(() =>
-        sessionStorage.setItem('@chatic/config.feature.auth.inviteAcceptPhoneVerify', 'false')
-    );
-    const guest = await context.newPage();
-    await guest.goto('/');
-    await guest.getByRole('button', { name: 'I have an invite' }).click();
-    await guest.getByRole('textbox', { name: 'Paste an invite link or code' }).fill(link);
-    await guest.getByRole('button', { name: 'Continue', exact: true }).click();
-    await guest.getByRole('button', { name: 'Join', exact: true }).click({ timeout: 30_000 });
-    const tour = guest.getByRole('dialog').filter({ hasText: 'Welcome to DoU' });
-    const shell = guest.getByRole('navigation', { name: 'Navigation' });
-    await expect(shell.or(tour)).toBeVisible({ timeout: 30_000 });
-    if (await tour.isVisible()) await tour.getByRole('button', { name: 'Close' }).click();
-    await openPlace(guest, place);
-    await guest.getByRole('button', { name: 'Edit my profile here' }).click();
-    const profile = guest.getByRole('dialog', { name: 'Place profile' });
-    await profile.getByRole('textbox', { name: 'Nickname' }).fill(name);
-    await profile.getByRole('button', { name: 'Save' }).click();
-    await expect(profile).toBeHidden();
-    return guest;
+    return joinPlaceWithInvite(browser, link, place, name);
 };
 
 const leaveRow = (app: Page) =>
@@ -87,7 +78,7 @@ test.describe('cloud membership', () => {
         const name = `E2E Leaver ${tag}`;
         await ready(app);
         const guest = await inviteGuest(app, browser, name);
-        await expect(cloudSwitch(guest)).toHaveAccessibleName(switched(cloud));
+        await expect(cloudSwitch(guest)).toHaveAccessibleName(cloudLabel(cloud));
 
         await cloudSwitch(guest).click();
         await expect(guest.getByRole('menuitem', { name: 'Leave this cloud' })).toBeVisible();
@@ -98,7 +89,7 @@ test.describe('cloud membership', () => {
         await shot(guest, '2-member-leave-confirm');
         await confirm.getByRole('button', { name: 'Leave', exact: true }).click();
         await expect(guest.getByText('You left this cloud.', { exact: true })).toBeVisible({ timeout: 30_000 });
-        await expect(cloudSwitch(guest)).toHaveAccessibleName(switched('Home'), { timeout: 30_000 });
+        await expect(cloudSwitch(guest)).toHaveAccessibleName(cloudLabel('Home'), { timeout: 30_000 });
         await shot(guest, '3-member-left');
         await cloudSwitch(guest).click();
         await expect(guest.getByRole('menuitem', { name: cloud, exact: true })).toHaveCount(0);
@@ -118,7 +109,7 @@ test.describe('cloud membership', () => {
         const name = `E2E Removed ${tag}`;
         await ready(app);
         const guest = await inviteGuest(app, browser, name);
-        await expect(cloudSwitch(guest)).toHaveAccessibleName(switched(cloud));
+        await expect(cloudSwitch(guest)).toHaveAccessibleName(cloudLabel(cloud));
 
         await go(app, 'Home');
         await homeList(app).getByRole('button', { name: 'New message' }).click();
@@ -153,7 +144,7 @@ test.describe('cloud membership', () => {
             await expect(guest.getByText('The owner removed you from this cloud.', { exact: true })).toBeVisible({
                 timeout: 30_000,
             });
-            await expect(cloudSwitch(guest)).toHaveAccessibleName(switched('Home'), { timeout: 30_000 });
+            await expect(cloudSwitch(guest)).toHaveAccessibleName(cloudLabel('Home'), { timeout: 30_000 });
             await shot(guest, '7-member-removed');
         })();
         await confirm.getByRole('button', { name: 'Remove', exact: true }).click();
