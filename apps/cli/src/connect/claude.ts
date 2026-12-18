@@ -5,7 +5,7 @@ import { basename, dirname, join, posix, win32 } from 'node:path';
 
 import { POST_TOOL_NAMES, READ_TOOL_NAMES } from '@chatic/agent-tools';
 
-import { findClaude, findCodex, withPath } from '../ask/claudeBinary';
+import { commandFor, findClaude, findCodex, withPath } from '../ask/claudeBinary';
 import { HUB_ASK_TOOLS, HUB_READ_TOOLS } from '../hub/names';
 import { HARNESS_ASK_TOOLS, HARNESS_READ_TOOLS } from '../mcp/harnessTools';
 import { SETTINGS_UPDATE } from '../mcp/settingsTools';
@@ -50,6 +50,10 @@ const exitCodeOf = (error: ExecFileException | null): number => {
     return error.killed && error.signal === 'SIGTERM' ? EXIT_TIMED_OUT : EXIT_SPAWN_FAILED;
 };
 
+const killTree = (pid: number | undefined): void => {
+    if (pid) execFile('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true }, () => undefined);
+};
+
 export const programFor = (file: string, find: (() => string | null) | undefined = FINDERS[file]): string =>
     Object.hasOwn(FINDERS, file) && find ? (find() ?? file) : file;
 
@@ -69,13 +73,30 @@ export const defaultConnectEnv = (): ConnectEnv => ({
     exec: (file, args, { timeoutMs } = {}) =>
         new Promise(resolve => {
             const program = programFor(file);
+            const command = commandFor(program, args);
+            if (!command) {
+                resolve({ code: EXIT_NOT_FOUND, stdout: '', stderr: `${program} cannot be started` });
+                return;
+            }
+            const killsTree = process.platform === 'win32' && timeoutMs !== undefined;
             const options = {
-                ...(timeoutMs ? { timeout: timeoutMs } : {}),
+                windowsHide: true,
+                ...(timeoutMs && !killsTree ? { timeout: timeoutMs } : {}),
                 ...(program === file ? {} : { env: withPath(program) }),
             };
-            execFile(program, args, options, (error, stdout, stderr) => {
-                resolve({ code: exitCodeOf(error), stdout: String(stdout), stderr: String(stderr) });
+            let timer: ReturnType<typeof setTimeout> | undefined;
+            let timedOut = false;
+            const child = execFile(command[0], command[1], options, (error, stdout, stderr) => {
+                clearTimeout(timer);
+                const code = timedOut ? EXIT_TIMED_OUT : exitCodeOf(error);
+                resolve({ code, stdout: String(stdout), stderr: String(stderr) });
             });
+            if (killsTree) {
+                timer = setTimeout(() => {
+                    timedOut = true;
+                    killTree(child.pid);
+                }, timeoutMs);
+            }
         }),
 });
 

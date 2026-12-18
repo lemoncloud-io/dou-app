@@ -46,4 +46,4 @@ engine would decline with `no-server`.
 - `apps/desktop/scripts/upgrade-check` still runs on macOS only; the Windows hand-over is checked by hand on the dev
   app before decision 1 is widened to prod.
 - The copied Claude Code command uses POSIX quoting, which PowerShell reads with `claude.exe` but `cmd.exe` does not.
-- The engine finds `claude` and `codex` on Windows only as executables; an npm install's `claude.cmd` or `codex.cmd` reads as not installed, so Connect Claude Code needs the native `claude.exe` on the path.
+- On Windows the engine also finds an npm install of Claude Code or Codex: it reads the `claude.cmd` or `codex.cmd` shim and runs its target under `node.exe`, so it never needs `cmd.exe` and its quoting.

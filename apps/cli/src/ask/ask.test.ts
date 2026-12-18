@@ -16,7 +16,16 @@ import { join } from 'node:path';
 import { POST_TOOL_NAMES } from '@chatic/agent-tools';
 
 import { createActivityLog } from '../mcp/activity';
-import { checkClaude, execFileResult, findClaude } from './claudeBinary';
+import {
+    checkClaude,
+    claudeCandidates,
+    codexCandidates,
+    commandFor,
+    execFileResult,
+    findClaude,
+    launchOf,
+} from './claudeBinary';
+import type { ToolFiles } from './claudeBinary';
 import { splitAnswer } from './blocks';
 import { historyStore, titleOf, userDir, workDir } from './history';
 import {
@@ -550,6 +559,78 @@ describe('agent_unavailable', () => {
             reason: 'not_installed',
         });
         expect(findClaude([join(dir, 'missing'), fake])).toBe(fake);
+    });
+});
+
+describe('Claude Code and Codex on Windows', () => {
+    const NODE_SHIM = [
+        '@ECHO off',
+        'SETLOCAL',
+        'IF EXIST "%dp0%\\node.exe" (',
+        '  SET "_prog=%dp0%\\node.exe"',
+        ') ELSE (',
+        '  SET "_prog=node"',
+        ')',
+        'endLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & "%_prog%"  "%dp0%\\node_modules\\@openai\\codex\\bin\\codex.js" %*',
+    ].join('\r\n');
+    const NATIVE_SHIM = '@ECHO off\r\n"%dp0%\\node_modules\\@anthropic-ai\\claude-code\\bin\\claude.exe"   %*\r\n';
+    const files = (present: Record<string, string>): ToolFiles => ({
+        exists: path => path in present,
+        read: path => present[path] ?? null,
+    });
+
+    it('looks for the .exe and the .cmd in PATH, ~/.local/bin and the npm folder', () => {
+        const host = { path: '"C:\\Tools";', home: 'C:\\Users\\a', platform: 'win32' as const, appData: 'D:\\Roaming' };
+        expect(claudeCandidates(host)).toEqual([
+            'C:\\Tools\\claude.exe',
+            'C:\\Tools\\claude.cmd',
+            'C:\\Users\\a\\.local\\bin\\claude.exe',
+            'C:\\Users\\a\\.local\\bin\\claude.cmd',
+            'D:\\Roaming\\npm\\claude.exe',
+            'D:\\Roaming\\npm\\claude.cmd',
+        ]);
+        expect(codexCandidates({ ...host, path: '', appData: undefined }).at(-1)).toBe(
+            'C:\\Users\\a\\AppData\\Roaming\\npm\\codex.cmd'
+        );
+        expect(claudeCandidates({ path: '/bin', home: '/h', platform: 'darwin' })).toEqual([
+            '/bin/claude',
+            '/h/.local/bin/claude',
+            '/h/.claude/local/claude',
+            '/opt/homebrew/bin/claude',
+            '/usr/local/bin/claude',
+        ]);
+    });
+
+    it("runs a native npm shim's target directly", () => {
+        const shim = 'D:\\Roaming\\npm\\claude.cmd';
+        expect(commandFor(shim, ['--version'], 'win32', files({ [shim]: NATIVE_SHIM }))).toEqual([
+            'D:\\Roaming\\npm\\node_modules\\@anthropic-ai\\claude-code\\bin\\claude.exe',
+            ['--version'],
+        ]);
+    });
+
+    it('runs a node npm shim as node.exe and its script, beside the shim first, then on PATH', () => {
+        const shim = 'D:\\Roaming\\npm\\codex.cmd';
+        const script = 'D:\\Roaming\\npm\\node_modules\\@openai\\codex\\bin\\codex.js';
+        const nodePath = '"C:\\Program Files\\nodejs"';
+        expect(launchOf(shim, 'win32', files({ [shim]: NODE_SHIM }), nodePath)).toBeNull();
+        const onPath = files({ [shim]: NODE_SHIM, 'C:\\Program Files\\nodejs\\node.exe': '' });
+        expect(launchOf(shim, 'win32', onPath, nodePath)).toEqual(['C:\\Program Files\\nodejs\\node.exe', script]);
+        const beside = files({ [shim]: NODE_SHIM, 'D:\\Roaming\\npm\\node.exe': '' });
+        expect(launchOf(shim, 'win32', beside, '')).toEqual(['D:\\Roaming\\npm\\node.exe', script]);
+        const flagged = NODE_SHIM.replace('"%_prog%"  "', '"%_prog%" --no-warnings "');
+        expect(launchOf(shim, 'win32', files({ [shim]: flagged, 'D:\\Roaming\\npm\\node.exe': '' }), '')).toEqual([
+            'D:\\Roaming\\npm\\node.exe',
+            '--no-warnings',
+            script,
+        ]);
+    });
+
+    it('refuses a .cmd that is not an npm shim, and leaves every other program alone', () => {
+        expect(launchOf('D:\\x\\claude.cmd', 'win32', files({ 'D:\\x\\claude.cmd': '@echo hi' }), '')).toBeNull();
+        expect(commandFor('D:\\x\\claude.cmd', [], 'win32', files({}))).toBeNull();
+        expect(launchOf('C:\\a\\claude.exe', 'win32', files({}), '')).toEqual(['C:\\a\\claude.exe']);
+        expect(commandFor('/usr/local/bin/claude', ['-p'], 'darwin')).toEqual(['/usr/local/bin/claude', ['-p']]);
     });
 });
 

@@ -9,7 +9,7 @@ import type { McpCommandLine } from '../connect/claude';
 
 import { draftAsText, splitAnswer } from './blocks';
 import type { AnswerPart, Draft, Source } from './blocks';
-import { checkClaude, findClaude, withPath } from './claudeBinary';
+import { checkClaude, commandFor, findClaude, withPath } from './claudeBinary';
 import type { Availability } from './claudeBinary';
 import { ASK_DENIED_TOOLS, ASK_READ_TOOLS, ASK_SERVER, ASK_SYSTEM_PROMPT, askPrompt, mcpToolName } from './prompts';
 import type { AskKind, AskScope, AskTarget } from './prompts';
@@ -155,7 +155,8 @@ interface Run {
     exited?: Promise<void>;
 }
 
-const defaultSpawn: Spawn = (file, args, options) => spawnProcess(file, args, { ...options, stdio: 'pipe' });
+const defaultSpawn: Spawn = (file, args, options) =>
+    spawnProcess(file, args, { ...options, stdio: 'pipe', windowsHide: true });
 
 const delay = (ms: number): Promise<void> =>
     new Promise(resolve => {
@@ -246,7 +247,9 @@ export const createAskRunner = ({
         let lastText = '';
         let stderr = '';
         let told = false;
-        const child = spawn(claudePath, claudeArgs(line, request.session), {
+        const command = commandFor(claudePath, claudeArgs(line, request.session));
+        if (!command) throw new AgentToolError('agent_unavailable', 'agent_unavailable');
+        const child = spawn(command[0], command[1], {
             cwd: request.cwd,
             env: childEnv(env, claudePath),
         });
@@ -326,6 +329,10 @@ export const createAskRunner = ({
                 checking = false;
             }
             if (!found.ok) throw new AgentToolError('agent_unavailable', 'agent_unavailable');
+            if (!commandFor(found.path, [])) {
+                checked = null;
+                throw new AgentToolError('agent_unavailable', 'agent_unavailable');
+            }
             if (slot) throw new AgentToolError('busy', 'busy');
             const line = mcp();
             mkdirSync(request.cwd, { recursive: true, mode: 0o700 });
