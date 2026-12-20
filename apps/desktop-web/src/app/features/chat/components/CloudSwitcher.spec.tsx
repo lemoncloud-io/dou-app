@@ -11,10 +11,14 @@ import type * as SharedModule from '../../../shared';
 const toast = vi.hoisted(() => vi.fn());
 vi.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast }));
 const deleteOwnedCloud = vi.hoisted(() => vi.fn());
+const membership = vi.hoisted(() => ({ isOwner: false, leave: vi.fn(), end: vi.fn() }));
 vi.mock('../../../shared', async () => ({
     ...(await vi.importActual<typeof SharedModule>('../../../shared')),
     useRemoveCloud: () => ({ removeInvitedCloud: vi.fn(), deleteOwnedCloud, isDeleting: false }),
     useRenameCloud: () => ({ renameCloud: vi.fn(), isRenaming: false }),
+    useIsActiveCloudOwner: () => membership.isOwner,
+    useCloudMembership: () => ({ leave: membership.leave, remove: vi.fn(), lift: vi.fn(), isPending: false }),
+    useEndCloudMembership: () => membership.end,
 }));
 
 const cloudOrder = vi.hoisted(() => ({ ids: [] as string[] }));
@@ -66,6 +70,7 @@ const openRemoveMenu = async () => {
 beforeEach(() => {
     vi.clearAllMocks();
     cloudOrder.ids = [];
+    membership.isOwner = false;
 });
 
 describe('CloudSwitcher trigger', () => {
@@ -286,5 +291,65 @@ describe('CloudSwitcher when the cloud list cannot be loaded', () => {
         renderSwitcher({ isCatalogError: true, isRetryingCatalog: true, onRetryCatalog: vi.fn() });
         await openMenu();
         expect(retryItem()?.getAttribute('aria-disabled')).toBe('true');
+    });
+});
+
+describe('CloudSwitcher leaving a cloud', () => {
+    const leaveItem = () => screen.queryByRole('menuitem', { name: i18next.t('cloud.leave.action') });
+
+    it('offers to leave the active invited cloud when the session is not its owner', async () => {
+        renderSwitcher({ activeCloudId: 'guest' });
+        await openMenu();
+        expect(leaveItem()).toBeTruthy();
+    });
+
+    it('offers no leave to the owner, on an owned cloud, or on Home', async () => {
+        membership.isOwner = true;
+        renderSwitcher({ activeCloudId: 'guest' });
+        await openMenu();
+        expect(leaveItem()).toBeNull();
+    });
+
+    it.each(['open', 'default'])('offers no leave while %s is active', async activeCloudId => {
+        renderSwitcher({ activeCloudId });
+        await openMenu();
+        expect(leaveItem()).toBeNull();
+    });
+
+    it('leaves on confirm and then ends the membership on this device', async () => {
+        membership.leave.mockResolvedValue({ userId: 'me', status: 'leaved' });
+        renderSwitcher({ activeCloudId: 'guest' });
+        await openMenu();
+        fireEvent.click(leaveItem() as HTMLElement);
+        fireEvent.click(await screen.findByRole('button', { name: i18next.t('cloud.leave.confirm') }));
+
+        await waitFor(() => expect(membership.end).toHaveBeenCalledWith('guest', 'leaved'));
+        expect(membership.leave).toHaveBeenCalledWith('guest');
+    });
+
+    it('drops the dialog when another cloud becomes the open one before the confirm', async () => {
+        const onSelectCloud = vi.fn();
+        const props = { clouds, hasUnread: false, onSelectCloud };
+        const { rerender } = render(<CloudSwitcher {...props} activeCloudId="guest" />, { wrapper });
+        await openMenu();
+        fireEvent.click(leaveItem() as HTMLElement);
+        await screen.findByRole('button', { name: i18next.t('cloud.leave.confirm') });
+
+        rerender(<CloudSwitcher {...props} activeCloudId="open" />);
+
+        expect(screen.queryByRole('button', { name: i18next.t('cloud.leave.confirm') })).toBeNull();
+        expect(membership.leave).not.toHaveBeenCalled();
+    });
+
+    it('keeps the dialog open with the reason when the server did not finish, and ends nothing yet', async () => {
+        membership.leave.mockRejectedValue(new Error('503 UNAVAILABLE - leave not finished (sockets) @doDeleteLeave'));
+        renderSwitcher({ activeCloudId: 'guest' });
+        await openMenu();
+        fireEvent.click(leaveItem() as HTMLElement);
+        fireEvent.click(await screen.findByRole('button', { name: i18next.t('cloud.leave.confirm') }));
+
+        expect((await screen.findByRole('alert')).textContent).toBe(i18next.t('cloud.membership.cause.unfinished'));
+        expect(screen.getByRole('button', { name: i18next.t('cloud.leave.retry') })).toBeTruthy();
+        expect(membership.end).not.toHaveBeenCalled();
     });
 });

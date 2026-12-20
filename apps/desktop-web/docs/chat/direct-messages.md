@@ -105,6 +105,15 @@ too, from its 1:1 section's ＋ and a member's profile, with the same switch wai
   in this place plus the peers of the 1:1s this place lists — 1:1 and self rooms read from the cache
   only. With no place, the "+" hides, since the pool could only be empty.
 
+### Removing someone from the cloud
+
+The full profile panel also carries **Remove from cloud** when the session is the cloud's owner and the
+card is someone else's (`RemoveFromCloudDialog`). It sends `cloud.leave` with that user after a
+confirm. The toast that follows has **Undo**, which sends `cloud.rejoin` for them. The small popover
+card leads to the panel and does not offer it. Refusals are a toast with their cause
+(`membershipCauseKey`): the owner cannot be removed, and only the owner may remove. The removed person's
+messages and rooms stay; see [`../shell/cloud-rail.md`](../shell/cloud-rail.md) for what their app does.
+
 ### Notes to self
 
 The same hook opens my own notes-to-self room (`openSelf`), from a row pinned above the picker's

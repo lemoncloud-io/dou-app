@@ -74,6 +74,11 @@ export const createMockSocketGateways = (): MockSocketGatewayBundle => ({
         get: jest.fn(),
         update: jest.fn(),
     },
+    cloudMembership: {
+        leave: jest.fn(),
+        rejoin: jest.fn(),
+        listLeave: jest.fn(),
+    },
     profile: {
         get: jest.fn(),
         getMine: jest.fn(),

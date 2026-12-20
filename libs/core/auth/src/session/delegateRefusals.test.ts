@@ -35,6 +35,8 @@ describe('isCloudRefusal', () => {
         ['a revoked pairing', failure(403, '403 NOT ALLOWED - pairing revoked @doPostDelegateCloud(users/0)')],
         ['a banned approver', failure(403, '403 NOT ALLOWED - approver banned @doPostDelegateCloud(users/0)')],
         ['a deleted cloud', failure(404, '404 NOT FOUND - cloud[c1] not found @doPostDelegateCloud(users/0)')],
+        ['a member who left the cloud', failure(403, '403 FORBIDDEN - member leaved @doPostDelegateCloud(users/0)')],
+        ['a member the owner removed', failure(403, '403 FORBIDDEN - member banned @doPostDelegateCloud(users/0)')],
     ])('counts %s', (_label, error) => {
         expect(isCloudRefusal(error)).toBe(true);
     });

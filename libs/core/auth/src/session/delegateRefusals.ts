@@ -6,7 +6,8 @@ import { httpErrorReason, httpErrorStatus } from './utils/httpError';
 
 export const DELEGATE_REFUSAL_RETRY_MS = 24 * 60 * 60_000;
 
-const CLOUD_REFUSAL = /no permission on cloud|cloud\[[^\]]*\] is not (approved|available)|\bpairing\b|\bapprover\b/;
+const CLOUD_REFUSAL =
+    /no permission on cloud|cloud\[[^\]]*\] is not (approved|available)|\bpairing\b|\bapprover\b|\bmember (leaved|banned)\b/;
 const CLOUD_GONE = /cloud\[[^\]]*\] not found/;
 
 export const isCloudRefusal = (error: unknown): boolean => {

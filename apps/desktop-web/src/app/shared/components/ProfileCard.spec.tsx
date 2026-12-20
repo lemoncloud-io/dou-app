@@ -23,6 +23,13 @@ vi.mock('../hooks', () => ({
     useStartDm: () => ({ startDm, openSelf, isStarting, isAvailable: canStartDm, canOpenSelf }),
 }));
 
+const cloudOwner = vi.hoisted(() => ({ value: false }));
+vi.mock('../hooks/useCloudMembership', () => ({
+    useIsActiveCloudOwner: () => cloudOwner.value,
+    useCloudMembership: () => ({ remove: vi.fn(), lift: vi.fn(), leave: vi.fn(), isPending: false }),
+    membershipCauseKey: () => 'cloud.membership.cause.other',
+}));
+
 vi.mock('@chatic/design-system-components-desktop', async () => ({
     ...(await vi.importActual<object>('@chatic/design-system-components-desktop')),
     useCopyToClipboard: () => [false, vi.fn()],
@@ -168,5 +175,40 @@ describe('ProfileCardContent "Notes to self"', () => {
         render(<ProfileCardContent userId="me-cloud" fallbackName="Me" />);
 
         expect((screen.getByRole('button', { name: 'Notes to self' }) as HTMLButtonElement).disabled).toBe(true);
+    });
+});
+
+describe('ProfileCardContent "Remove from cloud"', () => {
+    const removeButton = () => screen.queryByRole('button', { name: 'Remove from cloud' });
+
+    beforeEach(() => {
+        cloudOwner.value = true;
+    });
+
+    it("is offered to the cloud's owner on someone else's full card", () => {
+        render(<ProfileCardContent userId="u-1" fallbackName="Aiden" />);
+        expect(removeButton()).toBeTruthy();
+    });
+
+    it('opens a confirmation that names the person', () => {
+        render(<ProfileCardContent userId="u-1" fallbackName="Aiden" />);
+        fireEvent.click(removeButton() as HTMLElement);
+        expect(screen.getByRole('alertdialog').textContent).toContain('Aiden');
+    });
+
+    it('is absent for anyone who is not the cloud owner', () => {
+        cloudOwner.value = false;
+        render(<ProfileCardContent userId="u-1" fallbackName="Aiden" />);
+        expect(removeButton()).toBeNull();
+    });
+
+    it.each(['me-cloud', 'me-account'])('is absent on my own card, under my id %s', userId => {
+        render(<ProfileCardContent userId={userId} fallbackName="Me" />);
+        expect(removeButton()).toBeNull();
+    });
+
+    it('is absent on the small popover card, which leads to the full one', () => {
+        render(<ProfileCardContent userId="u-1" fallbackName="Aiden" onExpand={vi.fn()} />);
+        expect(removeButton()).toBeNull();
     });
 });

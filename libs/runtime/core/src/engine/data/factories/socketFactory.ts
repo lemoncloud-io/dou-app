@@ -52,6 +52,7 @@ export const createSocketDataSources = (socketClient: ScopedSocketClient = getSo
     const relayAuthGateway = createAuthGateway(relayClient as any);
     const inviteGateway = createInviteGateway(relayClient as any);
     const cloudGateway = createCloudGateway(relayClient as any);
+    const cloudMembershipGateway = createCloudGateway(socketClient as unknown as ClientSocketV2);
 
     const channelGateway = createChannelGateway(socketClient as any);
     const channelDomainGateway = createDomainGateway('channel', socketClient as any);
@@ -105,6 +106,11 @@ export const createSocketDataSources = (socketClient: ScopedSocketClient = getSo
         cloud: {
             get: cloudGateway.get,
             update: cloudGateway.update,
+        },
+        cloudMembership: {
+            leave: cloudMembershipGateway.leave,
+            rejoin: cloudMembershipGateway.rejoin,
+            listLeave: cloudMembershipGateway.listLeave,
         },
         profile: profileGateway,
         upload: uploadGateway,

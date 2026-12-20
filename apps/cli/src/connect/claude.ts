@@ -5,7 +5,7 @@ import { basename, dirname, join, posix, win32 } from 'node:path';
 
 import { POST_TOOL_NAMES, READ_TOOL_NAMES } from '@chatic/agent-tools';
 
-import { findClaude, findCodex, withPath } from '../ask/claudeBinary';
+import { commandFor, findClaude, findCodex, withPath } from '../ask/claudeBinary';
 import { HUB_ASK_TOOLS, HUB_READ_TOOLS } from '../hub/names';
 import { DEPLOY_ASK_TOOLS, DEPLOY_READ_TOOLS } from '../mcp/deployTools';
 import { HARNESS_ASK_TOOLS, HARNESS_READ_TOOLS } from '../mcp/harnessTools';
@@ -51,6 +51,10 @@ const exitCodeOf = (error: ExecFileException | null): number => {
     return error.killed && error.signal === 'SIGTERM' ? EXIT_TIMED_OUT : EXIT_SPAWN_FAILED;
 };
 
+const killTree = (pid: number | undefined): void => {
+    if (pid) execFile('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true }, () => undefined);
+};
+
 export const programFor = (file: string, find: (() => string | null) | undefined = FINDERS[file]): string =>
     Object.hasOwn(FINDERS, file) && find ? (find() ?? file) : file;
 
@@ -70,13 +74,30 @@ export const defaultConnectEnv = (): ConnectEnv => ({
     exec: (file, args, { timeoutMs } = {}) =>
         new Promise(resolve => {
             const program = programFor(file);
+            const command = commandFor(program, args);
+            if (!command) {
+                resolve({ code: EXIT_NOT_FOUND, stdout: '', stderr: `${program} cannot be started` });
+                return;
+            }
+            const killsTree = process.platform === 'win32' && timeoutMs !== undefined;
             const options = {
-                ...(timeoutMs ? { timeout: timeoutMs } : {}),
+                windowsHide: true,
+                ...(timeoutMs && !killsTree ? { timeout: timeoutMs } : {}),
                 ...(program === file ? {} : { env: withPath(program) }),
             };
-            execFile(program, args, options, (error, stdout, stderr) => {
-                resolve({ code: exitCodeOf(error), stdout: String(stdout), stderr: String(stderr) });
+            let timer: ReturnType<typeof setTimeout> | undefined;
+            let timedOut = false;
+            const child = execFile(command[0], command[1], options, (error, stdout, stderr) => {
+                clearTimeout(timer);
+                const code = timedOut ? EXIT_TIMED_OUT : exitCodeOf(error);
+                resolve({ code, stdout: String(stdout), stderr: String(stderr) });
             });
+            if (killsTree) {
+                timer = setTimeout(() => {
+                    timedOut = true;
+                    killTree(child.pid);
+                }, timeoutMs);
+            }
         }),
 });
 
@@ -214,15 +235,30 @@ export const findRegistrations = (env: ConnectEnv): Registration[] => {
 export interface McpCommandLine {
     command: string;
     args: string[];
+    env?: Record<string, string>;
 }
 
+const ENV_ASSIGNMENT = /^[A-Z_][A-Z0-9_]*=/;
+
 export const mcpCommandLine = (program: string[], profile: string, stage: Stage, hub = false): McpCommandLine => {
-    const [command = 'dou', ...rest] = program;
+    const commandAt = program.findIndex(part => !ENV_ASSIGNMENT.test(part));
+    const assignments = program.slice(0, commandAt < 0 ? program.length : commandAt);
+    const [command = 'dou', ...rest] = program.slice(assignments.length);
+    const env = Object.fromEntries(
+        assignments.map(part => [part.slice(0, part.indexOf('=')), part.slice(part.indexOf('=') + 1)])
+    );
     return {
         command,
         args: [...rest, 'mcp', ...(hub ? ['--hub'] : []), '--profile', profile, ...(stage === 'dev' ? ['--dev'] : [])],
+        ...(assignments.length > 0 ? { env } : {}),
     };
 };
+
+export const envAssignments = (env: Record<string, string> | undefined): string[] =>
+    Object.entries(env ?? {}).map(([key, value]) => `${key}=${value}`);
+
+export const envFlags = (flag: string, env: Record<string, string> | undefined): string[] =>
+    envAssignments(env).flatMap(assignment => [flag, assignment]);
 
 export const registersHub = (stage: Stage, profile: string, home: string, platform: NodeJS.Platform): boolean =>
     isDefaultProfile(stage, profile, home, platform);
@@ -322,12 +358,22 @@ export const connectClaude = async (env: ConnectEnv, request: ConnectRequest): P
     );
     if (!code) {
         const failed = writeDesktopConfig(env, servers => {
-            servers[name] = { command: line.command, args: line.args };
+            servers[name] = { command: line.command, args: line.args, ...(line.env ? { env: line.env } : {}) };
         });
         return failed ? { failed } : { connected: 'claude-desktop', name };
     }
     if (sameName.length > 0) await env.exec('claude', ['mcp', 'remove', '--scope', 'user', name]);
-    const added = await env.exec('claude', ['mcp', 'add', '--scope', 'user', name, '--', line.command, ...line.args]);
+    const added = await env.exec('claude', [
+        'mcp',
+        'add',
+        '--scope',
+        'user',
+        name,
+        ...envFlags('-e', line.env),
+        '--',
+        line.command,
+        ...line.args,
+    ]);
     return added.code === 0
         ? { connected: 'claude-code', name }
         : { failed: added.stderr.trim() || 'claude mcp add failed' };

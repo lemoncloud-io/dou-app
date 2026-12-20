@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Check, Copy, MessageCircle, StickyNote } from 'lucide-react';
+import { Check, Copy, MessageCircle, StickyNote, UserMinus } from 'lucide-react';
 
 import { runtime } from '@chatic/runtime-react';
 
@@ -16,6 +16,8 @@ import {
 import { useCopyToClipboard } from '@chatic/design-system-components-desktop';
 
 import { useDisplayProfile, useStartDm, useUser } from '../hooks';
+import { useIsActiveCloudOwner } from '../hooks/useCloudMembership';
+import { RemoveFromCloudDialog } from './RemoveFromCloudDialog';
 import { useProfilePanelStore } from '../stores/useProfilePanelStore';
 import { avatarStyle } from '../utils';
 
@@ -55,6 +57,9 @@ export const ProfileCardContent = ({
         if (await (isMine ? openSelf() : startDm(userId))) onClose?.();
     };
     const showMessage = isMine ? canOpenSelf : !!userId && canStartDm;
+    const isCloudOwner = useIsActiveCloudOwner();
+    const canRemoveFromCloud = isCloudOwner && !isMine && !!userId && !onExpand;
+    const [isRemoving, setIsRemoving] = useState(false);
 
     const globalName = fallbackName ?? user?.name ?? user?.nick ?? userId;
     const { name, thumbnail } = useDisplayProfile(userId, globalName, fallbackThumbnail ?? user?.thumbnail);
@@ -121,6 +126,17 @@ export const ProfileCardContent = ({
                     </button>
                 )}
 
+                {canRemoveFromCloud && (
+                    <button
+                        type="button"
+                        onClick={() => setIsRemoving(true)}
+                        className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-2 text-micro font-medium text-destructive transition-colors hover:bg-destructive/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                        <UserMinus size={14} aria-hidden />
+                        {t('cloud.membership.remove.action')}
+                    </button>
+                )}
+
                 {onExpand && (
                     <button
                         type="button"
@@ -131,6 +147,15 @@ export const ProfileCardContent = ({
                     </button>
                 )}
             </div>
+            {canRemoveFromCloud && isRemoving && (
+                <RemoveFromCloudDialog
+                    open={isRemoving}
+                    onOpenChange={setIsRemoving}
+                    userId={userId}
+                    name={name}
+                    onRemoved={onClose}
+                />
+            )}
         </div>
     );
 };

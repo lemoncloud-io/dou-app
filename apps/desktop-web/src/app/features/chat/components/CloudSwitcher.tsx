@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Check, ChevronDown, Pencil, RefreshCw, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, LogOut, Pencil, RefreshCw, Trash2 } from 'lucide-react';
 
 import {
     cn,
@@ -32,10 +32,12 @@ import {
     type RailCloud,
     deleteCauseKey,
     useRemoveCloud,
+    useIsActiveCloudOwner,
     toastFailure,
 } from '../../../shared';
 import { orderedRailClouds, selectRailCloud } from '../utils';
 import { RenameCloudDialog } from './RenameCloudDialog';
+import { LeaveCloudDialog } from './LeaveCloudDialog';
 import { RELAY_CLOUD_ID } from '@chatic/runtime-react';
 
 const canRename = (cloud: RailCloud, activeCloudId: string | null): boolean =>
@@ -107,6 +109,8 @@ export const CloudSwitcher = ({
     const [pendingRemove, setPendingRemove] = useState<RailCloud | null>(null);
     const isOwnedRemoval = pendingRemove?.kind === 'owned';
     const [pendingRename, setPendingRename] = useState<RailCloud | null>(null);
+    const [pendingLeave, setPendingLeave] = useState<{ id: string; label: string } | null>(null);
+    const isCloudOwner = useIsActiveCloudOwner();
     const [removeErrorKey, setRemoveErrorKey] = useState<string | null>(null);
 
     const closeRemoveDialog = () => {
@@ -154,6 +158,7 @@ export const CloudSwitcher = ({
     const anyUnread = hasUnread || ordered.some(cloud => cloud.id !== activeCloudId && !!badgedClouds?.[cloud.id]);
     const renamable = active && canRename(active, activeCloudId) ? active : null;
     const removable = ordered.filter(canDelete);
+    const leavable = active?.kind === 'invited' && !isCloudOwner ? active : null;
 
     const select = (cloud: RailCloud) => selectRailCloud(cloud, activeCloudId, onSelectCloud, t);
 
@@ -237,11 +242,20 @@ export const CloudSwitcher = ({
                             {t('cloud.loadFailed.retry')}
                         </DropdownMenuItem>
                     )}
-                    {(renamable || removable.length > 0) && <DropdownMenuSeparator />}
+                    {(renamable || leavable || removable.length > 0) && <DropdownMenuSeparator />}
                     {renamable && (
                         <DropdownMenuItem onSelect={() => setPendingRename(renamable)} className="gap-2.5">
                             <Pencil size={14} aria-hidden />
                             {t('cloud.rename.action')}
+                        </DropdownMenuItem>
+                    )}
+                    {leavable && (
+                        <DropdownMenuItem
+                            onSelect={() => setPendingLeave({ id: leavable.id, label: activeName })}
+                            className="gap-2.5 text-destructive focus:text-destructive"
+                        >
+                            <LogOut size={14} aria-hidden />
+                            {t('cloud.leave.action')}
                         </DropdownMenuItem>
                     )}
                     {removable.length > 0 && (
@@ -261,6 +275,10 @@ export const CloudSwitcher = ({
                     )}
                 </DropdownMenuContent>
             </DropdownMenu>
+
+            {pendingLeave?.id === activeCloudId && (
+                <LeaveCloudDialog cloud={pendingLeave} onClose={() => setPendingLeave(null)} />
+            )}
 
             <RenameCloudDialog
                 open={!!pendingRename}

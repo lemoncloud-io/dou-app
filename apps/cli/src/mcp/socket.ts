@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createConnection, createServer } from 'node:net';
 import type { Server, Socket } from 'node:net';
 
@@ -148,8 +148,9 @@ export const listenMcp = async (
     const windows = process.platform === 'win32';
     const tooLong = windows ? null : socketPathProblem(file);
     if (tooLong) throw new Error(tooLong);
-    if (!windows && existsSync(file)) {
-        if (await isAlive(file)) throw new Error(`another dou already serves ${file}`);
+    if (existsSync(file)) {
+        const served = windows ? readFileSync(file, 'utf8').trim() : file;
+        if (served && (await isAlive(served))) throw new Error(`another dou already serves ${file}`);
         rmSync(file, { force: true });
     }
     const sockets = new Set<Socket>();

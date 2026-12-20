@@ -63,15 +63,16 @@ account between clouds at once would read each other's state.
 
 ## The scenarios
 
-| File                    | Covers                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shell.spec.ts`         | the nav rail's four destinations and account menu; each destination swaps the sidebar and keeps the room; the cloud dropdown                                                                                                                                                                                                                                                                                                           |
-| `home.spec.ts`          | the Home sidebar's sections and folding; the empty Saved page; the welcome page and Later; searching the DM list                                                                                                                                                                                                                                                                                                                       |
-| `messaging.spec.ts`     | text, edit and delete, and the app still taking clicks after the delete; a reaction; a thread reply; Save for later through the Saved page and back; an image and a document sent and found under Files; the DM row's preview                                                                                                                                                                                                          |
-| `channels.spec.ts`      | create a channel, send to it, find it first in the Channels list, search it, delete it; create three and delete them one after another                                                                                                                                                                                                                                                                                                 |
-| `notifications.spec.ts` | the empty inbox; day groups, tabs, the unread filter and sort; opening an unread item; selection, mark read, delete; mark all read and undo                                                                                                                                                                                                                                                                                            |
-| `people.spec.ts`        | inviting someone by phone and joining with the link the server answers with; a 1:1 both ways; their DM, reaction, thread reply and channel mention reaching Notifications and the desktop banners; their messages marking rows and nav tiles unread until opened; their reply in a channel thread marking the root new and the channel opening there; a notification listed only in the place it came from, and opening at its message |
-| `settings.spec.ts`      | the Settings page keeping its header in place when wheeled past the end with quiet hours on                                                                                                                                                                                                                                                                                                                                            |
+| File                       | Covers                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shell.spec.ts`            | the nav rail's four destinations and account menu; each destination swaps the sidebar and keeps the room; the cloud dropdown                                                                                                                                                                                                                                                                                                           |
+| `home.spec.ts`             | the Home sidebar's sections and folding; the empty Saved page; the welcome page and Later; searching the DM list                                                                                                                                                                                                                                                                                                                       |
+| `messaging.spec.ts`        | text, edit and delete, and the app still taking clicks after the delete; a reaction; a thread reply; Save for later through the Saved page and back; an image and a document sent and found under Files; the DM row's preview                                                                                                                                                                                                          |
+| `channels.spec.ts`         | create a channel, send to it, find it first in the Channels list, search it, delete it; create three and delete them one after another                                                                                                                                                                                                                                                                                                 |
+| `notifications.spec.ts`    | the empty inbox; day groups, tabs, the unread filter and sort; opening an unread item; selection, mark read, delete; mark all read and undo                                                                                                                                                                                                                                                                                            |
+| `people.spec.ts`           | inviting someone by phone and joining with the link the server answers with; a 1:1 both ways; their DM, reaction, thread reply and channel mention reaching Notifications and the desktop banners; their messages marking rows and nav tiles unread until opened; their reply in a channel thread marking the root new and the channel opening there; a notification listed only in the place it came from, and opening at its message |
+| `settings.spec.ts`         | the Settings page keeping its header in place when wheeled past the end with quiet hours on                                                                                                                                                                                                                                                                                                                                            |
+| `cloud-membership.spec.ts` | a member leaving the sandbox cloud from the cloud menu and landing in Home; the owner removing a member from their full profile, the member's app dropping the cloud as it happens, and Undo; both kept under People who left. Its members join by a phone invite the way `people.spec.ts`'s peer does                                                                                                                                 |
 
 Text a scenario writes starts with `e2e ` and ends in a time-based tag (`marker()` in
 `src/support/app.ts`), so it can find its own message among real history. The message scenarios write
@@ -91,10 +92,13 @@ items point at the notes-to-self room so that opening one has a real room to go 
 `people.spec.ts` brings in the other person itself, the way a user would. The main account invites
 someone into the sandbox place by phone; the link comes back on the socket (`user.invite:ok`) and the
 scenario checks the dialog shows the same one. A browser context that has never signed in joins with
-that link through **I have an invite** — a guest of the place on a device of its own — and gives
-itself a name unique to the run, so the main account can tell it from earlier runs' guests. The
-guest's session is saved like the main account's (`saveSession`) and the later scenarios open it with
-`openAs(browser, 'peer')`. They run in order (`mode: 'serial'`) and skip when the invite did not.
+that link through **I have an invite** (`joinPlaceWithInvite` in `src/support/app.ts`, which
+`cloud-membership.spec.ts` uses too). A phone invite signs in as the account of the invited number, so
+every run's peer is the same account; it gives itself a nickname unique to the run, so the main account
+can find it. Dev asks for a texted code before a phone invite is accepted
+(`feature.auth.inviteAcceptPhoneVerify`), and no code reaches a placeholder number, so the joining
+browser turns that check off for itself. The peer's session is saved like the main account's
+(`saveSession`) and the later scenarios open it with `openAs(browser, 'peer')`. They run in order (`mode: 'serial'`) and skip when the invite did not.
 
 The app raises desktop banners only inside the desktop shell, which it recognises by the bridge global
 the shell's preload exposes. These scenarios run the main account with a stand-in for that bridge
@@ -105,9 +109,13 @@ saved session there too.
 
 ## Limits
 
-- **Every run adds a guest to the sandbox place.** The invite is part of what is tested, so each run
-  invites and admits a new one, and nothing removes them afterwards. Their 1:1 with the main account
-  keeps what the run wrote in it; the scenario channel is deleted as usual.
+- **The sandbox cloud keeps a history of every membership run.** A phone invite signs in as the
+  account of that number, so every run's member is the same account, and each run adds a leave and a
+  lifted removal to the cloud's People who left (the latest 100). The removal is always lifted, so the
+  next run's invite is accepted.
+- **Every run renames the same peer.** The invite is part of what is tested, so each run sends a new
+  one, and the invited number's account joins again under a new nickname. Its 1:1 with the main
+  account keeps what every run wrote in it; the scenario channel is deleted as usual.
 - **A banner is titled by the sender's account name.** It comes from the name on the message
   (`owner$.name`), not the name the person set in the place, so it can differ from the sidebar.
 - **A room whose newest messages are all deleted looks empty.** The desktop feed asks for older

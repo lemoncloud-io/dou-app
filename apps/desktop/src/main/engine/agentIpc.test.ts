@@ -268,6 +268,15 @@ describe('agentIpcHandler', () => {
         expect(copy).toHaveBeenCalledWith(
             'claude mcp add --scope user dou-engine -- /usr/bin/env ELECTRON_RUN_AS_NODE=1 /A/DoU /A/engine/main.mjs mcp'
         );
+        request.mockResolvedValue({
+            ...list,
+            argv: ['/A/DoU', '/A/engine/main.mjs', 'mcp'],
+            env: { ELECTRON_RUN_AS_NODE: '1' },
+        });
+        await answer(TRUSTED, { action: 'copyCommand' });
+        expect(copy).toHaveBeenLastCalledWith(
+            'claude mcp add --scope user dou-engine -e ELECTRON_RUN_AS_NODE=1 -- /A/DoU /A/engine/main.mjs mcp'
+        );
     });
 
     it('connects Codex and names it when it asks to replace another DoU', async () => {

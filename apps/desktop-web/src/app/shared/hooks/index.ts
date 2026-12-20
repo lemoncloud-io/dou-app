@@ -33,6 +33,7 @@ export * from './useCloudRecordOwnership';
 export * from './useInvitedCloudRecovery';
 export * from './usePushInvitedCloudRecovery';
 export * from './useRemoveCloud';
+export * from './useCloudMembership';
 export * from './useRenameCloud';
 export * from './useUser';
 export * from './useMyProfile';

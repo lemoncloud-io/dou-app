@@ -13,6 +13,7 @@ import {
     defaultConnectEnv,
     desktopConfigPath,
     disconnectProfile,
+    envAssignments,
     findRegistrations,
     grantClaudeCodePermissions,
     mcpCommandLine,
@@ -178,8 +179,9 @@ export const registerMethods = ({
                 codex: codexState(codex, name, profile, env.platform),
                 registeredAs: namesOf(registrations, profile, env.platform),
                 desktopConfig: desktopConfigPath(env),
-                command: [line.command, ...line.args].join(' '),
+                command: [...envAssignments(line.env), line.command, ...line.args].join(' '),
                 argv: [line.command, ...line.args],
+                ...(line.env ? { env: line.env } : {}),
             };
         },
         'dou/register/add': async input => {
