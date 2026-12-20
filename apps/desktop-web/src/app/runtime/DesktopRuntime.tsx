@@ -34,6 +34,7 @@ import { BackgroundCloudsRunner } from './BackgroundCloudsRunner';
 import { JoinedCloudListRunner } from './JoinedCloudListRunner';
 import { BackgroundSyncRunner } from './BackgroundSyncRunner';
 import { useRealtimeProfileSync } from './useRealtimeProfileSync';
+import { useCloudLeftEvents } from './useCloudLeftEvents';
 import { usePairedCloudSignOut } from './usePairedCloudSignOut';
 import { useRelayCredentialRefresh } from './useRelayCredentialRefresh';
 
@@ -42,6 +43,7 @@ const DesktopNotifications = () => {
     useDesktopNotifications();
     usePlaceNotifyInheritance();
     useRealtimeProfileSync();
+    useCloudLeftEvents();
     useDeviceTokenRegistration();
     useCrossCloudPushNotifications();
     useCrossCloudPushBadge();

@@ -124,7 +124,6 @@ jobs:
                   security find-identity -v -p codesigning "$KC"
 
             - name: Write the engine server preset
-              if: ${{ matrix.platform == 'mac' }}
               shell: bash
               env:
                   PROD_VITE_ENV: ${{ secrets.WEB_PROD_ENV }}
@@ -222,7 +221,7 @@ jobs:
                   yarn workspace @chatic/desktop package:${{ matrix.platform }}:${{ env.BUILD_ENV }} $EXTRA
 
             - name: Remove the engine server preset
-              if: ${{ always() && matrix.platform == 'mac' }}
+              if: ${{ always() }}
               shell: bash
               run: rm -f "$RUNNER_TEMP/dou-preset-$BUILD_ENV.env"
 

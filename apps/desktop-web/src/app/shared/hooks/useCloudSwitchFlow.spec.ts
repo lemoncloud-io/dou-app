@@ -36,6 +36,11 @@ vi.mock('./useCloudCatalog', () => ({
     useCloudSessionCatalog: () => ({ clouds: catalog.ownedClouds }),
     useOwnedCloudIds: () => new Set(catalog.ownedClouds.map((c: { id: string }) => c.id)),
 }));
+const endMembership = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+vi.mock('./useCloudMembership', async () => ({
+    ...(await vi.importActual<object>('./useCloudMembership')),
+    useEndCloudMembership: () => endMembership,
+}));
 vi.mock('@chatic/logger', () => ({
     logger: { error: vi.fn() },
 }));
@@ -173,5 +178,30 @@ describe('useCloudSwitchFlow failure toast', () => {
         const { description } = await failWith(new Error('403 NOT ALLOWED - cloud access'));
         render(description as ReactElement);
         expect(screen.getByText('403 NOT ALLOWED - cloud access')).toBeTruthy();
+    });
+});
+
+describe('useCloudSwitchFlow when the cloud says the membership ended', () => {
+    it.each([
+        ['403 FORBIDDEN - member banned @doPostDelegateCloud(users/0)', 'banned'],
+        ['403 FORBIDDEN - member leaved @doPostDelegateCloud(users/0)', 'leaved'],
+    ])('ends that cloud on this device instead of offering a retry: %s', async (text, status) => {
+        session.switchCloud.mockRejectedValueOnce(new Error(text));
+        const { result } = renderHook(() => useCloudSwitchFlow());
+
+        await act(() => result.current.switchCloud('B'));
+
+        expect(endMembership).toHaveBeenCalledWith('B', status);
+        expect(session.toast).not.toHaveBeenCalled();
+    });
+
+    it('keeps the ordinary failure toast for any other refusal', async () => {
+        session.switchCloud.mockRejectedValueOnce(new Error('403 NOT ALLOWED - cloud access'));
+        const { result } = renderHook(() => useCloudSwitchFlow());
+
+        await act(() => result.current.switchCloud('B'));
+
+        expect(endMembership).not.toHaveBeenCalled();
+        expect(session.toast).toHaveBeenCalledTimes(1);
     });
 });

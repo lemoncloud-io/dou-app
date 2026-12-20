@@ -1,6 +1,6 @@
 # ADR-0411: The Electron desktop hands its session to an engine it starts
 
-> Status: Accepted · Decided: 2026-12-09 · Builds on: [ADR-0400](./0400-the-tauri-app-is-one-desktop-app-whose-engine-holds-the-one-session.md), [ADR-0309](./0309-the-phone-shell-may-own-the-session-settled-per-launch.md), [ADR-0363](./0363-a-page-asks-a-shell-whose-runtime-already-holds-the-session.md), [ADR-0293](./0293-session-tokens-live-in-the-device-vault-and-lemon-web-core-keeps-none.md) · Scope: `apps/desktop/`, `apps/desktop-web/`, `apps/cli/`, `libs/runtime/`, `libs/core/session/`
+> Status: Accepted · Decided: 2026-12-09 · Decision 8 amended by [ADR-0436](./0436-the-electron-desktop-runs-its-engine-on-windows-in-the-dev-app-first.md): the dev app runs the engine on Windows · Builds on: [ADR-0400](./0400-the-tauri-app-is-one-desktop-app-whose-engine-holds-the-one-session.md), [ADR-0309](./0309-the-phone-shell-may-own-the-session-settled-per-launch.md), [ADR-0363](./0363-a-page-asks-a-shell-whose-runtime-already-holds-the-session.md), [ADR-0293](./0293-session-tokens-live-in-the-device-vault-and-lemon-web-core-keeps-none.md) · Scope: `apps/desktop/`, `apps/desktop-web/`, `apps/cli/`, `libs/runtime/`, `libs/core/session/`
 
 ## Context
 

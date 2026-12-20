@@ -5,6 +5,7 @@ import {
     toDomainCloud,
     toDomainJoin,
     toDomainPlace,
+    toDomainPlaceMember,
     toDomainProfile,
     toDomainUser,
 } from './mappers';
@@ -130,6 +131,20 @@ describe('domain mappers (API View → Domain)', () => {
 
         it('cid follows the context', () => {
             expect(toDomainCloud({ id: 'cloud-a' } as any, context).cid).toBe('cloud-a');
+        });
+    });
+
+    describe('toDomainPlaceMember', () => {
+        it('keeps the leave status of someone whose cloud membership ended', () => {
+            expect(toDomainPlaceMember({ id: 'u-1', leaveStatus: 'banned' }, context).leaveStatus).toBe('banned');
+            expect(toDomainPlaceMember({ id: 'u-2', leaveStatus: 'leaved' }, context).leaveStatus).toBe('leaved');
+        });
+
+        it('leaves the status off a current member and off a value it does not know', () => {
+            expect(toDomainPlaceMember({ id: 'u-1' }, context)).not.toHaveProperty('leaveStatus');
+            expect(toDomainPlaceMember({ id: 'u-1', leaveStatus: 'gone' as never }, context)).not.toHaveProperty(
+                'leaveStatus'
+            );
         });
     });
 });

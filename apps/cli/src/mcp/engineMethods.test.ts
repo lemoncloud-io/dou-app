@@ -179,6 +179,12 @@ describe('register methods', () => {
             argv: [...program, 'mcp', '--profile', '/p/prod'],
         });
         await methods['dou/register/add']({ target: 'claude-code' });
+        const windows = registerMethods({ profile: '/p/prod', stage: 'prod', env, host, program: program.slice(1) });
+        expect(await windows['dou/register/list']({})).toMatchObject({
+            argv: [...program.slice(2), 'mcp', '--profile', '/p/prod'],
+            env: { ELECTRON_RUN_AS_NODE: '1' },
+            command: `${program.slice(1).join(' ')} mcp --profile /p/prod`,
+        });
         expect(calls).toContainEqual([
             'claude',
             'mcp',

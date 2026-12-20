@@ -10,6 +10,7 @@ and leaves through its back button, one level up each time.
 | `/account/clouds`                     | `CloudListPage`            | the clouds the account owns         |
 | `/account/clouds/:cloudId`            | `CloudHubPage`             | rename, places entry, release       |
 | `/account/clouds/:cloudId/places`     | `CloudPlacesPage`          | the places of that cloud            |
+| `/account/clouds/:cloudId/leaves`     | `CloudLeavesPage`          | who left the cloud, letting back in |
 | `/account/policies`                   | `PolicyListPage`           | terms, privacy                      |
 | `/account/policies/terms`, `/privacy` | `TermsPage`, `PrivacyPage` | the policy text                     |
 | `/account/devices`                    | `DevicesPage`              | devices and approved sign-ins       |
@@ -147,6 +148,22 @@ catalog loads). While the switch runs the button is disabled.
 On the active cloud the rows come from the place cache (`usePlaces`), the same one the place rail
 reads, and an empty list says so. Picking a row opens that place's settings page; see
 [`../places/`](../places/README.md).
+
+## People who left
+
+`CloudLeavesPage` (**People who left** on the hub) lists the latest 100 people who left the cloud or
+were removed from it, newest first (`cloud.list-leave`), with the day it ended and, for anyone who came
+back, the day and how (lifted or a new invite). Like a cloud's places it is read through the cloud's
+own session, so for any other cloud the page asks to switch first. Only the session that is the
+cloud's owner reads it; anyone else sees a line saying so and nothing is asked of the server.
+
+**Let back in** (`cloud.rejoin`) is on a removed person who has not come back. Someone who left on
+their own comes back only with a new invite, so their row has no button. A refusal is a toast with its
+cause; `503 … relay not confirmed` changed nothing and can be tried again. A cloud whose server has not
+been updated refuses the list, and the page says so with a retry.
+
+Removing someone is done from their full profile, not from here (see
+[`../chat/direct-messages.md`](../chat/direct-messages.md)).
 
 ## Policies
 

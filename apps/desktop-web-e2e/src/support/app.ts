@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Browser, type Locator, type Page } from '@playwright/test';
 
 export type Destination = 'Home' | 'Notifications' | 'Channels' | 'DM';
 
@@ -24,13 +24,15 @@ export const channelRow = (page: Page, name: string) =>
 export const panel = (page: Page, title: 'Notifications' | 'Channels' | 'Direct messages') =>
     page.getByRole('complementary').getByRole('region', { name: title });
 
+export const cloudLabel = (name: string) => new RegExp(`^Switch cloud: ${escapeRegExp(name)}(,|$)`);
+
 export const switchCloud = async (page: Page, name: string) => {
     const rail = page.getByRole('navigation', { name: 'Clouds and places' });
     const current = rail.getByRole('button', { name: /^Switch cloud: / });
-    if ((await current.getAttribute('aria-label')) === `Switch cloud: ${name}`) return;
+    if (cloudLabel(name).test((await current.getAttribute('aria-label')) ?? '')) return;
     await current.click();
     await page.getByRole('menuitem', { name, exact: true }).click();
-    await expect(current).toHaveAccessibleName(`Switch cloud: ${name}`, { timeout: 30_000 });
+    await expect(current).toHaveAccessibleName(cloudLabel(name), { timeout: 30_000 });
 };
 
 export const placeTile = (page: Page, name: string) =>
@@ -47,6 +49,35 @@ export const openPlace = async (page: Page, name: string) => {
             .or(page.getByRole('region', { name: 'Home' }))
             .getByRole('heading', { level: 1 })
     ).toBeVisible();
+};
+
+export const joinPlaceWithInvite = async (
+    browser: Browser,
+    link: string,
+    place: string,
+    nickname: string
+): Promise<Page> => {
+    const context = await browser.newContext();
+    await context.addInitScript(() =>
+        sessionStorage.setItem('@chatic/config.feature.auth.inviteAcceptPhoneVerify', 'false')
+    );
+    const page = await context.newPage();
+    await page.goto('/');
+    await page.getByRole('button', { name: 'I have an invite' }).click();
+    await page.getByRole('textbox', { name: 'Paste an invite link or code' }).fill(link);
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await page.getByRole('button', { name: 'Join', exact: true }).click({ timeout: 30_000 });
+    const tour = page.getByRole('dialog').filter({ hasText: 'Welcome to DoU' });
+    const shell = navRail(page);
+    await expect(shell.or(tour)).toBeVisible({ timeout: 30_000 });
+    if (await tour.isVisible()) await tour.getByRole('button', { name: 'Close' }).click();
+    await openPlace(page, place);
+    await page.getByRole('button', { name: 'Edit my profile here' }).click();
+    const profile = page.getByRole('dialog', { name: 'Place profile' });
+    await profile.getByRole('textbox', { name: 'Nickname' }).fill(nickname);
+    await profile.getByRole('button', { name: 'Save' }).click();
+    await expect(profile).toBeHidden();
+    return page;
 };
 
 export const openSelfRoom = async (page: Page) => {

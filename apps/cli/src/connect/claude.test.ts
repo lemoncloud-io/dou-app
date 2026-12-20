@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import {
     claudeSettingsPath,
@@ -55,6 +55,28 @@ describe('connecting Claude', () => {
         expect(serverName('prod', '/work/Second Account', '/home/a')).toBe('dou-second-account');
         expect(serverName('prod', '/work/한글.프로필!', '/home/a')).toBe('dou-profile');
         expect(serverName('prod', `/work/${'x'.repeat(40)}`, '/home/a')).toBe(`dou-${'x'.repeat(32)}`);
+    });
+
+    it('finds the Claude Desktop config where each install keeps it', () => {
+        const at = (platform: NodeJS.Platform, present: string[] = [], dirs: Partial<ConnectEnv> = {}): string =>
+            desktopConfigPath({ ...fakeEnv('/home/a').env, platform, exists: path => present.includes(path), ...dirs });
+        expect(at('darwin')).toBe('/home/a/Library/Application Support/Claude/claude_desktop_config.json');
+        expect(at('linux')).toBe('/home/a/.config/Claude/claude_desktop_config.json');
+        const win = { home: 'C:\\Users\\a', appData: 'D:\\Roaming', localAppData: 'D:\\Local' };
+        expect(at('win32', [], win)).toBe('D:\\Roaming\\Claude\\claude_desktop_config.json');
+        const store = 'D:\\Local\\Packages\\Claude_pzs8sxrjxfjjc\\LocalCache\\Roaming\\Claude';
+        expect(at('win32', [store], win)).toBe(`${store}\\claude_desktop_config.json`);
+        const roamingConfig = 'D:\\Roaming\\Claude\\claude_desktop_config.json';
+        expect(at('win32', [store, roamingConfig], win)).toBe(roamingConfig);
+        expect(at('win32', [store, roamingConfig, `${store}\\claude_desktop_config.json`], win)).toBe(
+            `${store}\\claude_desktop_config.json`
+        );
+        expect(at('win32', [], { ...win, appData: '', localAppData: '' })).toBe(
+            'C:\\Users\\a\\AppData\\Roaming\\Claude\\claude_desktop_config.json'
+        );
+        expect(at('win32', [], { home: 'C:\\Users\\a' })).toBe(
+            'C:\\Users\\a\\AppData\\Roaming\\Claude\\claude_desktop_config.json'
+        );
     });
 
     it('reads a Windows verbatim path and a symlinked profile as the same folder', () => {
@@ -133,6 +155,11 @@ describe('connecting Claude', () => {
             command: '/usr/bin/node',
             args: ['/w/main.mjs', 'mcp', '--profile', '/p/dev', '--dev'],
         });
+        expect(mcpCommandLine(['ELECTRON_RUN_AS_NODE=1', 'C:\\DoU.exe', 'C:\\main.mjs'], 'C:\\p', 'prod')).toEqual({
+            command: 'C:\\DoU.exe',
+            args: ['C:\\main.mjs', 'mcp', '--profile', 'C:\\p'],
+            env: { ELECTRON_RUN_AS_NODE: '1' },
+        });
         expect(mcpCommandLine(['/bin/dou'], '/p/prod', 'prod', true).args).toEqual([
             'mcp',
             '--hub',
@@ -173,6 +200,37 @@ describe('connecting Claude', () => {
             '/p/dev',
             '--dev',
         ]);
+    });
+
+    it('gives the variables a program starts with to the server as its environment', async () => {
+        const program = ['ELECTRON_RUN_AS_NODE=1', '/A/DoU', '/A/engine/main.mjs'];
+        const request = { stage: 'prod' as const, profile: '/p/app', program, replace: false, name: 'dou-desktop' };
+        const code = fakeEnv(home);
+        expect(await connectClaude(code.env, request)).toEqual({ connected: 'claude-code', name: 'dou-desktop' });
+        expect(code.calls.at(-1)).toEqual([
+            'claude',
+            'mcp',
+            'add',
+            '--scope',
+            'user',
+            'dou-desktop',
+            '-e',
+            'ELECTRON_RUN_AS_NODE=1',
+            '--',
+            '/A/DoU',
+            '/A/engine/main.mjs',
+            'mcp',
+            '--profile',
+            '/p/app',
+        ]);
+        const desktop = fakeEnv(home, false);
+        mkdirSync(dirname(desktopConfigPath(desktop.env)), { recursive: true });
+        expect(await connectClaude(desktop.env, request)).toEqual({ connected: 'claude-desktop', name: 'dou-desktop' });
+        expect(JSON.parse(readFileSync(desktopConfigPath(desktop.env), 'utf8')).mcpServers['dou-desktop']).toEqual({
+            command: '/A/DoU',
+            args: ['/A/engine/main.mjs', 'mcp', '--profile', '/p/app'],
+            env: { ELECTRON_RUN_AS_NODE: '1' },
+        });
     });
 
     it('reports a clash with another profile instead of overwriting it, and replaces it when asked', async () => {

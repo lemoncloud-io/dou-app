@@ -131,6 +131,20 @@ describe('useInviteCandidates', () => {
             expect(refreshList).not.toHaveBeenCalled();
         });
 
+        it('leaves out someone whose cloud membership ended, since they no longer receive anything here', async () => {
+            placeList([
+                { id: 'u-1', name: 'Aiden' },
+                { id: 'u-left', name: 'Raine', leaveStatus: 'leaved' },
+                { id: 'u-banned', name: 'Louis', leaveStatus: 'banned' },
+            ]);
+
+            const { result } = renderHook(() => useInviteCandidates(null, { enabled: true }));
+
+            await waitFor(() => expect(result.current.isLoading).toBe(false));
+            expect(result.current.candidates.map(c => c.id)).toEqual(['u-1']);
+            expect(result.current.candidates[0]).not.toHaveProperty('leaveStatus');
+        });
+
         it('keeps the picture the list moved to thumbnail, and does not carry isOwner onto the row', async () => {
             placeList([{ id: 'owner', name: 'Olivia', thumbnail: 'data:image/png;base64,AAA', isOwner: true }]);
 

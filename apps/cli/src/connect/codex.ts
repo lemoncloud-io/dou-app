@@ -5,6 +5,7 @@ import {
     douServers,
     EXIT_NOT_FOUND,
     EXIT_TIMED_OUT,
+    envFlags,
     mcpCommandLine,
     registersHub,
     sameProfile,
@@ -109,7 +110,15 @@ export const connectCodex = async (env: ConnectEnv, request: CodexConnectRequest
         const removed = await run(env, ['mcp', 'remove', name]);
         if (removed.code !== 0) return { failed: failureOf('remove', removed) };
     }
-    const added = await run(env, ['mcp', 'add', name, '--', line.command, ...line.args]);
+    const added = await run(env, [
+        'mcp',
+        'add',
+        name,
+        ...envFlags('--env', line.env),
+        '--',
+        line.command,
+        ...line.args,
+    ]);
     if (added.code === 0) return { connected: 'codex', name };
     const failed = failureOf('add', added);
     if (!ours) return { failed };

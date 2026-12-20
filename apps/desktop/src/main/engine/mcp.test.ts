@@ -1,8 +1,16 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:net';
 import { join } from 'node:path';
 
-import { claudeAddCommand, claudeTrayItems, engineMcpProgram, engineRequest } from './mcp';
+import {
+    claudeAddCommand,
+    claudeTrayItems,
+    engineEndpoint,
+    engineEndpointFile,
+    engineEnv,
+    engineMcpProgram,
+    engineRequest,
+} from './mcp';
 
 describe('engine MCP for Claude', () => {
     let dir: string;
@@ -37,6 +45,31 @@ describe('engine MCP for Claude', () => {
             '/A/DoU.app/Contents/MacOS/DoU',
             '/A/engine/main.mjs',
         ]);
+    });
+
+    it('runs it on Windows with the variable as an assignment, since Windows has no /usr/bin/env', () => {
+        expect(engineMcpProgram('C:\\DoU\\DoU.exe', 'C:\\DoU\\resources\\engine\\main.mjs', 'win32')).toEqual([
+            'ELECTRON_RUN_AS_NODE=1',
+            'C:\\DoU\\DoU.exe',
+            'C:\\DoU\\resources\\engine\\main.mjs',
+        ]);
+    });
+
+    it('reaches the engine on Windows through the pipe name it wrote', () => {
+        expect(engineEndpointFile('/p', 'darwin')).toBe(join('/p', 'mcp.sock'));
+        expect(engineEndpointFile('/p', 'win32')).toBe(join('/p', 'mcp.pipe'));
+        expect(engineEndpoint('/p/mcp.sock', 'darwin')).toBe('/p/mcp.sock');
+        const file = join(dir, 'mcp.pipe');
+        expect(engineEndpoint(file, 'win32')).toBeNull();
+        writeFileSync(file, '\\\\.\\pipe\\dou-mcp-1\n');
+        expect(engineEndpoint(file, 'win32')).toBe('\\\\.\\pipe\\dou-mcp-1');
+    });
+
+    it('puts the engine environment into the copied command', () => {
+        expect(
+            claudeAddCommand('dou-desktop', ['C:\\DoU.exe', 'mcp'], engineEnv({ ELECTRON_RUN_AS_NODE: '1', n: 2 }))
+        ).toBe("claude mcp add --scope user dou-desktop -e ELECTRON_RUN_AS_NODE=1 -- 'C:\\DoU.exe' mcp");
+        expect(engineEnv(undefined)).toEqual({});
     });
 
     it('quotes every argument a shell would split', () => {
