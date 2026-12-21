@@ -8,6 +8,14 @@ Main-process modules that hold logic stay electron-free — electron and `fs` ar
 run under jest (`npx jest` in this folder). The wiring files below connect them to electron and are not
 loaded by any test.
 
+TypeScript is set up in two configs. `tsconfig.app.json` covers the main process, the preload and
+`electron.vite.config.ts`; `tsconfig.json` references only it, so `typecheck` (`tsc -b tsconfig.json`)
+does not check the test files yet. `tsconfig.spec.json` is what ts-jest compiles: it uses `nodenext`,
+because the base config's `customConditions` needs node16, nodenext or bundler resolution and, with no
+`"type": "module"` here, nodenext still emits the CommonJS ts-jest runs. It includes only
+`src/**/*.test.ts`; a wider include would pull in `src/main/index.ts`, whose `import.meta` only
+electron-vite resolves.
+
 ## Start-up and wiring
 
 `src/main/index.ts` holds the start-up order and nothing else: the dev channel's name and `userData`
