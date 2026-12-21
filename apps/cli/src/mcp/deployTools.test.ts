@@ -67,7 +67,7 @@ describe('deploy tools', () => {
     it('turns a deploy stop into a tool error with its reason', async () => {
         const tools = deployTools({ getSettings, deps: () => ({ env: { AWS_CONFIG_FILE: join(dir, 'config') } }) });
         const error = await tool(tools, 'mini_app_deploy')
-            .handler({ folder: siteDir, project: 'hello-app', awsProfile: 'missing' })
+            .handler({ folder: siteDir, project: 'hello-app', awsProfile: 'missing', stage: 'dev' })
             .catch((e: unknown) => e);
         expect(error).toBeInstanceOf(AgentToolError);
         expect((error as AgentToolError).code).toBe('no_profile');
@@ -86,6 +86,9 @@ describe('deploy tools', () => {
         await expect(
             tool(tools, 'mini_app_deploy').handler({ folder: siteDir, project: 'x', awsProfile: 'p', replace: 'yes' })
         ).rejects.toMatchObject({ code: 'bad_params' });
+        await expect(
+            tool(tools, 'mini_app_deploy').handler({ folder: siteDir, project: 'hello-app', awsProfile: 'p' })
+        ).rejects.toMatchObject({ code: 'bad_params', message: expect.stringContaining('stage is required') });
         await expect(tool(tools, 'mini_app_pack').handler({ folder: 'dist' })).rejects.toMatchObject({
             code: 'bad_params',
         });

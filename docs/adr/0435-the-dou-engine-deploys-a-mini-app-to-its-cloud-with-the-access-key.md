@@ -30,6 +30,9 @@ a `credential_process` profile.**
 - **The request limit is checked first.** The installer takes at most 4,000,000 bytes per request. The zip
   and `index.html` each go in one request, so a larger build stops before any key is read, and
   `mini_app_pack` reports the sizes without keys.
+- **Production is named, never assumed.** `dou mini-app deploy` deploys to `dev` unless `--stage prod` is
+  given, and `mini_app_deploy` has no default stage: the caller names `dev` or `prod` every time, so a
+  forgotten flag never publishes to the production address.
 - **A deploy is asked every time.** `mini_app_deploy` needs the write tier, and `dou connect claude` puts it
   under Claude Code's `permissions.ask`: it publishes to a public address.
 - **Planned stops keep their reasons and exit codes.** 2 for a wrong input (nothing called), 1 for a stop

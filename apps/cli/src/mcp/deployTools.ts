@@ -98,7 +98,11 @@ export const deployTools = ({ getSettings, deps = () => ({ env: process.env }) }
                         type: 'string',
                         description: 'The credential_process AWS profile of the access key for that cloud.',
                     },
-                    stage: { type: 'string', enum: ['dev', 'prod'] },
+                    stage: {
+                        type: 'string',
+                        enum: ['dev', 'prod'],
+                        description: 'dev or prod; there is no default, so ask the person which one.',
+                    },
                     region: { type: 'string' },
                     replace: {
                         type: 'boolean',
@@ -106,7 +110,7 @@ export const deployTools = ({ getSettings, deps = () => ({ env: process.env }) }
                     },
                     resume: { type: 'string', description: 'receipt.json of a run that ended with unknown_outcome.' },
                 },
-                required: ['folder', 'project', 'awsProfile'],
+                required: ['folder', 'project', 'awsProfile', 'stage'],
             },
             async handler(params) {
                 allow(true);
@@ -127,6 +131,12 @@ export const deployTools = ({ getSettings, deps = () => ({ env: process.env }) }
                     throw new AgentToolError(
                         'bad_params',
                         'awsProfile is required: the AWS profile of the access key for that cloud'
+                    );
+                }
+                if (!values.stage) {
+                    throw new AgentToolError(
+                        'bad_params',
+                        'stage is required: dev or prod. Ask the person which one; there is no default.'
                     );
                 }
                 return deployMiniApp(

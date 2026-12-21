@@ -32,22 +32,19 @@ describe('dou mini-app', () => {
 
     it('deploys and prints the result as one JSON line', async () => {
         const aws = fakeAws({ siteDir });
-        const code = await miniAppCommand(
-            ['deploy', siteDir, '--project', 'hello-app', '--aws-profile', 'dou-1', '--stage', 'dev'],
-            {
-                io,
-                deps: {
-                    env: { AWS_CONFIG_FILE: join(dir, 'config') },
-                    fetch: aws.fetch,
-                    runProcess: async () => ({ code: 0, stdout: JSON.stringify(KEYS), timedOut: false }),
-                    waitMs: 2_000,
-                    pollMs: 5,
-                },
-            }
-        );
+        const code = await miniAppCommand(['deploy', siteDir, '--project', 'hello-app', '--aws-profile', 'dou-1'], {
+            io,
+            deps: {
+                env: { AWS_CONFIG_FILE: join(dir, 'config') },
+                fetch: aws.fetch,
+                runProcess: async () => ({ code: 0, stdout: JSON.stringify(KEYS), timedOut: false }),
+                waitMs: 2_000,
+                pollMs: 5,
+            },
+        });
         expect(err).toEqual([]);
         expect(code).toBe(0);
-        expect(JSON.parse(out[0] ?? '{}')).toMatchObject({ status: 'completed', project: 'hello-app' });
+        expect(JSON.parse(out[0] ?? '{}')).toMatchObject({ status: 'completed', project: 'hello-app', stage: 'dev' });
     });
 
     it('ends 2 with the stage and reason on the last line for a wrong input', async () => {

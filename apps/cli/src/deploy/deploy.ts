@@ -113,7 +113,7 @@ const checkProject = (project: string | undefined, folder: string): string => {
 };
 
 const checkStage = (stage: string | undefined): DeployStageName => {
-    const value = stage ?? 'prod';
+    const value = stage ?? 'dev';
     if (!(DEPLOY_STAGES as readonly string[]).includes(value)) {
         throw inputError(
             'bad-input',
