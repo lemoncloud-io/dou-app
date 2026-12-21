@@ -1,4 +1,4 @@
-# ADR-0442: Worktrees share the main checkout and heavy builds queue for machine-wide slots
+# ADR-0443: Worktrees share the main checkout and heavy builds queue for machine-wide slots
 
 > Status: Accepted · Decided: 2026-12-21 · Implemented: `chore/dev-footprint`
 > · Scope: `scripts/worktree-setup.js`, `scripts/worktree-gc.js`, `scripts/heavy-slot.js`, `scripts/footprint.js`,
@@ -28,6 +28,11 @@ native and Rust builds queue for a fixed number of machine-wide slots.**
 - `yarn worktree:setup` writes `NX_DAEMON=false` to the worktree's `.env.local`, which Nx reads before it
   decides on the daemon and git ignores. The main checkout keeps its daemon.
 - `.watchmanconfig` ignores `.claude`, so watching the main checkout does not crawl the worktrees.
+  Watchman roots a watch at the nearest directory that holds a `.watchmanconfig`, so every worktree needs
+  its own copy: without one, a watch started inside the worktree roots at the main checkout and the
+  ignore hides every file of the worktree. `yarn worktree:setup` writes the copy when it is missing and
+  adds `/.watchmanconfig` to the shared `info/exclude`, and `yarn worktree:setup --all` brings every
+  existing worktree in line: it writes the copy and `NX_DAEMON=false` and stops the worktree's Nx daemon.
 - `yarn worktree:gc` previews by default and removes only with `--apply`. A worktree goes when its
   branch's pull request merged or closed, it has no uncommitted change, it holds no commit that neither
   a remote nor the pull request has, and no other worktree links into it. A detached worktree goes only
@@ -53,4 +58,5 @@ native and Rust builds queue for a fixed number of machine-wide slots.**
 - Long-running processes — Metro, the web dev servers, `cargo tauri dev` — take no slot, so their memory
   and CPU stay outside the cap. Calling `npx nx run-ios mobile` directly skips the queue.
 - Worktrees made before this change keep their own `node_modules`, target and daemon until they are
-  removed or set up again.
+  removed or set up again. Watchman keeps the watches it already has until it restarts, so it is restarted
+  only after `yarn worktree:setup --all` and while no Metro is running.
