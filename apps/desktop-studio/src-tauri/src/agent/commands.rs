@@ -184,7 +184,7 @@ pub fn current_state(agent: &Agent, web_url: &str) -> Value {
     state_value(web_url, &pairing, sidecar.as_ref(), &status)
 }
 
-async fn blocking<T: Send + 'static>(
+pub(super) async fn blocking<T: Send + 'static>(
     work: impl FnOnce() -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
     tauri::async_runtime::spawn_blocking(work)

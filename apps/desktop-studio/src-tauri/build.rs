@@ -22,6 +22,7 @@ fn main() {
         "agent_rooms",
         "agent_activity_delete",
         "agent_logout",
+        "agent_mini_app",
         "agent_connectors",
         "agent_connect",
         "agent_disconnect",

@@ -171,9 +171,11 @@ const TEXT = {
 };
 
 const TABS = ['screen', 'theme', 'app', 'env', 'notify', 'net', 'logs', 'agent', 'profiles'];
-const SOON = ['permissions', 'keys', 'deploy', 'register'];
+const SOON = ['permissions', 'register'];
 const LOADERS = {
     'mini-app': () => import('./tabs/miniapp.js'),
+    keys: () => import('./tabs/keys.js'),
+    deploy: () => import('./tabs/deploy.js'),
     ...Object.fromEntries(SOON.map(id => [id, () => import('./tabs/soon.js').then(module => module.tab(id))])),
     screen: () => import('./tabs/screen.js'),
     theme: () => import('./tabs/theme.js'),
@@ -210,6 +212,7 @@ const t = () => TEXT[S.lang] || TEXT.en;
 const context = {
     lang: () => S.lang,
     kind: () => S.profile.kind || 'dou-web',
+    profile: () => S.profile.name || '',
     el,
     invoke,
     notice: agent.notice,

@@ -68,6 +68,13 @@
             studioPeopleOnly: '사람만',
             studioPeopleOnlyWhat: 'Stage 바꾸기, 로그인, 결제 버튼 누르기',
             studioPeopleOnlyHow: '어떤 경로로도 에이전트에게 열지 않는다',
+            studioDeploy: '에이전트 배포',
+            studioDeployWhat: '에이전트가 mini_app_deploy로 이 프로필의 접속 키를 써서 미니앱을 배포한다',
+            studioDeployHow:
+                '기본은 꺼짐이다. 이 프로필에만 걸리고, 이 프로필이 만든 AWS 프로필로만 배포한다. DoU 도구로는 에이전트가 켜지 못한다. 배포 탭의 버튼은 이 스위치와 관계없이 돈다.',
+            studioDeployAsk: '에이전트 배포를 켤까?',
+            studioDeployAskBody:
+                'Claude가 이 프로필의 접속 키로 미니앱을 공개 주소에 올릴 수 있다. Claude Code는 배포마다 다시 묻는다.',
             studioRecent: '최근 조작',
             studioNone: '아직 조작이 없다',
             studioWho: { person: '사람', agent: '에이전트', unknown: '알 수 없음' },
@@ -268,6 +275,13 @@
             studioPeopleOnly: 'People only',
             studioPeopleOnlyWhat: 'Changing the stage, signing in, pressing a checkout button',
             studioPeopleOnlyHow: 'Never opened to an agent by any path',
+            studioDeploy: 'Agent deploys',
+            studioDeployWhat: "An agent deploys mini-apps with mini_app_deploy, using this profile's access key",
+            studioDeployHow:
+                "Off by default, for this profile only, and only with an AWS profile this DoU profile wrote. No DoU tool lets an agent turn it on. The Deploy tab's button works whatever this switch says.",
+            studioDeployAsk: 'Turn agent deploys on?',
+            studioDeployAskBody:
+                "Claude can publish mini-apps to a public address with this profile's access key. Claude Code still asks before each deploy.",
             studioRecent: 'Recent changes',
             studioNone: 'No changes yet',
             studioWho: { person: 'person', agent: 'agent', unknown: 'unknown' },
@@ -1182,11 +1196,26 @@
             .then(render)
             .catch(error => fail(error?.message || error));
     };
+    const flipDeploy = async on => {
+        if (!on) {
+            const yes = await window.douConfirm?.ask({
+                title: t.studioDeployAsk,
+                body: t.studioDeployAskBody,
+                confirm: t.studioAllow,
+                cancel: t.studioCancel,
+            });
+            if (!yes) return;
+        }
+        invoke('agent_mini_app', { method: 'dou/mini-app/agent-deploy', params: { on: !on } })
+            .then(render)
+            .catch(error => fail(error?.message || error));
+    };
     const renderStudio = async () => {
         const panel = $('panel-studio');
-        const [view, page] = await Promise.all([
+        const [view, page, deploy] = await Promise.all([
             invoke('studio_get'),
             invoke('studio_events', { cursor: 0 }).catch(() => ({ events: [] })),
+            invoke('agent_mini_app', { method: 'dou/mini-app/agent-deploy', params: {} }).catch(() => null),
         ]);
         const perms = view?.state?.perms || {};
         const rows = STUDIO_AREAS.map(area => {
@@ -1228,6 +1257,24 @@
                     badge(t.studioPeopleOnly, 'warn')
                 )
             ),
+            deploy
+                ? el(
+                      'div',
+                      { class: 'card' },
+                      el(
+                          'div',
+                          { class: 'item' },
+                          el(
+                              'div',
+                              { class: 'grow' },
+                              el('span', { class: 'name' }, t.studioDeploy),
+                              el('span', { class: 'desc' }, t.studioDeployWhat),
+                              el('span', { class: 'desc' }, t.studioDeployHow)
+                          ),
+                          studioSwitch(t.studioDeploy, deploy.on === true, () => flipDeploy(deploy.on === true))
+                      )
+                  )
+                : null,
             heading(t.studioRecent),
             recent.length === 0
                 ? el('p', { class: 'empty' }, t.studioNone)
