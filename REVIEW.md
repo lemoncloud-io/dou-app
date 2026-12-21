@@ -95,13 +95,13 @@ twelve weeks (`review-items.mjs --stale 12`) unless its risk is still live. Meas
 
 - paths: `package.json`, `yarn.lock`
 - diff: `@lemoncloud/[a-z-]*api|api-types`
-- check: `rm -rf dist out-tsc` and typecheck `libs/foundation/http` and `libs/data`; if a field is missing, declare it locally
+- check: `rm -rf dist out-tsc` and typecheck `libs/foundation/http` and `libs/core/data`; if a field is missing, declare it locally
   rather than raising the package.
 - from: dfc26c1a6, 38c0437f3 (revert), e1088668f
 
 ## A read pinned to one server agrees with the active session
 
-- paths: `libs/data/**/src/**`, `apps/web/src/app/features/mypage/**`, `apps/web/src/app/hooks/useMyUser*`
+- paths: `libs/core/data/**/src/**`, `apps/web/src/app/features/mypage/**`, `apps/web/src/app/hooks/useMyUser*`
 - diff: `relay.*(profile|user\.update)|(profile|user\.update).*relay`
 - check: Switch clouds and confirm the MY header and the write target follow the active session.
 - from: ea81a1a59, 8ae94f829 (revert), ADR-0062
@@ -167,7 +167,7 @@ twelve weeks (`review-items.mjs --stale 12`) unless its risk is still live. Meas
 
 ## Ids in push and link payloads are normalized before they are used
 
-- paths: `apps/*/src/**/push/**`, `apps/*/src/**/notifications/**`, `libs/*/src/**/push/**`
+- paths: `apps/*/src/**/push/**`, `apps/*/src/**/notifications/**`, `libs/push/**/src/**`, `libs/**/src/**/push/**`
 - diff: `\b(data|payload)\.(cid|sid|channelId)\b`
 - check: A payload names the relay `'#'` and may omit a place; read it through the shared normalizer, then click the
   banner for a relay push and a cloud push and confirm each opens where it was sent.
@@ -184,8 +184,9 @@ twelve weeks (`review-items.mjs --stale 12`) unless its risk is still live. Meas
 
 ## A file is judged by what it is, and its upload time by its size
 
-- paths: `libs/data/**/src/**/*ttachment*`, `libs/host/web/browser/src/**/*ttachment*`, `apps/*/src/**/upload/**`,
-  `apps/*/src/**/*Upload*`, `apps/*/src/**/xhrPut*`, `apps/*/src/**/image-send/**`
+- paths: `libs/core/data/**/src/**/*ttachment*`, `libs/core/data/**/src/uploads/**`, `libs/host/web/*/src/files*`,
+  `libs/runtime/adapters/web/src/xhrPut*`, `apps/*/src/**/upload/**`, `apps/*/src/**/*Upload*`, `**/src/**/*SendImage*`,
+  `**/src/**/*sendImage*`
 - diff: `image/gif|application/zip|\bmimeType\b|\bthumbUrl\b`
 - check: Send a GIF (still animates in the room), a .docx the OS types as `application/zip`, and a 300 MB video on a
   throttled link (the time limit grows with size; a retry does not resend into the same limit).
