@@ -67,7 +67,7 @@ The relay returns the key sealed to the public key the engine sent: ECDH P-256, 
 dou aws-credential --cloud <cloudId> --grant <grantId> [--profile <dir>] [--dev]
 ```
 
-The `credential_process` program. It is handled before the runtime boots, like `dou mcp`: it connects to `<dir>/mcp.sock`, sends one JSON-RPC line `dou/aws-credential { cloudId, grantId }`, skips any channel notice, and reads the answer with id 1. It never wakes or starts the engine.
+The `credential_process` program. `src/main.ts` sends it straight to `src/commands/awsCredential.ts`, before anything else of the CLI is evaluated (a help flag or a wrong option goes through the full command line for its usage message, with the same exit code 2): it connects to `<dir>/mcp.sock`, sends one JSON-RPC line `dou/aws-credential { cloudId, grantId }`, skips any channel notice, and reads the answer with id 1. It never wakes or starts the engine.
 
 On success stdout is one line and nothing else:
 

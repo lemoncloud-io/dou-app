@@ -216,9 +216,9 @@ DoU Studio's bundled `dou` is the one exception to the public-build rule: every 
 
 ## Code layout
 
-- `src/serviceLog.ts` holds `--log-file` and `service.pid`; `src/main.ts` applies `--log-file` before anything else.
+- `src/serviceLog.ts` holds `--log-file` and `service.pid`; `src/routeCommand.ts` applies `--log-file` before it runs any command.
 - `src/quietWarnings.ts`, imported first by `src/main.ts`, drops Node's `punycode` deprecation (DEP0040), which a dependency triggers on every command; other warnings print as before.
-- `src/main.ts` runs `mcp`, `profile` and `engines` straight away when the arguments have their shape, and loads `src/runMain.ts` (runtime, MCP server and push wiring) for everything else, so the pipe never evaluates the runtime.
+- `src/main.ts` imports only the warning and rejection guards and the `aws-credential` argument check (`src/commands/awsCredentialArgs.ts`). A well-formed `aws-credential` loads `src/commands/awsCredential.ts` and nothing else, because AWS runs it for every command; `src/commands/awsCredentialArgs.test.ts` bundles the CLI with splitting and checks that this path holds neither `runMain`, `cli.ts` nor any library and stays under 1% of the bundle. Any other arguments, `aws-credential` with help or a wrong option included, go to `src/routeCommand.ts`, which runs `mcp`, `profile` and `engines` straight away when the arguments have their shape, and loads `src/runMain.ts` (runtime, MCP server and push wiring) for everything else, so the pipe never evaluates the runtime. The shipped `main.mjs` is still one file, so Node reads and compiles all of it before the fast path runs.
 - `src/electronEngine.ts` + `src/electronEngineMain.ts` are the Electron engine; `runMain` takes `boot`, `signal` and `push` for it, and `createBootNode` in `src/boot.ts` takes the storage adapter and the `WebSocket` constructor.
 - `src/cli.ts` parses arguments and runs a command against a booted runtime (`runCli`, with `boot` injected so tests use a fake); `mcp` and `events` run before the boot, as socket clients of the running engine.
 - `src/boot.ts` declares the runtime (`headlessModules`, file storage, memory cache). Its transport is `transportNode()` wrapped by `src/net/`, and `Booted.net` hands the network switch and the socket event log to the MCP server.
