@@ -3,6 +3,7 @@ import { parseArgs } from 'node:util';
 
 import { readEnvFile } from './boot';
 import type { Boot, Booted } from './boot';
+import { awsCredentialCommand } from './commands/awsCredential';
 import { cloudsCommand } from './commands/clouds';
 import { connectCommand } from './commands/connect';
 import { eventsCommand } from './commands/events';
@@ -98,7 +99,7 @@ const COMMANDS = {
 type CommandName = keyof typeof COMMANDS;
 
 const USAGE =
-    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] [--log-file <file>] <setup [--json]|login [--method pair|phone] [--phone n [--code c]] [--country cc] [--dry-run] [--slack] [--skip-code] [--json]|status [--json]|cloud [--id id]|place [--id id]|connect claude|mcp|events [--rooms] [--socket] [--state] [--json]|logout|rooms [--tier t] [--allow ids] [--write ids] [--push ids]|pair|whoami|clouds|sites|stop|start|serve [--site <id>]|mini-app pack <site folder>|mini-app deploy <site folder> --project <name> --aws-profile <profile>>';
+    'usage: dou [--dev] [--profile <dir>] [--env-file <file>] [--parent-pipe] [--log-file <file>] <setup [--json]|login [--method pair|phone] [--phone n [--code c]] [--country cc] [--dry-run] [--slack] [--skip-code] [--json]|status [--json]|cloud [--id id]|place [--id id]|connect claude|mcp|events [--rooms] [--socket] [--state] [--json]|logout|rooms [--tier t] [--allow ids] [--write ids] [--push ids]|pair|whoami|clouds|sites|stop|start|serve [--site <id>]|mini-app pack <site folder>|mini-app deploy <site folder> --project <name> --aws-profile <profile>|aws-credential --cloud <id> --grant <id>>';
 
 const SOCKET_COMMANDS: ReadonlySet<CommandName> = new Set(['serve', 'sites', 'cloud', 'place']);
 
@@ -147,6 +148,24 @@ export const runCli = async (
         return 2;
     }
     const [name] = parsed.positionals;
+    if (name === 'aws-credential' && !parsed.values.help) {
+        const allowed = new Set(['cloud', 'grant', 'profile', 'dev']);
+        if (
+            parsed.positionals.length > 1 ||
+            parsed.values.profile === '' ||
+            Object.keys(parsed.values).some(key => !allowed.has(key))
+        ) {
+            io.err(`aws-credential takes only --cloud, --grant, --profile <dir> and --dev\n${USAGE}`);
+            return 2;
+        }
+        const stage: Stage = parsed.values.dev ? 'dev' : 'prod';
+        return awsCredentialCommand({
+            io,
+            profile: resolveProfile(parsed.values.profile, stage),
+            cloudId: parsed.values.cloud,
+            grantId: parsed.values.grant,
+        });
+    }
     if (name === 'mcp' && !parsed.values.help) {
         if (
             parsed.values.profile === '' ||
@@ -356,6 +375,8 @@ const parse = (argv: string[]) =>
             slack: { type: 'boolean' },
             'skip-code': { type: 'boolean' },
             id: { type: 'string' },
+            cloud: { type: 'string' },
+            grant: { type: 'string' },
             json: { type: 'boolean' },
             tier: { type: 'string' },
             allow: { type: 'string' },

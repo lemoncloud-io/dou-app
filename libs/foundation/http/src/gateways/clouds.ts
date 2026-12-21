@@ -70,6 +70,36 @@ export interface CloudGrantRevokeBody {
     grantId?: string;
     all?: 1;
 }
+export interface SealJwk {
+    kty: 'EC';
+    crv: 'P-256';
+    x: string;
+    y: string;
+}
+export interface SealRequest {
+    v: 1;
+    jwk: SealJwk;
+}
+export interface SealedBox {
+    v: 1;
+    alg: 'ECDH-P256+HKDF-SHA256+A256GCM';
+    epk: SealJwk;
+    iv: string;
+    ct: string;
+    tag: string;
+}
+export interface CloudGrantKeyBody {
+    grantId: string;
+    seal$: SealRequest;
+    seconds?: number;
+}
+export interface CloudGrantKeyView {
+    cloudId: string;
+    grant$: CloudGrantView;
+    region: string;
+    expiresAt: number;
+    sealed$: SealedBox;
+}
 export interface CloudMemberUserView {
     id: string;
     name?: string;
@@ -92,6 +122,7 @@ export interface CloudHttpGateway {
     grant(cloudId: string, body: CloudGrantBody): Promise<CloudGrantView>;
     revokeGrant(cloudId: string, body: CloudGrantRevokeBody): Promise<CloudGrantRevokeView>;
     updateGrant(cloudId: string, body: CloudGrantUpdateBody): Promise<CloudGrantView>;
+    receiveGrantKey(cloudId: string, body: CloudGrantKeyBody): Promise<CloudGrantKeyView>;
 }
 
 export const createCloudHttpGateway = (exec: HttpGatewayExecutor): CloudHttpGateway => {
@@ -188,6 +219,13 @@ export const createCloudHttpGateway = (exec: HttpGatewayExecutor): CloudHttpGate
             exec.executeSignedRelayRequest<CloudGrantView, CloudGrantUpdateBody>({
                 method: 'POST',
                 baseURL: `${relay()}/clouds/${cloudId}/update-grant`,
+                body,
+            }),
+
+        receiveGrantKey: (cloudId, body) =>
+            exec.executeSignedRelayRequest<CloudGrantKeyView, CloudGrantKeyBody>({
+                method: 'POST',
+                baseURL: `${relay()}/clouds/${cloudId}/use-grant`,
                 body,
             }),
     };

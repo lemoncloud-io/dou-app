@@ -69,7 +69,7 @@ Some domains have no `local` and some have no `socket`. Which domain receives wh
 
 `observeList` · `observeItem` · `getCloud` · `updateCloud` · `leaveCloud` · `rejoinCloudMember` · `listCloudLeaves` · `fetchCloudCatalog` ·
 `verifyCloudEmail` · `makeCloud` · `releaseCloud` · `retryCloudSetup` · `fetchMiniAppUrl` · `saveMiniAppUrl` ·
-`fetchCloudMembers` · `fetchCloudGrants` · `issueCloudGrant` · `revokeCloudGrant` · `updateCloudGrant` ·
+`fetchCloudMembers` · `fetchCloudGrants` · `issueCloudGrant` · `revokeCloudGrant` · `updateCloudGrant` · `receiveCloudGrantKey` ·
 `listMiniApps` · `addMiniApp` · `updateMiniApp` · `removeMiniApp` · `cache*`
 
 - The socket axis is based on `CloudGateway`'s `get` / `update`. **Neither `cloud.create` nor `cloud.delete` is in the socket bundle** — a cloud is made and removed over HTTP (`makeCloud` / `releaseCloud`).

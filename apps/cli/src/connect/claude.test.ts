@@ -314,9 +314,12 @@ describe('connecting Claude', () => {
             'mcp__dou__page_key',
             'mcp__dou__page_eval',
             'mcp__dou__mini_app_deploy',
+            'mcp__dou__cloud_grant_use',
         ]);
         expect(saved.permissions.allow).toContain('mcp__dou__page_query');
         expect(saved.permissions.allow).toContain('mcp__dou__mini_app_pack');
+        expect(saved.permissions.allow).toContain('mcp__dou__cloud_grants_list');
+        expect(saved.permissions.allow).not.toContain('mcp__dou__cloud_grant_use');
         expect(saved.permissions.allow).not.toContain('mcp__dou__page_click');
         expect(saved.permissions.allow).not.toContain('mcp__dou__page_eval');
         expect(existsSync(`${claudeSettingsPath(env)}.dou-backup`)).toBe(true);
@@ -335,6 +338,7 @@ describe('connecting Claude', () => {
             'mcp__dou-dev__page_key',
             'mcp__dou-dev__page_eval',
             'mcp__dou-dev__mini_app_deploy',
+            'mcp__dou-dev__cloud_grant_use',
         ]);
         writeFileSync(claudeSettingsPath(env), '{ nope');
         expect(grantClaudeCodePermissions(env, 'dou')).toMatchObject({ failed: expect.stringContaining('not a JSON') });

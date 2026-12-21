@@ -4,6 +4,8 @@ import { createDomainListResult, toDomainCloud } from '@chatic/data-model';
 import type { DataContext } from '@chatic/data-model';
 import type {
     CloudGrantBody,
+    CloudGrantKeyBody,
+    CloudGrantKeyView,
     CloudGrantListView,
     CloudGrantRevokeBody,
     CloudGrantRevokeView,
@@ -39,6 +41,7 @@ export interface ICloudHttpDataSource {
     issueGrant(cloudId: string, body: CloudGrantBody): Promise<CloudGrantView>;
     revokeGrant(cloudId: string, body: CloudGrantRevokeBody): Promise<CloudGrantRevokeView>;
     updateGrant(cloudId: string, body: CloudGrantUpdateBody): Promise<CloudGrantView>;
+    receiveGrantKey(cloudId: string, body: CloudGrantKeyBody): Promise<CloudGrantKeyView>;
 }
 
 export class CloudHttpDataSource implements ICloudHttpDataSource {
@@ -116,5 +119,9 @@ export class CloudHttpDataSource implements ICloudHttpDataSource {
 
     updateGrant(cloudId: string, body: CloudGrantUpdateBody): Promise<CloudGrantView> {
         return this.gateway.updateGrant(cloudId, body);
+    }
+
+    receiveGrantKey(cloudId: string, body: CloudGrantKeyBody): Promise<CloudGrantKeyView> {
+        return this.gateway.receiveGrantKey(cloudId, body);
     }
 }

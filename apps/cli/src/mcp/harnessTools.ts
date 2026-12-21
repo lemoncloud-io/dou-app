@@ -204,8 +204,9 @@ const studioPushParams = (params: Record<string, unknown>): Record<string, strin
     return push;
 };
 
-export const harnessTools = (call: ShellCall, getSettings: () => Settings): ToolDef[] => {
-    const allow = (needsWrite: boolean): void => {
+export const tierGate =
+    (getSettings: () => Settings) =>
+    (needsWrite: boolean): void => {
         const { tier } = getSettings();
         if (tier === 'off') {
             throw new AgentToolError(
@@ -217,6 +218,9 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
             throw new AgentToolError('tier_read_only', 'The permission tier is read only, so this tool is refused.');
         }
     };
+
+export const harnessTools = (call: ShellCall, getSettings: () => Settings): ToolDef[] => {
+    const allow = tierGate(getSettings);
     const forward =
         (method: string, needsWrite: boolean) =>
         async (params: unknown): Promise<unknown> => {

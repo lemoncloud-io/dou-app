@@ -392,12 +392,14 @@ describe('CloudRepository — mini app list', () => {
             issueGrant: jest.fn(),
             revokeGrant: jest.fn(),
             updateGrant: jest.fn(),
+            receiveGrantKey: jest.fn(),
         };
         http.listMembers.mockResolvedValue([{ id: 'U1', isOwner: true }]);
         http.listGrants.mockResolvedValue({ list: [] });
         http.issueGrant.mockResolvedValue({ id: 'g1' });
         http.revokeGrant.mockResolvedValue({ revoked: ['g1'] });
         http.updateGrant.mockResolvedValue({ id: 'g1' });
+        http.receiveGrantKey.mockResolvedValue({ region: 'r1' });
         const local = createLocalDataSource();
         const repository = new CloudRepository(
             createSocketDataSource() as never,
@@ -407,18 +409,21 @@ describe('CloudRepository — mini app list', () => {
         );
         const issueBody = { userId: 'U2', days: 7 as const, canCreateApps: false, apps: [] };
         const updateBody = { grantId: 'g1', canCreateApps: true, apps: [] };
+        const keyBody = { grantId: 'g1', seal$: { v: 1, jwk: { kty: 'EC', crv: 'P-256', x: 'x', y: 'y' } } as const };
 
         await expect(repository.fetchCloudMembers('c1')).resolves.toEqual([{ id: 'U1', isOwner: true }]);
         await repository.fetchCloudGrants('c1', { mine: true });
         await repository.issueCloudGrant('c1', issueBody);
         await repository.revokeCloudGrant('c1', { all: 1 });
         await repository.updateCloudGrant('c1', updateBody);
+        await expect(repository.receiveCloudGrantKey('c1', keyBody)).resolves.toEqual({ region: 'r1' });
 
         expect(http.listMembers).toHaveBeenCalledWith('c1');
         expect(http.listGrants).toHaveBeenCalledWith('c1', { mine: true });
         expect(http.issueGrant).toHaveBeenCalledWith('c1', issueBody);
         expect(http.revokeGrant).toHaveBeenCalledWith('c1', { all: 1 });
         expect(http.updateGrant).toHaveBeenCalledWith('c1', updateBody);
+        expect(http.receiveGrantKey).toHaveBeenCalledWith('c1', keyBody);
         expect(local.cacheWrite).not.toHaveBeenCalled();
     });
 });

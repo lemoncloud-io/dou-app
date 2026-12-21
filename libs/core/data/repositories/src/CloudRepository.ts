@@ -12,6 +12,8 @@ import type { CloudGetInput, ICloudSocketDataSource, IMiniAppSocketDataSource } 
 import type { CloudMakeOptions, CloudReleaseOptions, ICloudHttpDataSource } from '@chatic/data-api';
 import type {
     CloudGrantBody,
+    CloudGrantKeyBody,
+    CloudGrantKeyView,
     CloudGrantListView,
     CloudGrantRevokeBody,
     CloudGrantRevokeView,
@@ -51,6 +53,7 @@ export interface ICloudRepository extends DisposableRepository {
     issueCloudGrant(cloudId: string, body: CloudGrantBody): Promise<CloudGrantView>;
     revokeCloudGrant(cloudId: string, body: CloudGrantRevokeBody): Promise<CloudGrantRevokeView>;
     updateCloudGrant(cloudId: string, body: CloudGrantUpdateBody): Promise<CloudGrantView>;
+    receiveCloudGrantKey(cloudId: string, body: CloudGrantKeyBody): Promise<CloudGrantKeyView>;
 
     listMiniApps(cloudId: string): Promise<DomainMiniApp[]>;
     addMiniApp(cloudId: string, input: MiniAppInput): Promise<DomainMiniApp>;
@@ -159,6 +162,10 @@ export class CloudRepository extends BaseRepository implements ICloudRepository 
 
     public async updateCloudGrant(cloudId: string, body: CloudGrantUpdateBody): Promise<CloudGrantView> {
         return this.requireHttp().updateGrant(cloudId, body);
+    }
+
+    public async receiveCloudGrantKey(cloudId: string, body: CloudGrantKeyBody): Promise<CloudGrantKeyView> {
+        return this.requireHttp().receiveGrantKey(cloudId, body);
     }
 
     public async listMiniApps(_cloudId: string): Promise<DomainMiniApp[]> {
