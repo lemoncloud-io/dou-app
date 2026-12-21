@@ -66,7 +66,8 @@ A page declares itself in the `<head>` of its built `index.html`, in the tags th
 
 - Only tags written in the file count. The shell reads the text and runs none of it, so what is inside
   comments, `script`, `style`, `template` and `noscript` is skipped, and a tag a script adds is never seen.
-  Only the first 256 KiB of the document is read.
+  The whole document is downloaded, since React Native's `fetch` cannot stop part way, and only its first
+  256 KiB is parsed.
 - With any of the shell's own tags (`application-name` or one starting with `chatic:`) the tags are used and
   the manifest is not fetched, even when their values are all wrong. With none, the manifest is read as
   before. `<title>` and `description` alone do not count: every page has them.

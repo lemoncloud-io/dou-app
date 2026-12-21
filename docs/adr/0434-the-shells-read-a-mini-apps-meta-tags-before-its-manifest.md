@@ -23,7 +23,8 @@ when that document has none of the shell's own tags.**
   uses tags; `<title>` and `description` alone do not, since every page has them.
 - **Only written tags count.** The shell reads the document as text and runs none of it. Comments,
   scripts, styles, templates and `noscript` are skipped, so a tag a script adds is never seen. Only the
-  first 256 KiB is read.
+  first 256 KiB is parsed. The desktop Studio stops downloading there; the phone downloads the whole
+  document first, since React Native's `fetch` cannot stop part way, and the 3-second limit bounds it.
 - **Each value is checked and dropped on its own.** The name is at most 100 characters after control
   characters are removed and spaces folded; the description at most 500; the icon resolves against the
   document and must stay on the page's origin; permissions, display and orientation take only the values
