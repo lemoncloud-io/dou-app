@@ -5,7 +5,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { runtime, isRelayCloud, RELAY_CLOUD_ID } from '@chatic/runtime-react';
+import { runtime, isRelayCloud } from '@chatic/runtime-react';
 import { Button } from '@chatic/design-system-primitives';
 
 import { PageShell, isRelayGuest, toastFailure, useCloudSessionCatalog } from '../../../shared';
@@ -88,22 +88,20 @@ const DeviceSection = () => {
     const [unlinking, setUnlinking] = useState<DeviceEntry | null>(null);
 
     const devices = useQuery({
-        queryKey: devicesKeys.list({ cloudId: selectedCloudId ?? RELAY_CLOUD_ID }),
+        queryKey: devicesKeys.list({ cloudId: selectedCloudId }),
         queryFn: () => user.listDevices(),
+        staleTime: 0,
         retry: false,
-        refetchOnWindowFocus: false,
     });
 
     const unlink = useMutation({
         mutationFn: (device: DeviceEntry) => user.unlinkDevice(device.id),
-        onSuccess: () => {
-            setUnlinking(null);
-            void queryClient.invalidateQueries({ queryKey: devicesKeys.all });
-        },
+        onSuccess: () => setUnlinking(null),
         onError: error => {
             setUnlinking(null);
             toastFailure(t('pairing.devices.unlinkFailed'), error);
         },
+        onSettled: () => queryClient.invalidateQueries({ queryKey: devicesKeys.all }),
     });
 
     const list = devices.data?.list ?? [];
@@ -188,20 +186,17 @@ const ApprovedSection = () => {
     const pairings = useQuery({
         queryKey: pairingsKeys.lists(),
         queryFn: () => pairing.listPairings(),
-        retry: false,
-        refetchOnWindowFocus: false,
+        staleTime: 0,
     });
 
     const revoke = useMutation({
         mutationFn: (item: PairingListItem) => pairing.revokePairing(item.pairingId),
-        onSuccess: () => {
-            setRevoking(null);
-            void queryClient.invalidateQueries({ queryKey: pairingsKeys.all });
-        },
+        onSuccess: () => setRevoking(null),
         onError: error => {
             setRevoking(null);
             toastFailure(t('pairing.approved.revokeFailed'), error);
         },
+        onSettled: () => queryClient.invalidateQueries({ queryKey: pairingsKeys.all }),
     });
 
     const list = (pairings.data?.list ?? []).filter(item => item.status === 'approved');

@@ -1,9 +1,12 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import { PairingApprovePage } from './PairingApprovePage';
 
 const navigate = jest.fn();
 const toast = jest.fn();
+let mockDecided: ((decision: 'approved' | 'denied') => void) | null = null;
+let mockNow = 0;
+let mockCanGoBack = true;
 let mockNative = true;
 let mockPaired = false;
 let mockEnabled = true;
@@ -66,11 +69,15 @@ jest.mock('../../../hooks', () => ({
     useInvitedClouds: () => ({ invitedClouds: mockInvited, hasReadInvitedClouds: mockInvitedRead }),
     useCloudName: () => (id?: string) => [...mockClouds, ...mockInvited].find(c => c.id === id)?.name || id || '',
 }));
+jest.mock('../../../navigation', () => ({ canGoBackInApp: () => mockCanGoBack }));
 jest.mock('../../../hooks/useCloudAccess', () => ({ useJoinedCloudList: () => joinedQuery() }));
 jest.mock('../../../ui/components', () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
 jest.mock('../hooks', () => ({
-    useNow: () => 0,
-    usePairingApproval: () => approval,
+    useNow: () => mockNow,
+    usePairingApproval: ({ onDecided }: { onDecided: (decision: 'approved' | 'denied') => void }) => {
+        mockDecided = onDecided;
+        return approval;
+    },
 }));
 jest.mock('../lib/scanPairingQr', () => ({ scanPairingQr: () => scanPairingQr() }));
 jest.mock('../../../bridge', () => ({ appBridge: { openSettings: () => openSettings() } }));
@@ -108,6 +115,9 @@ beforeEach(() => {
     mockCatalogRead = true;
     mockInvitedRead = true;
     mockLive = false;
+    mockNow = 0;
+    mockCanGoBack = true;
+    mockDecided = null;
     Object.assign(approval, { code: '', state: { step: 'input' }, error: null, refusedIds: [] });
 });
 
@@ -555,12 +565,38 @@ describe('PairingApprovePage', () => {
         expect(submit.disabled).toBe(false);
     });
 
-    it('says it signed the device in and closes after approving', () => {
-        approval.state = { step: 'approved' };
+    it.each([
+        ['approved', 'pairing.approve.approved'],
+        ['denied', 'pairing.approve.denied'],
+    ] as const)('says the request was %s and goes back to where it came from', (decision, title) => {
+        approval.state = { step: 'confirm', check: CHECK };
+        render(<PairingApprovePage />);
+        expect(navigate).not.toHaveBeenCalled();
+
+        act(() => mockDecided?.(decision));
+
+        expect(toast).toHaveBeenCalledWith({ title });
+        expect(navigate).toHaveBeenCalledWith(-1);
+    });
+
+    it('goes to My page after a decision when the app has nothing behind it', () => {
+        approval.state = { step: 'confirm', check: CHECK };
+        mockCanGoBack = false;
         render(<PairingApprovePage />);
 
-        expect(toast).toHaveBeenCalledWith({ title: 'pairing.approve.approved' });
-        expect(navigate).toHaveBeenCalledWith(-1);
+        act(() => mockDecided?.('approved'));
+
+        expect(navigate).toHaveBeenCalledWith('/mypage', { replace: true });
+    });
+
+    it('counts down the time left on the request', () => {
+        approval.state = { step: 'confirm', check: CHECK };
+        mockNow = CHECK.expiredAt - 125_000;
+        render(<PairingApprovePage />);
+
+        expect(screen.getByTestId('pairing-approve-remaining').textContent).toBe(
+            'pairing.approve.remaining:{"time":"2:05"}'
+        );
     });
 
     it('offers to look the same code up again after a network failure', () => {

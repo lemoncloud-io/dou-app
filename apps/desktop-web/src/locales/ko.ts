@@ -1388,6 +1388,7 @@ export const ko: EnTranslation = {
     'pairing.code.requesting': '코드를 받고 있어요…',
     'pairing.code.applying': '로그인하고 있어요…',
     'pairing.code.remaining': '{{time}} 후 만료',
+    'pairing.code.renewsIn': '{{time}} 후 새 코드',
     'pairing.code.checkBrowser': '앱 승인 화면에 "{{name}}"이(가) 보이는지 확인하세요.',
     'pairing.code.checkBrowserUnnamed': '앱 승인 화면에 이 브라우저가 보이는지 확인하세요.',
     'pairing.code.expired': '코드가 만료됐어요.',

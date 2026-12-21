@@ -39,6 +39,8 @@ const Outcome = ({ message, action, onAction }: { message: string; action: strin
 
 let mountedScreens = 0;
 
+export const AUTO_RENEWALS = 5;
+
 const useLeavePairing = () => {
     const navigate = useNavigate();
     const signOutGuest = useSignOutGuest();
@@ -121,6 +123,12 @@ const PairingCodeScreen = () => {
     const now = useNow(state.phase === 'waiting');
     const finished = useRef(false);
     const [thisDevice] = useState(() => runtime.session.pairingClientOf().name);
+    const renewals = useRef(0);
+
+    const renew = () => {
+        renewals.current = 0;
+        restart();
+    };
 
     const leaveRef = useRef(leave);
     leaveRef.current = leave;
@@ -137,6 +145,13 @@ const PairingCodeScreen = () => {
     }, []);
 
     useEffect(() => {
+        if (state.phase === 'expired') {
+            if (renewals.current < AUTO_RENEWALS) {
+                renewals.current += 1;
+                restart();
+            }
+            return;
+        }
         if (state.phase !== 'done' || finished.current) return;
         finished.current = true;
         toast(
@@ -151,9 +166,10 @@ const PairingCodeScreen = () => {
         );
         navigate('/', { replace: true });
         usePairingCodePageStore.getState().release();
-    }, [state, t, navigate]);
+    }, [state, t, navigate, restart]);
 
     const showsCode = state.phase === 'waiting' || state.phase === 'expired';
+    const stopped = state.phase === 'expired' && renewals.current >= AUTO_RENEWALS;
 
     return (
         <AuthCard title={t('pairing.code.title')} subtitle={t('pairing.code.subtitle')} onBack={() => void leave()}>
@@ -185,7 +201,14 @@ const PairingCodeScreen = () => {
                     {state.phase === 'waiting' ? (
                         <>
                             <p className="text-caption text-muted-foreground" data-testid="pairing-remaining">
-                                {t('pairing.code.remaining', { time: formatRemaining(state.expiredAt - now) })}
+                                {t(
+                                    renewals.current < AUTO_RENEWALS
+                                        ? 'pairing.code.renewsIn'
+                                        : 'pairing.code.remaining',
+                                    {
+                                        time: formatRemaining(state.expiredAt - now),
+                                    }
+                                )}
                             </p>
                             <p className="break-keep text-caption text-muted-foreground">
                                 {thisDevice
@@ -194,23 +217,25 @@ const PairingCodeScreen = () => {
                             </p>
                         </>
                     ) : (
-                        <Outcome
-                            message={t('pairing.code.expired')}
-                            action={t('pairing.code.newCode')}
-                            onAction={restart}
-                        />
+                        stopped && (
+                            <Outcome
+                                message={t('pairing.code.expired')}
+                                action={t('pairing.code.newCode')}
+                                onAction={renew}
+                            />
+                        )
                     )}
                 </div>
             )}
 
             {state.phase === 'denied' && (
-                <Outcome message={t('pairing.code.denied')} action={t('pairing.code.retry')} onAction={restart} />
+                <Outcome message={t('pairing.code.denied')} action={t('pairing.code.retry')} onAction={renew} />
             )}
             {state.phase === 'lost' && (
-                <Outcome message={t('pairing.code.lost')} action={t('pairing.code.startOver')} onAction={restart} />
+                <Outcome message={t('pairing.code.lost')} action={t('pairing.code.startOver')} onAction={renew} />
             )}
             {state.phase === 'failed' && (
-                <Outcome message={t('pairing.code.failed')} action={t('pairing.code.retry')} onAction={restart} />
+                <Outcome message={t('pairing.code.failed')} action={t('pairing.code.retry')} onAction={renew} />
             )}
         </AuthCard>
     );

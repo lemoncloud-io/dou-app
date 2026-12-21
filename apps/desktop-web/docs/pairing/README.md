@@ -34,7 +34,9 @@ So the page runs in two phases:
 2. **Signed in as that guest**, it asks for the code. The branch flip remounts the page, so the code
    request is mounted only in this phase; mounted in the first, it would be asked for twice.
 
-The ends: an expired code is struck through with **Get a new code**; a declined request, a sign-in
+The ends: an expired code is replaced by a new one on its own; after five replacements in a row
+nobody used, it stops, strikes the code through and offers **Get a new code**, so an open tab does not
+ask the relay for codes forever. A declined request, a sign-in
 that could not finish, and a code that could not be had each say so with a way to start again.
 Approved, the page says what it signed in as — the approving account by name for a whole-account
 approval, the cloud for a cloud approval — opens the app and lets go of the hold.
@@ -62,10 +64,12 @@ Reached from **Approve web sign-in** on Settings, beside the Account entry (the 
 that place), and from the approved sign-ins section below.
 
 The field keeps the digits of what is typed or pasted (`0734-4168`, spaces), at most eight, and
-looks the code up once it has all eight. Each code is looked up at most once per visit: the lookup is
-the relay's record that this account saw the code, and a second lookup only earns a refusal. Typing
-the same code back shows what the first lookup said; only a lookup that failed without a reason from
-the relay (the network) is tried again.
+looks the code up once it has all eight. The same eight digits are not looked up twice in a row: the
+lookup is the relay's record that this account saw the code, and a repeat only earns a refusal. A code
+cut below eight and typed again is looked up again, and so is the same code after **Enter another
+code**. Only the answer for the code in the field is shown: an answer that arrives after the code was
+edited, or after a newer lookup, is dropped. A lookup that failed without a reason from the relay (the
+network) offers **Try again**.
 
 The request is then shown as a card: the browser's name (or "unknown browser"), whether a phone or
 a browser is asking, the time left, and to approve only the browser the person just opened. A
@@ -76,11 +80,18 @@ What the browser may use is a choice:
 
 - **My whole account** — the relay. (A relay guest never reaches this page, and the relay would refuse
   a guest approving its own session anyway.)
-- **One cloud** — one option per cloud in the relay catalog (the owned clouds).
+- **One cloud** — one option per cloud the account owns or joined: the rail's list (`useClouds`), which
+  takes the server's joined list where `feature.auth.guestCloudSave` reads it and the invited clouds in
+  this browser's cache otherwise, named by the cache, the catalog or the id. A cloud kept only on this
+  device is left out. Approval stays off until the relay catalog has been read.
 
 The choice starts where the account is working: the active cloud, or the whole account on the relay.
 With no option at all the page says there is no account to approve with and offers only
 **Decline**. Approve and decline each end with a toast and return to where the page was opened.
+A `403 … cloud[a,b] is not available` keeps the request: `runtime.session.refusedCloudIdsOf` reads the
+ids, `usePairingApproval` keeps them as `refusedIds` until another code is looked up, and those options
+turn off and say why. When the chosen option is refused nothing stays chosen, and approval waits
+until the person picks another option — a refused cloud never turns into a wider approval on its own.
 Refusals are told apart (`classifyPairingError`): an unknown code, an expired one, a code this
 account may not approve, a target it may not approve for, and a request already handled.
 
@@ -96,6 +107,9 @@ developer tool, or unknown), and "online" or the last activity. The device in us
 never offered for unlinking; it is signed out with logout. Unlinking asks first, and inside a cloud
 the confirmation adds that a browser let in by a cloud approval also has to be unlinked under
 approved sign-ins. A list the slot refuses (some clouds do not serve it) is an error with a retry.
+Both lists are read again every time the page opens and on window focus, and again after an unlink
+or a revoke whether it worked or not — a failed one may still have closed something. The device list
+is keyed by the selected cloud and is not retried; the approved sign-ins take the app's one retry.
 
 **Approved sign-ins** is drawn only where the device can approve. It lists the approvals still in
 force (`GET /pairings`, status `approved`): the browser, a developer-tool mark, the scope, and when it

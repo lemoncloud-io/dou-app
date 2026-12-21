@@ -2902,6 +2902,7 @@
             "scanNoQr": "Couldn't read a QR. Try again or enter the number.",
             "question": "Sign in this device?",
             "justShown": "The device that just showed a QR",
+            "remaining": "QR expires in {{time}}",
             "canUse": "What that device can use",
             "home": "DoU Home",
             "clouds": "Clouds: {{count}} ({{parts}})",

@@ -78,20 +78,21 @@ vi.mock('../../auth/hooks/useSignOutGuest', () => ({ useSignOutGuest: () => env.
 
 import '../../../../i18n';
 import { usePairingCodePageStore } from '../stores/usePairingCodePageStore';
-import { PairingCodePage } from './PairingCodePage';
+import { AUTO_RENEWALS, PairingCodePage } from './PairingCodePage';
 
 const NOW = 1_000_000_000;
 
-const renderPage = () =>
-    render(
-        <MemoryRouter initialEntries={['/auth/pair']}>
-            <Routes>
-                <Route path="/auth/pair" element={<PairingCodePage />} />
-                <Route path="/" element={<p>home</p>} />
-                <Route path="/auth/welcome" element={<p>welcome</p>} />
-            </Routes>
-        </MemoryRouter>
-    );
+const page = () => (
+    <MemoryRouter initialEntries={['/auth/pair']}>
+        <Routes>
+            <Route path="/auth/pair" element={<PairingCodePage />} />
+            <Route path="/" element={<p>home</p>} />
+            <Route path="/auth/welcome" element={<p>welcome</p>} />
+        </Routes>
+    </MemoryRouter>
+);
+
+const renderPage = () => render(page());
 
 const asRegisteredGuest = () => {
     env.auth.set(true);
@@ -178,19 +179,29 @@ describe('PairingCodePage', () => {
 
         expect(screen.getByTestId('pairing-code').textContent).toBe('0734-4168');
         expect(screen.getByTestId('pairing-qr').getAttribute('data-value')).toBe('07344168');
-        expect(screen.getByTestId('pairing-remaining').textContent).toBe('Expires in 2:05');
+        expect(screen.getByTestId('pairing-remaining').textContent).toBe('New code in 2:05');
         expect(screen.getByText('Check that the approval screen in the app shows "Chrome · macOS".')).toBeTruthy();
     });
 
-    it('strikes out an expired code and offers a new one', () => {
+    it('replaces an expired code on its own, and stops after a few to strike it out and offer a new one', () => {
         asRegisteredGuest();
         env.pairing = { phase: 'expired', code: '07344168' };
-        renderPage();
+        const { rerender } = renderPage();
+        expect(env.restart).toHaveBeenCalledTimes(1);
+        expect(screen.queryByTestId('pairing-outcome')).toBeNull();
 
+        for (let i = 2; i <= AUTO_RENEWALS + 1; i++) {
+            env.pairing = { phase: 'waiting', code: '07344168', expiredAt: NOW + 125_000, pairingId: `p-${i}` };
+            rerender(page());
+            env.pairing = { phase: 'expired', code: '07344168' };
+            rerender(page());
+        }
+
+        expect(env.restart).toHaveBeenCalledTimes(AUTO_RENEWALS);
         expect(screen.getByTestId('pairing-code').className).toContain('line-through');
         expect(screen.getByText('This code has expired.')).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'Get a new code' }));
-        expect(env.restart).toHaveBeenCalledTimes(1);
+        expect(env.restart).toHaveBeenCalledTimes(AUTO_RENEWALS + 1);
     });
 
     it.each([

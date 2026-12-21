@@ -367,7 +367,6 @@
     "apps/web/src/app/features/notifications/pages/NotificationsPage.tsx": {"useEffect":1},
     "apps/web/src/app/features/pairing/components/QrScannerSheet.tsx": {"useEffect":1},
     "apps/web/src/app/features/pairing/hooks/useNow.ts": {"useEffect":1},
-    "apps/web/src/app/features/pairing/pages/PairingApprovePage.tsx": {"useEffect":1},
     "apps/web/src/app/features/pairing/pages/PairingCodePage.tsx": {"useEffect":1},
     "apps/web/src/app/features/place/components/PlaceDeletedNotice.tsx": {"useEffect":3},
     "apps/web/src/app/features/place/hooks/usePlaceMembers.ts": {"useEffect":1},

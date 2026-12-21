@@ -1397,6 +1397,7 @@ export const en = {
     'pairing.code.requesting': 'Getting a code…',
     'pairing.code.applying': 'Signing in…',
     'pairing.code.remaining': 'Expires in {{time}}',
+    'pairing.code.renewsIn': 'New code in {{time}}',
     'pairing.code.checkBrowser': 'Check that the approval screen in the app shows "{{name}}".',
     'pairing.code.checkBrowserUnnamed': 'Check that the approval screen in the app shows this browser.',
     'pairing.code.expired': 'This code has expired.',

@@ -8,7 +8,9 @@ const env = vi.hoisted(() => ({
     canApprove: true,
     relayUser: { userRole: 'user' } as { userRole?: string } | null,
     selectedCloudId: 'default',
-    clouds: [] as Array<{ id?: string; name?: string }>,
+    clouds: [] as Array<{ id?: string; name?: string; kind?: string; deviceOnly?: boolean }>,
+    pendingClouds: false,
+    refusedIds: [] as string[],
     classification: 'unknown' as string,
     checkPairing: vi.fn(),
     approvePairing: vi.fn(),
@@ -25,6 +27,7 @@ vi.mock('@chatic/runtime-react', async () =>
             useSessionSelection: () => ({ selectedCloudId: env.selectedCloudId, selectedSiteId: null }),
             getRelaySessionUser: () => env.relayUser,
             classifyPairingError: () => env.classification,
+            refusedCloudIdsOf: () => env.refusedIds,
         },
         data: {
             useRuntimeRepositories: () => ({
@@ -40,7 +43,8 @@ vi.mock('@chatic/runtime-react', async () =>
 vi.mock('../utils/devicePairing', () => ({ canApprovePairing: () => env.canApprove }));
 vi.mock('../../../shared', async () => ({
     ...(await vi.importActual<typeof SharedModule>('../../../shared')),
-    useCloudSessionCatalog: () => ({ clouds: env.clouds, isPendingClouds: false }),
+    useCloudSessionCatalog: () => ({ clouds: [], isPendingClouds: env.pendingClouds }),
+    useClouds: () => ({ clouds: env.clouds }),
 }));
 vi.mock('@chatic/design-system-primitives/components/ui/use-toast', async importOriginal => ({
     ...(await importOriginal<object>()),
@@ -89,6 +93,8 @@ describe('PairingApprovePage', () => {
         env.relayUser = { userRole: 'user' };
         env.selectedCloudId = 'default';
         env.clouds = [];
+        env.refusedIds = [];
+        env.pendingClouds = false;
         env.classification = 'unknown';
         env.checkPairing.mockResolvedValue(check());
         env.approvePairing.mockResolvedValue({ pairingId: 'p-1', status: 'approved' });
@@ -126,16 +132,41 @@ describe('PairingApprovePage', () => {
             expect(env.checkPairing).not.toHaveBeenCalled();
         });
 
-        it('looks up the same code only once, showing the first answer when it is typed back', async () => {
+        it('looks the same code up again after another code is asked for', async () => {
             renderPage();
             await enterCode('07344168');
             expect(await screen.findByTestId('pairing-client')).toBeTruthy();
+            env.checkPairing.mockResolvedValueOnce(check({ client: { name: 'Firefox · Linux' } }));
 
             fireEvent.click(screen.getByRole('button', { name: 'Enter another code' }));
             await enterCode('07344168');
 
-            expect(env.checkPairing).toHaveBeenCalledTimes(1);
-            expect(screen.getByTestId('pairing-client').textContent).toBe('Chrome · macOS');
+            expect(env.checkPairing).toHaveBeenCalledTimes(2);
+            expect((await screen.findByTestId('pairing-client')).textContent).toBe('Firefox · Linux');
+        });
+
+        it('offers to look the same code up again after a network failure', async () => {
+            env.checkPairing.mockRejectedValueOnce(new Error('network'));
+            renderPage();
+            await enterCode('07344168');
+            await screen.findByRole('alert');
+
+            await act(async () => {
+                fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+            });
+
+            expect(env.checkPairing).toHaveBeenCalledTimes(2);
+            expect(await screen.findByTestId('pairing-client')).toBeTruthy();
+        });
+
+        it('offers no retry when the relay said why the code failed', async () => {
+            env.classification = 'notFound';
+            env.checkPairing.mockRejectedValueOnce(new Error('404'));
+            renderPage();
+            await enterCode('07344168');
+            await screen.findByRole('alert');
+
+            expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
         });
 
         it('looks a code up again after a failure the relay gave no reason for', async () => {
@@ -254,6 +285,36 @@ describe('PairingApprovePage', () => {
             expect((screen.getAllByRole('radio') as HTMLInputElement[]).map(radio => radio.value)).toEqual(['c1']);
         });
 
+        it('offers the clouds the person joined, but not ones kept only on this device', async () => {
+            env.clouds = [
+                { id: 'c1', name: 'Team', kind: 'owned' },
+                { id: 'c2', name: 'Friends', kind: 'invited' },
+                { id: 'c3', name: 'Old', kind: 'invited', deviceOnly: true },
+                { id: 'default', name: 'Home', kind: 'home' },
+            ];
+            renderPage();
+            await enterCode('07344168');
+            await screen.findByTestId('pairing-client');
+
+            expect((screen.getAllByRole('radio') as HTMLInputElement[]).map(radio => radio.value)).toEqual([
+                'relay',
+                'c1',
+                'c2',
+            ]);
+        });
+
+        it('keeps approval off, but not decline, until the clouds have been read', async () => {
+            env.pendingClouds = true;
+            renderPage();
+            await enterCode('07344168');
+            await screen.findByTestId('pairing-client');
+
+            expect(
+                (screen.getByRole('button', { name: 'Approve my whole account' }) as HTMLButtonElement).disabled
+            ).toBe(true);
+            expect((screen.getByRole('button', { name: 'Decline' }) as HTMLButtonElement).disabled).toBe(false);
+        });
+
         it('says there is nothing to approve with, and offers no approval, when there is no option', async () => {
             env.relayUser = { userRole: 'guest' };
             renderPage();
@@ -308,6 +369,31 @@ describe('PairingApprovePage', () => {
             expect(screen.getByRole('alert').textContent).toBe("Can't approve for this choice.");
             expect(screen.getByTestId('pairing-client')).toBeTruthy();
             expect(env.toast).not.toHaveBeenCalled();
+        });
+
+        it('turns a cloud the relay refused off and moves the choice to one still allowed', async () => {
+            env.classification = 'targetRefused';
+            env.refusedIds = ['c1'];
+            env.clouds = [
+                { id: 'c1', name: 'Team' },
+                { id: 'c2', name: 'Lab' },
+            ];
+            env.selectedCloudId = 'c1';
+            env.approvePairing.mockRejectedValueOnce(new Error('403'));
+            renderPage();
+            await enterCode('07344168');
+
+            await act(async () => {
+                fireEvent.click(await screen.findByRole('button', { name: 'Approve Team only' }));
+            });
+
+            const radios = screen.getAllByRole('radio') as HTMLInputElement[];
+            expect(radios.find(radio => radio.value === 'c1')?.disabled).toBe(true);
+            expect(radios.some(radio => radio.checked)).toBe(false);
+            expect(screen.queryByRole('button', { name: /^Approve/ })).toBeNull();
+
+            fireEvent.click(screen.getByLabelText(/Lab/, { selector: 'input' }));
+            expect(screen.getByRole('button', { name: 'Approve Lab only' })).toBeTruthy();
         });
     });
 });

@@ -85,45 +85,51 @@ describe('DevicesPage queries (desktop-web)', () => {
 
     afterEach(cleanup);
 
-    it('keys the device list by the relay cloud id when no cloud is selected', async () => {
+    it('keys the device list by a null cloud on the relay', async () => {
         const client = appLikeClient();
         renderPage(client);
         await waitFor(() => expect(env.listDevices).toHaveBeenCalledTimes(1));
 
         expect(
-            client.getQueryCache().find({ queryKey: ['devices', 'list', { filters: { cloudId: 'default' } }] })
+            client.getQueryCache().find({ queryKey: ['devices', 'list', { filters: { cloudId: null } }] })
         ).toBeTruthy();
     });
 
-    it('keeps both lists from the first visit when the page is opened again, under the app-wide stale time', async () => {
+    it('keys the device list by the selected cloud', async () => {
+        env.selectedCloudId = 'c1';
+        const client = appLikeClient();
+        renderPage(client);
+        await waitFor(() => expect(env.listDevices).toHaveBeenCalledTimes(1));
+
+        expect(
+            client.getQueryCache().find({ queryKey: ['devices', 'list', { filters: { cloudId: 'c1' } }] })
+        ).toBeTruthy();
+    });
+
+    it('reads both lists again every time the page is opened, despite the app-wide stale time', async () => {
         const client = appLikeClient();
         const first = renderPage(client);
         await screen.findByText('No devices.');
         first.unmount();
 
         renderPage(client);
-        await screen.findByText('No devices.');
-
-        expect(env.listDevices).toHaveBeenCalledTimes(1);
-        expect(env.listPairings).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(env.listDevices).toHaveBeenCalledTimes(2));
+        await waitFor(() => expect(env.listPairings).toHaveBeenCalledTimes(2));
     });
 
-    it('retries neither list and does not read them again on window focus', async () => {
+    it('never retries the device list but lets the approved sign-ins take the app-wide retry, and reads both on focus', async () => {
         const client = appLikeClient();
         renderPage(client);
         await waitFor(() => expect(env.listPairings).toHaveBeenCalled());
 
-        for (const key of [
-            ['devices', 'list'],
-            ['pairings', 'list'],
-        ]) {
-            const options = client.getQueryCache().find({ queryKey: key, exact: false })?.options;
-            expect(options?.retry).toBe(false);
-            expect(options?.refetchOnWindowFocus).toBe(false);
-        }
+        const options = (key: string[]) => client.getQueryCache().find({ queryKey: key, exact: false })?.options;
+        expect(options(['devices', 'list'])?.retry).toBe(false);
+        expect(options(['pairings', 'list'])?.retry).toBe(1);
+        expect(options(['devices', 'list'])?.refetchOnWindowFocus).toBeUndefined();
+        expect(options(['pairings', 'list'])?.refetchOnWindowFocus).toBeUndefined();
     });
 
-    it('does not read the device list again after a failed unlink', async () => {
+    it('reads the device list again after an unlink, even a failed one', async () => {
         env.listDevices.mockResolvedValue({ list: [OLD_PC], at: 0 });
         env.unlinkDevice.mockRejectedValueOnce(new Error('500'));
         renderPage(appLikeClient());
@@ -133,10 +139,10 @@ describe('DevicesPage queries (desktop-web)', () => {
 
         await waitFor(() => expect(env.unlinkDevice).toHaveBeenCalledWith('other'));
         await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-        expect(env.listDevices).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(env.listDevices).toHaveBeenCalledTimes(2));
     });
 
-    it('does not read the approved sign-ins again after a failed revoke', async () => {
+    it('reads the approved sign-ins again after a revoke, even a failed one', async () => {
         env.listPairings.mockResolvedValue({ list: [TAB] });
         env.revokePairing.mockRejectedValueOnce(new Error('500'));
         renderPage(appLikeClient());
@@ -146,6 +152,6 @@ describe('DevicesPage queries (desktop-web)', () => {
 
         await waitFor(() => expect(env.revokePairing).toHaveBeenCalledWith('p-9'));
         await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-        expect(env.listPairings).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(env.listPairings).toHaveBeenCalledTimes(2));
     });
 });

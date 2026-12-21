@@ -1,5 +1,5 @@
 import { Camera, Check, Loader2, Monitor, Smartphone } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
 
@@ -11,6 +11,7 @@ import { Button, Checkbox, CloudAvatar, TextLink } from '@chatic/design-system-c
 import { AlertDialog, BottomSheet, ListRow, ModalTopBar } from '@chatic/design-system-patterns-mobile';
 
 import { appBridge } from '../../../bridge';
+import { canGoBackInApp } from '../../../navigation';
 
 import {
     useCloudName,
@@ -25,10 +26,10 @@ import { PageHeader } from '../../../ui/components';
 import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpacer';
 import { PairingInfoTip } from '../components/PairingInfoTip';
 import { QrScannerSheet } from '../components/QrScannerSheet';
-import { usePairingApproval } from '../hooks';
+import { useNow, usePairingApproval, type PairingDecision } from '../hooks';
 import { canScanLive, type LiveQrOpenFailure } from '../lib/liveQrScanner';
 import { deviceKindKey } from '../../../utils/deviceKind';
-import { formatPairingCode } from '../lib/pairingCode';
+import { formatPairingCode, formatRemaining } from '../lib/pairingCode';
 import {
     accountTargets,
     approveTargetOf,
@@ -88,23 +89,21 @@ const PairingApproveScreen = () => {
     const { t } = useTranslation();
     const { toast } = useToast();
     const navigate = useNavigateWithTransition();
-    const { code, setCode, state, error, refusedIds, approve, deny, retry } = usePairingApproval();
+    const onDecided = useCallback(
+        (decision: PairingDecision) => {
+            toast({ title: t(decision === 'approved' ? 'pairing.approve.approved' : 'pairing.approve.denied') });
+            if (canGoBackInApp()) navigate(-1);
+            else navigate(ROUTES.mypage.root, { replace: true });
+        },
+        [t, toast, navigate]
+    );
+    const { code, setCode, state, error, refusedIds, approve, deny, retry } = usePairingApproval({ onDecided });
     const { clouds, ready: cloudsReady, joinedFailed } = useApprovableClouds();
     const { selectedCloudId } = runtime.session.useSessionSelection();
     const [scanNote, setScanNote] = useState<string | null>(null);
     const [scanning, setScanning] = useState(false);
     const [liveScan, setLiveScan] = useState(false);
     const [cameraRefused, setCameraRefused] = useState(false);
-
-    useEffect(() => {
-        if (state.step === 'approved') {
-            toast({ title: t('pairing.approve.approved') });
-            navigate(-1);
-        } else if (state.step === 'denied') {
-            toast({ title: t('pairing.approve.denied') });
-            navigate(-1);
-        }
-    }, [state.step, t, toast, navigate]);
 
     const scan = () => {
         setScanNote(null);
@@ -260,11 +259,14 @@ const ConfirmStep = ({
     const [picked, setPicked] = useState<string[]>([]);
     const isPhone = check.client.platform === 'ios' || check.client.platform === 'android';
     const isDebug = check.purpose === 'debug';
+    const now = useNow(true);
+    const remaining = check.expiredAt - now;
+    const expired = remaining <= 0;
     const targets = accountTargets(clouds);
     const sent = clouds.slice(0, targets.length - 1);
     const left = clouds.length - sent.length;
     const counts = cloudCounts(sent);
-    const blocked = busy || (isDebug && !debugConfirmed);
+    const blocked = busy || expired || (isDebug && !debugConfirmed);
 
     const refused = new Set(refusedIds);
     const choices = singleCloudChoices(clouds, activeCloudId);
@@ -305,6 +307,11 @@ const ConfirmStep = ({
                             {t(deviceKindKey({ ...check.client, purpose: check.purpose }))}
                         </span>
                         <span className="text-[13px] text-description">{t('pairing.approve.justShown')}</span>
+                        <span className="text-[13px] text-description" data-testid="pairing-approve-remaining">
+                            {expired
+                                ? t('pairing.approve.errors.expired')
+                                : t('pairing.approve.remaining', { time: formatRemaining(remaining) })}
+                        </span>
                     </span>
                 </div>
 
@@ -406,7 +413,13 @@ const ConfirmStep = ({
                         {t('pairing.approve.oneCloud')}
                     </TextLink>
                 )}
-                <Button variant="ghost" fullWidth onClick={onDeny} disabled={busy} data-testid="pairing-approve-deny">
+                <Button
+                    variant="ghost"
+                    fullWidth
+                    onClick={onDeny}
+                    disabled={busy || expired}
+                    data-testid="pairing-approve-deny"
+                >
                     {t('pairing.approve.deny')}
                 </Button>
                 <SafeAreaBottomSpacer />
