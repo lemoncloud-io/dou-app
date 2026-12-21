@@ -47,6 +47,7 @@ describe('the aws-credential fast path in main.ts', () => {
     it('loads neither runMain nor the CLI, and a small part of the bundle', async () => {
         const out = await build(
             cliBuild(root, {
+                absWorkingDir: root,
                 format: 'esm',
                 splitting: true,
                 outdir: join(root, 'dist/fast-path-probe'),
