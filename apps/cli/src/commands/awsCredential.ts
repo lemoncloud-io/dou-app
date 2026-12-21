@@ -1,6 +1,6 @@
 import type { Socket } from 'node:net';
 
-import { AWS_CREDENTIAL_METHOD, isGrantId } from '../aws/awsConfig';
+import { AWS_CREDENTIAL_METHOD, isGrantId } from '../aws/credentialIds';
 import type { CliIo } from '../cli';
 import { reachMcp } from '../mcp/pipe';
 

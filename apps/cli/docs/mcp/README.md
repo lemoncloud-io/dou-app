@@ -80,7 +80,7 @@ Claude Code matches a permission rule by tool name only, so a post approved with
 
 ## The pipe
 
-`dou mcp` copies bytes both ways and adds nothing; it ends when the server closes the socket, and closes its sending side when stdin ends. `serve` keeps the connection half open until every answer to what it already read is written, then closes. An error on stdout or stdin ends the pipe without a stack trace. `src/main.ts` runs it before loading the runtime, so it touches no session file; measured cold, an `initialize` round trip through it takes about 0.14 s on an Apple silicon Mac (Node alone starts in 0.03 s).
+`dou mcp` copies bytes both ways and adds nothing; it ends when the server closes the socket, and closes its sending side when stdin ends. `serve` keeps the connection half open until every answer to what it already read is written, then closes. An error on stdout or stdin ends the pipe without a stack trace. `src/routeCommand.ts` runs it before loading the runtime, so it touches no session file; measured cold, an `initialize` round trip through it takes about 0.14 s on an Apple silicon Mac (Node alone starts in 0.03 s).
 
 | Situation                                                                | What `dou mcp` does                                                                                                                                                                                                            |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

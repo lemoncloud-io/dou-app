@@ -5,15 +5,13 @@ import { join } from 'node:path';
 
 import { splitCommand } from '../deploy/awsProfile';
 
+import { isGrantId } from './credentialIds';
+
 import { AgentToolError } from '@chatic/agent-tools';
 
-export const AWS_CREDENTIAL_METHOD = 'dou/aws-credential';
-
-const ID_RE = /^[A-Za-z0-9_-]{1,56}$/;
+export { AWS_CREDENTIAL_METHOD, isGrantId } from './credentialIds';
 
 export const grantProfileName = (cloudId: string, dev: boolean): string => `dou-${dev ? 'dev' : 'prod'}-${cloudId}`;
-
-export const isGrantId = (value: unknown): value is string => typeof value === 'string' && ID_RE.test(value);
 
 export interface GrantProfileTarget {
     cloudId: string;

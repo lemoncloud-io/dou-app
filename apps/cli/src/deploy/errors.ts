@@ -26,3 +26,14 @@ export const unexpected = (stage: DeployStage): DeployError =>
         'unknown-outcome',
         'unexpected error; the outcome is unknown.\nRead the receipt under .dou-deploy/ before deploying again.'
     );
+
+const ACCESS_KEY_ID = /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/g;
+const LONG_RUN = /[A-Za-z0-9+/=_-]{32,}/g;
+
+export const HIDDEN = '[hidden]';
+
+const looksLikeKey = (run: string): boolean =>
+    !run.startsWith('/') && /[A-Z]/.test(run) && /[a-z]/.test(run) && /\d/.test(run);
+
+export const hideKeys = (text: string): string =>
+    text.replace(ACCESS_KEY_ID, HIDDEN).replace(LONG_RUN, run => (looksLikeKey(run) ? HIDDEN : run));
