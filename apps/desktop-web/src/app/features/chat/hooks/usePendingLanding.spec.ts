@@ -19,6 +19,7 @@ describe('usePendingLanding', () => {
         landing.pendingJumpRef.current = { channelId: 'C1', chatNo: 7 };
         landing.pendingOpenAtBottomRef.current = 'C1';
         landing.pendingThreadRef.current = { channelId: 'C1', rootId: 'R1' };
+        landing.deferredPlaceRef.current = 'P3';
         landing.armPendingExpiry();
     };
 
@@ -35,6 +36,35 @@ describe('usePendingLanding', () => {
         expect(result.current.pendingJumpRef.current).toBeNull();
         expect(result.current.pendingOpenAtBottomRef.current).toBeNull();
         expect(result.current.pendingThreadRef.current).toBeNull();
+        expect(result.current.deferredPlaceRef.current).toBeNull();
+    });
+
+    it('reports an open that never landed when the expiry drops it', () => {
+        const { result } = renderHook(() => usePendingLanding());
+        const unopened = vi.fn();
+        result.current.pendingChannelRef.current = 'C1';
+        result.current.armPendingExpiry(unopened);
+
+        act(() => {
+            vi.advanceTimersByTime(PENDING_LANDING_TTL_MS);
+        });
+
+        expect(unopened).toHaveBeenCalledTimes(1);
+        expect(result.current.pendingChannelRef.current).toBeNull();
+    });
+
+    it('stays quiet when the open landed before the expiry', () => {
+        const { result } = renderHook(() => usePendingLanding());
+        const unopened = vi.fn();
+        result.current.pendingChannelRef.current = 'C1';
+        result.current.armPendingExpiry(unopened);
+        result.current.pendingChannelRef.current = null;
+
+        act(() => {
+            vi.advanceTimersByTime(PENDING_LANDING_TTL_MS);
+        });
+
+        expect(unopened).not.toHaveBeenCalled();
     });
 
     it('stops waiting for a place when the expiry fires', () => {
@@ -59,6 +89,16 @@ describe('usePendingLanding', () => {
         expect(result.current.awaitedPlaceRef.current).toBeNull();
     });
 
+    it('drops a place switch an earlier open deferred when a new one is armed', () => {
+        const { result } = renderHook(() => usePendingLanding());
+        armAll(result.current);
+        result.current.deferredPlaceRef.current = 'P2';
+
+        result.current.armPendingExpiry();
+
+        expect(result.current.deferredPlaceRef.current).toBeNull();
+    });
+
     it('abandons every pending landing and the awaited place at once', () => {
         const { result } = renderHook(() => usePendingLanding());
         armAll(result.current);
@@ -74,6 +114,7 @@ describe('usePendingLanding', () => {
         expect(result.current.pendingJumpRef.current).toBeNull();
         expect(result.current.pendingOpenAtBottomRef.current).toBeNull();
         expect(result.current.pendingThreadRef.current).toBeNull();
+        expect(result.current.deferredPlaceRef.current).toBeNull();
     });
 
     it('restarts the expiry when re-armed', () => {

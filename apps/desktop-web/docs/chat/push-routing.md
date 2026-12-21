@@ -83,7 +83,8 @@ lives in the relay's one place and keeps the push's.
 
 The click sets the pending-open target (`usePendingOpenStore`), which the always-mounted notification
 listener writes and routes to home; `HomePage` consumes it once the target's channels load, switching
-cloud and place first. That decouples notification handling from the home route being mounted.
+cloud and place first. That decouples notification handling from the home route being mounted. An open
+that has not landed after 30 s shows a toast instead of doing nothing ([opening-rooms.md](./opening-rooms.md#waiting-for-the-socket-and-giving-up)).
 `useOpenAtBottomStore` is a one-shot flag from a notification click: the message pinged is the newest,
 so the feed lands at the bottom instead of the unread divider, and a later plain open keeps the divider.
 

@@ -9,6 +9,7 @@ export const usePendingLanding = () => {
     const pendingJumpRef = useRef<{ channelId: string; chatNo: number; restore?: boolean } | null>(null);
     const pendingOpenAtBottomRef = useRef<string | null>(null);
     const pendingThreadRef = useRef<{ channelId: string; rootId: string } | null>(null);
+    const deferredPlaceRef = useRef<string | null>(null);
 
     const abandonPending = useCallback(() => {
         pendingChannelRef.current = null;
@@ -17,17 +18,24 @@ export const usePendingLanding = () => {
         pendingJumpRef.current = null;
         pendingThreadRef.current = null;
         pendingOpenAtBottomRef.current = null;
+        deferredPlaceRef.current = null;
     }, []);
 
     const pendingExpiryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const armPendingExpiry = useCallback(() => {
-        if (pendingExpiryRef.current) clearTimeout(pendingExpiryRef.current);
-        awaitedPlaceRef.current = null;
-        pendingExpiryRef.current = setTimeout(() => {
-            pendingExpiryRef.current = null;
-            abandonPending();
-        }, PENDING_LANDING_TTL_MS);
-    }, [abandonPending]);
+    const armPendingExpiry = useCallback(
+        (onUnopened?: () => void) => {
+            if (pendingExpiryRef.current) clearTimeout(pendingExpiryRef.current);
+            awaitedPlaceRef.current = null;
+            deferredPlaceRef.current = null;
+            pendingExpiryRef.current = setTimeout(() => {
+                pendingExpiryRef.current = null;
+                const unopened = pendingChannelRef.current !== null;
+                abandonPending();
+                if (unopened) onUnopened?.();
+            }, PENDING_LANDING_TTL_MS);
+        },
+        [abandonPending]
+    );
     useEffect(
         () => () => {
             if (pendingExpiryRef.current) clearTimeout(pendingExpiryRef.current);
@@ -42,6 +50,7 @@ export const usePendingLanding = () => {
         pendingJumpRef,
         pendingOpenAtBottomRef,
         pendingThreadRef,
+        deferredPlaceRef,
         armPendingExpiry,
         abandonPending,
     };

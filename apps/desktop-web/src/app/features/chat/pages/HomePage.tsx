@@ -235,6 +235,7 @@ export const HomePage = () => {
         pendingJumpRef,
         pendingOpenAtBottomRef,
         pendingThreadRef,
+        deferredPlaceRef,
         armPendingExpiry,
         abandonPending,
     } = usePendingLanding();
@@ -252,14 +253,19 @@ export const HomePage = () => {
     };
 
     const switchPlaceForOpen = (placeId: string) => {
-        if (switchPlace(placeId, abandonPending)) {
+        const abandonUnlessDeferred = () => {
+            if (!deferredPlaceRef.current) abandonPending();
+        };
+        if (switchPlace(placeId, abandonUnlessDeferred)) {
             awaitedPlaceRef.current = placeId;
         } else if (isPlaceSwitching) {
-            abandonPending();
+            deferredPlaceRef.current = placeId;
         } else {
             awaitedPlaceRef.current = null;
         }
     };
+    const switchPlaceForOpenRef = useRef(switchPlaceForOpen);
+    switchPlaceForOpenRef.current = switchPlaceForOpen;
     const isPlaceBound = (channelId: string) =>
         channels.some(channel => channel.id === channelId && isSelfChannel(channel));
 
@@ -363,6 +369,7 @@ export const HomePage = () => {
             return;
         }
         const sameCloud = !cloudId || cloudId === activeCloud;
+        const announceUnopened = () => toast({ description: translate('chat.open.unavailable') });
         recordOrigin(channelId);
         pendingThreadRef.current = landing.kind === 'thread' ? { channelId, rootId: landing.rootId } : null;
         pendingOpenAtBottomRef.current = landing.kind === 'latest' ? channelId : null;
@@ -370,7 +377,7 @@ export const HomePage = () => {
         pendingNamedPlaceRef.current = pendingOpen.placeId;
         if (sameCloud && isLoading) {
             pendingChannelRef.current = channelId;
-            armPendingExpiry();
+            armPendingExpiry(announceUnopened);
             clearPendingOpen();
             return;
         }
@@ -391,17 +398,18 @@ export const HomePage = () => {
         if (route === 'switch-cloud' && cloudId) {
             pendingChannelRef.current = channelId;
             pendingPlaceRef.current = placeId || null;
-            armPendingExpiry();
+            armPendingExpiry(announceUnopened);
             void switchAfterHandshake(() => switchCloud(cloudId));
         } else if (route === 'switch-place') {
             pendingChannelRef.current = channelId;
-            armPendingExpiry();
+            armPendingExpiry(announceUnopened);
             awaitedPlaceRef.current = placeId;
-            void switchAfterHandshake(() => switchPlaceForOpen(placeId));
+            void switchAfterHandshake(() => switchPlaceForOpenRef.current(placeId));
         } else if (route === 'wait') {
             pendingChannelRef.current = channelId;
-            armPendingExpiry();
+            armPendingExpiry(announceUnopened);
         } else {
+            deferredPlaceRef.current = null;
             closeSaved();
             setRoomOpenedHere(true);
             selectChannel(channelId);
@@ -426,6 +434,7 @@ export const HomePage = () => {
         if (isDefaultMode) return;
         if (isSwitching) return;
         if (!isVerified) return;
+        if (deferredPlaceRef.current) return;
         if (selectedPlaceId && places.some(p => p.id === selectedPlaceId)) autoEnteredRef.current.clear();
         const wantedPlace = pendingPlaceRef.current;
         if (wantedPlace) {
@@ -480,7 +489,17 @@ export const HomePage = () => {
             redirectedPendingRef.current = null;
             pendingNamedPlaceRef.current = '';
         }
-        if (isLoading || isSwitching || pendingPlaceRef.current) return;
+        if (isSwitching) return;
+        const deferred = deferredPlaceRef.current;
+        if (deferred) {
+            void switchAfterHandshake(() => {
+                if (deferredPlaceRef.current !== deferred) return;
+                deferredPlaceRef.current = null;
+                switchPlaceForOpenRef.current(deferred);
+            });
+            return;
+        }
+        if (isLoading || pendingPlaceRef.current) return;
         const placeId = pendingRedirectPlace(pendingId, {
             placeId: selectedPlaceId,
             listedIds: listedChannelIds,
@@ -556,6 +575,7 @@ export const HomePage = () => {
     const selectFromList = useCallback<SelectConversation>(
         (id, thread) => {
             useMessageJumpStore.getState().clearOrigin();
+            deferredPlaceRef.current = null;
             closeSaved();
             setRoomOpenedHere(true);
             selectChannel(id);
@@ -654,6 +674,7 @@ export const HomePage = () => {
             }
             return;
         }
+        deferredPlaceRef.current = null;
         setRoomOpenedHere(true);
         selectChannel(channelId);
         if (anchorChatNo != null) {

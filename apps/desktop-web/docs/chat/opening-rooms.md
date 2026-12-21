@@ -59,8 +59,15 @@ app), the link is judged again when it lands.
   switch, or a room that never reaches the list, nothing would consume them and they would fire on some
   later load that happened to match. Every arming starts a 30 s timer and whatever is still pending is
   dropped when it fires. Re-arming restarts it and unmounting cancels it. An open that cannot happen (its
-  switch failed or was refused) drops the landings at once; a switch refused because another is running
-  is given up too, since that one heads somewhere this open did not choose.
+  switch failed or was refused) drops the landings at once. A place switch refused because another is
+  running is kept instead and made once that one settles: a notification click while the app was still
+  entering a place used to vanish without a word. The switch fired after the handshake wait reads the
+  page as it is then, not as it was when the click arrived. A channel the reader picks meanwhile, or a newer
+  open, drops it, and the failure of the switch that was running does not take it down with its own open.
+- An open that came through the pending-open target (a notification click, a message link, a started 1:1)
+  and is still pending when the timer fires says so with a toast; nothing else on the screen would tell the
+  reader the click did anything. Opens started on this screen expire quietly. A cloud switch that fails
+  already says so with its own retry toast, and the open it carried still expires with this one 30 s later.
 - The place auto-select skips a place it already tried until the selection settles. A refused switch
   rolls the selection back to the same unlisted site, and without the skip every failed switch started
   the next. A failure over a dead socket says nothing about the place, so a socket that comes back (or

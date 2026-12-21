@@ -6,10 +6,13 @@ import { act, cleanup, render } from '@testing-library/react';
 import type * as ChatHooks from '../hooks';
 import type * as Shared from '../../../shared';
 
-const { switchCalls, sessionState, socketState } = vi.hoisted(() => ({
+const { switchCalls, sessionState, socketState, switchMode, heldSwitches, channelsState } = vi.hoisted(() => ({
     switchCalls: [] as string[],
     sessionState: { selectedSiteId: null as string | null },
     socketState: { isVerified: true },
+    switchMode: { hold: false },
+    heldSwitches: [] as Array<(succeed?: boolean) => void>,
+    channelsState: { isLoading: true },
 }));
 
 vi.mock('@chatic/runtime-react', async () => {
@@ -20,6 +23,19 @@ vi.mock('@chatic/runtime-react', async () => {
             if (switchCalls.length > 20) return new Promise<void>(() => undefined);
             setPending(true);
             try {
+                if (switchMode.hold) {
+                    await new Promise<void>((resolve, reject) =>
+                        heldSwitches.push((succeed = true) => {
+                            if (!succeed) {
+                                reject(new Error('auth.switch failed: server'));
+                                return;
+                            }
+                            sessionState.selectedSiteId = siteId;
+                            resolve();
+                        })
+                    );
+                    return;
+                }
                 await Promise.resolve();
                 throw new Error('auth.switch failed: server');
             } finally {
@@ -117,7 +133,7 @@ vi.mock('../../../shared', async importOriginal => ({
         refetchClouds: vi.fn(),
     }),
     usePlaces: () => ({ places: PLACES, isLoading: false }),
-    useChannels: () => ({ channels: [], isLoading: true, filedPlaces: new Map(), memberPeers: [] }),
+    useChannels: () => ({ channels: [], isLoading: channelsState.isLoading, filedPlaces: new Map(), memberPeers: [] }),
     useCloudSwitchFlow: () => ({ switchCloud: vi.fn(), isSwitching: false }),
     useSiteProfiles: () => undefined,
     useStartDm: () => ({ isAvailable: false, startDm: vi.fn(), isStarting: false }),
@@ -128,6 +144,7 @@ vi.mock('../../../shared', async importOriginal => ({
     canCreatePlace: () => false,
 }));
 
+import { usePendingOpenStore } from '../../../shared';
 import { HomePage } from './HomePage';
 
 const settle = async () => {
@@ -143,6 +160,9 @@ describe('HomePage place auto-select', () => {
         switchCalls.length = 0;
         sessionState.selectedSiteId = null;
         socketState.isVerified = true;
+        switchMode.hold = false;
+        heldSwitches.length = 0;
+        channelsState.isLoading = true;
     });
     afterEach(cleanup);
 
@@ -166,5 +186,51 @@ describe('HomePage place auto-select', () => {
         await settle();
 
         expect(switchCalls).toEqual(['place-1', 'place-2', 'place-1', 'place-2']);
+    });
+
+    it('opens a notification in another place once the switch already running settles', async () => {
+        switchMode.hold = true;
+        channelsState.isLoading = false;
+        render(<HomePage />);
+        await settle();
+        expect(switchCalls).toEqual(['place-1']);
+
+        act(() => {
+            usePendingOpenStore.getState().request({ placeId: 'place-2', channelId: 'c-elsewhere', rootId: 'root-1' });
+        });
+        await settle();
+        expect(switchCalls).toEqual(['place-1']);
+
+        await act(async () => {
+            heldSwitches.shift()?.();
+        });
+        await settle();
+
+        expect(switchCalls).toEqual(['place-1', 'place-2']);
+    });
+
+    it('keeps a later open when the switch an earlier open started fails', async () => {
+        switchMode.hold = true;
+        channelsState.isLoading = false;
+        sessionState.selectedSiteId = 'place-2';
+        render(<HomePage />);
+        await settle();
+
+        act(() => {
+            usePendingOpenStore.getState().request({ placeId: 'place-1', channelId: 'c-first' });
+        });
+        await settle();
+        act(() => {
+            usePendingOpenStore.getState().request({ placeId: 'place-1', channelId: 'c-second' });
+        });
+        await settle();
+        expect(switchCalls).toEqual(['place-1']);
+
+        await act(async () => {
+            heldSwitches.shift()?.(false);
+        });
+        await settle();
+
+        expect(switchCalls).toEqual(['place-1', 'place-1']);
     });
 });
