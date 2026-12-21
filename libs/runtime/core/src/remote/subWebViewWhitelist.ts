@@ -283,6 +283,7 @@ export const SUB_WEB_VIEW_REPOSITORY_WHITELIST = {
             issueCloudGrant: deny('write'),
             revokeCloudGrant: deny('write'),
             updateCloudGrant: deny('write'),
+            receiveCloudGrantKey: deny('write'),
             listMiniApps: deny('otherCloud'),
             addMiniApp: deny('write'),
             updateMiniApp: deny('write'),

@@ -221,6 +221,7 @@ describe('checkSubWebViewRuntimeRequest', () => {
         ['cloud.issueCloudGrant', ['c1', { userId: 'u1', days: 7, canCreateApps: false, apps: [] }], 'write'],
         ['cloud.revokeCloudGrant', ['c1', { all: 1 }], 'write'],
         ['cloud.updateCloudGrant', ['c1', { grantId: 'g1', canCreateApps: false, apps: [] }], 'write'],
+        ['cloud.receiveCloudGrantKey', ['c1', { grantId: 'g1' }], 'write'],
     ])('refuses %s, whatever is granted', (method, args, reason) => {
         expect(checkSubWebViewRuntimeRequest(call(method, args), ALL, HERE)).toEqual({ ok: false, reason });
     });

@@ -102,6 +102,5 @@ stderr is one line, at most 300 characters, and never a key value or a response 
 
 - **Same-user callers.** `mcp.sock` is mode `0600`, but any program of the same user may ask `dou/aws-credential` and get a key, for any grant of the person's, also one never passed through `cloud_grant_use`. An agent with a shell tool can therefore run `dou aws-credential` without the `cloud_grant_use` approval; only tier `off` refuses it. The key lasts an hour, and a revoked grant gives no next key.
 - **Pass-through to the deploy.** `dou mini-app deploy` ignores the stderr of its `credential_process`, so a revoked grant shows there as the process ending with code 1.
-- **Receiving the key.** The relay call `use-grant` needs a cloud repository method that the shared data layer does not have yet. Until it does, `cloud_grant_use` and `aws-credential` answer `not_supported` ("This DoU engine cannot receive access keys yet."); listing works.
 - **Windows** uses the named pipe for the socket; file modes and quoting there have not been checked.
 - **Out of scope:** removing a profile, waking the engine from `aws-credential`, and signing installer calls (`dou mini-app deploy` does that with the profile, [docs/deploy](../deploy/README.md)).

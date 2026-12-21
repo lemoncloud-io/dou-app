@@ -207,4 +207,22 @@ describe('createCloudHttpGateway', () => {
             body,
         });
     });
+
+    it('receiveGrantKey — POST {relay}/clouds/{cloudId}/use-grant with the seal request', async () => {
+        executeSignedRelayRequest.mockResolvedValue({});
+        const gateway = createCloudHttpGateway(exec);
+        const body = {
+            grantId: 'g1',
+            seal$: { v: 1, jwk: { kty: 'EC', crv: 'P-256', x: 'x', y: 'y' } } as const,
+            seconds: 3600,
+        };
+
+        await gateway.receiveGrantKey('c1', body);
+
+        expect(executeSignedRelayRequest).toHaveBeenCalledWith({
+            method: 'POST',
+            baseURL: 'https://relay.test/clouds/c1/use-grant',
+            body,
+        });
+    });
 });

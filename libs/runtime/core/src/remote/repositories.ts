@@ -108,6 +108,7 @@ export const REPOSITORY_METHODS = {
         issueCloudGrant: 'call',
         revokeCloudGrant: 'call',
         updateCloudGrant: 'call',
+        receiveCloudGrantKey: 'call',
         listMiniApps: 'call',
         addMiniApp: 'call',
         updateMiniApp: 'call',

@@ -43,6 +43,7 @@ export type CloudHttpDomainGateway = Pick<
     | 'grant'
     | 'revokeGrant'
     | 'updateGrant'
+    | 'receiveGrantKey'
 >;
 export type SubscriptionHttpDomainGateway = Pick<
     SubscriptionHttpGateway,

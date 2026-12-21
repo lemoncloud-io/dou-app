@@ -40,7 +40,7 @@ interface GrantList {
 export interface GrantCloudRepository {
     fetchCloudCatalog(params?: Record<string, unknown>): Promise<{ list: unknown[] }>;
     fetchCloudGrants(cloudId: string, opts?: { mine?: boolean }): Promise<GrantList>;
-    receiveCloudGrantKey?: ReceiveGrantKey;
+    receiveCloudGrantKey: ReceiveGrantKey;
 }
 
 export interface CloudGrantToolOptions {
@@ -207,10 +207,5 @@ export const cloudGrantMethods = ({
 
 export const receiveThrough =
     (cloud: () => GrantCloudRepository): ReceiveGrantKey =>
-    (cloudId, body) => {
-        const repository = cloud();
-        if (typeof repository.receiveCloudGrantKey !== 'function') {
-            throw new AgentToolError('not_supported', 'This DoU engine cannot receive access keys yet.');
-        }
-        return repository.receiveCloudGrantKey(cloudId, body);
-    };
+    (cloudId, body) =>
+        cloud().receiveCloudGrantKey(cloudId, body);

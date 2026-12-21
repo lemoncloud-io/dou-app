@@ -22,6 +22,7 @@ describe('CloudHttpDataSource', () => {
             grant: jest.fn(),
             revokeGrant: jest.fn(),
             updateGrant: jest.fn(),
+            receiveGrantKey: jest.fn(),
         };
         dataSource = new CloudHttpDataSource(gateway);
     });
@@ -184,5 +185,19 @@ describe('CloudHttpDataSource', () => {
         );
         expect(gateway.grant).toHaveBeenCalledWith('c1', issueBody);
         expect(gateway.revokeGrant).toHaveBeenCalledWith('c1', { grantId: 'g1' });
+    });
+
+    it('receiveGrantKey — passes the seal request through and rejects as the relay did', async () => {
+        const body = {
+            grantId: 'g1',
+            seal$: { v: 1, jwk: { kty: 'EC', crv: 'P-256', x: 'x', y: 'y' } } as const,
+            seconds: 3600,
+        };
+        gateway.receiveGrantKey.mockRejectedValueOnce(new Error('429 TOO MANY REQUESTS'));
+        gateway.receiveGrantKey.mockResolvedValueOnce({ region: 'r1' } as never);
+
+        await expect(dataSource.receiveGrantKey('c1', body)).rejects.toThrow('429');
+        await expect(dataSource.receiveGrantKey('c1', body)).resolves.toEqual({ region: 'r1' });
+        expect(gateway.receiveGrantKey).toHaveBeenCalledWith('c1', body);
     });
 });

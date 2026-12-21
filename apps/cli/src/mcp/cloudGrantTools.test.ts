@@ -57,6 +57,7 @@ const setup = (
             if (value instanceof Error) throw value;
             return { policy$: { enabled: true }, list: value };
         },
+        receiveCloudGrantKey: relay.receive,
     };
     const keys = createGrantKeys({ receive: relay.receive, now: () => NOW });
     const profiles = createGrantProfileWriter({ program: ['dou'], profileDir: '/p', dev: false }, home);
@@ -302,15 +303,6 @@ describe('receiveThrough', () => {
         grantId: 'g1',
         seal$: { v: 1 as const, jwk: { kty: 'EC' as const, crv: 'P-256' as const, x: 'x', y: 'y' } },
     };
-
-    it('answers not_supported while the cloud repository has no key method', async () => {
-        expect(() =>
-            receiveThrough(() => ({
-                fetchCloudCatalog: async () => ({ list: [] }),
-                fetchCloudGrants: async () => ({ list: [] }),
-            }))('1000001', body)
-        ).toThrow(expect.objectContaining({ code: 'not_supported' }));
-    });
 
     it('forwards to the repository method', async () => {
         const seen: unknown[] = [];

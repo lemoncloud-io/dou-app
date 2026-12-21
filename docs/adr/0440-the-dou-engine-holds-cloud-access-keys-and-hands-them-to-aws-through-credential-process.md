@@ -44,6 +44,6 @@ and the engine already holds the signed-in session that the relay calls need.
   next key.
 - Shell keys (`AWS_ACCESS_KEY_ID`, …) and `AWS_CONFIG_FILE` in the person's shell still win over the
   profile; the tool says so in a fixed sentence because the engine cannot see that shell.
-- Receiving the key needs a `use-grant` method on the shared cloud repository; until it exists, the two
-  key paths answer `not_supported` and listing works.
+- The shared cloud repository gains `receiveCloudGrantKey` (relay `use-grant`, signed like the other grant
+  calls); a sub WebView may not call it.
 - Removing a profile, waking the engine from `aws-credential`, and signing installer calls are not here.
