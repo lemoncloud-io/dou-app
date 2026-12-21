@@ -29,9 +29,8 @@ features/miniapps/
 
 ## Behind a toggle
 
-Everything here sits behind `feature.miniApp.tab`: off by default and on for local and development
-builds only, so a production build is exactly as it was — three tabs, no routes, and the Lab's mini
-app card.
+Everything here sits behind `feature.miniApp.tab`: on in every build, production included. Turned off
+locally, a build is as it was before the tab — three tabs, no routes, and the Lab's mini app card.
 
 - **The tab.** `BottomNavigation` adds mini apps as the second tab (chat · mini apps · notifications ·
   MY), and `UnifiedLayout` adds `/miniapps` to the paths that show the nav. Both read the toggle; the
