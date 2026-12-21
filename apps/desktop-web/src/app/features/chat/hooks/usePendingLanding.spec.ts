@@ -19,8 +19,8 @@ describe('usePendingLanding', () => {
         landing.pendingJumpRef.current = { channelId: 'C1', chatNo: 7 };
         landing.pendingOpenAtBottomRef.current = 'C1';
         landing.pendingThreadRef.current = { channelId: 'C1', rootId: 'R1' };
-        landing.deferredPlaceRef.current = 'P3';
-        landing.armPendingExpiry();
+        const openId = landing.armPendingExpiry();
+        landing.deferredPlaceRef.current = { placeId: 'P3', openId };
     };
 
     it('drops every pending landing when the expiry fires', () => {
@@ -92,11 +92,42 @@ describe('usePendingLanding', () => {
     it('drops a place switch an earlier open deferred when a new one is armed', () => {
         const { result } = renderHook(() => usePendingLanding());
         armAll(result.current);
-        result.current.deferredPlaceRef.current = 'P2';
+        result.current.deferredPlaceRef.current = { placeId: 'P2', openId: result.current.openIdRef.current };
 
         result.current.armPendingExpiry();
 
         expect(result.current.deferredPlaceRef.current).toBeNull();
+    });
+
+    it('hands every arming and every abandon a new open id', () => {
+        const { result } = renderHook(() => usePendingLanding());
+        const first = result.current.armPendingExpiry();
+        const second = result.current.armPendingExpiry();
+        expect(second).toBeGreaterThan(first);
+
+        act(() => {
+            result.current.abandonPending();
+        });
+
+        expect(result.current.openIdRef.current).toBeGreaterThan(second);
+    });
+
+    it('cancels the expiry when the open is abandoned, so a cancelled open says nothing', () => {
+        const { result } = renderHook(() => usePendingLanding());
+        const unopened = vi.fn();
+        result.current.pendingChannelRef.current = 'C1';
+        result.current.armPendingExpiry(unopened);
+
+        act(() => {
+            result.current.abandonPending();
+        });
+        result.current.pendingChannelRef.current = 'C2';
+        act(() => {
+            vi.advanceTimersByTime(PENDING_LANDING_TTL_MS);
+        });
+
+        expect(unopened).not.toHaveBeenCalled();
+        expect(vi.getTimerCount()).toBe(0);
     });
 
     it('abandons every pending landing and the awaited place at once', () => {
