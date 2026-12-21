@@ -322,10 +322,10 @@ mini apps** row, above the owner's rows. The rest of the card is the cloud's lau
 around those rows only where the bullets below allow; with no launcher and no page the card is not
 drawn at all.
 
-While `feature.miniApp.tab` is on — local and development builds — the launcher is left out and only
+While `feature.miniApp.tab` is on — every build by default — the launcher is left out and only
 DoU's pages stay: the cloud's mini apps live in the mini app tab instead, kept on the server
-([miniapps](../miniapps/README.md)). The Lab reads only that setting, not the tab's code. Production,
-where the setting is off, keeps the launcher as described here.
+([miniapps](../miniapps/README.md)). The Lab reads only that setting, not the tab's code. A build
+where the setting is turned off keeps the launcher as described here.
 
 The launcher opens DoU's hub for the active cloud in the sub WebView,
 with who is looking and the cloud's mini apps, and the hub opens the one chosen

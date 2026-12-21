@@ -44,8 +44,8 @@ The selected tab is a tinted capsule holding its filled icon and its name; every
 icon alone, so an unselected tab is named for screen readers by its `aria-label` only. `BottomNavigation`
 passes each tab both glyphs (`icon`, `activeIcon`: `IconNavChat`/`IconNavChatSolid`,
 `IconNavBell`/`IconNavBellSolid`, `IconNavMy`/`IconNavMySolid`, and `IconNavMiniApp`/`IconNavMiniAppSolid`
-from the kit). The tabs are chat, notifications and MY; while `feature.miniApp.tab` is on (local and
-development builds only), mini apps is the second of four — the design's order. Three tabs hug their
+from the kit). The tabs are chat, notifications and MY; while `feature.miniApp.tab` is on (every build
+by default), mini apps is the second of four — the design's order. Three tabs hug their
 72px slots, a narrower pill centred over the column. Four would not fit that way on a 375 screen —
 three slots, the gaps and the selected tab's label run past 343px and push the last tab out of the
 pill — so a bar of four takes the full width (343px there, the design's four-tab bar) and its

@@ -104,7 +104,7 @@ describe('ALL_MODULES — the full registry', () => {
     it.each<[Stage, boolean]>([
         ['LOCAL', true],
         ['DEV', true],
-        ['PROD', false],
+        ['PROD', true],
     ])('shows the mini app tab in %s: %s', (stage, on) => {
         expect(resolveInStage('feature.miniApp.tab', stage)).toBe(on);
     });

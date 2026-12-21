@@ -116,8 +116,7 @@ export const featureModule: ConfigRegistryModule = {
         description:
             "Shows the mini app tab in the mobile bottom navigation, with the cloud's server-kept mini app list.",
         type: 'boolean',
-        defaultValue: false,
-        byStage: { LOCAL: true, DEV: true },
+        defaultValue: true,
         surface: 'dev',
         writableBy: ['local'],
         persist: 'session',
