@@ -697,7 +697,35 @@ describe('hook commands in settings.json', () => {
         expect(install(target)).toBe('installed');
         expect(install(target)).toBe('unchanged');
         const written = JSON.parse(fs.readFileSync(target, 'utf8'));
-        expect(written.permissions).toEqual({ allow: ['Bash(ls)'] });
+        expect(written.permissions).toEqual({
+            allow: ['Bash(ls)'],
+            deny: settings.permissions.deny,
+            ask: settings.permissions.ask,
+        });
         expect(written.hooks).toEqual(settings.hooks);
+    });
+
+    it("adds the shared deny and ask rules beside a developer's own, without duplicates", () => {
+        const target = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'local-settings-')), 'settings.local.json');
+        const [shared] = settings.permissions.deny;
+        fs.writeFileSync(
+            target,
+            JSON.stringify({ hooks: settings.hooks, permissions: { deny: ['Read(~/.ssh/**)', shared] } })
+        );
+        expect(install(target)).toBe('updated');
+        const { deny } = JSON.parse(fs.readFileSync(target, 'utf8')).permissions;
+        expect(deny[0]).toBe('Read(~/.ssh/**)');
+        expect(deny).toEqual([...new Set(['Read(~/.ssh/**)', ...settings.permissions.deny])]);
+    });
+
+    it('denies the irreversible git commands and asks before force pushes, merges and deploys', () => {
+        const { deny, ask } = settings.permissions;
+        expect(deny).toEqual(
+            expect.arrayContaining(['Bash(git reset --hard*)', 'Bash(git stash drop*)', 'Read(**/.env)'])
+        );
+        expect(ask).toEqual(
+            expect.arrayContaining(['Bash(git push --force*)', 'Bash(gh pr merge*)', 'Bash(yarn *:deploy:*)'])
+        );
+        expect(deny).not.toContain('Read(**/.env.example)');
     });
 });
