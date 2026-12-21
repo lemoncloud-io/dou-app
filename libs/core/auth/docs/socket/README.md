@@ -283,15 +283,24 @@ because the single-flight behind `renew()` has to be per cloud too. Two clouds r
 one cloud's timer and foreground trigger collapse onto one exchange.
 
 **Relay `renew()`** is [`requestRelaySessionRefresh()`](../../src/socket/requestRelaySessionRefresh.ts),
-the single entry point for "make the relay credential fresh". It reads the snapshot, returns `false`
-unless `canRefreshThroughSocket(status)`, and otherwise awaits `auth.refresh()`. It takes no
+the single entry point for "make the relay credential fresh". It reads the snapshot; when the link is
+`connected` but the slot is still `handshaking`, it first waits up to `RELAY_HANDSHAKE_WAIT_MS` (10 s) for
+the slot to verify and reads the snapshot again (not when the controller has settled as `failed` or
+`disconnected`: no verify follows those). It then returns `false` unless
+`canRefreshThroughSocket(status)`, and otherwise awaits `auth.refresh()`. The wait exists for a returning
+user's first relay-signed requests: they go out with the credential that lapsed while the app was away,
+fail with an expired token while the socket that would renew it is mid-handshake, and without the wait
+the recovery gave up and the requests failed for good. With it the recovery renews after the handshake
+and the HTTP client replays them once. A closed or connecting link does not wait: there is no handshake
+under way to wait for. It takes no
 `SocketKind` — relay is in the name. **There is no HTTP fallback**; `false` means "get a socket
 back", and the caller's answer is a foreground wake pass (`recoverSocketsOnResume`, or `recoverUnverifiedSockets` in admin). A `Coalescer` shares an attempt in
 flight and memoizes a settled answer for 3 seconds; the SDK's own single-flight covers the rest.
 One memoized answer is dropped early: a "the socket is still handshaking" `false` stops answering once
-the relay slot reports verified. That is the moment the staleness guard asks, and a returning
-user's first relay-signed requests fail and ask just before it — so honouring the memo there
-swallowed the guard's refresh and left the expired credential in place past the handshake. A refresh
+the relay slot reports verified. On a live link such an answer now comes only from a wait that ran
+out; it also comes from a link that was closed or still connecting when asked. The verified edge is
+the moment the staleness guard asks, so honouring the memo there would swallow the guard's refresh
+and leave the expired credential in place past the handshake. A refresh
 the socket actually ran and lost keeps its full 3 seconds.
 
 **Relay `onTerminalExpiry()`** is the only automatic path in this runtime that can end a session, so
