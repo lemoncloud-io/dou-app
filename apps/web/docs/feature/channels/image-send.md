@@ -651,7 +651,7 @@ page's document viewer (below).
 
 A phone browser shows a downloaded PDF in place of the page, with no way back to the room and nothing
 to keep the file with. So in a browser a sent PDF — by its extension, or its type when the name has
-none — opens in `DocumentViewer` (`libs/web-ui-kit`) when its card body is pressed, in a room and in
+none — opens in `DocumentViewer` (`libs/design-system/patterns/mobile`) when its card body is pressed, in a room and in
 the room's file list (`useFileDownloads`' `onPreview` and `opensInPageViewer`; the host draws
 `components/DocumentPreview`). Inside the app the OS opens it as before.
 
@@ -673,7 +673,7 @@ the room's file list (`useFileDownloads`' `onPreview` and `opensInPageViewer`; t
   still offers save and share, so another app can open it.
 - **Zoom.** Pinching enlarges the pages up to 4× about the point between the fingers, and a double tap
   takes a fitted page to 2× about the tap, or fits an enlarged one back (`documentZoom.ts` in
-  `libs/web-ui-kit`). The fingers move a CSS scale; when they lift, the pages are drawn again at the
+  `libs/design-system/patterns/mobile`). The fingers move a CSS scale; when they lift, the pages are drawn again at the
   new width, sharp, and the scroll keeps the same content under them. An enlarged document scrolls both
   ways. The browser's own pinch is off in that area (`touch-action: pan-x pan-y`): the page's viewport
   does not scale anyway.

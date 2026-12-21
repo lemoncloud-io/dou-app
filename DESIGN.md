@@ -13,7 +13,7 @@ desktop theme and is covered where it differs.
 | Source                                           | What it settles                                                                                                                                                                    |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Figma "DoU PC" (`RZY1z3I2t9hUTIgiXpI8nL`)        | Desktop shell, colors, chat layout. Reference nodes: `187-3` (main chat, image upload), `247-10714` (light theme), `254-541` / `259-566` (dark theme), `75-53` (Block Kit Builder) |
-| Figma mobile design system                       | `apps/web` screens, cited per component inside `libs/web-ui-kit` (node ids in the source comments)                                                                                 |
+| Figma mobile design system                       | `apps/web` screens, cited per component inside `libs/design-system/*/mobile` (node ids in the source comments)                                                                     |
 | `libs/design-system/tokens` (common, `desktop/`) | Desktop token values, light and dark, hex of the Figma source beside each. Imported by `apps/desktop-web/src/styles.css`                                                           |
 | `libs/design-system/tokens` (common, `mobile/`)  | Mobile web token values, read by `apps/web`                                                                                                                                        |
 | `apps/block-kit-builder/src/styles.css`          | Same token names as desktop-web, sage-tinted values, plus `syntax.css` for the payload editor                                                                                      |
@@ -44,11 +44,11 @@ Figma variables read from node `187-3` (the desktop palette):
 
 Three clients, one engine (`libs/runtime/core`). Presentation is rebuilt per platform.
 
-| App                      | Shape                                                                              | Theme file                                     | Kit                                                                                                                            |
-| ------------------------ | ---------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `apps/desktop-web`       | Slack-style desktop, Electron shell in `apps/desktop`                              | desktop tokens via `styles.css`                | `libs/design-system/primitives` (shadcn/Radix) + `libs/design-system/chat/core`                                                |
-| `apps/web`               | Phone-class mobile web inside a React Native WebView, fills a phone, caps at 600px | mobile tokens via `styles.css`                 | `libs/web-ui-kit` (Figma mobile system) + `libs/design-system/primitives` underneath overlays + `libs/design-system/chat/core` |
-| `apps/block-kit-builder` | Three-pane authoring tool for Block Kit messages                                   | desktop token set, sage-tinted, + `syntax.css` | `libs/design-system/primitives` + `libs/design-system/chat/core`                                                               |
+| App                      | Shape                                                                              | Theme file                                     | Kit                                                                                                                                        |
+| ------------------------ | ---------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `apps/desktop-web`       | Slack-style desktop, Electron shell in `apps/desktop`                              | desktop tokens via `styles.css`                | `libs/design-system/primitives` (shadcn/Radix) + `libs/design-system/chat/core`                                                            |
+| `apps/web`               | Phone-class mobile web inside a React Native WebView, fills a phone, caps at 600px | mobile tokens via `styles.css`                 | `libs/design-system/*/mobile` (Figma mobile system) + `libs/design-system/primitives` underneath overlays + `libs/design-system/chat/core` |
+| `apps/block-kit-builder` | Three-pane authoring tool for Block Kit messages                                   | desktop token set, sage-tinted, + `syntax.css` | `libs/design-system/primitives` + `libs/design-system/chat/core`                                                                           |
 
 `libs/design-system/chat/core` is the one message renderer. It asks for semantic classes (`text-body`,
 `bg-bk-well`, `border-bk-hairline`); every app imports the same `--bk-*` group, whose greys follow the host and whose
@@ -279,13 +279,13 @@ cannot drift from the shell. Change it in one place or not at all.
 - `w-full max-w-app mx-auto`: fill the device, cap at `--app-width` 600px — a phone's column.
   Wider displays (an unfolded foldable, iPhone Duo's inner display, a tablet) keep that column
   centred with a grey `bg-secondary` margin either side, not a stretched phone layout.
-  Overlays are portalled out of the shell, so `libs/design-system/primitives` and `libs/web-ui-kit` re-read
+  Overlays are portalled out of the shell, so `libs/design-system/primitives` and `libs/design-system/*/mobile` re-read
   the same variable.
 - Main tabs (`/`, `/mypage`) scroll the page and get the floating bottom nav. Detail
   routes are `h-dvh overflow-hidden` and own their scroll.
 - **PageHeader**: 48px minimum, centred 17px title, back chevron left, glass fill
   (`bg-white/[0.32] backdrop-blur-xl`) that owns the top safe-area inset itself.
-- **FloatingTabBar** (`libs/web-ui-kit`, Figma `5780:17209`): a 62px glass pill that hugs
+- **FloatingTabBar** (`libs/design-system/patterns/mobile`, Figma `5780:17209`): a 62px glass pill that hugs
   its tabs, centred over the column 18px above the safe area. The selected tab is a tinted
   capsule with its filled icon and name; the others are their line icon alone, 72px each.
   Glyphs are `--nav-ink` `#1C274C`; unread badge on Chat. The glass is CSS only (frost,
@@ -315,14 +315,15 @@ destructive, outline, secondary, ghost, link; sizes default 36px, sm 32, lg 40, 
 Every lib that ships markup is named by path in the app's Tailwind `content`, because
 the nx glob helper returns nothing under plain `vite build` (see the project CLAUDE.md).
 
-### `libs/web-ui-kit` — mobile system, three layers
+### `libs/design-system/*/mobile` — mobile system, three layers
 
-resources (tokens, `Icon*` aliases, brand assets) → foundations (Button family, Badge
+resources (`libs/design-system/tokens/mobile` and `libs/design-system/assets`: tokens, `Icon*`
+aliases, brand assets) → components (`libs/design-system/components/mobile`: Button family, Badge
 family, TextField / SearchInput / MessageInput, MessageBubble, avatars, toast) →
-composites (AppHeader, ChatRoomHeader, ModalTopBar, BottomSheet, AlertDialog,
+patterns (`libs/design-system/patterns/mobile` and `libs/design-system/chat/mobile`: AppHeader, ChatRoomHeader, ModalTopBar, BottomSheet, AlertDialog,
 ListSection, ListRow, FloatingTabBar, MessageRow, DateDivider, EmptyState). Stateless,
 slot based, i18n-agnostic, tokens only. Button system is `solid | outline | ghost` ×
-`green | black | gray`, full pill, 50px tall at md / lg. Details in the lib README.
+`green | black | gray`, full pill, 50px tall at md / lg. Details in each package's README.
 
 ### `libs/design-system/chat/core` — the message renderer
 
@@ -352,8 +353,9 @@ the 4.5:1 guarantee.
 ## Icons
 
 `lucide-react` everywhere, 16px in rows and chips, 18px in header buttons, 24px in
-mobile navigation. `libs/web-ui-kit` components do not import lucide directly; they use
-the `Icon*` aliases in `@chatic/design-system-assets` (re-exported from the kit's `resources/icons`),
+mobile navigation. `libs/design-system/*/mobile` components do not import lucide directly (the error screens in
+`libs/design-system/patterns/mobile/src/error/` are the exception); they use
+the `Icon*` aliases in `@chatic/design-system-assets`,
 which also hold the custom duotone glyphs
 (thread, pin, gallery-add, tier icons) and the DoU brand mark. Figma draws the rail
 icons from a bold "Solar" style set; in code they are the lucide equivalents.
@@ -454,7 +456,7 @@ project CLAUDE.md). Optimistic writes render at once; nothing flashes a stale va
 | Desktop tokens                      | `libs/design-system/tokens/{src,desktop/src}/`, imported by `apps/desktop-web/src/styles.css` and `apps/desktop-web/tailwind.config.js`                                                           |
 | Desktop shell                       | `apps/desktop-web/src/app/features/chat/components/DesktopLayout.tsx`, `CloudRail.tsx`, `PlaceRail.tsx`, `SidebarHeader.tsx`, `ChannelList.tsx`, `ChatPane.tsx`, `MessageRow.tsx`, `Composer.tsx` |
 | Desktop shared styles               | `apps/desktop-web/src/app/features/chat/components/{sidebarStyles,headerStyles}.ts`, `apps/desktop-web/src/app/shared/components/`                                                                |
-| Mobile tokens                       | `libs/design-system/tokens/{src,mobile/src}/`, imported by `apps/web/src/styles.css`, `apps/web/tailwind.config.js`, `libs/web-ui-kit/src/resources/styles/tokens.css`                            |
+| Mobile tokens                       | `libs/design-system/tokens/{src,mobile/src}/`, imported by `apps/web/src/styles.css`, `apps/web/tailwind.config.js`                                                                               |
 | Mobile shell                        | `apps/web/src/app/ui/layouts/UnifiedLayout.tsx`, `apps/web/src/app/ui/components/{PageHeader,BottomNavigation}.tsx`                                                                               |
 | Mobile kit                          | `libs/design-system/components/mobile/docs/guide/README.md`                                                                                                                                       |
 | Builder                             | `apps/block-kit-builder/src/{styles,syntax}.css`, `apps/block-kit-builder/src/app/layout/BuilderLayout.tsx`                                                                                       |

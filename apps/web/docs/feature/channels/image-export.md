@@ -210,20 +210,20 @@ the download catch-up would then find no record and fail a save that had succeed
 
 ## Where the code is
 
-| File                                                | Holds                                                                    |
-| --------------------------------------------------- | ------------------------------------------------------------------------ |
-| `bridge/shellCapabilities.ts`                       | the handshake reading                                                    |
-| `bridge/shellDownload.ts`                           | the one download registry per page, and the page's catch-up              |
-| `bridge/appBridge.ts`                               | `saveToPhotoLibrary`, `shareFile`                                        |
-| `runtime/transfer/nativeGet.ts`                     | start, wait, stall window, cancel, acknowledge, list catch-up            |
-| `features/channels/lib/imageExport.ts`              | the flow above, save all, and their toasts                               |
-| `features/channels/lib/browserMediaExport.ts`       | a browser tab's fetch, save and share, and the file name it uses         |
-| `features/channels/lib/browserShare.ts`             | whether the browser shares files, and the share itself                   |
-| `features/channels/lib/browserSave.ts`              | a browser save: the download, or the share sheet on iOS                  |
-| `features/channels/hooks/useImageExports.tsx`       | the per-upload busy state, what is savable, the dependencies, the toasts |
-| `features/channels/components/SaveShareButtons.tsx` | the two buttons, the save-all position and the save sheet                |
-| `features/channels/components/MessageImages.tsx`    | puts the buttons in the viewer, stops shares and save all on close       |
-| `libs/web-ui-kit` `MediaViewer` (`renderFooter`)    | the bottom bar, and `MediaViewerActionButton`                            |
+| File                                                                | Holds                                                                    |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `bridge/shellCapabilities.ts`                                       | the handshake reading                                                    |
+| `bridge/shellDownload.ts`                                           | the one download registry per page, and the page's catch-up              |
+| `bridge/appBridge.ts`                                               | `saveToPhotoLibrary`, `shareFile`                                        |
+| `runtime/transfer/nativeGet.ts`                                     | start, wait, stall window, cancel, acknowledge, list catch-up            |
+| `features/channels/lib/imageExport.ts`                              | the flow above, save all, and their toasts                               |
+| `features/channels/lib/browserMediaExport.ts`                       | a browser tab's fetch, save and share, and the file name it uses         |
+| `features/channels/lib/browserShare.ts`                             | whether the browser shares files, and the share itself                   |
+| `features/channels/lib/browserSave.ts`                              | a browser save: the download, or the share sheet on iOS                  |
+| `features/channels/hooks/useImageExports.tsx`                       | the per-upload busy state, what is savable, the dependencies, the toasts |
+| `features/channels/components/SaveShareButtons.tsx`                 | the two buttons, the save-all position and the save sheet                |
+| `features/channels/components/MessageImages.tsx`                    | puts the buttons in the viewer, stops shares and save all on close       |
+| `libs/design-system/patterns/mobile` `MediaViewer` (`renderFooter`) | the bottom bar, and `MediaViewerActionButton`                            |
 
 The decision is recorded in
 [ADR-0155](../../../../../docs/adr/0155-the-viewer-offers-save-and-share-when-the-handshake-lists-both.md).

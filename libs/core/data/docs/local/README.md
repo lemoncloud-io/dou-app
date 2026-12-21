@@ -31,10 +31,10 @@ it turns every call into a bridge message. The SQLite that actually stores them 
 shell, which is a separate deploy. A cache read therefore crosses three packages:
 
 ```text
-libs/data     LocalDataSource → the CacheStorage port
+libs/core/data LocalDataSource → the CacheStorage port
 libs/db       IndexedDBAdapter   web    · rows live here, in the browser's IndexedDB
               NativeDBAdapter    native · a bridge client holding no rows
-libs/data     KeyValueTable      session · rows live here, in the tab store (invitecloud in a plain tab only)
+libs/core/data KeyValueTable      session · rows live here, in the tab store (invitecloud in a plain tab only)
                                             ↓ SaveCacheData · FetchCacheData · …
 db-sqlite     CacheCrudService → SqliteDatabase   native · rows live here (apps/mobile wires it)
               schema.ts · tables.ts · apps/mobile services/cache/cacheDomainVersions.ts

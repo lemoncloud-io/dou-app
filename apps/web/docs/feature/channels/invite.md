@@ -263,7 +263,7 @@ at once instead of leaving the settings and invite entries stacked underneath.
   without `memberIds`, no ids, no user id) and `PlaceInviteTab.test.tsx` (the name fallback including
   the list's row, the avatar fallback, selection and the cap, search, one `inviteChannel` call,
   success and failure paths, the empty and loading states). Paging, the profile load and its
-  session-place check are `UserRepository.test.ts` and `ProfileRepository.test.ts` in `libs/data`.
+  session-place check are `UserRepository.test.ts` and `ProfileRepository.test.ts` in `libs/core/data/repositories`.
 - `InvitePage.test.tsx` covers the tab shell — place is the default, contacts are not requested
   while it stays there, they are requested once on entering the contact tab and not again, and a
   response that arrives after switching back still lands.

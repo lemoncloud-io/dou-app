@@ -32,7 +32,7 @@ in it. Logging was the only thing any of them still took from the bridge package
 them nothing — and it keeps a second reason to depend on the bridge from growing in unnoticed.
 
 This lib **does not own where an entry ends up.** It has no transport, no persistence and no
-platform sink. Signing and POSTing a batch belongs to the report repository in `libs/data`; keeping
+platform sink. Signing and POSTing a batch belongs to the report repository in `libs/core/data/repositories`; keeping
 the queue on disk belongs to `apps/web` (localStorage) and `apps/mobile` (MMKV); mirroring entries
 into Crashlytics belongs to `apps/mobile`. This package decides what an entry _is_, who may see it,
 and what leaves it.
@@ -64,7 +64,7 @@ surfaces (report string, bridge structure, server wire), the unsent queue with i
 scheduler, the statistics sampling policy and record builder, and the structured-observation
 discriminator and the foreign-drop aggregator.
 
-**Out** — the HTTP call that uploads a batch (`libs/data`'s report repository), queue persistence
+**Out** — the HTTP call that uploads a batch (`libs/core/data/repositories`'s report repository), queue persistence
 and host wiring (`apps/web`, `apps/mobile`), the web→native relay and the `AppLogInfo` codec
 (`libs/bridge`), the bridge message types (`libs/foundation/bridge-messages`), Crashlytics and the native logger
 modules (`apps/mobile`), the admin console that reads the stored logs (in its own repository), performance
