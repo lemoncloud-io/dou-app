@@ -258,6 +258,28 @@ describe('fetchSubWebViewManifest with meta tags', () => {
         expect(manifest.icon).toBe(`${ORIGIN}/v2/icon.png`);
     });
 
+    it('gives the document and the manifest one time limit between them', async () => {
+        jest.useFakeTimers();
+        const log = logger();
+        const fetch: ManifestFetch = (url, init) =>
+            new Promise((resolve, reject) => {
+                init.signal.addEventListener('abort', () => reject(new Error('abort')));
+                if (url === DOCUMENT_URL) {
+                    setTimeout(
+                        () => resolve({ ok: true, status: 200, url, text: async () => page('<title>Old</title>') }),
+                        2000
+                    );
+                }
+            });
+
+        const pending = fetchSubWebViewManifest(ORIGIN, { fetch, logger: log, timeoutMs: 3000 });
+        await jest.advanceTimersByTimeAsync(3000);
+
+        await expect(pending).resolves.toEqual({ manifest: DEFAULT_SUB_WEBVIEW_MANIFEST, transient: true });
+        expect(log.warn).toHaveBeenCalledWith('WEBVIEW', '[sub] manifest not used: timed out', expect.anything());
+        jest.useRealTimers();
+    });
+
     it('keeps the tags it read when a later refresh cannot reach the origin', async () => {
         const fetch = site({ document: TAGS });
         const store = createSubWebViewManifestStore({ fetch, logger: logger() });

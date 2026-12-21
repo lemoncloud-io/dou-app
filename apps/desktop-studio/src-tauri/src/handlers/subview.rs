@@ -598,13 +598,22 @@ pub async fn fetch_manifest(origin: &str) -> Option<Value> {
 }
 
 pub async fn fetch_declared(origin: &str) -> Option<Value> {
-    if let Some(declared) = fetch_document(origin)
-        .await
-        .and_then(|html| meta_manifest(&html))
-    {
-        return Some(declared);
-    }
-    fetch_manifest(origin).await
+    fetch_declared_within(origin, MANIFEST_TIMEOUT).await
+}
+
+async fn fetch_declared_within(origin: &str, limit: Duration) -> Option<Value> {
+    tokio::time::timeout(limit, async {
+        if let Some(declared) = fetch_document(origin)
+            .await
+            .and_then(|html| meta_manifest(&html))
+        {
+            return Some(declared);
+        }
+        fetch_manifest(origin).await
+    })
+    .await
+    .ok()
+    .flatten()
 }
 
 async fn fetch_document(origin: &str) -> Option<String> {
@@ -1477,6 +1486,27 @@ mod tests {
 
         std::fs::remove_file(root.join(".well-known/chatic-app.json")).expect("neither");
         assert!(fetch_declared(&origin).await.is_none());
+    }
+
+    #[tokio::test]
+    async fn one_time_limit_covers_the_document_and_the_manifest() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind");
+        let origin = format!("http://{}", listener.local_addr().expect("addr"));
+        tokio::spawn(async move {
+            let mut held = Vec::new();
+            while let Ok((stream, _)) = listener.accept().await {
+                held.push(stream);
+            }
+        });
+        let started = std::time::Instant::now();
+        assert!(
+            fetch_declared_within(&origin, Duration::from_millis(300))
+                .await
+                .is_none()
+        );
+        assert!(started.elapsed() < Duration::from_millis(1500));
     }
 
     fn trust_of(url: &str) -> Result<(), Refusal> {
