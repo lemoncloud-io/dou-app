@@ -228,6 +228,7 @@ export const en = {
     'chat.file.copyLink': 'Copy link',
     'chat.file.linkCopied': 'Link copied',
     'chat.file.linkUnavailable': "That link's cloud isn't on this device",
+    'chat.open.unavailable': "Couldn't open that conversation",
     'chat.file.copyLinkFailed': "Couldn't copy the link",
     'chat.file.forwardTitle': 'Forward {{name}}',
     'chat.file.forwardHint': 'Pick a channel to send the file to',

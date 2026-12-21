@@ -1,5 +1,7 @@
 const path = require('path');
 
+const { findBoundaryDisables } = require('../ratchet/boundary-disable');
+
 const CODE = /\.(?:[cm]?[jt]sx?)$/;
 const TEST = /(?:\.(?:test|spec)\.[cm]?[jt]sx?$)|(?:(?:^|\/)__tests__\/)|(?:(?:^|\/)__mocks__\/)/;
 const isCode = file => CODE.test(file) && !file.includes('node_modules/');
@@ -117,8 +119,7 @@ const METRICS = [
         id: 'A1',
         title: 'eslint-disable for @nx/enforce-module-boundaries in apps/ and libs/',
         measure(repo) {
-            const files = repo.files.filter(file => under(file, 'apps/', 'libs/') && isCode(file));
-            const hits = findAll(repo, files, /eslint-disable[^\n]*@nx\/enforce-module-boundaries[^\n]*/g);
+            const hits = findBoundaryDisables(repo.files, file => repo.read(file));
             const withoutTests = hits.filter(hit => !isTest(hit.file));
             return {
                 value: withoutTests.length,

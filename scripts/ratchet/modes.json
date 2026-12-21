@@ -2,5 +2,6 @@
     "source": "enforce",
     "knip": "observe",
     "jscpd": "observe",
-    "testTypecheck": "enforce"
+    "testTypecheck": "enforce",
+    "boundaryDisable": "enforce"
 }

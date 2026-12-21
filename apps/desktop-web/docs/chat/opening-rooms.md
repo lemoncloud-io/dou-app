@@ -59,8 +59,20 @@ app), the link is judged again when it lands.
   switch, or a room that never reaches the list, nothing would consume them and they would fire on some
   later load that happened to match. Every arming starts a 30 s timer and whatever is still pending is
   dropped when it fires. Re-arming restarts it and unmounting cancels it. An open that cannot happen (its
-  switch failed or was refused) drops the landings at once; a switch refused because another is running
-  is given up too, since that one heads somewhere this open did not choose.
+  switch failed or was refused) drops the landings at once.
+- Every open gets an id (`openIdRef`) when it is armed, and a new open, a room the reader opens in place
+  (list, saved item, thread list, history), an abandon or leaving the home screen moves it on (and cancels
+  the timer). Whatever an open left running acts only while its id is still the current one: the place or
+  cloud switch fired after the handshake wait, the failure callback of its switch, and a held switch. Without that, a later click was wiped by the failure of an earlier click's switch,
+  and a click still waiting on the handshake pulled the reader away from a room opened after it.
+- A place switch refused because another is running is held instead and made, after the handshake wait,
+  once that one settles: a notification click while the app was still entering a place used to vanish
+  without a word. The pending redirect does not start a switch of its own while the open is still on its
+  way to the place it named.
+- An open that came through the pending-open target (a notification click, a message link, a started 1:1)
+  and is still pending when the timer fires says so with a toast; nothing else on the screen would tell the
+  reader the click did anything. Opens started on this screen expire quietly. A cloud switch that fails
+  already says so with its own retry toast, and the open it carried still expires with this one 30 s later.
 - The place auto-select skips a place it already tried until the selection settles. A refused switch
   rolls the selection back to the same unlisted site, and without the skip every failed switch started
   the next. A failure over a dead socket says nothing about the place, so a socket that comes back (or
