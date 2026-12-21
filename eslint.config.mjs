@@ -135,7 +135,7 @@ const REPO_ROOT = path.dirname(fileURLToPath(import.meta.url));
  *   other way — `layer:runtime`'s allow-list has no `layer:adapter`.
  * - `layer:binding` — `@chatic/runtime-react`, what React apps import: the headless runtime plus the hooks.
  *   It never imports an adapter directly (an allow-list): which platform fills the ports is the entry's.
- * - `layer:bridge` — `@chatic/bridge-client`, `@chatic/bridge-host`, their old entry `@chatic/bridges`, `@chatic/fake-shell`, `@chatic/chatic-apps-sdk`:
+ * - `layer:bridge` — `@chatic/bridge-client`, `@chatic/bridge-host`, `@chatic/fake-shell`, `@chatic/chatic-apps-sdk`:
  *   the transport across the WebView boundary — the web-side client, the shell-side host and the `webClient` singleton. The core libs and the runtime may not
  *   depend on it: none of what they hold — the session, the sockets, sync, the data layer, the
  *   assembly — is specific to a WebView, and an import of it would tie them to that boundary. What a
@@ -430,9 +430,9 @@ const APP_CALL_PART_PATTERNS = [
 ];
 
 const STORAGE_MESSAGE =
-    "Reach web storage through a store from @chatic/storage — take the one your app's `app/storage` hands out (`deviceStore`, `tabStore`, …); see libs/storage/README.md.";
+    "Reach web storage through a store from the storage family (@chatic/storage-*) — take the one your app's `app/storage` hands out (`deviceStore`, `tabStore`, …); see libs/storage/README.md.";
 
-// Web storage is reached only through `@chatic/storage`'s stores: a domain declares the store it
+// Web storage is reached only through the storage family's stores: a domain declares the store it
 // needs and the entry point (`resolveStorageStores`) chooses it, so no other code may name
 // `localStorage`/`sessionStorage` itself — and zustand's `persist`, which falls back to
 // `localStorage` when given no storage, must name one. It covers every app and every lib; an app that

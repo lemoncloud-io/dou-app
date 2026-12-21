@@ -14,7 +14,7 @@ const path = require('node:path');
  * what the host declared.
  *
  * So this reports, outside the allowed files:
- * - any use of `isNative` imported from `@chatic/bridges` or `@chatic/bridge-client` — called, or handed on as a value — under
+ * - any use of `isNative` imported from `@chatic/bridge-client` — called, or handed on as a value — under
  *   any local name or through a namespace import;
  * - any use of `isNativeApp`, the runtime's second answer to the same question
  *   (`runtime.boot.isNativeApp()`), called or handed on;
@@ -127,7 +127,7 @@ module.exports = {
         ],
         messages: {
             probe: "'{{name}}' only says a bridge exists. Ask the capability's port (`runtime.<port>` from @chatic/runtime-react) instead; only the files on this rule's allow-list may use it.",
-            global: "'{{name}}' is a fact the host injected. Read it through the host ports (`runtime.<port>` from @chatic/runtime-react), or @chatic/bridges' host profile in infrastructure; only the files on this rule's allow-list may read it off the global object.",
+            global: "'{{name}}' is a fact the host injected. Read it through the host ports (`runtime.<port>` from @chatic/runtime-react), or @chatic/bridge-client's host profile in infrastructure; only the files on this rule's allow-list may read it off the global object.",
         },
     },
     create(context) {
