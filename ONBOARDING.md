@@ -47,11 +47,13 @@ plan without writing.
 A worktree costs the machine little only if it shares what the main checkout already has. `yarn worktree:setup`
 therefore clones the main checkout's `node_modules` as an APFS copy-on-write copy before it checks `yarn.lock`, so
 only the packages that differ take new space, and writes `NX_DAEMON=false` to the worktree's `.env.local` so every
-worktree does not keep its own Nx daemon. `yarn worktree:gc` lists the worktrees whose pull request merged or closed;
+worktree does not keep its own Nx daemon. It also gives the worktree its own `.watchmanconfig`; without one,
+Watchman roots the worktree's watch at the main checkout, whose ignore of `.claude` hides the worktree's files.
+`yarn worktree:setup --all` applies both to every existing worktree. `yarn worktree:gc` lists the worktrees whose pull request merged or closed;
 it keeps any with uncommitted changes or commits no remote has, and removes only with `--apply`. Rust builds of
 desktop-studio share the main checkout's `apps/desktop-studio/target`, and native and Rust builds wait for one of
 three machine-wide slots (`DOU_HEAVY_SLOTS`, `0` turns the queue off). `yarn harness:footprint` measures the result.
-See ADR-0442.
+See ADR-0443.
 
 The backend's addresses — the endpoints, the project, the stage — are one fact per stage, so web
 and desktop-web take them from shared files at the repository root rather than from a copy

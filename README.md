@@ -503,7 +503,7 @@ yarn ratchet:check         # Fail on more comments, escape hatches, useEffect, u
 yarn ratchet:update        # Lower the ratchet baselines to today's counts (never raises); see tools/eslint-rules/README.md
 yarn arch:metrics           # Print the architecture metrics (A1–A9) a structural PR quotes before and after; see scripts/architecture-metrics/README.md
 yarn gate                   # What CI's verify job runs, for the projects changed since origin/develop: checks, ratchets, lint, tsc -b, test; lowers and stages source/test-typecheck/boundary-disable baselines that went down
-yarn worktree:setup         # In a fresh git worktree: link/copy env and Firebase files like the main checkout, clone and sync node_modules, turn the nx daemon off, nx sync
+yarn worktree:setup         # In a fresh git worktree: link/copy env and Firebase files like the main checkout, clone and sync node_modules, turn the nx daemon off, add .watchmanconfig, nx sync (--all: daemon and watchman settings for every worktree)
 yarn worktree:gc            # Preview the worktrees whose pull request merged or closed and that hold no unsaved work; --apply removes them
 yarn harness:footprint      # Disk, memory and CPU the worktrees, caches and dev daemons take on this machine; --json / --out for a before-after record
 yarn hooks:install          # Once per clone, and after .claude/settings.json changes: copy the agent hooks and the shared deny/ask rules to the main checkout's settings.local.json (see .claude/hooks/README.md)

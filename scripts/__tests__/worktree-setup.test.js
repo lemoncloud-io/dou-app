@@ -220,6 +220,31 @@ describe('worktree setup — shared footprint', () => {
         expect(setup.planNoDaemon(tmp).action).toContain('already set');
     });
 
+    it('gives a worktree its own .watchmanconfig, hidden from git, and lists every linked worktree', () => {
+        const main = path.join(tmp, 'main');
+        const wt = path.join(tmp, 'wt');
+        fs.mkdirSync(main);
+        const g = (cwd, ...args) =>
+            execFileSync('git', ['-c', 'user.email=t@example.com', '-c', 'user.name=t', ...args], { cwd });
+        g(main, 'init', '-q', '-b', 'develop');
+        fs.writeFileSync(path.join(main, 'a.txt'), 'a\n');
+        g(main, 'add', '.');
+        g(main, 'commit', '-qm', 'init');
+        g(main, 'worktree', 'add', '-q', wt);
+        fs.writeFileSync(path.join(main, '.watchmanconfig'), '{"ignore_dirs": [".claude", "x"]}\n');
+
+        expect(setup.linkedWorktrees(main)).toEqual([wt]);
+        const plan = setup.planWatchmanConfig({ root: wt, mainCheckout: main });
+        expect(plan.action).toBe('create');
+        setup.applyWatchmanConfig(plan);
+        setup.applyWatchmanConfig(setup.planWatchmanConfig({ root: wt, mainCheckout: main }));
+        expect(fs.readFileSync(path.join(wt, '.watchmanconfig'), 'utf8')).toBe('{"ignore_dirs": [".claude", "x"]}\n');
+        expect(setup.planWatchmanConfig({ root: wt, mainCheckout: main }).action).toBe('kept');
+        expect(execFileSync('git', ['status', '--porcelain'], { cwd: wt, encoding: 'utf8' })).toBe('');
+        const exclude = fs.readFileSync(path.join(main, '.git/info/exclude'), 'utf8');
+        expect(exclude.split('\n').filter(line => line === '/.watchmanconfig')).toHaveLength(1);
+    });
+
     it('never writes through a linked .env.local', () => {
         const target = path.join(tmp, 'shared.env');
         fs.writeFileSync(target, 'A=1\n');

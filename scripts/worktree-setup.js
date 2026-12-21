@@ -173,6 +173,73 @@ const applyNoDaemon = plan => {
     else if (plan.action === 'append') fs.appendFileSync(plan.file, `${plan.separator}${NO_DAEMON_LINE}\n`);
 };
 
+const WATCHMAN_CONFIG = '.watchmanconfig';
+const DEFAULT_WATCHMAN_CONFIG = '{"ignore_dirs": [".claude"]}\n';
+
+const planWatchmanConfig = ({ root, mainCheckout }) => {
+    const file = path.join(root, WATCHMAN_CONFIG);
+    if (fs.existsSync(file)) return { file, action: 'kept' };
+    let content = DEFAULT_WATCHMAN_CONFIG;
+    try {
+        content = fs.readFileSync(path.join(mainCheckout, WATCHMAN_CONFIG), 'utf8');
+    } catch {
+        content = DEFAULT_WATCHMAN_CONFIG;
+    }
+    const exclude = path.join(
+        git(root, ['rev-parse', '--path-format=absolute', '--git-common-dir']),
+        'info',
+        'exclude'
+    );
+    return { file, action: 'create', content, exclude };
+};
+
+const applyWatchmanConfig = plan => {
+    if (plan.action !== 'create') return;
+    fs.writeFileSync(plan.file, plan.content);
+    let text = '';
+    try {
+        text = fs.readFileSync(plan.exclude, 'utf8');
+    } catch {
+        fs.mkdirSync(path.dirname(plan.exclude), { recursive: true });
+    }
+    if (text.split('\n').includes(`/${WATCHMAN_CONFIG}`)) return;
+    fs.appendFileSync(plan.exclude, `${text.length && !text.endsWith('\n') ? '\n' : ''}/${WATCHMAN_CONFIG}\n`);
+};
+
+const linkedWorktrees = mainCheckout =>
+    git(mainCheckout, ['worktree', 'list', '--porcelain'])
+        .split('\n')
+        .filter(line => line.startsWith('worktree '))
+        .map(line => line.slice('worktree '.length))
+        .filter(dir => fs.realpathSync(dir) !== fs.realpathSync(mainCheckout) && fs.existsSync(dir));
+
+const describePlan = (plan, label, dryRun) =>
+    ['create', 'append'].includes(plan.action) ? `${dryRun ? 'would ' : ''}${plan.action} ${label}` : plan.action;
+
+const tuneAll = ({ root = ROOT, dryRun = false } = {}) => {
+    const mainCheckout = findMainCheckout(root);
+    const worktrees = linkedWorktrees(mainCheckout);
+    console.log(`worktree:setup --all — ${worktrees.length} linked worktree(s)${dryRun ? ' (dry run)' : ''}`);
+    for (const dir of worktrees) {
+        const noDaemon = planNoDaemon(dir);
+        const watchman = planWatchmanConfig({ root: dir, mainCheckout });
+        if (!dryRun) {
+            applyNoDaemon(noDaemon);
+            applyWatchmanConfig(watchman);
+            spawnSync('npx', ['nx', 'daemon', '--stop'], { cwd: dir, stdio: 'ignore' });
+        }
+        console.log(
+            `  ${dir}\n    nx daemon: ${describePlan(noDaemon, NO_DAEMON_LINE, dryRun)}${dryRun ? '' : ', stopped'}\n    watchman: ${describePlan(watchman, WATCHMAN_CONFIG, dryRun)}`
+        );
+    }
+    if (!dryRun) {
+        console.log(
+            '\nEvery worktree now has its own .watchmanconfig. Restart watchman (watchman shutdown-server) when no Metro is running so the old watches drop.'
+        );
+    }
+    return 0;
+};
+
 const run = (root, cmd, args, env = {}) =>
     spawnSync(cmd, args, { cwd: root, stdio: 'inherit', env: { ...process.env, NX_DAEMON: 'false', ...env } }).status;
 
@@ -201,6 +268,10 @@ const main = ({ root = ROOT, dryRun = false } = {}) => {
         ? `${dryRun ? 'would ' : ''}${noDaemon.action} ${NO_DAEMON_LINE} in .env.local`
         : noDaemon.action;
     console.log(`\nnx daemon: ${daemonNote}`);
+
+    const watchman = planWatchmanConfig({ root, mainCheckout });
+    if (!dryRun) applyWatchmanConfig(watchman);
+    console.log(`watchman: ${describePlan(watchman, WATCHMAN_CONFIG, dryRun)}`);
 
     const clonePlan = planNodeModulesClone({ root, mainCheckout });
     if (clonePlan.clone) {
@@ -260,13 +331,14 @@ const main = ({ root = ROOT, dryRun = false } = {}) => {
 
 if (require.main === module) {
     const args = process.argv.slice(2);
-    const unknown = args.filter(arg => arg !== '--dry-run');
+    const unknown = args.filter(arg => !['--dry-run', '--all'].includes(arg));
     if (unknown.length) {
-        console.error(`unknown argument ${unknown[0]}\nUsage: yarn worktree:setup [--dry-run]`);
+        console.error(`unknown argument ${unknown[0]}\nUsage: yarn worktree:setup [--all] [--dry-run]`);
         process.exitCode = 2;
     } else {
         try {
-            process.exitCode = main({ dryRun: args.includes('--dry-run') });
+            const run = args.includes('--all') ? tuneAll : main;
+            process.exitCode = run({ dryRun: args.includes('--dry-run') });
         } catch (error) {
             console.error(error.message);
             process.exitCode = 2;
@@ -276,6 +348,10 @@ if (require.main === module) {
 
 module.exports = {
     applyNoDaemon,
+    applyWatchmanConfig,
+    planWatchmanConfig,
+    linkedWorktrees,
+    tuneAll,
     planNoDaemon,
     planNodeModulesClone,
     dirtyFiles,
