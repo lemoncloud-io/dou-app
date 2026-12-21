@@ -1,5 +1,6 @@
 import type { Adapter, PortName } from '@chatic/runtime/declare';
 import type { RuntimePorts } from '@chatic/runtime/engine';
+import { nativeLocalCachePorts } from '@chatic/db-bridge';
 import type { CacheBridgeClient } from '@chatic/db-bridge';
 
 import { nativeAuthPorts } from '../auth';
@@ -9,7 +10,6 @@ import { nativeForegroundPorts } from '../foreground';
 import type { AppStateSource } from '../foreground';
 import { readNativeHostFacts } from '../hostFacts';
 import type { NativeHostFacts, NativeHostFactsOptions } from '../hostFacts';
-import { nativeLocalCachePorts } from '../localCache';
 import { assertSecureRandom } from '../randomValues';
 import { nativeStoragePorts } from '../storage';
 import type { NativeStorageOptions } from '../storage';

@@ -1,15 +1,16 @@
 # libs/db — the cache engines
 
 **The engines behind the runtime's `db` port** (`RuntimePorts.db`, typed `DbPort`; `CachePort` is the
-same type under its older name). Five packages, one per place the cache can live:
+same type under its older name). Six packages, one per place the cache can live:
 
-| Package                | Folder       | Holds                                                                                     |
-| ---------------------- | ------------ | ----------------------------------------------------------------------------------------- |
-| `@chatic/db-memory`    | `memory/`    | the port's tables in memory, gone when the process ends — what a Node runtime takes       |
-| `@chatic/db-indexeddb` | `indexeddb/` | the browser's IndexedDB, and a Web Storage area for a small domain that ends with the tab |
-| `@chatic/db-sqlite`    | `sqlite/`    | the app SQLite database without the file: schema, migrations and the cache services       |
-| `@chatic/db-sqlite-op` | `sqlite-op/` | the phone's SQLite file, opened with `@op-engineering/op-sqlite`                          |
-| `@chatic/db-bridge`    | `bridge/`    | the shell's SQLite reached over the WebView bridge, from a page                           |
+| Package                  | Folder         | Holds                                                                                                                                                                                       |
+| ------------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@chatic/db-memory`      | `memory/`      | the port's tables in memory, gone when the process ends — tests and the Electron engine                                                                                                     |
+| `@chatic/db-indexeddb`   | `indexeddb/`   | the browser's IndexedDB, and a Web Storage area for a small domain that ends with the tab                                                                                                   |
+| `@chatic/db-sqlite`      | `sqlite/`      | the app SQLite database without the file: schema, migrations and the cache services                                                                                                         |
+| `@chatic/db-sqlite-op`   | `sqlite-op/`   | the phone's SQLite file, opened with `@op-engineering/op-sqlite`                                                                                                                            |
+| `@chatic/db-sqlite-node` | `sqlite-node/` | the Node engine's SQLite file (`<profile>/node/dou.sqlite`), opened with `node:sqlite`                                                                                                      |
+| `@chatic/db-bridge`      | `bridge/`      | the app's SQLite reached through a `CacheBridgeClient`: over the WebView bridge from a page, or in process (`createInProcessCacheClient`, `nativeLocalCachePorts`) on the phone and in Node |
 
 Around the engines sit the physical IndexedDB connection, the chat paging executor, the two cross-cloud
 search sources and the native call instrumentation.
@@ -36,13 +37,13 @@ grep -rnE "@chatic/db-(indexeddb|bridge)" --include='*.ts' --include='*.tsx' app
 Outside tests, they are the browser cache in `libs/runtime/adapters/web` (`src/localCache/indexedDbCache.ts`) — the
 page's answer to `@chatic/data-*`'s `LocalCachePorts` —, the shell SQLite cache in `libs/runtime/adapters/hybrid-web`
 (`src/localCache/shellSqliteCache.ts`, with the metrics source in `routedCachePorts.ts`), and the native ones
-in `libs/runtime/adapters/mobile` (`src/localCache.ts`), the answer of a runtime inside the phone app. (`apps/mobile` imports one type,
-`CacheBridgeClient`, to build the client the native ones are given.) Screens, repositories and data
+in `libs/db/bridge` (`src/nativeLocalCachePorts.ts`), the answer of a runtime inside the phone app or the Node engine, over the
+client `createInProcessCacheClient` builds there. Screens, repositories and data
 sources see a `CacheStorage` and never learn which engine answered.
 
 This lib **does not decide which engine a domain gets.** In a page that is `resolveCacheBackendFor` in
 `libs/runtime/adapters/hybrid-web/src/localCache/routing.ts` — a page's policy about the installed shell, not a
-storage concern; inside the phone app it is `nativeLocalCachePorts` in `libs/runtime/adapters/mobile`, which
+storage concern; inside the phone app and the Node engine it is `nativeLocalCachePorts` in `libs/db/bridge`, which
 routes every domain to the app's database (`NATIVE_CACHE_ROUTE`). An engine that knew the conditions of its own selection would be the wrong shape.
 
 It also does not own the TTL and scope policy it calls. `resolveScopedContext`, `createTtlMeta`,
@@ -93,9 +94,10 @@ instrumentation (`nativeCacheMetrics`); two `IGlobalCacheSearchSource` implement
 **Out** — the port interfaces and the TTL/scope policy (`@chatic/data-*`, `local/ports/`); stream
 emission, observer keys and merge semantics on top of a storage (`@chatic/data-*`, `local/data-sources/`);
 which backend a type is routed to (`@chatic/runtime-web`'s `resolveCacheBackendFor` in a page,
-`@chatic/runtime-mobile`'s `nativeLocalCachePorts` in the phone app); the SQLite
+`@chatic/db-bridge`'s `nativeLocalCachePorts` in the phone app and the Node engine); the SQLite
 implementation on the far side of the bridge ([`@chatic/db-sqlite`](./sqlite/README.md) on
-[`@chatic/db-sqlite-op`](./sqlite-op/README.md), wired by `apps/mobile`); the bridge transport itself
+[`@chatic/db-sqlite-op`](./sqlite-op/README.md), wired by `apps/mobile`, or on
+[`@chatic/db-sqlite-node`](./sqlite-node/README.md), wired by `@chatic/runtime-node`); the bridge transport itself
 (`@chatic/bridge-*`).
 
 ## Structure
@@ -109,7 +111,7 @@ flowchart TD
 
     DS["LocalDataSource × 9<br/>@chatic/data-*"]:::ext
     LF["webLocalCachePorts (via an app's cache adapter)<br/>@chatic/runtime-hybrid-web"]:::ext
-    LN["nativeLocalCachePorts<br/>@chatic/runtime-mobile"]:::ext
+    LN["nativeLocalCachePorts<br/>@chatic/db-bridge"]:::ext
     Ports["ports/<br/><i>CacheStorage · IIndexedDB · search · metrics · policy</i><br/>@chatic/data-*"]:::ext
 
     Base["BaseDbAdapter<br/><i>scope · loadMany · clearByChannelId defaults</i>"]:::eng
@@ -187,20 +189,22 @@ libs/db/
 │                 IndexedDbGlobalSearchSource, WebStorageAdapter over a DOM Storage, and the
 │                 contract test that pins the two search sources together
 ├── bridge/       @chatic/db-bridge — NativeDBAdapter, CacheBridgeClient, nativeCacheMetrics,
-│                 NativeGlobalSearchSource
-├── memory/       @chatic/db-memory — the volatile db port, for Node and tests
+│                 NativeGlobalSearchSource, createInProcessCacheClient, nativeLocalCachePorts
+├── memory/       @chatic/db-memory — the volatile db port, for tests and the Electron engine
 ├── sqlite/       @chatic/db-sqlite — the app SQLite schema, migrations, data sources and cache
 │                 services, over a driver handed in
-└── sqlite-op/    @chatic/db-sqlite-op — the op-sqlite driver that opens the phone's dou.sqlite
+├── sqlite-op/    @chatic/db-sqlite-op — the op-sqlite driver that opens the phone's dou.sqlite
+└── sqlite-node/  @chatic/db-sqlite-node — the node:sqlite driver that opens a profile's node/dou.sqlite
 ```
 
-| Package                                         | Layer   | Platform |
-| ----------------------------------------------- | ------- | -------- |
-| [`@chatic/db-indexeddb`](./indexeddb/README.md) | adapter | any      |
-| [`@chatic/db-bridge`](./bridge/README.md)       | adapter | any      |
-| [`@chatic/db-memory`](./memory/README.md)       | adapter | any      |
-| [`@chatic/db-sqlite`](./sqlite/README.md)       | adapter | any      |
-| [`@chatic/db-sqlite-op`](./sqlite-op/README.md) | adapter | mobile   |
+| Package                                             | Layer   | Platform |
+| --------------------------------------------------- | ------- | -------- |
+| [`@chatic/db-indexeddb`](./indexeddb/README.md)     | adapter | any      |
+| [`@chatic/db-bridge`](./bridge/README.md)           | adapter | any      |
+| [`@chatic/db-memory`](./memory/README.md)           | adapter | any      |
+| [`@chatic/db-sqlite`](./sqlite/README.md)           | adapter | any      |
+| [`@chatic/db-sqlite-op`](./sqlite-op/README.md)     | adapter | mobile   |
+| [`@chatic/db-sqlite-node`](./sqlite-node/README.md) | adapter | node     |
 
 `indexeddb` stays `platform:any` for now, as the old `@chatic/db` entry was. The phone runtime and app
 now import `@chatic/db-bridge` alone, so nothing `platform:mobile` reaches it any more and it can narrow
@@ -440,10 +444,10 @@ DataManager                                  @chatic/runtime
        └─ metrics()                          NativeCacheMetricsSource
 ```
 
-Inside the phone app, the runtime's own ports are `nativeLocalCachePorts(client)` from
-`@chatic/runtime-mobile` instead: every `storage()` is `new NativeDBAdapter(client, …)`, search is
-`NativeGlobalSearchSource(client)`, and `client` answers the messages in the app's process
-(`apps/mobile`'s `createInProcessCacheClient`).
+Inside the phone app and the Node engine, the runtime's own ports are `nativeLocalCachePorts(client)` from
+`@chatic/db-bridge` instead: every `storage()` is `new NativeDBAdapter(client, …)`, search is
+`NativeGlobalSearchSource(client)`, and `client` answers the messages in the same process
+(`createInProcessCacheClient` over `@chatic/db-sqlite`'s `createCacheMessageHandlers`).
 
 The shared `IndexedDBDatabase` is module state in the **web cache ports**, not in this lib. Moving it here
 would break the rule that instance binding happens in one place, and two connections to the same

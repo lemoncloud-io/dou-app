@@ -85,10 +85,10 @@ sequenceDiagram
 
 ## One set of handlers, two callers
 
-How each cache message is answered lives in `services/cache/cacheMessages.ts`
-(`createCacheMessageHandlers`), not in the hooks. The WebView's hooks hand the page's messages to it,
+How each cache message is answered lives in `@chatic/db-sqlite`'s `cache/cacheMessages.ts`
+(`createCacheMessageHandlers`), not in the hooks; the Node engine uses the same handlers. The WebView's hooks hand the page's messages to it,
 and a runtime in this process reaches the same SQLite through it too:
-`createInProcessCacheClient` turns the handlers into a `CacheBridgeClient` — the one method `@chatic/db-bridge`'s
+`@chatic/db-bridge`'s `createInProcessCacheClient` turns the handlers into a `CacheBridgeClient` — the one method `@chatic/db-bridge`'s
 `NativeDBAdapter` and `NativeGlobalSearchSource` need of a bridge — so the runtime runs the page's own
 adapters, with their read sharing and metrics, without the WebView in between. A page and the runtime
 therefore cannot read or write the cache differently.
@@ -295,7 +295,7 @@ SQLite):
 
 - SQL schema, table names, domain row mapping and the cache services belong to `@chatic/db-sqlite`;
   opening the file belongs to `@chatic/db-sqlite-op`.
-- The WebView contract belongs to the app's `services/cache` (`cacheMessages.ts`); the handler hooks
+- The WebView contract belongs to `@chatic/db-sqlite` (`cache/cacheMessages.ts`); the handler hooks
   only wire it to the bridge.
 - `chat_media` holds what the web decided; nothing in `@chatic/db-sqlite` or `services/cache` decides
   a media kind.

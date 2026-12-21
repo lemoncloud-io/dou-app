@@ -1,12 +1,13 @@
-import { NativeDBAdapter, NativeGlobalSearchSource } from '@chatic/db-bridge';
 import type { DataContextProvider } from '@chatic/data-model';
-
-import type { ILogService } from '../log';
-import { createCacheMessageHandlers } from './cacheMessages';
-import { createInProcessCacheClient } from './inProcessCacheClient';
+import { createCacheMessageHandlers } from '@chatic/db-sqlite';
 import type { ICacheCrudService, ICacheSearchService } from '@chatic/db-sqlite';
+import type { Logger } from '@chatic/logger';
 
-const logger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() } as unknown as ILogService;
+import { NativeDBAdapter } from './NativeDBAdapter';
+import { NativeGlobalSearchSource } from './NativeGlobalSearchSource';
+import { createInProcessCacheClient } from './inProcessCacheClient';
+
+const logger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() } as unknown as Logger;
 
 const context = { getContext: () => ({ cid: 'c1', uid: 'u1' }) } as unknown as DataContextProvider;
 

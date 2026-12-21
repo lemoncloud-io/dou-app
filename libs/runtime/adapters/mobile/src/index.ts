@@ -4,7 +4,7 @@ export { nativeForegroundPorts } from './foreground';
 export type { AppStateSource } from './foreground';
 export { nativeAuthPorts } from './auth';
 export type { NativeAuthOptions } from './auth';
-export { NATIVE_CACHE_ROUTE, nativeLocalCachePorts } from './localCache';
+export { NATIVE_CACHE_ROUTE, nativeLocalCachePorts } from '@chatic/db-bridge';
 export {
     NATIVE_VAULT_TIMEOUT_MS,
     keyValueStoreOn,

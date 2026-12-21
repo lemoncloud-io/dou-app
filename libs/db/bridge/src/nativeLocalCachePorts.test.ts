@@ -1,8 +1,9 @@
-import { NativeCacheMetricsSource, NativeDBAdapter } from '@chatic/db-bridge';
-import type { CacheBridgeClient } from '@chatic/db-bridge';
 import type { DataContextProvider } from '@chatic/data-model';
 
-import { NATIVE_CACHE_ROUTE, nativeLocalCachePorts } from './localCache';
+import { NativeDBAdapter } from './NativeDBAdapter';
+import type { CacheBridgeClient } from './cacheBridge';
+import { NativeCacheMetricsSource } from './nativeCacheMetrics';
+import { NATIVE_CACHE_ROUTE, nativeLocalCachePorts } from './nativeLocalCachePorts';
 
 const context = { getContext: () => ({ cid: 'c1', uid: 'u1' }) } as unknown as DataContextProvider;
 
