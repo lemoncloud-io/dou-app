@@ -255,3 +255,77 @@ describe('worktree setup — shared footprint', () => {
         expect(fs.readFileSync(target, 'utf8')).toBe('A=1\n');
     });
 });
+
+describe('worktree setup — workspace links', () => {
+    let tmp;
+    let root;
+    const write = (file, text) => {
+        fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+        fs.writeFileSync(path.join(root, file), text);
+    };
+    const pkg = (dir, name, extra = {}) =>
+        write(`${dir}/package.json`, JSON.stringify({ name, version: '0.0.1', private: true, ...extra }));
+    const workspaces = list => write('package.json', JSON.stringify({ private: true, workspaces: list }));
+    beforeEach(() => {
+        tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'wt-links-')));
+        root = path.join(tmp, 'wt');
+        workspaces(['apps/*', 'libs/*', 'libs/*/*', 'libs/*/*/*']);
+        pkg('apps/web', '@chatic/web');
+        pkg('libs/core/auth', '@chatic/auth');
+        pkg('libs/plain', '@chatic/plain');
+        pkg('libs/core/node_modules/ignored', '@chatic/ignored');
+        pkg('libs/core/.cache/hidden', '@chatic/hidden');
+        write('libs/draft/package.json', JSON.stringify({ name: '@chatic/draft' }));
+        fs.mkdirSync(path.join(root, 'node_modules/@chatic'), { recursive: true });
+    });
+    afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+    it('finds every named, versioned package the workspace globs reach, outside node_modules and dot folders', () => {
+        expect([...setup.listWorkspacePackages(root)]).toEqual([
+            ['@chatic/web', 'apps/web'],
+            ['@chatic/plain', 'libs/plain'],
+            ['@chatic/auth', 'libs/core/auth'],
+        ]);
+    });
+
+    it('refuses a glob it does not expand and a name declared twice', () => {
+        workspaces(['libs/**']);
+        expect(() => setup.listWorkspacePackages(root)).toThrow('does not expand');
+        workspaces(['apps/*', 'libs/*']);
+        pkg('libs/web', '@chatic/web');
+        expect(() => setup.listWorkspacePackages(root)).toThrow('declared twice');
+    });
+
+    it('links a missing package, repoints a wrong link, drops a broken one and leaves a real folder alone', () => {
+        const modules = path.join(root, 'node_modules/@chatic');
+        fs.symlinkSync('../../libs/plain', path.join(modules, 'auth'));
+        fs.symlinkSync('../../libs/gone', path.join(modules, 'gone'));
+        fs.mkdirSync(path.join(modules, 'plain'));
+
+        const { plans } = setup.planWorkspaceLinks(root);
+        expect(plans.map(plan => [plan.name, plan.action])).toEqual([
+            ['@chatic/web', 'link'],
+            ['@chatic/plain', 'conflict'],
+            ['@chatic/auth', 'relink'],
+            ['@chatic/gone', 'unlink'],
+        ]);
+
+        for (const plan of plans) if (plan.action !== 'conflict') setup.applyWorkspaceLink(plan);
+        expect(fs.readlinkSync(path.join(modules, 'web'))).toBe('../../apps/web');
+        expect(fs.realpathSync(path.join(modules, 'auth'))).toBe(path.join(root, 'libs/core/auth'));
+        expect(fs.existsSync(path.join(modules, 'gone'))).toBe(false);
+        expect(fs.lstatSync(path.join(modules, 'plain')).isDirectory()).toBe(true);
+        expect(setup.planWorkspaceLinks(root).plans.map(plan => plan.action)).toEqual(['conflict']);
+    });
+
+    it('checks nothing when node_modules is missing or belongs to another checkout', () => {
+        fs.rmSync(path.join(root, 'node_modules'), { recursive: true });
+        expect(setup.planWorkspaceLinks(root)).toEqual({ skipped: 'no node_modules' });
+
+        const other = path.join(tmp, 'main/node_modules');
+        fs.mkdirSync(path.join(other, '@chatic'), { recursive: true });
+        fs.symlinkSync(other, path.join(root, 'node_modules'));
+        expect(setup.planWorkspaceLinks(root).skipped).toContain('shared with');
+        expect(fs.readdirSync(path.join(other, '@chatic'))).toEqual([]);
+    });
+});

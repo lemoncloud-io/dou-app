@@ -128,6 +128,120 @@ const nodeModulesDrift = root => {
     };
 };
 
+const expandWorkspacePattern = (root, pattern) => {
+    let dirs = [''];
+    for (const segment of pattern.split('/').filter(Boolean)) {
+        if (segment !== '*' && /[*?[\]{}!]/.test(segment)) {
+            throw new Error(`workspace pattern ${pattern} uses a glob worktree:setup does not expand`);
+        }
+        dirs = dirs.flatMap(dir => {
+            if (segment !== '*') return [path.join(dir, segment)];
+            let entries;
+            try {
+                entries = fs.readdirSync(path.join(root, dir), { withFileTypes: true });
+            } catch {
+                return [];
+            }
+            return entries
+                .filter(entry => entry.name !== 'node_modules' && !entry.name.startsWith('.'))
+                .filter(
+                    entry =>
+                        entry.isDirectory() || (entry.isSymbolicLink() && isDirectory(path.join(root, dir, entry.name)))
+                )
+                .map(entry => path.join(dir, entry.name));
+        });
+    }
+    return dirs;
+};
+
+const listWorkspacePackages = root => {
+    const { workspaces = [] } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+    const patterns = Array.isArray(workspaces) ? workspaces : workspaces.packages || [];
+    const packages = new Map();
+    for (const dir of patterns.flatMap(pattern => expandWorkspacePattern(root, pattern))) {
+        let manifest;
+        try {
+            manifest = JSON.parse(fs.readFileSync(path.join(root, dir, 'package.json'), 'utf8'));
+        } catch {
+            continue;
+        }
+        const { name, version } = manifest;
+        if (!name || !version) continue;
+        if (packages.has(name))
+            throw new Error(`workspace ${name} is declared twice: ${packages.get(name)} and ${dir}`);
+        packages.set(name, dir);
+    }
+    return packages;
+};
+
+const isDirectory = file => {
+    try {
+        return fs.statSync(file).isDirectory();
+    } catch {
+        return false;
+    }
+};
+
+const realpathOrNull = file => {
+    try {
+        return fs.realpathSync(file);
+    } catch {
+        return null;
+    }
+};
+
+const planWorkspaceLinks = root => {
+    const modules = path.join(root, 'node_modules');
+    if (!fs.existsSync(modules)) return { skipped: 'no node_modules' };
+    const shared = fs.realpathSync(modules);
+    if (isSymlink(modules) || !isInside(fs.realpathSync(root), shared)) {
+        return { skipped: `node_modules is shared with ${shared}` };
+    }
+    const packages = listWorkspacePackages(root);
+    const plans = [];
+    for (const [name, dir] of packages) {
+        const link = path.join(modules, name);
+        const target = path.join(root, dir);
+        const plan = { name, dir, link, target: path.relative(path.dirname(link), target) };
+        if (!isSymlink(link) && !fs.existsSync(link)) plans.push({ ...plan, action: 'link' });
+        else if (!isSymlink(link)) plans.push({ ...plan, action: 'conflict' });
+        else if (realpathOrNull(link) !== fs.realpathSync(target)) plans.push({ ...plan, action: 'relink' });
+    }
+    const scopes = new Set([...packages.keys()].filter(name => name.startsWith('@')).map(name => name.split('/')[0]));
+    for (const scope of scopes) {
+        let entries = [];
+        try {
+            entries = fs.readdirSync(path.join(modules, scope));
+        } catch {
+            continue;
+        }
+        for (const entry of entries) {
+            const name = `${scope}/${entry}`;
+            const link = path.join(modules, name);
+            if (!packages.has(name) && isSymlink(link) && !realpathOrNull(link)) {
+                plans.push({ name, link, action: 'unlink' });
+            }
+        }
+    }
+    return { plans };
+};
+
+const applyWorkspaceLink = plan => {
+    if (plan.action === 'relink' || plan.action === 'unlink') fs.unlinkSync(plan.link);
+    if (plan.action === 'link' || plan.action === 'relink') {
+        fs.mkdirSync(path.dirname(plan.link), { recursive: true });
+        fs.symlinkSync(plan.target, plan.link);
+    }
+};
+
+const describeWorkspaceLink = (plan, dryRun) => {
+    if (plan.action === 'conflict')
+        return `${plan.name} is a real folder, not a link to ${plan.dir}; remove it and run again`;
+    if (plan.action === 'unlink') return `${dryRun ? 'would remove' : 'removed'} ${plan.name}, a broken link`;
+    const verb = plan.action === 'link' ? 'link' : 'relink';
+    return `${dryRun ? `would ${verb}` : `${verb}ed`} ${plan.name} -> ${plan.dir}`;
+};
+
 const planNodeModulesClone = ({ root, mainCheckout, platform = process.platform }) => {
     const target = path.join(root, 'node_modules');
     if (fs.existsSync(target) || isSymlink(target)) return { clone: false, reason: 'node_modules already exists' };
@@ -313,6 +427,20 @@ const main = ({ root = ROOT, dryRun = false } = {}) => {
         }
     }
 
+    const links = planWorkspaceLinks(root);
+    if (links.skipped) {
+        console.log(`workspace links: skipped — ${links.skipped}`);
+    } else if (!links.plans.length) {
+        console.log('workspace links: match the root workspaces');
+    } else {
+        console.log('workspace links:');
+        for (const plan of links.plans) {
+            if (!dryRun && plan.action !== 'conflict') applyWorkspaceLink(plan);
+            if (!dryRun && plan.action === 'conflict') failed = true;
+            console.log(`  ${describeWorkspaceLink(plan, dryRun)}`);
+        }
+    }
+
     if (dryRun) {
         console.log('\nnx sync: skipped (dry run)');
     } else {
@@ -361,6 +489,9 @@ module.exports = {
     setupLocalFiles,
     parseLockfile,
     nodeModulesDrift,
+    listWorkspacePackages,
+    planWorkspaceLinks,
+    applyWorkspaceLink,
     isInside,
     main,
 };

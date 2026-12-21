@@ -41,8 +41,10 @@ not by passing files around.
 A new `git worktree` starts without any of them. `yarn worktree:setup`, run inside it, gives it the main
 checkout's files at the same paths — a link where the main checkout has a link, a copy where it has a
 file, nothing overwritten — then checks `node_modules` against `yarn.lock` (installing when
-`NODE_AUTH_TOKEN` is set) and runs `nx sync`. It prints paths only, never values; `--dry-run` shows the
-plan without writing.
+`NODE_AUTH_TOKEN` is set), compares the links in its own `node_modules` with the root `workspaces` — it
+links a missing package, repoints a wrong link, removes a broken one and stops on a real folder in a link's
+place, so a worktree made before an install in the main checkout gets the newer packages — and runs
+`nx sync`. It prints paths only, never values; `--dry-run` shows the plan without writing.
 
 A worktree costs the machine little only if it shares what the main checkout already has. `yarn worktree:setup`
 therefore clones the main checkout's `node_modules` as an APFS copy-on-write copy before it checks `yarn.lock`, so
