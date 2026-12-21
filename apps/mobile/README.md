@@ -36,7 +36,12 @@ traces; [`@chatic/mini-app-protocol`](../../libs/mini-app/protocol/README.md) an
 shared pieces, [`@chatic/format`](../../libs/foundation/format/README.md#store-links) the store links, and the User-Agent prefixes this app stamps on its WebView are declared in
 `@chatic/bridge-messages`. [`@chatic/runtime-mobile`](../../libs/runtime/adapters/mobile/README.md) and
 [`libs/db`](../../libs/db/README.md) are the runtime the app declares on its own storage (`src/config/mobile.ts`,
-`services/runtime/`), and `@chatic/data-*` is read by tests only.
+`services/runtime/`), and `@chatic/data-*` is read by tests and by `subWebViewRuntimeGate.ts` (below). The app's call part
+follows the same import lint as the web apps, generated from its `layer:app` tag, except that its own adapter and
+cache engine (`@chatic/runtime-mobile`, `@chatic/db-sqlite`, `@chatic/db-sqlite-op`) stay open to it until its
+runtime and storage wiring moves into `src/config/`. `subWebViewRuntimeGate.ts` still reads `RELAY_CLOUD_ID` from
+`@chatic/data-model`, on the rule's allow-list: no package open to the call part exports it, and re-exporting it
+from `@chatic/runtime-mobile` would put React Native in the gate's module graph.
 The store purchases, push and social sign-in services are their own packages, each pulling its native
 SDK: [`@chatic/checkout-store`](../../libs/checkout/store/README.md),
 [`@chatic/push-mobile`](../../libs/push/mobile/README.md) and

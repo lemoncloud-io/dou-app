@@ -18,6 +18,18 @@ belongs here rather than inline in a config file.
 | `relay-cloud-literal` | `@nx/workspace-relay-cloud-literal` | Reports a bare `'default'` used as a cloud id — compared with, defaulted onto, assigned to or passed as a value whose name says cloud id (`cid`, `cloudId…`, or ending in `Cid`, `Cloud`, `CloudId`, `CLOUD`, `CLOUD_ID`). Write `RELAY_CLOUD_ID` or `isRelayCloud(id)`. Off for tests and for `channelScope.ts`, which defines the value. See [§ relay cloud id](#relay-cloud-id).                                   |
 | `icon-button-label`   | `@nx/workspace-icon-button-label`   | Reports a `<button>` (and each component in its `components` option; the root config lists `Button`) whose content is only icons or images, with no `aria-label`, `aria-labelledby`, `title`, `aria-hidden` or spread props. An `<img>` with non-empty `alt`, or a child carrying its own label, names it. On for `apps/web/src` and `libs/design-system`, tests left out.                                            |
 
+## App call part allow-list
+
+The root config builds the app call part's `no-restricted-imports` block from every `layer:app` project with a
+`src/config/`. `app-call-part-allowlist.js` lists the files that may still import one of the closed packages,
+each with the bare package names it opens (not subpaths) and why; that file gets the same block without those names.
+The config refuses to load while a listed file no longer imports what it opens, so the change that fixes the file
+takes its entry off in the same PR, and `app-call-part-allowlist.spec.js` holds the list at exactly its committed
+size, so an entry is never added to quiet the rule without that number moving in review. A `platform:mobile` app
+is the native host: `NATIVE_HOST_ADAPTERS` in the config names its own adapter and cache engine
+(`@chatic/runtime-mobile`, `@chatic/db-sqlite`, `@chatic/db-sqlite-op`), which stay open to its call part, and the
+config refuses to load if one of them is not a `layer:adapter` package for that platform or `platform:any`.
+
 ## Relay cloud id
 
 `'default'` is the client's id for the home (relay) cloud: every cache row, cloud-scoped key, stored
