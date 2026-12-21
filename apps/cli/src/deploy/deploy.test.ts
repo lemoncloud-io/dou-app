@@ -2,12 +2,47 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, wr
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { FAKE_BUCKET, FAKE_DOMAIN, fakeAws } from '../testing/fakeAws';
+import { APP_ROUTE_DENIED, FAKE_API_ID, FAKE_BUCKET, FAKE_DOMAIN, fakeAws } from '../testing/fakeAws';
+import { SITE_TOOLS } from './aws';
 import type { RunProcess } from './awsProfile';
 import { deployMiniApp, packMiniApp } from './deploy';
 import type { DeployDeps } from './deploy';
 
 const KEYS = { Version: 1, AccessKeyId: 'AKIAEXAMPLE', SecretAccessKey: 'secret', SessionToken: 'token' };
+
+describe('installer app route', () => {
+    it('calls no tool the installer refuses on an app route', () => {
+        for (const tool of SITE_TOOLS) expect(APP_ROUTE_DENIED.some(re => re.test(tool))).toBe(false);
+    });
+
+    it('refuses a cloud key on the operator address', async () => {
+        const aws = fakeAws({ siteDir: tmpdir() });
+        const res = await aws.fetch(
+            `https://${FAKE_API_ID}.execute-api.ap-northeast-2.amazonaws.com/dev/tools/lemon.deploy.resolve-names%401`,
+            { method: 'POST', body: JSON.stringify({ project: 'hello-app' }) }
+        );
+        expect(res.status).toBe(403);
+        expect(await res.text()).toContain('a cloud key must call POST /tools/{app}/{tool}');
+    });
+
+    it('refuses another app, a component and a key outside the app', async () => {
+        const aws = fakeAws({ siteDir: tmpdir() });
+        const call = (app: string, tool: string, input: object) =>
+            aws.fetch(
+                `https://${FAKE_API_ID}.execute-api.ap-northeast-2.amazonaws.com/dev/tools/${app}/${encodeURIComponent(tool)}`,
+                {
+                    method: 'POST',
+                    body: JSON.stringify(input),
+                }
+            );
+        expect((await call('other', 'lemon.deploy.begin@1', { project: 'hello-app' })).status).toBe(403);
+        expect((await call('hello-app', 'lemon.deploy.begin@1', { project: 'hello-app', component: 'x' })).status).toBe(
+            400
+        );
+        expect((await call('hello-app', 'aws.s3.put-object@1', { key: 'other/index.html' })).status).toBe(403);
+        expect((await call('hello-app', 'aws.cloudfront.ensure-distribution@1', {})).status).toBe(403);
+    });
+});
 
 describe('deployMiniApp', () => {
     let dir: string;
@@ -62,6 +97,11 @@ describe('deployMiniApp', () => {
             'aws.cloudfront.create-invalidation@1',
             'lemon.deploy.end@1',
         ]);
+        const toolCalls = aws.calls.filter(c => c.method === 'POST' && c.url.includes('.execute-api.'));
+        expect(toolCalls.length).toBe(7);
+        for (const c of toolCalls) {
+            expect(new URL(c.url).pathname).toMatch(/^\/dev\/tools\/hello-app\/[a-z0-9.-]+%40\d+$/);
+        }
         expect(aws.calls.filter(c => !c.url.startsWith(`https://${FAKE_DOMAIN}/`)).every(c => c.signed)).toBe(true);
         expect(aws.calls.filter(c => c.url.startsWith(`https://${FAKE_DOMAIN}/`)).every(c => !c.signed)).toBe(true);
         const receipt = JSON.parse(readFileSync(result.receipt, 'utf8'));
@@ -74,7 +114,7 @@ describe('deployMiniApp', () => {
         });
         expect(JSON.stringify(receipt)).not.toContain('secret');
         expect(readdirSync(join(dir, 'hello', '.dou-deploy'))).toHaveLength(1);
-        const sync = aws.calls.find(c => c.url.includes('/aws.s3.sync-archive@1?deployId=round-1'));
+        const sync = aws.calls.find(c => c.url.includes('/hello-app/aws.s3.sync-archive%401?deployId=round-1'));
         expect(JSON.parse(sync?.body ?? '{}')).toMatchObject({
             prefix: 'hello-app/dev/ap-northeast-2/',
             keepExtra: true,
@@ -112,7 +152,9 @@ describe('deployMiniApp', () => {
                 deps(aws.fetch)
             )
         ).rejects.toMatchObject({ code: 1, reason: 'site-refused' });
-        const end = aws.calls.filter(c => c.url.endsWith('lemon.deploy.end@1')).map(c => JSON.parse(c.body ?? '{}'));
+        const end = aws.calls
+            .filter(c => c.url.endsWith('/hello-app/lemon.deploy.end%401'))
+            .map(c => JSON.parse(c.body ?? '{}'));
         expect(end).toEqual([{ deployId: 'round-1', status: 'aborted' }]);
     });
 
