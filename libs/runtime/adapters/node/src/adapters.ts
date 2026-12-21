@@ -10,7 +10,8 @@ import { nodeAuthPorts } from './auth';
 import type { NodeAuthOptions } from './auth';
 import { nodeForegroundPorts } from './foreground';
 import type { NodeHostFacts } from './hostFacts';
-import { sqliteDbPorts } from './sqliteDb';
+import { openSqliteDb } from './sqliteDb';
+import type { SqliteDb } from './sqliteDb';
 import { nodeTransportPorts } from './transport';
 import type { NodeWebSocketConstructor } from './transport';
 
@@ -57,11 +58,26 @@ export const cacheMemory: NodeAdapter<'db'> = {
     create: () => memoryDbPorts(),
 };
 
-export const cacheSqlite = (directory: string): NodeAdapter<'db'> => ({
-    id: 'db.sqlite',
-    port: 'db',
-    create: () => sqliteDbPorts(directory),
-});
+export type ClosableNodeAdapter<P extends PortName> = NodeAdapter<P> & { close?(): Promise<void> };
+
+export const cacheSqlite = (
+    directory: string,
+    open: (directory: string) => SqliteDb = openSqliteDb
+): NodeAdapter<'db'> & { close(): Promise<void> } => {
+    const opened: SqliteDb[] = [];
+    return {
+        id: 'db.sqlite',
+        port: 'db',
+        create: () => {
+            const db = open(directory);
+            opened.push(db);
+            return db.ports;
+        },
+        close: async () => {
+            await Promise.all(opened.splice(0).map(db => db.close()));
+        },
+    };
+};
 
 export const hostNode = (options: NodeHostOptions = {}): HostPortDeclarations<NodeHostFacts> => {
     let ports: HostPorts | undefined;

@@ -40,6 +40,9 @@ cache services on it.**
   SQLite before it loads `node:sqlite`; other warnings still print.
 - **Sign-out keeps the file.** As on the phone, a sign-out or an account switch leaves `dou.sqlite` and its
   rows; every row is keyed by cloud and user, so another account never reads them.
+- **The engine that opened the file closes it.** `DbPort` stays without a close; `cacheSqlite` returns an
+  adapter with `close()`, and `apps/cli`'s `Booted.stop` calls it, so one process can boot and stop the
+  engine many times without keeping connections. A cache call after the close is answered as a failed query.
 - **The Electron engine stays on memory.** Electron 33's Node is 20 and has no `node:sqlite`; its engine
   passes `cacheMemory` explicitly.
 
