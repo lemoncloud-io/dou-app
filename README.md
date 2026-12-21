@@ -499,10 +499,10 @@ yarn check:doc-links        # Fail on a dead markdown link, or an ADR link whose
 yarn check:doc-korean       # Fail on untranslated Korean prose in a markdown file (AGENTS.md's English policy)
 yarn check:code-korean      # Fail on untranslated Korean prose in a source code comment (same policy)
 yarn check:env              # Fail when apps' local env files disagree on a backend (values never printed)
-yarn ratchet:check         # Fail on more comments, escape hatches, useEffect, unused code or copy-paste than a file's baseline
+yarn ratchet:check         # Fail on more comments, escape hatches, useEffect, unused code, copy-paste or module-boundary disables than a file's baseline
 yarn ratchet:update        # Lower the ratchet baselines to today's counts (never raises); see tools/eslint-rules/README.md
 yarn arch:metrics           # Print the architecture metrics (A1–A9) a structural PR quotes before and after; see scripts/architecture-metrics/README.md
-yarn gate                   # What CI's verify job runs, for the projects changed since origin/develop: checks, ratchets, lint, tsc -b, test; lowers and stages source/test-typecheck baselines that went down
+yarn gate                   # What CI's verify job runs, for the projects changed since origin/develop: checks, ratchets, lint, tsc -b, test; lowers and stages source/test-typecheck/boundary-disable baselines that went down
 yarn worktree:setup         # In a fresh git worktree: link/copy env and Firebase files like the main checkout, sync node_modules, nx sync
 yarn hooks:install          # Once per clone, and after .claude/settings.json changes: copy the agent hooks and the shared deny/ask rules to the main checkout's settings.local.json (see .claude/hooks/README.md)
 

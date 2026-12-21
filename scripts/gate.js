@@ -16,7 +16,7 @@ const USAGE = `Usage:
 
 const STEP_GROUPS = ['checks', 'ratchets', 'lint', 'typecheck', 'test'];
 
-const LOWERED_KINDS = { source: 'source', testTypecheck: 'test-typecheck' };
+const LOWERED_KINDS = { source: 'source', testTypecheck: 'test-typecheck', boundaryDisable: 'boundary-disable' };
 const LOWERED_BASELINES = Object.values(LOWERED_KINDS).map(name => `scripts/ratchet/${name}-ratchet-baseline.json`);
 
 const parseArgs = argv => {
@@ -107,6 +107,7 @@ const buildSteps = ({ scope, base, only }) => {
             ['knip', 'unused code (knip)'],
             ['jscpd', 'copy-paste (jscpd)'],
             ['testTypecheck', 'test files outside every typecheck'],
+            ['boundaryDisable', 'module boundary eslint-disable lines'],
         ].map(([kind, name]) => ({
             group: 'ratchets',
             name,

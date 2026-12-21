@@ -69,14 +69,14 @@ on the line above (or the same line), so it is not counted and the reason is in 
 because files outside every Nx project have no lint target:
 
 ```bash
-yarn ratchet:check                                   # source counts, knip, jscpd — what CI runs
+yarn ratchet:check                                   # every kind in scripts/ratchet/modes.json
 yarn ratchet:update                                  # lower every baseline to today's counts; never raises
 node scripts/ratchet.js verify-baseline --base origin/develop   # fails if a baseline went up
 ```
 
 A count **below** its baseline fails `check` too, until `yarn ratchet:update` lowers it; otherwise the
 room a removed comment left could be filled again unnoticed. Commit the lowered baseline with the change.
-`yarn gate` does this itself for the source and test-typecheck baselines: it runs their check with `--lower`
+`yarn gate` does this itself for the source, test-typecheck and boundary-disable baselines: it runs their check with `--lower`
 (`node scripts/ratchet.js check --only source --lower`), which writes the lowered baseline, following renames,
 instead of failing. Counts are taken from the working tree, so the gate stages the lowered file only when the
 file had no unstaged edits and every file behind a changed entry is staged; otherwise the gate fails and names
@@ -89,7 +89,7 @@ detect — more than half the file rewritten — starts from zero). A baseline i
 `verify-baseline` rejects any count that rose and any new entry, except an entry that follows a renamed
 file at the same count or lower.
 
-The same mechanism holds three more baselines, kept beside the script:
+The same mechanism holds four more baselines, kept beside the script:
 
 - `scripts/ratchet/knip-ratchet-baseline.json` — unused files, exports, types and duplicate exports
   reported by `knip`, one key per issue. Any issue not listed is above the baseline.
@@ -101,6 +101,14 @@ The same mechanism holds three more baselines, kept beside the script:
   in a project `verify.yml` excludes from typecheck. It is a flag per project (`1`), not a file count, so
   writing a new test in a project that is not covered yet is not penalised; a project that is covered can
   never lose that. `apps/web` was the case that shared build info until this check arrived.
+
+- `scripts/ratchet/boundary-disable-ratchet-baseline.json` — each file's `eslint-disable` lines for
+  `@nx/enforce-module-boundaries` under `apps/` and `libs/`, tests included, counted by
+  `scripts/ratchet/boundary-disable.js`, which architecture metric A1 uses too. Inline exceptions to a
+  boundary the lint rule draws can only go down: fix the import, never add a disable. A project config
+  that turns the rule `off` is outside this count. `yarn gate` checks the count and lowers it like the
+  source baseline; in CI, a script test holds the tree to the committed baseline and `verify-baseline`
+  holds the baseline down, until `verify.yml` runs `check --only boundaryDisable` as a step of its own.
 
 knip and jscpd count across files: removing a copy in one file lowers the other file's count, and while a file is
 unused knip does not report its exports, which all appear once something imports it. So for these two a
@@ -121,7 +129,8 @@ step stays green, so false positives can be counted before the check is trusted.
 The source counts (comments, escape hatches, `useEffect`) start in `enforce`: the baseline is generated
 from the tree it judges by the same code that judges it, and the ESLint rule and the script were checked to
 agree on every tracked file, so they have no false positive by construction. The test typecheck count
-starts in `enforce` for the same reason. knip and jscpd start in `observe`: they run each project's config
+starts in `enforce` for the same reason, and so does the boundary-disable count: a line pattern with no
+environment dependence, the same code architecture metric A1 runs. knip and jscpd start in `observe`: they run each project's config
 files, and whether CI's Linux runner, without the local env files, sees exactly what a laptop sees is
 something to watch, not assume.
 
