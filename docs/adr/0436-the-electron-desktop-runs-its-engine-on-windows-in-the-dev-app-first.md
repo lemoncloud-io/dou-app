@@ -16,9 +16,8 @@ engine would decline with `no-server`.
 
 ## Decision
 
-1. **Windows runs the engine in the dev app.** `MAIN_VITE_ENGINE_SESSION=on` starts it on Windows only when the app is
-   the dev channel. The prod Windows app keeps the page's session until the dev app has been checked on a Windows
-   machine; turning it on there is a later change of this one condition.
+1. **Windows runs the engine in both channels.** The initial rollout limited Windows to the dev app.
+   The production rollout below replaces that restriction and moves the manual upgrade check to release verification.
 2. **The shell reaches the engine where it says it listens.** On Windows the shell reads the pipe name from
    `userData/engine/mcp.pipe` at every connect, as `dou mcp` does; a missing or empty file is an engine that is not
    running.
@@ -42,8 +41,14 @@ engine would decline with `no-server`.
 
 ## Consequences
 
-- The Windows dev app serves MCP, and its tray connects Claude Code as `dou-desktop-dev`.
-- `apps/desktop/scripts/upgrade-check` still runs on macOS only; the Windows hand-over is checked by hand on the dev
-  app before decision 1 is widened to prod.
+- The Windows tray connects Claude Code as `dou-desktop-dev` in dev and `dou-desktop` in production.
+- `apps/desktop/scripts/upgrade-check` still runs on macOS only. Windows upgrade verification remains manual.
 - The copied Claude Code command uses POSIX quoting, which PowerShell reads with `claude.exe` but `cmd.exe` does not.
 - On Windows the engine also finds an npm install of Claude Code or Codex: it reads the `claude.cmd` or `codex.cmd` shim and runs its target under `node.exe`, so it never needs `cmd.exe` and its quoting.
+
+## Production rollout (2026-12-21)
+
+Decision 1 now extends to production Windows builds. The build switch applies to every channel. Windows CI covers
+registration and an MCP handshake through Electron. It does not cover upgrading a signed-in desktop installation.
+We accept that remaining risk instead of deferring activation. Before publishing, check that a signed-in Windows
+user stays signed in after updating and restarting, then connect Claude Code from the tray as `dou-desktop`.

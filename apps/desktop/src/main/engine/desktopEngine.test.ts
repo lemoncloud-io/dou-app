@@ -13,12 +13,9 @@ describe('desktop engine switches', () => {
         expect(ENGINE_RUNTIME_CONTRACTS).toEqual(RUNTIME_CONTRACTS);
     });
 
-    it('runs the engine only when the build turns it on, and on Windows only in the dev app', () => {
-        expect(engineSessionEnabled('on', 'darwin', false)).toBe(true);
-        expect(engineSessionEnabled('on', 'linux', false)).toBe(true);
-        expect(engineSessionEnabled('on', 'win32', false)).toBe(false);
-        expect(engineSessionEnabled('on', 'win32', true)).toBe(true);
-        expect(engineSessionEnabled('off', 'darwin', true)).toBe(false);
-        expect(engineSessionEnabled(undefined, 'win32', true)).toBe(false);
+    it('runs the engine on every platform and channel only when explicitly enabled', () => {
+        expect(engineSessionEnabled('on')).toBe(true);
+        expect(engineSessionEnabled('off')).toBe(false);
+        expect(engineSessionEnabled(undefined)).toBe(false);
     });
 });
