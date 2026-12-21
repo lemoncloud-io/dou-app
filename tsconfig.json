@@ -22,9 +22,6 @@
             "path": "./assets"
         },
         {
-            "path": "./libs/policy-content"
-        },
-        {
             "path": "./libs/core/data/model"
         },
         {

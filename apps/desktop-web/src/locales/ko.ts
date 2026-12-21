@@ -848,6 +848,8 @@ export const ko: EnTranslation = {
     'policy.list.terms': '이용약관',
     'policy.list.privacy': '개인정보처리방침',
     'policy.effectiveDate': '시행일',
+    'policy.loadFailed': '내용을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.',
+    'policy.retry': '다시 시도',
     'invite.waiting.title': '보낸 초대',
     'invite.waiting.loading': '초대를 확인하는 중…',
     'invite.waiting.pending': '{{name}}님의 수락을 기다리는 중',

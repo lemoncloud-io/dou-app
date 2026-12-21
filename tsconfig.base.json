@@ -46,7 +46,6 @@
             "@chatic/mini-app-host": ["libs/mini-app/host/src/index.ts"],
             "@chatic/mini-app-protocol": ["libs/mini-app/protocol/src/index.ts"],
             "@chatic/perf": ["libs/foundation/perf/src/index.ts"],
-            "@chatic/policy-content": ["libs/policy-content/src/index.ts"],
             "@chatic/checkout-store": ["libs/checkout/store/src/index.ts"],
             "@chatic/checkout-web": ["libs/checkout/web/src/index.ts"],
             "@chatic/checkout-web/windows": ["libs/checkout/web/src/windows.ts"],
