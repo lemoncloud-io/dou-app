@@ -4,16 +4,12 @@ const lists = require('../hand-kept-lists');
 
 const WORKFLOWS = {
     '.github/workflows/build-desktop.yml': ['@chatic/desktop', 'cli'],
-    '.github/workflows/desktop-studio.yml': ['desktop-studio', 'cli'],
+    '.github/workflows/cli-windows.yml': ['cli'],
+    '.github/workflows/desktop-studio.yml': ['desktop-studio'],
     '.github/workflows/revert-ratchet.yml': [],
 };
 
 const KNOWN_SYNC_CHECK_GAPS = [
-    'apps/cli/tsconfig.app.json: missing libs/foundation/http/tsconfig.lib.json',
-    'apps/cli/tsconfig.app.json: missing libs/storage/compose/tsconfig.lib.json',
-    'apps/cli/tsconfig.app.json: missing libs/storage/memory/tsconfig.lib.json',
-    'apps/cli/tsconfig.app.json: missing libs/storage/vault-bridge/tsconfig.lib.json',
-    'apps/desktop-web/tsconfig.app.json: missing libs/runtime/core/tsconfig.lib.json',
     'apps/desktop/tsconfig.json: missing libs/bridge/client/tsconfig.json',
     'apps/desktop/tsconfig.json: missing libs/bridge/host/tsconfig.json',
     'apps/desktop/tsconfig.json: missing libs/mini-app/host/tsconfig.json',
@@ -25,10 +21,6 @@ const KNOWN_SYNC_CHECK_GAPS = [
     'apps/desktop/tsconfig.json: stale libs/mini-app/host/tsconfig.lib.json',
     'apps/desktop/tsconfig.json: stale libs/mini-app/protocol/tsconfig.lib.json',
     'apps/desktop/tsconfig.json: stale libs/storage/safe-storage/tsconfig.lib.json',
-    'apps/web/tsconfig.app.json: duplicate libs/design-system/patterns/mobile/tsconfig.lib.json',
-    'apps/web/tsconfig.app.json: missing libs/contracts/ports/tsconfig.lib.json',
-    'apps/web/tsconfig.app.json: missing libs/core/auth/tsconfig.lib.json',
-    'libs/runtime/adapters/node/tsconfig.lib.json: missing libs/foundation/bridge-messages/tsconfig.lib.json',
     'tsconfig.json: missing apps/desktop/tsconfig.json',
     'tsconfig.json: missing docs/infra/deep-linking/firebase-functions/tsconfig.json',
 ];
@@ -91,43 +83,7 @@ const KNOWN_WORKSPACE_GAPS = [
     'libs/subscription/ui: in no workspace',
 ];
 
-const KNOWN_WORKFLOW_FILTER_GAPS = [
-    '.github/workflows/build-desktop.yml push: apps/cli/package.json (cli)',
-    '.github/workflows/build-desktop.yml push: apps/cli/release/entitlements.plist (cli)',
-    '.github/workflows/build-desktop.yml push: apps/cli/release/install.sh (cli)',
-    '.github/workflows/build-desktop.yml push: apps/cli/tsconfig.app.json (cli)',
-    '.github/workflows/build-desktop.yml push: apps/cli/tsconfig.json (cli)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/agent-tools/** (@chatic/agent-tools)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/bridge/client/** (@chatic/bridge-client)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/bridge/host/** (@chatic/bridge-host)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/contracts/ports/** (@chatic/ports)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/core/auth/** (@chatic/auth)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/core/data/api/** (@chatic/data-api)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/core/data/local/** (@chatic/data-local)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/core/data/model/** (@chatic/data-model)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/core/data/repositories/** (@chatic/data-repositories)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/core/session/** (@chatic/session)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/core/sync/** (@chatic/sync)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/core/transport/** (@chatic/transport)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/db/bridge/** (@chatic/db-bridge)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/db/memory/** (@chatic/db-memory)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/db/sqlite-node/** (@chatic/db-sqlite-node)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/db/sqlite/** (@chatic/db-sqlite)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/foundation/config/** (@chatic/config)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/foundation/format/** (@chatic/format)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/foundation/http/** (@chatic/http)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/foundation/logger/** (@chatic/logger)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/foundation/perf/** (@chatic/perf)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/host/node/** (@chatic/host-node)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/push/desktop/** (@chatic/push-desktop)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/runtime/adapters/node/** (@chatic/runtime-node)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/runtime/core/** (@chatic/runtime)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/storage/compose/** (@chatic/storage-compose)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/storage/file/** (@chatic/storage-file)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/storage/memory/** (@chatic/storage-memory)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/storage/vault-bridge/** (@chatic/storage-vault-bridge)',
-    '.github/workflows/desktop-studio.yml pull_request+push: libs/storage/web-local/** (@chatic/storage-web-local)',
-];
+const KNOWN_WORKFLOW_FILTER_GAPS = [];
 
 const KNOWN_REVIEW_GLOB_GAPS = [];
 
