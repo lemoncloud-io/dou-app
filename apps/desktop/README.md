@@ -320,6 +320,11 @@ A downloaded ZIP replaces the remote web, so every step assumes the archive is h
   `FetchFcmToken` answers with `awaitFcmToken()`.
 - **No coalescing of OS notifications.** Closing the previous toast for a channel raced the new `show()` on macOS
   and dropped bursts, so each call shows its own banner; the renderer already emits one per cache snapshot.
+- **A shown notification is kept until it is clicked or fails.** Electron drops a garbage-collected
+  notification's click handler, so a banner whose object went out of scope opened nothing. A close does not
+  release it: Windows reports one when a banner times out into the Action Center, where it can still be
+  clicked. The 50 newest are kept (`MAX_RETAINED_NOTIFICATIONS`), so the set does not grow for the life of
+  the app.
 - **macOS first launch** posts one silent notification (once per install) so the bundle appears in Notification
   Center and in System Settings; the main process has no permission-request API.
 - **Badge.** macOS and Linux use the dock badge; Windows has none, so the renderer draws a PNG overlay (Electron
