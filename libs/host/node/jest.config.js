@@ -17,8 +17,7 @@ module.exports = {
         '^@chatic/storage-file$': '<rootDir>/../../storage/file/src/index.ts',
         '^@chatic/db-memory$': '<rootDir>/../../db/memory/src/index.ts',
         '^@chatic/data-(model|api|local|repositories)$': '<rootDir>/../../core/data/$1/src/index.ts',
-        '^@chatic/storage-(compose|memory|web-local|web-session|vault-bridge)$':
-            '<rootDir>/../../storage/$1/src/index.ts',
+        '^@chatic/storage-(compose|memory|web-local|vault-bridge)$': '<rootDir>/../../storage/$1/src/index.ts',
         '^@chatic/(.*)$': [
             '<rootDir>/../../$1/src/index.ts',
             '<rootDir>/../../foundation/$1/src/index.ts',

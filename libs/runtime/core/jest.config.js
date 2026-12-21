@@ -1,6 +1,5 @@
 module.exports = {
-    testPathIgnorePatterns: ['/node_modules/', '<rootDir>/react/'],
-    modulePathIgnorePatterns: ['<rootDir>/react/'],
+    testPathIgnorePatterns: ['/node_modules/'],
     testEnvironment: 'node',
     transformIgnorePatterns: ['node_modules/(?!(@chatic|@lemoncloud|uuid)/)'],
     moduleNameMapper: {
@@ -16,8 +15,7 @@ module.exports = {
         '^@chatic/sync/(.*)$': '<rootDir>/../../core/sync/src/$1',
         '^@chatic/auth/(.*)$': '<rootDir>/../../core/auth/src/$1',
         '^@chatic/data-(model|api|local|repositories)$': '<rootDir>/../../core/data/$1/src/index.ts',
-        '^@chatic/storage-(compose|memory|web-local|web-session|vault-bridge)$':
-            '<rootDir>/../../storage/$1/src/index.ts',
+        '^@chatic/storage-(compose|memory|web-local|vault-bridge)$': '<rootDir>/../../storage/$1/src/index.ts',
         '^@chatic/runtime$': '<rootDir>/../../runtime/core/src/index.ts',
         '^@chatic/runtime-(web|hybrid-web|mobile|node)$': '<rootDir>/../../runtime/adapters/$1/src/index.ts',
         '^@chatic/(.*)$': [

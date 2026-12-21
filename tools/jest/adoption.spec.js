@@ -40,7 +40,6 @@ const WITHOUT_TRANSFORMER_YET = new Set([
     'libs/storage/safe-storage/jest.config.js',
     'libs/storage/vault-bridge/jest.config.js',
     'libs/storage/web-local/jest.config.js',
-    'libs/storage/web-session/jest.config.js',
 ]);
 
 const tsJestOptions = config =>

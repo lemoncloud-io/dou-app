@@ -157,9 +157,6 @@
             "path": "./libs/storage/web-local"
         },
         {
-            "path": "./libs/storage/web-session"
-        },
-        {
             "path": "./libs/storage/vault-bridge"
         },
         {

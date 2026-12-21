@@ -1,8 +1,7 @@
 module.exports = {
     testEnvironment: 'node',
     watchman: false,
-    testPathIgnorePatterns: ['/node_modules/', '<rootDir>/ui/'],
-    modulePathIgnorePatterns: ['<rootDir>/ui/'],
+    testPathIgnorePatterns: ['/node_modules/'],
     transform: {
         '^.+\\.[tj]sx?$': [
             'ts-jest',
