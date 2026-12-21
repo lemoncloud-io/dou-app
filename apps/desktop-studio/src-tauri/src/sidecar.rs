@@ -17,6 +17,8 @@ const MAX_DELAY: Duration = Duration::from_secs(30);
 const ATTACHED_CHECK: Duration = Duration::from_secs(2);
 const TAIL_LINES: usize = 20;
 const DRAIN_WAIT: Duration = Duration::from_secs(1);
+const STOP_WAIT: Duration = Duration::from_secs(5);
+const STOP_POLL: Duration = Duration::from_millis(20);
 
 pub const NO_SERVER: &str = "no_server";
 pub const NO_DEV_PRESET: &str = "This build has no dev preset. Use --env-file.";
@@ -303,6 +305,27 @@ impl Running {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Ended {
+    Exited,
+    Killed,
+}
+
+fn end_child(child: &mut Child, limit: Duration) -> Ended {
+    drop(child.stdin.take());
+    let deadline = Instant::now() + limit;
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => return Ended::Exited,
+            Ok(None) if Instant::now() < deadline => std::thread::sleep(STOP_POLL),
+            _ => break,
+        }
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    Ended::Killed
+}
+
 fn spawn(spec: &Spec, sink: &Arc<Sink>) -> std::io::Result<Running> {
     let mut child = command(spec, Stdio::piped()).spawn()?;
     let tail: Tail = Arc::new(Mutex::new(VecDeque::with_capacity(TAIL_LINES)));
@@ -368,8 +391,12 @@ fn supervise(shared: Arc<Shared>) {
                 shared.set(Status::Running);
                 loop {
                     if shared.halted() || restarting(&shared) {
-                        let _ = running.child.kill();
-                        let _ = running.child.wait();
+                        if end_child(&mut running.child, STOP_WAIT) == Ended::Killed {
+                            (shared.log)(&format!(
+                                "dou did not stop within {}s of its parent pipe closing; killed it",
+                                STOP_WAIT.as_secs()
+                            ));
+                        }
                         break;
                     }
                     match running.child.try_wait() {
@@ -572,7 +599,7 @@ mod tests {
     fn the_sidecar_starts_and_stops_its_child() {
         let (_dir, paths) = paths();
         let marker = paths.root().join("starts");
-        let spec = script(&format!("echo x >> {}; sleep 30", marker.display()));
+        let spec = script(&format!("echo x >> {}; cat >/dev/null", marker.display()));
         let sidecar = Sidecar::start(spec, sink(&paths), Box::new(|_| {}), Box::new(|| false));
         let end = Instant::now() + Duration::from_secs(5);
         while !marker.exists() && Instant::now() < end {
@@ -582,6 +609,42 @@ mod tests {
         assert_eq!(sidecar.status(), Status::Running);
         sidecar.stop();
         assert_eq!(sidecar.status(), Status::Stopped);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_child_that_exits_when_asked_is_not_killed() {
+        let mut child = command(&script("cat >/dev/null; exit 0"), Stdio::piped())
+            .spawn()
+            .expect("spawn");
+        let started = Instant::now();
+        assert_eq!(end_child(&mut child, Duration::from_secs(5)), Ended::Exited);
+        assert!(started.elapsed() < Duration::from_secs(2));
+        assert!(child.try_wait().expect("wait").is_some_and(|s| s.success()));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_child_that_ignores_the_ask_is_killed_at_the_limit() {
+        let mut child = command(
+            &script("trap '' TERM HUP; exec 0</dev/null; exec sleep 30"),
+            Stdio::piped(),
+        )
+        .spawn()
+        .expect("spawn");
+        let started = Instant::now();
+        assert_eq!(
+            end_child(&mut child, Duration::from_millis(300)),
+            Ended::Killed
+        );
+        let took = started.elapsed();
+        assert!(took >= Duration::from_millis(300) && took < Duration::from_secs(3));
+        assert!(
+            child
+                .try_wait()
+                .expect("wait")
+                .is_some_and(|s| !s.success())
+        );
     }
 
     #[test]
@@ -661,7 +724,10 @@ mod tests {
         };
         assert_eq!(starts(), 1);
 
-        sidecar.restart(script(&format!("echo x >> {}; sleep 30", marker.display())));
+        sidecar.restart(script(&format!(
+            "echo x >> {}; cat >/dev/null",
+            marker.display()
+        )));
         assert!(wait_until(
             || starts() == 2 && sidecar.status() == Status::Running
         ));
@@ -676,13 +742,16 @@ mod tests {
         let first = paths.root().join("first");
         let second = paths.root().join("second");
         let sidecar = Sidecar::start(
-            script(&format!("touch {}; sleep 30", first.display())),
+            script(&format!("touch {}; cat >/dev/null", first.display())),
             sink(&paths),
             Box::new(|_| {}),
             Box::new(|| false),
         );
         assert!(wait_until(|| first.exists()));
-        sidecar.restart(script(&format!("touch {}; sleep 30", second.display())));
+        sidecar.restart(script(&format!(
+            "touch {}; cat >/dev/null",
+            second.display()
+        )));
         assert!(wait_until(|| second.exists()));
         assert_eq!(sidecar.status(), Status::Running);
         sidecar.stop();
@@ -695,7 +764,7 @@ mod tests {
         let marker = paths.root().join("starts");
         let other = Arc::new(AtomicBool::new(true));
         let seen = Arc::clone(&other);
-        let spec = script(&format!("echo x >> {}; sleep 30", marker.display()));
+        let spec = script(&format!("echo x >> {}; cat >/dev/null", marker.display()));
         let sidecar = Sidecar::start(
             spec,
             sink(&paths),
