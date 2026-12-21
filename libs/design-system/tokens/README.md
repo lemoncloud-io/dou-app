@@ -45,11 +45,10 @@ const { mobileColors, radius, motion } = require('../../libs/design-system/token
 // theme.extend.transitionDuration / transitionTimingFunction = motion.*
 ```
 
-The imports are relative paths because `libs/design-system/*` is outside the yarn workspaces, so
-there is no `node_modules/@chatic/…` link for Vite's CSS resolver or `require` to follow. That breaks
-the rule that a package can move without its importers changing; when the family moves, these paths move with
-it, or the family joins the workspaces and the imports
-become package names. Nx still sees the
+The imports are relative paths, written when `libs/design-system/*` was outside the yarn workspaces
+and had no `node_modules/@chatic/…` link for Vite's CSS resolver or `require` to follow. The family is
+in the workspaces now (`libs/*/*`, `libs/*/*/*`), so the links exist and the imports can become package
+names; until they do, a move of the family has to move these paths with it. Nx still sees the
 dependency through the `require` in the Tailwind config, so a token change marks the app affected.
 The colour maps are `.cjs` so that the apps' Tailwind content globs (which take in every dependency's
 `.js`) do not read their token names as class names.
