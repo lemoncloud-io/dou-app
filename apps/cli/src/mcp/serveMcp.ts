@@ -161,7 +161,7 @@ export const startMcp = async (
             ...(runtimeHost ? runtimeMethods(runtimeHost) : {}),
             ...(net ? netMethods(net) : {}),
             ...eventMethods(streams),
-            ...cloudGrantMethods({ keys: grantKeys, getSettings }),
+            ...cloudGrantMethods({ keys: grantKeys, getSettings, profiles: grantProfiles }),
             ...ask.methods,
             ...placeMethods({ busy: ask.running }),
             ...(shutdown ? shutdownMethods(shutdown) : {}),

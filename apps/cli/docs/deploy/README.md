@@ -41,7 +41,7 @@ Each run writes `.dou-deploy/run-<UTC stamp>/receipt.json` in the parent of the 
 
 Only a `credential_process` profile is used: the form an access key a cloud owner issued for that cloud takes in the AWS config. Environment keys (`AWS_ACCESS_KEY_ID`, …) and profiles with stored keys are not read. A profile without `credential_process` stops with `not-a-grant-profile`.
 
-The MCP tool `cloud_grant_use` writes such a profile, `dou-<cloudId>`, whose process is `dou aws-credential` ([docs/access-keys](../access-keys/README.md)). That tool writes `~/.aws/config` of the engine's home, while the deploy reads `AWS_CONFIG_FILE` first: a shell that sets it does not see the profile. The deploy still takes any `credential_process` profile; it does not check that the process gives a DoU access key.
+The MCP tool `cloud_grant_use` writes such a profile, `dou-<stage>-<cloudId>`, whose process is `dou aws-credential` ([docs/access-keys](../access-keys/README.md)). That tool writes `~/.aws/config` of the engine's home, while the deploy reads `AWS_CONFIG_FILE` first: a shell that sets it does not see the profile. The deploy still takes any `credential_process` profile; it does not check that the process gives a DoU access key.
 
 ## MCP tools
 

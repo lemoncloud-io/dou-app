@@ -86,11 +86,11 @@ describe('credentialProcessLine', () => {
 describe('createGrantProfileWriter', () => {
     it('makes the folder 0700 and the file 0600 when there is none', async () => {
         const name = await createGrantProfileWriter(COMMAND, home).write(TARGET);
-        expect(name).toBe('dou-1000001');
+        expect(name).toBe('dou-prod-1000001');
         expect(modeOf(join(home, '.aws'))).toBe(0o700);
         expect(modeOf(configFile())).toBe(0o600);
         expect(readFileSync(configFile(), 'utf8')).toBe(
-            `[profile dou-1000001]\nregion = ap-northeast-2\n${OWN_LINE}\n`
+            `[profile dou-prod-1000001]\nregion = ap-northeast-2\n${OWN_LINE}\n`
         );
     });
 
@@ -100,7 +100,7 @@ describe('createGrantProfileWriter', () => {
         await createGrantProfileWriter(COMMAND, home).write(TARGET);
         const after = readFileSync(configFile(), 'utf8');
         expect(after.startsWith(before)).toBe(true);
-        expect(after.slice(before.length)).toBe(`\n[profile dou-1000001]\nregion = ap-northeast-2\n${OWN_LINE}\n`);
+        expect(after.slice(before.length)).toBe(`\n[profile dou-prod-1000001]\nregion = ap-northeast-2\n${OWN_LINE}\n`);
         expect(modeOf(configFile())).toBe(0o640);
     });
 
@@ -108,7 +108,7 @@ describe('createGrantProfileWriter', () => {
         const before = [
             '[profile a]',
             'region = us-east-1',
-            '[profile dou-1000001]',
+            '[profile dou-prod-1000001]',
             'output = json',
             'region = us-west-2',
             'credential_process = /old/dou aws-credential --cloud 1000001 --grant gOLD --profile /home/me/.dou/prod',
@@ -129,25 +129,25 @@ describe('createGrantProfileWriter', () => {
     it('adds a missing region line to its own section', async () => {
         seed(
             'config',
-            `[profile dou-1000001]\ncredential_process = dou aws-credential --cloud 1000001 --grant g --profile ${COMMAND.profileDir}\n`
+            `[profile dou-prod-1000001]\ncredential_process = dou aws-credential --cloud 1000001 --grant g --profile ${COMMAND.profileDir}\n`
         );
         await createGrantProfileWriter(COMMAND, home).write(TARGET);
         expect(readFileSync(configFile(), 'utf8')).toBe(
-            `[profile dou-1000001]\nregion = ap-northeast-2\n${OWN_LINE}\n`
+            `[profile dou-prod-1000001]\nregion = ap-northeast-2\n${OWN_LINE}\n`
         );
     });
 
     it('keeps \\r\\n line ends and a missing last line end', async () => {
-        const before = `[default]\r\nregion = us-east-1\r\n[profile dou-1000001]\r\nregion = x\r\ncredential_process = dou aws-credential --cloud 1000001 --grant g --profile ${COMMAND.profileDir}`;
+        const before = `[default]\r\nregion = us-east-1\r\n[profile dou-prod-1000001]\r\nregion = x\r\ncredential_process = dou aws-credential --cloud 1000001 --grant g --profile ${COMMAND.profileDir}`;
         seed('config', before);
         await createGrantProfileWriter(COMMAND, home).write(TARGET);
         expect(readFileSync(configFile(), 'utf8')).toBe(
-            `[default]\r\nregion = us-east-1\r\n[profile dou-1000001]\r\nregion = ap-northeast-2\r\n${OWN_LINE}`
+            `[default]\r\nregion = us-east-1\r\n[profile dou-prod-1000001]\r\nregion = ap-northeast-2\r\n${OWN_LINE}`
         );
     });
 
     it('writes nothing and answers profile_conflict for a section someone else made', async () => {
-        const before = '[profile dou-1000001]\nregion = us-east-1\naws_access_key_id = AKIDEXAMPLE\n';
+        const before = '[profile dou-prod-1000001]\nregion = us-east-1\naws_access_key_id = AKIDEXAMPLE\n';
         seed('config', before);
         const writer = createGrantProfileWriter(COMMAND, home);
         expect(await codeOf(writer.check('1000001'))).toBe('profile_conflict');
@@ -156,7 +156,10 @@ describe('createGrantProfileWriter', () => {
     });
 
     it('answers profile_conflict for a process that serves another cloud', async () => {
-        seed('config', '[profile dou-1000001]\ncredential_process = dou aws-credential --cloud 1000002 --grant g\n');
+        seed(
+            'config',
+            '[profile dou-prod-1000001]\ncredential_process = dou aws-credential --cloud 1000002 --grant g\n'
+        );
         expect(await codeOf(createGrantProfileWriter(COMMAND, home).write(TARGET))).toBe('profile_conflict');
     });
 
@@ -164,7 +167,7 @@ describe('createGrantProfileWriter', () => {
         ['another DoU profile', '--profile /home/me/.dou/prod-2'],
         ['the other stage', '--profile /home/me/.dou/prod --dev'],
     ])('answers profile_conflict for a section %s wrote', async (_name, tail) => {
-        const before = `[profile dou-1000001]\ncredential_process = dou aws-credential --cloud 1000001 --grant g ${tail}\n`;
+        const before = `[profile dou-prod-1000001]\ncredential_process = dou aws-credential --cloud 1000001 --grant g ${tail}\n`;
         seed('config', before);
         const writer = createGrantProfileWriter(COMMAND, home);
         expect(await codeOf(writer.check('1000001'))).toBe('profile_conflict');
@@ -179,11 +182,11 @@ describe('createGrantProfileWriter', () => {
         symlinkSync(join(home, 'dotfiles', 'aws-config'), configFile());
         await createGrantProfileWriter(COMMAND, home).write(TARGET);
         expect(lstatSync(configFile()).isSymbolicLink()).toBe(true);
-        expect(readFileSync(join(home, 'dotfiles', 'aws-config'), 'utf8')).toContain('[profile dou-1000001]');
+        expect(readFileSync(join(home, 'dotfiles', 'aws-config'), 'utf8')).toContain('[profile dou-prod-1000001]');
     });
 
     it('answers profile_conflict when ~/.aws/credentials holds the same profile, and only reads that file', async () => {
-        const credentials = '[dou-1000001]\naws_access_key_id = AKIDEXAMPLE\n';
+        const credentials = '[dou-prod-1000001]\naws_access_key_id = AKIDEXAMPLE\n';
         seed('credentials', credentials, 0o600);
         const writer = createGrantProfileWriter(COMMAND, home);
         expect(await codeOf(writer.check('1000001'))).toBe('profile_conflict');
@@ -203,8 +206,35 @@ describe('createGrantProfileWriter', () => {
         const writer = createGrantProfileWriter(COMMAND, home);
         await Promise.all([writer.write(TARGET), writer.write({ ...TARGET, cloudId: '1000002' })]);
         const text = readFileSync(configFile(), 'utf8');
-        expect(text).toContain('[profile dou-1000001]');
-        expect(text).toContain('[profile dou-1000002]');
+        expect(text).toContain('[profile dou-prod-1000001]');
+        expect(text).toContain('[profile dou-prod-1000002]');
+    });
+
+    it('keeps the dev and prod profiles of one cloud apart', async () => {
+        const prod = createGrantProfileWriter(COMMAND, home);
+        const dev = createGrantProfileWriter({ ...COMMAND, profileDir: '/home/me/.dou/dev', dev: true }, home);
+        expect(await prod.write(TARGET)).toBe('dou-prod-1000001');
+        expect(await dev.write({ ...TARGET, grantId: 'gdev' })).toBe('dou-dev-1000001');
+        const text = readFileSync(configFile(), 'utf8');
+        expect(text).toContain('[profile dou-prod-1000001]');
+        expect(text).toContain('[profile dou-dev-1000001]');
+        expect([await prod.grantOf('1000001'), await dev.grantOf('1000001')]).toEqual(['g7k2m9qx4btc', 'gdev']);
+    });
+
+    it('reads back the grant only from a profile this DoU profile wrote', async () => {
+        const writer = createGrantProfileWriter(COMMAND, home);
+        expect(await writer.grantOf('1000001')).toBeUndefined();
+        seed(
+            'config',
+            '[profile dou-prod-1000001]\ncredential_process = other aws-credential --cloud 1000001 --grant g\n'
+        );
+        expect(await writer.grantOf('1000001')).toBeUndefined();
+        seed('config', `[profile dou-prod-1000001]\n${OWN_LINE.replace('/prod', '/prod-2')}\n`);
+        expect(await writer.grantOf('1000001')).toBeUndefined();
+        seed('config', '');
+        await writer.write(TARGET);
+        expect(await writer.grantOf('1000001')).toBe('g7k2m9qx4btc');
+        expect(await writer.grantOf('../x')).toBeUndefined();
     });
 
     it('never writes key values, only the command that asks the engine', async () => {

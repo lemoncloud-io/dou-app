@@ -129,7 +129,7 @@ export const cloudGrantTools = ({ getSettings, cloud, keys, profiles }: CloudGra
             name: 'cloud_grant_use',
             annotations: RECEIVES_KEY,
             description:
-                'Get a one-hour AWS key from a DoU access key (grant) and write the AWS profile dou-<cloudId> to ~/.aws/config, so AWS commands run with AWS_PROFILE=dou-<cloudId>. The profile asks this DoU engine for a fresh key by itself when the key nears its end (refresh: auto). Answers { profile, region, expiresAt, refresh, shell, canCreateApps, apps }; the key values never leave the engine. Without grantId the one active grant of yours for the cloud is used. Errors: no_grant, choose_grant (several are active; pass grantId), grant_ended, grant_disabled, rate_limited, aws_failed, seal_failed, profile_conflict (a profile of that name was not made by DoU), signed_out.',
+                'Get a one-hour AWS key from a DoU access key (grant) and write the AWS profile dou-<stage>-<cloudId> to ~/.aws/config, so AWS commands run with AWS_PROFILE=dou-<stage>-<cloudId>. The profile asks this DoU engine for a fresh key by itself when the key nears its end (refresh: auto). Answers { profile, region, expiresAt, refresh, shell, canCreateApps, apps }; the key values never leave the engine. Without grantId the one active grant of yours for the cloud is used. Errors: no_grant, choose_grant (several are active; pass grantId), grant_ended, grant_disabled, rate_limited, aws_failed, seal_failed, profile_conflict (a profile of that name was not made by DoU), signed_out.',
             inputSchema: {
                 type: 'object',
                 properties: { cloudId: { type: 'string' }, grantId: { type: 'string' } },
@@ -180,12 +180,17 @@ export const cloudGrantTools = ({ getSettings, cloud, keys, profiles }: CloudGra
     ];
 };
 
+export const NOT_IN_PROFILE_MESSAGE =
+    'This DoU profile gives AWS keys only for the access key its AWS profile names. To use another one, run cloud_grant_use.';
+
 export const cloudGrantMethods = ({
     keys,
     getSettings,
+    profiles,
 }: {
     keys: GrantKeys;
     getSettings: () => Settings;
+    profiles: Pick<GrantProfileWriter, 'grantOf'>;
 }): Record<string, RpcMethod> => ({
     [AWS_CREDENTIAL_METHOD]: async params => {
         if (getSettings().tier === 'off') {
@@ -194,6 +199,9 @@ export const cloudGrantMethods = ({
         const input = asParams(params);
         const cloudId = idParam(input, 'cloudId', true) as string;
         const grantId = idParam(input, 'grantId', true) as string;
+        if ((await profiles.grantOf(cloudId)) !== grantId) {
+            throw new AgentToolError('grant_not_in_profile', NOT_IN_PROFILE_MESSAGE);
+        }
         const key = await keys.get(cloudId, grantId);
         return {
             Version: 1,

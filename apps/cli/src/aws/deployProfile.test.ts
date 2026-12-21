@@ -33,17 +33,18 @@ describe('the deploy reads the profile cloud_grant_use writes', () => {
         ['node and a script', ['/opt/node/bin/node', '/opt/dou/main.mjs'], '/home/me/.dou/prod', false],
         ['shell characters', ['/opt/dou $x/bin/dou'], "/home/me/it's/`p`;q", false],
     ])('runs the aws-credential command for %s and takes its keys', async (_name, program, profileDir, dev) => {
-        await createGrantProfileWriter({ program, profileDir, dev }, home).write({
+        const name = await createGrantProfileWriter({ program, profileDir, dev }, home).write({
             cloudId: '1000001',
             grantId: 'g7k2m9qx4btc',
             region: 'ap-northeast-2',
         });
+        expect(name).toBe(dev ? 'dou-dev-1000001' : 'dou-prod-1000001');
         const runs: string[][] = [];
         const runProcess: RunProcess = async argv => {
             runs.push(argv);
             return { code: 0, stdout: answer('2027-01-15T08:00:00.000Z'), timedOut: false };
         };
-        const loaded = await loadProfileCredentials('dou-1000001', {
+        const loaded = await loadProfileCredentials(name, {
             env: {},
             home,
             runProcess,
@@ -63,7 +64,7 @@ describe('the deploy reads the profile cloud_grant_use writes', () => {
             ],
         ]);
         expect(loaded).toEqual({
-            profile: 'dou-1000001',
+            profile: name,
             region: 'ap-northeast-2',
             expiresAt: '2027-01-15T08:00:00.000Z',
             ...SEAL_VECTOR.plain,

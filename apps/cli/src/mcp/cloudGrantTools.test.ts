@@ -12,6 +12,7 @@ import { AWS_CREDENTIAL_METHOD } from '../aws/awsConfig';
 import {
     CLOUD_GRANT_ASK_TOOLS,
     CLOUD_GRANT_READ_TOOLS,
+    NOT_IN_PROFILE_MESSAGE,
     cloudGrantMethods,
     cloudGrantTools,
     receiveThrough,
@@ -205,11 +206,11 @@ describe('cloud grant tools', () => {
         const { run, relay } = setup();
         const result = await run('cloud_grant_use', { cloudId: '1000001' });
         expect(result).toEqual({
-            profile: 'dou-1000001',
+            profile: 'dou-prod-1000001',
             region: 'ap-northeast-2',
             expiresAt: new Date(NOW + 3600_000).toISOString(),
             refresh: 'auto',
-            shell: 'AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and AWS_SESSION_TOKEN in the shell override this profile. Unset them, then run AWS commands with AWS_PROFILE=dou-1000001.',
+            shell: 'AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and AWS_SESSION_TOKEN in the shell override this profile. Unset them, then run AWS commands with AWS_PROFILE=dou-prod-1000001.',
             canCreateApps: false,
             apps: [{ app: 'my-shop', perms: ['read', 'edit'] }],
         });
@@ -231,7 +232,7 @@ describe('cloud grant tools', () => {
 
     it('stops at profile_conflict before asking for a key', async () => {
         mkdirSync(join(home, '.aws'));
-        writeFileSync(join(home, '.aws', 'config'), '[profile dou-1000001]\nregion = us-east-1\n');
+        writeFileSync(join(home, '.aws', 'config'), '[profile dou-prod-1000001]\nregion = us-east-1\n');
         const { run, relay } = setup();
         expect(await codeOf(run('cloud_grant_use', { cloudId: '1000001', grantId: 'g1' }))).toBe('profile_conflict');
         expect(relay.calls).toHaveLength(0);
@@ -255,11 +256,12 @@ describe('dou/aws-credential', () => {
         const relay = fakeGrantRelay({ now: () => NOW });
         if (fail) relay.fail(fail);
         const keys = createGrantKeys({ receive: relay.receive, now: () => NOW });
+        const profiles = { grantOf: async (cloudId: string) => (cloudId === '1000001' ? 'g1' : undefined) };
         return createMcpHandler({
             tools: [],
             name: 'dou',
             version: '0',
-            methods: cloudGrantMethods({ keys, getSettings: () => ({ ...defaultSettings(), tier }) }),
+            methods: cloudGrantMethods({ keys, getSettings: () => ({ ...defaultSettings(), tier }), profiles }),
         });
     };
     const ask = async (handler: ReturnType<typeof handlerFor>, params: unknown) =>
@@ -290,6 +292,34 @@ describe('dou/aws-credential', () => {
     it('gives no key while agent access is off', async () => {
         const answer = await ask(handlerFor(undefined, 'off'), { cloudId: '1000001', grantId: 'g1' });
         expect(answer.error).toMatchObject({ code: -32000, data: { code: 'tier_off' } });
+    });
+
+    it('gives keys only for the grant the AWS profile names', async () => {
+        const other = await ask(handlerFor(), { cloudId: '1000001', grantId: 'g2' });
+        expect(other.error).toEqual({
+            code: -32000,
+            message: NOT_IN_PROFILE_MESSAGE,
+            data: { code: 'grant_not_in_profile' },
+        });
+        const unknown = await ask(handlerFor(), { cloudId: '1000002', grantId: 'g1' });
+        expect(unknown.error).toMatchObject({ data: { code: 'grant_not_in_profile' } });
+    });
+
+    it('serves the grant cloud_grant_use wrote and refuses one it did not', async () => {
+        const { run, relay } = setup();
+        await run('cloud_grant_use', { cloudId: '1000001', grantId: 'g1' });
+        const keys = createGrantKeys({ receive: relay.receive, now: () => NOW });
+        const profiles = createGrantProfileWriter({ program: ['dou'], profileDir: '/p', dev: false }, home);
+        const handler = createMcpHandler({
+            tools: [],
+            name: 'dou',
+            version: '0',
+            methods: cloudGrantMethods({ keys, getSettings: () => ({ ...defaultSettings(), tier: 'read' }), profiles }),
+        });
+        expect((await ask(handler, { cloudId: '1000001', grantId: 'g1' })).error).toBeUndefined();
+        expect((await ask(handler, { cloudId: '1000001', grantId: 'g2' })).error).toMatchObject({
+            data: { code: 'grant_not_in_profile' },
+        });
     });
 
     it('refuses a call without both ids', async () => {

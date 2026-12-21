@@ -10,7 +10,7 @@ import { createGrantKeys } from '../aws/grantKeys';
 import { SEAL_VECTOR, fakeGrantRelay, httpError } from '../aws/testing/sealVector';
 import type { Boot } from '../boot';
 import { runCli } from '../cli';
-import { cloudGrantMethods } from '../mcp/cloudGrantTools';
+import { NOT_IN_PROFILE_MESSAGE, cloudGrantMethods } from '../mcp/cloudGrantTools';
 import { endpointFile } from '../mcp/paths';
 import { createMcpHandler } from '../mcp/server';
 import { listenMcp } from '../mcp/socket';
@@ -38,7 +38,7 @@ const capture = () => {
     return { io: { out: (line: string) => out.push(line), err: (line: string) => err.push(line) }, out, err };
 };
 
-const serveEngine = async (fail?: Error) => {
+const serveEngine = async (fail?: Error, profileGrant = 'g1') => {
     const relay = fakeGrantRelay({ now: () => NOW });
     if (fail) relay.fail(fail);
     const keys = createGrantKeys({ receive: relay.receive, now: () => NOW });
@@ -46,7 +46,11 @@ const serveEngine = async (fail?: Error) => {
         tools: [],
         name: 'dou',
         version: '0',
-        methods: cloudGrantMethods({ keys, getSettings: () => ({ ...defaultSettings(), tier: 'write' }) }),
+        methods: cloudGrantMethods({
+            keys,
+            getSettings: () => ({ ...defaultSettings(), tier: 'write' }),
+            profiles: { grantOf: async cloudId => (cloudId === '1000001' ? profileGrant : undefined) },
+        }),
     });
     const listener = await listenMcp(profile, handler);
     close = () => listener.close();
@@ -72,7 +76,7 @@ const noBoot: Boot = async () => {
 
 describe('dou aws-credential', () => {
     it('prints only the credential_process JSON line on stdout', async () => {
-        const relay = await serveEngine();
+        const relay = await serveEngine(undefined, 'g7k2m9qx4btc');
         const { io, out, err } = capture();
         const code = await runCli(
             ['--profile', profile, 'aws-credential', '--cloud', '1000001', '--grant', 'g7k2m9qx4btc'],
@@ -105,6 +109,17 @@ describe('dou aws-credential', () => {
         const { io, out, err } = capture();
         const code = await awsCredentialCommand({ io, profile, cloudId: '1000001', grantId: 'g1' });
         expect([code, out, err]).toEqual([1, [], [line]]);
+    });
+
+    it.each([
+        ['another key of the same cloud', '1000001', 'g2'],
+        ['a cloud with no DoU profile', '1000002', 'g1'],
+    ])('gives no key for %s and asks the relay nothing', async (_case, cloudId, grantId) => {
+        const relay = await serveEngine();
+        const { io, out, err } = capture();
+        const code = await awsCredentialCommand({ io, profile, cloudId, grantId });
+        expect([code, out, err]).toEqual([1, [], [NOT_IN_PROFILE_MESSAGE]]);
+        expect(relay.calls).toEqual([]);
     });
 
     it('ends 1 with the open failure when the box cannot be opened', async () => {

@@ -11,7 +11,7 @@ export const AWS_CREDENTIAL_METHOD = 'dou/aws-credential';
 
 const ID_RE = /^[A-Za-z0-9_-]{1,56}$/;
 
-export const grantProfileName = (cloudId: string): string => `dou-${cloudId}`;
+export const grantProfileName = (cloudId: string, dev: boolean): string => `dou-${dev ? 'dev' : 'prod'}-${cloudId}`;
 
 export const isGrantId = (value: unknown): value is string => typeof value === 'string' && ID_RE.test(value);
 
@@ -30,6 +30,7 @@ export interface GrantProfileCommand {
 export interface GrantProfileWriter {
     check(cloudId: string): Promise<void>;
     write(target: GrantProfileTarget): Promise<string>;
+    grantOf(cloudId: string): Promise<string | undefined>;
 }
 
 const quoteWord = (word: string): string => {
@@ -197,9 +198,9 @@ export const createGrantProfileWriter = (
 
     const check = async (cloudId: string): Promise<void> => {
         if (!isGrantId(cloudId)) throw new AgentToolError('bad_params', 'cloudId must be a DoU cloud id');
-        const name = grantProfileName(cloudId);
-        await checkCredentials(name);
         const own = commandNow();
+        const name = grantProfileName(cloudId, own.dev);
+        await checkCredentials(name);
         const text = (await readText(await configTarget())) ?? '';
         if (updateConfigText(text, name, 'x', 'x', line => isOwnCredentialProcess(line, cloudId, own)) === null) {
             throw conflict(name, shownConfig);
@@ -214,10 +215,10 @@ export const createGrantProfileWriter = (
                     'The cloud id, key id or region is not usable in an AWS profile.'
                 );
             }
-            const name = grantProfileName(cloudId);
+            const own = commandNow();
+            const name = grantProfileName(cloudId, own.dev);
             await checkCredentials(name);
             await mkdir(dir, { recursive: true, mode: 0o700 });
-            const own = commandNow();
             const target = await configTarget();
             const existing = await readText(target);
             const mode = existing === null ? 0o600 : (await stat(target)).mode & 0o777;
@@ -233,5 +234,22 @@ export const createGrantProfileWriter = (
             return name;
         });
 
-    return { check, write };
+    const grantOf = async (cloudId: string): Promise<string | undefined> => {
+        if (!isGrantId(cloudId)) return undefined;
+        const own = commandNow();
+        const text = await readText(await configTarget());
+        if (text === null) return undefined;
+        const lines = splitLines(text);
+        const section = findSection(lines, configTitle(grantProfileName(cloudId, own.dev)));
+        if (!section) return undefined;
+        const at = keyLine(lines, section, 'credential_process');
+        const line = at < 0 ? undefined : lines[at];
+        if (line === undefined) return undefined;
+        const value = valueOf(line);
+        if (!isOwnCredentialProcess(value, cloudId, own)) return undefined;
+        const grantId = flagValue(splitCommand(value), '--grant');
+        return isGrantId(grantId) ? grantId : undefined;
+    };
+
+    return { check, write, grantOf };
 };
