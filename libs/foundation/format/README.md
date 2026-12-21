@@ -19,8 +19,9 @@ a browser load it as it is. Folders and tags follow
 | `formatDate.ts`      | `formatDate(timestamp, fallback)` — locale string, or the fallback for a missing value           |
 | `localeDate.ts`      | clock, short, long, full, day-heading and list-time labels in the i18next language; `HH:MM`      |
 | `createQueryKeys.ts` | `createQueryKeys(resource)` — `all`, `list`, `detail` and `invalidateList` keys for one resource |
+| `storeUrls.ts`       | `STORE_URLS` and `getStoreUrl(platform)` — the phone app's App Store and Google Play listings    |
 
-The entry `@chatic/format` holds `inviteLink`, `formatDate` and `createQueryKeys`; the phone helpers are the
+The entry `@chatic/format` holds `inviteLink`, `formatDate`, `createQueryKeys` and `storeUrls`; the phone helpers are the
 subpath `@chatic/format/phone` and the locale date labels the subpath `@chatic/format/locale-date` (see
 below). Its consumers import this package.
 
@@ -69,6 +70,13 @@ below). Its consumers import this package.
   `readMobileNumber`, which needs the country the picker chose.
 - **`readLocaleCountry` reads `navigator.language` when there is a `navigator`**, and returns `null`
   otherwise, so the package stays loadable where there is none.
+
+## Store links
+
+`STORE_URLS` holds the App Store and Google Play listings of the phone app; `getStoreUrl(platform)` returns
+the listing for `'ios'` or `'android'` and `undefined` for anything else. desktop-web points users to the phone
+app with them, and the phone shell's update prompt opens them (`apps/mobile`, `@chatic/host-mobile`). They live
+here, not in a host package, because both a `platform:web` app and the `platform:mobile` shell read them.
 
 ## Verify
 
