@@ -16,7 +16,8 @@ git --no-pager status --porcelain
   those (`yarn gate` does it). A full `run-many` is not worth its wall-clock.
 - Typecheck a lib with `tsc -b libs/<name>/tsconfig.json`; `tsc --noEmit` checks zero files there.
 - Phantom type errors after a move or a dependency bump: `rm -rf` the stale `dist`/`out-tsc` and recheck.
-- A new workspace lib dependency needs `nx sync`; CI does not catch a missed project reference.
+- A new workspace lib dependency needs `nx sync`; CI's script tests fail on a project reference `nx sync:check`
+  reports beyond the known gaps in `scripts/__tests__/hand-kept-lists.test.js`.
 - `apps/web` test files are outside `web:typecheck`; typecheck them with `tsc -p` and a scratch build-info file.
 - After integrating parallel work, run the gate again: pieces that each pass can fail together.
 - Read the exclusions in `.github/workflows/verify.yml` every time. An affected project on that list is run by

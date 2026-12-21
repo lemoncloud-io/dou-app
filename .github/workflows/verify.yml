@@ -203,7 +203,9 @@ jobs:
               if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
               run: yarn check:internal-paths
 
-            # The repository scripts' own tests (scripts/__tests__), which no Nx project runs.
+            # The repository scripts' own tests (scripts/__tests__), which no Nx project runs. They also
+            # compare the hand-kept lists (tsconfig, jest mappers, workspaces, path filters, REVIEW.md)
+            # with the Nx graph.
             - name: Script tests
               if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
               run: npx jest --config scripts/jest.config.js
@@ -390,8 +392,9 @@ jobs:
     # through a separate step until the root
     # `workspaces` array was fixed to `libs/*` — it still named `libs/bridge` and
     # `libs/socket`, neither of which exists, so nx inferred no `test` target for them and
-    # `run-many` skipped them silently. They are covered by the test jobs below now, and so is
-    # `@chatic/bridges`, whose `yarn test` could not resolve jest for the same reason.
+    # `run-many` skipped them silently. They are covered by the test jobs below now, and so are
+    # the bridge packages under `libs/bridge/`, whose `yarn test` could not resolve jest for the
+    # same reason.
     test:
         needs: base
         name: test · ${{ matrix.shard }}/4

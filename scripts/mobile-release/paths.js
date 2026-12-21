@@ -111,6 +111,7 @@ module.exports = {
     allProjectRoots,
     binaryRoots,
     reachesBinary,
+    isInBinaryFile,
     isNativeSource,
     isPermissionFile,
     addedPermissions,
