@@ -4,7 +4,9 @@
 > [ADR-0376](./0376-the-runtime-is-one-headless-package-a-react-binding-and-platform-adapters.md), decision 4
 > superseded by [ADR-0375](./0375-platform-implementations-live-in-libs-as-families-of-one-port.md) and
 > ADR-0376, decision 5's layer tags amended by
-> [ADR-0377](./0377-every-project-carries-a-layer-a-platform-and-a-form-factor-tag-and-folders-group-families.md)
+> [ADR-0377](./0377-every-project-carries-a-layer-a-platform-and-a-form-factor-tag-and-folders-group-families.md),
+> decision 5's app path rule widened on 2026-12-21 to every `layer:app` project with a `src/config/`, `apps/mobile`
+> included (see decision 5)
 > · Decided: 2026-11-18 · Implemented: `refactor/runtime-facade-and-app-configs`
 > · Scope: `libs/runtime` (renamed from `libs/app-runtime`), `libs/runtime-client`, `libs/runtime-web`,
 > `libs/runtime-mobile`, `libs/config` (`port.engine`), removed `libs/host`; `apps/web`,
@@ -93,7 +95,11 @@ family in `libs/` (ADR-0375); the shell readers and `.shell` adapters go to `@ch
   them through `@chatic/runtime`. The one other file allowed is `apps/web/src/testing/settings.ts`, a
   test-only helper that wires `config.init` so the tests can seed settings. The rule does not cover the
   React Native app, `apps/mobile`: its runtime host services import `@chatic/runtime-mobile` by design
-  (see below).
+  (see below). _(Widened 2026-12-21: the rule is now generated for every `layer:app` project with a
+  `src/config/`, so it covers `apps/mobile`, whose own adapter and cache engine — `@chatic/runtime-mobile`,
+  `@chatic/db-sqlite`, `@chatic/db-sqlite-op` — stay open to its call part until that wiring moves into
+  `src/config/`. `src/testing/settings.ts` is skipped in any app that has one; the remaining exceptions are
+  `tools/eslint-rules/app-call-part-allowlist.js`.)_
 - **New layer tags** _(renamed or retired by ADR-0377)_. `layer:bridge` and `layer:ui` join the layer tags ADR-0301 added, with module
   boundary constraints of their own; `@chatic/db` is tagged `layer:adapter`, which is what it is to the
   runtime.

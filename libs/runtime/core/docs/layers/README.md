@@ -57,7 +57,7 @@ flowchart TD
 | `layer:feature`      | anything not tagged `layer:foundation`, `layer:contract`, `layer:runtime` or `layer:feature`; React or React Native                                                                                                                                                          |
 | `layer:app`          | another app — every library layer is open to it; which entry points it calls is the import rules' job                                                                                                                                                                        |
 
-The `ui`, `bridge`, `feature` and `app` rows are [ADR-0443](../../../../../docs/adr/0443-ui-bridge-feature-and-app-layers-take-only-the-layers-they-use.md), which puts `ui` below the binding.
+The `ui`, `bridge`, `feature` and `app` rows are [ADR-0444](../../../../../docs/adr/0444-ui-bridge-feature-and-app-layers-take-only-the-layers-they-use.md), which puts `ui` below the binding.
 
 Two packages carry `platform:any` while they are web in practice: `@chatic/db-indexeddb` (its
 phone importers moved to `@chatic/db-bridge`, so it can narrow to `web`) and `@chatic/chatic-apps-sdk` (its

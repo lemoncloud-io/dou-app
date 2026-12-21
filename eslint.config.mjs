@@ -3,10 +3,11 @@ import unusedImports from 'eslint-plugin-unused-imports';
 import importPlugin from 'eslint-plugin-import';
 import reactHooks from 'eslint-plugin-react-hooks';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import appCallPartAllowlist from './tools/eslint-rules/app-call-part-allowlist.js';
 import hostFactsAllowlist from './tools/eslint-rules/host-facts-allowlist.js';
 
 /**
@@ -457,6 +458,124 @@ const APP_CALL_PART_PATTERNS = [
     { group: ['@chatic/runtime/*'], message: BINDING_MESSAGE },
 ];
 
+const readProject = root => {
+    const read = file => {
+        try {
+            return JSON.parse(readFileSync(path.join(REPO_ROOT, root, file), 'utf8'));
+        } catch {
+            return null;
+        }
+    };
+    const project = read('project.json');
+    const pkg = read('package.json');
+    const tags = [...new Set([...(project?.tags ?? []), ...(pkg?.nx?.tags ?? [])])];
+    return tags.length ? { root, name: pkg?.name ?? project?.name, tags } : null;
+};
+
+const PROJECT_SEARCH_SKIPS = new Set(['node_modules', 'dist', 'out', 'src', 'ios', 'android', 'target']);
+
+const projectsUnder = dir =>
+    readdirSync(path.join(REPO_ROOT, dir), { withFileTypes: true })
+        .filter(entry => entry.isDirectory() && !PROJECT_SEARCH_SKIPS.has(entry.name) && !entry.name.startsWith('.'))
+        .flatMap(entry => {
+            const root = `${dir}/${entry.name}`;
+            const project = readProject(root);
+            return [...(project ? [project] : []), ...projectsUnder(root)];
+        });
+
+const LIB_PROJECTS = projectsUnder('libs');
+
+const NATIVE_HOST_ADAPTERS = {
+    'platform:mobile': ['@chatic/runtime-mobile', '@chatic/db-sqlite', '@chatic/db-sqlite-op'],
+};
+
+for (const [platform, names] of Object.entries(NATIVE_HOST_ADAPTERS)) {
+    for (const name of names) {
+        const lib = LIB_PROJECTS.find(project => project.name === name);
+        if (
+            !lib?.tags.includes('layer:adapter') ||
+            !(lib.tags.includes(platform) || lib.tags.includes('platform:any'))
+        ) {
+            throw new Error(
+                `eslint.config.mjs: ${name} is opened to ${platform} apps but is not a layer:adapter package for ${platform} or platform:any`
+            );
+        }
+    }
+}
+
+const ownAdapters = app =>
+    new Set(
+        Object.entries(NATIVE_HOST_ADAPTERS)
+            .filter(([platform]) => app.tags.includes(platform))
+            .flatMap(([, names]) => names)
+    );
+
+const openPatterns = (patterns, open) =>
+    patterns
+        .map(pattern => ({
+            ...pattern,
+            group: pattern.group.flatMap(entry => {
+                if ([...open].some(name => entry === `${name}/*`)) return [];
+                if (!entry.endsWith('-*')) return [entry];
+                const prefix = entry.slice(0, -1);
+                if (![...open].some(name => name.startsWith(prefix))) return [entry];
+                return LIB_PROJECTS.map(lib => lib.name)
+                    .filter(name => name.startsWith(prefix) && !open.has(name))
+                    .flatMap(name => [name, `${name}/*`]);
+            }),
+        }))
+        .filter(pattern => pattern.group.length > 0);
+
+// An app's call part reaches the runtime through @chatic/runtime-react alone — the lists say what and
+// why. The declaration and the entry that starts it are the exceptions, and so is the one test
+// helper that seeds settings for the tests (`src/testing/settings.ts`). Tests that only
+// `jest.mock` one of these packages need no exception: a mock is not an import.
+const APP_CALL_PART_BLOCKS = projectsUnder('apps')
+    .filter(app => app.tags.includes('layer:app') && existsSync(path.join(REPO_ROOT, app.root, 'src/config')))
+    .flatMap(app => {
+        const open = ownAdapters(app);
+        const patterns = openPatterns(APP_CALL_PART_PATTERNS, open);
+        const rule = opened => [
+            'error',
+            {
+                paths: APP_CALL_PART_PATHS.filter(entry => !open.has(entry.name) && !opened.includes(entry.name)),
+                patterns: app.tags.includes('formfactor:desktop')
+                    ? [...patterns, { group: ['@chatic/design-system-primitives/*'], message: UI_KIT_MESSAGE }]
+                    : patterns,
+            },
+        ];
+        return [
+            {
+                basePath: REPO_ROOT,
+                files: [`${app.root}/src/**/*.ts`, `${app.root}/src/**/*.tsx`],
+                ignores: [
+                    `${app.root}/src/config/**`,
+                    `${app.root}/src/main.tsx`,
+                    ...(existsSync(path.join(REPO_ROOT, app.root, 'src/testing/settings.ts'))
+                        ? [`${app.root}/src/testing/settings.ts`]
+                        : []),
+                ],
+                rules: { '@typescript-eslint/no-restricted-imports': rule([]) },
+            },
+            ...appCallPartAllowlist
+                .filter(entry => entry.file.startsWith(`${app.root}/`))
+                .map(entry => {
+                    const source = readFileSync(path.join(REPO_ROOT, entry.file), 'utf8');
+                    const stale = entry.opens.filter(name => !source.includes(`from '${name}'`));
+                    if (stale.length > 0) {
+                        throw new Error(
+                            `eslint.config.mjs: ${entry.file} no longer imports ${stale.join(', ')}; take it off tools/eslint-rules/app-call-part-allowlist.js`
+                        );
+                    }
+                    return {
+                        basePath: REPO_ROOT,
+                        files: [entry.file],
+                        rules: { '@typescript-eslint/no-restricted-imports': rule(entry.opens) },
+                    };
+                }),
+        ];
+    });
+
 const STORAGE_MESSAGE =
     "Reach web storage through a store from the storage family (@chatic/storage-*) — take the one your app's `app/storage` hands out (`deviceStore`, `tabStore`, …); see libs/storage/README.md.";
 
@@ -709,38 +828,7 @@ export default [
             ],
         },
     },
-    {
-        // An app's call part reaches the runtime through @chatic/runtime-react alone — the lists say what and
-        // why. The declaration and the entry that starts it are the exceptions, and so is the one test
-        // helper that seeds settings for the tests (`apps/web/src/testing/settings.ts`). Tests that only
-        // `jest.mock` one of these packages need no exception: a mock is not an import.
-        basePath: REPO_ROOT,
-        files: ['apps/web/src/**/*.ts', 'apps/web/src/**/*.tsx'],
-        ignores: ['apps/*/src/config/**', 'apps/*/src/main.tsx', 'apps/web/src/testing/settings.ts'],
-        rules: {
-            '@typescript-eslint/no-restricted-imports': [
-                'error',
-                { paths: APP_CALL_PART_PATHS, patterns: APP_CALL_PART_PATTERNS },
-            ],
-        },
-    },
-    {
-        basePath: REPO_ROOT,
-        files: ['apps/desktop-web/src/**/*.ts', 'apps/desktop-web/src/**/*.tsx'],
-        ignores: ['apps/desktop-web/src/config/**', 'apps/desktop-web/src/main.tsx'],
-        rules: {
-            '@typescript-eslint/no-restricted-imports': [
-                'error',
-                {
-                    paths: APP_CALL_PART_PATHS,
-                    patterns: [
-                        ...APP_CALL_PART_PATTERNS,
-                        { group: ['@chatic/design-system-primitives/*'], message: UI_KIT_MESSAGE },
-                    ],
-                },
-            ],
-        },
-    },
+    ...APP_CALL_PART_BLOCKS,
     {
         // Log tags against the trigger catalogue. Warnings only (see the rule). Tests are left out —
         // their tags are fixtures — and so are the two desktop apps, which are outside this round of

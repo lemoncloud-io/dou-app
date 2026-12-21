@@ -1,4 +1,4 @@
-# ADR-0443: The ui, bridge, feature and app layers take only the layers they use
+# ADR-0444: The ui, bridge, feature and app layers take only the layers they use
 
 > Status: Accepted · Decided: 2026-12-21 · Implemented: `refactor/hardening-p1-layer-rules`
 > · Scope: the `layer:ui`, `layer:bridge`, `layer:feature` and `layer:app` module boundary constraints in

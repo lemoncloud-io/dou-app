@@ -61,7 +61,11 @@ An app has two parts. The **declaration part** — its `src/config/` and its ent
 `@chatic/runtime-web` or `@chatic/runtime-mobile`, names an adapter per port, publishes the host's
 ports and starts the runtime. The **call part** — every screen, hook and feature module — imports
 `@chatic/runtime-react` and nothing below it (UI kits, the bridges' logger and tools aside). That package
-holds hooks, components and re-exports only. The facade groups here re-export only; the logic sits
+holds hooks, components and re-exports only. The lint holding that line (`no-restricted-imports` in the root `eslint.config.mjs`) is generated for every
+`layer:app` project with a `src/config/`. A `platform:mobile` app is the native host: its own adapter and cache engine (`@chatic/runtime-mobile`,
+`@chatic/db-sqlite`, `@chatic/db-sqlite-op`) stay open to its call part until its runtime and storage wiring moves
+into `src/config/`. The files that still import a closed package are listed with their reason in
+[`tools/eslint-rules/app-call-part-allowlist.js`](../../../tools/eslint-rules/README.md#app-call-part-allow-list). The facade groups here re-export only; the logic sits
 beside them in [`src/api/`](./docs/api/README.md) (the commands and reads through the engine), in the
 engine, or in the core packages. [`src/api/facade.test.ts`](./src/api/facade.test.ts) and its twin in
 `react/src/` hold that line by reading the source: every group barrel is made of `export … from`
