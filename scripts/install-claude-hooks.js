@@ -56,12 +56,29 @@ const readJson = file => {
     }
 };
 
+const SHARED_RULES = ['deny', 'ask'];
+
+const withSharedRules = (permissions = {}, shared = {}) => {
+    const merged = { ...permissions };
+    for (const key of SHARED_RULES) {
+        const rules = [...(permissions[key] ?? []), ...(shared[key] ?? [])];
+        if (rules.length > 0) merged[key] = [...new Set(rules)];
+    }
+    return merged;
+};
+
 const install = target => {
     const current = readJson(target);
-    const hooks = readJson(SETTINGS).hooks;
-    if (JSON.stringify(current.hooks) === JSON.stringify(hooks)) return 'unchanged';
+    const source = readJson(SETTINGS);
+    const next = {
+        ...current,
+        hooks: source.hooks,
+        permissions: withSharedRules(current.permissions, source.permissions),
+    };
+    if (Object.keys(next.permissions).length === 0) delete next.permissions;
+    if (JSON.stringify(next) === JSON.stringify(current)) return 'unchanged';
     fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, `${JSON.stringify({ ...current, hooks }, null, 4)}\n`);
+    fs.writeFileSync(target, `${JSON.stringify(next, null, 4)}\n`);
     return current.hooks ? 'updated' : 'installed';
 };
 
@@ -71,7 +88,7 @@ if (require.main === module) {
         flag === -1
             ? path.join(mainCheckout(ROOT), '.claude', 'settings.local.json')
             : path.resolve(process.argv[flag + 1]);
-    console.log(`${install(target)}: hooks in ${target}`);
+    console.log(`${install(target)}: hooks and shared permission rules in ${target}`);
 }
 
 module.exports = { hookCommand, hooksConfig, install, mainCheckout };

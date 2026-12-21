@@ -32,10 +32,13 @@ code through, and exits 0 when the checkout has no such hook. The commands are g
 `scripts/install-claude-hooks.js`; a test fails when `settings.json` drifts from it.
 
 `yarn hooks:install` copies the same `hooks` block into the main checkout's `.claude/settings.local.json`,
-which no branch tracks, so the hooks stay on whichever branch the main checkout is on. It also holds each
+which no branch tracks, so the hooks stay on whichever branch the main checkout is on. It also adds the
+`permissions.deny` and `permissions.ask` rules of `settings.json` to the ones already there, without removing any
+([ADR-0439](../../docs/adr/0439-irreversible-commands-are-denied-and-releases-ask-first.md)), so a rule dropped from
+`settings.json` stays in a local file until it is deleted by hand. The local file also holds each
 developer's own permissions with home-directory paths, so `check:internal-paths` fails if it, `.claude/launch.json`
 or a `.DS_Store` is ever tracked. Run it once per clone
-and again after the hook list in `settings.json` changes. When the main checkout's branch also has
-`settings.json`, Claude Code sees identical commands and runs each once.
+and again after the hook list or the permission rules in `settings.json` change. When the main checkout's branch
+also has `settings.json`, Claude Code sees identical commands and runs each once.
 
 The same root applies to `.claude/skills/` and `.claude/agents/`: desktop sessions see the main checkout's.
