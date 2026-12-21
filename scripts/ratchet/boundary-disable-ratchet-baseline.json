@@ -1,16 +1,5 @@
 {
-    "apps/mobile/src/app/hooks/useAppVersionCheck.ts": 1,
-    "apps/mobile/src/app/services/appRestart/index.ts": 2,
-    "apps/mobile/src/app/services/index.ts": 1,
-    "apps/mobile/src/app/services/provider.ts": 2,
-    "apps/mobile/src/app/services/runtime/restartOnSessionEnd.ts": 1,
-    "apps/mobile/src/app/services/runtime/sessionOwnerSwitch.ts": 1,
-    "apps/mobile/src/app/webview/hooks/smsHandlers.test.ts": 1,
-    "apps/mobile/src/app/webview/hooks/useClipboardHandler.test.ts": 1,
-    "apps/mobile/src/app/webview/hooks/useDeepLinkNavigation.ts": 2,
-    "apps/mobile/src/app/webview/utils/urlTrust.ts": 1,
     "libs/contracts/ports/src/host/checkout.ts": 1,
-    "libs/host/mobile/src/version/VersionService.ts": 1,
     "libs/runtime/react/src/data/hooks/useSendImages.test.ts": 1,
     "libs/runtime/react/src/data/hooks/useSendImages.ts": 1,
     "libs/runtime/react/src/socket/sync/backgroundReceiveScenario.test.ts": 1
