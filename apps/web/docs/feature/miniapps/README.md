@@ -18,12 +18,16 @@ features/miniapps/
 ├── components/
 │   ├── MiniAppSheet.tsx       add / edit / remove, with the save errors under their fields
 │   ├── MiniAppConsentDialog.tsx  the first-open question for a site DoU does not run
+│   ├── MiniAppCardRow.tsx     one row of the tab: the card read from the mini app's page
 │   └── MiniAppParts.tsx       the initial tile, the off / on hold chip, the host under a name
 ├── hooks/
 │   ├── useCloudMiniApps.ts    the list query, who owns the cloud, the three writes
 │   ├── useMiniAppOpener.ts    opening the hub and a mini app, the consent, the hub's result
+│   ├── useMiniAppCard.ts      one row's card: the kept meta at once, read again after an hour
 │   └── useMiniAppEditor.ts    the owner's sheet: what it edits, what a save sends
-├── utils/saveError.ts         a refusal → its field and message
+├── utils/
+│   ├── saveError.ts           a refusal → its field and message
+│   └── miniAppMeta.ts         reading a mini app's page and icon, and the meta kept on the device
 └── testing/setup.tsx          the page tests' router + query client harness
 ```
 
@@ -55,7 +59,7 @@ app card.
 - **The list** is headed by the cloud's name and how many rows it shows. A member sees the active
   mini apps; the owner sees every one in the server's order, the ones members do not see marked
   **Off** (grey) or **On hold** (red) before the name, with a note that members do not see them.
-  Each row is a tile with the name's first character, the name and the address's host.
+  Each row is a card read from the mini app's own page (below).
 - **Pressing a row** opens an active mini app. For the owner, a row that is off or on hold opens its
   edit sheet instead: there is nothing for anyone to open.
 - **States.** While the list loads, two placeholder rows; when it cannot be read, a line and **Try
@@ -67,6 +71,38 @@ app card.
   each time the tab opens (`staleTime: 0`), so a change made on another device shows on the next
   visit. A switch never shows the previous cloud's rows for a frame: their key is a different query,
   and pressing such a row would open it with the new cloud's params.
+
+## The card
+
+Each active mini app's row is drawn from the meta tags in its built `index.html`, read by this device.
+Nothing is sent to the server, which keeps only the registered name, address and status.
+
+- **What it shows.** The icon, else the tile with the name's first character; the name; the address's host,
+  always, so a page cannot hide whose site it is behind a name of its own choosing; the description in up to
+  two lines; and "Uses: …", the capabilities the page declares, when it declares any. The chip for an owner's
+  off or held mini app stays in front of the name.
+- **Where the values come from.** `readMiniAppMeta` asks `<origin>/index.html` (the origin root, whatever path
+  was registered) with `mode: 'cors'`, no credentials and no referrer, through `@chatic/mini-app-host`'s
+  `fetchMiniAppMeta`, which holds the shells' name and description limits and same-origin icon rule.
+- **The icon.** `readMiniAppIcon` asks the icon the same way, once per session per address, through
+  `fetchMiniAppIcon`: a PNG, WebP or JPEG file, square, 64–1024 pixels a side and at most 256 KiB, measured
+  from its header without decoding it. The body is not read when the type is wrong or the declared length is
+  over the limit, and reading stops as soon as it passes the limit. The row draws the checked bytes as a
+  `data:` address, never the icon's address, so the file shown is the file that passed
+  ([`libs/mini-app/host` § Mini app cards](../../../../../libs/mini-app/host/README.md#mini-app-cards)).
+- **When there is nothing to show.** A page with none of the shell's tags, one that cannot be read, a
+  site that does not allow cross-origin reads (no CORS headers), and a value that fails its check all leave
+  the registered name, the tile and the host.
+- **What is kept.** Under `dou.miniAppMeta.<cloudId>/<miniAppId>` (each part URI-encoded) in the device store:
+  the address read, the values and when. The row draws the kept values at once and reads the page again once
+  they are an hour old. A read that fails on the network keeps the values and still records the time, so a
+  site that never answers is asked once an hour, not on every visit. An entry for another address is ignored,
+  and when the list loads the entries for mini apps no longer in it are removed. Kept values pass through
+  `miniAppCardOf` before drawing; the icon file is checked again on every read.
+- **Off and held mini apps** are not read: the owner sees them under their registered names, as the edit sheet
+  does.
+- **What it does not change.** The hub is still handed the registered names, the consent question and the
+  management screen use them too, and pressing a row opens it exactly as before.
 
 ## Opening — the same rules as the Lab card
 

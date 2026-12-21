@@ -86,6 +86,9 @@
             "path": "../../libs/mini-app/protocol/tsconfig.lib.json"
         },
         {
+            "path": "../../libs/mini-app/host/tsconfig.lib.json"
+        },
+        {
             "path": "../../libs/foundation/perf/tsconfig.lib.json"
         },
         {

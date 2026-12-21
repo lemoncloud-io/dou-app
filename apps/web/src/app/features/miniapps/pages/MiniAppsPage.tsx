@@ -4,7 +4,6 @@ import { SlidersHorizontal } from 'lucide-react';
 
 import type { DomainMiniApp } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
-import { cn } from '@chatic/design-system-primitives';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { Button } from '@chatic/design-system-components-mobile';
 import { IconChevronRight, IconNavMiniAppSolid } from '@chatic/design-system-assets/icons';
@@ -12,7 +11,7 @@ import { IconChevronRight, IconNavMiniAppSolid } from '@chatic/design-system-ass
 import { ROUTES } from '../../../routes/paths';
 import { BottomNavSpacer } from '../../../ui/components/BottomNavSpacer';
 import { MiniAppConsentDialog } from '../components/MiniAppConsentDialog';
-import { MiniAppStatusChip, MiniAppTile, hostOf } from '../components/MiniAppParts';
+import { MiniAppCardRow } from '../components/MiniAppCardRow';
 import { MiniAppSheet } from '../components/MiniAppSheet';
 import { useCloudMiniApps } from '../hooks/useCloudMiniApps';
 import { useMiniAppEditor } from '../hooks/useMiniAppEditor';
@@ -102,7 +101,7 @@ export const MiniAppsPage = () => {
                                 <ul>
                                     {visible.map(app => (
                                         <li key={app.id}>
-                                            <MiniAppRow app={app} onPress={() => press(app)} />
+                                            <MiniAppCardRow cloudId={cloudId} app={app} onPress={() => press(app)} />
                                         </li>
                                     ))}
                                 </ul>
@@ -128,31 +127,6 @@ export const MiniAppsPage = () => {
         </div>
     );
 };
-
-const MiniAppRow = ({ app, onPress }: { app: DomainMiniApp; onPress: () => void }) => (
-    <button
-        type="button"
-        onClick={onPress}
-        data-mini-app-id={app.id}
-        className="flex w-full items-center gap-3 px-4 py-2.5 text-left active:bg-muted/50"
-    >
-        <MiniAppTile app={app} />
-        <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
-            <span className="flex min-w-0 items-center gap-1.5">
-                <MiniAppStatusChip status={app.status} />
-                <span
-                    className={cn(
-                        'truncate text-[16px]',
-                        app.status === 'active' ? 'text-foreground' : 'text-description'
-                    )}
-                >
-                    {app.name}
-                </span>
-            </span>
-            <span className="truncate text-[13px] text-description">{hostOf(app.url)}</span>
-        </span>
-    </button>
-);
 
 const LoadingRows = () => {
     const { t } = useTranslation();

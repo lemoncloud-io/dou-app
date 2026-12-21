@@ -3085,7 +3085,22 @@
             "open": "Open"
         },
         "openFailed": "Couldn't open the mini app",
-        "openedOutside": "Opened in your browser. Update the app to open it here."
+        "openedOutside": "Opened in your browser. Update the app to open it here.",
+        "capability": {
+            "label": "Uses: {{list}}",
+            "clipboard": "Clipboard",
+            "share": "Share",
+            "openUrl": "Open links",
+            "userKey": "User key",
+            "session": "Sign-in state",
+            "cloud": "Cloud details",
+            "place": "Place details",
+            "channel": "Chat room details",
+            "chat": "Read chats",
+            "user": "Your details",
+            "chatSend": "Send messages",
+            "chatReact": "React to messages"
+        }
     },
     "inviteAcceptVerify": {
         "title": "Let's check this is the invited number",

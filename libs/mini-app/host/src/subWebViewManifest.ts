@@ -46,8 +46,8 @@ export const DEFAULT_SUB_WEBVIEW_MANIFEST: ResolvedSubWebViewManifest = Object.f
     orientation: 'any',
 });
 
-const PERMISSIONS: readonly SubWebViewPermission[] = ['clipboard', 'share', 'openUrl', 'userKey'];
-const RUNTIME_PERMISSIONS: readonly SubWebViewRuntimePermission[] = [
+export const SUB_WEBVIEW_PERMISSIONS: readonly SubWebViewPermission[] = ['clipboard', 'share', 'openUrl', 'userKey'];
+export const SUB_WEBVIEW_RUNTIME_PERMISSIONS: readonly SubWebViewRuntimePermission[] = [
     'session',
     'cloud',
     'place',
@@ -64,21 +64,33 @@ const oneOf = <T extends string>(values: readonly T[], value: unknown, fallback:
     values.includes(value as T) ? (value as T) : fallback;
 
 const permissionsOf = (declared: readonly unknown[]) => ({
-    permissions: new Set(declared.filter((p): p is SubWebViewPermission => PERMISSIONS.includes(p as never))),
+    permissions: new Set(
+        declared.filter((p): p is SubWebViewPermission => SUB_WEBVIEW_PERMISSIONS.includes(p as never))
+    ),
     runtimePermissions: new Set(
-        declared.filter((p): p is SubWebViewRuntimePermission => RUNTIME_PERMISSIONS.includes(p as never))
+        declared.filter((p): p is SubWebViewRuntimePermission => SUB_WEBVIEW_RUNTIME_PERMISSIONS.includes(p as never))
     ),
 });
+
+export const subWebViewNameOf = (value: unknown): string | undefined => {
+    const name = typeof value === 'string' ? cleanSubWebViewText(value) : '';
+    return name && name.length <= NAME_LIMIT ? name : undefined;
+};
+
+export const subWebViewDescriptionOf = (value: unknown): string | undefined => {
+    const description = typeof value === 'string' ? cleanSubWebViewText(value) : '';
+    return description && description.length <= SUB_WEBVIEW_DESCRIPTION_LIMIT ? description : undefined;
+};
 
 export const parseSubWebViewMetaTags = (html: string, documentUrl: string): ResolvedSubWebViewManifest | null => {
     const tags = readSubWebViewMetaTags(html);
     if (!hasSubWebViewAppTags(tags)) return null;
-    const name = cleanSubWebViewText(tags.meta[SUB_WEBVIEW_META_NAMES.name]) || cleanSubWebViewText(tags.title);
-    const description = cleanSubWebViewText(tags.meta[SUB_WEBVIEW_META_NAMES.description]);
+    const name = subWebViewNameOf(cleanSubWebViewText(tags.meta[SUB_WEBVIEW_META_NAMES.name]) || tags.title);
+    const description = subWebViewDescriptionOf(tags.meta[SUB_WEBVIEW_META_NAMES.description]);
     const icon = pickSubWebViewIcon(tags, documentUrl);
     return {
-        ...(name && name.length <= NAME_LIMIT ? { name } : {}),
-        ...(description && description.length <= SUB_WEBVIEW_DESCRIPTION_LIMIT ? { description } : {}),
+        ...(name ? { name } : {}),
+        ...(description ? { description } : {}),
         ...(icon ? { icon } : {}),
         ...permissionsOf(splitSubWebViewPermissions(tags.meta[SUB_WEBVIEW_META_NAMES.permissions])),
         display: subWebViewDisplayOf(tags.meta[SUB_WEBVIEW_META_NAMES.display]?.trim()) ?? 'clean',

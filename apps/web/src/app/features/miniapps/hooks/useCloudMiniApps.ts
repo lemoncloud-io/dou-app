@@ -5,6 +5,7 @@ import { runtime, type DomainMiniApp, isRelayCloud } from '@chatic/runtime-react
 import { useInvitedClouds } from '../../../hooks';
 import { useCloudSessionCatalog } from '../../../hooks/useCloudCatalog';
 import { cloudDisplayName } from '../../../utils/cloudDisplayName';
+import { pruneMiniAppMeta } from '../utils/miniAppMeta';
 
 export const miniAppsKey = (cloudId: string) => [...runtime.data.cloudsKeys.detail(cloudId), 'miniApps'] as const;
 
@@ -28,7 +29,14 @@ export const useCloudMiniApps = () => {
     const queryClient = useQueryClient();
     const query = useQuery({
         queryKey: miniAppsKey(cloudId ?? ''),
-        queryFn: () => cloud.listMiniApps(cloudId as string),
+        queryFn: async () => {
+            const list = await cloud.listMiniApps(cloudId as string);
+            pruneMiniAppMeta(
+                cloudId as string,
+                list.map(app => app.id)
+            );
+            return list;
+        },
         enabled: cloudId !== null,
         staleTime: 0,
     });
