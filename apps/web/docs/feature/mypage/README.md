@@ -37,7 +37,7 @@ plus feedback's, whose screen lives in another feature.
 | `SettingsPage`                                                  | `/mypage/settings`               | device and app preferences, version, logout                                                                                                     |
 | `NotificationSettingsPage`                                      | `/mypage/settings/notifications` | push mute and message preview                                                                                                                   |
 | `LabPage`                                                       | `/mypage/settings/lab`           | experiments, the mini app card with DoU's games, debug-only pages, the debug unlock                                                             |
-| `PolicyListPage` · `TermsPage` · `PrivacyPage` · `LicensesPage` | `/mypage/policy/*`               | the legal text                                                                                                                                  |
+| `PolicyListPage` · `TermsPage` · `PrivacyPage` · `LicensesPage` | `/mypage/policy/*`               | the legal text; terms and privacy read the published edition through `PolicyEditionView` and offer a retry when it cannot be read               |
 
 `/mypage` is the only one of these the floating nav appears on: `UnifiedLayout` matches that path
 exactly, so every depth below it is nav-free without needing its own opt-out.

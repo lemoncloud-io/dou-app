@@ -8,3 +8,4 @@ export * from './CloudManageRow';
 export * from './CloudSessionGate';
 export * from './SectionLabel';
 export * from './PairingLogoutDialog';
+export * from './PolicyEditionView';

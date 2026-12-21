@@ -41,7 +41,7 @@ grep -rn "@chatic/runtime/" --include='*.ts' --include='*.tsx' apps | grep -v no
 
 Two apps consume it, through `@chatic/runtime-react`, and nothing else does — `apps/web` and
 `apps/desktop-web`. The surface itself is locked symbol by symbol by
-[`src/public-surface.test.ts`](./src/public-surface.test.ts): 151 value exports across the eight
+[`src/public-surface.test.ts`](./src/public-surface.test.ts): 152 value exports across the eight
 groups, the seven ports, and the 50 domain values beside `runtime` — a test fails if a group or a port
 appears, or a symbol moves between them.
 

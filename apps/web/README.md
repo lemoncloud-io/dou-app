@@ -39,7 +39,7 @@ What the app does **not** own:
 | Bridge message payload types                          | [`@chatic/bridge-messages`](../../libs/foundation/bridge-messages/README.md)                                         |
 | HTTP request building and signing                     | [`@chatic/http`](../../libs/foundation/http/README.md)                                                               |
 | What the host injected at boot (the host profile)     | [`@chatic/bridge-*`](../../libs/bridge/README.md)                                                                    |
-| Policy copy (terms, privacy, licenses)                | [`@chatic/policy-content`](../../libs/policy-content/README.md)                                                      |
+| Terms and privacy text (the published policy data)    | [`runtime.data.usePolicyEdition`](../../libs/runtime/core/docs/data/README.md#policy-editions)                       |
 
 `@chatic/http` and `@chatic/logger` reach the app indirectly: HTTP through `@chatic/runtime-react`,
 the logger from `@chatic/logger`. The app imports neither package
