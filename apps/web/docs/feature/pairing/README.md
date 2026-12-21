@@ -5,7 +5,9 @@ signed in) shows an eight-digit code and its QR, and a signed-in app approves it
 behind `feature.auth.devicePairing`, which is on in every stage; turning it off hides every entry again.
 
 The flow itself is `@chatic/runtime-react`'s (`runtime.session.usePairingRequest`, documented in its
-session docs); this feature is the screens around it.
+session docs); this feature is the screens around it. What desktop-web shares with it — the approval
+controller, the code rules, the approvable targets (the `everyCloudTargets` module) and the list keys — is
+[`@chatic/feature-pairing`](../../../../../libs/features/pairing/README.md).
 
 ## Layout
 
@@ -20,11 +22,9 @@ features/pairing/
 │   ├── PairingInfoTip.tsx      a label with an ⓘ that opens one "why" sentence
 │   └── QrScannerSheet.tsx      the full-screen live scanner the approve screen opens
 ├── hooks/                      useNow (a countdown's clock) ·
-│                               usePairingApproval (look up → approve or decline) ·
+│                               usePairingApproval (the package's approval controller as a hook) ·
 │                               usePairingDevices (the two lists and their removals)
 └── lib/
-    ├── pairingCode.ts          0734-4168 / 0734 4168 formatting, m:ss for the time left
-    ├── pairingTargets.ts       approvable clouds (owned + joined), the account's targets, counts, the picking rules of the sheet
     ├── liveQrScanner.ts        the camera stream in the page → a code (LiveQrScanner)
     ├── scanPairingQr.ts        the camera bridge's photo → a code, or why there is none
     ├── deviceRows.ts           kind labels; QR sign-ins newest first, unclaimed marked; "3 days ago"; device numbers

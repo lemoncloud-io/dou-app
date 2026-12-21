@@ -1,22 +1,33 @@
-import { act, renderHook } from '@testing-library/react';
-
-import { usePairingApproval } from './usePairingApproval';
+import { createPairingApproval, type PairingApprovalError } from './pairingApproval';
 
 const checkPairing = jest.fn();
 const denyPairing = jest.fn();
-const classify = jest.fn((_op: string, _e: unknown) => 'notFound');
-
-jest.mock('@chatic/runtime-react', () =>
-    require('@chatic/runtime-react/testing').fakeRuntimeModule({
-        data: { useRuntimeRepositories: () => ({ pairing: { checkPairing, denyPairing } }) },
-        session: {
-            classifyPairingError: (op: string, e: unknown) => classify(op, e),
-            refusedCloudIdsOf: () => [],
-        },
-    })
-);
+const classify = jest.fn((_op: string, _e: unknown): PairingApprovalError => 'notFound');
 
 const onDecided = jest.fn();
+
+const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+
+const act = async (run: () => unknown) => {
+    await run();
+    await flush();
+};
+
+const start = () => {
+    const approval = createPairingApproval({
+        repository: () => ({ checkPairing, approvePairing: jest.fn(), denyPairing }),
+        classifyError: (operation, error) => classify(operation, error),
+        refusedCloudIds: () => [],
+        onDecided,
+    });
+    return {
+        result: {
+            get current() {
+                return { ...approval, ...approval.getState() };
+            },
+        },
+    };
+};
 
 const CHECK = { pairingId: 'p-1', purpose: 'web', deviceId: 'd-1', client: { name: 'Chrome · macOS' }, expiredAt: 1 };
 const OTHER = { ...CHECK, pairingId: 'p-2' };
@@ -27,7 +38,7 @@ const deferred = <T>() => {
     return { promise, resolve };
 };
 
-type Result = { current: ReturnType<typeof usePairingApproval> };
+type Result = { current: ReturnType<typeof start>['result']['current'] };
 
 const type = async (result: Result, text: string) => {
     await act(async () => {
@@ -42,9 +53,9 @@ beforeEach(() => {
     denyPairing.mockResolvedValue({ pairingId: 'p-1', status: 'denied' });
 });
 
-describe('usePairingApproval (web) lookups', () => {
+describe('createPairingApproval lookups', () => {
     it('goes back to the input step and drops the error when the code is cut short', async () => {
-        const { result } = renderHook(() => usePairingApproval({ onDecided }));
+        const { result } = start();
         await type(result, '07344168');
         denyPairing.mockRejectedValueOnce(new Error('409'));
         await act(async () => {
@@ -61,7 +72,7 @@ describe('usePairingApproval (web) lookups', () => {
     });
 
     it('looks an answered code up again when it is typed back after an edit', async () => {
-        const { result } = renderHook(() => usePairingApproval({ onDecided }));
+        const { result } = start();
 
         await type(result, '07344168');
         await type(result, '0734416');
@@ -72,7 +83,7 @@ describe('usePairingApproval (web) lookups', () => {
     });
 
     it('looks the same code up again after a reset', async () => {
-        const { result } = renderHook(() => usePairingApproval({ onDecided }));
+        const { result } = start();
         await type(result, '07344168');
 
         await act(async () => {
@@ -88,7 +99,7 @@ describe('usePairingApproval (web) lookups', () => {
     it('keeps a late answer for a code no longer in the field off the screen', async () => {
         const late = deferred<typeof CHECK>();
         checkPairing.mockReturnValueOnce(late.promise);
-        const { result } = renderHook(() => usePairingApproval({ onDecided }));
+        const { result } = start();
 
         await type(result, '07344168');
         expect(result.current.state).toEqual({ step: 'checking' });
@@ -105,7 +116,7 @@ describe('usePairingApproval (web) lookups', () => {
     it('keeps an answer that arrives after a reset off the screen', async () => {
         const late = deferred<typeof CHECK>();
         checkPairing.mockReturnValueOnce(late.promise);
-        const { result } = renderHook(() => usePairingApproval({ onDecided }));
+        const { result } = start();
 
         await type(result, '07344168');
         await act(async () => {
@@ -122,7 +133,7 @@ describe('usePairingApproval (web) lookups', () => {
     it('shows only the answer for the code now in the field when two lookups overlap', async () => {
         const first = deferred<typeof CHECK>();
         checkPairing.mockReturnValueOnce(first.promise).mockResolvedValueOnce(OTHER);
-        const { result } = renderHook(() => usePairingApproval({ onDecided }));
+        const { result } = start();
 
         await type(result, '07344168');
         await type(result, '12345678');
@@ -137,7 +148,7 @@ describe('usePairingApproval (web) lookups', () => {
     });
 
     it('does nothing on retry while the code is short', async () => {
-        const { result } = renderHook(() => usePairingApproval({ onDecided }));
+        const { result } = start();
         await type(result, '0734');
 
         await act(async () => {

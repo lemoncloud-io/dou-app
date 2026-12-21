@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation } from 'react-router-dom';
 
+import { AUTO_RENEWALS, formatPairingCode, formatRemaining } from '@chatic/feature-pairing';
 import { runtime } from '@chatic/runtime-react';
 import { Button, IconButton } from '@chatic/design-system-components-mobile';
 import { ModalTopBar } from '@chatic/design-system-patterns-mobile';
@@ -17,13 +18,10 @@ import { ROUTES } from '../../../routes/paths';
 import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpacer';
 import { PairingDoneView } from '../components/PairingDoneView';
 import { useNow } from '../hooks';
-import { formatPairingCode, formatRemaining } from '../lib/pairingCode';
 
 interface ReturnState {
     returnTo?: string;
 }
-
-export const AUTO_RENEWALS = 5;
 
 export const PairingCodePage = () => {
     const enabled = useDevicePairingEnabled();

@@ -5,6 +5,10 @@ is already signed in approves, and the account sees and ends what it approved. E
 behind the `feature.auth.devicePairing` registry key; with it off no entry point is drawn and no
 route exists.
 
+The screens are this app's; what it shares with apps/web — the approval controller behind
+`usePairingApproval`, the code rules, the account-or-one-cloud choice (the `oneTargetChoice` module) and the list
+keys — is [`@chatic/feature-pairing`](../../../../libs/features/pairing/README.md).
+
 | Route                       | Page                 | Where it runs                                   |
 | --------------------------- | -------------------- | ----------------------------------------------- |
 | `/auth/pair`                | `PairingCodePage`    | a plain browser — the requesting side           |

@@ -4,6 +4,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 
 import { QRCodeSVG } from 'qrcode.react';
 
+import { AUTO_RENEWALS, formatPairingCode, formatRemaining } from '@chatic/feature-pairing';
 import { logger } from '@chatic/logger';
 import { cn, Button, toast } from '@chatic/design-system-primitives';
 import { runtime } from '@chatic/runtime-react';
@@ -14,7 +15,6 @@ import { useGuestLogin } from '../../auth/hooks/useGuestLogin';
 import { useSignOutGuest } from '../../auth/hooks/useSignOutGuest';
 import { useNow } from '../hooks/useNow';
 import { usePairingCodePageStore } from '../stores/usePairingCodePageStore';
-import { formatPairingCode, formatRemaining } from '../utils/pairingCode';
 
 const Spinner = ({ label }: { label: string }) => (
     <div role="status" aria-live="polite" className="flex flex-col items-center gap-3 py-8 text-muted-foreground">
@@ -38,8 +38,6 @@ const Outcome = ({ message, action, onAction }: { message: string; action: strin
 );
 
 let mountedScreens = 0;
-
-export const AUTO_RENEWALS = 5;
 
 const useLeavePairing = () => {
     const navigate = useNavigate();
@@ -196,7 +194,7 @@ const PairingCodeScreen = () => {
                         )}
                         data-testid="pairing-code"
                     >
-                        {formatPairingCode(state.code)}
+                        {formatPairingCode(state.code, '-')}
                     </p>
                     {state.phase === 'waiting' ? (
                         <>

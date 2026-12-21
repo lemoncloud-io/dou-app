@@ -27,13 +27,16 @@
             "path": "../../libs/mini-app/protocol/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/bridge/client/tsconfig.lib.json"
-        },
-        {
             "path": "../../libs/foundation/bridge-messages/tsconfig.lib.json"
         },
         {
             "path": "../../libs/design-system/patterns/desktop/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/foundation/http/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/features/pairing/tsconfig.lib.json"
         },
         {
             "path": "../../libs/design-system/chat/core/tsconfig.lib.json"
@@ -67,6 +70,9 @@
         },
         {
             "path": "../../libs/design-system/theme/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/bridge/client/tsconfig.lib.json"
         }
     ]
 }

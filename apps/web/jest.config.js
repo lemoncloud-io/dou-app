@@ -30,6 +30,7 @@ module.exports = {
         '^@chatic/bridge-(client|host)$': '<rootDir>/../../libs/bridge/$1/src/index.ts',
         '^@chatic/format/phone$': '<rootDir>/../../libs/foundation/format/src/phoneNumber.ts',
         '^@chatic/format$': '<rootDir>/../../libs/foundation/format/src/index.ts',
+        '^@chatic/feature-(.*)$': '<rootDir>/../../libs/features/$1/src/index.ts',
         '^@chatic/runtime$': '<rootDir>/../../libs/runtime/core/src/index.ts',
         '^@chatic/runtime-(web|hybrid-web|mobile|node)$': '<rootDir>/../../libs/runtime/adapters/$1/src/index.ts',
         '^@chatic/(.*)$': [

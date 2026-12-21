@@ -47,6 +47,9 @@
             "path": "../../libs/core/auth/tsconfig.lib.json"
         },
         {
+            "path": "../../libs/features/pairing/tsconfig.lib.json"
+        },
+        {
             "path": "../../libs/foundation/http/tsconfig.lib.json"
         },
         {

@@ -1,18 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { approvedPairingsQuery, deviceListQuery, devicesKeys, pairingsKeys } from '@chatic/feature-pairing';
 import { runtime } from '@chatic/runtime-react';
-
-import { devicesKeys, pairingsKeys } from '../../../hooks/queryKeys';
 
 export const useMyDevices = () => {
     const { user } = runtime.data.useRuntimeRepositories();
     const { selectedCloudId } = runtime.session.useSessionSelection();
-    return useQuery({
-        queryKey: devicesKeys.list({ cloudId: selectedCloudId }),
-        queryFn: () => user.listDevices(),
-        staleTime: 0,
-        retry: false,
-    });
+    return useQuery(deviceListQuery(() => user.listDevices(), selectedCloudId));
 };
 
 export const useUnlinkDevice = () => {
@@ -26,12 +20,7 @@ export const useUnlinkDevice = () => {
 
 export const useApprovedPairings = (enabled: boolean) => {
     const { pairing } = runtime.data.useRuntimeRepositories();
-    return useQuery({
-        queryKey: pairingsKeys.lists(),
-        queryFn: () => pairing.listPairings(),
-        enabled,
-        staleTime: 0,
-    });
+    return useQuery({ ...approvedPairingsQuery(() => pairing.listPairings()), enabled });
 };
 
 export const useRevokePairing = () => {

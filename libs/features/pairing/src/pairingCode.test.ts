@@ -1,26 +1,27 @@
-import { describe, expect, it } from 'vitest';
-
 import { formatPairingCode, formatRemaining, normalizePairingCode } from './pairingCode';
 
 describe('formatPairingCode', () => {
-    it('splits eight digits into two groups of four', () => {
-        expect(formatPairingCode('07344168')).toBe('0734-4168');
+    it('splits eight digits into two groups of four with the separator the screen shows', () => {
+        expect(formatPairingCode('07344168', '-')).toBe('0734-4168');
+        expect(formatPairingCode('07344168', ' ')).toBe('0734 4168');
     });
 
     it('leaves a partial code as typed', () => {
-        expect(formatPairingCode('0734')).toBe('0734');
-        expect(formatPairingCode('')).toBe('');
+        expect(formatPairingCode('0734', '-')).toBe('0734');
+        expect(formatPairingCode('', '-')).toBe('');
     });
 });
 
 describe('formatRemaining', () => {
-    it('reads minutes and zero-padded seconds, rounding a partial second up', () => {
-        expect(formatRemaining(125_000)).toBe('2:05');
-        expect(formatRemaining(400)).toBe('0:01');
-    });
-
-    it('never goes below zero', () => {
-        expect(formatRemaining(-5_000)).toBe('0:00');
+    it.each([
+        [180_000, '3:00'],
+        [125_000, '2:05'],
+        [61_500, '1:02'],
+        [9_000, '0:09'],
+        [400, '0:01'],
+        [-5_000, '0:00'],
+    ])('shows %i ms as %s', (ms, text) => {
+        expect(formatRemaining(ms)).toBe(text);
     });
 });
 

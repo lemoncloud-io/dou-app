@@ -78,7 +78,9 @@ vi.mock('../../auth/hooks/useSignOutGuest', () => ({ useSignOutGuest: () => env.
 
 import '../../../../i18n';
 import { usePairingCodePageStore } from '../stores/usePairingCodePageStore';
-import { AUTO_RENEWALS, PairingCodePage } from './PairingCodePage';
+import { AUTO_RENEWALS } from '@chatic/feature-pairing';
+
+import { PairingCodePage } from './PairingCodePage';
 
 const NOW = 1_000_000_000;
 

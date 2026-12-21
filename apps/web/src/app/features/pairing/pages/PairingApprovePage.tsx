@@ -3,6 +3,25 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
 
+import {
+    accountTargets,
+    approveTargetOf,
+    choosable,
+    cloudCounts,
+    formatPairingCode,
+    formatRemaining,
+    initialPick,
+    isEveryPicked,
+    MAX_PAIRING_TARGETS,
+    type PairingCloud,
+    pairingClouds,
+    type PairingDecision,
+    pickButton,
+    pickedTargets,
+    singleCloudChoices,
+    toggleAllPicks,
+    togglePick,
+} from '@chatic/feature-pairing';
 import type { PairingApproveTarget, PairingCheckView } from '@chatic/http';
 import { RELAY_CLOUD_ID, runtime } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
@@ -26,26 +45,9 @@ import { PageHeader } from '../../../ui/components';
 import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpacer';
 import { PairingInfoTip } from '../components/PairingInfoTip';
 import { QrScannerSheet } from '../components/QrScannerSheet';
-import { useNow, usePairingApproval, type PairingDecision } from '../hooks';
+import { useNow, usePairingApproval } from '../hooks';
 import { canScanLive, type LiveQrOpenFailure } from '../lib/liveQrScanner';
 import { deviceKindKey } from '../../../utils/deviceKind';
-import { formatPairingCode, formatRemaining } from '../lib/pairingCode';
-import {
-    accountTargets,
-    approveTargetOf,
-    choosable,
-    cloudCounts,
-    initialPick,
-    isEveryPicked,
-    MAX_PAIRING_TARGETS,
-    pairingClouds,
-    pickButton,
-    pickedTargets,
-    singleCloudChoices,
-    toggleAllPicks,
-    togglePick,
-    type PairingCloud,
-} from '../lib/pairingTargets';
 import { scanPairingQr, type PairingQrScan } from '../lib/scanPairingQr';
 
 export const PairingApprovePage = () => {
@@ -168,7 +170,7 @@ const PairingApproveScreen = () => {
             <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-5 pt-6 pb-10">
                 <p className="text-[15px] leading-[1.5] text-foreground">{t('pairing.approve.instruction')}</p>
                 <input
-                    value={formatPairingCode(code)}
+                    value={formatPairingCode(code, '-')}
                     onChange={event => setCode(event.target.value)}
                     inputMode="numeric"
                     autoComplete="one-time-code"

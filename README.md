@@ -186,6 +186,7 @@ dou-app/
 │   ├── sign-in/             # Social sign-in for the React Native app
 │   ├── checkout/            # Checkout store and web checkout
 │   ├── agent-tools/         # MCP tool list for AI agents and its permission gate
+│   ├── features/            # Headless logic of a feature two apps draw (pairing)
 │   ├── design-system/       # Design system: tokens, assets, theme, primitives (shadcn/ui), components, patterns, chat
 │   └── subscription/ui/     # Subscription screen cards for the mobile form factor
 ├── assets/                  # Shared images, logos, icons

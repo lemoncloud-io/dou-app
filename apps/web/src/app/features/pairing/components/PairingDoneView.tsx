@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
+import { type PairingCloud, pairingClouds } from '@chatic/feature-pairing';
 import type { PairingTarget } from '@chatic/http';
 import { RELAY_CLOUD_ID } from '@chatic/runtime-react';
 import { Badge, Button, CloudAvatar } from '@chatic/design-system-components-mobile';
@@ -8,7 +9,6 @@ import { ListRow, MenuCard } from '@chatic/design-system-patterns-mobile';
 import { useCloudSessionCatalog, usePairingCloudName } from '../../../hooks';
 import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpacer';
 import { pairingTargetsOf } from '../../../utils/pairingScope';
-import { pairingClouds, type PairingCloud } from '../lib/pairingTargets';
 import { PairingInfoTip } from './PairingInfoTip';
 
 interface PairingDoneViewProps {
