@@ -60,6 +60,7 @@
             "installed-app-declaration.spec.ts",
             "login-entry.spec.ts",
             "oauth-login.spec.ts",
+            "policy-pages.spec.ts",
             "visual/screens.spec.ts"
         ],
         "notifications": [],
