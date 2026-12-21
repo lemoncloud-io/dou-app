@@ -10,7 +10,7 @@ links.
 
 **This device's message cache, not the server** — the server has no list of a room's attachments. The
 media index (`chat.listRoomMedia` / `chat.countRoomMedia`, see
-[libs/data docs/local § Room media index](../../../../../libs/core/data/docs/local/README.md#room-media-index))
+[libs/core/data docs/local § Room media index](../../../../../libs/core/data/docs/local/README.md#room-media-index))
 answers per kind, newest first, an attachment or a link per entry. The screen reads it through the same
 repository graph the room reads its messages from (`runtime.data.useRuntimeRepositories`): that is the
 cache partition the room's rows — and their index entries — were written to.
@@ -45,16 +45,16 @@ date · length · size` — the length once the file was played on this device �
   room viewer's share and save for the showing item (`SaveShareButtons`, without save all: the list's
   own selection saves several). Closing the viewer stops a share still downloading.
 
-  Tiles draw from the room's image cache, under the same keys as the conversation
-  (`imageCacheKey(cid, uploadId, thumb|org)`, [image-send.md § The image cache](./image-send.md#the-image-cache)),
-  so a signed thumbnail address that has expired on a cached message still shows the copy kept on this device.
-  Each month is its own `RoomMediaMonthGrid`: it asks the cache only while that month is on screen
-  (`useInView`), and a tile stays grey while its copy is pending. A tile that fails to load drops a broken
-  cached copy first (`reject`) and draws the signed address; when the address itself fails, the message is
-  fetched again (`useImageAddressRefresh`, once per message in the month), the rewritten row reaches the
-  media index, and the list reads it with the new address. The viewer asks the cache for the open item's
-  original and one on each side; an original the cache cannot keep (`direct`) fetches its message again
-  the same way.
+    Tiles draw from the room's image cache, under the same keys as the conversation
+    (`imageCacheKey(cid, uploadId, thumb|org)`, [image-send.md § The image cache](./image-send.md#the-image-cache)),
+    so a signed thumbnail address that has expired on a cached message still shows the copy kept on this device.
+    Each month is its own `RoomMediaMonthGrid`: it asks the cache only while that month is on screen
+    (`useInView`), and a tile stays grey while its copy is pending. A tile that fails to load drops a broken
+    cached copy first (`reject`) and draws the signed address; when the address itself fails, the message is
+    fetched again (`useImageAddressRefresh`, once per message in the month), the rewritten row reaches the
+    media index, and the list reads it with the new address. The viewer asks the cache for the open item's
+    original and one on each side; an original the cache cannot keep (`direct`) fetches its message again
+    the same way.
 
 Senders are named the way the room's rows name them (`useRoomSenderName`). Each row's ⋮ opens a sheet with
 its name and details: Details (audio), View in chat, Save (or Copy link), Share, Delete.

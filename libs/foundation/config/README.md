@@ -202,7 +202,7 @@ main.tsx
   └─ startRuntime(declaration)
         ├─ config.init(declaration.config)   hydrateShell() then hydrateStorage()
         └─ initAppRuntime(engine)
-              └─ attachConfigStateLog()      libs/the runtime engine's createRuntime — logs overridden keys, then each change
+              └─ attachConfigStateLog()      the runtime engine's createRuntime — logs overridden keys, then each change
 ```
 
 Past the entry, an app reads and writes settings through `runtime.settings` (`@chatic/runtime-react`), which

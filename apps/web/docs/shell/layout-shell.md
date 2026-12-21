@@ -2,7 +2,7 @@
 
 > Scope: `apps/web/src/app/ui/layouts/UnifiedLayout.tsx`,
 > `apps/web/src/app/ui/components/{BottomNavigation,BottomNavSpacer}.tsx`,
-> `libs/web-ui-kit` `composites/navigation/FloatingTabBar.tsx`, `libs/design-system/assets` `src/icons/NavIcons.tsx`,
+> `libs/design-system/patterns/mobile` `src/navigation/FloatingTabBar.tsx`, `libs/design-system/assets` `src/icons/NavIcons.tsx`,
 > the mobile tokens in `libs/design-system/tokens/mobile` (`--app-width`, `--nav-ink`), and the bottom insets of the chat composer
 > (`ChannelRoomPage`, `ThreadPage`).
 
@@ -12,18 +12,18 @@ own nav.
 
 ## Ownership split
 
-| Layer                              | Owns                                                                           |
-| ---------------------------------- | ------------------------------------------------------------------------------ |
-| `UnifiedLayout` (apps/web)         | whether the nav shows, the unread total and notification dot it is fed         |
-| `BottomNavigation` (apps/web)      | the tab route set, active-tab matching, navigation on select                   |
-| `FloatingTabBar` (libs/web-ui-kit) | stateless rendering — pill, icons, badge, floating position, safe-area padding |
+| Layer                                                 | Owns                                                                           |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `UnifiedLayout` (apps/web)                            | whether the nav shows, the unread total and notification dot it is fed         |
+| `BottomNavigation` (apps/web)                         | the tab route set, active-tab matching, navigation on select                   |
+| `FloatingTabBar` (libs/design-system/patterns/mobile) | stateless rendering — pill, icons, badge, floating position, safe-area padding |
 
 `FloatingTabBar` knows nothing about `react-router` or the app's routes: everything it draws comes
 in as props (`items`, `onSelect`). `BottomNavigation` is the adapter that connects those props to
 `ROUTES.home` / `ROUTES.notifications` / `ROUTES.mypage.root` and `useLocation()`.
 
 ```ts
-// libs/web-ui-kit — no react-router import
+// libs/design-system/patterns/mobile — no react-router import
 export interface FloatingTabBarItem {
     key: string;
     label: string;
@@ -137,12 +137,12 @@ a strip of `max(--safe-bottom, --keyboard-height)`. `max()`, never a sum: the ke
 the inset. Four primitives own that strip, and a footer inside one of them pads only its own
 breathing room (`FloatingButton`'s `pb-4`):
 
-| Primitive                               | Used by                                                                    | Strip                                                            |
-| --------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `KeyboardAwareLayout` (`ui/layouts`)    | route form pages, e.g. profile, cloud and place edit, email login, account | `max(safe, keyboard)` under its `footer`                         |
-| `ScreenLayout` (`libs/web-ui-kit`)      | the subscription screens, the setup wizard, email verify, purchase done    | `max(safe, keyboard)` under its `footer`                         |
-| `KeyboardSafeAreaSpacer` (`ui/layouts`) | full-screen dialogs and tabs, e.g. create place and room, phone login      | `max(safe - 1rem, keyboard)`, placed by the caller after its CTA |
-| `BottomSheet` (`libs/web-ui-kit`)       | every bottom sheet                                                         | the panel rises by the keyboard and drops the inset meanwhile    |
+| Primitive                                             | Used by                                                                    | Strip                                                            |
+| ----------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `KeyboardAwareLayout` (`ui/layouts`)                  | route form pages, e.g. profile, cloud and place edit, email login, account | `max(safe, keyboard)` under its `footer`                         |
+| `ScreenLayout` (`libs/design-system/patterns/mobile`) | the subscription screens, the setup wizard, email verify, purchase done    | `max(safe, keyboard)` under its `footer`                         |
+| `KeyboardSafeAreaSpacer` (`ui/layouts`)               | full-screen dialogs and tabs, e.g. create place and room, phone login      | `max(safe - 1rem, keyboard)`, placed by the caller after its CTA |
+| `BottomSheet` (`libs/design-system/patterns/mobile`)  | every bottom sheet                                                         | the panel rises by the keyboard and drops the inset meanwhile    |
 
 A footer that adds its own inset inside one of these primitives pads it twice.
 
@@ -340,13 +340,13 @@ to the trailing side would push them past the column's edge into the margin.
 | A bottom sheet                             | `libs/design-system/primitives`'s `sheet` (`side="bottom"`) — `mx-auto max-w-[var(--app-width,100%)]` |
 | A fullscreen / slide-up dialog             | `libs/design-system/primitives`'s `dialog` `fullscreen`/`slide-up` variants — the same cap            |
 | A notice dialog                            | `dialog` / `alert-dialog` default variant — its own width, NOT the column (below)                     |
-| A global floating bar                      | `FloatingTabBar` (web-ui-kit) reads the same variable directly                                        |
+| A global floating bar                      | `FloatingTabBar` (patterns-mobile) reads the same variable directly                                   |
 
 The number lives in exactly one place — `libs/design-system/tokens/mobile/src/light.css`, which
 `apps/web/src/styles.css` imports — because everything above it is
 either laid out in-flow under the shell (which owns the cap once) or `fixed` and portalled to
 `document.body` (which escapes the shell and has to re-declare the cap for itself). The libraries
-that re-declare it (`libs/design-system/primitives`, `libs/web-ui-kit`) are shared with `apps/desktop-web`, so they read
+that re-declare it (`libs/design-system/primitives`, `libs/design-system/patterns/mobile`) are shared with `apps/desktop-web`, so they read
 the variable rather than a literal number and fall back to `100%` — a host that never sets
 `--app-width` is unaffected.
 
@@ -396,7 +396,7 @@ Bottom sheets do **not** opt out. They follow the column, so on a wide display t
 rather than across the whole width.
 
 ```bash
-grep -rn "var(--app-width" libs/design-system/primitives/src libs/web-ui-kit/src --include='*.tsx' | grep -v test
+grep -rn "var(--app-width" libs/design-system/primitives/src libs/design-system/patterns/mobile/src --include='*.tsx' | grep -v test
 ```
 
 A caller that adds `max-w-full`, `max-w-none`, or `m-0` on top of one of these primitives strips the
@@ -406,8 +406,9 @@ sheet), and it is the mistake to watch for in a new one.
 
 ## Verification
 
-- `libs/web-ui-kit`: `FloatingTabBar.test.tsx` (active/inactive render, the name drawn on the
-  selected tab only, the badge anchored to the icon, `+999` badge clamp, `onSelect`), `NavIcons.test.tsx`.
+- `libs/design-system/patterns/mobile`: `FloatingTabBar.test.tsx` (active/inactive render, the name drawn on the
+  selected tab only, the badge anchored to the icon, `+999` badge clamp, `onSelect`).
+- `libs/design-system/assets`: `NavIcons.test.tsx`.
 - `apps/web`: navigate `/` ↔ `/mypage` and confirm the nav persists with the active tab switching;
   navigate into `/mypage/account` or a channel room and confirm it hides.
 - Resize to a desktop width and open a bottom sheet, a fullscreen dialog, and a `fixed` route side

@@ -8,7 +8,7 @@
 > the editor, the edits, drawing them at the send) and
 > [`utils/bakePhotoEdit.ts`](../../../src/app/features/channels/utils/bakePhotoEdit.ts) (the canvas).
 > The editor screen, the edited thumbnail and the geometry are the kit's — `PhotoEditor`,
-> `EditedPhotoImage` and `photoEdit.ts` in `libs/web-ui-kit/src/composites/media/`. How the grid
+> `EditedPhotoImage` and `photoEdit.ts` in `libs/design-system/patterns/mobile/src/media/`. How the grid
 > lists, picks and sends is in [image-send.md](./image-send.md).
 
 Only the in-app pick (in an app with the photo-library bridge) edits: the grid (`PhotoGridSheet`), and

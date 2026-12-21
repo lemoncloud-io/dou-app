@@ -219,7 +219,7 @@ reissue dialog holds the same value.
 npx jest --config apps/web/jest.config.js --runInBand --watchman=false \
   --testPathPatterns "ui/components/CountrySelect|features/auth|features/invite|hooks/useSentInviteLog"
 npx jest --config libs/foundation/format/jest.config.js --runInBand --watchman=false --testPathPatterns "phoneNumber"
-npx jest --config libs/web-ui-kit/jest.config.js --runInBand --watchman=false --testPathPatterns "TextField"
+npx jest --config libs/design-system/components/mobile/jest.config.js --runInBand --watchman=false --testPathPatterns "TextField"
 npx tsc -b apps/web/tsconfig.app.json
 ```
 

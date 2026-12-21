@@ -53,7 +53,7 @@ manifest it had for that origin instead of dropping to the default.
 ## Meta tags
 
 A page declares itself in the `<head>` of its built `index.html`, in the tags the dev tools write and check
-(`@chatic/mini-app-devtools`, ADR-0433):
+(`@chatic/chatic-apps-devtools`, ADR-0433):
 
 | Value       | Tag                                                                       | Checked before use                                           | Default            |
 | ----------- | ------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------ |

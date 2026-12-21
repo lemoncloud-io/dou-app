@@ -28,8 +28,8 @@ ADR-0377 makes the entry a package's only public surface, so the deep path is on
   Its specs still `vi.mock` the deep paths (`components/ui/use-toast`, `components/ui/avatar`):
   a mock names the resolved file, which the entry re-exports, so it works only while the
   `@chatic/design-system-primitives/*` path alias in `tsconfig.base.json` does.
-- `apps/web`, the mobile design system (`libs/design-system/*/mobile`) and `libs/shared` still import components by deep
-  path; `apps/block-kit-builder` and `libs/block-kit` take `cn` alone, through the entry.
+- `apps/web` and the mobile design system (`libs/design-system/*/mobile`) still import components by deep
+  path; `apps/block-kit-builder` and `libs/design-system/chat/core` take `cn` alone, through the entry.
 
 ```bash
 grep -rn "@chatic/design-system-primitives" --include='*.ts' --include='*.tsx' apps libs | grep -v node_modules
@@ -129,7 +129,6 @@ flowchart TD
     W["apps/web<br/><i>89 files</i>"]:::ext
     D["apps/desktop-web<br/><i>154 files, through the entry</i>"]:::ext
     K["libs/design-system/*/mobile<br/><i>5 files</i>"]:::ext
-    S["libs/shared<br/><i>4 files</i>"]:::ext
 
     C["components/ui × 21<br/><i>@chatic/design-system-primitives/components/ui/&lt;name&gt;</i>"]:::ui
     T["use-toast.ts<br/><i>module-level toast store</i>"]:::ui
@@ -142,7 +141,6 @@ flowchart TD
     W --> C
     D --> C
     K --> C
-    S --> C
     C --> T
     C --> U
     C --> F
@@ -154,7 +152,7 @@ The arrow that is missing is the point: **nothing in this lib imports another `@
 `cn` looks like an exception because the primitives import it as `@chatic/design-system-primitives`, but that is this
 lib's own entry, which resolves back into this same directory.
 
-The web, mobile design system and shared counts are files reaching a `components/ui/` path; desktop-web's
+The web and mobile design system counts are files reaching a `components/ui/` path; desktop-web's
 are files importing a primitive through the entry.
 
 ### Directories
@@ -410,8 +408,8 @@ else needs touching — no test to add — until an entry-only app renders it: t
 ### 2. A component looks wrong in one app
 
 Fix it at the call site with `className`, or move the component to the mobile design system (`libs/design-system/*/mobile`) if it is
-DoU-shaped. Editing the primitive changes it for `apps/web`, `apps/desktop-web`,
-`libs/shared` and the mobile design system (`libs/design-system/*/mobile`) at once, and the three you did not test have no test suite here
+DoU-shaped. Editing the primitive changes it for `apps/web`, `apps/desktop-web`
+and the mobile design system (`libs/design-system/*/mobile`) at once, and the two you did not test have no test suite here
 to catch it.
 
 ### 3. A styled wrapper fights the layout

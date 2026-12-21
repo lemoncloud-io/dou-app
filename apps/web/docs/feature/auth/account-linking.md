@@ -182,13 +182,14 @@ ordering. `useLinkAccount().confirm` is the `link` proof's.
 ## How to verify
 
 ```bash
-npx jest --config libs/data/jest.config.js --runInBand --watchman=false --testPathPatterns "Auth"
+npx jest --config libs/core/data/repositories/jest.config.js --runInBand --watchman=false --testPathPatterns "Auth"
+npx jest --config libs/core/data/api/jest.config.js --runInBand --watchman=false --testPathPatterns "Auth"
 npx jest --config libs/runtime/core/jest.config.js --runInBand --watchman=false --testPathPatterns "socketFactory"
 npx jest --config apps/web/jest.config.js --runInBand --watchman=false --testPathPatterns "PhoneVerify|useSocialLinks|ContactInvitePage"
 npx tsc -b apps/web/tsconfig.app.json
 ```
 
-The `libs/data` run covers the assembly — the mode axis, the step derivation from `resend`, the
+The `libs/core/data` runs cover the assembly — the mode axis, the step derivation from `resend`, the
 omission of unset switches, the absence of `code` on the prove steps — and fixes the contract that
 `linkable: false` is a **response**, not a thrown error. The `socketFactory` run covers the relay pin,
 observed through the data source because the gateway bundle is not handed out.
