@@ -2,6 +2,12 @@ const baseline = require('../ratchet/baseline');
 const knip = require('../ratchet/knip');
 const jscpd = require('../ratchet/jscpd');
 const { countFile } = require('../ratchet/source');
+const {
+    BASELINE_FILE: BOUNDARY_DISABLE_BASELINE,
+    findBoundaryDisables,
+    countByFile,
+    measure: measureBoundaryDisables,
+} = require('../ratchet/boundary-disable');
 const { parseArgs, readModes } = require('../ratchet');
 
 describe('ratchet baseline', () => {
@@ -173,22 +179,66 @@ describe('ratchet source counts', () => {
     });
 });
 
+describe('ratchet module boundary disables', () => {
+    const files = {
+        'apps/web/src/a.ts': [
+            '// eslint-disable-next-line @nx/enforce-module-boundaries -- moves later',
+            "import { a } from '@chatic/x';",
+            '/* eslint-disable @nx/enforce-module-boundaries, no-console */',
+        ].join('\n'),
+        'apps/web/src/a.test.ts': '// eslint-disable-next-line @nx/enforce-module-boundaries\n',
+        'apps/web/src/b.ts': '// eslint-disable-next-line no-console\n',
+        'apps/web/README.md': '`// eslint-disable-next-line @nx/enforce-module-boundaries`\n',
+        'scripts/c.js': '// eslint-disable-next-line @nx/enforce-module-boundaries\n',
+        'libs/x/node_modules/d.js': '// eslint-disable-next-line @nx/enforce-module-boundaries\n',
+    };
+    const read = file => files[file];
+
+    it('counts each disable line for the rule in code under apps and libs, tests included', () => {
+        expect(countByFile(findBoundaryDisables(Object.keys(files), read))).toEqual({
+            'apps/web/src/a.ts': 2,
+            'apps/web/src/a.test.ts': 1,
+        });
+    });
+
+    it('reports the line of each disable', () => {
+        expect(findBoundaryDisables(['apps/web/src/a.ts'], read).map(hit => hit.line)).toEqual([1, 3]);
+    });
+
+    it('keeps the tree at or under the committed baseline', () => {
+        expect(baseline.compare(measureBoundaryDisables(), baseline.read(BOUNDARY_DISABLE_BASELINE)).over).toEqual([]);
+    });
+});
+
 describe('ratchet modes', () => {
     it('accepts off, observe and enforce for every kind', () => {
-        expect(readModes('{"source":"enforce","knip":"observe","jscpd":"off","testTypecheck":"enforce"}')).toEqual({
+        expect(
+            readModes(
+                '{"source":"enforce","knip":"observe","jscpd":"off","testTypecheck":"enforce","boundaryDisable":"enforce"}'
+            )
+        ).toEqual({
             source: 'enforce',
             knip: 'observe',
             jscpd: 'off',
             testTypecheck: 'enforce',
+            boundaryDisable: 'enforce',
         });
-        expect(() => readModes('{"source":"enforce","knip":"warn","jscpd":"off","testTypecheck":"off"}')).toThrow(
-            'knip must be one of off, observe, enforce'
-        );
+        expect(() =>
+            readModes(
+                '{"source":"enforce","knip":"warn","jscpd":"off","testTypecheck":"off","boundaryDisable":"enforce"}'
+            )
+        ).toThrow('knip must be one of off, observe, enforce');
         expect(() => readModes('{"source":"enforce","knip":"observe"}')).toThrow('jscpd must be one of');
     });
 
     it('starts the comment and escape hatch ratchet enforced and the tool ratchets observed', () => {
-        expect(readModes()).toEqual({ source: 'enforce', knip: 'observe', jscpd: 'observe', testTypecheck: 'enforce' });
+        expect(readModes()).toEqual({
+            source: 'enforce',
+            knip: 'observe',
+            jscpd: 'observe',
+            testTypecheck: 'enforce',
+            boundaryDisable: 'enforce',
+        });
     });
 });
 
@@ -197,7 +247,7 @@ describe('ratchet CLI arguments', () => {
         expect(parseArgs(['verify-baseline', '--base', 'origin/develop'])).toMatchObject({
             command: 'verify-baseline',
             base: 'origin/develop',
-            only: ['source', 'knip', 'jscpd', 'testTypecheck'],
+            only: ['source', 'knip', 'jscpd', 'testTypecheck', 'boundaryDisable'],
         });
         expect(parseArgs(['check', '--only', 'source']).only).toEqual(['source']);
     });
