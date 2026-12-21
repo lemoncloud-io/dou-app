@@ -30,8 +30,8 @@ on:
             - main
         paths:
             - 'apps/desktop/**'
-            - 'apps/cli/src/**'
-            - 'apps/cli/scripts/**'
+            - 'apps/cli/**'
+            - '!apps/cli/**/*.md'
             - 'libs/agent-tools/**'
             - 'libs/bridge/**'
             - 'libs/contracts/**'

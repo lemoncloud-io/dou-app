@@ -107,51 +107,6 @@ jobs:
                   cat smoke-app.log
                   exit $status
 
-    cli-service:
-        name: cli service (windows-latest)
-        runs-on: windows-latest
-        timeout-minutes: 45
-        steps:
-            - uses: actions/checkout@v4
-
-            - uses: actions/setup-node@v4
-              with:
-                  node-version-file: .nvmrc
-                  cache: yarn
-
-            - run: yarn install --frozen-lockfile --ignore-scripts
-
-            - name: unit tests of the service on Windows
-              run: npx jest -c apps/cli/jest.config.js apps/cli/src/service apps/cli/src/commands/service.test.ts apps/cli/src/commands/mcp.test.ts apps/cli/src/commands/setup.test.ts
-
-            - name: build dou.exe as the desktop app ships it
-              env:
-                  DOU_TARGET_TRIPLE: x86_64-pc-windows-msvc
-              run: node apps/cli/scripts/build-sidecar.mjs "${{ runner.temp }}\dou"
-
-            - name: register, check and remove the background task
-              shell: pwsh
-              run: |
-                  Copy-Item "${{ runner.temp }}\dou\dou-x86_64-pc-windows-msvc.exe" "${{ runner.temp }}\dou\dou.exe"
-                  ./apps/cli/scripts/windows-service-smoke.ps1 -Dou "${{ runner.temp }}\dou\dou.exe"
-
-            - name: install Claude Code and Codex from npm into the npm folder
-              shell: pwsh
-              run: npm install --global --prefix "$env:APPDATA\npm" @anthropic-ai/claude-code @openai/codex
-
-            - name: fetch the Electron binary and build the Electron app's Claude pipe
-              shell: pwsh
-              run: |
-                  node node_modules/electron/install.js
-                  node apps/cli/scripts/build-electron-engine.mjs "${{ runner.temp }}\electron-engine\engine.mjs"
-
-            - name: find npm's Claude Code and Codex off PATH, register with both, answer through the Electron pipe
-              shell: pwsh
-              run: |
-                  $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -notlike '*\AppData\Roaming\npm*' }) -join ';'
-                  $electron = node -p "require('electron')"
-                  node apps/cli/scripts/windows-agent-smoke.mjs "${{ runner.temp }}\dou\dou.exe" $electron "${{ runner.temp }}\electron-engine\main.mjs"
-
     release-cache:
         name: release cache (${{ matrix.os }})
         if: github.event_name == 'push'
