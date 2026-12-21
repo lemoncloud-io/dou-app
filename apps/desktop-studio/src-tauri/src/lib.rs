@@ -181,6 +181,7 @@ pub fn run() {
             agent::commands::agent_logout_available,
             agent::commands::agent_activity,
             agent::commands::agent_clouds,
+            agent::deploy::agent_mini_app,
             agent::commands::agent_sites,
             agent::commands::agent_switch_cloud,
             agent::commands::agent_switch_site,

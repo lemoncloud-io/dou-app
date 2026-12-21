@@ -290,14 +290,18 @@ export const findInstaller = async (ctx: DeployContext): Promise<Installer> => {
     return { endpoint, account, apiName: api.name, site };
 };
 
+export const appToolUrl = (endpoint: string, app: string, tool: string, deployId?: string): string =>
+    `${endpoint}/tools/${encodeURIComponent(app)}/${encodeURIComponent(tool)}${deployId ? `?deployId=${encodeURIComponent(deployId)}` : ''}`;
+
 export const callTool = async (
     ctx: DeployContext,
     endpoint: string,
+    app: string,
     tool: string,
     input: object,
     { deployId }: { deployId?: string } = {}
 ): Promise<ToolResult> => {
-    const url = `${endpoint}/tools/${tool}${deployId ? `?deployId=${encodeURIComponent(deployId)}` : ''}`;
+    const url = appToolUrl(endpoint, app, tool, deployId);
     const body = JSON.stringify(input);
     const headers = signedHeaders(ctx, {
         method: 'POST',
@@ -365,7 +369,9 @@ export const checkInstaller = async (
             `the installer lacks: ${missing.join(', ')}.\n${STOP} the deploy installer is missing tools; the cloud owner must update it.`
         );
     }
-    const names = await callTool(ctx, endpoint, TOOL.names, { project }).catch(asReadFailure('check', TOOL.names));
+    const names = await callTool(ctx, endpoint, project, TOOL.names, { project }).catch(
+        asReadFailure('check', TOOL.names)
+    );
     if (!passed(names) || !names.output?.['short']) throw readFailed('check', TOOL.names, names.http);
     const deployId = names.output['deployId'];
     return typeof deployId === 'string' ? { deployId } : {};

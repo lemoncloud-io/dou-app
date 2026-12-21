@@ -19,6 +19,13 @@
                 "cwd": "apps/desktop-studio"
             }
         },
+        "ui-test": {
+            "executor": "nx:run-commands",
+            "options": {
+                "command": "node --test apps/desktop-studio/ui-tests/deploy-tabs.test.mjs",
+                "cwd": "{workspaceRoot}"
+            }
+        },
         "rust-lint": {
             "executor": "nx:run-commands",
             "options": {

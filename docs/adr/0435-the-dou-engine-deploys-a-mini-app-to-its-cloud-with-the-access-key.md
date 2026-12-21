@@ -2,6 +2,7 @@
 
 > Status: Accepted · Decided: 2026-12-17 · Implemented: `feat/cli-mini-app-deploy`
 > · Scope: `apps/cli` (`src/deploy/`, `dou mini-app`, `mini_app_pack`, `mini_app_deploy`)
+> · Amended by: [ADR-0443](./0443-agent-deploys-are-off-per-profile-and-studio-deploys-through-engine-methods.md) — an agent's deploy is off per profile; Studio deploys through engine methods
 
 ## Context
 

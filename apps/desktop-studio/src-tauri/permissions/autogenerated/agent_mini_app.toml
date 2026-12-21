@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-agent-mini-app"
+description = "Enables the agent_mini_app command without any pre-configured scope."
+commands.allow = ["agent_mini_app"]
+
+[[permission]]
+identifier = "deny-agent-mini-app"
+description = "Denies the agent_mini_app command without any pre-configured scope."
+commands.deny = ["agent_mini_app"]

@@ -267,7 +267,8 @@ export const uploadSite = async (ctx: DeployContext, a: UploadInput): Promise<De
         delete entry.ms;
         await save();
         const t0 = Date.now();
-        const once = (): Promise<ToolResult> => callTool(ctx, a.endpoint, tool, input, deployId ? { deployId } : {});
+        const once = (): Promise<ToolResult> =>
+            callTool(ctx, a.endpoint, a.project, tool, input, deployId ? { deployId } : {});
         const first = await once();
         const res =
             resend && first.status === undefined && first.error?.from === 'installer' && first.http >= 500

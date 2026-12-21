@@ -180,6 +180,22 @@ export const cloudGrantTools = ({ getSettings, cloud, keys, profiles }: CloudGra
     ];
 };
 
+export const CLOUD_GRANT_STUDIO_METHODS = {
+    'dou/mini-app/grants': 'cloud_grants_list',
+    'dou/mini-app/grant/use': 'cloud_grant_use',
+} as const;
+
+export const cloudGrantStudioMethods = (options: CloudGrantToolOptions): Record<string, RpcMethod> => {
+    const asPerson = cloudGrantTools({ ...options, getSettings: () => ({ ...options.getSettings(), tier: 'write' }) });
+    return Object.fromEntries(
+        Object.entries(CLOUD_GRANT_STUDIO_METHODS).map(([method, name]) => {
+            const tool = asPerson.find(t => t.name === name);
+            if (!tool) throw new Error(`no tool ${name}`);
+            return [method, (params: unknown) => tool.handler(params)];
+        })
+    );
+};
+
 export const NOT_IN_PROFILE_MESSAGE =
     'This DoU profile gives AWS keys only for the access key its AWS profile names. To use another one, run cloud_grant_use.';
 

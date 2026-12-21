@@ -39,6 +39,39 @@ const DISTRIBUTIONS = `<DistributionList><IsTruncated>false</IsTruncated><Items>
 
 const TAGS = '<Tags><Items><Tag><Key>deploy-managed</Key><Value>true</Value></Tag></Items></Tags>';
 
+export const APP_ROUTE_DENIED = [
+    /^aws\.s3\.ensure-public-object@/,
+    /^aws\.cloudfront\.ensure-(origin-access|distribution|directory-index)@/,
+    /^aws\.(route53|acm|kms|cognito)\./,
+    /^lemon\.(keys\.rotate|identity\.ensure|codes\.ensure-delegation|deploy\.unlock)@/,
+    /^lemon\.os2\./,
+];
+
+const appRouteRefusal = (
+    app: string,
+    tool: string,
+    input: Record<string, unknown>,
+    derived: string
+): { http: number; text: string } | undefined => {
+    if (APP_ROUTE_DENIED.some(re => re.test(tool))) {
+        return { http: 403, text: `403 NOT ALLOWED - tool[${tool}] is not available on an app route` };
+    }
+    if ('component' in input) return { http: 400, text: '400 INVALID - @component is not accepted on an app route' };
+    if ('project' in input && input['project'] !== app) {
+        return { http: 403, text: `403 NOT ALLOWED - project[${String(input['project'])}] is not app[${app}]` };
+    }
+    if ('allowDistributionWidePaths' in input) {
+        return { http: 403, text: `403 NOT ALLOWED - paths are outside app[${app}]` };
+    }
+    for (const field of ['key', 'prefix']) {
+        const value = input[field];
+        if (value !== undefined && !String(value).startsWith(`${derived}/`)) {
+            return { http: 403, text: `403 NOT ALLOWED - ${field}[${String(value)}] is outside app[${app}]` };
+        }
+    }
+    return undefined;
+};
+
 export const fakeAws = ({
     siteDir,
     deployId = 'hello-app',
@@ -76,11 +109,20 @@ export const fakeAws = ({
             if (u.pathname === '/dev/tools') {
                 return json({ list: SITE_TOOLS.map(t => ({ tool: t.split('@')[0], version: t.split('@')[1] })) });
             }
-            const tool = decodeURIComponent(u.pathname.replace('/dev/tools/', ''));
+            const parts = u.pathname.replace('/dev/tools/', '').split('/');
+            if (parts.length !== 2) {
+                return new Response('403 NOT ALLOWED - a cloud key must call POST /tools/{app}/{tool}', {
+                    status: 403,
+                });
+            }
+            const app = decodeURIComponent(parts[0] ?? '');
+            const tool = decodeURIComponent(parts[1] ?? '');
             sent.push(tool);
             const special = toolAnswer(tool);
             if (special) return json(special.body, special.http);
             const input = JSON.parse(body ?? '{}') as Record<string, unknown>;
+            const refused = appRouteRefusal(app, tool, input, deployId);
+            if (refused) return new Response(refused.text, { status: refused.http });
             if (tool === 'lemon.deploy.resolve-names@1') return ok({ short: 'hello', deployId });
             if (tool === 'lemon.deploy.begin@1') return ok({ deployId: 'round-1' });
             if (tool === 'aws.s3.put-object@1') {

@@ -1,5 +1,6 @@
 pub mod commands;
 pub mod connect;
+pub mod deploy;
 
 use std::sync::Arc;
 

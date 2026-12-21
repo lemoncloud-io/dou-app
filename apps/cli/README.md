@@ -72,7 +72,7 @@ It signs in (approve the code on a phone, or `--method phone` for an SMS code), 
 
 ## Mini app deploy
 
-`dou mini-app deploy <site folder> --project <name> --aws-profile <profile> [--stage dev|prod]` puts a built mini app on the shared site of a DoU cloud (stage `dev` unless `--stage prod` is given; the MCP tool has no default) with the access key its owner issued (a `credential_process` profile), and prints the address and the receipt. `dou mini-app pack <site folder>` checks the build against the installer's 4,000,000-byte request limit without credentials. The MCP tools `mini_app_pack` and `mini_app_deploy` run the same code; Claude Code asks before every deploy. Steps, stops and receipts: [docs/deploy](./docs/deploy/README.md).
+`dou mini-app deploy <site folder> --project <name> --aws-profile <profile> [--stage dev|prod]` puts a built mini app on the shared site of a DoU cloud (stage `dev` unless `--stage prod` is given; the MCP tool has no default) with the access key its owner issued (a `credential_process` profile), and prints the address and the receipt. `dou mini-app pack <site folder>` checks the build against the installer's 4,000,000-byte request limit without credentials. The MCP tools `mini_app_pack` and `mini_app_deploy` and DoU Studio's Deploy tab run the same code; an agent's deploy is off for a profile until the person turns it on in DoU Studio, and Claude Code asks before every deploy. `mini_app_deploy_status` and `mini_app_deploys` read the profile's deploy history. Steps, stops and receipts: [docs/deploy](./docs/deploy/README.md).
 
 ## Access keys
 

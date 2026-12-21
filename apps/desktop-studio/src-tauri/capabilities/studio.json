@@ -43,6 +43,7 @@
         "allow-agent-logout-available",
         "allow-agent-activity",
         "allow-agent-clouds",
+        "allow-agent-mini-app",
         "allow-agent-sites",
         "allow-agent-switch-cloud",
         "allow-agent-switch-site",
