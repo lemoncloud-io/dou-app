@@ -1,4 +1,8 @@
-import { requestRelaySessionRefresh, resetRelayRefreshCoalescing } from './requestRelaySessionRefresh';
+import {
+    RELAY_HANDSHAKE_WAIT_MS,
+    requestRelaySessionRefresh,
+    resetRelayRefreshCoalescing,
+} from './requestRelaySessionRefresh';
 import type { ISocketManager } from '@chatic/transport/socket/types';
 import { RELAY_SLOT } from '@chatic/transport/socket/utils/slotKey';
 
@@ -38,7 +42,32 @@ const makeManager = (client: { auth?: FakeAuth; state?: string } | null, { verif
         isSlotVerified: jest.fn(
             () => verified && client?.state === 'connected' && client?.auth?.state === 'authenticated'
         ),
+        waitUntilSlotVerified: jest.fn(async () => false),
     }) as unknown as ISocketManager;
+
+const handshakingManager = (auth: FakeAuth, { state = 'connected' } = {}) => {
+    let verified = false;
+    let settle: (ok: boolean) => void = () => undefined;
+    const client = { auth, state };
+    const manager = {
+        getClient: jest.fn(() => client),
+        isSlotVerified: jest.fn(() => verified),
+        waitUntilSlotVerified: jest.fn(
+            () =>
+                new Promise<boolean>(resolve => {
+                    settle = ok => {
+                        verified = ok;
+                        resolve(ok);
+                    };
+                })
+        ),
+    } as unknown as ISocketManager & { waitUntilSlotVerified: jest.Mock };
+    return { manager, finishHandshake: (ok: boolean) => settle(ok) };
+};
+
+const flush = async () => {
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+};
 
 describe('requestRelaySessionRefresh', () => {
     beforeEach(() => {
@@ -106,6 +135,7 @@ describe('requestRelaySessionRefresh', () => {
         const manager = makeManager({ auth, state: 'closed' });
 
         await expect(requestRelaySessionRefresh({ manager })).resolves.toBe(false);
+        expect(manager.waitUntilSlotVerified).not.toHaveBeenCalled();
         expect(auth.refresh).not.toHaveBeenCalled();
     });
 
@@ -117,11 +147,70 @@ describe('requestRelaySessionRefresh', () => {
         expect(auth.refresh).not.toHaveBeenCalled();
     });
 
-    it('연결은 됐지만 이번 연결의 핸드셰이크가 안 끝났으면 refresh하지 않는다', async () => {
+    it('does not refresh when the handshake on a connected link does not finish within the wait', async () => {
         const auth = makeAuth();
-        const manager = makeManager({ auth, state: 'connected' }, { verified: false });
+        const { manager, finishHandshake } = handshakingManager(auth);
+
+        const pending = requestRelaySessionRefresh({ manager });
+        await flush();
+        finishHandshake(false);
+
+        await expect(pending).resolves.toBe(false);
+        expect(manager.waitUntilSlotVerified).toHaveBeenCalledWith(RELAY_SLOT, RELAY_HANDSHAKE_WAIT_MS);
+        expect(auth.refresh).not.toHaveBeenCalled();
+    });
+
+    it('waits for a handshake in progress on a connected link, then refreshes so the first signed requests can replay', async () => {
+        const auth = makeAuth();
+        const { manager, finishHandshake } = handshakingManager(auth);
+
+        const pending = requestRelaySessionRefresh({ manager });
+        await flush();
+        expect(manager.waitUntilSlotVerified).toHaveBeenCalledWith(RELAY_SLOT, RELAY_HANDSHAKE_WAIT_MS);
+        expect(auth.refresh).not.toHaveBeenCalled();
+
+        finishHandshake(true);
+        await flush();
+        expect(auth.refresh).toHaveBeenCalledTimes(1);
+
+        auth.finishRefresh();
+        await expect(pending).resolves.toBe(true);
+    });
+
+    it('shares one wait and one refresh with a caller that arrives during the handshake', async () => {
+        const auth = makeAuth();
+        const { manager, finishHandshake } = handshakingManager(auth);
+
+        const first = requestRelaySessionRefresh({ manager });
+        await flush();
+        const second = requestRelaySessionRefresh({ manager });
+        finishHandshake(true);
+        await flush();
+        auth.finishRefresh();
+
+        await expect(Promise.all([first, second])).resolves.toEqual([true, true]);
+        expect(manager.waitUntilSlotVerified).toHaveBeenCalledTimes(1);
+        expect(auth.refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(['failed', 'disconnected'])(
+        'does not wait when the controller on a connected link has settled as %s',
+        async controller => {
+            const auth = makeAuth({ state: controller });
+            const manager = makeManager({ auth, state: 'connected' }, { verified: false });
+
+            await expect(requestRelaySessionRefresh({ manager })).resolves.toBe(false);
+            expect(manager.waitUntilSlotVerified).not.toHaveBeenCalled();
+            expect(auth.refresh).not.toHaveBeenCalled();
+        }
+    );
+
+    it('does not wait while the link is still connecting', async () => {
+        const auth = makeAuth({ state: 'pending' });
+        const manager = makeManager({ auth, state: 'connecting' }, { verified: false });
 
         await expect(requestRelaySessionRefresh({ manager })).resolves.toBe(false);
+        expect(manager.waitUntilSlotVerified).not.toHaveBeenCalled();
         expect(auth.refresh).not.toHaveBeenCalled();
     });
 
@@ -134,6 +223,7 @@ describe('requestRelaySessionRefresh', () => {
         await expect(pending).resolves.toBe(true);
 
         expect(manager.isSlotVerified).toHaveBeenCalledWith(RELAY_SLOT);
+        expect(manager.waitUntilSlotVerified).not.toHaveBeenCalled();
     });
 
     it('relay 슬롯만 본다 — cloud 슬롯이 살아 있어도 그쪽으로 가지 않는다', async () => {
@@ -217,6 +307,7 @@ describe('requestRelaySessionRefresh — 중복 억제', () => {
         const manager = {
             getClient: jest.fn(() => client),
             isSlotVerified: jest.fn(() => verified),
+            waitUntilSlotVerified: jest.fn(async () => false),
         } as unknown as ISocketManager;
 
         await expect(requestRelaySessionRefresh({ manager })).resolves.toBe(false);

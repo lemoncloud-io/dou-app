@@ -76,6 +76,7 @@
         "back-navigation.spec.ts",
         "boot-splash.spec.ts",
         "push-navigation.spec.ts",
-        "chaos/token-expiry.spec.ts"
+        "chaos/token-expiry.spec.ts",
+        "chaos/boot-expired-credential.spec.ts"
     ]
 }
