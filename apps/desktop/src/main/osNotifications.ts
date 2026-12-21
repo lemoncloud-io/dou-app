@@ -6,6 +6,18 @@ import { bringToFront } from './bringToFront';
 
 const notifRegisteredFile = (): string => join(app.getPath('userData'), 'chatic-notifications-registered');
 
+export const MAX_RETAINED_NOTIFICATIONS = 50;
+const retained = new Set<Notification>();
+
+const retain = (notification: Notification): void => {
+    retained.add(notification);
+    if (retained.size <= MAX_RETAINED_NOTIFICATIONS) return;
+    const oldest = retained.values().next().value;
+    if (oldest) retained.delete(oldest);
+};
+
+export const retainedNotificationCount = (): number => retained.size;
+
 export const registerMacNotifications = (): void => {
     if (process.platform !== 'darwin' || !Notification.isSupported()) return;
     if (existsSync(notifRegisteredFile())) return;
@@ -25,10 +37,16 @@ export const showOsNotification = (
     const { title, body, deeplink } = params;
     if (Notification.isSupported()) {
         const notification = new Notification({ title, body });
+        const release = (): void => {
+            retained.delete(notification);
+        };
         notification.on('click', () => {
+            release();
             bringToFront(win);
             if (deeplink) openDeeplink(deeplink);
         });
+        notification.on('failed', release);
+        retain(notification);
         notification.show();
     }
     if (!win.isFocused()) {
