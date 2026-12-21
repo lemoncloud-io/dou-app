@@ -96,6 +96,12 @@
         },
         {
             "path": "../../libs/bridge/host/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/contracts/ports/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/core/auth/tsconfig.lib.json"
         }
     ]
 }

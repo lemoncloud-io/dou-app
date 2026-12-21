@@ -9,11 +9,6 @@ const WORKFLOWS = {
 };
 
 const KNOWN_SYNC_CHECK_GAPS = [
-    'apps/cli/tsconfig.app.json: missing libs/foundation/http/tsconfig.lib.json',
-    'apps/cli/tsconfig.app.json: missing libs/storage/compose/tsconfig.lib.json',
-    'apps/cli/tsconfig.app.json: missing libs/storage/memory/tsconfig.lib.json',
-    'apps/cli/tsconfig.app.json: missing libs/storage/vault-bridge/tsconfig.lib.json',
-    'apps/desktop-web/tsconfig.app.json: missing libs/runtime/core/tsconfig.lib.json',
     'apps/desktop/tsconfig.json: missing libs/bridge/client/tsconfig.json',
     'apps/desktop/tsconfig.json: missing libs/bridge/host/tsconfig.json',
     'apps/desktop/tsconfig.json: missing libs/mini-app/host/tsconfig.json',
@@ -25,10 +20,6 @@ const KNOWN_SYNC_CHECK_GAPS = [
     'apps/desktop/tsconfig.json: stale libs/mini-app/host/tsconfig.lib.json',
     'apps/desktop/tsconfig.json: stale libs/mini-app/protocol/tsconfig.lib.json',
     'apps/desktop/tsconfig.json: stale libs/storage/safe-storage/tsconfig.lib.json',
-    'apps/web/tsconfig.app.json: duplicate libs/design-system/patterns/mobile/tsconfig.lib.json',
-    'apps/web/tsconfig.app.json: missing libs/contracts/ports/tsconfig.lib.json',
-    'apps/web/tsconfig.app.json: missing libs/core/auth/tsconfig.lib.json',
-    'libs/runtime/adapters/node/tsconfig.lib.json: missing libs/foundation/bridge-messages/tsconfig.lib.json',
     'tsconfig.json: missing apps/desktop/tsconfig.json',
     'tsconfig.json: missing docs/infra/deep-linking/firebase-functions/tsconfig.json',
 ];

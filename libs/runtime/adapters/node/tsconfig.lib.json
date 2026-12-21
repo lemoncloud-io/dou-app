@@ -11,6 +11,33 @@
     "include": ["src/**/*.ts"],
     "references": [
         {
+            "path": "../../../core/data/local/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../db/sqlite/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../db/sqlite-node/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../foundation/logger/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../db/bridge/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../core/data/model/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../storage/compose/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../core/session/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../foundation/bridge-messages/tsconfig.lib.json"
+        },
+        {
             "path": "../../../foundation/config/tsconfig.lib.json"
         },
         {
@@ -30,30 +57,6 @@
         },
         {
             "path": "../../core/tsconfig.lib.json"
-        },
-        {
-            "path": "../../../core/session/tsconfig.lib.json"
-        },
-        {
-            "path": "../../../storage/compose/tsconfig.lib.json"
-        },
-        {
-            "path": "../../../db/sqlite/tsconfig.lib.json"
-        },
-        {
-            "path": "../../../db/bridge/tsconfig.lib.json"
-        },
-        {
-            "path": "../../../db/sqlite-node/tsconfig.lib.json"
-        },
-        {
-            "path": "../../../foundation/logger/tsconfig.lib.json"
-        },
-        {
-            "path": "../../../core/data/local/tsconfig.lib.json"
-        },
-        {
-            "path": "../../../core/data/model/tsconfig.lib.json"
         }
     ]
 }

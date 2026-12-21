@@ -23,25 +23,55 @@
     "include": ["src/**/*.js", "src/**/*.jsx", "src/**/*.ts", "src/**/*.tsx"],
     "references": [
         {
-            "path": "../../libs/host/web/browser/tsconfig.lib.json"
-        },
-        {
-            "path": "../../libs/host/web/mobile-shell/tsconfig.lib.json"
-        },
-        {
             "path": "../../libs/foundation/config/tsconfig.lib.json"
         },
         {
             "path": "../../libs/runtime/adapters/hybrid-web/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/foundation/logger/tsconfig.lib.json"
+            "path": "../../libs/host/web/mobile-shell/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/contracts/ports/tsconfig.lib.json"
         },
         {
             "path": "../../libs/checkout/web/tsconfig.lib.json"
         },
         {
+            "path": "../../libs/core/subscription/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/core/auth/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/foundation/http/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/bridge/host/tsconfig.lib.json"
+        },
+        {
             "path": "../../libs/storage/memory/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/host/web/browser/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/design-system/assets/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/design-system/chat/core/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/design-system/chat/mobile/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/foundation/format/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/design-system/components/mobile/tsconfig.lib.json"
+        },
+        {
+            "path": "../../assets/tsconfig.lib.json"
         },
         {
             "path": "../../libs/storage/compose/tsconfig.lib.json"
@@ -50,31 +80,10 @@
             "path": "../../libs/storage/web-local/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/foundation/http/tsconfig.lib.json"
-        },
-        {
-            "path": "../../libs/design-system/components/tsconfig.lib.json"
-        },
-        {
-            "path": "../../libs/design-system/chat/core/tsconfig.lib.json"
-        },
-        {
-            "path": "../../libs/design-system/assets/tsconfig.lib.json"
-        },
-        {
-            "path": "../../libs/design-system/components/mobile/tsconfig.lib.json"
-        },
-        {
-            "path": "../../libs/design-system/patterns/mobile/tsconfig.lib.json"
-        },
-        {
-            "path": "../../libs/design-system/chat/mobile/tsconfig.lib.json"
-        },
-        {
-            "path": "../../assets/tsconfig.lib.json"
-        },
-        {
             "path": "../../libs/design-system/primitives/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/mini-app/protocol/tsconfig.lib.json"
         },
         {
             "path": "../../libs/foundation/perf/tsconfig.lib.json"
@@ -86,22 +95,16 @@
             "path": "../../libs/foundation/bridge-messages/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/design-system/patterns/mobile/tsconfig.lib.json"
-        },
-        {
-            "path": "../../libs/foundation/format/tsconfig.lib.json"
-        },
-        {
-            "path": "../../libs/mini-app/protocol/tsconfig.lib.json"
-        },
-        {
-            "path": "../../libs/core/subscription/tsconfig.lib.json"
-        },
-        {
-            "path": "../../libs/bridge/host/tsconfig.lib.json"
-        },
-        {
             "path": "../../libs/bridge/client/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/foundation/logger/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/design-system/components/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/design-system/patterns/mobile/tsconfig.lib.json"
         }
     ]
 }
