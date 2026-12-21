@@ -20,17 +20,30 @@ on:
                 type: boolean
                 default: true
     # Merge to main → auto-build the SIGNED prod installers (mac .dmg + win .exe).
-    # Path-filtered to the Electron shell + the libs it bundles (the app loads the
-    # remote desktop-web at runtime, so a web-only change needs no shell rebuild —
-    # that deploys via deploy-prod.yml). Trigger a manual run for any push the
-    # filter skips. develop is intentionally absent: it only deploys desktop-web.
+    # Path-filtered to the Electron shell, the engine it bundles from apps/cli, and
+    # the lib families both import (the app loads the remote desktop-web at runtime,
+    # so a web-only change needs no shell rebuild — that deploys via deploy-prod.yml).
+    # Trigger a manual run for any push the filter skips. develop is intentionally
+    # absent: it only deploys desktop-web.
     push:
         branches:
             - main
         paths:
             - 'apps/desktop/**'
-            - 'libs/bridges/**'
-            - 'libs/foundation/bridge-messages/**'
+            - 'apps/cli/src/**'
+            - 'apps/cli/scripts/**'
+            - 'libs/agent-tools/**'
+            - 'libs/bridge/**'
+            - 'libs/contracts/**'
+            - 'libs/core/**'
+            - 'libs/db/**'
+            - 'libs/foundation/**'
+            - 'libs/host/**'
+            - 'libs/mini-app/**'
+            - 'libs/push/desktop/**'
+            - 'libs/runtime/**'
+            - 'libs/storage/**'
+            - 'tsconfig.base.json'
             - 'yarn.lock'
             - '.nvmrc'
             - '.github/workflows/build-desktop.yml'
