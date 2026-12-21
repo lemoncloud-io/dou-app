@@ -19,13 +19,21 @@ import type { NodeRuntimeHost } from '@chatic/runtime-node';
 import { askService } from '../ask';
 import { createGrantProfileWriter } from '../aws/awsConfig';
 import { createGrantKeys } from '../aws/grantKeys';
+import { agentDeploySwitch } from '../deploy/agentDeploy';
+import { createDeployHistory } from '../deploy/history';
 import { deviceNameFor } from '../deviceName';
 import { listSites } from '../sites';
 import type { Stage } from '../stage/presets';
 import { activityMethods, createActivityLog, recordedTools } from './activity';
-import { CLOUD_GRANT_INSTRUCTIONS, cloudGrantMethods, cloudGrantTools, receiveThrough } from './cloudGrantTools';
+import {
+    CLOUD_GRANT_INSTRUCTIONS,
+    cloudGrantMethods,
+    cloudGrantStudioMethods,
+    cloudGrantTools,
+    receiveThrough,
+} from './cloudGrantTools';
 import type { GrantCloudRepository } from './cloudGrantTools';
-import { deployTools } from './deployTools';
+import { deployMethods, deployTools } from './deployTools';
 import { eventMethods, feedEventStreams } from './eventMethods';
 import { createEventStreams } from './eventStreams';
 import { pairMethods, registerMethods, settingsMethods } from './engineMethods';
@@ -133,15 +141,21 @@ export const startMcp = async (
         profileDir: profile,
         dev: stage === 'dev',
     }));
+    const grantOptions = { getSettings, cloud, keys: grantKeys, profiles: grantProfiles };
+    const deployHistory = createDeployHistory({ dir: profile });
+    const agentDeploy = agentDeploySwitch(profile);
+    const ownKeys = {
+        profileDir: profile,
+        dev: stage === 'dev',
+        keys: grantKeys,
+        grantOf: (cloudId: string) => grantProfiles.grantOf(cloudId),
+    };
     const handler = createMcpHandler({
         tools: [
             ...recordedTools([...agent.tools, ...settingsTools({ profile })], activity),
             ...recordedTools(harnessTools(shellLink(profile), getSettings), activity, { kind: 'screen' }),
-            ...recordedTools(deployTools({ getSettings }), activity),
-            ...recordedTools(
-                cloudGrantTools({ getSettings, cloud, keys: grantKeys, profiles: grantProfiles }),
-                activity
-            ),
+            ...recordedTools(deployTools({ getSettings, history: deployHistory, agentDeploy, own: ownKeys }), activity),
+            ...recordedTools(cloudGrantTools(grantOptions), activity),
         ],
         name: MCP_NAME,
         version,
@@ -162,6 +176,8 @@ export const startMcp = async (
             ...(net ? netMethods(net) : {}),
             ...eventMethods(streams),
             ...cloudGrantMethods({ keys: grantKeys, getSettings, profiles: grantProfiles }),
+            ...cloudGrantStudioMethods(grantOptions),
+            ...deployMethods({ history: deployHistory, agentDeploy, own: ownKeys }),
             ...ask.methods,
             ...placeMethods({ busy: ask.running }),
             ...(shutdown ? shutdownMethods(shutdown) : {}),

@@ -43,6 +43,7 @@ export interface DeployDeps {
     waitMs?: number;
     pollMs?: number;
     budgetMs?: number;
+    onStep?: (stage: DeployStage) => void;
 }
 
 export interface PackSummary {
@@ -144,7 +145,7 @@ export const packMiniApp = async (folder: string | undefined): Promise<PackSumma
     };
 };
 
-const step = async <T>(stage: DeployStage, work: () => Promise<T>): Promise<T> => {
+const guarded = async <T>(stage: DeployStage, work: () => Promise<T>): Promise<T> => {
     try {
         return await work();
     } catch (error) {
@@ -152,8 +153,17 @@ const step = async <T>(stage: DeployStage, work: () => Promise<T>): Promise<T> =
     }
 };
 
+const stepper =
+    (deps: DeployDeps) =>
+    async <T>(stage: DeployStage, work: () => Promise<T>): Promise<T> => {
+        deps.onStep?.(stage);
+        return guarded(stage, work);
+    };
+
 export const deployMiniApp = async (input: MiniAppDeployInput, deps: DeployDeps): Promise<MiniAppDeployed> => {
     const started = (deps.now ?? Date.now)();
+    const step = stepper(deps);
+    deps.onStep?.('input');
     const dir = resolve(await checkSiteFolder(input.folder));
     const project = checkProject(input.project, dir);
     const stage = checkStage(input.stage);

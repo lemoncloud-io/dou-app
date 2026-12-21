@@ -1,6 +1,6 @@
 # Mini app deploy
 
-`dou mini-app deploy` puts a built mini app on the shared site of a DoU cloud, and the MCP tool `mini_app_deploy` runs the same code for an agent, so a button in DoU Studio and a request to Claude take one path ([ADR-0435](../../../../docs/adr/0435-the-dou-engine-deploys-a-mini-app-to-its-cloud-with-the-access-key.md)). The code is `src/deploy/`; it needs no DoU session and no AWS CLI.
+`dou mini-app deploy` puts a built mini app on the shared site of a DoU cloud, and the MCP tool `mini_app_deploy` and DoU Studio's Deploy tab run the same code, so a button in DoU Studio and a request to Claude take one path ([ADR-0435](../../../../docs/adr/0435-the-dou-engine-deploys-a-mini-app-to-its-cloud-with-the-access-key.md)). The code is `src/deploy/`; it needs no DoU session and no AWS CLI.
 
 ```sh
 dou mini-app pack <site folder>
@@ -45,12 +45,36 @@ The MCP tool `cloud_grant_use` writes such a profile, `dou-<stage>-<cloudId>`, w
 
 ## MCP tools
 
-| Tool              | Does                                                                                                         | Tier needed | Claude Code rule |
-| ----------------- | ------------------------------------------------------------------------------------------------------------ | ----------- | ---------------- |
-| `mini_app_pack`   | `dou mini-app pack` (`folder`)                                                                               | read        | allow            |
-| `mini_app_deploy` | `dou mini-app deploy` (`folder`, `project`, `awsProfile`, `stage` (required), `region`, `replace`, `resume`) | write       | ask              |
+| Tool                     | Does                                                                                                         | Tier needed | Claude Code rule |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------ | ----------- | ---------------- |
+| `mini_app_pack`          | `dou mini-app pack` (`folder`)                                                                               | read        | allow            |
+| `mini_app_deploy`        | `dou mini-app deploy` (`folder`, `project`, `awsProfile`, `stage` (required), `region`, `replace`, `resume`) | write       | ask              |
+| `mini_app_deploy_status` | one run of the [history](#history) (`id`, else the latest) with a summary of its receipt                     | read        | allow            |
+| `mini_app_deploys`       | the [history](#history), newest first (`limit`, default 20; `project`)                                       | read        | allow            |
 
-Both tools take `folder` as an absolute path, since the engine's working folder is not the author's. A stop is the tool error named after its reason with `-` turned into `_` (`name_taken`, `request_too_large`), and its text says what to do next. `mini_app_deploy` publishes to a public address, so `dou connect claude` puts it under `permissions.ask` and Claude Code asks every time.
+Both pack and deploy take `folder` as an absolute path, since the engine's working folder is not the author's. A stop is the tool error named after its reason with `-` turned into `_` (`name_taken`, `request_too_large`), and its text says what to do next. `mini_app_deploy` publishes to a public address, so `dou connect claude` puts it under `permissions.ask` and Claude Code asks every time.
+
+**Agent deploys are off until the person turns them on** ([ADR-0443](../../../../docs/adr/0443-agent-deploys-are-off-per-profile-and-studio-deploys-through-engine-methods.md)). `mini_app_deploy` answers `deploy_off` while `deploy.json` in the profile folder does not hold `"agentDeploy": true`. Only the engine method `dou/mini-app/agent-deploy { on? }` changes it, and DoU Studio's Agent tab is what calls it; no tool turns it on (a local process that can write the profile folder can, as it can run `dou mini-app deploy` itself). The switch belongs to one profile: the agent's deploy answers `not_this_profile` when the AWS profile takes its keys from another DoU profile or another tool, and `busy` while a run of the same folder is open.
+
+**A deploy in the engine takes this profile's key in process.** When the AWS profile's `credential_process` is this engine's own `aws-credential` line for this profile folder and names the grant this profile wrote, a deploy run by the engine (the tool, or DoU Studio's Deploy tab) answers the keys itself instead of running `dou aws-credential`. `dou/aws-credential` keeps refusing while the agent access tier is `off`, so a terminal `dou mini-app deploy` of such a profile still needs the tier; the Deploy tab does not.
+
+## History
+
+Every run, by a person in DoU Studio or by an agent, is a row of `deploys.json` in the profile folder (mode 0600, newest first, at most 100): `{ id, by (person or agent), state (running, completed, failed, unknown), step, startedAt, finishedAt, folder, project, stage, region, profile, url, deployId, receipt, reason, message, files, bytes }`. `step` is the last step the run reached (`input`, `pack`, `credentials`, `find`, `check`, `upload`); a stop keeps its reason and the first line of its message, and its receipt when the run wrote one. A run the engine left running reads as `unknown` with the reason `engine-stopped` after a restart, and its status looks up the receipt the run wrote so it can be resumed. A row and a receipt summary carry the profile name and region, never key values or the account number; the receipt itself stays next to the site folder.
+
+## Engine methods for DoU Studio
+
+DoU Studio's Keys and Deploy tabs call these over `mcp.sock`. They are not MCP tools, so an MCP client does not list them, and the agent gates (the tier and the deploy switch) do not apply: the person is pressing the button.
+
+| Method                       | Does                                                                                                              |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `dou/mini-app/grants`        | what `cloud_grants_list` answers                                                                                  |
+| `dou/mini-app/grant/use`     | what `cloud_grant_use` does (`cloudId`, `grantId`)                                                                |
+| `dou/mini-app/pack`          | what `mini_app_pack` does                                                                                         |
+| `dou/mini-app/deploy`        | starts the same deploy as `mini_app_deploy` and answers `{ run }` at once; `busy` while that folder's run is open |
+| `dou/mini-app/deploy/status` | what `mini_app_deploy_status` answers                                                                             |
+| `dou/mini-app/deploys`       | what `mini_app_deploys` answers                                                                                   |
+| `dou/mini-app/agent-deploy`  | reads the agent deploy switch, or sets it with `{ on: true \| false }`; answers `{ on }`                          |
 
 ## Not here
 

@@ -14,6 +14,7 @@ import {
     CLOUD_GRANT_READ_TOOLS,
     NOT_IN_PROFILE_MESSAGE,
     cloudGrantMethods,
+    cloudGrantStudioMethods,
     cloudGrantTools,
     receiveThrough,
 } from './cloudGrantTools';
@@ -74,7 +75,8 @@ const setup = (
         if (!tool) throw new Error(`no tool ${name}`);
         return tool.handler(params);
     };
-    return { run, relay, catalog, listed, keys, tools };
+    const studio = cloudGrantStudioMethods({ getSettings: () => settings, cloud: () => repository, keys, profiles });
+    return { run, relay, catalog, listed, keys, tools, studio };
 };
 
 const codeOf = async (promise: Promise<unknown>): Promise<string> => {
@@ -346,5 +348,17 @@ describe('receiveThrough', () => {
         };
         await receiveThrough(() => repository)('1000001', body);
         expect(seen).toEqual([['1000001', body]]);
+    });
+});
+
+describe('Studio grant methods', () => {
+    it('list and use grants for the person while agent access is off', async () => {
+        const { studio, run } = setup('off');
+        await expect(run('cloud_grants_list')).rejects.toMatchObject({ code: 'tier_off' });
+        const listed = (await studio['dou/mini-app/grants']({})) as { clouds: { cloudId: string }[] };
+        expect(listed.clouds.map(c => c.cloudId)).toEqual(['1000001']);
+        const used = (await studio['dou/mini-app/grant/use']({ cloudId: '1000001' })) as Record<string, unknown>;
+        expect(used).toMatchObject({ profile: 'dou-prod-1000001', refresh: 'auto' });
+        for (const secret of SECRETS) expect(JSON.stringify(used)).not.toContain(secret);
     });
 });
