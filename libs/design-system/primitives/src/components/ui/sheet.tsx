@@ -4,8 +4,7 @@ import * as SheetPrimitive from '@radix-ui/react-dialog';
 import { type VariantProps, cva } from 'class-variance-authority';
 import { X } from 'lucide-react';
 
-import { cn } from '@chatic/design-system-primitives';
-
+import { cn } from '../../utils';
 import type { CloseButtonProps } from './dialog';
 
 const Sheet = SheetPrimitive.Root;

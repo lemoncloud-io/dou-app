@@ -2,9 +2,8 @@ import * as React from 'react';
 
 import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
 
-import { cn } from '@chatic/design-system-primitives';
-import { buttonVariants } from '@chatic/design-system-primitives/components/ui/button';
-
+import { cn } from '../../utils';
+import { buttonVariants } from './button';
 import { focusFirstIfNothingFocused, useOpenerFocus } from '../../utils/openerFocus';
 import { CENTRE_ABOVE_KEYBOARD, VIEWPORT_HEIGHT_CAP } from './dialog';
 

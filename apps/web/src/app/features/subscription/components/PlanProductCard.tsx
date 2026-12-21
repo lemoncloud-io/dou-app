@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { PlanBadge } from '@chatic/design-system-components-mobile';
-import { ProductCard, type ProductStatusTone } from '@chatic/design-system-patterns-mobile';
+import { ProductCard, type ProductStatusTone } from '@chatic/subscription-ui';
 import { IconBoltSolid } from '@chatic/design-system-assets/icons';
 import type { ProductView } from '@lemoncloud/chatic-backend-api';
 

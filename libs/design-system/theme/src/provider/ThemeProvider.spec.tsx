@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
@@ -138,5 +138,26 @@ describe('ThemeProvider', () => {
         fireEvent.click(screen.getByText('dark'));
 
         expect(localStorage.getItem('vite-ui-theme')).toBe('dark');
+    });
+
+    it('hands the theme to onThemeChange on mount and on every change, not on a re-render', () => {
+        localStorage.setItem('vite-ui-theme', 'light');
+        const onThemeChange = vi.fn();
+        const { rerender } = render(
+            <ThemeProvider defaultTheme="system" onThemeChange={onThemeChange}>
+                <Probe />
+            </ThemeProvider>
+        );
+        expect(onThemeChange.mock.calls).toEqual([['light']]);
+
+        fireEvent.click(screen.getByText('dark'));
+        expect(onThemeChange.mock.calls).toEqual([['light'], ['dark']]);
+
+        rerender(
+            <ThemeProvider defaultTheme="system" onThemeChange={onThemeChange}>
+                <Probe />
+            </ThemeProvider>
+        );
+        expect(onThemeChange).toHaveBeenCalledTimes(2);
     });
 });

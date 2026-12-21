@@ -8,7 +8,8 @@ import { logger } from '@chatic/logger';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { CloudAvatar, FloatingButton } from '@chatic/design-system-components-mobile';
-import { AlertDialog, ModalTopBar, ScreenLayout, SelectableCard } from '@chatic/design-system-patterns-mobile';
+import { AlertDialog, ModalTopBar, ScreenLayout } from '@chatic/design-system-patterns-mobile';
+import { SelectableCard } from '@chatic/subscription-ui';
 import { IconSpinner } from '@chatic/design-system-assets/icons';
 
 import { useClouds } from '../../../hooks/useCloudCatalog';

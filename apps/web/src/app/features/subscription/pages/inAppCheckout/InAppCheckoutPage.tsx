@@ -22,7 +22,8 @@ import {
     type PaymentWindowRequest,
 } from '@chatic/checkout-web';
 import { Button, IconButton, TextField } from '@chatic/design-system-components-mobile';
-import { ModalTopBar, ScreenLayout, SelectableCard } from '@chatic/design-system-patterns-mobile';
+import { ModalTopBar, ScreenLayout } from '@chatic/design-system-patterns-mobile';
+import { SelectableCard } from '@chatic/subscription-ui';
 import { IconBack } from '@chatic/design-system-assets/icons';
 
 import { subscriptionKeys } from '../../../../hooks/queryKeys';

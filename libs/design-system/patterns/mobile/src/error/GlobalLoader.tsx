@@ -3,11 +3,11 @@ import { createPortal } from 'react-dom';
 
 import { Logo } from '@chatic/assets';
 
-import { useGlobalLoader } from '@chatic/runtime-react/react-utils';
+export interface GlobalLoaderProps {
+    isLoading: boolean;
+}
 
-export const GlobalLoader: React.FC = () => {
-    const { isLoading } = useGlobalLoader();
-
+export const GlobalLoader: React.FC<GlobalLoaderProps> = ({ isLoading }) => {
     useEffect(() => {
         if (isLoading) {
             document.body.classList.add('overflow-hidden');

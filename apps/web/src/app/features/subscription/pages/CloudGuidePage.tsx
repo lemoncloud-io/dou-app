@@ -3,13 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 
 import { FloatingButton, IconButton } from '@chatic/design-system-components-mobile';
-import {
-    ModalTopBar,
-    PlanBulletList,
-    PlanCompareCard,
-    ScreenLayout,
-    type PlanBullet,
-} from '@chatic/design-system-patterns-mobile';
+import { ModalTopBar, ScreenLayout } from '@chatic/design-system-patterns-mobile';
+import { PlanBulletList, PlanCompareCard, type PlanBullet } from '@chatic/subscription-ui';
 import { IconBack } from '@chatic/design-system-assets/icons';
 import { myCloudIllustration } from '@chatic/design-system-assets/images';
 

@@ -4,7 +4,8 @@
 > design system and the packages that dissolved into it or by topic (#1201, #1222, #1265, #1276, #1268, #1270,
 > #1285, #1286, #1287, #1292, #1296, #1298, #1299), existing packages moved last (#1304, with #1306), and the
 > re-export entries deleted (#1308, #1309, #1310, #1313); see "Implementation status" for where the result
-> differs from the folder plan
+> differs from the folder plan; decision 1's layer order amended by
+> [ADR-0443](./0443-ui-bridge-feature-and-app-layers-take-only-the-layers-they-use.md)
 > · Scope: `nx.tags` of every project under `apps/` and `libs/`, the module boundary constraints in the root
 > lint config, and the folder layout of `libs/`
 > · Amends: [ADR-0301](./0301-the-runtime-splits-into-contracts-assembly-and-platform-adapters-held-by-lint.md)

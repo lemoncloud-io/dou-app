@@ -65,6 +65,10 @@ the only place these are set.
 ## Appearance: display mode and theme
 
 **Display mode** is light, dark or system (`@chatic/design-system-theme` puts `light` or `dark` on the root).
+`src/app/app.tsx` passes the provider `onThemeChange={postThemeToShell}`, which posts `SavePreference` when the
+host profile has a bridge. Its first post, on mount, is what makes the desktop shell release the events it
+buffered before the page could hear them, so it stays even though the shell stores nothing; the function is
+module-level because a new identity on every render would post on every render.
 
 **Theme** picks one of six preset shell palettes (Mist, the default, Midnight, Forest, Ocean, Plum and
 Lemon) or Custom.

@@ -7,7 +7,8 @@ import {
     DialogTitle,
 } from '@chatic/design-system-primitives/components/ui/dialog';
 import { Button } from '@chatic/design-system-components-mobile';
-import { KeyValueRows, ModalTopBar, ScreenLayout, type KeyValueRow } from '@chatic/design-system-patterns-mobile';
+import { ModalTopBar, ScreenLayout } from '@chatic/design-system-patterns-mobile';
+import { KeyValueRows, type KeyValueRow } from '@chatic/subscription-ui';
 import type { MembershipView } from '@lemoncloud/chatic-backend-api';
 
 import { formatDate, platformLabelKey, type TierChangeKind } from '../lib';

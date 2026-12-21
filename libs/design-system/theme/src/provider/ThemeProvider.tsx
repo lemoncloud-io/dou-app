@@ -1,5 +1,4 @@
 import { createContext, useEffect, useState } from 'react';
-import { hostProfile, webClient } from '@chatic/bridge-client';
 import { TolerantStore } from '@chatic/storage-compose';
 import { WebStore } from '@chatic/storage-web-local';
 
@@ -12,6 +11,7 @@ type ThemeProviderProps = {
     defaultTheme?: Theme;
     storageKey?: string;
     storage?: Pick<KeyValueStore, 'get' | 'set'>;
+    onThemeChange?: (theme: Theme) => void;
 };
 
 type ThemeProviderState = {
@@ -38,11 +38,11 @@ export function ThemeProvider({
     defaultTheme = 'light',
     storageKey = 'vite-ui-theme',
     storage = defaultStorage(),
+    onThemeChange,
     ...props
 }: ThemeProviderProps) {
     const [theme, setTheme] = useState<Theme>(() => (storage.get(storageKey) as Theme) || defaultTheme);
     const [systemIsDark, setSystemIsDark] = useState(prefersDark);
-    const isOnMobileApp = hostProfile().bridge !== null;
 
     useEffect(() => {
         if (theme !== 'system') return;
@@ -64,13 +64,8 @@ export function ThemeProvider({
     }, [resolvedTheme]);
 
     useEffect(() => {
-        if (!isOnMobileApp) return;
-
-        webClient.post({
-            type: 'SavePreference',
-            data: { key: 'theme', value: theme },
-        });
-    }, [theme, isOnMobileApp]);
+        onThemeChange?.(theme);
+    }, [theme, onThemeChange]);
 
     const value = {
         theme,

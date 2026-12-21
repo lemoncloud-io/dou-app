@@ -4,7 +4,7 @@ import { Toaster as SonnerToaster } from 'sonner';
 const SONNER_SAFE_OFFSET = { top: 'calc(var(--safe-top, 0px) + 8px)' };
 
 import { GlobalLoader, VersionUpdateBanner } from '@chatic/design-system-patterns-mobile/error';
-import { useVersionCheck } from '@chatic/runtime-react/react-utils';
+import { useGlobalLoader, useVersionCheck } from '@chatic/runtime-react/react-utils';
 import { Toaster } from '@chatic/design-system-primitives/components/ui/toaster';
 import { runtime } from '@chatic/runtime-react';
 
@@ -26,6 +26,11 @@ import { PreferenceLoader } from './PreferenceLoader';
 import { useCloudCredentialRenewal } from './useCloudCredentialRenewal';
 import { useRelayCredentialRefresh } from './useRelayCredentialRefresh';
 import { useSocketWakeRecovery } from './useSocketWakeRecovery';
+
+const GlobalLoaderHost = () => {
+    const { isLoading } = useGlobalLoader();
+    return <GlobalLoader isLoading={isLoading} />;
+};
 
 export const AppRuntime = () => {
     const { t } = useTranslation();
@@ -67,7 +72,7 @@ export const AppRuntime = () => {
                         onDismiss={dismissUpdate}
                     />
                     <Router />
-                    <GlobalLoader />
+                    <GlobalLoaderHost />
                     <SonnerToaster offset={SONNER_SAFE_OFFSET} mobileOffset={SONNER_SAFE_OFFSET} />
                     <Toaster label={t('common.toastRegion')} closeLabel={t('common.close')} />
                 </OtherCloudUnreadProvider>
