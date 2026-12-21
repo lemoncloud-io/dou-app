@@ -1,5 +1,5 @@
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
-import { join, relative, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve } from 'node:path';
 
 import {
     END_RESERVE_MS,
@@ -152,7 +152,21 @@ export const readReceipts = async (workDir: string): Promise<(Record<string, unk
     return Promise.all(runs.map(n => readJson(join(dir, n, 'receipt.json'))));
 };
 
-const readResume = async (file: string, want: { project: string; stage: string; sha256: string }): Promise<Receipt> => {
+const isInside = (folder: string, file: string): boolean => {
+    const rel = relative(folder, file);
+    return !!rel && !rel.startsWith('..') && !isAbsolute(rel);
+};
+
+const readResume = async (
+    file: string,
+    want: { receipts: string; project: string; stage: string; region: string; account: string; sha256: string }
+): Promise<Receipt> => {
+    if (!isInside(want.receipts, file)) {
+        throw inputError(
+            'bad-input',
+            `receipt ${file} is not under ${want.receipts}.\nPass the receipt.json of the run to resume, from the ${RECEIPTS_FOLDER}/ folder next to the site folder.`
+        );
+    }
     const r = await readJson(file);
     if (!r) {
         throw inputError('bad-input', `cannot read receipt ${file}.\nPass the receipt.json path of the run to resume.`);
@@ -164,10 +178,16 @@ const readResume = async (file: string, want: { project: string; stage: string; 
         );
     }
     const file2 = r['file'] as { sha256?: unknown } | undefined;
-    if (r['project'] !== want.project || r['stage'] !== want.stage || file2?.sha256 !== want.sha256) {
+    if (
+        r['project'] !== want.project ||
+        r['stage'] !== want.stage ||
+        r['region'] !== want.region ||
+        r['account'] !== want.account ||
+        file2?.sha256 !== want.sha256
+    ) {
         throw inputError(
             'bad-input',
-            `receipt ${file} is for another project, stage or build.\nResume with the same folder, --project and --stage as that run.`
+            `receipt ${file} is for another project, stage, region, account or build.\nResume with the same folder, project, stage, region and access key as that run.`
         );
     }
     const site = r['site'] as { folder?: unknown } | null | undefined;
@@ -191,7 +211,14 @@ export const uploadSite = async (ctx: DeployContext, a: UploadInput): Promise<De
     const { waitMs, pollMs } = ctx;
     const resumeFile = a.resume ? resolve(a.workDir, a.resume) : undefined;
     const prior = resumeFile
-        ? await readResume(resumeFile, { project: a.project, stage: a.stage, sha256: artifact.sha256 })
+        ? await readResume(resumeFile, {
+              receipts: join(a.workDir, RECEIPTS_FOLDER),
+              project: a.project,
+              stage: a.stage,
+              region: ctx.region,
+              account: a.account,
+              sha256: artifact.sha256,
+          })
         : undefined;
     const startedAt = new Date();
     const receiptFile =

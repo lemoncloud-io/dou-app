@@ -86,6 +86,12 @@ describe('deploy tools', () => {
         await expect(
             tool(tools, 'mini_app_deploy').handler({ folder: siteDir, project: 'x', awsProfile: 'p', replace: 'yes' })
         ).rejects.toMatchObject({ code: 'bad_params' });
+        await expect(tool(tools, 'mini_app_pack').handler({ folder: 'dist' })).rejects.toMatchObject({
+            code: 'bad_params',
+        });
+        await expect(
+            tool(tools, 'mini_app_deploy').handler({ folder: 'dist', project: 'hello-app', awsProfile: 'p' })
+        ).rejects.toMatchObject({ code: 'bad_params' });
         tier = 'read';
         await expect(tool(tools, 'mini_app_pack').handler({ folder: siteDir })).resolves.toMatchObject({ files: 1 });
         await expect(

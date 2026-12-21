@@ -187,6 +187,12 @@ export const loadProfileCredentials = async (
         );
     }
     const expiresAt = text(out['Expiration']);
+    if (expiresAt && Number.isNaN(Date.parse(expiresAt))) {
+        throw credentialError(
+            'credential-process-failed',
+            `the credential_process of profile ${profile} gave an expiry that is not a time.\n${GRANT_HINT}`
+        );
+    }
     if (expiresAt && Date.parse(expiresAt) <= now()) {
         throw credentialError('credentials-expired', `the keys of profile ${profile} have expired.\n${GRANT_HINT}`);
     }

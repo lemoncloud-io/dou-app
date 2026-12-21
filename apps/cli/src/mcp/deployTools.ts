@@ -1,3 +1,5 @@
+import { isAbsolute } from 'node:path';
+
 import { AgentToolError, READ_ONLY } from '@chatic/agent-tools';
 import type { Settings, ToolAnnotations, ToolDef } from '@chatic/agent-tools';
 
@@ -21,6 +23,14 @@ const optionalString = (params: Record<string, unknown>, key: string): string | 
         throw new AgentToolError('bad_params', `${key} must be a non-empty string`);
     }
     return value;
+};
+
+const absoluteFolder = (params: Record<string, unknown>): string | undefined => {
+    const folder = optionalString(params, 'folder');
+    if (folder !== undefined && !isAbsolute(folder)) {
+        throw new AgentToolError('bad_params', 'folder must be an absolute path');
+    }
+    return folder;
 };
 
 const asToolError = (error: unknown): unknown =>
@@ -66,7 +76,7 @@ export const deployTools = ({ getSettings, deps = () => ({ env: process.env }) }
             },
             async handler(params) {
                 allow(false);
-                const folder = optionalString(asParams(params), 'folder');
+                const folder = absoluteFolder(asParams(params));
                 return packMiniApp(folder).catch(error => {
                     throw asToolError(error);
                 });
@@ -104,6 +114,7 @@ export const deployTools = ({ getSettings, deps = () => ({ env: process.env }) }
                 if (input['replace'] !== undefined && typeof input['replace'] !== 'boolean') {
                     throw new AgentToolError('bad_params', 'replace must be a boolean');
                 }
+                absoluteFolder(input);
                 const fields = ['folder', 'project', 'stage', 'region', 'resume'] as const;
                 const values = Object.fromEntries(
                     fields.flatMap(key => {

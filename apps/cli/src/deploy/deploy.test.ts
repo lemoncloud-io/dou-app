@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -138,6 +138,78 @@ describe('deployMiniApp', () => {
         ).rejects.toMatchObject({ reason: 'bad-input' });
         expect(fetch).not.toHaveBeenCalled();
         expect(run).not.toHaveBeenCalled();
+    });
+
+    it('stops over the request limit before reading keys or calling AWS', async () => {
+        const fetch = jest.fn();
+        const run = jest.fn(runProcess);
+        writeFileSync(join(siteDir, 'index.html'), `<html>${'x'.repeat(4_000_001)}</html>`);
+        await expect(
+            deployMiniApp(
+                { folder: siteDir, project: 'hello-app', profile: 'dou-1000001' },
+                { env, runProcess: run, fetch }
+            )
+        ).rejects.toMatchObject({ code: 2, reason: 'request-too-large' });
+        expect(fetch).not.toHaveBeenCalled();
+        expect(run).not.toHaveBeenCalled();
+    });
+
+    it('writes the receipt readable by its owner only', async () => {
+        const aws = fakeAws({ siteDir });
+        const result = await deployMiniApp(
+            { folder: siteDir, project: 'hello-app', profile: 'dou-1000001', stage: 'dev' },
+            deps(aws.fetch)
+        );
+        if (process.platform !== 'win32') expect(statSync(result.receipt).mode & 0o777).toBe(0o600);
+    });
+
+    it('resumes a run whose outcome was unknown without opening a new round', async () => {
+        const aws = fakeAws({ siteDir });
+        const input = { folder: siteDir, project: 'hello-app', profile: 'dou-1000001', stage: 'dev' };
+        const silent: DeployDeps['fetch'] = (url, init) =>
+            url.startsWith(`https://${FAKE_DOMAIN}/`) && aws.tools().includes('lemon.deploy.begin@1')
+                ? Promise.reject(new Error('offline'))
+                : aws.fetch(url, init);
+        const first = await deployMiniApp(input, { ...deps(silent), waitMs: 20 }).catch((e: unknown) => e);
+        expect(first).toMatchObject({ code: 3, reason: 'unknown-outcome' });
+        const runs = readdirSync(join(dir, 'hello', '.dou-deploy'));
+        expect(runs).toHaveLength(1);
+        const receipt = join(dir, 'hello', '.dou-deploy', runs[0] ?? '', 'receipt.json');
+        expect(JSON.parse(readFileSync(receipt, 'utf8'))).toMatchObject({ status: 'unknown', deployId: 'round-1' });
+
+        const before = aws.tools().length;
+        await expect(deployMiniApp({ ...input, resume: receipt }, deps(aws.fetch))).resolves.toMatchObject({
+            status: 'completed',
+            deployId: 'round-1',
+            receipt,
+        });
+        const resumed = aws.tools().slice(before);
+        expect(resumed).not.toContain('lemon.deploy.begin@1');
+        expect(resumed).toContain('lemon.deploy.end@1');
+        expect(readdirSync(join(dir, 'hello', '.dou-deploy'))).toHaveLength(1);
+    });
+
+    it('resumes only a receipt of its own receipts folder, region and account', async () => {
+        const aws = fakeAws({ siteDir });
+        const input = { folder: siteDir, project: 'hello-app', profile: 'dou-1000001', stage: 'dev' };
+        const outside = join(dir, 'receipt.json');
+        writeFileSync(outside, JSON.stringify({ status: 'unknown', project: 'hello-app', stage: 'dev' }));
+        await expect(deployMiniApp({ ...input, resume: outside }, deps(aws.fetch))).rejects.toMatchObject({
+            code: 2,
+            reason: 'bad-input',
+            message: expect.stringContaining('is not under'),
+        });
+        const run = join(dir, 'hello', '.dou-deploy', 'run-1');
+        mkdirSync(run, { recursive: true });
+        const done = await deployMiniApp(input, deps(aws.fetch));
+        const prior = JSON.parse(readFileSync(done.receipt, 'utf8'));
+        const other = join(run, 'receipt.json');
+        writeFileSync(other, JSON.stringify({ ...prior, status: 'unknown', region: 'us-west-2' }));
+        await expect(deployMiniApp({ ...input, resume: other }, deps(aws.fetch))).rejects.toMatchObject({
+            code: 2,
+            reason: 'bad-input',
+            message: expect.stringContaining('another project, stage, region, account or build'),
+        });
     });
 
     it('stops with forbidden when the key may not list the installers', async () => {

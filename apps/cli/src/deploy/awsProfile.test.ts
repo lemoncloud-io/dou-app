@@ -103,6 +103,9 @@ describe('loadProfileCredentials', () => {
                 runProcess: answer({ ...KEYS, Expiration: '2020-01-01T00:00:00Z' }),
             })
         ).rejects.toMatchObject({ reason: 'credentials-expired' });
+        await expect(
+            loadProfileCredentials('p1', { env, runProcess: answer({ ...KEYS, Expiration: 'soon' }) })
+        ).rejects.toMatchObject({ reason: 'credential-process-failed' });
         const bad = await loadProfileCredentials('../x', { env }).catch((e: unknown) => e);
         expect(bad).toBeInstanceOf(DeployError);
         expect((bad as DeployError).code).toBe(2);

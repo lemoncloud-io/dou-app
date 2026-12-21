@@ -21,6 +21,20 @@ describe('signRequest', () => {
         );
     });
 
+    it('matches the get-vanilla-query-order-key-case vector of the AWS SigV4 test suite', () => {
+        const headers = signRequest({
+            method: 'GET',
+            url: 'https://example.amazonaws.com/?Param2=value2&Param1=value1',
+            service: 'service',
+            region: 'us-east-1',
+            credentials,
+            now: new Date('2015-08-30T12:36:00Z'),
+        });
+        expect(headers['authorization']).toBe(
+            'AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20150830/us-east-1/service/aws4_request, SignedHeaders=host;x-amz-date, Signature=b97d918cfa904a5beff61c982a1b6f458b799221646efd99d3219ec94cdf2500'
+        );
+    });
+
     it('signs the body hash and the session token when there are any', () => {
         const headers = signRequest({
             method: 'POST',

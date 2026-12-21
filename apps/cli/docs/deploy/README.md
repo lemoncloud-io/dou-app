@@ -35,7 +35,7 @@ One run is limited to 100 s from its start, so it ends inside an agent's tool ti
 
 stdout gets one JSON line: `{ status: "completed", url, deployId, receipt, project, stage, region, profile, files, bytes, zipBytes }`. A stop prints what is wrong and what to do on stderr, and its last line is `failed: <stage> <reason>`. The exit code is 2 for a wrong input (nothing was called), 1 for a planned stop (an open round was closed as aborted) and 3 when the outcome is unknown.
 
-Each run writes `.dou-deploy/run-<UTC stamp>/receipt.json` in the parent of the site folder (mode 0600), before and after every installer call: the project, stage, region, account, profile name, the zip's hash and size, the shared-site folder, every step with its HTTP status and time, and the final status. It holds no keys. A run that ended 3 with a known round can be resumed once with `--resume <receipt.json>` and the same folder, project and stage; a later run of the same folder, project, stage and account does not count its own earlier upload as a name clash.
+Each run writes `.dou-deploy/run-<UTC stamp>/receipt.json` in the parent of the site folder (mode 0600), before and after every installer call: the project, stage, region, account, profile name, the zip's hash and size, the shared-site folder, every step with its HTTP status and time, and the final status. It holds no keys. A run that ended 3 with a known round can be resumed once with `--resume <receipt.json>` and the same folder, project, stage, region and access key; the receipt must be one under that `.dou-deploy/` folder; a later run of the same folder, project, stage and account does not count its own earlier upload as a name clash.
 
 ## Credentials
 
@@ -50,7 +50,7 @@ The MCP tool that writes such a profile, `cloud_grant_use`, is not in this engin
 | `mini_app_pack`   | `dou mini-app pack` (`folder`)                                                                    | read        | allow            |
 | `mini_app_deploy` | `dou mini-app deploy` (`folder`, `project`, `awsProfile`, `stage`, `region`, `replace`, `resume`) | write       | ask              |
 
-A stop is the tool error named after its reason with `-` turned into `_` (`name_taken`, `request_too_large`), and its text says what to do next. `mini_app_deploy` publishes to a public address, so `dou connect claude` puts it under `permissions.ask` and Claude Code asks every time.
+Both tools take `folder` as an absolute path, since the engine's working folder is not the author's. A stop is the tool error named after its reason with `-` turned into `_` (`name_taken`, `request_too_large`), and its text says what to do next. `mini_app_deploy` publishes to a public address, so `dou connect claude` puts it under `permissions.ask` and Claude Code asks every time.
 
 ## Not here
 
