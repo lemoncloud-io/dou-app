@@ -3,16 +3,19 @@ import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-import { DeployError, STOP, inputError } from './errors';
+import { DeployError, STOP, hideKeys, inputError } from './errors';
 import type { AwsCredentials } from './sigv4';
 
 export const CREDENTIAL_PROCESS_TIMEOUT_MS = 35_000;
+export const STDERR_LINE_CHARS = 300;
+const STDERR_KEEP_BYTES = 16_384;
 
 const PROFILE_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
 export interface ProcessResult {
     code: number | null;
     stdout: string;
+    stderr?: string;
     timedOut: boolean;
 }
 
@@ -96,9 +99,10 @@ export const runCredentialProcess: RunProcess = (argv, { env, timeoutMs }) =>
             return;
         }
         const chunks: Buffer[] = [];
+        let stderr = Buffer.alloc(0);
         const child = spawn(program, args, {
             env: Object.fromEntries(Object.entries(env).filter((e): e is [string, string] => e[1] !== undefined)),
-            stdio: ['ignore', 'pipe', 'ignore'],
+            stdio: ['ignore', 'pipe', 'pipe'],
             windowsHide: true,
         });
         let timedOut = false;
@@ -107,13 +111,21 @@ export const runCredentialProcess: RunProcess = (argv, { env, timeoutMs }) =>
             child.kill();
         }, timeoutMs);
         child.stdout.on('data', (chunk: Buffer) => chunks.push(chunk));
+        child.stderr.on('data', (chunk: Buffer) => {
+            stderr = Buffer.concat([stderr, chunk]).subarray(-STDERR_KEEP_BYTES);
+        });
         child.on('error', () => {
             clearTimeout(timer);
             resolve({ code: null, stdout: '', timedOut });
         });
         child.on('close', code => {
             clearTimeout(timer);
-            resolve({ code, stdout: Buffer.concat(chunks).toString('utf8'), timedOut });
+            resolve({
+                code,
+                stdout: Buffer.concat(chunks).toString('utf8'),
+                stderr: stderr.toString('utf8'),
+                timedOut,
+            });
         });
     });
 
@@ -130,6 +142,15 @@ const parseJson = (text: string): Record<string, unknown> | undefined => {
     } catch {
         return undefined;
     }
+};
+
+export const stderrLine = (stderr: string | undefined): string | undefined => {
+    const lines = (stderr ?? '')
+        .split(/\r?\n/)
+        .map(line => line.replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+    const last = lines[lines.length - 1];
+    return last ? hideKeys(last).slice(0, STDERR_LINE_CHARS) : undefined;
 };
 
 const text = (value: unknown): string | undefined => (typeof value === 'string' && value ? value : undefined);
@@ -172,9 +193,10 @@ export const loadProfileCredentials = async (
         const what = result.timedOut
             ? `did not answer within ${CREDENTIAL_PROCESS_TIMEOUT_MS / 1000} s`
             : `ended with code ${result.code ?? 'none'}`;
+        const said = stderrLine(result.stderr);
         throw credentialError(
             'credential-process-failed',
-            `the credential_process of profile ${profile} ${what}.\n${GRANT_HINT}`
+            `the credential_process of profile ${profile} ${what}${said ? `: ${said}` : '.'}\n${GRANT_HINT}`
         );
     }
     const out = parseJson(result.stdout);

@@ -103,6 +103,6 @@ stderr is one line, at most 300 characters, and never a key value or a response 
 ## Limits
 
 - **Same-user callers.** `mcp.sock` is mode `0600`, but any program of the same user may ask `dou/aws-credential`. The engine answers only for the grant that this DoU profile's own `dou-<stage>-<cloudId>` section names, so a grant never passed through `cloud_grant_use` gets `grant_not_in_profile` and no relay call; tier `off` refuses everything. A program of the same user can still get a key for the grant already in the profile, which lasts an hour; a revoked grant gives no next key.
-- **Pass-through to the deploy.** `dou mini-app deploy` ignores the stderr of its `credential_process`, so a revoked grant shows there as the process ending with code 1.
+- **Pass-through to the deploy.** When the `credential_process` fails, `dou mini-app deploy` shows the last line it wrote to stderr after the exit code, so a revoked grant reads as revoked ([docs/deploy](../deploy/README.md)).
 - **Windows** uses the named pipe for the socket; file modes and quoting there have not been checked.
 - **Out of scope:** removing a profile, waking the engine from `aws-credential`, and signing installer calls (`dou mini-app deploy` does that with the profile, [docs/deploy](../deploy/README.md)).
