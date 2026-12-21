@@ -1,7 +1,7 @@
 import { app, BrowserWindow, Menu, protocol, session } from 'electron';
 import { bindPermissionRequests } from '@chatic/host-desktop';
 
-import { applyDevChannelIdentity, DESKTOP_WEB_URL } from './appChannel';
+import { applyDevChannelIdentity, DESKTOP_WEB_URL, IS_DEV_CHANNEL } from './appChannel';
 import { bringToFront } from './bringToFront';
 import { bootCustomUi } from './customUiIpc';
 import { CUSTOM_UI_SCHEME_PRIVILEGES } from './customUiProtocol';
@@ -35,7 +35,12 @@ const secureStorage = createDeviceVault();
 
 let mainWindow: BrowserWindow | null = null;
 
-const engine = engineSessionEnabled(import.meta.env.MAIN_VITE_ENGINE_SESSION)
+const engine = engineSessionEnabled(
+    import.meta.env.MAIN_VITE_ENGINE_SESSION,
+    process.platform,
+    IS_DEV_CHANNEL,
+    import.meta.env.MAIN_VITE_WINDOWS_ENGINE
+)
     ? createDesktopEngineSession({
           vault: secureStorage,
           reloadPage: () => mainWindow?.webContents.reload(),

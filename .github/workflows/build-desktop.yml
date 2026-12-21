@@ -194,6 +194,7 @@ jobs:
             - name: Package ${{ matrix.platform }} installer
               shell: bash
               env:
+                  MAIN_VITE_WINDOWS_ENGINE: ${{ ((github.event_name == 'workflow_dispatch' && inputs.publish == false) || vars.WINDOWS_ENGINE_VERIFIED == 'true') && 'on' || 'off' }}
                   APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
                   APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
                   APPLE_API_KEY_B64: ${{ secrets.APPLE_API_KEY }}

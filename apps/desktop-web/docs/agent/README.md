@@ -9,7 +9,7 @@ from the engine's socket. The request and answer shapes, and what the shell refu
 ## When the page exists
 
 The Settings entry is drawn only when the shell has the agent API and the engine is part of this build (the state is
-anything but `absent`). A browser tab, a Windows build and a release with the engine switch off never show it. A
+anything but `absent`). Windows follows the same rule. Browser tabs and builds with the engine disabled hide it. A
 build that has the engine but whose window holds the session on this launch still shows it, because the page is
 where the person learns why Claude is not available and what to do.
 

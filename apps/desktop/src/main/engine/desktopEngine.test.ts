@@ -13,9 +13,18 @@ describe('desktop engine switches', () => {
         expect(ENGINE_RUNTIME_CONTRACTS).toEqual(RUNTIME_CONTRACTS);
     });
 
-    it('runs the engine on every platform and channel only when explicitly enabled', () => {
-        expect(engineSessionEnabled('on')).toBe(true);
-        expect(engineSessionEnabled('off')).toBe(false);
-        expect(engineSessionEnabled(undefined)).toBe(false);
+    it('requires explicit rollout approval for production Windows only', () => {
+        expect(engineSessionEnabled('on', 'win32', false, undefined)).toBe(false);
+        expect(engineSessionEnabled('on', 'win32', false, 'off')).toBe(false);
+        expect(engineSessionEnabled('on', 'win32', false, 'on')).toBe(true);
+        expect(engineSessionEnabled('on', 'win32', true, undefined)).toBe(true);
+        expect(engineSessionEnabled('on', 'darwin', false, undefined)).toBe(true);
+        expect(engineSessionEnabled('on', 'linux', false, undefined)).toBe(true);
+    });
+
+    it('keeps the global switch authoritative during rollout', () => {
+        expect(engineSessionEnabled('off', 'win32', false, 'on')).toBe(false);
+        expect(engineSessionEnabled(undefined, 'win32', false, 'on')).toBe(false);
+        expect(engineSessionEnabled('off', 'darwin', true, undefined)).toBe(false);
     });
 });

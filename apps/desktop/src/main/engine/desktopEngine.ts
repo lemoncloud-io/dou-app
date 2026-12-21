@@ -29,7 +29,12 @@ export const ENGINE_OFFER_CHANNEL = 'chatic-engine:offer';
 
 export const ENGINE_RUNTIME_CONTRACTS: readonly number[] = [1];
 
-export const engineSessionEnabled = (setting: string | undefined): boolean => setting === 'on';
+export const engineSessionEnabled = (
+    setting: string | undefined,
+    platform: NodeJS.Platform,
+    devChannel: boolean,
+    windowsEngine: string | undefined
+): boolean => setting === 'on' && (platform !== 'win32' || devChannel || windowsEngine === 'on');
 
 const ENGINE_READY_TIMEOUT_MS = 20_000;
 const CONNECT_TRIES = 20;
