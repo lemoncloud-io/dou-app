@@ -2,7 +2,7 @@
 
 **A light/dark preference, and the `light` or `dark` class it puts on `<html>`.** Two source files —
 a React context provider that stores the choice and applies it, and the hook that reads it back — plus
-two barrels. 105 lines in total, plus one spec.
+two barrels. 106 lines in total, plus one spec.
 
 The interesting part is not the React. It is that the preference is **shared across apps on one
 machine** through a single `localStorage` key, and that three `index.html` files resolve that key
@@ -61,13 +61,15 @@ settings with lanes and shell hydration are `@chatic/config`'s.
    outlives the window (desktop-web passes its `deviceStore`); left out, it is this origin's
    `localStorage` through a `storage/*` store, tolerant of a full or blocked one. Either way the key lands
    in `localStorage`, where the pre-paint scripts read it — the prop only decides who writes it.
-4. **Native sync is one-way and unconfirmed.** The provider does `webClient.post`, not `request`, so
+4. **Native sync is one-way and unconfirmed.** The provider hands each theme to the app's
+   `onThemeChange`, and both apps that mount it post with `webClient.post`, not `request`, so
    nothing waits for the shell and nothing retries. A shell without a `SavePreference` handler answers
    `NOT_FOUND`, which a post never sees. Treat the native copy as a convenience for the shell, never
    as the source of truth.
-5. **The DOM effect and the bridge effect are separate, and only the second is gated.** Whether the
-   host profile has a bridge (`hostProfile().bridge !== null`, from `@chatic/bridge-client`) guards the
-   `SavePreference` post; the class write runs everywhere. Keep it that way — the class is
+5. **The DOM effect and the `onThemeChange` effect are separate, and only the post is gated.** This
+   library imports no bridge: a UI library may not depend on `layer:bridge`. The app's callback checks
+   whether the host profile has a bridge (`hostProfile().bridge !== null`, from `@chatic/bridge-client`)
+   before it posts `SavePreference`; the class write runs everywhere. Keep it that way — the class is
    what the page looks like and it must not depend on which shell is hosting it.
 6. **`useTheme` must be called under a provider, and nothing enforces it.** See
    [Scenario 6](#6-a-component-rendered-outside-the-provider). The guard in the hook cannot fire.
@@ -76,11 +78,11 @@ settings with lanes and shell hydration are `@chatic/config`'s.
 
 **In** — the `Theme` union (`'dark' | 'light' | 'system'`), the context and its provider, reading and
 writing the shared `localStorage` key, applying the resolved class to `<html>`, mirroring the choice
-to a native shell, and the `useTheme` hook with its `isDarkTheme` derivation.
+to whoever passes `onThemeChange`, and the `useTheme` hook with its `isDarkTheme` derivation.
 
 **Out** — colour tokens and every rule keyed on `.dark` (each app's stylesheet, `@chatic/design-system-primitives`), the
-pre-paint script (each app's `index.html`), the `theme-color` meta tag, native preference storage and
-the bridge transport (`@chatic/bridge-*`), lane-aware settings and shell hydration
+pre-paint script (each app's `index.html`), the `theme-color` meta tag, native preference storage,
+the `SavePreference` post and the bridge transport (each app's `onThemeChange`, `@chatic/bridge-*`), lane-aware settings and shell hydration
 (`@chatic/config`, ADR-0079), and `apps/web`'s theme entirely.
 
 ## Structure
@@ -99,7 +101,7 @@ flowchart TD
     Hook["hooks/useTheme<br/><i>+ isDarkTheme</i>"]:::hook
 
     Root["document.documentElement<br/><i>one class: light or dark</i>"]:::ext
-    Bridge["@chatic/bridge-client<br/><i>hostProfile · webClient.post</i>"]:::ext
+    Bridge["app's onThemeChange<br/><i>hostProfile · webClient.post</i>"]:::ext
     Consumer["Header · ThemeToggle · BuilderLayout · SettingsPage"]:::ext
 
     Pre -->|reads, before the bundle| LS
@@ -107,7 +109,7 @@ flowchart TD
     LS -->|useState initialiser| Prov
     Prov -->|setTheme writes| LS
     Prov -->|useEffect| Root
-    Prov -->|useEffect, native only| Bridge
+    Prov -->|useEffect| Bridge
     Prov --> Ctx
     Ctx --> Hook
     Hook --> Consumer
@@ -127,6 +129,7 @@ sequenceDiagram
     participant P as ThemeProvider
     participant LS as localStorage
     participant D as documentElement
+    participant A as onThemeChange (app)
     participant B as webClient
 
     U->>H: setTheme('dark')
@@ -134,8 +137,9 @@ sequenceDiagram
     P->>LS: setItem('vite-ui-theme', 'dark')
     P->>P: setState → re-render
     P->>D: classList.remove('light','dark') → add('dark')
+    P->>A: onThemeChange('dark')
     alt hostProfile().bridge !== null
-        P->>B: post SavePreference { key: 'theme', value: 'dark' }
+        A->>B: post SavePreference { key: 'theme', value: 'dark' }
     end
     Note over P,B: fire and forget — no response is awaited
 ```
@@ -227,8 +231,11 @@ query once on subscribe, so a change the OS made while `light` or `dark` was cho
 ### 4. Running inside the native shell
 
 The host profile has a bridge when the page had a `ReactNativeWebView`, `ChaticMessageHandler` or WebKit
-message handler at boot — the answer `isNative()` gave. This library reads the profile rather than a
-host port (`runtime.<port>`) because apps that declare no host ports render it too. The second effect then posts `SavePreference { key: 'theme', value: theme }`. That
+message handler at boot — the answer `isNative()` gave. The app's `onThemeChange` reads the profile
+rather than a host port (`runtime.<port>`): block-kit-builder declares no host ports, and the desktop
+shell's `appShell.preferences` is `null`. Pass a function with a stable identity (module-level in both
+apps): it is an effect dependency, so a new one on every render would post on every render.
+The second effect hands the theme to it, and it posts `SavePreference { key: 'theme', value: theme }`. That
 effect has **no "the user chose this" guard**: it runs on mount as well as on change, so simply
 opening the app inside a shell writes the current — possibly defaulted — theme into native storage.
 
@@ -276,14 +283,14 @@ npx nx run @chatic/design-system-theme:test               # ThemeProvider.spec.t
 ```
 
 `vite.config.mts` gives the lib its own vitest runner. The spec stubs `matchMedia` (jsdom has none)
-with a controllable OS appearance, and asserts the class on `<html>` and what `useTheme` returns. Spec
+with a controllable OS appearance, and asserts the class on `<html>`, what `useTheme` returns and when `onThemeChange` is called. Spec
 files are excluded from `tsconfig.lib.json`, so they are not part of `tsc -b`.
 
 - Type checking must be `tsc -b`. Inside this lib, `tsc --noEmit` checks zero files and succeeds, so
   passing it proves nothing.
 - `tsconfig.lib.json` is the one that sets `jsx: "react-jsx"` and includes `src/**/*.tsx`. A `.tsx`
-  file added outside `src/` is silently not compiled. It also references
-  `../bridges/tsconfig.lib.json`; a new cross-lib import needs its own reference and `npx nx sync`.
+  file added outside `src/` is silently not compiled. It references only the
+  storage libraries it imports; a new cross-lib import needs its own reference and `npx nx sync`.
 - A stale `dist`/`out-tsc` produces phantom errors after a file moves. `rm -rf dist/out-tsc` and look
   again.
 - **One consumer of this lib sits outside the CI type-check gate.**

@@ -50,7 +50,8 @@ it. It holds no session and sends nothing: it starts no runtime and opens no soc
   which the distribution answers with `index.html` and status 404. Before it, every path was a 200 copy of the
   page.
 - **Theme and dark mode.** The toaster follows the tool's own theme, not the OS, since the builder is
-  switched to dark to read a message against dark. The theme key is shared with the other apps.
+  switched to dark to read a message against dark. The theme key is shared with the other apps. `main.tsx` hands `ThemeProvider` an `onThemeChange` that posts
+  `SavePreference` through `@chatic/bridge-client` when a shell is present, on mount and on every change.
 
 ## Not built yet
 

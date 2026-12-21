@@ -6,7 +6,7 @@
 apps/web
   ├─ app.tsx     <ErrorBoundary FallbackComponent={ErrorFallback}>
   ├─ routes/     errorElement: <RouterErrorFallback onError={…}>
-  └─ runtime/    <GlobalLoader/> · useVersionCheck() → <VersionUpdateBanner/>
+  └─ runtime/    useGlobalLoader() → <GlobalLoader/> · useVersionCheck() → <VersionUpdateBanner/>
 ```
 
 - **They bring no translations with them.** `VersionUpdateBanner` reads `version.*` keys and the three error
@@ -21,7 +21,7 @@ apps/web
   'accessToken'", "Unexpected token '<'") and would send a plain bug to the login screen.
 - **`RouterErrorFallback`** is the router's `errorElement` and classifies `isRouteErrorResponse` by status;
   a 404 renders `NotFoundPage` and, deliberately, does **not** call `onError`.
-- **`GlobalLoader`** portals the logo over the page while `useGlobalLoader`
-  (`@chatic/runtime-react/react-utils`) says a blocking task runs.
+- **`GlobalLoader`** portals the logo over the page while its `isLoading` prop is true; `apps/web` feeds
+  it from `useGlobalLoader` (`@chatic/runtime-react/react-utils`), which a UI library may not import.
 - **`VersionUpdateBanner`** is `fixed`, so it caps itself at the host's `--app-width`; the host renders it
   when `useVersionCheck` finds a newer build.

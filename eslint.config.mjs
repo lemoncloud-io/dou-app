@@ -136,7 +136,7 @@ const REPO_ROOT = path.dirname(fileURLToPath(import.meta.url));
  * - `layer:binding` — `@chatic/runtime-react`, what React apps import: the headless runtime plus the hooks.
  *   It never imports an adapter directly (an allow-list): which platform fills the ports is the entry's.
  * - `layer:bridge` — `@chatic/bridge-client`, `@chatic/bridge-host`, `@chatic/fake-shell`, `@chatic/chatic-apps-sdk`:
- *   the transport across the WebView boundary — the web-side client, the shell-side host and the `webClient` singleton. The core libs and the runtime may not
+ *   the transport across the WebView boundary — the web-side client, the shell-side host and the `webClient` singleton, built on the foundation alone. The core libs and the runtime may not
  *   depend on it: none of what they hold — the session, the sockets, sync, the data layer, the
  *   assembly — is specific to a WebView, and an import of it would tie them to that boundary. What a
  *   page's bridge answers reaches them through a port its adapter fills, and `logger`, the one name
@@ -145,11 +145,11 @@ const REPO_ROOT = path.dirname(fileURLToPath(import.meta.url));
  * - `layer:ui` — the component libraries and what draws with them: `@chatic/design-system-primitives`,
  *   `@chatic/design-system-chat-core` and `@chatic/design-system-theme`. The runtime side — core libs,
  *   the runtime and the adapters — may not depend on one; a UI library is the apps'
- *   and the React surface's to render, `@chatic/assets` included.
+ *   and the React surface's to render, `@chatic/assets` included. It takes the foundation, `@chatic/data-model` and other UI libraries only.
  * - `platform:*` — where a package runs: `any`, `web`, `mobile`, `desktop`, `node`. One depends on
  *   `platform:any` and its own platform only; `web` may not pull React Native in, `node` neither React nor React
  *   Native, and `mobile` may not reach a `web` package through a lib in between either. `formfactor:mobile` and `formfactor:desktop`
- *   never depend on each other. `layer:app` and `layer:feature` are free. A project under apps/ or
+ *   never depend on each other. `layer:feature` takes the foundation, the contracts and the runtime; `layer:app` any library layer. A project under apps/ or
  *   libs/ with no tag on one of the three axes fails lint (`@nx/workspace-project-tags`).
  *
  * `notDependOnLibsWithTags` also follows the target's own dependencies, so a core lib cannot reach
@@ -213,6 +213,34 @@ const runtimeLayerConstraints = [
             'layer:binding',
             'layer:bridge',
             'layer:ui',
+        ],
+    },
+    {
+        sourceTag: 'layer:ui',
+        onlyDependOnLibsWithTags: ['layer:foundation', 'layer:core-lib', 'layer:ui'],
+        notDependOnLibsWithTags: ['layer:adapter', 'layer:runtime', 'layer:binding', 'layer:bridge', 'layer:feature'],
+    },
+    {
+        sourceTag: 'layer:bridge',
+        onlyDependOnLibsWithTags: ['layer:foundation', 'layer:bridge'],
+    },
+    {
+        sourceTag: 'layer:feature',
+        onlyDependOnLibsWithTags: ['layer:foundation', 'layer:contract', 'layer:runtime', 'layer:feature'],
+        bannedExternalImports: UI_FRAMEWORK_IMPORTS,
+    },
+    {
+        sourceTag: 'layer:app',
+        onlyDependOnLibsWithTags: [
+            'layer:foundation',
+            'layer:core-lib',
+            'layer:contract',
+            'layer:runtime',
+            'layer:adapter',
+            'layer:bridge',
+            'layer:binding',
+            'layer:ui',
+            'layer:feature',
         ],
     },
     {

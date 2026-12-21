@@ -25,6 +25,9 @@
         },
         {
             "path": "../../libs/design-system/chat/core/tsconfig.lib.json"
+        },
+        {
+            "path": "../../libs/bridge/client/tsconfig.lib.json"
         }
     ]
 }

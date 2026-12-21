@@ -13,9 +13,6 @@
         },
         {
             "path": "../../storage/compose/tsconfig.lib.json"
-        },
-        {
-            "path": "../../bridge/client/tsconfig.lib.json"
         }
     ],
     "exclude": ["src/**/*.spec.ts", "src/**/*.spec.tsx"]

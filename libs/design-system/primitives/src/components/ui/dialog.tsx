@@ -3,8 +3,7 @@ import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 
-import { cn } from '@chatic/design-system-primitives';
-
+import { cn } from '../../utils';
 import { useOpenerFocus } from '../../utils/openerFocus';
 
 const Dialog = DialogPrimitive.Root;

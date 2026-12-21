@@ -132,7 +132,7 @@ flowchart TD
 
     C["components/ui × 21<br/><i>@chatic/design-system-primitives/components/ui/&lt;name&gt;</i>"]:::ui
     T["use-toast.ts<br/><i>module-level toast store</i>"]:::ui
-    U["utils/index.ts<br/><i>cn — @chatic/design-system-primitives</i>"]:::util
+    U["utils/index.ts<br/><i>cn — imported relatively inside the lib</i>"]:::util
     F["utils/openerFocus.tsx<br/><i>dialog focus on open and close</i>"]:::util
 
     R["@radix-ui/* × 13<br/>lucide-react"]:::ext
@@ -149,8 +149,8 @@ flowchart TD
 ```
 
 The arrow that is missing is the point: **nothing in this lib imports another `@chatic` module.**
-`cn` looks like an exception because the primitives import it as `@chatic/design-system-primitives`, but that is this
-lib's own entry, which resolves back into this same directory.
+Files inside the lib import `cn` and each other relatively (`../../utils`, `./button`), never through the
+lib's own entry, so module boundary lint runs on this lib like on any other.
 
 The web and mobile design system counts are files reaching a `components/ui/` path; desktop-web's
 are files importing a primitive through the entry.

@@ -13,9 +13,6 @@
         },
         {
             "path": "../../storage/web-local/tsconfig.lib.json"
-        },
-        {
-            "path": "../../bridge/client/tsconfig.lib.json"
         }
     ]
 }

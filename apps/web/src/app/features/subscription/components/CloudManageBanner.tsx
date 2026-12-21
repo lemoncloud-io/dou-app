@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Lock, ShieldAlert } from 'lucide-react';
 
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
-import { CollapsePresence, StatusBanner } from '@chatic/design-system-patterns-mobile';
+import { CollapsePresence } from '@chatic/design-system-patterns-mobile';
+import { StatusBanner } from '@chatic/subscription-ui';
 import { IconClockSolid } from '@chatic/design-system-assets/icons';
 
 import { useClouds } from '../../../hooks/useCloudCatalog';

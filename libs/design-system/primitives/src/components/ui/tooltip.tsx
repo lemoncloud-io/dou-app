@@ -2,7 +2,7 @@ import * as React from 'react';
 
 import * as TooltipPrimitive from '@radix-ui/react-tooltip';
 
-import { cn } from '@chatic/design-system-primitives';
+import { cn } from '../../utils';
 
 const TooltipProvider = TooltipPrimitive.Provider;
 
