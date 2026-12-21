@@ -104,7 +104,6 @@
             "@chatic/storage-safe-storage": ["libs/storage/safe-storage/src/index.ts"],
             "@chatic/storage-vault-bridge": ["libs/storage/vault-bridge/src/index.ts"],
             "@chatic/storage-web-local": ["libs/storage/web-local/src/index.ts"],
-            "@chatic/storage-web-session": ["libs/storage/web-session/src/index.ts"],
             "@chatic/sync": ["libs/core/sync/src/index.ts"],
             "@chatic/sync/*": ["libs/core/sync/src/*"],
             "@chatic/transport": ["libs/core/transport/src/index.ts"],

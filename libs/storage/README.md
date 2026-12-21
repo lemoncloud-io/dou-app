@@ -42,7 +42,6 @@ importer names the one that holds what it uses.
 | [`@chatic/storage-compose`](./compose/README.md)           | `compose/`      | `KeyValueStore`, `StoreName`, `TolerantStore`, `SwitchableStore`, `asDomStorage` | foundation | any      |
 | [`@chatic/storage-memory`](./memory/README.md)             | `memory/`       | `MemoryStore`, `memoryStore()`, `memoryStoragePorts()`                           | foundation | any      |
 | [`@chatic/storage-web-local`](./web-local/README.md)       | `web-local/`    | `WebStore`, `webLocalStore()`                                                    | foundation | any      |
-| [`@chatic/storage-web-session`](./web-session/README.md)   | `web-session/`  | `webSessionStore()`                                                              | foundation | any      |
 | [`@chatic/storage-vault-bridge`](./vault-bridge/README.md) | `vault-bridge/` | `NativeSecureStore`, `NativeStore`, `NativeStorageChannel`, `isNativeStore`      | foundation | any      |
 | [`@chatic/storage-file`](./file/README.md)                 | `file/`         | `fileStore(path)`, `fileStoragePorts(directory)`                                 | adapter    | node     |
 | [`@chatic/storage-safe-storage`](./safe-storage/README.md) | `safe-storage/` | `SecureStorage`, `safeStorageVault()`, `safeStorageStore()`                      | adapter    | desktop  |

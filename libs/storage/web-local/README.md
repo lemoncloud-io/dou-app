@@ -10,8 +10,7 @@ Tags: `layer:foundation` · `platform:any` · `formfactor:any`.
 | `webLocalStore()` | the store on `localStorage`                                                            |
 | `WebStore`        | the class under it: `WebStore.local()`, `WebStore.session()`, `WebStore.over(storage)` |
 
-`WebStore` keeps its `session()` factory, the name its importers have always called;
-[`@chatic/storage-web-session`](../web-session/README.md) is the package that names that medium.
+`WebStore` keeps its `session()` factory, the name its importers have always called; the tab store is built from it.
 
 - **It reads the storage itself on every call**, never a copy (see [the storage family](../README.md)).
 - **Where there is no web storage**, or touching it throws, `over()` hands back a `MemoryStore` from

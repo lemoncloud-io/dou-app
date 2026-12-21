@@ -5,8 +5,7 @@ module.exports = {
     moduleNameMapper: {
         '^@chatic/ports$': '<rootDir>/../../../contracts/ports/src/index.ts',
         '^@chatic/host-web-browser$': '<rootDir>/../browser/src/index.ts',
-        '^@chatic/storage-(compose|memory|web-local|web-session|vault-bridge)$':
-            '<rootDir>/../../../storage/$1/src/index.ts',
+        '^@chatic/storage-(compose|memory|web-local|vault-bridge)$': '<rootDir>/../../../storage/$1/src/index.ts',
         '^@chatic/bridge-(client|host)$': '<rootDir>/../../../bridge/$1/src/index.ts',
         '^@chatic/(.*)$': [
             '<rootDir>/../../../$1/src/index.ts',
