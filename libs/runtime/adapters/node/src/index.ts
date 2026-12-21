@@ -15,8 +15,15 @@ export {
     storageMemory,
     transportNode,
 } from './adapters';
-export type { NodeAdapter } from './adapters';
-export { SQLITE_DB_UNAVAILABLE_TAG, sqliteDbFile, sqliteDbPorts } from './sqliteDb';
+export type { ClosableNodeAdapter, NodeAdapter } from './adapters';
+export {
+    SQLITE_DB_LATE_CALL_TAG,
+    SQLITE_DB_UNAVAILABLE_TAG,
+    openSqliteDb,
+    sqliteDbFile,
+    sqliteDbPorts,
+} from './sqliteDb';
+export type { SqliteDb } from './sqliteDb';
 export type { SqliteDbOptions } from './sqliteDb';
 export { judgeShellVault, readShellVaultDeviceId, storageShellVault, vaultSessionPlain } from './shellVault';
 export type { ShellVaultDecline, ShellVaultRead } from './shellVault';

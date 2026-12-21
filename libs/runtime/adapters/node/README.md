@@ -66,7 +66,7 @@ environment.
 | `storageFile(directory)`              | `storage.file`        | [`@chatic/storage-file`](../../../storage/file/README.md): one JSON file per role in `directory` |
 | `storageMemory`                       | `storage.memory`      | [`@chatic/storage-memory`](../../../storage/memory/README.md): gone when the process ends        |
 | `storageShellVault(vault, directory)` | `storage.shell-vault` | a session kept in a shell's device vault: see below                                              |
-| `cacheSqlite(directory)`              | `db.sqlite`           | the db port on `directory/dou.sqlite`: see below                                                 |
+| `cacheSqlite(directory, open?)`       | `db.sqlite`           | the db port on `directory/dou.sqlite`, and `close()`: see below                                  |
 | `cacheMemory`                         | `db.memory`           | [`@chatic/db-memory`](../../../db/memory/README.md): the db port, gone when the process ends     |
 | `hostNode(options?)`                  | `<port>.node`         | the eight host ports from [`@chatic/host-node`](../../../host/node/README.md)                    |
 
@@ -80,11 +80,13 @@ opens the file, `createSqliteCacheServices` and `createCacheMessageHandlers` fro
 and `nativeLocalCachePorts` from [`@chatic/db-bridge`](../../../db/bridge/README.md) make the port, with no
 bridge in between.
 
-| Export                                         | Does                                                                    |
-| ---------------------------------------------- | ----------------------------------------------------------------------- |
-| `sqliteDbPorts(directory, { open?, logger? })` | the port `cacheSqlite` builds; `open` and `logger` are for tests        |
-| `sqliteDbFile(directory)`                      | `<directory>/dou.sqlite`                                                |
-| `SQLITE_DB_UNAVAILABLE_TAG`                    | `db.sqlite_unavailable`, the warning logged when the file does not open |
+| Export                                         | Does                                                                        |
+| ---------------------------------------------- | --------------------------------------------------------------------------- |
+| `openSqliteDb(directory, { open?, logger? })`  | `{ ports, close }`: the port and its connection; `open`, `logger` for tests |
+| `sqliteDbPorts(directory, { open?, logger? })` | `openSqliteDb(...).ports`, for a caller that never closes                   |
+| `sqliteDbFile(directory)`                      | `<directory>/dou.sqlite`                                                    |
+| `SQLITE_DB_UNAVAILABLE_TAG`                    | `db.sqlite_unavailable`, the warning logged when the file does not open     |
+| `SQLITE_DB_LATE_CALL_TAG`                      | `db.sqlite_late_call`, the debug line for a cache call after the close      |
 
 - **A file that does not open** (no `node:sqlite`, an unwritable folder) leaves the process on
   `memoryDbPorts()`, with one warning that carries the path and the error code only.
@@ -92,6 +94,12 @@ bridge in between.
 - **Two processes on one profile** share the file: WAL and a busy timeout let a one-off command run beside
   `serve`.
 - `node:sqlite` is synchronous, so a long batch write holds the event loop for its length.
+- **Closing is the adapter's, not the port's.** `DbPort` has no close and the runtime no stop, so
+  `cacheSqlite(directory).close()` closes every database the adapter opened, and whoever declared the
+  adapter calls it when the engine goes (`apps/cli`'s `Booted.stop`). The close waits for the calls already
+  queued, so their writes land and the WAL is checkpointed. A cache call that arrives after it gets the
+  answer a failed query gets (no rows, a save that did not happen) and logs at debug, not error.
+  `cacheMemory` has no `close`; the phone and the web keep their own lifetimes.
 
 ## A session in a shell's vault
 
