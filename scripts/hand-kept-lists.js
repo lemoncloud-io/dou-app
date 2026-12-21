@@ -203,6 +203,10 @@ const workspaceGaps = graph => {
             .globSync(glob, { cwd: ROOT })
             .filter(dir => fs.existsSync(path.join(ROOT, dir, 'package.json')));
         if (!matches.length) gaps.push(`${glob}: matches no package`);
+        const roots = new Set(Object.values(graph.projects));
+        for (const dir of matches) {
+            if (!roots.has(dir)) gaps.push(`${dir}: workspace ${glob} matches a package that is no project`);
+        }
     }
     for (const root of Object.values(graph.projects).sort()) {
         if (root === '.' || !fs.existsSync(path.join(ROOT, root, 'package.json'))) continue;

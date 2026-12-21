@@ -1,6 +1,7 @@
 name: setup workspace
 description: >
-    Node from .nvmrc and node_modules from the yarn cache, installing on a miss. Saves the cache only when
+    Node from .nvmrc and node_modules from the yarn cache, installing on a miss and relinking the workspaces on
+    a hit, since a change to the root `workspaces` leaves yarn.lock and the cache key unchanged. Saves the cache only when
     `save` is true, so pull requests restore develop's cache instead of each adding their own.
 inputs:
     save:
@@ -38,6 +39,11 @@ runs:
           if: ${{ steps.cache.outputs.cache-hit != 'true' }}
           shell: bash
           run: yarn install --frozen-lockfile
+
+        - name: Link workspaces
+          if: ${{ steps.cache.outputs.cache-hit == 'true' }}
+          shell: bash
+          run: yarn install --frozen-lockfile --offline --ignore-scripts
 
         - name: Save dependencies
           if: ${{ steps.cache.outputs.cache-hit != 'true' && inputs.save == 'true' }}
