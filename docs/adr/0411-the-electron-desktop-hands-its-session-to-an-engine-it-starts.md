@@ -1,6 +1,6 @@
 # ADR-0411: The Electron desktop hands its session to an engine it starts
 
-> Status: Accepted · Decided: 2026-12-09 · Decision 8 amended by [ADR-0436](./0436-the-electron-desktop-runs-its-engine-on-windows-in-the-dev-app-first.md): Windows production activation requires upgrade verification · Builds on: [ADR-0400](./0400-the-tauri-app-is-one-desktop-app-whose-engine-holds-the-one-session.md), [ADR-0309](./0309-the-phone-shell-may-own-the-session-settled-per-launch.md), [ADR-0363](./0363-a-page-asks-a-shell-whose-runtime-already-holds-the-session.md), [ADR-0293](./0293-session-tokens-live-in-the-device-vault-and-lemon-web-core-keeps-none.md) · Scope: `apps/desktop/`, `apps/desktop-web/`, `apps/cli/`, `libs/runtime/`, `libs/core/session/`
+> Status: Accepted · Decided: 2026-12-09 · Decision 8 amended by [ADR-0436](./0436-the-electron-desktop-runs-its-engine-on-windows-in-the-dev-app-first.md): Windows follows the same build switch · Builds on: [ADR-0400](./0400-the-tauri-app-is-one-desktop-app-whose-engine-holds-the-one-session.md), [ADR-0309](./0309-the-phone-shell-may-own-the-session-settled-per-launch.md), [ADR-0363](./0363-a-page-asks-a-shell-whose-runtime-already-holds-the-session.md), [ADR-0293](./0293-session-tokens-live-in-the-device-vault-and-lemon-web-core-keeps-none.md) · Scope: `apps/desktop/`, `apps/desktop-web/`, `apps/cli/`, `libs/runtime/`, `libs/core/session/`
 
 ## Context
 
@@ -39,8 +39,8 @@ register a new device or lose the clouds they had.
 <Resources/engine/main.mjs> mcp --profile <userData/engine>`, a pipe to the socket, through the tray's Connect
    Claude Code (the same registration as `dou connect claude`) or Copy Claude Code command. Closing the window hides
    it, so MCP answers until Quit.
-8. **Engine build switch.** Both channels use `MAIN_VITE_ENGINE_SESSION=on`. Production Windows also requires
-   the rollout approval defined in [ADR-0436](./0436-the-electron-desktop-runs-its-engine-on-windows-in-the-dev-app-first.md#release-verification).
+8. **Engine build switch.** Both channels use `MAIN_VITE_ENGINE_SESSION=on`. For Windows upgrade checks, see
+   [ADR-0436](./0436-the-electron-desktop-runs-its-engine-on-windows-in-the-dev-app-first.md#release-verification).
 
 ## Alternatives
 
