@@ -2902,6 +2902,7 @@
             "scanNoQr": "QR을 읽지 못했습니다. 다시 찍거나 번호를 입력하면 됩니다.",
             "question": "이 기기를 로그인시킬까요?",
             "justShown": "방금 QR을 띄운 기기",
+            "remaining": "{{time}} 뒤 QR 만료",
             "canUse": "그 기기에서 쓸 수 있는 것",
             "home": "DoU Home",
             "clouds": "클라우드 {{count}}곳 ({{parts}})",

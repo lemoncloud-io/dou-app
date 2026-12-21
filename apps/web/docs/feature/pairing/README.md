@@ -117,12 +117,17 @@ server's. The relay refuses a guest's approval of the account in any case.
 
 1. **The code.** One input keeps digits only (a pasted `0734-4168` or spaced code works) and looks the
    code up once it has eight. The same eight digits are not looked up twice in a row — a lookup claims
-   the code for this account, so a repeat only earns a 403. "Scan QR" fills the same input
-   (below).
+   the code for this account, so a repeat only earns a 403. A code cut below eight and typed again is
+   looked up again, and so is the same code after "another code". Only the answer for the code in the
+   field is shown: an answer that arrives after the code was edited, or after a newer lookup, is
+   dropped. A lookup that failed with no reason from the relay (the network) offers "Try again". "Scan
+   QR" fills the same input (below).
 2. **The check.** A full screen with a close button: "Sign in this device?" — any device can show the
    QR (a computer, a tablet, another phone) — a card with the requester's kind of device and "the
    device that just showed a QR", and what it can use: DoU Home and "N clouds (created · joined)",
-   with a zero count left out. An ⓘ explains "Pick clouds to link" for a shared device. "Don't tap
+   with a zero count left out. Under the device the time left on the request counts down; once it is
+   past, the line says the QR expired and "Sign in", the link and "Decline" turn off — closing still
+   works. An ⓘ explains "Pick clouds to link" for a shared device. "Don't tap
    this unless you just showed this QR" sits right above the button. A developer tool (`purpose:
 'debug'`) adds a warning and a checkbox, and approval stays off until it is ticked.
 3. **Sign in.** The one button approves the account **and every cloud the account is in**, in one
@@ -151,7 +156,9 @@ server's. The relay refuses a guest's approval of the account in any case.
    the ids, `usePairingApproval` keeps them as `refusedIds`, and those rows turn off, uncheck and say
    "Can't be linked right now" under a line above the list. Tapping again sends the approval only, without
    a new lookup, because the code is still waiting. A 403 that names no cloud keeps the old single error line.
-5. **The answer.** Sign in or decline, a toast, and back. Errors come from
+5. **The answer.** Sign in or decline, a toast, and back to where the screen was opened
+   (`navigate(-1)`, or My page when the app has nothing behind it). `usePairingApproval` hands the outcome to the screen (`onDecided`) and stays on its
+   deciding step, so the buttons stay busy until the screen has gone. Errors come from
    `runtime.session.classifyPairingError` (404 not found, `400 … pairing expired`, 403 on the code or on
    the target, 409 already handled), each with its own sentence and what to do next.
 

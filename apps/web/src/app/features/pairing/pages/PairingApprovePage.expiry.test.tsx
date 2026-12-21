@@ -66,12 +66,13 @@ jest.mock('../../../bridge', () => ({ appBridge: { openSettings: jest.fn() } }))
 jest.mock('../lib/liveQrScanner', () => ({ canScanLive: () => false }));
 
 describe('PairingApprovePage expiry (web)', () => {
-    it('shows no time left and keeps approve and decline on for a request past its expiry', () => {
+    it('says a request past its expiry has expired and turns approve and decline off, but not closing', () => {
         render(<PairingApprovePage />);
 
         expect(screen.getByTestId('pairing-approve-confirm')).not.toBeNull();
-        expect(screen.queryByText(/pairing\.approve\.(remaining|error\.expired)/)).toBeNull();
-        expect(screen.getByTestId('pairing-approve-submit').hasAttribute('disabled')).toBe(false);
-        expect(screen.getByTestId('pairing-approve-deny').hasAttribute('disabled')).toBe(false);
+        expect(screen.getByTestId('pairing-approve-remaining').textContent).toBe('pairing.approve.errors.expired');
+        expect(screen.getByTestId('pairing-approve-submit').hasAttribute('disabled')).toBe(true);
+        expect(screen.getByTestId('pairing-approve-deny').hasAttribute('disabled')).toBe(true);
+        expect(screen.getByRole('button', { name: 'common.close' }).hasAttribute('disabled')).toBe(false);
     });
 });

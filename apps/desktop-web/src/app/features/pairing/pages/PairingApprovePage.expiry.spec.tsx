@@ -35,6 +35,7 @@ vi.mock('../utils/devicePairing', () => ({ canApprovePairing: () => true }));
 vi.mock('../../../shared', async () => ({
     ...(await vi.importActual<typeof SharedModule>('../../../shared')),
     useCloudSessionCatalog: () => ({ clouds: [], isPendingClouds: false }),
+    useClouds: () => ({ clouds: [] }),
 }));
 
 import '../../../../i18n';

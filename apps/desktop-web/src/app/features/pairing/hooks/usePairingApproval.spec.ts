@@ -6,6 +6,7 @@ const env = vi.hoisted(() => ({
     approvePairing: vi.fn(),
     denyPairing: vi.fn(),
     classify: vi.fn((_op: string, _e: unknown) => 'notFound'),
+    refused: vi.fn((_e: unknown): string[] => []),
 }));
 
 vi.mock('@chatic/runtime-react', async () =>
@@ -19,7 +20,10 @@ vi.mock('@chatic/runtime-react', async () =>
                 },
             }),
         },
-        session: { classifyPairingError: (op: string, e: unknown) => env.classify(op, e) },
+        session: {
+            classifyPairingError: (op: string, e: unknown) => env.classify(op, e),
+            refusedCloudIdsOf: (e: unknown) => env.refused(e),
+        },
     })
 );
 
@@ -90,31 +94,42 @@ describe('usePairingApproval (desktop-web)', () => {
             expect(result.current.error).toBeNull();
         });
 
-        it('shows the remembered answer, without a second lookup, when an answered code is typed back', async () => {
+        it('looks an answered code up again when it is typed back after an edit', async () => {
             const { result } = mount();
             await confirmed(result);
+            env.checkPairing.mockResolvedValueOnce(OTHER);
 
             await type(result, '0734416');
             await type(result, '07344168');
 
-            expect(env.checkPairing).toHaveBeenCalledTimes(1);
-            expect(result.current.state).toEqual({ step: 'confirm', check: CHECK });
+            expect(env.checkPairing).toHaveBeenCalledTimes(2);
+            expect(result.current.state).toEqual({ step: 'confirm', check: OTHER });
         });
 
-        it('remembers a classified lookup error the same way', async () => {
+        it('looks a refused code up again too when it is typed back', async () => {
             env.checkPairing.mockRejectedValueOnce(new Error('404'));
             const { result } = mount();
 
             await type(result, '07344168');
+            expect(result.current.error).toBe('notFound');
             await type(result, '0734416');
             await type(result, '07344168');
 
-            expect(env.checkPairing).toHaveBeenCalledTimes(1);
-            expect(result.current.error).toBe('notFound');
-            expect(result.current.state).toEqual({ step: 'input' });
+            expect(env.checkPairing).toHaveBeenCalledTimes(2);
+            expect(result.current.error).toBeNull();
+            expect(result.current.state).toEqual({ step: 'confirm', check: CHECK });
         });
 
-        it('looks a code up again after an unknown failure instead of remembering it', async () => {
+        it('does not look the same code up twice while it stays in the field', async () => {
+            const { result } = mount();
+            await confirmed(result);
+
+            await type(result, '0734-4168');
+
+            expect(env.checkPairing).toHaveBeenCalledTimes(1);
+        });
+
+        it('looks a code up again after an unknown failure once it is typed back', async () => {
             env.checkPairing.mockRejectedValueOnce(new Error('Network Error'));
             env.classify.mockImplementationOnce(() => 'unknown');
             const { result } = mount();
@@ -128,7 +143,7 @@ describe('usePairingApproval (desktop-web)', () => {
             expect(result.current.state).toEqual({ step: 'confirm', check: CHECK });
         });
 
-        it('keeps a late answer for a code no longer in the field off the screen, but remembers it', async () => {
+        it('keeps a late answer for a code no longer in the field off the screen', async () => {
             const late = deferred<typeof CHECK>();
             env.checkPairing.mockReturnValueOnce(late.promise);
             const { result } = mount();
@@ -142,10 +157,38 @@ describe('usePairingApproval (desktop-web)', () => {
             });
 
             expect(result.current.state).toEqual({ step: 'input' });
+        });
+
+        it('keeps a late failure for a code no longer in the field off the screen', async () => {
+            const late = deferred<typeof CHECK>();
+            env.checkPairing.mockReturnValueOnce(late.promise.then(() => Promise.reject(new Error('404'))));
+            const { result } = mount();
 
             await type(result, '07344168');
-            expect(env.checkPairing).toHaveBeenCalledTimes(1);
-            expect(result.current.state).toEqual({ step: 'confirm', check: CHECK });
+            await type(result, '0734416');
+            await act(async () => {
+                late.resolve(CHECK);
+                await late.promise.catch(() => undefined);
+            });
+
+            expect(result.current.error).toBeNull();
+            expect(result.current.state).toEqual({ step: 'input' });
+        });
+
+        it('shows only the latest lookup when the same code is typed back before the first answer', async () => {
+            const first = deferred<typeof CHECK>();
+            env.checkPairing.mockReturnValueOnce(first.promise).mockResolvedValueOnce(OTHER);
+            const { result } = mount();
+
+            await type(result, '07344168');
+            await type(result, '0734416');
+            await type(result, '07344168');
+            await act(async () => {
+                first.resolve(CHECK);
+                await first.promise;
+            });
+
+            expect(result.current.state).toEqual({ step: 'confirm', check: OTHER });
         });
 
         it('shows only the answer for the code now in the field when two lookups overlap', async () => {
@@ -163,11 +206,31 @@ describe('usePairingApproval (desktop-web)', () => {
             expect(result.current.state).toEqual({ step: 'confirm', check: OTHER });
         });
 
-        it('offers no retry and keeps no refused clouds', () => {
+        it('looks the same code up again on retry', async () => {
+            env.checkPairing.mockRejectedValueOnce(new Error('Network Error'));
+            env.classify.mockImplementationOnce(() => 'unknown');
             const { result } = mount();
 
-            expect('retry' in result.current).toBe(false);
-            expect('refusedIds' in result.current).toBe(false);
+            await type(result, '07344168');
+            expect(result.current.error).toBe('unknown');
+            await act(async () => {
+                result.current.retry();
+            });
+
+            expect(env.checkPairing).toHaveBeenCalledTimes(2);
+            expect(result.current.error).toBeNull();
+            expect(result.current.state).toEqual({ step: 'confirm', check: CHECK });
+        });
+
+        it('does not retry before the code has eight digits', async () => {
+            const { result } = mount();
+
+            await type(result, '0734');
+            await act(async () => {
+                result.current.retry();
+            });
+
+            expect(env.checkPairing).not.toHaveBeenCalled();
         });
     });
 
@@ -198,20 +261,56 @@ describe('usePairingApproval (desktop-web)', () => {
             expect(result.current.state).toEqual({ step: 'deciding', check: CHECK });
         });
 
-        it('goes back to the confirm step with the error, telling the caller nothing', async () => {
-            env.approvePairing.mockRejectedValueOnce(new Error('403'));
+        it('goes back to the confirm step with the error and keeps the refused clouds of a 403', async () => {
+            env.approvePairing.mockRejectedValue(new Error('403'));
             const { result } = mount();
             await confirmed(result);
             env.classify.mockImplementation(() => 'targetRefused');
+            env.refused.mockReturnValueOnce(['b']).mockReturnValueOnce(['b', 'c']);
 
             await act(async () => {
                 await result.current.approve({ type: 'cloud', cloudId: 'b' });
             });
+            await act(async () => {
+                await result.current.approve({ type: 'cloud', cloudId: 'c' });
+            });
 
             expect(env.classify).toHaveBeenLastCalledWith('approve', expect.any(Error));
             expect(result.current.error).toBe('targetRefused');
+            expect(result.current.refusedIds).toEqual(['b', 'c']);
             expect(result.current.state).toEqual({ step: 'confirm', check: CHECK });
             expect(onDecided).not.toHaveBeenCalled();
+        });
+
+        it('forgets the refused clouds when another code is looked up', async () => {
+            env.approvePairing.mockRejectedValueOnce(new Error('403'));
+            const { result } = mount();
+            await confirmed(result);
+            env.classify.mockImplementation(() => 'targetRefused');
+            env.refused.mockReturnValueOnce(['b']);
+            await act(async () => {
+                await result.current.approve({ type: 'cloud', cloudId: 'b' });
+            });
+            expect(result.current.refusedIds).toEqual(['b']);
+
+            await type(result, '1234567');
+            await type(result, '12345678');
+
+            expect(result.current.refusedIds).toEqual([]);
+        });
+
+        it('keeps no refused clouds for an error other than a 403', async () => {
+            env.approvePairing.mockRejectedValueOnce(new Error('409'));
+            const { result } = mount();
+            await confirmed(result);
+            env.classify.mockImplementation(() => 'alreadyHandled');
+
+            await act(async () => {
+                await result.current.approve({ type: 'relay' });
+            });
+
+            expect(result.current.refusedIds).toEqual([]);
+            expect(env.refused).not.toHaveBeenCalled();
         });
 
         it('does nothing outside the confirm step', async () => {
@@ -226,7 +325,7 @@ describe('usePairingApproval (desktop-web)', () => {
         });
     });
 
-    it('clears the field on reset but still remembers the answers it had', async () => {
+    it('clears the field on reset and looks the same code up again', async () => {
         const { result } = mount();
         await confirmed(result);
 
@@ -237,7 +336,24 @@ describe('usePairingApproval (desktop-web)', () => {
         expect(result.current.state).toEqual({ step: 'input' });
 
         await type(result, '07344168');
-        expect(env.checkPairing).toHaveBeenCalledTimes(1);
+        expect(env.checkPairing).toHaveBeenCalledTimes(2);
         expect(result.current.state).toEqual({ step: 'confirm', check: CHECK });
+    });
+
+    it('keeps an answer that arrives after a reset off the screen', async () => {
+        const late = deferred<typeof CHECK>();
+        env.checkPairing.mockReturnValueOnce(late.promise);
+        const { result } = mount();
+
+        await type(result, '07344168');
+        await act(async () => {
+            result.current.reset();
+        });
+        await act(async () => {
+            late.resolve(CHECK);
+            await late.promise;
+        });
+
+        expect(result.current.state).toEqual({ step: 'input' });
     });
 });

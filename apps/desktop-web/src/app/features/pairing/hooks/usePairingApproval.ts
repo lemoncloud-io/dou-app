@@ -13,57 +13,51 @@ export type PairingApprovalStep =
     | { step: 'confirm'; check: PairingCheck }
     | { step: 'deciding'; check: PairingCheck };
 
-type LookupResult = { check: PairingCheck } | { error: PairingApprovalError };
+export type PairingDecision = 'approved' | 'denied';
 
-export const usePairingApproval = ({ onDecided }: { onDecided: (decision: 'approved' | 'denied') => void }) => {
+export const usePairingApproval = ({ onDecided }: { onDecided: (decision: PairingDecision) => void }) => {
     const { pairing } = runtime.data.useRuntimeRepositories();
     const [code, setCodeState] = useState('');
     const [state, setState] = useState<PairingApprovalStep>({ step: 'input' });
     const [error, setError] = useState<PairingApprovalError | null>(null);
-    const results = useRef(new Map<string, LookupResult>());
-    const current = useRef('');
-
-    const show = useCallback((result: LookupResult) => {
-        if ('check' in result) {
-            setError(null);
-            setState({ step: 'confirm', check: result.check });
-        } else {
-            setError(result.error);
-            setState({ step: 'input' });
-        }
-    }, []);
+    const [refusedIds, setRefusedIds] = useState<string[]>([]);
+    const lastLookedUp = useRef<string | null>(null);
+    const latestLookup = useRef(0);
 
     const lookUp = useCallback(
         async (digits: string) => {
+            const lookup = ++latestLookup.current;
+            lastLookedUp.current = digits;
             setError(null);
+            setRefusedIds([]);
             setState({ step: 'checking' });
-            let result: LookupResult;
             try {
-                result = { check: await pairing.checkPairing(digits) };
+                const check = await pairing.checkPairing(digits);
+                if (lookup !== latestLookup.current) return;
+                setState({ step: 'confirm', check });
             } catch (e) {
-                result = { error: runtime.session.classifyPairingError('check', e) };
+                if (lookup !== latestLookup.current) return;
+                setError(runtime.session.classifyPairingError('check', e));
+                setState({ step: 'input' });
             }
-            if (!('error' in result) || result.error !== 'unknown') results.current.set(digits, result);
-            if (current.current === digits) show(result);
         },
-        [pairing, show]
+        [pairing]
     );
 
     const setCode = useCallback(
         (raw: string) => {
             const digits = normalizePairingCode(raw);
-            current.current = digits;
             setCodeState(digits);
             if (digits.length < PAIRING_CODE_LENGTH) {
+                latestLookup.current += 1;
+                lastLookedUp.current = null;
                 setError(null);
                 setState({ step: 'input' });
                 return;
             }
-            const known = results.current.get(digits);
-            if (known) show(known);
-            else void lookUp(digits);
+            if (digits !== lastLookedUp.current) void lookUp(digits);
         },
-        [lookUp, show]
+        [lookUp]
     );
 
     const decide = useCallback(
@@ -76,7 +70,12 @@ export const usePairingApproval = ({ onDecided }: { onDecided: (decision: 'appro
                 if (decision === 'deny') await pairing.denyPairing(check.pairingId);
                 else await pairing.approvePairing(check.pairingId, decision.target);
             } catch (e) {
-                setError(runtime.session.classifyPairingError(decision === 'deny' ? 'deny' : 'approve', e));
+                const classified = runtime.session.classifyPairingError(decision === 'deny' ? 'deny' : 'approve', e);
+                setError(classified);
+                if (classified === 'targetRefused') {
+                    const refused = runtime.session.refusedCloudIdsOf(e);
+                    setRefusedIds(previous => [...new Set([...previous, ...refused])]);
+                }
                 setState({ step: 'confirm', check });
                 return;
             }
@@ -85,10 +84,16 @@ export const usePairingApproval = ({ onDecided }: { onDecided: (decision: 'appro
         [pairing, state, onDecided]
     );
 
+    const retry = useCallback(() => {
+        if (code.length === PAIRING_CODE_LENGTH) void lookUp(code);
+    }, [code, lookUp]);
+
     const reset = useCallback(() => {
-        current.current = '';
+        latestLookup.current += 1;
+        lastLookedUp.current = null;
         setCodeState('');
         setError(null);
+        setRefusedIds([]);
         setState({ step: 'input' });
     }, []);
 
@@ -97,8 +102,10 @@ export const usePairingApproval = ({ onDecided }: { onDecided: (decision: 'appro
         setCode,
         state,
         error,
+        refusedIds,
         approve: (target: PairingTarget) => decide({ target }),
         deny: () => decide('deny'),
+        retry,
         reset,
     };
 };

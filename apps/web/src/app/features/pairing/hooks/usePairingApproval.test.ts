@@ -18,6 +18,8 @@ jest.mock('@chatic/runtime-react', () =>
     })
 );
 
+const onDecided = jest.fn();
+
 const CHECK = { pairingId: 'p-1', purpose: 'web', deviceId: 'd-1', client: { name: 'Chrome · macOS' }, expiredAt: 1 };
 
 beforeEach(() => {
@@ -35,7 +37,7 @@ const type = async (result: { current: ReturnType<typeof usePairingApproval> }, 
 
 describe('usePairingApproval', () => {
     it('keeps digits only and looks the code up once it has eight', async () => {
-        const { result } = renderHook(() => usePairingApproval());
+        const { result } = renderHook(() => usePairingApproval({ onDecided }));
 
         await type(result, '0734-41');
         expect(result.current.code).toBe('073441');
@@ -49,7 +51,7 @@ describe('usePairingApproval', () => {
 
     it('does not look the same code up twice', async () => {
         checkPairing.mockRejectedValueOnce(new Error('404'));
-        const { result } = renderHook(() => usePairingApproval());
+        const { result } = renderHook(() => usePairingApproval({ onDecided }));
 
         await type(result, '07344168');
         await type(result, '0734-4168');
@@ -60,7 +62,7 @@ describe('usePairingApproval', () => {
 
     it('looks again after the code was edited', async () => {
         checkPairing.mockRejectedValueOnce(new Error('404'));
-        const { result } = renderHook(() => usePairingApproval());
+        const { result } = renderHook(() => usePairingApproval({ onDecided }));
 
         await type(result, '07344168');
         await type(result, '0734416');
@@ -70,7 +72,7 @@ describe('usePairingApproval', () => {
     });
 
     it('approves for the chosen target', async () => {
-        const { result } = renderHook(() => usePairingApproval());
+        const { result } = renderHook(() => usePairingApproval({ onDecided }));
         await type(result, '07344168');
 
         await act(async () => {
@@ -78,11 +80,12 @@ describe('usePairingApproval', () => {
         });
 
         expect(approvePairing).toHaveBeenCalledWith('p-1', { type: 'cloud', cloudId: '1000002' });
-        expect(result.current.state).toEqual({ step: 'approved' });
+        expect(onDecided).toHaveBeenCalledWith('approved');
+        expect(result.current.state).toEqual({ step: 'deciding', check: CHECK });
     });
 
     it('approves the account and its clouds in one call', async () => {
-        const { result } = renderHook(() => usePairingApproval());
+        const { result } = renderHook(() => usePairingApproval({ onDecided }));
         await type(result, '07344168');
         const targets = [{ type: 'relay' as const }, { type: 'cloud' as const, cloudId: '1000002' }];
 
@@ -92,13 +95,14 @@ describe('usePairingApproval', () => {
 
         expect(approvePairing).toHaveBeenCalledTimes(1);
         expect(approvePairing).toHaveBeenCalledWith('p-1', targets);
-        expect(result.current.state).toEqual({ step: 'approved' });
+        expect(onDecided).toHaveBeenCalledWith('approved');
+        expect(result.current.state).toEqual({ step: 'deciding', check: CHECK });
     });
 
     it('stays on the confirm step with the approve error', async () => {
         approvePairing.mockRejectedValueOnce(new Error('409'));
         classify.mockReturnValueOnce('alreadyHandled');
-        const { result } = renderHook(() => usePairingApproval());
+        const { result } = renderHook(() => usePairingApproval({ onDecided }));
         await type(result, '07344168');
 
         await act(async () => {
@@ -111,7 +115,7 @@ describe('usePairingApproval', () => {
     });
 
     it('keeps the refused clouds of a 403 and adds to them on the next one', async () => {
-        const { result } = renderHook(() => usePairingApproval());
+        const { result } = renderHook(() => usePairingApproval({ onDecided }));
         await type(result, '07344168');
         classify.mockReturnValue('targetRefused');
         refusedIds.mockReturnValueOnce(['b']).mockReturnValueOnce(['b', 'c']);
@@ -134,7 +138,7 @@ describe('usePairingApproval', () => {
     });
 
     it('reads no refused clouds from an error that is not a target refusal', async () => {
-        const { result } = renderHook(() => usePairingApproval());
+        const { result } = renderHook(() => usePairingApproval({ onDecided }));
         await type(result, '07344168');
         classify.mockReturnValue('alreadyHandled');
         approvePairing.mockRejectedValueOnce(new Error('409'));
@@ -148,7 +152,7 @@ describe('usePairingApproval', () => {
     });
 
     it('forgets the refused clouds when another code is looked up', async () => {
-        const { result } = renderHook(() => usePairingApproval());
+        const { result } = renderHook(() => usePairingApproval({ onDecided }));
         await type(result, '07344168');
         classify.mockReturnValue('targetRefused');
         refusedIds.mockReturnValueOnce(['b']);
@@ -164,7 +168,7 @@ describe('usePairingApproval', () => {
     });
 
     it('declines', async () => {
-        const { result } = renderHook(() => usePairingApproval());
+        const { result } = renderHook(() => usePairingApproval({ onDecided }));
         await type(result, '07344168');
 
         await act(async () => {
@@ -172,13 +176,14 @@ describe('usePairingApproval', () => {
         });
 
         expect(denyPairing).toHaveBeenCalledWith('p-1');
-        expect(result.current.state).toEqual({ step: 'denied' });
+        expect(onDecided).toHaveBeenCalledWith('denied');
+        expect(result.current.state).toEqual({ step: 'deciding', check: CHECK });
     });
 
     it('looks the same code up again on retry', async () => {
         checkPairing.mockRejectedValueOnce(new Error('Network Error'));
         classify.mockReturnValueOnce('unknown');
-        const { result } = renderHook(() => usePairingApproval());
+        const { result } = renderHook(() => usePairingApproval({ onDecided }));
         await type(result, '07344168');
 
         await act(async () => {

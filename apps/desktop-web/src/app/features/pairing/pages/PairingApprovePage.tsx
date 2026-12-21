@@ -7,9 +7,9 @@ import { AlertTriangle, Globe, Smartphone } from 'lucide-react';
 import { cn, Button, toast } from '@chatic/design-system-primitives';
 import { runtime, isRelayCloud } from '@chatic/runtime-react';
 
-import { PageShell, isRelayGuest, useCloudSessionCatalog } from '../../../shared';
+import { PageShell, isRelayGuest, useCloudSessionCatalog, useClouds } from '../../../shared';
 import { useNow } from '../hooks/useNow';
-import { usePairingApproval, type PairingApprovalError } from '../hooks/usePairingApproval';
+import { usePairingApproval, type PairingApprovalError, type PairingDecision } from '../hooks/usePairingApproval';
 import { canApprovePairing } from '../utils/devicePairing';
 import { formatPairingCode, formatRemaining } from '../utils/pairingCode';
 import { pairingTargetOptions, type PairingTargetOption } from '../utils/pairingTargets';
@@ -49,7 +49,7 @@ const ApprovalScreen = ({ backTo }: { backTo: string }) => {
     const hintId = useId();
 
     const onDecided = useCallback(
-        (decision: 'approved' | 'denied') => {
+        (decision: PairingDecision) => {
             toast({ title: t(decision === 'approved' ? 'pairing.approve.approved' : 'pairing.approve.denied') });
             navigate(backTo);
         },
@@ -92,6 +92,11 @@ const ApprovalScreen = ({ backTo }: { backTo: string }) => {
                             {t(ERROR_KEYS[approval.error])}
                         </p>
                     )}
+                    {approval.error === 'unknown' && (
+                        <Button variant="outline" size="sm" className="self-start" onClick={approval.retry}>
+                            {t('pairing.code.retry')}
+                        </Button>
+                    )}
                 </section>
             ) : (
                 <ConfirmRequest
@@ -99,6 +104,7 @@ const ApprovalScreen = ({ backTo }: { backTo: string }) => {
                     check={state.check}
                     deciding={state.step === 'deciding'}
                     error={approval.error}
+                    refusedIds={approval.refusedIds}
                     onApprove={target => void approval.approve(target)}
                     onDeny={() => void approval.deny()}
                     onOtherCode={approval.reset}
@@ -112,6 +118,7 @@ const ConfirmRequest = ({
     check,
     deciding,
     error,
+    refusedIds,
     onApprove,
     onDeny,
     onOtherCode,
@@ -119,6 +126,7 @@ const ConfirmRequest = ({
     check: PairingCheck;
     deciding: boolean;
     error: PairingApprovalError | null;
+    refusedIds: string[];
     onApprove: (target: PairingTargetOption['target']) => void;
     onDeny: () => void;
     onOtherCode: () => void;
@@ -132,7 +140,9 @@ const ConfirmRequest = ({
     const [debugConfirmed, setDebugConfirmed] = useState(false);
     const phone = isPhonePlatform(check.client.platform);
 
-    const { clouds, isPendingClouds } = useCloudSessionCatalog();
+    const { isPendingClouds } = useCloudSessionCatalog();
+    const { clouds: railClouds } = useClouds();
+    const clouds = useMemo(() => railClouds.filter(cloud => cloud.kind !== 'home' && !cloud.deviceOnly), [railClouds]);
     const { selectedCloudId } = runtime.session.useSessionSelection();
     const relayGuest = isRelayGuest();
     const { options, defaultKey } = useMemo(
@@ -144,8 +154,10 @@ const ConfirmRequest = ({
             }),
         [relayGuest, clouds, selectedCloudId]
     );
+    const refused = new Set(refusedIds);
     const [picked, setPicked] = useState<string | null>(null);
-    const selected = options.find(option => option.key === picked) ?? options.find(option => option.key === defaultKey);
+    const usable = options.filter(option => !refused.has(option.key));
+    const selected = usable.find(option => option.key === (picked ?? defaultKey));
 
     const scopeName = (option: PairingTargetOption) => option.cloudName ?? '';
     const blocked = deciding || expired;
@@ -204,6 +216,7 @@ const ConfirmRequest = ({
                     {options.map(option => {
                         const isRelay = option.target.type === 'relay';
                         const checked = selected?.key === option.key;
+                        const isRefused = refused.has(option.key);
                         return (
                             <label
                                 key={option.key}
@@ -220,7 +233,7 @@ const ConfirmRequest = ({
                                     value={option.key}
                                     checked={checked}
                                     onChange={() => setPicked(option.key)}
-                                    disabled={blocked}
+                                    disabled={blocked || isRefused}
                                     className="mt-1 h-4 w-4 shrink-0 accent-primary"
                                 />
                                 <span className="flex min-w-0 flex-col gap-0.5">
@@ -230,9 +243,11 @@ const ConfirmRequest = ({
                                             : t('pairing.approve.target.cloud', { cloud: scopeName(option) })}
                                     </span>
                                     <span className="text-caption text-muted-foreground">
-                                        {isRelay
-                                            ? t('pairing.approve.target.relayHint')
-                                            : t('pairing.approve.target.cloudHint', { cloud: scopeName(option) })}
+                                        {isRefused
+                                            ? t('pairing.approve.error.targetRefused')
+                                            : isRelay
+                                              ? t('pairing.approve.target.relayHint')
+                                              : t('pairing.approve.target.cloudHint', { cloud: scopeName(option) })}
                                     </span>
                                 </span>
                             </label>
@@ -256,7 +271,7 @@ const ConfirmRequest = ({
                     <Button
                         size="lg"
                         onClick={() => onApprove(selected.target)}
-                        disabled={blocked || (isDebug && !debugConfirmed)}
+                        disabled={blocked || isPendingClouds || (isDebug && !debugConfirmed)}
                     >
                         {selected.target.type === 'relay'
                             ? t('pairing.approve.approveRelay')
