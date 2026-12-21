@@ -5,7 +5,10 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { miniApp, renderAt } from '../testing/setup';
 import { MiniAppsPage } from './MiniAppsPage';
 
+import { MiniAppMetaUnreachable } from '@chatic/mini-app-host';
 import type { DomainMiniApp } from '@chatic/runtime-react';
+
+const ICON_SOURCE = 'data:image/png;base64,iVBORw0KGgo=';
 
 const mockOpenSubWebView = jest.fn();
 const mockToast = jest.fn();
@@ -66,6 +69,13 @@ jest.mock('../../../bridge/subWebView', () => ({
     openSubWebView: (...args: unknown[]) => mockOpenSubWebView(...args),
 }));
 jest.mock('../../../utils/buildEnv', () => ({ isDevBuild: () => false }));
+const mockReadMeta = jest.fn();
+const mockReadIcon = jest.fn();
+jest.mock('../utils/miniAppMeta', () => ({
+    ...jest.requireActual('../utils/miniAppMeta'),
+    readMiniAppMeta: (...args: unknown[]) => mockReadMeta(...args),
+    readMiniAppIcon: (...args: unknown[]) => mockReadIcon(...args),
+}));
 
 const HUB = 'https://apps.chatic.io/';
 const ON = miniApp('shop');
@@ -96,6 +106,8 @@ beforeEach(() => {
     mockOwned = [];
     mockInvited = [{ id: 'c1', name: 'Team' }];
     mockClosedHandler = undefined;
+    mockReadMeta.mockRejectedValue(new MiniAppMetaUnreachable('Failed to fetch'));
+    mockReadIcon.mockResolvedValue(ICON_SOURCE);
     let views = 0;
     mockOpenSubWebView.mockImplementation(async () => ({ via: 'subWebView', viewId: `view-${++views}` }));
 });
@@ -338,5 +350,138 @@ describe('MiniAppsPage — switching clouds', () => {
 
         expect(mockOpenSubWebView).toHaveBeenCalledTimes(1);
         expect(mockNavigate).not.toHaveBeenCalled();
+    });
+});
+
+describe('MiniAppsPage — the meta card', () => {
+    const META = {
+        name: 'DoU Shop',
+        description: 'Order lunch together.',
+        icon: 'https://shop.example/icon.png',
+        permissions: ['share', 'user'],
+    };
+    const KEY = 'dou.miniAppMeta.c1/shop';
+
+    it("shows the page's name, description, checked icon and what it uses, and still the host", async () => {
+        mockReadMeta.mockResolvedValue(META);
+        await show([ON]);
+
+        await waitFor(() => expect((row('DoU Shop') as HTMLElement)?.querySelector('img')).toBeTruthy());
+        const card = row('DoU Shop') as HTMLElement;
+        expect(within(card).getByText('Order lunch together.')).toBeTruthy();
+        expect(within(card).getByText('shop.example')).toBeTruthy();
+        expect(card.querySelector('img')?.getAttribute('src')).toBe(ICON_SOURCE);
+        expect(within(card).getByTestId('mini-app-capabilities').textContent).toBe('miniApps.capability.label');
+        expect(mockReadMeta).toHaveBeenCalledWith('https://shop.example/');
+        expect(mockReadIcon).toHaveBeenCalledWith('https://shop.example/icon.png', 'https://shop.example/');
+        expect(JSON.parse(window.localStorage.getItem(KEY) as string)).toMatchObject({
+            url: 'https://shop.example/',
+            meta: META,
+        });
+    });
+
+    it('draws the tile when the icon fails its checks', async () => {
+        mockReadMeta.mockResolvedValue(META);
+        mockReadIcon.mockResolvedValue(null);
+        await show([ON]);
+
+        await waitFor(() => expect(mockReadIcon).toHaveBeenCalled());
+        expect((row('DoU Shop') as HTMLElement).querySelector('img')).toBeNull();
+    });
+
+    it('keeps the registered name, its initial and the host when the page cannot be read, and waits before asking again', async () => {
+        await show([ON]);
+
+        await waitFor(() => expect(window.localStorage.getItem(KEY)).not.toBeNull());
+        const card = row('Shop') as HTMLElement;
+        expect(within(card).getByText('shop.example')).toBeTruthy();
+        expect(card.querySelector('img')).toBeNull();
+        expect(within(card).queryByTestId('mini-app-capabilities')).toBeNull();
+        expect(JSON.parse(window.localStorage.getItem(KEY) as string)).toMatchObject({ meta: null });
+    });
+
+    it('shows what it kept from an earlier read at once, and keeps it when the new read fails', async () => {
+        window.localStorage.setItem(KEY, JSON.stringify({ url: 'https://shop.example/', meta: META, readAt: 0 }));
+        await show([ON]);
+
+        expect(screen.getByText('DoU Shop')).toBeTruthy();
+        await waitFor(() => expect(mockReadMeta).toHaveBeenCalled());
+        expect(screen.getByText('DoU Shop')).toBeTruthy();
+        await waitFor(() => expect(JSON.parse(window.localStorage.getItem(KEY) as string).readAt).toBeGreaterThan(0));
+        expect(JSON.parse(window.localStorage.getItem(KEY) as string).meta).toEqual(META);
+    });
+
+    it('does not read again while what it kept is under an hour old', async () => {
+        window.localStorage.setItem(
+            KEY,
+            JSON.stringify({ url: 'https://shop.example/', meta: META, readAt: Date.now() })
+        );
+        await show([ON]);
+
+        expect(screen.getByText('DoU Shop')).toBeTruthy();
+        expect(mockReadMeta).not.toHaveBeenCalled();
+    });
+
+    it('ignores what it kept for an address the mini app no longer has', async () => {
+        window.localStorage.setItem(
+            KEY,
+            JSON.stringify({ url: 'https://old.example/', meta: META, readAt: Date.now() })
+        );
+        await show([ON]);
+
+        expect(screen.queryByText('DoU Shop')).toBeNull();
+        expect(row('Shop')).toBeTruthy();
+    });
+
+    it('checks kept values again before showing them', async () => {
+        window.localStorage.setItem(
+            KEY,
+            JSON.stringify({
+                url: 'https://shop.example/',
+                meta: { name: 'n'.repeat(101), icon: 'https://evil.example/i.png', permissions: ['camera'] },
+                readAt: Date.now(),
+            })
+        );
+        await show([ON]);
+
+        const card = row('Shop') as HTMLElement;
+        expect(card.querySelector('img')).toBeNull();
+        expect(within(card).queryByTestId('mini-app-capabilities')).toBeNull();
+        expect(mockReadIcon).not.toHaveBeenCalled();
+    });
+
+    it('falls back to the initial when the icon does not load', async () => {
+        mockReadMeta.mockResolvedValue(META);
+        await show([ON]);
+        const image = await waitFor(() => {
+            const found = (row('DoU Shop') as HTMLElement | null)?.querySelector('img');
+            expect(found).toBeTruthy();
+            return found as HTMLImageElement;
+        });
+
+        fireEvent.error(image);
+
+        expect((row('DoU Shop') as HTMLElement).querySelector('img')).toBeNull();
+    });
+
+    it("reads nothing for the owner's off and held mini apps, which keep their registered names", async () => {
+        asOwner();
+        mockReadMeta.mockResolvedValue(META);
+        await show([OFF, HELD]);
+
+        expect(row('Lunch')).toBeTruthy();
+        expect(row('Coupon')).toBeTruthy();
+        expect(mockReadMeta).not.toHaveBeenCalled();
+    });
+
+    it("forgets what it kept for a mini app no longer in the cloud's list", async () => {
+        window.localStorage.setItem('dou.miniAppMeta.c1/gone', JSON.stringify({ url: 'x', meta: null, readAt: 0 }));
+        window.localStorage.setItem('dou.miniAppMeta.c1.x/shop', JSON.stringify({ url: 'x', meta: null, readAt: 0 }));
+        window.localStorage.setItem('dou.miniAppMeta.c2/other', JSON.stringify({ url: 'x', meta: null, readAt: 0 }));
+        await show([ON]);
+
+        await waitFor(() => expect(window.localStorage.getItem('dou.miniAppMeta.c1/gone')).toBeNull());
+        expect(window.localStorage.getItem('dou.miniAppMeta.c1.x/shop')).not.toBeNull();
+        expect(window.localStorage.getItem('dou.miniAppMeta.c2/other')).not.toBeNull();
     });
 });

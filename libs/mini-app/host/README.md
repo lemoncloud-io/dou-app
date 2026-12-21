@@ -4,7 +4,8 @@
 reviewed page (`isAllowedSubWebViewUrl`, over `SUB_WEBVIEW_DOMAINS`), and what the page declares —
 the meta tags of its built `/index.html` (`parseSubWebViewMetaTags`), or, for a page with none of them,
 its manifest (`/.well-known/chatic-app.json`, `parseSubWebViewManifest`). `fetchSubWebViewManifest` reads
-both in that order and `createSubWebViewManifestStore` caches the result per origin. The rules
+both in that order and `createSubWebViewManifestStore` caches the result per origin. A tab that lists mini
+apps reads the same tags to draw a card for each, under the same rules ([Mini app cards](#mini-app-cards)). The rules
 underneath — trust tiers, data limits, display names — are
 [`@chatic/mini-app-protocol`](../protocol/README.md)'s.
 
@@ -15,18 +16,23 @@ React Native, Electron's main process and Node can each pass their own. The Reac
 the `SubWebViewService` that holds the open view, the page's MMKV storage, the screens — stays in
 `apps/mobile`, which re-exports this package from `services/subWebView`. The Electron wiring — the
 window, its chrome, the IPC and the page's own bridge host — stays in `apps/desktop`
-(`src/main/subWebView/`), whose main bundle aliases this package and the protocol by path.
+(`src/main/subWebView/`), whose main bundle aliases this package and the protocol by path. The web's mini
+app tab passes the browser's `fetch` for the cards (`apps/web/src/app/features/miniapps/utils/miniAppMeta.ts`).
 
-| Export                                          | Does                                                                                                     |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `SUB_WEBVIEW_DOMAINS`, `isAllowedSubWebViewUrl` | the `reviewed` tier: one label under the pages' domains                                                  |
-| `parseSubWebViewManifest`                       | a version-1 manifest to permissions, runtime permissions, display, orientation; anything else to `null`  |
-| `parseSubWebViewMetaTags`                       | a page's meta tags to name, description, icon, permissions, display, orientation; `null` without them    |
-| `readSubWebViewMetaTags`                        | the `<title>`, `<meta name>` and icon `<link>` tags written in a document, never what a script adds      |
-| `resolveSameOriginUrl`                          | an icon `href` resolved against the document, or `null` when it leaves the page's origin                 |
-| `fetchSubWebViewManifest`                       | reads the tags, then the manifest without them, within one 3-second limit, on the page's own origin only |
-| `createSubWebViewManifestStore`                 | one fetch per origin at a time; keeps the last good manifest, refreshes it behind each later read        |
-| `DEFAULT_SUB_WEBVIEW_MANIFEST`                  | what a page gets with no manifest: no permissions, `clean`, any orientation                              |
+| Export                                          | Does                                                                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `SUB_WEBVIEW_DOMAINS`, `isAllowedSubWebViewUrl` | the `reviewed` tier: one label under the pages' domains                                                      |
+| `parseSubWebViewManifest`                       | a version-1 manifest to permissions, runtime permissions, display, orientation; anything else to `null`      |
+| `parseSubWebViewMetaTags`                       | a page's meta tags to name, description, icon, permissions, display, orientation; `null` without them        |
+| `readSubWebViewMetaTags`                        | the `<title>`, `<meta name>` and icon `<link>` tags written in a document, never what a script adds          |
+| `resolveSameOriginUrl`                          | an icon `href` resolved against the document, or `null` when it leaves the page's origin                     |
+| `fetchSubWebViewManifest`                       | reads the tags, then the manifest without them, within one 3-second limit, on the page's own origin only     |
+| `createSubWebViewManifestStore`                 | one fetch per origin at a time; keeps the last good manifest, refreshes it behind each later read            |
+| `DEFAULT_SUB_WEBVIEW_MANIFEST`                  | what a page gets with no manifest: no permissions, `clean`, any orientation                                  |
+| `fetchMiniAppMeta`                              | a listed mini app's card values from the same tags, without loading the icon; see below                      |
+| `fetchMiniAppIcon`                              | the icon's bytes once its type, weight, header size and origin pass; `null` when one fails                   |
+| `miniAppCardOf`                                 | the card to draw from the registered name and address and whatever meta was kept, checked again              |
+| `checkMiniAppIcon`, `readMiniAppIconHeader`     | an icon's format, weight and size against the card's limits; its size read from the PNG, JPEG or WebP header |
 
 The desktop shell's sub window decides with its own set, in `src/desktop/`:
 
@@ -75,5 +81,37 @@ A page declares itself in the `<head>` of its built `index.html`, in the tags th
   came from in `source` (`tags` or `manifest`).
 - A redirect of `/index.html` off the page's origin is not read; the manifest is tried instead. The icon
   resolves against where the document was served from.
-- The icon is only an address here. Loading it, its size and its format are checked by whatever shows it.
+- The icon is only an address here. A card downloads it and checks its size and format first ([Mini app cards](#mini-app-cards)).
 - `resolveSameOriginUrl` is written without `URL`, which React Native does not fully implement.
+
+## Mini app cards
+
+A tab that lists mini apps draws each as a card from the same tags. Nothing here is sent to a server; each
+device reads the page and keeps what it read.
+
+- **The document is the shell's** (`fetchMiniAppMeta`): `<origin>/index.html`, parsed by
+  `parseSubWebViewMetaTags`, so the name (1–100), description (at most 500, dropped rather than cut),
+  same-origin icon address and known permissions are the shells' rules (`subWebViewNameOf`,
+  `subWebViewDescriptionOf`). A page with none of the shell's tags, a missing page and one redirected off its
+  origin give no meta (`null`); a network failure, a timeout, a 5xx, a 408 or a 429 throws
+  `MiniAppMetaUnreachable`, so the caller can keep what it had.
+- **The icon is a second read** (`fetchMiniAppIcon`), made only for an address on the mini app's origin. The
+  caller's `fetchIcon` is told the allowed types and the byte limit and stops before reading a body of
+  another type or a declared length over the limit, and part way through a body that passes it. Nothing is
+  decoded: the width and height come from the file's header (`readMiniAppIconHeader`), which must also agree
+  with the served type.
+
+    | Check  | Limit                                                    | Reason                  |
+    | ------ | -------------------------------------------------------- | ----------------------- |
+    | format | `image/png`, `image/webp`, `image/jpeg` (no SVG, no GIF) | `format`                |
+    | weight | 1 byte to 256 KiB (`MINI_APP_ICON_BYTE_LIMIT`)           | `tooHeavy`              |
+    | shape  | square                                                   | `notSquare`             |
+    | size   | 64 to 1024 pixels a side                                 | `tooSmall` · `tooLarge` |
+    | origin | still the mini app's origin after redirects              | (dropped)               |
+
+    It hands back the checked bytes, so the card draws exactly the file that passed rather than asking for the
+    address again.
+
+- **`miniAppCardOf` checks again** whatever it is handed: name, description, icon origin and permissions.
+  The icon file itself is checked each time it is read, kept meta or not. Without a usable name the card takes
+  the registered one.
