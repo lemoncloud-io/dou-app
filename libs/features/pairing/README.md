@@ -37,6 +37,14 @@ or `reset()`, drops any lookup still on its way, so a late answer never replaces
 A `targetRefused` failure keeps the refused cloud ids (`refusedIds`) and adds to them on the next one, until
 another code is looked up or `reset()` runs.
 
+## Tests
+
+The package's own tests run with `npx nx test @chatic/feature-pairing` (jest, no runtime needed). apps/web's
+jest finds the package through one mapper line, `^@chatic/feature-(.*)$` → `libs/features/$1/src/index.ts`;
+it fits any package named `@chatic/feature-<feature>` that lives in `libs/features/<feature>`, so a new
+feature package keeps that name and folder pair. desktop-web's vitest reads `tsconfig.base.json` and needs
+no line of its own.
+
 ## What each app still chooses
 
 These differ on purpose and stay in each app's screens; they are open product questions, not drift:

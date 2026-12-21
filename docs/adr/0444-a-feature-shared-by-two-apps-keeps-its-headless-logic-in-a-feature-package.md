@@ -52,5 +52,7 @@ first.
 - `libs/agent-tools` keeps its place: it is a tool list, not a feature two apps draw.
 - Each app holds a short `usePairingApproval` wrapper; the two are alike, and that is the cost of a
   React-free package.
-- The next shared feature follows the same shape: `libs/features/<feature>`, `layer:feature`,
-  `platform:any`, `formfactor:any`, a README naming what each app still chooses.
+- The next shared feature follows the same shape: `libs/features/<feature>` named
+  `@chatic/feature-<feature>`, `layer:feature`, `platform:any`, `formfactor:any`, a README naming what
+  each app still chooses. apps/web's jest maps `@chatic/feature-*` to that folder by name, so the name and
+  the folder stay paired.
