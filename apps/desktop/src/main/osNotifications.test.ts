@@ -72,7 +72,10 @@ describe('showOsNotification', () => {
         for (let i = 0; i < MAX_RETAINED_NOTIFICATIONS + 5; i++) show(`link-${i}`, open);
 
         expect(retainedNotificationCount()).toBe(MAX_RETAINED_NOTIFICATIONS);
+        created[0].emit('failed');
+        expect(retainedNotificationCount()).toBe(MAX_RETAINED_NOTIFICATIONS);
         created[created.length - 1].emit('click');
+        expect(retainedNotificationCount()).toBe(MAX_RETAINED_NOTIFICATIONS - 1);
         expect(open).toHaveBeenCalledWith(`link-${MAX_RETAINED_NOTIFICATIONS + 4}`);
     });
 });
