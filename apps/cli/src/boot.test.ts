@@ -2,7 +2,8 @@ import { existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { cacheMemory } from '@chatic/runtime-node';
+import { cacheMemory, cacheSqlite, openSqliteDb } from '@chatic/runtime-node';
+import type { SqliteDb } from '@chatic/runtime-node';
 
 import type { createBootNode } from './boot';
 
@@ -52,5 +53,36 @@ describe('createBootNode db', () => {
         await bootOnce(directory, create => create({ db: () => cacheMemory }));
 
         expect(existsSync(join(directory, 'node', 'dou.sqlite'))).toBe(false);
+    });
+
+    it('closes the db when it stops, so booting twice in one process leaves no connection open', async () => {
+        const directory = profile();
+        const counts = { opened: 0, closed: 0 };
+        const counting = (dir: string): SqliteDb => {
+            const db = openSqliteDb(dir);
+            counts.opened += 1;
+            return {
+                ports: db.ports,
+                close: async () => {
+                    await db.close();
+                    counts.closed += 1;
+                },
+            };
+        };
+        const wal = join(directory, 'node', 'dou.sqlite-wal');
+
+        await bootOnce(directory, create => create({ db: dir => cacheSqlite(dir, counting) }));
+        expect(counts).toEqual({ opened: 1, closed: 1 });
+        expect(existsSync(wal)).toBe(false);
+
+        await bootOnce(directory, create => create({ db: dir => cacheSqlite(dir, counting) }));
+        expect(counts).toEqual({ opened: 2, closed: 2 });
+        expect(existsSync(wal)).toBe(false);
+    });
+
+    it('stops an engine on the memory db with nothing to close, as the Electron engine runs', async () => {
+        expect('close' in cacheMemory).toBe(false);
+
+        await expect(bootOnce(profile(), create => create({ db: () => cacheMemory }))).resolves.toBeUndefined();
     });
 });

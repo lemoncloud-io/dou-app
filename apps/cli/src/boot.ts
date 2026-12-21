@@ -16,7 +16,7 @@ import {
     startRuntime,
     storageFile,
 } from '@chatic/runtime-node';
-import type { NodeAdapter, NodeRuntimeHost, NodeWebSocketConstructor } from '@chatic/runtime-node';
+import type { ClosableNodeAdapter, NodeAdapter, NodeRuntimeHost, NodeWebSocketConstructor } from '@chatic/runtime-node';
 import type { RuntimeEngine } from '@chatic/runtime/engine';
 
 import { startConnection } from './connection';
@@ -50,7 +50,7 @@ export const readEnvFile = (path: string): Record<string, string | undefined> =>
 
 export interface NodeBootDeps {
     storage?: (directory: string) => NodeAdapter<'storage'>;
-    db?: (directory: string) => NodeAdapter<'db'>;
+    db?: (directory: string) => ClosableNodeAdapter<'db'>;
     WebSocket?: NodeWebSocketConstructor;
 }
 
@@ -64,6 +64,7 @@ export const createBootNode =
         const runtime = createNodeRuntimeHost();
         const net = createEngineNet(stage, values);
         const removeHttpFaults = net.net.state().allowed ? installHttpFaults(net.net) : undefined;
+        const dbAdapter = db(directory);
         const started = await startRuntime(
             defineRuntime({
                 name: 'dou-cli',
@@ -73,14 +74,15 @@ export const createBootNode =
                     storage: { default: storage(directory) },
                     transport: { default: faultTransportNode(net, WebSocket) },
                     auth: { default: authNode({ leaveToHome: params => runtime.endSession(params) }) },
-                    db: { default: db(directory) },
+                    db: { default: dbAdapter },
                     foreground: { default: foregroundNode },
                 },
                 host: hostNode({ writeLine }),
                 config: { env: createWebEnvAdapter(name => values[name]) },
             })
-        ).catch((error: unknown) => {
+        ).catch(async (error: unknown) => {
             removeHttpFaults?.();
+            await dbAdapter.close?.();
             throw error;
         });
         const profileDeviceId = readProfileDeviceId(profile);
@@ -95,6 +97,7 @@ export const createBootNode =
                 stopConnection?.();
                 detach?.();
                 removeHttpFaults?.();
+                await dbAdapter.close?.();
             },
         };
     };

@@ -8,12 +8,38 @@ import { MEMORY_DB_ROUTE } from '@chatic/db-memory';
 import type { Logger } from '@chatic/logger';
 
 import { cacheSqlite } from './adapters';
-import { SQLITE_DB_UNAVAILABLE_TAG, sqliteDbFile, sqliteDbPorts } from './sqliteDb';
+import { openSqliteDatabase } from '@chatic/db-sqlite-node';
+import type { ISqliteDatabase } from '@chatic/db-sqlite';
+
+import {
+    SQLITE_DB_LATE_CALL_TAG,
+    SQLITE_DB_UNAVAILABLE_TAG,
+    openSqliteDb,
+    sqliteDbFile,
+    sqliteDbPorts,
+} from './sqliteDb';
 
 const quietLogger = () =>
     ({ debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() }) as unknown as Logger & {
         warn: jest.Mock;
+        error: jest.Mock;
+        debug: jest.Mock;
     };
+
+const countingOpen = () => {
+    const counts = { opened: 0, closed: 0 };
+    const open = (logger: Logger, path: string): ISqliteDatabase => {
+        const database = openSqliteDatabase(logger, path);
+        counts.opened += 1;
+        const close = database.close.bind(database);
+        database.close = () => {
+            counts.closed += 1;
+            close();
+        };
+        return database;
+    };
+    return { counts, open };
+};
 
 const scope = (cid: string, uid: string) => ({ getContext: () => ({ cid, uid }) }) as unknown as DataContextProvider;
 
@@ -79,9 +105,91 @@ describe('sqliteDbPorts', () => {
     });
 });
 
+describe('openSqliteDb close', () => {
+    let directory: string;
+
+    beforeEach(() => {
+        directory = mkdtempSync(join(tmpdir(), 'runtime-node-sqlite-close-'));
+    });
+
+    afterEach(() => {
+        rmSync(directory, { recursive: true, force: true });
+    });
+
+    it('closes the connection after the queued calls, so the WAL is checkpointed and removed', async () => {
+        const logger = quietLogger();
+        const { counts, open } = countingOpen();
+        const db = openSqliteDb(directory, { logger, open });
+        const users = db.ports.storage('user', NATIVE_CACHE_ROUTE, scope('c1', 'u1'), undefined);
+        await users.save('u1', { id: 'u1', name: 'a' } as never);
+        expect(existsSync(`${sqliteDbFile(directory)}-wal`)).toBe(true);
+
+        const queued = users.save('u2', { id: 'u2', name: 'b' } as never);
+        await db.close();
+        await queued;
+
+        expect(counts).toEqual({ opened: 1, closed: 1 });
+        expect(existsSync(`${sqliteDbFile(directory)}-wal`)).toBe(false);
+        await db.close();
+        expect(counts.closed).toBe(1);
+
+        const again = openSqliteDb(directory, { logger });
+        await expect(
+            again.ports.storage('user', NATIVE_CACHE_ROUTE, scope('c1', 'u1'), undefined).load('u2')
+        ).resolves.toMatchObject({ id: 'u2', name: 'b' });
+        await again.close();
+        expect(logger.error).not.toHaveBeenCalled();
+    });
+
+    it('answers a call that arrives after the close without throwing, and logs it at debug only', async () => {
+        const logger = quietLogger();
+        const db = openSqliteDb(directory, { logger });
+        const users = db.ports.storage('user', NATIVE_CACHE_ROUTE, scope('c1', 'u1'), undefined);
+        await users.save('u1', { id: 'u1', name: 'a' } as never);
+        await db.close();
+
+        await expect(users.load('u1')).resolves.toBeFalsy();
+        await users.save('u3', { id: 'u3', name: 'c' } as never).catch(() => undefined);
+
+        expect(logger.error).not.toHaveBeenCalled();
+        expect(logger.debug).toHaveBeenCalledWith(SQLITE_DB_LATE_CALL_TAG, expect.any(String), {
+            data: { message: expect.any(String) },
+        });
+    });
+
+    it('has nothing to close when the file fell back to memory', async () => {
+        const logger = quietLogger();
+        const blocked = join(directory, 'not-a-folder');
+        writeFileSync(blocked, 'x');
+
+        const db = openSqliteDb(blocked, { logger });
+
+        expect(db.ports.route('user')).toBe(MEMORY_DB_ROUTE);
+        await expect(db.close()).resolves.toBeUndefined();
+    });
+});
+
 describe('cacheSqlite', () => {
     it("is the db port's file adapter", () => {
         const adapter = cacheSqlite('/tmp/x');
         expect(adapter).toMatchObject({ id: 'db.sqlite', port: 'db' });
+    });
+
+    it('closes every database it opened, and nothing before it opened one', async () => {
+        const directory = mkdtempSync(join(tmpdir(), 'runtime-node-sqlite-adapter-'));
+        try {
+            const { counts, open } = countingOpen();
+            const adapter = cacheSqlite(directory, dir => openSqliteDb(dir, { logger: quietLogger(), open }));
+            await adapter.close();
+            expect(counts).toEqual({ opened: 0, closed: 0 });
+
+            adapter.create({} as never);
+            await adapter.close();
+            await adapter.close();
+
+            expect(counts).toEqual({ opened: 1, closed: 1 });
+        } finally {
+            rmSync(directory, { recursive: true, force: true });
+        }
     });
 });
