@@ -33,6 +33,8 @@ use crate::studio::mini_app::{self, Journal};
 
 const MANIFEST_TIMEOUT: Duration = Duration::from_secs(3);
 const MANIFEST_LIMIT: usize = 64 * 1024;
+const DOCUMENT_LIMIT: usize = 256 * 1024;
+const HIDDEN_ELEMENTS: [&str; 6] = ["script", "style", "template", "noscript", "textarea", "xmp"];
 
 pub struct SubHost {
     views: subview::Views,
@@ -595,6 +597,250 @@ pub async fn fetch_manifest(origin: &str) -> Option<Value> {
     serde_json::from_slice(&body).ok()
 }
 
+pub async fn fetch_declared(origin: &str) -> Option<Value> {
+    fetch_declared_within(origin, MANIFEST_TIMEOUT).await
+}
+
+async fn fetch_declared_within(origin: &str, limit: Duration) -> Option<Value> {
+    tokio::time::timeout(limit, async {
+        if let Some(declared) = fetch_document(origin)
+            .await
+            .and_then(|html| meta_manifest(&html))
+        {
+            return Some(declared);
+        }
+        fetch_manifest(origin).await
+    })
+    .await
+    .ok()
+    .flatten()
+}
+
+async fn fetch_document(origin: &str) -> Option<String> {
+    let client = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(MANIFEST_TIMEOUT)
+        .build()
+        .ok()?;
+    let mut response = client
+        .get(format!("{origin}/index.html"))
+        .send()
+        .await
+        .ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
+    let mut body = Vec::new();
+    while body.len() < DOCUMENT_LIMIT {
+        match response.chunk().await.ok()? {
+            Some(chunk) => body.extend_from_slice(&chunk),
+            None => break,
+        }
+    }
+    body.truncate(DOCUMENT_LIMIT);
+    Some(String::from_utf8_lossy(&body).into_owned())
+}
+
+fn decode_entities(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find('&') {
+        out.push_str(&rest[..at]);
+        rest = &rest[at..];
+        let entity = rest[1..]
+            .find(';')
+            .filter(|end| *end > 0 && *end <= 10)
+            .map(|end| &rest[1..=end]);
+        let decoded = entity.and_then(|name| match name.to_ascii_lowercase().as_str() {
+            "amp" => Some('&'),
+            "lt" => Some('<'),
+            "gt" => Some('>'),
+            "quot" => Some('"'),
+            "apos" => Some('\''),
+            "nbsp" => Some(' '),
+            numeric => numeric
+                .strip_prefix("#x")
+                .map(|hex| u32::from_str_radix(hex, 16))
+                .or_else(|| numeric.strip_prefix('#').map(str::parse::<u32>))
+                .and_then(Result::ok)
+                .filter(|code| *code > 0)
+                .and_then(char::from_u32),
+        });
+        match (entity, decoded) {
+            (Some(name), Some(c)) => {
+                out.push(c);
+                rest = &rest[name.len() + 2..];
+            }
+            _ => {
+                out.push('&');
+                rest = &rest[1..];
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+fn tag_attributes(tag: &str) -> HashMap<String, String> {
+    let mut found = HashMap::new();
+    let bytes = tag.as_bytes();
+    let mut i = 0;
+    let is_name =
+        |b: u8| !b.is_ascii_whitespace() && !matches!(b, b'"' | b'\'' | b'<' | b'>' | b'/' | b'=');
+    while i < bytes.len() {
+        if !is_name(bytes[i]) {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        while i < bytes.len() && is_name(bytes[i]) {
+            i += 1;
+        }
+        let key = tag[start..i].to_ascii_lowercase();
+        let mut j = i;
+        while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+            j += 1;
+        }
+        if j >= bytes.len() || bytes[j] != b'=' {
+            continue;
+        }
+        j += 1;
+        while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+            j += 1;
+        }
+        let (value, end) = match bytes.get(j) {
+            Some(&quote @ (b'"' | b'\'')) => match tag[j + 1..].find(quote as char) {
+                Some(len) => (&tag[j + 1..j + 1 + len], j + len + 2),
+                None => break,
+            },
+            Some(_) => {
+                let len = tag[j..]
+                    .find(|c: char| {
+                        c.is_ascii_whitespace() || matches!(c, '"' | '\'' | '=' | '<' | '>' | '`')
+                    })
+                    .unwrap_or(tag.len() - j);
+                if len == 0 {
+                    i = j + 1;
+                    continue;
+                }
+                (&tag[j..j + len], j + len)
+            }
+            None => break,
+        };
+        found.entry(key).or_insert_with(|| decode_entities(value));
+        i = end;
+    }
+    found
+}
+
+fn starts_element(lower: &str, at: usize, name: &str) -> bool {
+    lower[at + 1..].starts_with(name)
+        && lower[at + 1 + name.len()..]
+            .chars()
+            .next()
+            .is_none_or(|c| c.is_ascii_whitespace() || c == '>' || c == '/')
+}
+
+fn clean_text(text: &str) -> String {
+    text.chars()
+        .map(|c| {
+            let code = c as u32;
+            if c.is_control()
+                || (0x200b..=0x200f).contains(&code)
+                || (0x2028..=0x202e).contains(&code)
+                || (0x2066..=0x2069).contains(&code)
+            {
+                ' '
+            } else {
+                c
+            }
+        })
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+pub fn meta_manifest(html: &str) -> Option<Value> {
+    let lower = html.to_ascii_lowercase();
+    let mut meta: HashMap<String, String> = HashMap::new();
+    let mut title: Option<String> = None;
+    let mut i = 0;
+    while let Some(found) = lower[i..].find('<') {
+        let at = i + found;
+        if lower[at..].starts_with("<!--") {
+            i = lower[at + 4..]
+                .find("-->")
+                .map_or(lower.len(), |end| at + 4 + end + 3);
+            continue;
+        }
+        if let Some(hidden) = HIDDEN_ELEMENTS
+            .iter()
+            .find(|name| starts_element(&lower, at, name))
+        {
+            let close = format!("</{hidden}");
+            i = lower[at + 1..].find(&close).map_or(lower.len(), |end| {
+                let from = at + 1 + end;
+                lower[from..]
+                    .find('>')
+                    .map_or(lower.len(), |gt| from + gt + 1)
+            });
+            continue;
+        }
+        if starts_element(&lower, at, "title") {
+            let open_end = lower[at..].find('>').map(|gt| at + gt + 1);
+            let close = open_end
+                .and_then(|from| lower[from..].find("</title").map(|end| (from, from + end)));
+            if let Some((from, to)) = close {
+                title.get_or_insert_with(|| decode_entities(&html[from..to]));
+                i = to;
+            } else {
+                i = at + 1;
+            }
+            continue;
+        }
+        if starts_element(&lower, at, "meta") {
+            let end = lower[at..].find('>').map_or(lower.len(), |gt| at + gt + 1);
+            let attrs = tag_attributes(&html[at + 5..end.min(html.len())]);
+            if let Some(name) = attrs.get("name").map(|n| n.trim().to_ascii_lowercase())
+                && !name.is_empty()
+            {
+                meta.entry(name)
+                    .or_insert_with(|| attrs.get("content").cloned().unwrap_or_default());
+            }
+            i = end;
+            continue;
+        }
+        i = at + 1;
+    }
+    if !meta.contains_key("application-name")
+        && !meta.keys().any(|name| name.starts_with("chatic:"))
+    {
+        return None;
+    }
+    let name = meta
+        .get("application-name")
+        .map(|name| clean_text(name))
+        .filter(|name| !name.is_empty())
+        .or_else(|| title.map(|title| clean_text(&title)));
+    let permissions: Vec<&str> = meta
+        .get("chatic:permissions")
+        .map(|value| {
+            value
+                .split(',')
+                .map(str::trim)
+                .filter(|p| !p.is_empty())
+                .collect()
+        })
+        .unwrap_or_default();
+    Some(json!({
+        "manifestVersion": 1,
+        "name": name,
+        "display": meta.get("chatic:display").map(|value| value.trim()),
+        "permissions": permissions,
+    }))
+}
+
 fn on_navigate(app: &SubScope, view_id: &str, origin: &str, target: &Url) -> bool {
     match decide_navigation(target.as_str(), origin) {
         Navigation::Load => {
@@ -846,7 +1092,7 @@ fn build_window(
 
 async fn show(app: SubScope, entry: Entry) {
     let manifest = if policy::fetches_manifest(entry.trust) {
-        fetch_manifest(&entry.origin)
+        fetch_declared(&entry.origin)
             .await
             .map(|json| policy::read_manifest(&json))
             .unwrap_or_default()
@@ -1168,6 +1414,99 @@ mod tests {
         assert!(fetch_manifest(&origin).await.is_none());
         std::fs::remove_file(root.join(".well-known/chatic-app.json")).expect("rm");
         assert!(fetch_manifest(&origin).await.is_none());
+    }
+
+    #[test]
+    fn meta_tags_read_only_what_is_written_in_the_file() {
+        let html = r#"<!doctype html><html><head>
+            <title>Quiz &amp; tab</title>
+            <!-- <meta name="chatic:display" content="titled"> -->
+            <script>document.head.append('<meta name="chatic:permissions" content="userKey">')</script>
+            <template><meta name="application-name" content="Hidden"></template>
+            <META content=" clean " NAME="Chatic:Display">
+            <meta name="chatic:permissions" content=" share , userKey,,camera">
+            </head><body></body></html>"#;
+        let json = meta_manifest(html).expect("has tags");
+        assert_eq!(json["name"], "Quiz & tab");
+        assert_eq!(json["display"], "clean");
+        assert_eq!(json["permissions"], json!(["share", "userKey", "camera"]));
+        let manifest = policy::read_manifest(&json);
+        assert_eq!(manifest.name.as_deref(), Some("Quiz & tab"));
+        assert_eq!(manifest.display, Some(Display::Clean));
+        assert!(manifest.user_key);
+    }
+
+    #[test]
+    fn a_page_without_the_shell_tags_has_no_meta_manifest() {
+        let html = r#"<html><head><title>Plain</title><meta name="description" content="x"></head></html>"#;
+        assert!(meta_manifest(html).is_none());
+    }
+
+    #[test]
+    fn wrong_meta_values_fall_back_to_the_defaults() {
+        let long = "x".repeat(101);
+        let html = format!(
+            r#"<head><meta name="application-name" content="{long}"><meta name="chatic:display" content="tv"><meta name="chatic:permissions" content="camera"></head>"#
+        );
+        let manifest = policy::read_manifest(&meta_manifest(&html).expect("has tags"));
+        assert_eq!(manifest.name, None);
+        assert_eq!(manifest.display, None);
+        assert!(!manifest.user_key);
+        let named =
+            meta_manifest("<meta name=\"application-name\" content=\" Do&#x55;\u{0}  Quiz \">")
+                .expect("has tags");
+        assert_eq!(named["name"], "DoU Quiz");
+    }
+
+    #[tokio::test]
+    async fn the_page_tags_come_first_and_the_manifest_is_read_only_without_them() {
+        let dir = tempfile::tempdir().expect("dir");
+        let root = dir.path().join("app");
+        std::fs::create_dir_all(root.join(".well-known")).expect("mkdir");
+        let tags = r#"<head><meta name="application-name" content="Tags"><meta name="chatic:display" content="titled"></head>"#;
+        let manifest = r#"{"manifestVersion":1,"name":"Manifest","display":"clean","permissions":["userKey"]}"#;
+        std::fs::write(root.join("index.html"), tags).expect("tags only");
+        let served = serve(&root.canonicalize().expect("root"), None).expect("serve");
+        let origin = format!("http://localhost:{}", served.port);
+
+        let only_tags = policy::read_manifest(&fetch_declared(&origin).await.expect("tags"));
+        assert_eq!(only_tags.name.as_deref(), Some("Tags"));
+        assert_eq!(only_tags.display, Some(Display::Titled));
+
+        std::fs::write(root.join(".well-known/chatic-app.json"), manifest).expect("both");
+        let both = policy::read_manifest(&fetch_declared(&origin).await.expect("both"));
+        assert_eq!(both.name.as_deref(), Some("Tags"));
+        assert!(!both.user_key);
+
+        std::fs::write(root.join("index.html"), "<title>Plain</title>").expect("manifest only");
+        let only_manifest =
+            policy::read_manifest(&fetch_declared(&origin).await.expect("manifest"));
+        assert_eq!(only_manifest.name.as_deref(), Some("Manifest"));
+        assert!(only_manifest.user_key);
+
+        std::fs::remove_file(root.join(".well-known/chatic-app.json")).expect("neither");
+        assert!(fetch_declared(&origin).await.is_none());
+    }
+
+    #[tokio::test]
+    async fn one_time_limit_covers_the_document_and_the_manifest() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind");
+        let origin = format!("http://{}", listener.local_addr().expect("addr"));
+        tokio::spawn(async move {
+            let mut held = Vec::new();
+            while let Ok((stream, _)) = listener.accept().await {
+                held.push(stream);
+            }
+        });
+        let started = std::time::Instant::now();
+        assert!(
+            fetch_declared_within(&origin, Duration::from_millis(300))
+                .await
+                .is_none()
+        );
+        assert!(started.elapsed() < Duration::from_millis(1500));
     }
 
     fn trust_of(url: &str) -> Result<(), Refusal> {

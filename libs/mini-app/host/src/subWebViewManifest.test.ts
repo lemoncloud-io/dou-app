@@ -196,7 +196,7 @@ describe('createSubWebViewManifestStore', () => {
 
         await Promise.all([store.get(ORIGIN), store.get(ORIGIN)]);
 
-        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(fetch.mock.calls.map(([url]) => url)).toEqual([`${ORIGIN}/index.html`, MANIFEST_URL]);
     });
 
     it('keeps the manifest it read when a later refresh cannot reach the origin', async () => {

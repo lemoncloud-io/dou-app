@@ -1,9 +1,10 @@
 # @chatic/mini-app-host
 
 **What a shell decides about a mini app page before it lets the page in**: whether a URL is a
-reviewed page (`isAllowedSubWebViewUrl`, over `SUB_WEBVIEW_DOMAINS`), and what the page's manifest
-grants it (`/.well-known/chatic-app.json`, read by `parseSubWebViewManifest`, fetched by
-`fetchSubWebViewManifest` and cached per origin by `createSubWebViewManifestStore`). The rules
+reviewed page (`isAllowedSubWebViewUrl`, over `SUB_WEBVIEW_DOMAINS`), and what the page declares —
+the meta tags of its built `/index.html` (`parseSubWebViewMetaTags`), or, for a page with none of them,
+its manifest (`/.well-known/chatic-app.json`, `parseSubWebViewManifest`). `fetchSubWebViewManifest` reads
+both in that order and `createSubWebViewManifestStore` caches the result per origin. The rules
 underneath — trust tiers, data limits, display names — are
 [`@chatic/mini-app-protocol`](../protocol/README.md)'s.
 
@@ -16,13 +17,16 @@ the `SubWebViewService` that holds the open view, the page's MMKV storage, the s
 window, its chrome, the IPC and the page's own bridge host — stays in `apps/desktop`
 (`src/main/subWebView/`), whose main bundle aliases this package and the protocol by path.
 
-| Export                                          | Does                                                                                                    |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `SUB_WEBVIEW_DOMAINS`, `isAllowedSubWebViewUrl` | the `reviewed` tier: one label under the pages' domains                                                 |
-| `parseSubWebViewManifest`                       | a version-1 manifest to permissions, runtime permissions, display, orientation; anything else to `null` |
-| `fetchSubWebViewManifest`                       | reads the manifest with a 3-second limit and a 16 KiB cap, on the page's own origin only                |
-| `createSubWebViewManifestStore`                 | one fetch per origin at a time; keeps the last good manifest, refreshes it behind each later read       |
-| `DEFAULT_SUB_WEBVIEW_MANIFEST`                  | what a page gets with no manifest: no permissions, `clean`, any orientation                             |
+| Export                                          | Does                                                                                                     |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `SUB_WEBVIEW_DOMAINS`, `isAllowedSubWebViewUrl` | the `reviewed` tier: one label under the pages' domains                                                  |
+| `parseSubWebViewManifest`                       | a version-1 manifest to permissions, runtime permissions, display, orientation; anything else to `null`  |
+| `parseSubWebViewMetaTags`                       | a page's meta tags to name, description, icon, permissions, display, orientation; `null` without them    |
+| `readSubWebViewMetaTags`                        | the `<title>`, `<meta name>` and icon `<link>` tags written in a document, never what a script adds      |
+| `resolveSameOriginUrl`                          | an icon `href` resolved against the document, or `null` when it leaves the page's origin                 |
+| `fetchSubWebViewManifest`                       | reads the tags, then the manifest without them, within one 3-second limit, on the page's own origin only |
+| `createSubWebViewManifestStore`                 | one fetch per origin at a time; keeps the last good manifest, refreshes it behind each later read        |
+| `DEFAULT_SUB_WEBVIEW_MANIFEST`                  | what a page gets with no manifest: no permissions, `clean`, any orientation                              |
 
 The desktop shell's sub window decides with its own set, in `src/desktop/`:
 
@@ -45,3 +49,31 @@ granting no permissions.
 A manifest that cannot be read, or a fetch that is redirected off the page's origin, falls back to the
 default and is logged with `warn`. A timeout or a network failure is transient: the store keeps the
 manifest it had for that origin instead of dropping to the default.
+
+## Meta tags
+
+A page declares itself in the `<head>` of its built `index.html`, in the tags the dev tools write and check
+(`@chatic/mini-app-devtools`, ADR-0433):
+
+| Value       | Tag                                                                       | Checked before use                                           | Default            |
+| ----------- | ------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------ |
+| name        | `<meta name="application-name">`, else `<title>`                          | control characters removed, spaces folded, 1–100 long        | none (the shell's) |
+| description | `<meta name="description">`                                               | the same, at most 500 long (`SUB_WEBVIEW_DESCRIPTION_LIMIT`) | none               |
+| icon        | `<link rel="apple-touch-icon">`, else the `icon` with the largest `sizes` | resolved against the document; same origin only              | none               |
+| permissions | `<meta name="chatic:permissions" content="share,userKey">`                | names the manifest knows; any other is dropped               | none               |
+| display     | `<meta name="chatic:display">`                                            | `titled`, `clean` or `immersive`                             | `clean`            |
+| orientation | `<meta name="chatic:orientation">`                                        | `any`, `portrait` or `landscape`                             | `any`              |
+
+- Only tags written in the file count. The shell reads the text and runs none of it, so what is inside
+  comments, `script`, `style`, `template` and `noscript` is skipped, and a tag a script adds is never seen.
+  The whole document is downloaded, since React Native's `fetch` cannot stop part way, and only its first
+  256 KiB is parsed.
+- With any of the shell's own tags (`application-name` or one starting with `chatic:`) the tags are used and
+  the manifest is not fetched, even when their values are all wrong. With none, the manifest is read as
+  before. `<title>` and `description` alone do not count: every page has them.
+- A value that fails its check is dropped and its default used; the others stay. The result says where it
+  came from in `source` (`tags` or `manifest`).
+- A redirect of `/index.html` off the page's origin is not read; the manifest is tried instead. The icon
+  resolves against where the document was served from.
+- The icon is only an address here. Loading it, its size and its format are checked by whatever shows it.
+- `resolveSameOriginUrl` is written without `URL`, which React Native does not fully implement.
