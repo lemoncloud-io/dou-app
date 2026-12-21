@@ -172,3 +172,61 @@ describe('worktree setup — local files', () => {
         });
     });
 });
+
+describe('worktree setup — shared footprint', () => {
+    let tmp;
+    beforeEach(() => {
+        tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'wt-share-')));
+    });
+    afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }));
+
+    it('clones node_modules from the main checkout only when the worktree has none', () => {
+        const main = path.join(tmp, 'main');
+        const root = path.join(tmp, 'wt');
+        fs.mkdirSync(root);
+        fs.mkdirSync(main);
+        expect(setup.planNodeModulesClone({ root, mainCheckout: main, platform: 'darwin' })).toMatchObject({
+            clone: false,
+            reason: expect.stringContaining('has no node_modules'),
+        });
+        fs.mkdirSync(path.join(main, 'node_modules'));
+        expect(setup.planNodeModulesClone({ root, mainCheckout: main, platform: 'linux' })).toMatchObject({
+            clone: false,
+            reason: expect.stringContaining('macOS'),
+        });
+        expect(setup.planNodeModulesClone({ root, mainCheckout: main, platform: 'darwin' })).toEqual({
+            clone: true,
+            source: path.join(main, 'node_modules'),
+            target: path.join(root, 'node_modules'),
+        });
+        fs.symlinkSync(path.join(main, 'node_modules'), path.join(root, 'node_modules'));
+        expect(setup.planNodeModulesClone({ root, mainCheckout: main, platform: 'darwin' }).clone).toBe(false);
+    });
+
+    it('turns the nx daemon off in .env.local and keeps every other line', () => {
+        const file = path.join(tmp, '.env.local');
+        const plan = setup.planNoDaemon(tmp);
+        expect(plan.action).toBe('create');
+        setup.applyNoDaemon(plan);
+        expect(fs.readFileSync(file, 'utf8')).toBe('NX_DAEMON=false\n');
+        expect(setup.planNoDaemon(tmp).action).toContain('already set');
+
+        fs.writeFileSync(file, 'FOO=1');
+        const append = setup.planNoDaemon(tmp);
+        setup.applyNoDaemon(append);
+        expect(fs.readFileSync(file, 'utf8')).toBe('FOO=1\nNX_DAEMON=false\n');
+
+        fs.writeFileSync(file, 'NX_DAEMON=true\n');
+        expect(setup.planNoDaemon(tmp).action).toContain('already set');
+    });
+
+    it('never writes through a linked .env.local', () => {
+        const target = path.join(tmp, 'shared.env');
+        fs.writeFileSync(target, 'A=1\n');
+        fs.symlinkSync(target, path.join(tmp, '.env.local'));
+        const plan = setup.planNoDaemon(tmp);
+        expect(plan.action).toContain('is a link');
+        setup.applyNoDaemon(plan);
+        expect(fs.readFileSync(target, 'utf8')).toBe('A=1\n');
+    });
+});

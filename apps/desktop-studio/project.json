@@ -8,21 +8,24 @@
         "rust-build": {
             "executor": "nx:run-commands",
             "options": {
-                "command": "cargo build --workspace",
+                "command": "node ../../scripts/heavy-slot.js --cargo-target -- cargo build --workspace",
                 "cwd": "apps/desktop-studio"
             }
         },
         "rust-test": {
             "executor": "nx:run-commands",
             "options": {
-                "command": "cargo test --workspace",
+                "command": "node ../../scripts/heavy-slot.js --cargo-target -- cargo test --workspace",
                 "cwd": "apps/desktop-studio"
             }
         },
         "rust-lint": {
             "executor": "nx:run-commands",
             "options": {
-                "commands": ["cargo fmt --all --check", "cargo clippy --workspace --all-targets -- -D warnings"],
+                "commands": [
+                    "cargo fmt --all --check",
+                    "node ../../scripts/heavy-slot.js --cargo-target -- cargo clippy --workspace --all-targets -- -D warnings"
+                ],
                 "cwd": "apps/desktop-studio",
                 "parallel": false
             }

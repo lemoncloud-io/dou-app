@@ -1,7 +1,7 @@
 # Chatic
 
 Nx monorepo (`apps/`, `libs/`); commands are in [`README.md`](./README.md). Branches start from `origin/develop` and
-carry the domain noun of the work (`fix/revoked-session-recovery`, never a bare generated suffix).
+carry the domain noun of the work (`fix/revoked-session-recovery`, never a bare generated suffix). Remove merged worktrees with `yarn worktree:gc`; run native builds through the root `mobile:*` scripts, which queue them.
 
 ## Working order
 
