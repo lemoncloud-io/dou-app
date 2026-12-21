@@ -1,0 +1,8 @@
+{
+    "name": "@chatic/db-sqlite-node",
+    "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+    "sourceRoot": "libs/db/sqlite-node/src",
+    "projectType": "library",
+    "tags": ["layer:adapter", "platform:node", "formfactor:any"],
+    "targets": {}
+}

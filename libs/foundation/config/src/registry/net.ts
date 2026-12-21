@@ -74,7 +74,8 @@ export const netModule: ConfigRegistryModule = {
     },
     'net.policy.baseUrl': {
         title: 'Policy page base address',
-        description: 'The base domain the terms of service and privacy policy links point to.',
+        description:
+            'The origin the terms of service and privacy policy links point to and the policy screens read their text from.',
         type: 'string',
         defaultValue: 'https://app.chatic.io',
         byStage: { LOCAL: 'https://app-dev.chatic.io', DEV: 'https://app-dev.chatic.io' },

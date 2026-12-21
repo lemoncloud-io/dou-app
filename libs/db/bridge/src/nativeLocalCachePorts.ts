@@ -1,8 +1,11 @@
 import type { CacheType } from '@chatic/bridge-messages';
 import type { DataContextProvider } from '@chatic/data-model';
 import type { CacheStorage, DbPort } from '@chatic/data-local';
-import { NativeCacheMetricsSource, NativeDBAdapter, NativeGlobalSearchSource } from '@chatic/db-bridge';
-import type { CacheBridgeClient } from '@chatic/db-bridge';
+
+import { NativeDBAdapter } from './NativeDBAdapter';
+import { NativeGlobalSearchSource } from './NativeGlobalSearchSource';
+import type { CacheBridgeClient } from './cacheBridge';
+import { NativeCacheMetricsSource } from './nativeCacheMetrics';
 
 export const NATIVE_CACHE_ROUTE = 'native';
 
@@ -14,7 +17,7 @@ export const nativeLocalCachePorts = (client: CacheBridgeClient): DbPort => ({
         contextProvider: DataContextProvider
     ): CacheStorage<TType> => {
         if (route !== NATIVE_CACHE_ROUTE) {
-            throw new Error(`[runtime-mobile] unknown cache route '${route}' for '${type}'`);
+            throw new Error(`[db-bridge] unknown cache route '${route}' for '${type}'`);
         }
         return new NativeDBAdapter(client, type, contextProvider, { handlesMessage: () => true });
     },

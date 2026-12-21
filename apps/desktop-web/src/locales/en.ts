@@ -849,6 +849,8 @@ export const en = {
     'policy.list.terms': 'Terms of service',
     'policy.list.privacy': 'Privacy policy',
     'policy.effectiveDate': 'Effective',
+    'policy.loadFailed': "Couldn't load this page. Check your connection and try again.",
+    'policy.retry': 'Try again',
     'invite.waiting.title': 'Sent invite',
     'invite.waiting.loading': 'Checking the invite…',
     'invite.waiting.pending': 'Waiting for {{name}}',

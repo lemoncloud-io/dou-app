@@ -16,8 +16,9 @@ services/<domain>/
 └── index.ts        export * from './types'; export * from './<Domain>Service'
 ```
 
-`cache/` holds the bridge-facing cache handlers (`cacheMessages.ts`, `inProcessCacheClient.ts`) and the
-per-domain version measurement; `CacheCrudService`, `CacheSearchService`, `TestRecordService` and the
+`cache/` holds the per-domain version measurement; the cache message handlers
+(`createCacheMessageHandlers`) and the in-process client (`createInProcessCacheClient`) are
+`@chatic/db-sqlite`'s and `@chatic/db-bridge`'s; `CacheCrudService`, `CacheSearchService`, `TestRecordService` and the
 SQLite data sources they share are [`@chatic/db-sqlite`](../../../../libs/db/sqlite/README.md).
 `services/provider.ts` assembles every instance; `services/index.ts` re-exports the domains and the
 commonly used singletons. Confirm the count and the shape together:

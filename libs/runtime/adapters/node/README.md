@@ -15,7 +15,7 @@ constraint bans the UI frameworks.
 ```ts
 import {
     authNode,
-    cacheMemory,
+    cacheSqlite,
     defineRuntime,
     foregroundNode,
     headlessModules,
@@ -35,7 +35,7 @@ const started = await startRuntime(
             storage: { default: storageFile(directory) },
             transport: { default: transportNode() },
             auth: { default: authNode() },
-            db: { default: cacheMemory },
+            db: { default: cacheSqlite(directory) },
             foreground: { default: foregroundNode },
         },
         host: hostNode({ writeLine }), // stdout by default; pass stderr when stdout is a protocol stream
@@ -66,8 +66,32 @@ environment.
 | `storageFile(directory)`              | `storage.file`        | [`@chatic/storage-file`](../../../storage/file/README.md): one JSON file per role in `directory` |
 | `storageMemory`                       | `storage.memory`      | [`@chatic/storage-memory`](../../../storage/memory/README.md): gone when the process ends        |
 | `storageShellVault(vault, directory)` | `storage.shell-vault` | a session kept in a shell's device vault: see below                                              |
+| `cacheSqlite(directory)`              | `db.sqlite`           | the db port on `directory/dou.sqlite`: see below                                                 |
 | `cacheMemory`                         | `db.memory`           | [`@chatic/db-memory`](../../../db/memory/README.md): the db port, gone when the process ends     |
 | `hostNode(options?)`                  | `<port>.node`         | the eight host ports from [`@chatic/host-node`](../../../host/node/README.md)                    |
+
+## The db in a file
+
+`cacheSqlite(directory)` keeps the db port in `<directory>/dou.sqlite`
+([ADR-0438](../../../../docs/adr/0438-the-node-engine-keeps-its-db-in-a-sqlite-file-in-the-profile.md)).
+It is the phone's assembly with another driver: [`@chatic/db-sqlite-node`](../../../db/sqlite-node/README.md)
+opens the file, `createSqliteCacheServices` and `createCacheMessageHandlers` from
+[`@chatic/db-sqlite`](../../../db/sqlite/README.md) answer the cache messages, and `createInProcessCacheClient`
+and `nativeLocalCachePorts` from [`@chatic/db-bridge`](../../../db/bridge/README.md) make the port, with no
+bridge in between.
+
+| Export                                         | Does                                                                    |
+| ---------------------------------------------- | ----------------------------------------------------------------------- |
+| `sqliteDbPorts(directory, { open?, logger? })` | the port `cacheSqlite` builds; `open` and `logger` are for tests        |
+| `sqliteDbFile(directory)`                      | `<directory>/dou.sqlite`                                                |
+| `SQLITE_DB_UNAVAILABLE_TAG`                    | `db.sqlite_unavailable`, the warning logged when the file does not open |
+
+- **A file that does not open** (no `node:sqlite`, an unwritable folder) leaves the process on
+  `memoryDbPorts()`, with one warning that carries the path and the error code only.
+- **The rows stay.** A sign-out keeps the file, as on the phone; rows are keyed by cloud and user.
+- **Two processes on one profile** share the file: WAL and a busy timeout let a one-off command run beside
+  `serve`.
+- `node:sqlite` is synchronous, so a long batch write holds the event loop for its length.
 
 ## A session in a shell's vault
 
@@ -98,7 +122,7 @@ A Node process can hold the session for a page in another process, the way the p
 - **Waking after sleep.** The process is always online and in the foreground, so no online or visible
   event ever fires; after the machine sleeps, the sockets recover from their close events and the
   credential guards' timers alone.
-- **No persistent db yet.** `cacheMemory` forgets everything when the process ends; a file database
-  (`db/sqlite` over a Node driver) is a later step.
+- **The db needs Node 22.13.** `cacheSqlite` runs on memory in an older Node, such as Electron 33's Node 20,
+  and `cacheMemory` forgets everything when the process ends.
 - **One process per directory.** `storage.file` reads its files once and writes them whole; two processes
   on one directory overwrite each other.

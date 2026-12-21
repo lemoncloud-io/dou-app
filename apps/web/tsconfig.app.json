@@ -53,9 +53,6 @@
             "path": "../../libs/foundation/http/tsconfig.lib.json"
         },
         {
-            "path": "../../libs/policy-content/tsconfig.lib.json"
-        },
-        {
             "path": "../../libs/design-system/components/tsconfig.lib.json"
         },
         {

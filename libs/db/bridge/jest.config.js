@@ -6,7 +6,7 @@ module.exports = {
     moduleNameMapper: {
         '^@chatic/bridge-messages/testing$': '<rootDir>/../../foundation/bridge-messages/src/testing/index.ts',
         '^@chatic/data-(model|api|local|repositories)$': '<rootDir>/../../core/data/$1/src/index.ts',
-        '^@chatic/db-(indexeddb|bridge|memory)$': '<rootDir>/../$1/src/index.ts',
+        '^@chatic/db-(indexeddb|bridge|memory|sqlite)$': '<rootDir>/../$1/src/index.ts',
         '^@chatic/storage-(compose|memory|web-local|vault-bridge)$': '<rootDir>/../../storage/$1/src/index.ts',
         '^@chatic/bridge-(client|host)$': '<rootDir>/../../bridge/$1/src/index.ts',
         '^@chatic/(.*)$': [

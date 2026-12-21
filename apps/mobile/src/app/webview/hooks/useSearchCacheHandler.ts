@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useServices } from '../../hooks';
 import { provider } from '../../services';
-import { createCacheMessageHandlers } from '../../services/cache/cacheMessages';
+import { createCacheMessageHandlers } from '@chatic/db-sqlite';
 
 export const useSearchCacheHandler = () => {
     const { logService: logger } = useServices();

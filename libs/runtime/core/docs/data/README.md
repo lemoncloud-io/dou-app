@@ -142,6 +142,35 @@ server is asked only for what the cache cannot show.
   return and the channel record it reads (`cachedNewestNo` and `isCacheRead` are returned for that).
   `isCacheLoading` is the window's first read, for whatever measures the cache itself.
 
+## Policy editions
+
+The terms of service and the privacy policy are not in the repository graph: the subscription website's
+repository publishes them as JSON on its host, and the screens read that. `readPolicyEdition(document,
+language)` (`src/api/data/policyEditions.ts`) reads `<net.policy.baseUrl origin>/policy-data/v1/index.json`,
+picks the newest edition of the document whose effective date is on or before the device's local date, and
+reads `<document>/<effective>.<language>.json`. When the index does not list the language for that edition,
+it reads the Korean original. `policyEditionQuery` is that read as query options, and
+`runtime.data.usePolicyEdition(document, language)` runs it.
+
+- **The page reads it itself.** No repository and no session: on the phone a repository call crosses to the
+  native runtime, and an installed shell older than the method would refuse it. The files are public, so the
+  read sends no credentials.
+- **Nothing read is trusted.** Only the `https` origin of the config value is used, and nothing may write
+  the key. An edition's address is built only from `terms` or `privacy`, a `YYYY-MM-DD` date and `ko` or
+  `en`, so an index entry cannot reach another path or host. Each of the two reads gives up after 10 s, a
+  file declared over 1,000,000 bytes or read back longer than 1,000,000 characters is refused, and an edition whose titles, contents and dates are not strings is refused. A failure is a
+  `PolicyReadError` naming what failed (`config`, `network`, `timeout`, `status`, `too-large`, `shape`,
+  `missing`); the screens show one retry for all of them and draw the text as React text, never as HTML.
+- **One retry, none after a timeout.** The query retries a failed read once, but not one that timed out, so a
+  host that never answers shows the retry after about 20 s.
+- **Picking is by date first.** The newest edition in effective is the one shown; when it has neither the
+  language nor Korean the read fails rather than show an edition it replaced.
+- **No bundled copy.** The query keeps an edition in memory only, so a device that cannot reach the host sees
+  the retry unless it read the edition in the last few minutes. A screen already showing the text keeps it
+  when a later refetch fails.
+- The folder compiles without the DOM's types, so the reader declares the little of `fetch` and
+  `AbortController` it uses and takes them from `globalThis`; tests hand in a `fetch` and a clock.
+
 ## Further reading
 
 - [docs/engine/data](../engine/data.md) — the graph these hooks read

@@ -168,8 +168,10 @@ Removing someone is done from their full profile, not from here (see
 ## Policies
 
 `PolicyListPage` offers two entries, **Terms** and **Privacy**. `TermsPage` and `PrivacyPage` share
-`PolicyProsePage`, which renders the current version of the text from `@chatic/policy-content`: the
-effective date, then each section's title and paragraphs. The language is Korean when the app
+`PolicyProsePage`, which reads the edition in effective today through `runtime.data.usePolicyEdition` (the
+published policy data, see [the runtime's data docs](../../../../libs/runtime/core/docs/data/README.md#policy-editions))
+and renders the effective date, then each section's title, paragraphs and subsections. While it reads, the page
+says so; when the read fails, it offers a retry. The language is Korean when the app
 language is Korean and English for every other language. The body of the app does not allow
 selecting text (`user-select: none`), so the prose opts back in: terms and privacy are read, copied and
 quoted. There is no licenses page: the desktop build

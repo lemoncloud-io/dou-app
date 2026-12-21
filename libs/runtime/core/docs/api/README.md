@@ -29,7 +29,7 @@ libs/runtime/core/src/api/
 ├── connection/            the sockets through the engine; the connectivity verdict (deriveConnectivity);
 │                          the `connection` group
 ├── data/                  repositories, the cache and its writes through the engine; withCloudHold;
-│                          the once-per-cloud name syncs; the `data` group
+│                          the once-per-cloud name syncs; the published policy editions; the `data` group
 ├── session/               reads, commands, account lookups, the sign-out callbacks, the page's own
 │                          device id, the paired-cloud check and the pairing request flow; this
 │                          device's pairing name (pageDevice.ts); the `session` group

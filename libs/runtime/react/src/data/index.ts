@@ -32,3 +32,4 @@ export { useCloudSessionCatalog } from './hooks/useCloudSessionCatalog';
 export { useCloudCatalogRelayResync } from './hooks/useCloudCatalogRelayResync';
 export { useStartDm } from './hooks/useStartDm';
 export type { StartDm, StartDmCallOptions, StartDmKind, StartDmOpened, UseStartDmOptions } from './hooks/useStartDm';
+export { usePolicyEdition } from './hooks/usePolicyEdition';

@@ -1,15 +1,18 @@
 import type { WebMessageData, WebMessageResponse, WebMessageType } from '@chatic/bridge-messages';
-import type { CacheBridgeClient } from '@chatic/db-bridge';
 
-import type { CacheMessageHandlers, CacheMessageType } from './cacheMessages';
+import type { CacheBridgeClient } from './cacheBridge';
+
+export type InProcessCacheHandlers = {
+    [K in WebMessageType]?: (message: WebMessageData<K>) => Promise<{ success: boolean; error?: unknown }>;
+};
 
 export const IN_PROCESS_CACHE_TIMEOUT_MS = 10_000;
 
-const isCacheMessage = (handlers: CacheMessageHandlers, type: WebMessageType): type is CacheMessageType =>
+const isCacheMessage = (handlers: InProcessCacheHandlers, type: WebMessageType): boolean =>
     Object.prototype.hasOwnProperty.call(handlers, type);
 
 export const createInProcessCacheClient = (
-    handlers: CacheMessageHandlers,
+    handlers: InProcessCacheHandlers,
     { timeoutMs = IN_PROCESS_CACHE_TIMEOUT_MS }: { timeoutMs?: number } = {}
 ): CacheBridgeClient => ({
     request: <K extends WebMessageType>(message: WebMessageData<K>): Promise<WebMessageResponse<K>> => {

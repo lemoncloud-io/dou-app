@@ -187,7 +187,6 @@ dou-app/
 │   ├── checkout/            # Checkout store and web checkout
 │   ├── agent-tools/         # MCP tool list for AI agents and its permission gate
 │   ├── design-system/       # Design system: tokens, assets, theme, primitives (shadcn/ui), components, patterns, chat
-│   ├── policy-content/      # Legal text (terms, privacy, child safety)
 │   └── subscription/ui/     # Subscription screen cards for the mobile form factor
 ├── assets/                  # Shared images, logos, icons
 ├── tools/eslint-rules/      # The workspace's own ESLint rules (`@nx/workspace-<name>`)

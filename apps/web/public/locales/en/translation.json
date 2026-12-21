@@ -868,6 +868,8 @@
             "privacy": "Privacy Policy",
             "child": "Child Policy",
             "effectiveDate": "Effective Date",
+            "loadFailed": "Couldn't load this page. Check your connection and try again.",
+            "retry": "Try again",
             "licenses": "Open Source Licenses",
             "licensesDescription": "This app uses the following open source libraries",
             "openSourceHero": "DoU is an open source project",

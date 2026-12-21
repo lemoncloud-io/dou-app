@@ -157,7 +157,7 @@ The log (stderr) carries the token length and error codes, never a value. Both b
 
 ## Profile
 
-`--profile <dir>` is one instance. Without it the profile follows the stage: `~/.dou/prod`, or `~/.dou/dev` with `--dev`. The first boot writes the stage to `<dir>/stage` and creates the folder with mode 0700; a profile of the other stage is refused (`<dir> is a prod profile; add --dev, or use another --profile`). The Node session files live in `<dir>/node` ([`storageFile`](../../libs/storage/file/README.md)).
+`--profile <dir>` is one instance. Without it the profile follows the stage: `~/.dou/prod`, or `~/.dou/dev` with `--dev`. The first boot writes the stage to `<dir>/stage` and creates the folder with mode 0700; a profile of the other stage is refused (`<dir> is a prod profile; add --dev, or use another --profile`). The Node session files live in `<dir>/node` ([`storageFile`](../../libs/storage/file/README.md)), and so does the cache, `<dir>/node/dou.sqlite` ([`cacheSqlite`](../../libs/runtime/adapters/node/README.md#the-db-in-a-file), [ADR-0438](../../docs/adr/0438-the-node-engine-keeps-its-db-in-a-sqlite-file-in-the-profile.md)): a restarted engine reads its rooms and recent messages before the server answers, and a sign-out keeps the file. The Electron engine keeps its cache in memory.
 
 `src/profile/` holds the rules for a stage's profile folders. `dou profile`, the [hub](./docs/mcp/README.md#the-hub) and DoU Studio follow them, and only `dou` creates a numbered folder or writes a name ([ADR-0418](../../docs/adr/0418-the-dou-command-owns-profile-folders-engine-lifetimes-and-event-subscriptions.md)):
 
@@ -235,7 +235,7 @@ DoU Studio's bundled `dou` is the one exception to the public-build rule: every 
 ## Limits
 
 - Nothing approves a pairing here: approve the code from the web or the mobile app.
-- The cache is memory only; there is no persistent db yet.
+- The cache file needs Node 22.13 or later; the Electron engine (Node 20) keeps its cache in memory. `node:sqlite` is synchronous, so a long batch write holds the event loop, sockets included, for its length.
 - One process per profile: `storage.file` overwrites when two processes share a folder.
 - `serve` and `sites` start the session and the socket slots; `Booted.stop` ends them, and the other commands start neither. `sites` writes the profile's session like `serve` does, so do not run it beside a `serve` on the same profile; ask the running one with `dou/sites` instead.
 - A place switch keeps the cloud: dou still enters only the cloud its pairing was approved for.

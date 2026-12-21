@@ -114,7 +114,6 @@
     "apps/mobile/src/app/hooks/useResolvedTheme.ts": {"type:ResolvedTheme":1},
     "apps/mobile/src/app/services/appRestart/index.ts": {"export:APP_RESTART_STORAGE_ID":1,"type:AppRestart":1,"type:RestartNote":1,"type:RestartReason":1},
     "apps/mobile/src/app/services/bootSplash/BootSplashService.ts": {"export:REVEAL_WAIT_CAP_MS":1,"type:BootSplashHider":1},
-    "apps/mobile/src/app/services/cache/inProcessCacheClient.ts": {"export:IN_PROCESS_CACHE_TIMEOUT_MS":1},
     "apps/mobile/src/app/services/index.ts": {"export:deeplinkManager":1},
     "apps/mobile/src/app/services/log/types.ts": {"export:KNOWN_LOG_TAGS":1,"export:isKnownLogTag":1,"type:KnownLogTag":1,"type:LogEntry":1,"type:LogLevel":1,"type:LogOrigin":1,"type:LogTag":1,"type:ObservationKind":1},
     "apps/mobile/src/app/services/perf/BootMetricsService.ts": {"type:BootType":1},

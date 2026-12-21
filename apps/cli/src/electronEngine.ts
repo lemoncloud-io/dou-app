@@ -1,5 +1,5 @@
 import { readSession } from '@chatic/runtime/api';
-import { judgeShellVault, readShellVaultDeviceId, storageShellVault } from '@chatic/runtime-node';
+import { cacheMemory, judgeShellVault, readShellVaultDeviceId, storageShellVault } from '@chatic/runtime-node';
 import type { NodeWebSocketConstructor, ShellVaultDecline } from '@chatic/runtime-node';
 import type { KeyValueStore } from '@chatic/storage-compose';
 import { memoryStore } from '@chatic/storage-memory';
@@ -148,6 +148,7 @@ export const runElectronEngine = async ({
             {
                 boot: createBootNode({
                     storage: directory => storageShellVault(secret, directory),
+                    db: () => cacheMemory,
                     WebSocket: WebSocket as unknown as NodeWebSocketConstructor,
                 }),
                 signal: controller.signal,

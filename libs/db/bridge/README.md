@@ -5,15 +5,17 @@ answers. One call is one bridge round trip, so the batch reads exist for exactly
 
 Tags: `layer:adapter` · `platform:any` · `formfactor:any`. The bridge messages (`FetchManyCacheData`,
 `FetchLastChatsData`, `ClearCacheDataByChannel`, the room media index ones and the rest) keep their names
-and shapes; the client is handed in (`CacheBridgeClient`), so the same tables run in a page and in the
-phone's own process.
+and shapes; the client is handed in (`CacheBridgeClient`), so the same tables run in a page, in the
+phone's own process and in the Node engine.
 
-| Export                     | Does                                                                     |
-| -------------------------- | ------------------------------------------------------------------------ |
-| `NativeDBAdapter`          | a `DbTable` over the bridge, with in-flight read sharing and batch reads |
-| `NativeGlobalSearchSource` | `DbSearchSource` answered by the app's database                          |
-| `NativeCacheMetricsSource` | `DbMetricsSource`: per-operation counts and times of the bridge calls    |
-| `CacheBridgeClient`        | the client the tables are handed                                         |
+| Export                                                 | Does                                                                                                          |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `NativeDBAdapter`                                      | a `DbTable` over the bridge, with in-flight read sharing and batch reads                                      |
+| `NativeGlobalSearchSource`                             | `DbSearchSource` answered by the app's database                                                               |
+| `NativeCacheMetricsSource`                             | `DbMetricsSource`: per-operation counts and times of the bridge calls                                         |
+| `CacheBridgeClient`                                    | the client the tables are handed                                                                              |
+| `createInProcessCacheClient(handlers, { timeoutMs? })` | a `CacheBridgeClient` that calls the cache message handlers in the same process (10 s timeout)                |
+| `nativeLocalCachePorts(client)`, `NATIVE_CACHE_ROUTE`  | the db port with every domain in the app's database, through `client`; the phone and the Node engine build it |
 
 How the store behaves: [`libs/db` § The native store](../README.md#the-native-store).
 
