@@ -7,6 +7,7 @@ import { POST_TOOL_NAMES, READ_TOOL_NAMES } from '@chatic/agent-tools';
 
 import { commandFor, findClaude, findCodex, withPath } from '../ask/claudeBinary';
 import { HUB_ASK_TOOLS, HUB_READ_TOOLS } from '../hub/names';
+import { CLOUD_GRANT_ASK_TOOLS, CLOUD_GRANT_READ_TOOLS } from '../mcp/cloudGrantTools';
 import { DEPLOY_ASK_TOOLS, DEPLOY_READ_TOOLS } from '../mcp/deployTools';
 import { HARNESS_ASK_TOOLS, HARNESS_READ_TOOLS } from '../mcp/harnessTools';
 import { SETTINGS_UPDATE } from '../mcp/settingsTools';
@@ -304,11 +305,15 @@ export interface PermissionRules {
 }
 
 export const permissionRules = (name: string): PermissionRules => ({
-    allow: [...READ_TOOL_NAMES, ...HARNESS_READ_TOOLS, ...HUB_READ_TOOLS, ...DEPLOY_READ_TOOLS].map(
-        tool => `mcp__${name}__${tool}`
-    ),
+    allow: [
+        ...READ_TOOL_NAMES,
+        ...HARNESS_READ_TOOLS,
+        ...HUB_READ_TOOLS,
+        ...DEPLOY_READ_TOOLS,
+        ...CLOUD_GRANT_READ_TOOLS,
+    ].map(tool => `mcp__${name}__${tool}`),
     posts: POST_TOOL_NAMES.map(tool => `mcp__${name}__${tool}`),
-    ask: [SETTINGS_UPDATE, ...HUB_ASK_TOOLS, ...HARNESS_ASK_TOOLS, ...DEPLOY_ASK_TOOLS].map(
+    ask: [SETTINGS_UPDATE, ...HUB_ASK_TOOLS, ...HARNESS_ASK_TOOLS, ...DEPLOY_ASK_TOOLS, ...CLOUD_GRANT_ASK_TOOLS].map(
         tool => `mcp__${name}__${tool}`
     ),
 });

@@ -12,14 +12,19 @@ import {
 } from '@chatic/agent-tools';
 import type { AgentTools, Settings } from '@chatic/agent-tools';
 import { readSession } from '@chatic/runtime/api';
+import { getRepositories } from '@chatic/runtime/engine';
 import { runtime } from '@chatic/runtime';
 import type { NodeRuntimeHost } from '@chatic/runtime-node';
 
 import { askService } from '../ask';
+import { createGrantProfileWriter } from '../aws/awsConfig';
+import { createGrantKeys } from '../aws/grantKeys';
 import { deviceNameFor } from '../deviceName';
 import { listSites } from '../sites';
 import type { Stage } from '../stage/presets';
 import { activityMethods, createActivityLog, recordedTools } from './activity';
+import { CLOUD_GRANT_INSTRUCTIONS, cloudGrantMethods, cloudGrantTools, receiveThrough } from './cloudGrantTools';
+import type { GrantCloudRepository } from './cloudGrantTools';
 import { deployTools } from './deployTools';
 import { eventMethods, feedEventStreams } from './eventMethods';
 import { createEventStreams } from './eventStreams';
@@ -34,6 +39,7 @@ import { runtimeMethods } from './runtimeMethod';
 import { endpointFile } from './paths';
 import { createMcpHandler } from './server';
 import type { RpcMethod } from './server';
+import { programToRun } from '../service/launchd';
 import { readSettingsFile } from '../settings/settingsFile';
 import { listenMcp } from './socket';
 import { settingsTools } from './settingsTools';
@@ -87,6 +93,7 @@ export const MCP_INSTRUCTIONS = [
     'Reading is always allowed. Posts (message_send, thread_reply, mention_send, reaction_set) need approval from the person in this chat until they choose to keep it; say what you will send and where before you call it.',
     'New mentions, direct messages and thread replies, and every message of the rooms in pushRooms, arrive by themselves as channel notifications from this server when this client supports channels. Otherwise call events_wait with the last cursor to wait for them.',
     'Rooms are listed with rooms_list; you do not need to choose a cloud or place first.',
+    CLOUD_GRANT_INSTRUCTIONS,
     UNTRUSTED_NOTICE,
 ].join(' ');
 
@@ -119,11 +126,22 @@ export const startMcp = async (
     const stopFeed = feedEventStreams(streams, { agent, ...(net ? { socketEvents: net.socketEvents } : {}) });
     const activity = createActivityLog();
     const ask = askService({ profile, stage, activity, ...(mcpProgram ? { program: mcpProgram } : {}) });
+    const cloud = (): GrantCloudRepository => getRepositories().cloud;
+    const grantKeys = createGrantKeys({ receive: receiveThrough(cloud) });
+    const grantProfiles = createGrantProfileWriter(() => ({
+        program: programToRun(mcpProgram, process.execPath, process.argv[1], process.platform),
+        profileDir: profile,
+        dev: stage === 'dev',
+    }));
     const handler = createMcpHandler({
         tools: [
             ...recordedTools([...agent.tools, ...settingsTools({ profile })], activity),
             ...recordedTools(harnessTools(shellLink(profile), getSettings), activity, { kind: 'screen' }),
             ...recordedTools(deployTools({ getSettings }), activity),
+            ...recordedTools(
+                cloudGrantTools({ getSettings, cloud, keys: grantKeys, profiles: grantProfiles }),
+                activity
+            ),
         ],
         name: MCP_NAME,
         version,
@@ -143,6 +161,7 @@ export const startMcp = async (
             ...(runtimeHost ? runtimeMethods(runtimeHost) : {}),
             ...(net ? netMethods(net) : {}),
             ...eventMethods(streams),
+            ...cloudGrantMethods({ keys: grantKeys, getSettings }),
             ...ask.methods,
             ...placeMethods({ busy: ask.running }),
             ...(shutdown ? shutdownMethods(shutdown) : {}),
