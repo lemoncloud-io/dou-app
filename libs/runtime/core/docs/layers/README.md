@@ -57,10 +57,7 @@ flowchart TD
 
 Two packages carry `platform:any` while they are web in practice: `@chatic/db-indexeddb` (its
 phone importers moved to `@chatic/db-bridge`, so it can narrow to `web`) and `@chatic/chatic-apps-sdk` (its
-`mock` entry reads `window`, `document` and `navigator`). And `@chatic/host-web-browser` is `platform:web`, but
-the phone shell reads its store links; those imports carry an
-`eslint-disable-next-line @nx/enforce-module-boundaries` with the reason, until the links move to a
-platform-free package.
+`mock` entry reads `window`, `document` and `navigator`).
 
 `layer:runtime` is [`@chatic/runtime`](../../README.md): the engine, the remote connection, the app API
 and the runtime declaration an app starts from (`defineRuntime`, `startRuntime`). An adapter reaches it

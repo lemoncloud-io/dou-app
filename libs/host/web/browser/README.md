@@ -84,14 +84,6 @@ await prepareChatAttachment(file); // chat photo — CHAT_ATTACHMENT, but a GIF 
   before the frame is readable, retries once on a blank frame, and gives up with `null` rather than blocking
   an upload.
 
-## Store links
-
-`STORE_URLS` (the App Store and Google Play listings of the phone app) and `getStoreUrl(platform)`, which
-returns the listing for `'ios'` or `'android'` and `undefined` for anything else. desktop-web points users to
-the phone app with them, and the phone shell's update prompt opens them: `apps/mobile` and
-`@chatic/host-mobile` import them from here with a boundary exception, since this package is `platform:web`,
-until the store links move to a platform-free host links package.
-
 ## Rules
 
 - **No runtime, no bridge.** The package imports `@chatic/ports` types and nothing else from the

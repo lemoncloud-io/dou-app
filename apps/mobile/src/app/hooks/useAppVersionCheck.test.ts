@@ -14,13 +14,6 @@ jest.mock('../utils', () => ({
     t: (key: string) => key,
 }));
 
-jest.mock('@chatic/host-web-browser', () => ({
-    STORE_URLS: {
-        ios: 'https://apps.apple.com/app/id6758658673',
-        android: 'https://play.google.com/store/apps/details?id=io.chatic.dou',
-    },
-}));
-
 const mockCheckForUpdate = jest.fn();
 jest.mock('../services', () => ({
     versionService: { checkForUpdate: (...args: unknown[]) => mockCheckForUpdate(...args) },

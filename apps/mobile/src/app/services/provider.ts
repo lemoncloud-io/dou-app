@@ -11,7 +11,6 @@ import { MmkvLogUploadQueuePersistence } from './log/uploadQueue/persistence';
 import { attachNativeLoggerBridge } from './log/native/nativeLoggerBridge';
 import { attachNativeLogContext, readNativeLogContext, setLogSessionOwnerSource } from './log/native/nativeLogContext';
 import { launchSessionOwner, settledSessionOwner } from './runtime/launchSessionOwner';
-// eslint-disable-next-line @nx/enforce-module-boundaries -- host-mobile still reads its link and store-URL helpers from web-only shared until they move to a platform-free package
 import type {
     IClipboardService,
     IDeeplinkService,
@@ -24,7 +23,6 @@ import type {
     IVersionService,
     RejectionTrackingConfig,
 } from '@chatic/host-mobile';
-// eslint-disable-next-line @nx/enforce-module-boundaries -- host-mobile still reads its link and store-URL helpers from web-only shared until they move to a platform-free package
 import {
     ClipboardService,
     DeepLinkManager,

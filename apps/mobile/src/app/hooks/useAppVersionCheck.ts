@@ -3,8 +3,7 @@ import { Alert, Linking, Platform } from 'react-native';
 
 import { getEffectiveLanguage, t } from '../utils';
 import { versionService } from '../services';
-// eslint-disable-next-line @nx/enforce-module-boundaries -- host-web-browser is web-only; the store links move to a platform-free host links package
-import { STORE_URLS } from '@chatic/host-web-browser';
+import { STORE_URLS } from '@chatic/format';
 
 export interface VersionCheckResult {
     hasUpdate: boolean;
