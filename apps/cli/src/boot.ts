@@ -5,7 +5,7 @@ import { createWebEnvAdapter } from '@chatic/config';
 import { adoptSessionDeviceId } from '@chatic/runtime/api';
 import {
     authNode,
-    cacheMemory,
+    cacheSqlite,
     createNodeRuntimeHost,
     defineRuntime,
     foregroundNode,
@@ -50,11 +50,12 @@ export const readEnvFile = (path: string): Record<string, string | undefined> =>
 
 export interface NodeBootDeps {
     storage?: (directory: string) => NodeAdapter<'storage'>;
+    db?: (directory: string) => NodeAdapter<'db'>;
     WebSocket?: NodeWebSocketConstructor;
 }
 
 export const createBootNode =
-    ({ storage = storageFile, WebSocket }: NodeBootDeps = {}): Boot =>
+    ({ storage = storageFile, db = cacheSqlite, WebSocket }: NodeBootDeps = {}): Boot =>
     async ({ profile, stage, writeLine, env = process.env, sockets = false }) => {
         if (stage) claimStage(profile, stage);
         const directory = nodeDataDirectory(profile);
@@ -72,7 +73,7 @@ export const createBootNode =
                     storage: { default: storage(directory) },
                     transport: { default: faultTransportNode(net, WebSocket) },
                     auth: { default: authNode({ leaveToHome: params => runtime.endSession(params) }) },
-                    db: { default: cacheMemory },
+                    db: { default: db(directory) },
                     foreground: { default: foregroundNode },
                 },
                 host: hostNode({ writeLine }),

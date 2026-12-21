@@ -233,6 +233,9 @@
         },
         {
             "path": "./libs/mini-app/sdk"
+        },
+        {
+            "path": "./libs/db/sqlite-node"
         }
     ]
 }

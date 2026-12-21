@@ -1,10 +1,10 @@
 import type { WebMessageData } from '@chatic/bridge-messages';
+import type { Logger } from '@chatic/logger';
 
-import type { ILogService } from '../log';
 import { createCacheMessageHandlers } from './cacheMessages';
-import type { ICacheCrudService, ICacheSearchService } from '@chatic/db-sqlite';
+import type { ICacheCrudService, ICacheSearchService } from './types';
 
-const logger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() } as unknown as ILogService;
+const logger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() } as unknown as Logger;
 
 const scope = { cid: 'c1', uid: 'u1' };
 

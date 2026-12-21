@@ -42,6 +42,18 @@
         },
         {
             "path": "../../../foundation/logger/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../db/sqlite/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../db/bridge/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../db/sqlite-node/tsconfig.lib.json"
+        },
+        {
+            "path": "../../../core/data/local/tsconfig.lib.json"
         }
     ]
 }

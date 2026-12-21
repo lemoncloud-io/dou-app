@@ -5,8 +5,19 @@ export { nodeAuthPorts } from './auth';
 export type { NodeAuthOptions } from './auth';
 export { nodeHostFacts } from './hostFacts';
 export type { NodeHostFacts, NodeHostFactsOptions } from './hostFacts';
-export { authNode, cacheMemory, foregroundNode, hostNode, storageFile, storageMemory, transportNode } from './adapters';
+export {
+    authNode,
+    cacheMemory,
+    cacheSqlite,
+    foregroundNode,
+    hostNode,
+    storageFile,
+    storageMemory,
+    transportNode,
+} from './adapters';
 export type { NodeAdapter } from './adapters';
+export { SQLITE_DB_UNAVAILABLE_TAG, sqliteDbFile, sqliteDbPorts } from './sqliteDb';
+export type { SqliteDbOptions } from './sqliteDb';
 export { judgeShellVault, readShellVaultDeviceId, storageShellVault, vaultSessionPlain } from './shellVault';
 export type { ShellVaultDecline, ShellVaultRead } from './shellVault';
 

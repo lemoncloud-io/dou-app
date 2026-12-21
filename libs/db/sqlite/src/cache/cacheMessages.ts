@@ -1,12 +1,12 @@
 import type { WebMessageData } from '@chatic/bridge-messages';
+import type { Logger } from '@chatic/logger';
 
-import type { ILogService } from '../log';
-import type { ICacheCrudService, ICacheSearchService } from '@chatic/db-sqlite';
+import type { ICacheCrudService, ICacheSearchService } from './types';
 
 export interface CacheMessageServices {
     crud(): ICacheCrudService;
     search(): ICacheSearchService;
-    logger: ILogService;
+    logger: Logger;
 }
 
 export const createCacheMessageHandlers = ({ crud, search, logger }: CacheMessageServices) => ({

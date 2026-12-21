@@ -10,6 +10,7 @@ import { nodeAuthPorts } from './auth';
 import type { NodeAuthOptions } from './auth';
 import { nodeForegroundPorts } from './foreground';
 import type { NodeHostFacts } from './hostFacts';
+import { sqliteDbPorts } from './sqliteDb';
 import { nodeTransportPorts } from './transport';
 import type { NodeWebSocketConstructor } from './transport';
 
@@ -55,6 +56,12 @@ export const cacheMemory: NodeAdapter<'db'> = {
     port: 'db',
     create: () => memoryDbPorts(),
 };
+
+export const cacheSqlite = (directory: string): NodeAdapter<'db'> => ({
+    id: 'db.sqlite',
+    port: 'db',
+    create: () => sqliteDbPorts(directory),
+});
 
 export const hostNode = (options: NodeHostOptions = {}): HostPortDeclarations<NodeHostFacts> => {
     let ports: HostPorts | undefined;

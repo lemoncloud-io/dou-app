@@ -1,6 +1,9 @@
 import { Platform } from 'react-native';
 
 import { createWebEnvAdapter } from '@chatic/config';
+import { createInProcessCacheClient } from '@chatic/db-bridge';
+import { createCacheMessageHandlers } from '@chatic/db-sqlite';
+import type { CacheMessageServices } from '@chatic/db-sqlite';
 import type { Logger } from '@chatic/logger';
 import {
     NativeRuntimeEnvError,
@@ -25,9 +28,6 @@ import type {
     StartRuntimeOptions,
 } from '@chatic/runtime-mobile';
 
-import { createCacheMessageHandlers } from '../app/services/cache/cacheMessages';
-import type { CacheMessageServices } from '../app/services/cache/cacheMessages';
-import { createInProcessCacheClient } from '../app/services/cache/inProcessCacheClient';
 import type { SessionOwnerChoice } from '../app/services/runtime/sessionOwner';
 
 export interface MobileRuntimeSources {
