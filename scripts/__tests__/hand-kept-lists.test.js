@@ -9,7 +9,7 @@ const WORKFLOWS = {
     '.github/workflows/revert-ratchet.yml': [],
 };
 
-const KNOWN_SYNC_CHECK_GAPS = ['tsconfig.json: missing docs/infra/deep-linking/firebase-functions/tsconfig.json'];
+const KNOWN_SYNC_CHECK_GAPS = [];
 
 const KNOWN_TSCONFIG_PATH_GAPS = [];
 
