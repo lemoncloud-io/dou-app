@@ -128,6 +128,51 @@ const nodeModulesDrift = root => {
     };
 };
 
+const planNodeModulesClone = ({ root, mainCheckout, platform = process.platform }) => {
+    const target = path.join(root, 'node_modules');
+    if (fs.existsSync(target) || isSymlink(target)) return { clone: false, reason: 'node_modules already exists' };
+    if (platform !== 'darwin') return { clone: false, reason: 'copy-on-write cloning needs macOS (APFS)' };
+    if (!fs.existsSync(path.join(mainCheckout, 'node_modules'))) {
+        return { clone: false, reason: 'the main checkout has no node_modules' };
+    }
+    return { clone: true, source: path.join(mainCheckout, 'node_modules'), target };
+};
+
+const isSymlink = file => {
+    try {
+        return fs.lstatSync(file).isSymbolicLink();
+    } catch {
+        return false;
+    }
+};
+
+const cloneNodeModules = plan => {
+    const result = spawnSync('cp', ['-c', '-R', plan.source, plan.target], { stdio: ['ignore', 'ignore', 'pipe'] });
+    if (result.status === 0) return true;
+    fs.rmSync(plan.target, { recursive: true, force: true });
+    return false;
+};
+
+const NO_DAEMON_LINE = 'NX_DAEMON=false';
+
+const planNoDaemon = root => {
+    const file = path.join(root, '.env.local');
+    if (isSymlink(file)) return { file, action: `kept (.env.local is a link; add ${NO_DAEMON_LINE} by hand)` };
+    let text = '';
+    try {
+        text = fs.readFileSync(file, 'utf8');
+    } catch {
+        return { file, action: 'create' };
+    }
+    if (/^\s*NX_DAEMON\s*=/m.test(text)) return { file, action: 'kept (NX_DAEMON already set)' };
+    return { file, action: 'append', separator: text.length && !text.endsWith('\n') ? '\n' : '' };
+};
+
+const applyNoDaemon = plan => {
+    if (plan.action === 'create') fs.writeFileSync(plan.file, `${NO_DAEMON_LINE}\n`);
+    else if (plan.action === 'append') fs.appendFileSync(plan.file, `${plan.separator}${NO_DAEMON_LINE}\n`);
+};
+
 const run = (root, cmd, args, env = {}) =>
     spawnSync(cmd, args, { cwd: root, stdio: 'inherit', env: { ...process.env, NX_DAEMON: 'false', ...env } }).status;
 
@@ -149,6 +194,26 @@ const main = ({ root = ROOT, dryRun = false } = {}) => {
     );
     for (const plan of setupLocalFiles({ root, mainCheckout, dryRun }))
         console.log(`  ${plan.action.padEnd(15)} ${plan.relative}`);
+
+    const noDaemon = planNoDaemon(root);
+    if (!dryRun) applyNoDaemon(noDaemon);
+    const daemonNote = ['create', 'append'].includes(noDaemon.action)
+        ? `${dryRun ? 'would ' : ''}${noDaemon.action} ${NO_DAEMON_LINE} in .env.local`
+        : noDaemon.action;
+    console.log(`\nnx daemon: ${daemonNote}`);
+
+    const clonePlan = planNodeModulesClone({ root, mainCheckout });
+    if (clonePlan.clone) {
+        if (dryRun) {
+            console.log('node_modules: would clone the main checkout copy (APFS copy-on-write)');
+        } else if (cloneNodeModules(clonePlan)) {
+            console.log('node_modules: cloned from the main checkout (APFS copy-on-write)');
+        } else {
+            console.log('node_modules: clone failed (not APFS?); installing instead');
+        }
+    } else {
+        console.log(`node_modules: not cloned — ${clonePlan.reason}`);
+    }
 
     const tokenSet = Boolean(process.env.NODE_AUTH_TOKEN);
     console.log(`\nNODE_AUTH_TOKEN: ${tokenSet ? 'set' : 'not set'}`);
@@ -210,6 +275,9 @@ if (require.main === module) {
 }
 
 module.exports = {
+    applyNoDaemon,
+    planNoDaemon,
+    planNodeModulesClone,
     dirtyFiles,
     findMainCheckout,
     listLocalFiles,
