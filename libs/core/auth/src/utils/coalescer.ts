@@ -6,6 +6,7 @@ export interface CoalescerOptions {
 export class Coalescer<T> {
     private inFlight: Promise<T> | null = null;
     private lastResult: { at: number; value: T } | null = null;
+    private generation = 0;
     private readonly memoMs: number;
     private readonly now: () => number;
 
@@ -22,13 +23,14 @@ export class Coalescer<T> {
             return Promise.resolve(this.lastResult.value);
         }
 
+        const startedIn = this.generation;
         const running = attempt()
             .then(value => {
-                if (this.memoMs > 0) this.lastResult = { at: this.now(), value };
+                if (this.memoMs > 0 && startedIn === this.generation) this.lastResult = { at: this.now(), value };
                 return value;
             })
             .finally(() => {
-                this.inFlight = null;
+                if (this.inFlight === running) this.inFlight = null;
             });
 
         this.inFlight = running;
@@ -40,6 +42,7 @@ export class Coalescer<T> {
     }
 
     reset(): void {
+        this.generation += 1;
         this.inFlight = null;
         this.lastResult = null;
     }

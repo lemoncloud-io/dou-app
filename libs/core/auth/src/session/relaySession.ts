@@ -20,6 +20,7 @@ import {
     setSessionIdentityState,
 } from '@chatic/session';
 import { forgetCloudSessions } from './forgetCloudSessions';
+import { resetRelayRefreshCoalescing } from '../socket/requestRelaySessionRefresh';
 import { signInMethod, toSignInMethod } from './signInMethod';
 import { relayCredentialProbe } from './relayCredentialProbe';
 import { dropSignedOutAppKeys } from './storage/signedOutAppKeys.util';
@@ -160,6 +161,8 @@ class RelaySession implements IRelaySession {
             }
         });
         this.logoutCallbacks.clear();
+
+        resetRelayRefreshCoalescing();
 
         sessionSignal.batch(() => {
             forgetCloudSessions();

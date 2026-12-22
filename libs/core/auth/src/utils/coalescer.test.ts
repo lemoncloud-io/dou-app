@@ -99,4 +99,27 @@ describe('Coalescer — 결과 메모 (버스트 흡수기)', () => {
         await c.run(attempt);
         expect(attempt).toHaveBeenCalledTimes(2);
     });
+
+    it('an attempt started before reset settles without touching the state of attempts started after it', async () => {
+        const c = new Coalescer<string>({ memoMs: 3_000, now: () => 0 });
+        const before = deferred<string>();
+        const after = deferred<string>();
+
+        const first = c.run(() => before.promise);
+        c.reset();
+        const second = c.run(() => after.promise);
+
+        before.settle('old');
+        await expect(first).resolves.toBe('old');
+
+        const joined = jest.fn(() => Promise.resolve('extra'));
+        const third = c.run(joined);
+        expect(joined).not.toHaveBeenCalled();
+
+        after.settle('new');
+        await expect(second).resolves.toBe('new');
+        await expect(third).resolves.toBe('new');
+        await expect(c.run(joined)).resolves.toBe('new');
+        expect(joined).not.toHaveBeenCalled();
+    });
 });

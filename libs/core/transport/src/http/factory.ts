@@ -3,7 +3,7 @@ import { RELAY_CLOUD_ID } from '@chatic/data-model';
 import { webTransport } from './transport';
 
 import { createHttpManager } from './HttpManager';
-import { credentialFreshness } from '@chatic/session';
+import { credentialFreshness, relayStore } from '@chatic/session';
 import type { ICredentialFreshness } from '@chatic/session';
 import { credentialRecovery } from './credentialRecovery';
 
@@ -19,6 +19,11 @@ class SessionCredentialAdapter implements CredentialStalenessPort {
 
     recover(route: HttpRoute): Promise<boolean> {
         return credentialRecovery.recover(route);
+    }
+
+    sessionKey(_route: HttpRoute): string | null {
+        const view = relayStore.getRelayToken() as { $auth?: { id?: string } } | null;
+        return view?.$auth?.id || null;
     }
 }
 
