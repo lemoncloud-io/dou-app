@@ -1,7 +1,6 @@
-export interface AuthPlatformPorts {
-    currentSearch(): string;
-    leaveToHome(params: URLSearchParams): void;
-}
+import type { AuthPlatformPorts } from '@chatic/ports';
+
+export type { AuthPlatformPorts } from '@chatic/ports';
 
 export interface IAuthPlatform {
     configure(ports: AuthPlatformPorts): void;

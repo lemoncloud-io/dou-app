@@ -11,6 +11,12 @@ members, without the shell's wire format (the gaps are listed at the end)
 libs/contracts/ports/src/
 ├── index.ts          the package barrel — every name below
 ├── runtime.ts        RuntimePorts: what the engine borrows from the platform
+├── storage.ts        KeyValueStore, SessionStoragePorts, StoragePorts
+├── auth.ts           AuthPlatformPorts
+├── transport.ts      TransportPlatformPorts, and the socket it opens (SocketLike)
+├── upload.ts         PutPort, ShellFilePutPort: the put a files port carries
+├── db/               DbPort and DbTable, the cache rows (CacheType, the Cache*View models, queries),
+│                     its search and metrics sources, and DataContext
 └── host/             HostPorts: what a feature asks of the host
     ├── ports.ts      HostPorts, HostPortName, ShellOrBrowser, HostOs
     ├── checkout.ts   CheckoutPort — store · web · none
@@ -33,18 +39,18 @@ libs/contracts/ports/src/
 | When a platform lacks it | not possible: every field is required, and `RuntimePortsAreRequired` stops compiling if one turns optional | the member is `null`, or `checkout.kind` is `'none'`                                      |
 | Published by             | the app's entry, through `startRuntime` (which calls `createRuntime`)                                      | the app's entry, through `startRuntime` (which calls `host.publish`)                      |
 
-Each runtime port has a short name beside the one its owning package gave it: `StoragePort`
-(`SessionStoragePorts`, the runtime's `device` store and `tab`), `TransportPort` (`TransportPlatformPorts`),
-`AuthPort` (`AuthPlatformPorts`), `DbPort` (`LocalCachePorts`; `CachePort` stays as an alias) and `ForegroundPort`. The older names
-stay as aliases (`ForegroundSignal`, `RuntimeStorePorts`, and the core packages' own), so nothing that
-already names a port changes.
+Every runtime port's type is declared here, and the core package that reads it re-exports it under the name
+it always had: `StoragePort` (`SessionStoragePorts` in `@chatic/session`, the runtime's `device` store and `tab`),
+`TransportPort` (`TransportPlatformPorts` in `@chatic/transport`), `AuthPort` (`AuthPlatformPorts` in
+`@chatic/auth`), `DbPort` (`@chatic/data-local`'s `DbPort` and `LocalCachePorts`; `CachePort` stays as an alias) and
+`ForegroundPort`. The older names stay as aliases (`ForegroundSignal`, `RuntimeStorePorts`, and the core packages'
+own), so nothing that already names a port changes.
 
 **Storage is four roles, a store each.** `StoragePorts` names them — `secret` (the session's tokens),
 `plain` (the session's values that are not secret), `device` (what lives as long as the device, such as
 sync cursors) and `tab` (what ends with the tab, such as a small cache domain) — over one contract,
-`KeyValueStore`, re-exported here from [`@chatic/storage-compose`](../../storage/compose/README.md). The
-contract is declared there, in the foundation, because the core packages declare their own ports against
-it and may not depend on this package. The runtime's `StoragePort` requires all four, so every app's
+`KeyValueStore`, declared here and re-exported by [`@chatic/storage-compose`](../../storage/compose/README.md),
+whose stores implement it. The runtime's `StoragePort` requires all four, so every app's
 storage adapter hands a `tab` store.
 
 **The db port is `RuntimePorts.db`.** Its type is `DbPort`: the outbox and other rows that must not expire
@@ -53,6 +59,8 @@ live there too, so the port is the medium, not the policy (ADR-0375 decision 5).
 choice saved before the rename, under `port.cache` with a `cache.<adapter>` id, is still read: config reads it
 when `port.db` holds nothing and hands it on as `db.<adapter>`. The `cache` module, the data settings under
 `data.cache` and the bridge's cache messages keep their names; they are the policy and the wire, not the port.
+The rows the port stores (`CacheModelMap`) and the queries it answers (`CacheQueryMap`) are declared here, and
+`@chatic/bridge-messages` re-exports them for the cache messages that carry them.
 
 `@chatic/runtime` re-exports these types from the modules that used to define them (`src/engine/ports.ts`,
 `src/api/host/`), under the same names, and so do `@chatic/runtime` and `@chatic/runtime`, which
@@ -64,11 +72,11 @@ from here.
 - **Types only.** No value, no function, nothing that runs. A bundler or a test runner never has to
   resolve this package: every import of it is erased. The one value the host ports need,
   `HOST_PORT_NAMES`, stays in `@chatic/runtime` (`src/api/host/ports.ts`), which publishes the ports.
-- **Below the runtime, above the core.** Tagged `layer:contract · platform:any · formfactor:any`. It may
-  take types from `layer:foundation` and `layer:core-lib` packages and nothing else; the core packages
-  may not depend on it. The root `eslint.config.mjs` holds both: the layer constraint, and a
-  `no-restricted-imports` block that lets this package import a `@chatic/*` package only with
-  `import type`.
+- **The lowest layer.** Tagged `layer:contract · platform:any · formfactor:any`, below the foundation and the
+  core packages, which take their port types from here
+  ([ADR-0447](../../../docs/adr/0447-port-contracts-have-one-source-and-two-error-conventions.md)). It imports
+  no other `@chatic/*` package; the root `eslint.config.mjs` holds that as the layer constraint, and a
+  `no-restricted-imports` block refuses `@chatic/bridge-messages` here outright.
 - **Domain types, not bridge payloads.** `@chatic/bridge-messages` is refused outright. A port member
   that used to take a bridge payload takes a domain type of the same shape declared here
   (`PickedAttachments`, not `OnPickAttachmentsPayload`), so an implementation outside a WebView does not
@@ -90,9 +98,9 @@ than a platform-neutral model:
   the envelope's optional `refId`, `version` and `nonce` — because a screen's handler takes that message
   as it is.
 - `StoreProduct` and `StorePurchase` are `react-native-iap`'s types (above).
-- `DbPort` (`CachePort`) is `@chatic/data-*`'s `DbPort` (`LocalCachePorts`), keyed by the bridge's `CacheType`, and `FilesPort`'s
-  `put` and `putShellFile` come from `@chatic/data-*`'s upload types, which import bridge-messages: the
-  wire vocabulary still reaches a contract reader through `@chatic/data-*`.
+- The cache rows (`db/views.ts`) are the backend API's views (`@lemoncloud/chatic-socials-api`,
+  `@lemoncloud/chatic-backend-api`) with the cache's own fields, imported as types: they are what the server
+  sends and what every cache engine stores.
 - `SmsResult`, `UrlMetadata` and `ContactsReadout` carry a `success` flag or a `permission` field the
   way the shell reports them.
 

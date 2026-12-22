@@ -21,6 +21,9 @@
     "include": ["src/**/*.ts"],
     "references": [
         {
+            "path": "../../../contracts/ports/tsconfig.lib.json"
+        },
+        {
             "path": "../../../foundation/bridge-messages/tsconfig.lib.json"
         }
     ]

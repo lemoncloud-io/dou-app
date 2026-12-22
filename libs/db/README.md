@@ -25,7 +25,7 @@ import the family package that holds the name.
 ## Purpose
 
 `@chatic/data-*` says what a cache is; this lib says where it lives. It implements five ports that
-`libs/core/data/local/src/ports/` owns — `CacheStorage<TType>`, `IIndexedDB`, `IndexedDbQueryExecutor`,
+`@chatic/ports` declares and `libs/core/data/local/src/ports/` re-exports — `CacheStorage<TType>`, `IIndexedDB`, `IndexedDbQueryExecutor`,
 `IGlobalCacheSearchSource` and `ICacheMetricsSource` — and exports nothing else of consequence.
 
 Outside the family, four places import a web or bridge engine at all — three of them build engines:

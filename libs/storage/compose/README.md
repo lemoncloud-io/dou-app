@@ -1,10 +1,10 @@
 # @chatic/storage-compose
 
 **The `KeyValueStore` contract and the stores that wrap another store.** Every member of the `storage/*`
-family implements `KeyValueStore`; this package declares it, and holds the wrappers that change how a
+family implements `KeyValueStore`; this package re-exports it from `@chatic/ports`, and holds the wrappers that change how a
 store behaves without being a medium of their own ([ADR-0375](../../../docs/adr/0375-platform-implementations-live-in-libs-as-families-of-one-port.md)).
 
-Tags: `layer:foundation` · `platform:any` · `formfactor:any`. It imports nothing from the workspace.
+Tags: `layer:foundation` · `platform:any` · `formfactor:any`. It imports nothing from the workspace but the contract's types (`@chatic/ports`).
 
 | Export                | Does                                                                                                   |
 | --------------------- | ------------------------------------------------------------------------------------------------------ |
@@ -14,10 +14,9 @@ Tags: `layer:foundation` · `platform:any` · `formfactor:any`. It imports nothi
 | `SwitchableStore`     | forwards to whichever store it points at — for state wired at import time, before the entry point runs |
 | `asDomStorage(store)` | the store seen as a DOM `Storage` (`DomStorageAdapter`), for code that only takes that shape           |
 
-**Why the contract lives here and not only in `@chatic/ports`.** The core packages declare their ports
-against `KeyValueStore` (the session's `secret` and `plain`), and a core package may not depend on
-`layer:contract`. So the type is declared in this foundation package and `@chatic/ports` re-exports it
-beside `StoragePorts`; an implementation can take it from either.
+**The contract is declared in `@chatic/ports`.** It is the lowest layer, so the core packages and this one take
+`KeyValueStore` from there ([ADR-0447](../../../docs/adr/0447-port-contracts-have-one-source-and-two-error-conventions.md)); this package re-exports it under the same name, so an
+implementation can take it from either.
 
 The contract and its rules are in [the storage family README](../README.md#the-contract).
 

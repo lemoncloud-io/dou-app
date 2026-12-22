@@ -1,8 +1,7 @@
-import type { AuthPlatformPorts } from '@chatic/auth';
-import type { DbPort } from '@chatic/data-local';
-import type { SessionStoragePorts } from '@chatic/session';
-import type { KeyValueStore } from '@chatic/storage-compose';
-import type { TransportPlatformPorts } from '@chatic/transport';
+import type { AuthPlatformPorts } from './auth';
+import type { DbPort } from './db/table';
+import type { KeyValueStore, SessionStoragePorts, StoragePorts } from './storage';
+import type { TransportPlatformPorts } from './transport';
 
 export interface ForegroundPort {
     read(): boolean;
@@ -13,21 +12,9 @@ export interface DeviceStorePort {
     device: KeyValueStore;
 }
 
-export type { KeyValueStore };
-
-export interface StoragePorts {
-    secret: KeyValueStore;
-    plain: KeyValueStore;
-    device: KeyValueStore;
-    tab: KeyValueStore;
-}
-
-export type StorageRole = keyof StoragePorts;
-
 export type StoragePort = SessionStoragePorts & DeviceStorePort & Pick<StoragePorts, 'tab'>;
 export type TransportPort = TransportPlatformPorts;
 export type AuthPort = AuthPlatformPorts;
-export type { DbPort };
 export type CachePort = DbPort;
 
 export interface RuntimePorts {

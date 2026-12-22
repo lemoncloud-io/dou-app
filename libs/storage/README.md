@@ -50,12 +50,13 @@ importer names the one that holds what it uses.
 
 Every package but `file`, `safe-storage`, `mmkv` and `keychain` is `layer:foundation`: `@chatic/session` and
 `@chatic/auth` (core) import the stores, and a core package may depend on the foundation but not on an
-adapter or a contract. The web stores stay `platform:any` because they fall back to memory where web
+adapter; it takes `KeyValueStore` from the contract (`@chatic/ports`, ADR-0447). The web stores stay `platform:any` because they fall back to memory where web
 storage does not exist, and the session's default store is one of them. `memory` and `file` were built
 first, for the Node runtime; `MemoryStore` joined `memory`, where the functional store already lived.
 
 The four roles a runtime fills — `secret`, `plain`, `device`, `tab`, a store each — are `StoragePorts`
-in [`@chatic/ports`](../contracts/ports/README.md), which also re-exports `KeyValueStore`.
+in [`@chatic/ports`](../contracts/ports/README.md), which declares `KeyValueStore` too; `@chatic/storage-compose`
+re-exports it.
 
 ## The contract
 

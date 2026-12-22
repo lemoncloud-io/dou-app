@@ -1,44 +1,8 @@
-import type {
-    CacheModelOf,
-    CacheQueryOf,
-    CacheType,
-    ChatMediaCounts,
-    ChatMediaFillItem,
-    ChatMediaKind,
-    ChatMediaPage,
-    LastChatItem,
-} from '@chatic/bridge-messages';
-import type { DataContext, DataContextProvider } from '@chatic/data-model';
+import type { CacheModelOf, CacheType, DataContext, DataContextProvider, DbTable } from '@chatic/ports';
 import { stableHash } from '../stableHash';
 import { resolveScopedContext } from './policy';
 
-export interface DbTable<TType extends CacheType> {
-    save(id: string, item: CacheModelOf<TType>): Promise<CacheModelOf<TType>>;
-    saveAll(items: CacheModelOf<TType>[]): Promise<CacheModelOf<TType>[]>;
-    load(id: string): Promise<CacheModelOf<TType> | null>;
-    loadMany(ids: string[]): Promise<CacheModelOf<TType>[]>;
-    loadAll(options?: CacheQueryOf<TType>): Promise<CacheModelOf<TType>[]>;
-    delete(id: string): Promise<void>;
-    deleteAll(ids: string[]): Promise<void>;
-    clearAll(): Promise<void>;
-    clearByChannelId(channelId: string): Promise<void>;
-    loadLastPerChannel?(channelIds: string[]): Promise<LastChatItem[] | null>;
-
-    canQueryChatMedia?(): boolean;
-
-    loadChatMedia?(query: ChatMediaQuery): Promise<ChatMediaPage | null>;
-
-    countChatMedia?(channelId: string): Promise<ChatMediaCounts | null>;
-
-    saveChatMediaEntries?(items: ChatMediaFillItem[], version: number): Promise<void>;
-}
-
-export interface ChatMediaQuery {
-    channelId: string;
-    kind: ChatMediaKind;
-    cursorNo?: number;
-    limit: number;
-}
+export type { ChatMediaQuery, DbTable } from '@chatic/ports';
 
 export type CacheStorageItem<TType extends CacheType> = CacheModelOf<TType>;
 
