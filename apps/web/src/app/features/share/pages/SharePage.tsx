@@ -1,55 +1,62 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import { ListRow, ModalTopBar } from '@chatic/design-system-patterns-mobile';
+import { MOTION_DURATION_MS } from '@chatic/design-system-patterns-mobile';
 import { PickedFileStrip } from '@chatic/design-system-chat-mobile';
-import { IconChevronRight, IconClose, IconSend, IconSpinner } from '@chatic/design-system-assets/icons';
+import { IconSpinner } from '@chatic/design-system-assets/icons';
 import { IMAGE_MESSAGE_SLOT_MAX, judgeChatAttachments, type ShellFileRef } from '@chatic/runtime-react';
 
-import { ROUTES } from '../../../routes/paths';
 import { PHONE_SENDS } from '../../../utils';
-import { DestinationPicker } from '../components/DestinationPicker';
+import { DestinationPicker, SHARE_DESTINATION_MAX } from '../components/DestinationPicker';
 import { DestinationSender } from '../components/DestinationSender';
-import { ShareOptionSheet } from '../components/ShareOptionSheet';
-import { useShareCloud } from '../hooks/useShareCloud';
+import { ShareSheetFooter } from '../components/ShareSheetFooter';
+import { ShareSheetFrame } from '../components/ShareSheetFrame';
+import { useCurrentCloudName } from '../hooks/useCurrentCloudName';
 import { useShareDestinations } from '../hooks/useShareDestinations';
 import { useShareIntake } from '../hooks/useShareIntake';
 import { useShareSend } from '../hooks/useShareSend';
+import type { ShareHandoff } from '../lib/shareHandoff';
 
-export const SHARE_DESTINATION_MAX = 5;
+interface SharePageProps {
+    handoff: ShareHandoff;
+    onLeave: () => void;
+}
 
-const ICON_ACTION = 'flex size-11 items-center justify-center text-foreground disabled:text-placeholder';
-
-export const SharePage = () => {
+export const SharePage = ({ handoff, onLeave }: SharePageProps) => {
     const { t } = useTranslation();
     const { toast } = useToast();
-    const navigate = useNavigate();
-    const [params, setParams] = useSearchParams();
-    const id = params.get('id');
-    const picking = params.get('to') === '1';
+    const { id } = handoff;
     const state = useShareIntake(id);
-    const cloud = useShareCloud();
+    const cloudName = useCurrentCloudName();
     const { destinations, isLoading: isDestinationsLoading } = useShareDestinations();
-    const { register, send, isSending } = useShareSend(id);
+
+    const [open, setOpen] = useState(true);
+    const leavingRef = useRef(false);
+    const leaveTimerRef = useRef<number | undefined>(undefined);
+    const leave = useCallback(() => {
+        if (leavingRef.current) return;
+        leavingRef.current = true;
+        setOpen(false);
+        leaveTimerRef.current = window.setTimeout(() => {
+            leaveTimerRef.current = undefined;
+            onLeave();
+        }, MOTION_DURATION_MS.slow);
+    }, [onLeave]);
+    // ratchet-allow useEffect -- a sheet unmounted before it finished closing must not report a late leave
+    useEffect(() => () => window.clearTimeout(leaveTimerRef.current), []);
+
+    const { register, send, isSending } = useShareSend(id, { onSent: leave });
 
     const [removed, setRemoved] = useState<ReadonlySet<string>>(() => new Set());
-    const [selectedIds, setSelectedIds] = useState<string[]>([]);
+    const [pickedIds, setPickedIds] = useState<string[] | null>(null);
     const [message, setMessage] = useState('');
-    const [sheet, setSheet] = useState<'cloud' | 'place' | null>(null);
 
     useEffect(() => {
         if (state.status !== 'empty') return;
         if (id) toast({ title: t('share.nothingToShare') });
-        navigate(ROUTES.home, { replace: true });
-    }, [state.status, id, navigate, toast, t]);
-
-    const dropPicksIf = (switched: boolean) => {
-        if (switched) setSelectedIds([]);
-    };
-
-    const close = () => navigate(ROUTES.home, { replace: true });
+        onLeave();
+    }, [state.status, id, onLeave, toast, t]);
 
     const intake = state.status === 'ready' ? state.intake : null;
     const items = useMemo<ShellFileRef[]>(
@@ -64,168 +71,109 @@ export const SharePage = () => {
     const content = [message.trim(), intake?.text].filter(Boolean).join('\n');
 
     const byId = useMemo(() => new Map(destinations.map(destination => [destination.id, destination])), [destinations]);
+    const sentIds = useMemo(() => handoff.sent.filter(room => byId.has(room)), [handoff.sent, byId]);
+    const selectedIds = pickedIds ?? handoff.to.filter(room => byId.has(room)).slice(0, SHARE_DESTINATION_MAX);
     const selected = selectedIds.flatMap(selectedId => byId.get(selectedId) ?? []);
-    const canSend =
-        selected.length > 0 && (accepted.length > 0 || content.length > 0) && !isSending && !cloud.isSwitching;
-
-    const cloudName = cloud.clouds.find(option => option.id === cloud.selectedCloudId)?.name ?? '';
-    const placeName = cloud.places.find(option => option.id === cloud.selectedPlaceId)?.name ?? '';
-
-    if (picking) {
-        return (
-            <DestinationPicker
-                destinations={destinations}
-                isLoading={isDestinationsLoading}
-                initial={selectedIds}
-                max={SHARE_DESTINATION_MAX}
-                onCancel={() => navigate(-1)}
-                onDone={ids => {
-                    setSelectedIds(ids);
-                    navigate(-1);
-                }}
-            />
-        );
-    }
+    const handoffNote = handoff.reason && t(`share.handoff.${handoff.reason}`);
+    const canSend = !!intake && selected.length > 0 && (accepted.length > 0 || content.length > 0) && !isSending;
 
     return (
-        <div className="flex h-full flex-col bg-background">
-            <ModalTopBar
+        <>
+            <ShareSheetFrame
+                open={open}
+                onOpenChange={next => !next && leave()}
                 title={t('share.title')}
-                leftSlot={
-                    <button
-                        type="button"
-                        onClick={close}
-                        disabled={isSending}
-                        aria-label={t('share.close')}
-                        className={ICON_ACTION}
-                    >
-                        <IconClose className="size-6" />
-                    </button>
+                subtitle={t('share.subtitle', { cloud: cloudName, max: SHARE_DESTINATION_MAX })}
+                trailing={
+                    <span className="shrink-0 text-[14px] font-medium tabular-nums text-description">
+                        {t('share.count', { count: selected.length, max: SHARE_DESTINATION_MAX })}
+                    </span>
                 }
-                rightSlot={
-                    intake && (
-                        <button
-                            type="button"
-                            onClick={() => void send({ destinations: selected, files: accepted, content })}
-                            disabled={!canSend}
-                            aria-label={t('share.send')}
-                            className={ICON_ACTION}
-                        >
-                            {isSending ? (
-                                <IconSpinner className="size-5 animate-spin" />
-                            ) : (
-                                <IconSend className="size-6" />
-                            )}
-                        </button>
+                closeLabel={t('share.close')}
+                closeDisabled={isSending}
+                footer={
+                    (intake || state.status === 'loading') && (
+                        <ShareSheetFooter
+                            value={message}
+                            onChange={setMessage}
+                            placeholder={t('share.messagePlaceholder')}
+                            sendLabel={
+                                selected.length > 0 ? t('share.sendTo', { count: selected.length }) : t('share.send')
+                            }
+                            canSend={canSend}
+                            isSending={isSending}
+                            onSend={() => void send({ destinations: selected, files: accepted, content })}
+                            attachments={
+                                intake ? (
+                                    <>
+                                        {intake.text && (
+                                            <p className="line-clamp-2 whitespace-pre-wrap break-words rounded-2xl bg-muted px-3 py-2 text-[14px] text-foreground">
+                                                {intake.text}
+                                            </p>
+                                        )}
+                                        <PickedFileStrip
+                                            files={accepted.map(item => ({
+                                                id: item.uri,
+                                                name: item.name,
+                                                size: item.size,
+                                            }))}
+                                            onRemove={uri => setRemoved(prev => new Set(prev).add(uri))}
+                                            removeLabel={name => t('chat.attach.removeFile', { name })}
+                                            label={t('share.title')}
+                                        />
+                                        {notSent.length > 0 && (
+                                            <p className="text-[13px] text-description">
+                                                {t('share.notSent', { names: notSent.join(', ') })}
+                                            </p>
+                                        )}
+                                    </>
+                                ) : (
+                                    <div role="status" className="flex items-center gap-2 text-[14px] text-description">
+                                        <IconSpinner className="size-4 animate-spin" />
+                                        {t('share.preparing')}
+                                    </div>
+                                )
+                            }
+                        />
                     )
                 }
-                divider
-            />
-
-            {state.status === 'loading' && (
-                <div className="flex flex-1 flex-col items-center justify-center gap-3 text-description" role="status">
-                    <IconSpinner className="size-6 animate-spin" />
-                    <p className="text-[14px]">{t('share.preparing')}</p>
-                </div>
-            )}
-
-            {state.status === 'error' && (
-                <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
-                    <p className="text-[15px] text-foreground">{t('share.loadFailed')}</p>
-                    <button
-                        type="button"
-                        onClick={state.retry}
-                        disabled={state.retrying}
-                        className="flex items-center gap-2 rounded-full bg-muted px-4 py-2 text-[14px] font-medium text-foreground disabled:opacity-60"
+            >
+                {handoffNote && (
+                    <p
+                        role="status"
+                        className="mx-4 mb-1 mt-1 rounded-xl bg-secondary px-3 py-2 text-[14px] leading-5 text-foreground"
                     >
-                        {state.retrying && <IconSpinner className="size-4 animate-spin" />}
-                        {t('share.retry')}
-                    </button>
-                </div>
-            )}
+                        {handoffNote}
+                    </p>
+                )}
 
-            {intake && (
-                <div className="flex flex-1 flex-col overflow-y-auto pb-[calc(var(--safe-bottom,0px)+1rem)]">
-                    <ListRow
-                        title={t('share.cloud')}
-                        subtitle={cloudName}
-                        trailing={<IconChevronRight className="size-5 text-description" />}
-                        onClick={() => setSheet('cloud')}
-                        disabled={cloud.isSwitching || isSending}
-                    />
-                    {!cloud.isRelay && (
-                        <ListRow
-                            title={t('share.place')}
-                            subtitle={placeName}
-                            trailing={<IconChevronRight className="size-5 text-description" />}
-                            onClick={() => setSheet('place')}
-                            disabled={cloud.isSwitching || isSending}
-                        />
-                    )}
-                    <ListRow
-                        title={t('share.to')}
-                        subtitle={
-                            selected.length > 0
-                                ? selected.map(destination => destination.title).join(', ')
-                                : t('share.toPlaceholder')
-                        }
-                        trailing={
-                            cloud.isSwitching ? (
-                                <IconSpinner className="size-5 animate-spin text-description" />
-                            ) : (
-                                <IconChevronRight className="size-5 text-description" />
-                            )
-                        }
-                        onClick={() => setParams({ id: id ?? '', to: '1' })}
-                        disabled={cloud.isSwitching || isSending}
-                    />
-
-                    <div className="flex flex-col gap-4 px-4 pt-2">
-                        <textarea
-                            value={message}
-                            onChange={event => setMessage(event.target.value)}
-                            placeholder={t('share.messagePlaceholder')}
-                            aria-label={t('share.messagePlaceholder')}
-                            rows={3}
-                            disabled={isSending}
-                            className="w-full resize-none rounded-2xl bg-secondary px-4 py-3 text-[15px] text-foreground placeholder:text-placeholder focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground/40"
-                        />
-                        {intake.text && (
-                            <p className="whitespace-pre-wrap break-words rounded-2xl bg-muted px-4 py-3 text-[15px] text-foreground">
-                                {intake.text}
-                            </p>
-                        )}
-                        <PickedFileStrip
-                            files={accepted.map(item => ({ id: item.uri, name: item.name, size: item.size }))}
-                            onRemove={uri => setRemoved(prev => new Set(prev).add(uri))}
-                            removeLabel={name => t('chat.attach.removeFile', { name })}
-                            label={t('share.title')}
-                        />
-                        {notSent.length > 0 && (
-                            <p className="text-[13px] text-description">
-                                {t('share.notSent', { names: notSent.join(', ') })}
-                            </p>
-                        )}
+                {state.status === 'error' && (
+                    <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-16 text-center">
+                        <p className="text-[15px] text-foreground">{t('share.loadFailed')}</p>
+                        <button
+                            type="button"
+                            onClick={state.retry}
+                            disabled={state.retrying}
+                            className="flex items-center gap-2 rounded-full bg-muted px-4 py-2 text-[14px] font-medium text-foreground disabled:opacity-60"
+                        >
+                            {state.retrying && <IconSpinner className="size-4 animate-spin" />}
+                            {t('share.retry')}
+                        </button>
                     </div>
-                </div>
-            )}
+                )}
 
-            <ShareOptionSheet
-                open={sheet === 'cloud'}
-                onOpenChange={open => setSheet(open ? 'cloud' : null)}
-                title={t('share.cloud')}
-                options={cloud.clouds}
-                selectedId={cloud.selectedCloudId}
-                onSelect={cid => void cloud.changeCloud(cid).then(dropPicksIf)}
-            />
-            <ShareOptionSheet
-                open={sheet === 'place'}
-                onOpenChange={open => setSheet(open ? 'place' : null)}
-                title={t('share.place')}
-                options={cloud.places}
-                selectedId={cloud.selectedPlaceId}
-                onSelect={sid => void cloud.changePlace(sid).then(dropPicksIf)}
-            />
+                {(intake || state.status === 'loading') && (
+                    <DestinationPicker
+                        destinations={destinations}
+                        isLoading={isDestinationsLoading}
+                        selected={selectedIds}
+                        sent={sentIds}
+                        onChange={setPickedIds}
+                        max={SHARE_DESTINATION_MAX}
+                        disabled={isSending}
+                    />
+                )}
+            </ShareSheetFrame>
 
             {selected.map(destination => (
                 <DestinationSender
@@ -234,6 +182,6 @@ export const SharePage = () => {
                     register={register}
                 />
             ))}
-        </div>
+        </>
     );
 };

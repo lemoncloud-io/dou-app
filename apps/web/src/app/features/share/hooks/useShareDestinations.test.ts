@@ -5,15 +5,22 @@ import { matchDestinations, useShareDestinations, type ShareDestination } from '
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
         session: {
-            useSessionSelection: () => ({ selectedCloudId: 'cloud-a', selectedSiteId: 'place-1' }),
-            useSessionIdentity: () => ({ userId: 'me' }),
+            useSessionSelection: () => ({ selectedCloudId: 'cloud-a', selectedSiteId: mockSessionSiteId }),
+            useUidInCloud: () => 'me',
         },
     })
 );
+let mockSessionSiteId: string | null;
+let mockPlaces: Array<{ id: string }>;
+const mockHomeChannelsFor = jest.fn();
 let mockPlaceChannels: Array<Record<string, unknown>>;
 let mockSelfChannels: Array<Record<string, unknown>>;
 jest.mock('../../../hooks', () => ({
-    useHomeChannels: () => ({ channels: mockPlaceChannels, isLoading: false }),
+    useHomeChannels: (sid: string | null) => {
+        mockHomeChannelsFor(sid);
+        return { channels: mockPlaceChannels, isLoading: false };
+    },
+    useActiveCloudPlaces: () => ({ places: mockPlaces, isLoading: false }),
     useActiveCloudData: () => ({ myJoins: new Map() }),
     useMyProfile: () => ({ profile: { nick: 'Me', thumbnail: 'me.png' } }),
 }));
@@ -24,6 +31,9 @@ jest.mock('../../channels/hooks', () => ({
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
 beforeEach(() => {
+    mockSessionSiteId = 'place-1';
+    mockPlaces = [{ id: 'place-9' }];
+    mockHomeChannelsFor.mockClear();
     mockSelfChannels = [{ id: 'self', cid: 'cloud-a', stereo: 'self', ownerId: 'me', memberIds: ['me'] }];
     mockPlaceChannels = [
         { id: 'ch-1', cid: 'cloud-a', sid: 'place-1', stereo: 'public', name: 'General' },
@@ -34,6 +44,17 @@ beforeEach(() => {
 });
 
 describe('useShareDestinations', () => {
+    it.each([
+        ['the room the share started from', 'place-2', 'place-2'],
+        ['the first place, as home does', undefined, 'place-9'],
+    ])('lists a place when the session has none selected yet: %s', (_, roomPlaceId, expected) => {
+        mockSessionSiteId = null;
+
+        renderHook(() => useShareDestinations(roomPlaceId));
+
+        expect(mockHomeChannelsFor).toHaveBeenLastCalledWith(expected);
+    });
+
     it("lists notes-to-self, then 1:1s, then the place's rooms, named and pictured as home shows them", () => {
         const { result } = renderHook(() => useShareDestinations());
 

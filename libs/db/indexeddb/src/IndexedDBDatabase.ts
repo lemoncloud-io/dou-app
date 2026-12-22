@@ -4,9 +4,13 @@ import type {
     CursorQueryOptions,
     IndexedDbConnection,
     IndexedDbChatMediaFill,
+    IndexedDbChatSearchShard,
     IndexedDbRow,
     IndexedDbWriteBatch,
 } from '@chatic/data-local';
+
+import { chatSearchEntry, chatSearchMerges, entryDrop, mergeShardEntries, sameEntry } from './chatSearchShards';
+import type { IndexedDbChatSearchMerge } from '@chatic/data-local';
 
 const DB_NAME = 'ChaticWebCacheDB';
 const DB_VERSION = 4;
@@ -18,6 +22,43 @@ export const CHAT_MEDIA_INDEX = 'chat_media_index';
 export const UNSENT_CHAT_NO = 0;
 
 const OPEN_ATTEMPTS = 3;
+
+const shardMerger = (store: IDBObjectStore) => {
+    const shards = new Map<
+        string,
+        { loaded: boolean; value?: IndexedDbChatSearchShard; queued: IndexedDbChatSearchMerge[] }
+    >();
+    const apply = (key: string, merge: IndexedDbChatSearchMerge) => {
+        const state = shards.get(key)!;
+        const change = mergeShardEntries(state.value, merge);
+        if (!change) return;
+        if ('put' in change) {
+            state.value = change.put;
+            store.put(change.put);
+        } else {
+            state.value = undefined;
+            store.delete(change.delete);
+        }
+    };
+    return (merge: IndexedDbChatSearchMerge): void => {
+        const key = merge.shard.key;
+        const state = shards.get(key);
+        if (state?.loaded) return apply(key, merge);
+        if (state) {
+            state.queued.push(merge);
+            return;
+        }
+        shards.set(key, { loaded: false, queued: [merge] });
+        const read = store.get(key);
+        read.onsuccess = () => {
+            const loaded = shards.get(key)!;
+            loaded.loaded = true;
+            loaded.value = read.result as IndexedDbChatSearchShard | undefined;
+            const queued = loaded.queued.splice(0);
+            queued.forEach(next => apply(key, next));
+        };
+    };
+};
 
 export class IndexedDBDatabase implements IndexedDbConnection {
     private dbPromise: Promise<IDBDatabase>;
@@ -152,6 +193,35 @@ export class IndexedDBDatabase implements IndexedDbConnection {
         return this.readOperation<IndexedDbRow<TType> | undefined>(store => store.get(key));
     }
 
+    async loadKeys<T>(keys: string[]): Promise<Array<T | undefined>> {
+        if (keys.length === 0) return [];
+        const db = await this.getDB();
+        const store = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME);
+        return Promise.all(keys.map(key => this.promisifyRequest(store.get(key) as IDBRequest<T | undefined>)));
+    }
+
+    async distinctIndexKeys(indexName: string, range: IDBKeyRange): Promise<IDBValidKey[]> {
+        const db = await this.getDB();
+        return new Promise<IDBValidKey[]>((resolve, reject) => {
+            const request = db
+                .transaction(STORE_NAME, 'readonly')
+                .objectStore(STORE_NAME)
+                .index(indexName)
+                .openKeyCursor(range, 'nextunique');
+            const keys: IDBValidKey[] = [];
+            request.onsuccess = () => {
+                const cursor = request.result;
+                if (!cursor) {
+                    resolve(keys);
+                    return;
+                }
+                keys.push(cursor.key);
+                cursor.continue();
+            };
+            request.onerror = () => reject(request.error);
+        });
+    }
+
     async loadAll<TType extends CacheType>(
         indexName: string,
         key: IDBValidKey | IDBKeyRange
@@ -244,9 +314,47 @@ export class IndexedDBDatabase implements IndexedDbConnection {
         const done = this.promisifyTransaction(tx);
         try {
             const store = tx.objectStore(STORE_NAME);
+            const mergeShard = shardMerger(store);
+            const merges = (batch.mergeSearchShards ?? []).map(merge => ({ ...merge, entries: { ...merge.entries } }));
+            const applyMerges = () =>
+                merges
+                    .filter(
+                        merge =>
+                            Object.keys(merge.entries).length > 0 ||
+                            merge.dropIds?.length ||
+                            merge.dropAtOrBelow !== undefined
+                    )
+                    .forEach(mergeShard);
+            const drops = batch.dropSearchEntries ?? [];
+            const written = new Map<string, IndexedDbChatSearchMerge>();
+            for (const merge of merges) for (const id of Object.keys(merge.entries)) written.set(id, merge);
+            let pendingDrops = drops.length;
+            drops.forEach(rowKey => {
+                const read = store.get(rowKey);
+                read.onsuccess = () => {
+                    const row = read.result as IndexedDbRow<'chat'> | undefined;
+                    if (row) {
+                        const drop = entryDrop(row);
+                        const next = written.get(row.id);
+                        if (!next || next.shard.key !== drop.shard.key) mergeShard(drop);
+                        else if (sameEntry(next.entries[row.id], chatSearchEntry(row.data, row.chat_no ?? 0))) {
+                            delete next.entries[row.id];
+                        }
+                    }
+                    if (--pendingDrops === 0) applyMerges();
+                };
+            });
             batch.deleteKeys?.forEach(key => store.delete(key));
             batch.deleteRanges?.forEach(range => store.delete(range));
             batch.put?.forEach(record => store.put(record));
+            if (drops.length === 0) applyMerges();
+            batch.fillSearchRows?.forEach(rowKey => {
+                const read = store.get(rowKey);
+                read.onsuccess = () => {
+                    const row = read.result as IndexedDbRow<'chat'> | undefined;
+                    if (row) chatSearchMerges(row, [row], { onlyAbsent: true }).forEach(mergeShard);
+                };
+            });
         } catch (error) {
             done.catch(() => undefined);
             tx.abort();

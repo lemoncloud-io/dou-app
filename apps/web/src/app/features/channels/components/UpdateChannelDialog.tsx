@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/logger';
 import { AVATAR_IMAGE, prepareImage } from '@chatic/host-web-browser';
-import { FloatingButton, ProfileAvatar, Text, TextField } from '@chatic/design-system-components-mobile';
+import { cn } from '@chatic/design-system-primitives';
+import { FloatingButton, ProfileAvatar, Text, TextField, Textarea } from '@chatic/design-system-components-mobile';
 import { ModalTopBar } from '@chatic/design-system-patterns-mobile';
 import {
     Dialog,
@@ -13,6 +14,7 @@ import {
 } from '@chatic/design-system-primitives/components/ui/dialog';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
+import { useKeyboardOpen } from '../../../ui/hooks/useKeyboardOpen';
 import { KeyboardSafeAreaSpacer } from '../../../ui/layouts/KeyboardSafeAreaSpacer';
 import { useChannel, useChannelMutations } from '../hooks';
 
@@ -23,7 +25,11 @@ interface UpdateChannelDialogProps {
 }
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
-const NAME_MAX = 20;
+const CHANNEL_NAME_MAX = 20;
+const CHANNEL_DESC_MAX = 250;
+
+const DESC_BOX_HEIGHT = 116;
+const SHRINK_TRANSITION = 'duration-[250ms] ease-out motion-reduce:transition-none';
 
 const logImageEncodeFailure = (error: unknown, file: File): void =>
     logger.warn('CHANNEL', 'channel image encoding failed', {
@@ -36,12 +42,16 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
     const { channel } = useChannel(channelId ?? null);
     const { updateChannel, isPending } = useChannelMutations();
     const { toast } = useToast();
+    const isTyping = useKeyboardOpen();
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const isOwner = !!channel?.isOwner;
     const roomName = channel?.name ?? '';
+    const roomDesc = (channel?.desc ?? '').trim();
+    const roomThumbnail = channel?.thumbnail ?? '';
 
     const [name, setName] = useState('');
+    const [desc, setDesc] = useState('');
     const [thumbnail, setThumbnail] = useState('');
     const [imageSizeError, setImageSizeError] = useState(false);
     const seededRef = useRef(false);
@@ -49,7 +59,8 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
     useEffect(() => {
         if (open && channel && !seededRef.current) {
             seededRef.current = true;
-            setName('');
+            setName(channel.name ?? '');
+            setDesc((channel.desc ?? '').trim());
             setThumbnail(channel.thumbnail ?? '');
             setImageSizeError(false);
         } else if (!open) {
@@ -57,12 +68,20 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
         }
     }, [open, channel]);
 
-    const trimmed = name.trim();
-    const isNameDirty = trimmed.length > 0 && trimmed !== roomName;
-    const isImageDirty = thumbnail !== (channel?.thumbnail ?? '');
-    const isDirty = isNameDirty || isImageDirty;
+    const trimmedName = name.trim();
+    const trimmedDesc = desc.trim();
+    const isNameDirty = trimmedName.length > 0 && trimmedName !== roomName;
+    const isDescDirty = trimmedDesc !== roomDesc;
+    const isImageDirty = thumbnail !== roomThumbnail;
+    const isDirty = isNameDirty || isDescDirty || isImageDirty;
     const pending = isPending.update;
-    const canSubmit = isOwner && name.length <= NAME_MAX && isDirty && !pending;
+    const canSubmit =
+        isOwner &&
+        trimmedName.length > 0 &&
+        name.length <= CHANNEL_NAME_MAX &&
+        desc.length <= CHANNEL_DESC_MAX &&
+        isDirty &&
+        !pending;
 
     const handleImageClick = () => fileInputRef.current?.click();
 
@@ -90,9 +109,10 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
         try {
             await updateChannel({
                 channelId,
-                ...(isNameDirty && { name: trimmed }),
+                ...(isNameDirty && { name: trimmedName }),
+                ...(isDescDirty && { desc: trimmedDesc }),
                 ...(isImageDirty && { thumbnail }),
-            } as never);
+            });
             toast({ title: t('updateChannel.success') });
             onOpenChange(false);
         } catch (error) {
@@ -100,8 +120,6 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
             toast({ title: t('updateChannel.error'), variant: 'destructive' });
         }
     };
-
-    const namePlaceholder = roomName || t('updateChannel.namePlaceholder');
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -112,34 +130,55 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
                 style={{ paddingTop: 0, paddingBottom: 0 }}
             >
                 <DialogTitle className="sr-only">{t('updateChannel.readOnlyTitle')}</DialogTitle>
-                <DialogDescription className="sr-only">Update room info</DialogDescription>
+                <DialogDescription className="sr-only">{t('updateChannel.descHint')}</DialogDescription>
 
                 <div className="flex h-full w-full flex-col">
                     <ModalTopBar
                         title={t('updateChannel.readOnlyTitle')}
                         onClose={() => onOpenChange(false)}
-                        closeLabel={t('updateChannel.close')}
+                        closeLabel={t('common.close')}
                     />
 
-                    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-                        <div className="flex flex-col gap-2 px-4 py-4">
-                            <Text
-                                as="h1"
-                                className="break-keep text-[21px] font-semibold leading-[1.35] tracking-[-0.5px] text-foreground"
-                            >
-                                {t('updateChannel.heading')}
-                            </Text>
-                        </div>
-
-                        <div className="flex flex-col items-center gap-1.5 py-6">
+                    <div
+                        className={cn(
+                            'flex min-h-0 flex-1 flex-col overflow-y-auto transition-[gap,padding]',
+                            SHRINK_TRANSITION,
+                            isTyping ? 'gap-6 py-4' : 'gap-8 py-6'
+                        )}
+                    >
+                        <div
+                            className={cn(
+                                'flex flex-col items-center px-4 transition-[gap]',
+                                SHRINK_TRANSITION,
+                                isTyping ? 'gap-0' : 'gap-2'
+                            )}
+                        >
                             <ProfileAvatar
                                 src={thumbnail || undefined}
                                 glyph="group"
                                 onSelect={isOwner ? handleImageClick : undefined}
                                 selectLabel={t('updateChannel.selectPhoto')}
                             />
+                            {isOwner && (
+                                <div
+                                    className={cn(
+                                        'grid transition-[grid-template-rows,opacity]',
+                                        SHRINK_TRANSITION,
+                                        isTyping ? 'grid-rows-[0fr] opacity-0' : 'grid-rows-[1fr] opacity-100'
+                                    )}
+                                    aria-hidden={isTyping}
+                                >
+                                    <div className="min-h-0 overflow-hidden">
+                                        <Text variant="caption" className="text-description">
+                                            {t('updateChannel.photoHint')}
+                                        </Text>
+                                    </div>
+                                </div>
+                            )}
                             {imageSizeError && (
-                                <Text className="text-[12px] text-destructive">{t('placeEdit.imageSizeError')}</Text>
+                                <Text variant="caption" className="text-destructive">
+                                    {t('placeEdit.imageSizeError')}
+                                </Text>
                             )}
                         </div>
 
@@ -147,9 +186,20 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
                             label={t('updateChannel.nameFieldLabel')}
                             value={name}
                             onChange={setName}
-                            maxLength={NAME_MAX}
-                            placeholder={namePlaceholder}
-                            description={t('updateChannel.nameHint')}
+                            maxLength={CHANNEL_NAME_MAX}
+                            placeholder={roomName || t('updateChannel.namePlaceholder')}
+                            disabled={!isOwner}
+                        />
+
+                        <Textarea
+                            label={t('updateChannel.descFieldLabel')}
+                            value={desc}
+                            onChange={value => setDesc(value.slice(0, CHANNEL_DESC_MAX))}
+                            maxLength={CHANNEL_DESC_MAX}
+                            placeholder={t('updateChannel.descPlaceholder')}
+                            description={t('updateChannel.descHint', { length: desc.length, max: CHANNEL_DESC_MAX })}
+                            height={DESC_BOX_HEIGHT}
+                            disabled={!isOwner}
                         />
 
                         {isOwner && (

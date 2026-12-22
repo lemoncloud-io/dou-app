@@ -15,7 +15,10 @@ const OPTIONS: ts.CompilerOptions = {
     moduleResolution: ts.ModuleResolutionKind.Bundler,
     lib: ['lib.es2022.d.ts'],
     types: [],
-    paths: { '@chatic/bridge-messages': [join(WORKSPACE, 'libs/foundation/bridge-messages/src/index.ts')] },
+    paths: {
+        '@chatic/bridge-messages': [join(WORKSPACE, 'libs/foundation/bridge-messages/src/index.ts')],
+        '@chatic/ports': [join(WORKSPACE, 'libs/contracts/ports/src/index.ts')],
+    },
 };
 
 const parsed = new Map<string, ts.SourceFile>();

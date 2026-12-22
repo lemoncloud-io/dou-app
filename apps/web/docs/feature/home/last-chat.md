@@ -75,12 +75,12 @@ only fail. The home row skips its `channel.get` for the same reason. It has two 
   asks for an older page straight away. The 30 rows home's catch-up caches are what let a room open
   on its newest messages without one (`apps/web-e2e` `chat-paging.spec.ts` holds this).
 - **Older pages until the gap closes** (`hooks/chatCatchUp.ts`) — when the newest page does not reach
-  the newest row the cache held, older pages of 50 follow until they do, so a room that gained more
+  the newest row the cache held, older pages of up to 52 numbers follow until they do, so a room that gained more
   than 30 messages while the reader was away keeps no hole between its old rows and its new ones. The
   server counts each page down from the cursor and returns the lowest number it counted; the walk
-  stops once that number is at or below the cached row plus one, at the start of history (0), after
-  five older pages (280 messages in all — past that the hole stays until the room is opened and
-  scrolled), or as soon as the selected cloud or account is no longer the one it started under.
+  stops once that number is at or below the cached row plus one, at the start of history (0), 250
+  numbers below the newest page (past that the hole shows as a gap in the room, unless 10 numbers or
+  fewer are left, which it closes too), or as soon as the selected cloud or account is no longer the one it started under.
   Every page is written through that cloud's own repositories; the older ones are marked `cursorIsRow` (the cursor
   is a number the previous page counted, so the coverage record runs right up to it), and go through
   one gate that lets two run at a time across every room, so a long absence in a big place does not
@@ -101,8 +101,10 @@ message. Home's own `useLastChats` still observes, while home is mounted.
 
 **What it does not close.** A hole whose newest rows reached the cache before the head moved — a
 reconnect's own catch-up wrote them — leaves the head no longer ahead, so nothing walks it. A walk cut
-short by a cloud switch or a failed page is not retried: its head is spent. Both are left to the room,
-which pages the hole when it is opened.
+short by a cloud switch or a failed page is not retried: its head is spent. Both are left to the room.
+What a stopped walk left shows there as a gap however small; so does any hole of more than 10 numbers. A
+smaller one is closed by the room's own fetch of its newest page when that fetch is what wrote the newest rows
+([runtime data docs](../../../../../libs/runtime/core/docs/data/README.md#a-newest-page-that-stops-above-the-cache)).
 
 The targets are the selected cloud's, registered with `{ cid }` and gated on that cloud's own slot.
 The plan baseline (`runtime.sync.updateSyncSnapshot`) is sent from the same reading, and only while

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { logger } from '@chatic/logger';
@@ -108,7 +109,7 @@ export const CreateChannelDialog = ({ open, onOpenChange }: CreateChannelDialogP
                 name: trimmed,
                 thumbnail: thumbnail || undefined,
             });
-            onOpenChange(false);
+            flushSync(() => onOpenChange(false));
             if (created.id) navigate(ROUTES.channels.room(created.id));
         } catch (error) {
             logger.error('CHANNEL', 'Failed to create group room', { error });

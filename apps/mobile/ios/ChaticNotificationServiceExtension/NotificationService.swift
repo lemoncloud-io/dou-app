@@ -1,6 +1,8 @@
 import UserNotifications
 import Foundation
 import ImageIO
+import CryptoKit
+import Intents
 
 class NotificationService: UNNotificationServiceExtension {
 
@@ -11,6 +13,7 @@ class NotificationService: UNNotificationServiceExtension {
     /// handler must run exactly once.
     private let deliveryLock = NSLock()
     private var thumbnailTask: URLSessionDownloadTask?
+    private var isChatPush = false
 
     override func didReceive(_ request: UNNotificationRequest, withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void) {
         self.contentHandler = contentHandler
@@ -61,11 +64,20 @@ class NotificationService: UNNotificationServiceExtension {
             // — fetched, failed, or cut off by the system's deadline — the banner reads translated.
             // While the app is active the system banner is suppressed and the web draws its own, with
             // the same image — fetching here would cost a download nobody sees.
-            guard !isAppActive(), let thumbnailURL = senderThumbnailURL(userInfo) else {
+            guard !isAppActive() else {
                 deliver()
                 return
             }
-            attachSenderThumbnail(from: thumbnailURL)
+            isChatPush = channelId == "dou_chat" || channelId == "dou_chat_muted"
+            if let roundFile = deviceSenderThumbnail(userInfo) {
+                deliverWithSender(imageFile: roundFile, userInfo: userInfo)
+                return
+            }
+            guard let thumbnailURL = senderThumbnailURL(userInfo) else {
+                deliverWithDefaultSender(userInfo: userInfo)
+                return
+            }
+            attachSenderThumbnail(from: thumbnailURL, userInfo: userInfo)
         }
     }
     
@@ -77,20 +89,109 @@ class NotificationService: UNNotificationServiceExtension {
         deliver()
     }
 
-    /// Hands the content to the system once, with `attachment` if one is given and nothing has been
-    /// delivered yet; later calls are no-ops. Returns whether this call delivered.
+    /// Hands the content to the system once — `replacement` if one is given, else the best attempt with
+    /// `attachment` — if nothing has been delivered yet; later calls are no-ops. Returns whether this
+    /// call delivered.
     @discardableResult
-    private func deliver(attachment: UNNotificationAttachment? = nil) -> Bool {
+    private func deliver(attachment: UNNotificationAttachment? = nil, replacement: UNNotificationContent? = nil) -> Bool {
         deliveryLock.lock()
         let handler = contentHandler
         contentHandler = nil
-        if handler != nil, let attachment = attachment {
+        if handler != nil, replacement == nil, let attachment = attachment {
             bestAttemptContent?.attachments = [attachment]
         }
         deliveryLock.unlock()
-        guard let handler = handler, let content = bestAttemptContent else { return false }
+        guard let handler = handler, let content = replacement ?? bestAttemptContent else { return false }
         handler(content)
         return true
+    }
+
+    private func deliverWithSender(imageFile: URL, userInfo: [AnyHashable: Any]) {
+        guard let imageData = try? Data(contentsOf: imageFile) else {
+            attach(imageFile: imageFile)
+            return
+        }
+        deliverAsSender(imageData: imageData, userInfo: userInfo) { [weak self] delivered in
+            if delivered {
+                try? FileManager.default.removeItem(at: imageFile)
+            } else {
+                self?.attach(imageFile: imageFile)
+            }
+        }
+    }
+
+    private static let defaultSenderAvatar = "default-sender-avatar"
+
+    private func deliverWithDefaultSender(userInfo: [AnyHashable: Any]) {
+        guard isChatPush,
+              let file = Bundle.main.url(forResource: NotificationService.defaultSenderAvatar, withExtension: "png"),
+              let imageData = try? Data(contentsOf: file) else {
+            deliver()
+            return
+        }
+        deliverAsSender(imageData: imageData, userInfo: userInfo) { [weak self] delivered in
+            if !delivered {
+                self?.deliver()
+            }
+        }
+    }
+
+    private func deliverAsSender(imageData: Data, userInfo: [AnyHashable: Any], completion: @escaping (Bool) -> Void) {
+        guard let content = bestAttemptContent else {
+            completion(false)
+            return
+        }
+        let payload = flattenedPayload(userInfo)
+        func field(_ key: String) -> String? {
+            guard let value = (payload[key] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !value.isEmpty else { return nil }
+            return value
+        }
+        let name = content.title
+        let handle = [field("sid"), field("ownerId")].compactMap { $0 }.joined(separator: "@")
+        let sender = INPerson(
+            personHandle: INPersonHandle(value: handle.isEmpty ? name : handle, type: .unknown),
+            nameComponents: nil,
+            displayName: name,
+            image: INImage(imageData: imageData),
+            contactIdentifier: nil,
+            customIdentifier: handle.isEmpty ? nil : handle
+        )
+        let intent = INSendMessageIntent(
+            recipients: nil,
+            outgoingMessageType: .outgoingMessageText,
+            content: content.body,
+            speakableGroupName: nil,
+            conversationIdentifier: field("channelId") ?? field("cid"),
+            serviceName: nil,
+            sender: sender,
+            attachments: nil
+        )
+        intent.setImage(INImage(imageData: imageData), forParameterNamed: \.sender)
+        let interaction = INInteraction(intent: intent, response: nil)
+        interaction.direction = .incoming
+        interaction.donate { [weak self] _ in
+            guard let self = self, let updated = try? content.updating(from: intent) else {
+                completion(false)
+                return
+            }
+            completion(self.deliver(replacement: updated))
+        }
+    }
+
+    private func attach(imageFile: URL) {
+        // The system moves an attachment's file away only when it is created; on any other outcome
+        // the PNG is ours to remove.
+        guard let attachment = try? UNNotificationAttachment(
+            identifier: "sender-thumbnail",
+            url: imageFile,
+            options: [UNNotificationAttachmentOptionsTypeHintKey: "public.png"]
+        ) else {
+            try? FileManager.default.removeItem(at: imageFile)
+            deliver()
+            return
+        }
+        deliver(attachment: attachment)
     }
 
     private func isAppActive() -> Bool {
@@ -121,10 +222,10 @@ class NotificationService: UNNotificationServiceExtension {
         return url
     }
 
-    /// Fetches the sender's image, crops it round and attaches it, then delivers. Every failure
-    /// delivers the banner without the image — the image must never cost the notification. The address
+    /// Fetches the sender's image, crops it round and shows it as the sender's, then delivers. Every failure
+    /// delivers the banner with the default avatar instead — the image must never cost the notification. The address
     /// is never logged: a profile image URL can carry user identifiers.
-    private func attachSenderThumbnail(from url: URL) {
+    private func attachSenderThumbnail(from url: URL, userInfo: [AnyHashable: Any]) {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = NotificationService.thumbnailTimeout
         config.timeoutIntervalForResource = NotificationService.thumbnailTimeout
@@ -141,26 +242,44 @@ class NotificationService: UNNotificationServiceExtension {
                   let size = (try? FileManager.default.attributesOfItem(atPath: location.path))?[.size] as? Int,
                   size <= NotificationService.thumbnailMaxBytes,
                   let roundFile = self.writeRoundThumbnail(from: location) else {
-                self.deliver()
+                self.deliverWithDefaultSender(userInfo: userInfo)
                 return
             }
-            // The system moves an attachment's file away only when it is created; on any other
-            // outcome the PNG is ours to remove.
-            guard let attachment = try? UNNotificationAttachment(
-                identifier: "sender-thumbnail",
-                url: roundFile,
-                options: [UNNotificationAttachmentOptionsTypeHintKey: "public.png"]
-            ) else {
-                try? FileManager.default.removeItem(at: roundFile)
-                self.deliver()
-                return
-            }
-            self.deliver(attachment: attachment)
+            self.deliverWithSender(imageFile: roundFile, userInfo: userInfo)
         }
         deliveryLock.lock()
         thumbnailTask = task
         deliveryLock.unlock()
         task.resume()
+    }
+
+    private static let pushAvatarDirectory = "push-avatars"
+
+    private func deviceSenderThumbnail(_ userInfo: [AnyHashable: Any]) -> URL? {
+        let payload = flattenedPayload(userInfo)
+        func field(_ key: String) -> String? {
+            guard let value = (payload[key] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !value.isEmpty else { return nil }
+            return value
+        }
+        guard let cid = field("cid"), let uid = field("uid"), let sid = field("sid"), let ownerId = field("ownerId"),
+              let container = FileManager.default.containerURL(
+                  forSecurityApplicationGroupIdentifier: NotificationService.appGroupId
+              ) else { return nil }
+        let file = container
+            .appendingPathComponent(NotificationService.pushAvatarDirectory)
+            .appendingPathComponent(sha256Hex(uid))
+            .appendingPathComponent(sha256Hex(cid))
+            .appendingPathComponent(sha256Hex("\(sid)\n\(ownerId)"))
+        guard let size = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.size] as? Int,
+              size > 0, size <= NotificationService.thumbnailMaxBytes,
+              let roundFile = writeRoundThumbnail(from: file) else { return nil }
+        try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: file.path)
+        return roundFile
+    }
+
+    private func sha256Hex(_ value: String) -> String {
+        SHA256.hash(data: Data(value.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
     /// Downsamples the image at `source` to `thumbnailEdge`, crops a centred circle out of it and

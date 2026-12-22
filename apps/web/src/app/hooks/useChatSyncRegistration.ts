@@ -95,6 +95,7 @@ export const useChatSyncRegistration = (
                 fetchOlder: (cursorNo, limit) =>
                     gate(() => chat.refreshList({ channelId, cursorNo, limit }, { cursorIsRow: true })),
                 shouldContinue: () => readSelectedCloudId() === readCid && uidRef.current === walkUid,
+                room: { cid: readCid, uid: walkUid ?? undefined, channelId },
             }).catch(() => undefined);
         };
 

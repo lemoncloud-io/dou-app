@@ -23,7 +23,6 @@ jest.mock('react-i18next', () => ({
 }));
 
 const openSettings = jest.fn();
-jest.mock('../../../bridge/appBridge', () => ({ appBridge: { openSettings: () => openSettings() } }));
 
 let mockNative = false;
 jest.mock('@chatic/bridge-client', () => ({
@@ -52,7 +51,11 @@ jest.mock('@chatic/runtime-react', () => {
                 : browserMedia();
         },
         get appShell() {
-            return { ...browserAppShell(), reportsKeyboardHeight: mockNative };
+            return {
+                ...browserAppShell(),
+                reportsKeyboardHeight: mockNative,
+                systemSettings: { open: () => openSettings() },
+            };
         },
     });
 });

@@ -1,7 +1,15 @@
 import type { CacheBasePayload } from './base-payload';
 import type { CacheType, PagingMeta } from './domain';
-import type { CacheQueryMap } from './queries';
-import type { CacheChannelView, CacheChatView, CacheModelMap, CacheSiteView } from './views';
+import type {
+    CacheChannelView,
+    CacheChatView,
+    CacheModelMap,
+    CacheQueryMap,
+    CacheSiteView,
+    LastChatItem,
+} from '@chatic/ports';
+
+export type { LastChatItem } from '@chatic/ports';
 
 export type FetchCacheDataPayload = {
     [K in CacheType]: CacheBasePayload<K> & { id: string };
@@ -20,13 +28,6 @@ export type OnFetchManyCacheDataPayload = {
 }[CacheType];
 
 export type FetchLastChatsDataPayload = CacheBasePayload<'chat'> & { channelIds: string[] };
-
-export interface LastChatItem {
-    channelId: string;
-    lastNo: number;
-    item: CacheChatView | null;
-    activityItem?: CacheChatView | null;
-}
 
 export type OnFetchLastChatsDataPayload = CacheBasePayload<'chat'> & {
     channelIds: string[];

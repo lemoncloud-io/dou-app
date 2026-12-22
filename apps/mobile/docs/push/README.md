@@ -30,7 +30,9 @@ suspended then), and the web re-aggregates the true count on the next foreground
 | `src/app/bridge/BadgeSyncBridge.ts`                                   | Android-only mirror of the web's true badge total, so a background push increments from it                                                                                                                                        |
 | `src/app/bridge/PushMarksBridge.ts`                                   | drains the cross-cloud push-mark records a background push wrote natively                                                                                                                                                         |
 | `src/app/bridge/SharedLanguageBridge.ts`                              | copies the web's language choice to where the two push services read it — see [../system/language.md](../system/language.md)                                                                                                      |
-| `android/.../push/ChaticFirebaseMessagingService.kt`                  | Android FCM receiver: localizes copy in the pinned language else the device's, emits the foreground event, writes the badge/push-mark, merges `cid`/`sid`/`chatId` into the tap link, fetches the sender's image                  |
+| `android/.../push/ChaticFirebaseMessagingService.kt`                  | Android FCM receiver: localizes copy in the pinned language else the device's, emits the foreground event, writes the badge/push-mark, merges `cid`/`sid`/`chatId` into the tap link, sets the sender's image                     |
+| `android/.../push/DeviceSenderAvatar.kt`                              | reads the sender's place-profile photo from the app's SQLite file, read-only — see [Sender profile image](#sender-profile-image)                                                                                                  |
+| `src/app/services/pushAvatar/`                                        | iOS: keeps a decoded copy of each cached place-profile photo in the App Group for the extension — see [Sender profile image](#sender-profile-image)                                                                               |
 | `android/.../push/BadgeStore.kt`, `PushMarkStore.kt`                  | the shared-preferences badge counter and the push-mark ring buffer (cap 100), same file                                                                                                                                           |
 | `android/.../push/ActiveAppIcon.kt`                                   | the accent of the launcher icon the user has active, for the banner's small icon                                                                                                                                                  |
 | `android/.../push/LanguagePreferenceStore.kt`                         | the language choice the messaging service reads (its own `chatic_language` file)                                                                                                                                                  |
@@ -354,14 +356,58 @@ image and `--chat-id` the chat a tap opens.
 
 ### Sender profile image
 
-A chat push may carry the sender's place-profile image as `thumbnail` in its `data` — an `https://`
-address. The device fetches it for the banner; the three paths draw it differently:
+A background chat push shows the sender's place-profile photo. The photo comes from the first of three
+sources that has one:
 
-| Path                       | Where the image goes                                                                                                                                                       |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Android, background/killed | `ChaticFirebaseMessagingService` fetches it in `onMessageReceived` and sets it as the round large icon                                                                     |
-| iOS, background/killed     | the extension fetches it after translating and attaches it — iOS draws an attachment as a thumbnail on the right                                                           |
-| either, foreground         | nothing native: the web's in-app banner already draws `thumbnail` as the avatar. The iOS extension runs in the foreground too, and skips the fetch while the app is active |
+1. **The device.** The sender's place profile the app already cached, found by the push `data`'s `cid`,
+   `uid` (the receiving account, filled per device by the socket server), `sid` and `ownerId`. A push
+   without `uid` skips this source, and a profile of another signed-in account is never used. Only the
+   place profile counts: the account photo (`users.thumbnail`) is never a stand-in.
+2. **The push.** A `thumbnail` in the push `data` that is an `https://` address, fetched for the banner.
+3. **None.** A chat banner shows the app's default avatar (the white person glyph on the brand colour that the in-app banner's `DefaultAvatar` draws) in the same place; other pushes keep the plain app icon.
+
+The three paths draw it differently:
+
+| Path                       | Where the image goes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Android, background/killed | `ChaticFirebaseMessagingService` reads the device copy or fetches the address in `onMessageReceived`. On Android 11+ the banner becomes a one-message `MessagingStyle` conversation from the sender (name = banner title) tied to a long-lived room shortcut, so the photo takes the app icon's place; the `push-conversation:` shortcuts are removed when the push photos are cleared (sign-out, session end, cache clear). Before Android 11, or if the system refuses, the photo is the round large icon on the right |
+| iOS, background/killed     | the extension reads the device copy or fetches the address after translating and sends the banner as a message from the sender, so the photo takes the app icon's place (the app icon shrinks to a corner badge). This needs the app's Communication Notifications entitlement and `INSendMessageIntent` in `NSUserActivityTypes`; where the system refuses, the photo goes on as an attachment, a thumbnail on the right                                                                                                |
+| either, foreground         | nothing native: the web's in-app banner draws the same photo itself — the cached place profile, else `thumbnail`, else the default avatar. The iOS extension runs in the foreground too, and skips the fetch while the app is active                                                                                                                                                                                                                                                                                     |
+
+#### Device photo
+
+The cached profile row (`profiles`, keyed by `cid`, `uid` and `sid@userId`) holds the photo as a base64
+`data:image/...` URL. How each platform reaches it:
+
+- **Android reads the app's SQLite file directly.** `DeviceSenderAvatar.kt` opens `databases/dou.sqlite`
+  read-only with no busy wait, looks up `sid@ownerId` and falls back to the place's other rows, then
+  checks the row's `sid` and `userId`. A locked or missing file, a missing row or a broken image is
+  the same as no photo. The lookup and the fetch after it share one 3-second budget: whatever the
+  lookup spends comes off the fetch, so the photo never holds a banner past 3 seconds. The lookup is
+  not cached: it is a local read.
+- **iOS keeps a decoded copy in the App Group.** The extension cannot open the app's SQLite file, and
+  the file stays where it is: moving it into the shared container would have the system kill the app
+  for holding a file lock there when it suspends. Instead `services/pushAvatar` wraps the app's profile
+  cache: saving a profile writes its photo, decoded, to
+  `push-avatars/<sha256(uid)>/<sha256(cid)>/<sha256(sid + "\n" + userId)>` in `group.io.chatic.dou`,
+  removing a profile or its photo deletes it, and an unchanged photo is not rewritten. Clearing the
+  profile cache, clearing native storage, the page's sign-out (vault clear) and the end of a
+  native-owned session delete the copies. All copies together stay under 20 MB; past it the copies
+  least recently written or shown go first. The extension hashes the push's fields the same way and
+  attaches the file if it is there. Hashes keep identifiers out of file names.
+
+On launch (after a short delay) and on every return to the foreground, the app also brings the
+copies in line with the signed-in accounts, read from the session tokens in the vault (and the app's
+own runtime when it holds the session): it deletes the folders of accounts no longer signed in —
+which also covers switching accounts without signing out — and then, in batches of 20 rows that
+yield between them, fills a copy for every signed-in profile row whose copy is missing or a different
+size, within the 20 MB cap. That is how photos cached before this landed get their copies. While the
+vault cannot be read, while the app's runtime holds the session but has not started yet, or while no
+signed-in account is found at all, it touches nothing: an empty read is not taken for a sign-out, which
+clears the copies through its own path. The extension only reads the folder of the push's `uid`,
+so another account's photo never shows even before this runs.
+
+#### Pushed address
 
 The rules are the same on both platforms:
 
@@ -390,9 +436,9 @@ room its own way, and the three paths would stop saying the same thing. iOS coul
 left too, as a communication notification, but that needs a capability on the app's provisioning
 profile and the OS then redraws the title, so the attachment is used instead.
 
-**The server sends no image yet.** A place profile's image is stored as base64, which is not an address
-and is far over a push's size limit; the image reaches real pushes once profiles move to addresses.
-Until then this path is exercised with `send-test-push.js --thumbnail`.
+**The server sends no address yet.** A place profile's image is stored as base64, which is not an
+address and is far over a push's size limit, so real pushes rely on the device photo; the address path
+is exercised with `send-test-push.js --thumbnail`.
 
 On Android the small icon beside the app name is the logo's silhouette tinted with the accent of the
 app icon the user picked (which the system may adjust for contrast, and One UI replaces with the

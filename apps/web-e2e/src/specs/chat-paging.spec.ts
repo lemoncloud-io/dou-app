@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { SocketRefusal, type SentFrame } from '../fixtures/backend';
-import { DM_CHANNEL, feedPage, historyLine, longDmRoom, MINA, roomsSocket } from '../fixtures/rooms';
+import { cutFeedPage, DM_CHANNEL, feedPage, historyLine, longDmRoom, MINA, roomsSocket } from '../fixtures/rooms';
 import { composer, roomRow } from '../support/app';
 import { expect, test } from '../support/test';
 
@@ -158,4 +158,37 @@ test('an older page the relay is slow to answer is asked for once, however often
     await expect.poll(() => shownSorted(page)).toEqual(range(oldest - OLDER_PAGE, HISTORY));
     await expect(messageList(page).getByRole('status', { name: 'Loading', exact: true })).toHaveCount(0);
     expect(olderPageCursors(backend)).toEqual([oldest]);
+});
+
+test('messages sent while the app was closed all arrive when the relay cuts its answers short', async ({
+    page,
+    backend,
+    evidence,
+}) => {
+    const seenUpTo = 60;
+    const missed = 45;
+    const rowsPerPage = 8;
+    const room = longDmRoom(seenUpTo);
+    backend.useSocket({
+        ...roomsSocket(backend, [room]),
+        'chat.feed': data => cutFeedPage(room.chats, data, rowsPerPage),
+    });
+    await page.goto('/');
+    await roomRow(page, MINA.nick).click();
+    await expect(page.getByText(historyLine(seenUpTo), { exact: true })).toBeVisible();
+
+    const later = longDmRoom(seenUpTo + missed);
+    room.chats = later.chats;
+    Object.assign(room.channel, later.channel);
+    await page.goto('/');
+    await expect.poll(() => Math.min(...olderPageCursors(backend).filter(no => no > seenUpTo))).toBe(seenUpTo + 6);
+
+    await roomRow(page, MINA.nick).click();
+    await expect(page.getByText(historyLine(seenUpTo + missed), { exact: true })).toBeVisible();
+    await expect
+        .poll(async () => (await shownSorted(page)).filter(no => no > seenUpTo))
+        .toEqual(range(seenUpTo + 1, seenUpTo + missed));
+    const shown = await shownSorted(page);
+    expect(shown).toEqual(range(shown[0] as number, seenUpTo + missed));
+    await evidence.shot('caught-up-from-cut-pages');
 });

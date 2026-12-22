@@ -9,7 +9,7 @@ import { messageFileKind, type MessageFileDownloadState } from '@chatic/design-s
 
 import { appBridge } from '../../../bridge/appBridge';
 import { getShellDownloads } from '../../../bridge/shellDownload';
-import { downloadInBrowser } from '../lib/fileDownload';
+import { downloadInBrowser, fetchInBrowser } from '../lib/fileDownload';
 import { exportFile, type FileExportDeps, type FileExportOutcome, type FileUse } from '../lib/fileExport';
 import { useImageAddressRefresh } from './useImageAddressRefresh';
 
@@ -121,7 +121,7 @@ const report = (context: AppContext, file: ChatFileSlot, outcome: FileExportOutc
             toast({
                 title: t('chat.attach.fileCard.storagePermission'),
                 variant: 'destructive',
-                action: actionButton(settings, () => appBridge.openSettings()),
+                action: actionButton(settings, () => runtime.appShell.systemSettings?.open()),
             });
             return;
         }
@@ -319,4 +319,42 @@ export const useFileDownloads = ({
     );
 
     return { stateOf, progressOf, download, open, share, cancel, saveAll };
+};
+
+export interface ResendFetchOptions {
+    signal?: AbortSignal;
+    onProgress?: (fraction: number | null) => void;
+}
+
+export class ResendFetchError extends Error {
+    constructor(readonly reason: string) {
+        super(`resend fetch: ${reason}`);
+    }
+}
+
+export const fetchForResend = async (
+    cid: string,
+    chatId: string | undefined,
+    file: ChatFileSlot,
+    { signal, onProgress }: ResendFetchOptions = {}
+): Promise<File> => {
+    if (!file.url) throw new ResendFetchError('no-url');
+    const name = file.name || 'file';
+    const type = file.contentType ?? '';
+    let url = file.url;
+    let refreshed = false;
+    for (;;) {
+        if (signal?.aborted) throw new ResendFetchError('cancelled');
+        const result = await fetchInBrowser(url, { signal, onProgress });
+        if (result.kind === 'blob') return new File([result.blob], name, { type: type || result.blob.type });
+        if (result.kind === 'expired' && !refreshed) {
+            refreshed = true;
+            const fresh = await freshFileUrl(cid, chatId, file).catch(() => undefined);
+            if (fresh && fresh !== url) {
+                url = fresh;
+                continue;
+            }
+        }
+        throw new ResendFetchError(result.kind);
+    }
 };

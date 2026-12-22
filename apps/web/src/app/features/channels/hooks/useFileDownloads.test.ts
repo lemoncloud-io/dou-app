@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 import type { ChatFileSlot } from '@chatic/runtime-react';
 
 import type { DownloadProgress, DownloadResult } from '../../../runtime/transfer';
-import { resetFileDownloads, useFileDownloads } from './useFileDownloads';
+import { fetchForResend, ResendFetchError, resetFileDownloads, useFileDownloads } from './useFileDownloads';
 
 const toast = jest.fn();
 jest.mock('@chatic/design-system-primitives/components/ui/use-toast', () => ({ toast: (arg: unknown) => toast(arg) }));
@@ -27,7 +27,6 @@ const openSettings = jest.fn();
 jest.mock('../../../bridge/appBridge', () => ({
     appBridge: {
         shareFile: (uri: string, title?: string) => shareFile(uri, title),
-        openSettings: () => openSettings(),
     },
 }));
 
@@ -65,6 +64,7 @@ jest.mock('@chatic/runtime-react', () => {
     const testing = require('@chatic/runtime-react/testing');
     return testing.fakeRuntimeModule({
         data: { getCloudRepositories: () => ({ chat: { getChat: (input: unknown) => getChat(input) } }) },
+        appShell: { ...testing.browserAppShell(), systemSettings: { open: () => openSettings() } },
         get files() {
             const files = testing.browserFiles();
             return native ? { ...files, kind: 'shell', transfers: mockAppTransfers } : files;
@@ -73,8 +73,10 @@ jest.mock('@chatic/runtime-react', () => {
 });
 
 const downloadInBrowser = jest.fn();
+const fetchInBrowser = jest.fn();
 jest.mock('../lib/fileDownload', () => ({
     downloadInBrowser: (...args: unknown[]) => downloadInBrowser(...args),
+    fetchInBrowser: (...args: unknown[]) => fetchInBrowser(...args),
 }));
 
 const shellFile = { uri: 'file:///cache/transfer-download/d-1/report.pdf', size: 3, contentType: 'application/pdf' };
@@ -110,6 +112,7 @@ beforeEach(() => {
     openSettings.mockClear();
     getChat.mockReset();
     downloadInBrowser.mockReset().mockResolvedValue('saved');
+    fetchInBrowser.mockReset();
     resetFileDownloads();
 });
 
@@ -648,5 +651,45 @@ describe('useFileDownloads — the document viewer', () => {
 
         expect(onPreview).not.toHaveBeenCalled();
         expect(sent('OpenFile')).toHaveLength(1);
+    });
+});
+
+describe('fetchForResend', () => {
+    const blob = new Blob(['pdf'], { type: 'application/pdf' });
+
+    it('fetches through the page inside the app too, never the shell download', async () => {
+        fetchInBrowser.mockResolvedValue({ kind: 'blob', blob });
+
+        const file = await fetchForResend('c', 'm', { ...doc, contentType: 'application/pdf' });
+
+        expect(file).toBeInstanceOf(File);
+        expect(file.name).toBe('report.pdf');
+        expect(file.type).toBe('application/pdf');
+        expect(fetchInBrowser).toHaveBeenCalledWith('https://bucket/old', expect.anything());
+        expect(started).toHaveLength(0);
+    });
+
+    it('signs an expired address again through the message once, then gives up', async () => {
+        fetchInBrowser.mockResolvedValueOnce({ kind: 'expired' }).mockResolvedValueOnce({ kind: 'blob', blob });
+        getChat.mockResolvedValue({ upload$$: [{ id: 'u-1', orgUrl: 'https://bucket/new' }] });
+
+        await fetchForResend('c', 'm', doc);
+
+        expect(getChat).toHaveBeenCalledWith({ id: 'm' });
+        expect(fetchInBrowser).toHaveBeenLastCalledWith('https://bucket/new', expect.anything());
+
+        fetchInBrowser.mockReset().mockResolvedValue({ kind: 'expired' });
+        await expect(fetchForResend('c', 'm', doc)).rejects.toBeInstanceOf(ResendFetchError);
+        expect(fetchInBrowser).toHaveBeenCalledTimes(2);
+    });
+
+    it('refuses a slot with no address and a cancelled fetch', async () => {
+        await expect(fetchForResend('c', 'm', { ...doc, url: undefined })).rejects.toMatchObject({ reason: 'no-url' });
+        const controller = new AbortController();
+        controller.abort();
+        await expect(fetchForResend('c', 'm', doc, { signal: controller.signal })).rejects.toMatchObject({
+            reason: 'cancelled',
+        });
+        expect(fetchInBrowser).not.toHaveBeenCalled();
     });
 });

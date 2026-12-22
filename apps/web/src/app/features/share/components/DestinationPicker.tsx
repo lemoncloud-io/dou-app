@@ -1,87 +1,146 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
-import { SearchInput } from '@chatic/design-system-components-mobile';
-import { GroupLabel, ModalTopBar, SelectableUserItem, SelectedAvatarRow } from '@chatic/design-system-patterns-mobile';
-import { IconSpinner } from '@chatic/design-system-assets/icons';
+import { ProfileAvatar, SearchInput } from '@chatic/design-system-components-mobile';
+import { FLIP_KEY_ATTRIBUTE, GroupLabel, SelectableUserItem, useFlipList } from '@chatic/design-system-patterns-mobile';
+import { IconClose, IconSpinner } from '@chatic/design-system-assets/icons';
 
+import { haptics } from '../../../bridge/haptics';
 import { matchDestinations, type ShareDestination } from '../hooks/useShareDestinations';
+import { enterChip, popCheck, shakeRow } from '../lib/pickMotion';
+
+export const SHARE_DESTINATION_MAX = 5;
 
 interface DestinationPickerProps {
     destinations: ShareDestination[];
     isLoading: boolean;
-    initial: string[];
-    max: number;
-    onCancel: () => void;
-    onDone: (ids: string[]) => void;
+    selected: string[];
+    sent?: string[];
+    onChange: (ids: string[]) => void;
+    max?: number;
+    disabled?: boolean;
 }
 
-const TEXT_ACTION = 'whitespace-nowrap px-1 text-[15px] font-medium text-foreground';
+const ROW_ATTRIBUTE = 'data-destination-id';
+
+const withAttribute = (root: Element | null, name: string, value: string): Element | undefined =>
+    root ? Array.from(root.querySelectorAll(`[${name}]`)).find(node => node.getAttribute(name) === value) : undefined;
+
+const PickedChips = ({
+    items,
+    onRemove,
+    removeLabel,
+    disabled,
+}: {
+    items: ShareDestination[];
+    onRemove: (id: string) => void;
+    removeLabel: string;
+    disabled: boolean;
+}) => {
+    const listRef = useRef<HTMLDivElement>(null);
+    const keys = items.map(item => item.id);
+    const seen = useRef(new Set(keys));
+    useFlipList(listRef, keys);
+    useLayoutEffect(() => {
+        const list = listRef.current;
+        const next = new Set(keys);
+        for (const key of keys) {
+            if (seen.current.has(key)) continue;
+            enterChip(withAttribute(list, FLIP_KEY_ATTRIBUTE, key));
+        }
+        seen.current = next;
+    });
+    if (items.length === 0) return null;
+    return (
+        <div
+            ref={listRef}
+            className="mt-3 flex gap-2 overflow-x-auto rounded-[8px] bg-secondary px-3 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+            {items.map(item => (
+                <div
+                    key={item.id}
+                    {...{ [FLIP_KEY_ATTRIBUTE]: item.id }}
+                    className="flex w-[60px] shrink-0 flex-col items-center gap-1"
+                >
+                    <div className="relative">
+                        <ProfileAvatar src={item.avatarSrc} size={48} />
+                        <button
+                            type="button"
+                            aria-label={`${removeLabel}: ${item.title}`}
+                            disabled={disabled}
+                            onClick={() => onRemove(item.id)}
+                            className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full border border-background bg-control-idle/90 text-foreground transition-transform active:scale-90 disabled:opacity-50"
+                        >
+                            <IconClose className="size-3" strokeWidth={2.5} />
+                        </button>
+                    </div>
+                    <span className="w-full truncate text-center text-[13px] font-medium leading-[18px] text-foreground">
+                        {item.title}
+                    </span>
+                </div>
+            ))}
+        </div>
+    );
+};
 
 export const DestinationPicker = ({
     destinations,
     isLoading,
-    initial,
-    max,
-    onCancel,
-    onDone,
+    selected,
+    sent = [],
+    onChange,
+    max = SHARE_DESTINATION_MAX,
+    disabled = false,
 }: DestinationPickerProps) => {
     const { t } = useTranslation();
     const { toast } = useToast();
     const [query, setQuery] = useState('');
-    const [picked, setPicked] = useState<string[]>(initial);
+    const listRef = useRef<HTMLDivElement>(null);
 
     const byId = useMemo(() => new Map(destinations.map(destination => [destination.id, destination])), [destinations]);
     const visible = useMemo(() => matchDestinations(destinations, query), [destinations, query]);
     const people = visible.filter(destination => destination.kind !== 'group');
     const groups = visible.filter(destination => destination.kind === 'group');
+    const picked = selected.flatMap(id => byId.get(id) ?? []);
+
+    const rowOf = (id: string) => withAttribute(listRef.current, ROW_ATTRIBUTE, id);
 
     const toggle = (id: string, next: boolean) => {
         if (!next) {
-            setPicked(prev => prev.filter(pickedId => pickedId !== id));
+            onChange(selected.filter(pickedId => pickedId !== id));
             return;
         }
-        if (picked.includes(id)) return;
-        if (picked.length >= max) {
+        if (selected.includes(id) || sent.includes(id)) return;
+        if (selected.length >= max) {
+            shakeRow(rowOf(id));
+            haptics.play('warning');
             toast({ title: t('share.limit', { max }) });
             return;
         }
-        setPicked(prev => [...prev, id]);
+        haptics.play('selection');
+        onChange([...selected, id]);
+        requestAnimationFrame(() => popCheck(rowOf(id)?.querySelector(':scope > button > span:last-child')));
     };
 
-    const row = (destination: ShareDestination) => (
-        <SelectableUserItem
-            key={destination.id}
-            name={destination.title}
-            avatarSrc={destination.avatarSrc}
-            checked={picked.includes(destination.id)}
-            onToggle={next => toggle(destination.id, next)}
-        />
-    );
-
-    const pickedItems = picked
-        .map(id => byId.get(id))
-        .filter((destination): destination is ShareDestination => !!destination)
-        .map(destination => ({ id: destination.id, name: destination.title, avatarSrc: destination.avatarSrc }));
+    const row = (destination: ShareDestination) => {
+        const alreadySent = sent.includes(destination.id);
+        return (
+            <div key={destination.id} {...{ [ROW_ATTRIBUTE]: destination.id }}>
+                <SelectableUserItem
+                    name={destination.title}
+                    {...(alreadySent ? { subtitle: t('share.alreadySent') } : {})}
+                    avatarSrc={destination.avatarSrc}
+                    checked={selected.includes(destination.id)}
+                    onToggle={next => toggle(destination.id, next)}
+                    disabled={disabled || alreadySent}
+                />
+            </div>
+        );
+    };
 
     return (
-        <div className="flex h-full flex-col bg-background">
-            <ModalTopBar
-                title={t('share.to')}
-                leftSlot={
-                    <button type="button" onClick={onCancel} className={TEXT_ACTION}>
-                        {t('share.cancel')}
-                    </button>
-                }
-                rightSlot={
-                    <button type="button" onClick={() => onDone(picked)} className={TEXT_ACTION}>
-                        {t('share.done')}
-                    </button>
-                }
-                divider
-            />
-
+        <div className="flex min-h-0 flex-1 flex-col">
             <div className="shrink-0 px-4 pt-2">
                 <SearchInput
                     value={query}
@@ -89,21 +148,17 @@ export const DestinationPicker = ({
                     placeholder={t('share.searchPlaceholder')}
                     label={t('share.searchPlaceholder')}
                 />
-                {pickedItems.length > 0 && (
-                    <div className="mt-3 h-[90px] overflow-hidden rounded-[8px] bg-secondary">
-                        <SelectedAvatarRow
-                            items={pickedItems}
-                            onRemove={id => toggle(id, false)}
-                            removeLabel={t('share.removeDestination')}
-                            className="h-full items-center px-3 py-0"
-                        />
-                    </div>
-                )}
+                <PickedChips
+                    items={picked}
+                    onRemove={id => toggle(id, false)}
+                    disabled={disabled}
+                    removeLabel={t('share.removeDestination')}
+                />
             </div>
 
-            <div className="flex flex-1 flex-col overflow-y-auto overscroll-none px-2 pb-[calc(var(--safe-bottom,0px)+1rem)] pt-2">
+            <div ref={listRef} className="flex flex-1 flex-col px-2 pb-2 pt-2">
                 {visible.length === 0 ? (
-                    <div className="flex flex-1 items-center justify-center">
+                    <div className="flex flex-1 items-center justify-center py-10">
                         {isLoading ? (
                             <div role="status" className="text-description">
                                 <IconSpinner className="size-6 animate-spin" />

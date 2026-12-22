@@ -91,12 +91,12 @@ Calls from the Studio view may change anything, the table included. Calls from `
 | `notify`   | allowed | `notify.*`, `studio.push`                                                                                          |
 | `logs`     | allowed | `logs_tail`                                                                                                        |
 | `events`   | allowed | `studio.events`                                                                                                    |
-| `shot`     | allowed | `screenshot`, `page.query`, the panel covered unless `logs` and `events` allowed                                   |
+| `shot`     | allowed | `screenshot`, `page.query`, `page.expect`, the panel covered unless `logs` and `events` allowed                    |
 | `theme`    | off     | `theme.*`                                                                                                          |
 | `app`      | off     | `app.*`                                                                                                            |
 | `checkout` | off     | `checkout.*`                                                                                                       |
 | `env`      | off     | `env.source`, `app_source` with `set`                                                                              |
-| `input`    | off     | `page.scroll`, `page.click`, `page.type`, `page.key`                                                               |
+| `input`    | off     | `page.scroll`, `page.click`, `page.type`, `page.key`, `page.navigate`                                              |
 | `eval`     | off     | `page.eval`, on a profile showing a local web only                                                                 |
 | `chat`     | off     | sending chat from the page (no method yet)                                                                         |
 

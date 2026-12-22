@@ -1,4 +1,4 @@
-import { render, renderHook, screen } from '@testing-library/react';
+import { act, render, renderHook, screen } from '@testing-library/react';
 import { toast } from 'sonner';
 
 import { runtime } from '@chatic/runtime-react';
@@ -14,6 +14,9 @@ jest.mock('@chatic/runtime-react', () =>
         session: {
             useSessionIdentity: jest.fn(),
         },
+        data: {
+            useRuntimeRepositories: jest.fn(),
+        },
     })
 );
 jest.mock('../bridge', () => ({
@@ -22,6 +25,7 @@ jest.mock('../bridge', () => ({
 }));
 
 const navigateToPush = jest.fn();
+const cacheRead = jest.fn();
 const toastCustom = toast.custom as jest.Mock;
 const toastDismiss = toast.dismiss as jest.Mock;
 
@@ -35,7 +39,7 @@ const invoke = (notification: { title?: string; body?: string; data?: Record<str
 
 const renderToastContent = () => {
     const [renderContent] = toastCustom.mock.calls[toastCustom.mock.calls.length - 1];
-    return render(renderContent('in-app-push-message'));
+    return act(async () => render(renderContent('in-app-push-message')));
 };
 
 const setCurrentPath = (path: string) => window.history.replaceState({}, '', path);
@@ -45,6 +49,8 @@ beforeEach(() => {
     setCurrentPath('/');
     (usePushNavigate as jest.Mock).mockReturnValue(navigateToPush);
     (runtime.session.useSessionIdentity as jest.Mock).mockReturnValue({ userId: 'me' });
+    cacheRead.mockResolvedValue(null);
+    (runtime.data.useRuntimeRepositories as jest.Mock).mockReturnValue({ profile: { cacheRead } });
     (useOnReceiveNotification as jest.Mock).mockImplementation((handler: typeof captured) => {
         captured = handler;
     });
@@ -132,85 +138,116 @@ describe('useInAppPushMessage', () => {
         expect(toastCustom).not.toHaveBeenCalled();
     });
 
-    it('falls back to a channelName nested in payload when the push has no title', () => {
+    it('falls back to a channelName nested in payload when the push has no title', async () => {
         invoke({ body: 'B', data: { payload: JSON.stringify({ channelName: 'general' }) } });
 
-        renderToastContent();
+        await renderToastContent();
 
         expect(screen.getByText('general')).toBeTruthy();
     });
 
-    it('배너 클릭 시 토스트를 닫고 푸시 네비게이션 경로로 이동한다', () => {
+    it('배너 클릭 시 토스트를 닫고 푸시 네비게이션 경로로 이동한다', async () => {
         invoke({ title: 'T', body: 'B', data: { link: '/channels/abc/room', cid: 'c1' } });
 
-        renderToastContent();
+        await renderToastContent();
         screen.getByRole('button').click();
 
         expect(toastDismiss).toHaveBeenCalledWith('in-app-push-message');
         expect(navigateToPush).toHaveBeenCalledWith('/channels/abc/room?cid=c1');
     });
 
-    it('begins a push_banner room-open trace for the room the banner opens', () => {
+    it('begins a push_banner room-open trace for the room the banner opens', async () => {
         roomOpenTrace.reset();
         invoke({ title: 'T', body: 'B', data: { link: '/channels/abc/room', channelId: 'abc' } });
 
-        renderToastContent();
+        await renderToastContent();
         screen.getByRole('button').click();
 
         const trace = roomOpenTrace.claim('abc');
         expect(trace?.name).toBe('chat_room_open');
     });
 
-    it('라우팅 정보가 없는 푸시는 표시만 하고 클릭 동작이 없다', () => {
+    it('라우팅 정보가 없는 푸시는 표시만 하고 클릭 동작이 없다', async () => {
         invoke({ title: 'T', body: 'B' });
 
-        renderToastContent();
+        await renderToastContent();
 
         expect(screen.queryByRole('button')).toBeNull();
         expect(navigateToPush).not.toHaveBeenCalled();
     });
 
-    it('shows a fallback channel name as-is, with no # prefix', () => {
+    it('shows a fallback channel name as-is, with no # prefix', async () => {
         invoke({ body: 'B', data: { channelId: 'abc', channelName: 'general' } });
 
-        renderToastContent();
+        await renderToastContent();
 
         expect(screen.getByText('general')).toBeTruthy();
         expect(screen.queryByText('#general')).toBeNull();
         expect(screen.getByText('B')).toBeTruthy();
     });
 
-    it('heads a 1:1 banner with the push title, not the room snapshot name', () => {
+    it('heads a 1:1 banner with the push title, not the room snapshot name', async () => {
         invoke({ title: 'Sunny', body: 'hi', data: { channelId: 'abc', channelName: 'Room 1000001' } });
 
-        renderToastContent();
+        await renderToastContent();
 
         expect(screen.getByText('Sunny')).toBeTruthy();
         expect(screen.queryByText('Room 1000001')).toBeNull();
     });
 
-    it('heads a group banner with the room name the push titles it with', () => {
+    it('heads a group banner with the room name the push titles it with', async () => {
         invoke({ title: 'Design', body: 'Sunny : hi', data: { channelId: 'abc', channelName: 'Design' } });
 
-        renderToastContent();
+        await renderToastContent();
 
         expect(screen.getByText('Design')).toBeTruthy();
         expect(screen.getByText('Sunny : hi')).toBeTruthy();
     });
 
-    it('treats an empty title as no title', () => {
+    it('treats an empty title as no title', async () => {
         invoke({ title: '', body: 'B', data: { channelId: 'abc', channelName: 'general' } });
 
-        renderToastContent();
+        await renderToastContent();
 
         expect(screen.getByText('general')).toBeTruthy();
     });
 
-    it('배너에는 항상 "지금" 라벨이 붙는다', () => {
+    it('배너에는 항상 "지금" 라벨이 붙는다', async () => {
         invoke({ title: 'T', body: 'B', data: { channelId: 'abc' } });
 
-        renderToastContent();
+        await renderToastContent();
 
         expect(screen.getByText('notifications.inApp.now')).toBeTruthy();
+    });
+
+    it('shows the sender photo cached on the device', async () => {
+        cacheRead.mockResolvedValue({ thumbnail: 'data:image/png;base64,AAAA' });
+        invoke({ title: 'T', body: 'B', data: { channelId: 'abc', sid: 'place-1', ownerId: 'sunny' } });
+
+        const { container } = await renderToastContent();
+
+        expect(cacheRead).toHaveBeenCalledWith('place-1@sunny');
+        expect(container.querySelector('img')?.getAttribute('src')).toBe('data:image/png;base64,AAAA');
+    });
+
+    it('falls back to the pushed thumbnail when the device has no photo', async () => {
+        invoke({
+            title: 'T',
+            body: 'B',
+            data: { channelId: 'abc', sid: 'place-1', ownerId: 'sunny', thumbnail: 'https://img.example/a.png' },
+        });
+
+        const { container } = await renderToastContent();
+
+        expect(cacheRead).toHaveBeenCalled();
+        expect(container.querySelector('img')?.getAttribute('src')).toBe('https://img.example/a.png');
+    });
+
+    it('does not look up a photo without the sender place and id', async () => {
+        invoke({ title: 'T', body: 'B', data: { channelId: 'abc' } });
+
+        await renderToastContent();
+
+        expect(cacheRead).not.toHaveBeenCalled();
     });
 });

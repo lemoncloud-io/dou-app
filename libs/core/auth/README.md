@@ -73,7 +73,7 @@ They are two primitives because they answer different questions:
    not need a WebView bridge to exist, so this package can run in a runtime that has none.
 7. **Where the app is open comes through `authPlatform`, and there is no default.** Ending a session
    is a navigation in a page, and the boot reads the flag it carries back off the address; a native
-   process has neither. So `AuthPlatformPorts` ([`platform.ts`](./src/platform.ts)) has two:
+   process has neither. So `AuthPlatformPorts` (declared in `@chatic/ports`, re-exported from [`platform.ts`](./src/platform.ts)) has two:
    `currentSearch()` — the address's query string, which the boot sweep and `preserveUrl` read — and
    `leaveToHome(params)` — the navigation at the end of `clearAndRedirect`. In a page
    (`auth.location` in `@chatic/runtime-web`) they are `location.search` and

@@ -114,7 +114,7 @@ export const useImageExports = ({ cid, chatId }: { cid: string; chatId?: string 
                 ...(shown.settings
                     ? {
                           action: (
-                              <ToastAction altText={settings} onClick={() => appBridge.openSettings()}>
+                              <ToastAction altText={settings} onClick={() => runtime.appShell.systemSettings?.open()}>
                                   {settings}
                               </ToastAction>
                           ),

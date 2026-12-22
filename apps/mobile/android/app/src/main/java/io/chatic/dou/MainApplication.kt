@@ -11,6 +11,7 @@ import io.chatic.dou.bridge.AppRestartPackage
 import io.chatic.dou.bridge.AttachmentPickerPackage
 import io.chatic.dou.bridge.BackNavigationPackage
 import io.chatic.dou.bridge.BadgeSyncPackage
+import io.chatic.dou.bridge.PushConversationsPackage
 import io.chatic.dou.bridge.BootSplashPackage
 import io.chatic.dou.bridge.FileManagerPackage
 import io.chatic.dou.bridge.HapticPackage
@@ -38,6 +39,7 @@ class MainApplication : Application(), ReactApplication {
             add(AudioRecorderPackage())
             add(BackNavigationPackage())
             add(BadgeSyncPackage())
+            add(PushConversationsPackage())
             add(BootSplashPackage())
             add(FileManagerPackage())
             add(HapticPackage())

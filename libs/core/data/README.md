@@ -5,12 +5,12 @@ mappers, local cache storage and stream emission, outbound calls to the server, 
 facade that ties the three together. This folder is the family, not a package: an importer names the
 package that holds what it uses.
 
-| Package                     | Folder          | Holds                                                                         | Depends on          |
-| --------------------------- | --------------- | ----------------------------------------------------------------------------- | ------------------- |
-| `@chatic/data-model`        | `model/`        | domain types, constants, mappers, the upload types, `DataContext`             | no data package     |
-| `@chatic/data-api`          | `api/`          | server calls: gateways, socket and HTTP data sources (mini-app data included) | model               |
-| `@chatic/data-local`        | `local/`        | local data sources, the cache ports, the state outbox's machine               | model               |
-| `@chatic/data-repositories` | `repositories/` | the repository facades, the image send, the outbox's join states              | model · api · local |
+| Package                     | Folder          | Holds                                                                           | Depends on          |
+| --------------------------- | --------------- | ------------------------------------------------------------------------------- | ------------------- |
+| `@chatic/data-model`        | `model/`        | domain types, constants, mappers; re-exports the upload types and `DataContext` | no data package     |
+| `@chatic/data-api`          | `api/`          | server calls: gateways, socket and HTTP data sources (mini-app data included)   | model               |
+| `@chatic/data-local`        | `local/`        | local data sources, the cache ports, the state outbox's machine                 | model               |
+| `@chatic/data-repositories` | `repositories/` | the repository facades, the image send, the outbox's join states                | model · api · local |
 
 `api` and `local` do not import each other, and an app names the four packages only in its
 `src/config/` declaration; the root lint holds both. A Node consumer that only calls the server takes
@@ -45,9 +45,9 @@ makes no difference.
 4. **Remote is the axis; what sits under it is the transport.** `api/` is the opposite side of `local/`, and inside it the split is `socket-` and `http-`.
 5. **Capture the context at request time.** A late response must not poison a scope that has since switched. Capturing the scope is the repository's job, and local receives it through `contextOverride` — which decides the storage partition the answer is written to, not only which observers hear about it (ADR-0112).
 6. **Server payload, server view and local domain model are not assumed to share a shape.** Where the responsibility boundary differs, the type is separate.
-7. **This lib does not choose a cache adapter.** It declares the platform's side as `DbPort` (formerly `LocalCachePorts`, still an alias; `local/src/ports/platform.ts`): where each domain's rows live, the storage for it, the search across clouds and the metrics. Which domain uses IndexedDB, native SQLite or the tab's sessionStorage in a page is `@chatic/runtime-web`'s answer (`resolveCacheBackendFor`); the runtime's assembly asks once per domain per session.
+7. **This lib does not choose a cache adapter.** It reads the platform's side as `DbPort` (formerly `LocalCachePorts`, still an alias), declared in `@chatic/ports` and re-exported from `local/src/ports/platform.ts`: where each domain's rows live, the storage for it, the search across clouds and the metrics. Which domain uses IndexedDB, native SQLite or the tab's sessionStorage in a page is `@chatic/runtime-web`'s answer (`resolveCacheBackendFor`); the runtime's assembly asks once per domain per session.
 8. **This lib does not import `@chatic/bridge-*`.** Lint refuses the packages, type-only imports included, and `logger` comes from `@chatic/logger`. Repositories and their storage ports have to be able to run in a runtime with no WebView bridge; a storage adapter that does talk to the bridge is handed in through a port by whoever assembles the graph, as principle 7 already has it.
-9. **This lib reads no page.** The root lint refuses the page's globals here (`window`, `navigator`, `indexedDB`, `XMLHttpRequest`, …), because the data layer runs in the native process too. The page's own upload, `xhrPut`, lives in `@chatic/runtime-web` as an implementation of this lib's `PutPort`. Unlike session, transport, sync and auth, this lib still compiles with the DOM's types: its IndexedDB port is declared in them (`local/src/ports/indexeddb.ts`), until the IndexedDB assembly moves out of the core.
+9. **This lib reads no page.** The root lint refuses the page's globals here (`window`, `navigator`, `indexedDB`, `XMLHttpRequest`, …), because the data layer runs in the native process too. The page's own upload, `xhrPut`, lives in `@chatic/runtime-web` as an implementation of `PutPort` (declared in `@chatic/ports`, re-exported here). Unlike session, transport, sync and auth, this lib still compiles with the DOM's types: its IndexedDB port is declared in them (`local/src/ports/indexeddb.ts`), until the IndexedDB assembly moves out of the core.
 
 ## Scope
 
@@ -122,7 +122,7 @@ sequenceDiagram
 
 ```text
 libs/core/data/
-├── model/src/        domain models + mappers + shared predicates (channelScope.ts — `RELAY_CLOUD_ID`, the home cloud's `'default'`, and `isRelayCloud`, the only place that literal is written in source (ADR-0414) — chat preview, join window, message edit, chat images, attachment kind, the attachment formats the server takes, chatMedia.ts — the media/file split of a message's uploads — mention.ts — the mention a send carries and whether a message calls its reader — chatSender.ts — whether a message came in through the webhook, which draws it as a card and its sender as a bot — pushCloudId.ts — a push's `cid` read as a cloud id, the relay's `'#'` becoming `RELAY_CLOUD_ID` — messageTokens.ts — the message bubble's tokenizer, moved here from apps/web — chatMediaEntries.ts — a message's room media index entries — and chatNotificationEntries.ts — what a row can tell an inbox, with no reader in mind), uploads.ts — the upload ports and the answers' guard — and context.ts — DataContext
+├── model/src/        domain models + mappers + shared predicates (channelScope.ts — `RELAY_CLOUD_ID`, the home cloud's `'default'`, and `isRelayCloud`, the only place that literal is written in source (ADR-0414) — chat preview, join window, message edit, chat images, attachment kind, the attachment formats the server takes, chatMedia.ts — the media/file split of a message's uploads — mention.ts — the mention a send carries and whether a message calls its reader — chatSender.ts — whether a message came in through the webhook, which draws it as a card and its sender as a bot — pushCloudId.ts — a push's `cid` read as a cloud id, the relay's `'#'` becoming `RELAY_CLOUD_ID` — messageTokens.ts — the message bubble's tokenizer, moved here from apps/web — chatMediaEntries.ts — a message's room media index entries — and chatNotificationEntries.ts — what a row can tell an inbox, with no reader in mind), uploads.ts — the upload ports (re-exported from `@chatic/ports`) and the answers' guard — and context.ts — DataContext, re-exported from `@chatic/ports`
 ├── api/src/
 │   ├── gateways/     socket.ts · http.ts — Pick<> only the capabilities a domain uses
 │   ├── socket-data-sources/  12 sources + factory
@@ -208,6 +208,11 @@ render source.
 `chat.sendChat` writes an optimistic pending row to local first. That row has not been given a server
 number yet, so its `chatNo` is `0`. If the remote call fails it is marked `isFailed`; if it succeeds it
 is replaced by the server snapshot.
+
+Once the server has answered, a local store failure no longer fails the send: marking the row failed
+would invite a retry, and the retry would send the message a second time. `sendChat` still resolves with
+the server's message. What the cache looks like when the store keeps failing is in
+[domains.md](./docs/repositories/domains.md#chat).
 
 ### 3. The orchestrator pushes channel deltas
 

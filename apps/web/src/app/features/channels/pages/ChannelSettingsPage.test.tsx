@@ -98,11 +98,12 @@ jest.mock('@chatic/design-system-components-mobile', () => ({
     ImageAvatar: ({ alt }: any) => <img alt={alt} />,
 }));
 jest.mock('@chatic/design-system-patterns-mobile', () => ({
-    ListRow: ({ title, leading, trailing, onClick, destructive }: any) => {
+    ListRow: ({ title, subtitle, leading, trailing, onClick, destructive }: any) => {
         const body = (
             <>
                 {leading}
                 {title}
+                {subtitle && <span data-testid="row-subtitle">{subtitle}</span>}
                 {trailing}
             </>
         );
@@ -335,6 +336,34 @@ describe('ChannelSettingsPage', () => {
         expect(screen.getByTestId('self-name')).toHaveAttribute('data-open', 'false');
         fireEvent.click(screen.getByText('내프로필'));
         expect(screen.getByTestId('self-name')).toHaveAttribute('data-open', 'true');
+    });
+
+    describe('room description line', () => {
+        const withDesc = (desc: string | undefined, base = OWNER_CHANNEL) => ({
+            ...base,
+            channel: { ...base.channel, desc },
+        });
+
+        it('shows nothing under the name when there is no description', () => {
+            channelValue = withDesc(undefined);
+            render(<ChannelSettingsPage />);
+
+            expect(screen.queryByTestId('row-subtitle')).not.toBeInTheDocument();
+        });
+
+        it('shows the description under the name', () => {
+            channelValue = withDesc('스터디 방이에요', MEMBER_CHANNEL);
+            render(<ChannelSettingsPage />);
+
+            expect(screen.getByTestId('row-subtitle')).toHaveTextContent('스터디 방이에요');
+        });
+
+        it('shows only the first non-empty line of a multi-line description', () => {
+            channelValue = withDesc('\n  첫 줄  \n둘째 줄');
+            render(<ChannelSettingsPage />);
+
+            expect(screen.getByTestId('row-subtitle').textContent).toBe('첫 줄');
+        });
     });
 
     describe('1:1(DM) 방', () => {

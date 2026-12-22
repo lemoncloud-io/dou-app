@@ -346,6 +346,13 @@ failed fetch is forgotten at once, so `retryPrime` sends a new one. A caller tha
 is from now passes `fresh` and always sends: the web's refresh on a foreground return does, because a
 fetch still in flight may have been sent before the app was suspended.
 
+`fetchRoomFeed` answers with one page and follows nothing below it. A page may stop short of the cache,
+because the server cut it or because the room moved on by more than a page. The page side of the runtime
+follows it down, in `runtime.sync`'s own commands (`libs/runtime/core/src/api/sync/roomFeedFollow.ts`,
+[runtime data docs](../../runtime/core/docs/data/README.md#a-newest-page-that-stops-above-the-cache)): on the
+phone this module runs in the app's process, where a record of what is still missing would not reach the
+screen.
+
 That is what lets the fetch start before the room exists. `prefetchRoomFeed(cid, channelId)` is called
 at the tap that opens a room. If that cloud's slot is already verified, it starts the fetch at once,
 while the page transition runs and the room page mounts. It reads the cache alongside, only to record

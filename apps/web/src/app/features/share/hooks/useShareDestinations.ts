@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { runtime, RELAY_CLOUD_ID, type DomainChannel } from '@chatic/runtime-react';
 
-import { useActiveCloudData, useHomeChannels, useMyProfile } from '../../../hooks';
+import { useActiveCloudData, useActiveCloudPlaces, useHomeChannels, useMyProfile } from '../../../hooks';
 import { useCloudSelfChannels, useDmPeers } from '../../channels/hooks';
 import { channelKindOf, isInCloudSelfSection, resolveChannelAvatar, resolveChannelTitle } from '../../channels/lib';
 import { isSomeoneElsesSelfChat } from '../../channels/utils/membership';
@@ -19,10 +19,14 @@ export interface ShareDestination {
 
 const KIND_ORDER: Record<ShareDestination['kind'], number> = { self: 0, dm: 1, group: 2 };
 
-export const useShareDestinations = (): { destinations: ShareDestination[]; isLoading: boolean } => {
+export const useShareDestinations = (
+    fallbackPlaceId?: string | null
+): { destinations: ShareDestination[]; isLoading: boolean } => {
     const { t } = useTranslation();
-    const { selectedCloudId, selectedSiteId } = runtime.session.useSessionSelection();
-    const uid = runtime.session.useSessionIdentity().userId;
+    const { selectedCloudId, selectedSiteId: sessionSiteId } = runtime.session.useSessionSelection();
+    const { places } = useActiveCloudPlaces();
+    const selectedSiteId = sessionSiteId || fallbackPlaceId || places[0]?.id || null;
+    const uid = runtime.session.useUidInCloud(selectedCloudId ?? RELAY_CLOUD_ID);
     const { channels: placeChannels, isLoading } = useHomeChannels(selectedSiteId);
     const { channels: selfChannels } = useCloudSelfChannels();
     const { myJoins } = useActiveCloudData();

@@ -5,7 +5,8 @@ import { cn, Button, toast, Dialog, DialogContent, DialogTitle, DialogFooter } f
 
 import { MobileAppPointer, radioGroupOptions, useDesktopChannelMutations, toastFailure } from '../../../shared';
 import { useCreateChannelDialogStore } from '../stores';
-import { createChannelFailure, isValidChannelName, type CreateChannelFailure } from '../utils';
+import { createChannelFailure, isValidChannelName, normalizeChannelDesc, type CreateChannelFailure } from '../utils';
+import { ChannelDescriptionField } from './ChannelDescriptionField';
 import { ChannelNameField } from './ChannelNameField';
 
 type Visibility = 'public' | 'private';
@@ -30,6 +31,7 @@ export const CreateChannelDialog = ({ onCreated }: CreateChannelDialogProps) => 
     const { createChannel, isMutating } = useDesktopChannelMutations();
 
     const [name, setName] = useState('');
+    const [desc, setDesc] = useState('');
     const [visibility, setVisibility] = useState<Visibility>('public');
     const [failure, setFailure] = useState<CreateChannelFailure | null>(null);
     const [showInvalid, setShowInvalid] = useState(false);
@@ -38,6 +40,7 @@ export const CreateChannelDialog = ({ onCreated }: CreateChannelDialogProps) => 
 
     const reset = () => {
         setName('');
+        setDesc('');
         setVisibility('public');
         setFailure(null);
         setShowInvalid(false);
@@ -59,7 +62,12 @@ export const CreateChannelDialog = ({ onCreated }: CreateChannelDialogProps) => 
         }
         setFailure(null);
         try {
-            const channel = await createChannel({ stereo: visibility, name: trimmed });
+            const description = normalizeChannelDesc(desc);
+            const channel = await createChannel({
+                stereo: visibility,
+                name: trimmed,
+                ...(description && { desc: description }),
+            });
             if (channel.id) onCreated(channel.id);
             reset();
             close();
@@ -87,6 +95,15 @@ export const CreateChannelDialog = ({ onCreated }: CreateChannelDialogProps) => 
                         }}
                         disabled={isMutating}
                         showInvalid={showInvalid}
+                    />
+
+                    <ChannelDescriptionField
+                        id="channel-description-create"
+                        label={t('channels.create.descriptionLabel')}
+                        placeholder={t('channels.description.placeholder')}
+                        value={desc}
+                        onChange={setDesc}
+                        disabled={isMutating}
                     />
 
                     <div className="flex flex-col gap-1.5">

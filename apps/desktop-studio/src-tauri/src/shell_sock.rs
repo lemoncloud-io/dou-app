@@ -659,6 +659,16 @@ mod tests {
             if params["target"]["text"] == "missing" {
                 return Err(json!({ "code": "not_found", "message": "no missing" }));
             }
+            if params["target"]["name"] == "Twice" {
+                return Err(crate::studio::input::PageError {
+                    candidates: Some(json!([{ "ref": "e4" }, { "ref": "e9" }])),
+                    ..crate::studio::input::PageError::new("ambiguous", "2 visible elements match")
+                }
+                .to_json());
+            }
+            if params["target"]["ref"] == "e1" {
+                return Err(json!({ "code": "stale_ref", "message": "e1 is gone" }));
+            }
             Ok(json!({ "method": method }))
         }
     }
@@ -1051,6 +1061,7 @@ mod tests {
             ("page.click", json!({ "target": { "selector": "#a" } })),
             ("page.type", json!({ "text": "hi" })),
             ("page.key", json!({ "key": "Enter" })),
+            ("page.navigate", json!({ "path": "/mypage" })),
         ] {
             let refused = ask(
                 &host,
@@ -1070,8 +1081,64 @@ mod tests {
         host.calls.lock().expect("lock").push("deny-shot".into());
         let hidden = ask(&host, json!({ "id": 6, "method": "page.query" }));
         assert_eq!(hidden["error"]["data"]["area"], "shot");
+        let unseen = ask(
+            &host,
+            json!({ "id": 8, "method": "page.expect", "params": { "target": { "ref": "e2" }, "expect": { "visible": true } } }),
+        );
+        assert_eq!(unseen["error"]["data"]["area"], "shot");
         let unknown = ask(&host, json!({ "id": 7, "method": "page.nope" }));
         assert_eq!(unknown["error"]["code"], -32601);
+    }
+
+    #[test]
+    fn expect_navigate_and_the_new_targets_reach_the_page_with_their_errors() {
+        let host = Fake::default();
+        let expected = ask(
+            &host,
+            json!({ "id": 1, "method": "page.expect", "params": { "target": { "role": "switch", "name": "Mute" }, "expect": { "checked": true }, "timeoutMs": 1000 } }),
+        );
+        assert_eq!(expected["result"]["method"], "page.expect");
+        let moved = ask(
+            &host,
+            json!({ "id": 2, "method": "page.navigate", "params": { "path": "/mypage/settings" } }),
+        );
+        assert_eq!(moved["result"]["method"], "page.navigate");
+        let outside = ask(
+            &host,
+            json!({ "id": 3, "method": "page.navigate", "params": { "path": "//evil.test" } }),
+        );
+        assert_eq!(outside["error"]["data"]["code"], "bad_params");
+        let twice = ask(
+            &host,
+            json!({ "id": 4, "method": "page.click", "params": { "target": { "role": "button", "name": "Twice" } } }),
+        );
+        assert_eq!(twice["error"]["code"], STUDIO_ERROR);
+        assert_eq!(twice["error"]["data"]["code"], "ambiguous");
+        assert_eq!(twice["error"]["data"]["candidates"][1]["ref"], "e9");
+        assert!(
+            twice["error"]["message"]
+                .as_str()
+                .is_some_and(|m| m.starts_with("ambiguous: "))
+        );
+        let stale = ask(
+            &host,
+            json!({ "id": 5, "method": "page.click", "params": { "target": { "ref": "e1" } } }),
+        );
+        assert_eq!(stale["error"]["data"]["code"], "stale_ref");
+        let nameless = ask(
+            &host,
+            json!({ "id": 6, "method": "page.click", "params": { "target": { "name": "Send" } } }),
+        );
+        assert_eq!(nameless["error"]["data"]["code"], "bad_params");
+        assert_eq!(
+            *host.calls.lock().expect("lock"),
+            vec![
+                r#"page.expect:{"expect":{"checked":true},"target":{"name":"Mute","role":"switch"},"timeoutMs":1000}"#.to_string(),
+                r#"page.navigate:{"path":"/mypage/settings"}"#.to_string(),
+                r#"page.click:{"target":{"name":"Twice","role":"button"}}"#.to_string(),
+                r#"page.click:{"target":{"ref":"e1"}}"#.to_string(),
+            ]
+        );
     }
 
     #[test]

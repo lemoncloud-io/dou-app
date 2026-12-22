@@ -73,7 +73,7 @@ describe('useGlobalSearch', () => {
 
         act(() => jest.advanceTimersByTime(300));
         await waitFor(() => expect(search).toHaveBeenCalledTimes(1));
-        expect(search).toHaveBeenCalledWith('lemon', { cid: 'cloud-a' });
+        expect(search).toHaveBeenCalledWith('lemon', { cid: 'cloud-a', chatLimit: 200 });
     });
 
     it('scopes the scan to the relay partition when no cloud is selected', async () => {
@@ -82,7 +82,7 @@ describe('useGlobalSearch', () => {
         renderHook(() => useGlobalSearch('lemon'));
         act(() => jest.advanceTimersByTime(300));
 
-        await waitFor(() => expect(search).toHaveBeenCalledWith('lemon', { cid: 'default' }));
+        await waitFor(() => expect(search).toHaveBeenCalledWith('lemon', { cid: 'default', chatLimit: 200 }));
     });
 
     it('assembles results from the cache search source, capped per section', async () => {

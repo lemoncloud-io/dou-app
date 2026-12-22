@@ -6,7 +6,7 @@ import { ToastAction, toast, type ToastActionElement } from '@chatic/design-syst
 import { useComposerFocusStore, useDesktopChannelMutations, toastFailure } from '../../../shared';
 import { channelActionErrorKey } from '../utils';
 
-export type ChannelDialogKind = 'rename' | 'add-members' | 'delete' | 'leave' | 'kick' | null;
+export type ChannelDialogKind = 'rename' | 'description' | 'add-members' | 'delete' | 'leave' | 'kick' | null;
 
 interface UseChannelActionsOptions {
     onRemoved?: () => void;

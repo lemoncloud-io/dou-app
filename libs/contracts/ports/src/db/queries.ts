@@ -1,4 +1,4 @@
-import type { CacheType } from './domain';
+import type { CacheType } from './model';
 
 export type BaseQueryOptions = {
     cid?: string;

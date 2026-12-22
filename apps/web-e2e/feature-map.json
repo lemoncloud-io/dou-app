@@ -11,6 +11,7 @@
             "chat-receive-stack-in.spec.ts",
             "chat-stack-in.spec.ts",
             "composer-lists.spec.ts",
+            "room-description.spec.ts",
             "room-mute.spec.ts",
             "room-read.spec.ts",
             "room-search.spec.ts",
@@ -19,13 +20,14 @@
             "chaos/room-entry-socket-loss.spec.ts",
             "chaos/room-first-page-refused.spec.ts",
             "chaos/send-confirm-slow-cache.spec.ts",
+            "chaos/send-confirm-store-failure.spec.ts",
             "load/image-room.spec.ts",
             "load/long-room.spec.ts",
             "load/message-burst.spec.ts",
             "load/typing-room.spec.ts",
             "visual/screens.spec.ts"
         ],
-        "debug": [],
+        "debug": ["debug-invite-link-conversion.spec.ts"],
         "feedback": [],
         "home": [
             "cloud-list-kinds.spec.ts",
@@ -68,7 +70,7 @@
         "pairing": ["device-pairing-scenarios.spec.ts", "device-pairing.spec.ts"],
         "place": [],
         "search": ["search-thread-source.spec.ts"],
-        "share": [],
+        "share": ["share-sheet.spec.ts"],
         "subscription": ["subscription-purchase.spec.ts", "subscription-web-checkout.spec.ts", "visual/screens.spec.ts"]
     },
     "crossCutting": [

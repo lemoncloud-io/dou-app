@@ -23,6 +23,7 @@ creating a place profile is not a channel concern and this screen only opens it.
 | Section         | Group                                               | 1:1                                       | Self chat                 |
 | --------------- | --------------------------------------------------- | ----------------------------------------- | ------------------------- |
 | Room name row   | owner: `UpdateChannelDialog` · member: not a button | `JoinNickDialog` (`dm`)                   | `JoinNickDialog` (`self`) |
+| Description     | first line of `channel.desc` under the room name    | —                                         | —                         |
 | Room files      | four kinds, this device's counts                    | same                                      | same                      |
 | Chat settings   | notification level: all · mention · off; input lock | notification level: all · off; input lock | —                         |
 | Room members    | add-friend row (owner) + member list                | member list, departed peer kept           | member list (me alone)    |
@@ -186,10 +187,20 @@ streams in and a mid-hydration snapshot would count every member as roster-only.
 
 ## The dialogs
 
-### `UpdateChannelDialog` — the room's shared name
+### `UpdateChannelDialog` — the room's shared name, photo and description
 
-Owner-only: edit the room name and photo, write with `channel.update`. The avatar offers the picker;
-images are resized to base64 and capped at 10MB.
+Owner-only: edit the room name, photo and description, write with `channel.update`. It is built from
+the mobile design system like `PlaceEditPage`: `ModalTopBar` (close only), `ProfileAvatar`, `TextField`
+for the name (up to 20, counter inside the field), `Textarea` for the description (up to 250, the
+count in its helper line) and one `FloatingButton` Done. There is no second save in the header. Done
+is on only when something changed, the name is not empty and the description is within 250
+characters. Only the changed fields are sent; the description is trimmed at the ends with its line
+breaks kept, and an emptied description goes out as `desc: ''`, which clears it. The room settings row
+shows the description's first non-empty line under the room name, truncated.
+
+While the keyboard is up (`useKeyboardOpen`) the photo hint folds away and the gaps tighten, the same
+motion as `PlaceEditPage`; Done stays above the keyboard through `KeyboardSafeAreaSpacer`. The picker
+resizes images to base64 and caps them at 10MB.
 A photo that cannot be encoded (a codec failure) shows the same "too large" message as an oversized one, so the log
 records the file's size and type to tell them apart and never its contents. `JoinNickDialog`'s self-chat photo
 follows the same rule.

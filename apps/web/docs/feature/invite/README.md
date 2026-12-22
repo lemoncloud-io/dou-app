@@ -95,8 +95,8 @@ invite that arrived without coordinates as "no address, so relay" and send it to
 in `/i` such a link is passed on unmarked and never guessed as relay. Both emit the same params for
 the same invite, which `inviteEntryParity.test.ts` pins, so everything downstream sees one shape. Both
 also carry through whatever they did not consume (`utm_*`, `ref`) so campaign attribution survives
-the hop, and the `/s` rule is the one the debug panel's link converter calls, so the two cannot
-drift.
+the hop, and the debug panel's link converter calls both, picking by path as the routes do, so it
+cannot drift from either.
 
 Detection downstream is by presence, not value: emitters send `relay=1`, but a hand-typed bare
 `&relay` parses to an empty string and still counts. `isInviteEntry` wants `provider=invite`, a

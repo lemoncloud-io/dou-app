@@ -60,7 +60,11 @@ jest.mock('../components/MemberProfileDialog', () => ({
 jest.mock('../components/MessageText', () => ({ MessageText: ({ text }: any) => <>{text}</> }));
 jest.mock('../components/ReactionChips', () => ({ ReactionChips: () => null }));
 jest.mock('../components/MessageImages', () => ({ MessageImages: () => null }));
-jest.mock('../components/MessageActionSheet', () => ({ MessageActionSheet: () => null }));
+jest.mock('../components/MessageContextMenu', () => ({
+    ...jest.requireActual('../components/MessageContextMenu'),
+    MessageContextMenu: () => null,
+}));
+jest.mock('../../share/components/MessageShareSheet', () => ({ MessageShareSheet: () => null }));
 jest.mock('../components/ReactionDetailSheet', () => ({ ReactionDetailSheet: () => null }));
 jest.mock('../components/EmojiPickerSheet', () => ({ EmojiPickerSheet: () => null }));
 jest.mock('../hooks/useSendImages', () => ({

@@ -8,5 +8,9 @@
     },
     "exclude": ["out-tsc", "dist", "src/**/*.spec.ts", "src/**/*.test.ts", "eslint.config.mjs"],
     "include": ["src/**/*.ts"],
-    "references": []
+    "references": [
+        {
+            "path": "../../contracts/ports/tsconfig.lib.json"
+        }
+    ]
 }

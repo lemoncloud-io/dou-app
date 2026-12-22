@@ -62,7 +62,7 @@ except the shell's name for it, `voice-<yyyyMMdd-HHmmss>.m4a` (`isVoiceMessageNa
 Pressing the bubble outside its controls opens the detail. A long press is the row's, as for any
 message. A failed audio-only message draws its failure on the bubble only — the row's own retry and ✕
 are left out so it is not said twice. The old card's ⋯ menu is gone: saving and sharing are the
-long-press sheet's rows, between thread and delete (`MessageActionSheet`, `audioFileOf`).
+long-press menu's rows, between share and delete (`MessageContextMenu`, `audioFileOf`).
 
 ## The mini player — `components/RoomMiniPlayer.tsx`
 
