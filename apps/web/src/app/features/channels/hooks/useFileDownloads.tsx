@@ -121,7 +121,7 @@ const report = (context: AppContext, file: ChatFileSlot, outcome: FileExportOutc
             toast({
                 title: t('chat.attach.fileCard.storagePermission'),
                 variant: 'destructive',
-                action: actionButton(settings, () => appBridge.openSettings()),
+                action: actionButton(settings, () => runtime.appShell.systemSettings?.open()),
             });
             return;
         }

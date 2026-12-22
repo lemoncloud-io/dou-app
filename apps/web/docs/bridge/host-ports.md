@@ -67,7 +67,9 @@ that moves one port to the page, or a host that does the work a third way, chang
   swipe, [page-transitions](../shell/page-transitions.md#the-edge-swipe-on-ios)), `iconBadge` (the badge `UnreadBadgeRunner` reads for logs; the iOS/Android
   split lives in the implementation), `appIcon`, `storeUpdate` (the update check, the update prompt,
   the required-update screen and the settings page's store link) and `systemSettings` (the app's page
-  in the OS settings, which the contact invite's permission banner, `PermissionDeniedBanner`, opens).
+  in the OS settings, which the contact invite's permission banner `PermissionDeniedBanner`, the attach
+  panel's and the voice recorder's permission prompts, the refused save and download toasts and the
+  pairing camera prompt open).
   `dockBadge` and `selfUpdate` are the desktop app's
   ([desktop-web `docs/host/`](../../../desktop-web/docs/host/README.md)), `null` here; in a browser
   every capability is `null`.

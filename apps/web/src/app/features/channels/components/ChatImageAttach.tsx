@@ -44,7 +44,6 @@ import {
     type PickedFileItem,
 } from '@chatic/design-system-chat-mobile';
 
-import { appBridge } from '../../../bridge/appBridge';
 import {
     attachmentPicker as shellAttachmentPicker,
     type AttachmentPick,
@@ -876,7 +875,7 @@ export const useChatImageAttach = ({
                 confirmLabel={t('chat.attach.permission.settings')}
                 onConfirm={() => {
                     setPermission(current => ({ ...current, open: false }));
-                    appBridge.openSettings();
+                    runtime.appShell.systemSettings?.open();
                 }}
             />
             <AudioSendSheet

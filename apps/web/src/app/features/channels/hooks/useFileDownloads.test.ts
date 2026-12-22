@@ -27,7 +27,6 @@ const openSettings = jest.fn();
 jest.mock('../../../bridge/appBridge', () => ({
     appBridge: {
         shareFile: (uri: string, title?: string) => shareFile(uri, title),
-        openSettings: () => openSettings(),
     },
 }));
 
@@ -65,6 +64,7 @@ jest.mock('@chatic/runtime-react', () => {
     const testing = require('@chatic/runtime-react/testing');
     return testing.fakeRuntimeModule({
         data: { getCloudRepositories: () => ({ chat: { getChat: (input: unknown) => getChat(input) } }) },
+        appShell: { ...testing.browserAppShell(), systemSettings: { open: () => openSettings() } },
         get files() {
             const files = testing.browserFiles();
             return native ? { ...files, kind: 'shell', transfers: mockAppTransfers } : files;

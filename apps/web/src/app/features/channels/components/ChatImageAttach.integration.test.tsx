@@ -20,7 +20,6 @@ jest.mock('react-i18next', () => ({
         t: (key: string, vars?: Record<string, unknown>) => (vars ? `${key}:${JSON.stringify(vars)}` : key),
     }),
 }));
-jest.mock('../../../bridge/appBridge', () => ({ appBridge: { openSettings: jest.fn() } }));
 jest.mock('@chatic/bridge-client', () => ({
     ...jest.requireActual('@chatic/bridge-client'),
     isNative: () => false,
