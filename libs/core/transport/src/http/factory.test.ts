@@ -11,6 +11,11 @@ jest.mock('@chatic/session/store/credentialFreshness', () => ({
     credentialFreshness: { isStale: (...a: unknown[]) => mockIsStale(...(a as [])), timeToExpiry: jest.fn() },
 }));
 
+const mockGetRelayToken = jest.fn<unknown, []>(() => null);
+jest.mock('@chatic/session/store/relayStore', () => ({
+    relayStore: { getRelayToken: () => mockGetRelayToken() },
+}));
+
 const mockedCreate = createHttpManager as jest.MockedFunction<typeof createHttpManager>;
 
 beforeEach(() => {
@@ -20,7 +25,10 @@ beforeEach(() => {
 
 const portPassedIn = () => {
     getHttpManager();
-    return mockedCreate.mock.calls[0][1] as { isStale(route: string): boolean };
+    return mockedCreate.mock.calls[0][1] as {
+        isStale(route: string): boolean;
+        sessionKey(route: string): string | null;
+    };
 };
 
 describe('getHttpManager — 인스턴스', () => {
@@ -49,5 +57,19 @@ describe('자격증명 신선도 포트 — 어떤 route를 물어도 relay로 �
         mockIsStale.mockReturnValue(true);
 
         expect(portPassedIn().isStale('relay')).toBe(true);
+    });
+});
+
+describe('session key port — the stored relay token names the session', () => {
+    it("returns the stored relay token's $auth.id", () => {
+        mockGetRelayToken.mockReturnValue({ id: 'user-1', $auth: { id: 'auth-1' }, Token: { identityToken: 'jwt' } });
+
+        expect(portPassedIn().sessionKey('relay')).toBe('auth-1');
+    });
+
+    it('returns null when no relay token is stored', () => {
+        mockGetRelayToken.mockReturnValue(null);
+
+        expect(portPassedIn().sessionKey('relay')).toBeNull();
     });
 });

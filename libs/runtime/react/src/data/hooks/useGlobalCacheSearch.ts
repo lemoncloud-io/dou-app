@@ -4,9 +4,11 @@ import { globalCacheRefKey, resolveCacheContext, searchCache } from '@chatic/run
 import type { GlobalCacheContext, GlobalCacheRef, GlobalCacheSearchResult } from '@chatic/runtime/api';
 
 export const useGlobalCacheSearch = () => {
-    const search = useCallback((keyword: string, options?: { cid?: string }): Promise<GlobalCacheSearchResult> => {
-        return searchCache(keyword, options);
-    }, []);
+    const search = useCallback(
+        (keyword: string, options?: { cid?: string; chatLimit?: number }): Promise<GlobalCacheSearchResult> =>
+            searchCache(keyword, options),
+        []
+    );
 
     const resolveContext = useCallback(
         (refs: { cids: string[]; channelRefs: GlobalCacheRef[] }): Promise<GlobalCacheContext> =>

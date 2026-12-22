@@ -302,6 +302,12 @@ out; it also comes from a link that was closed or still connecting when asked. T
 the moment the staleness guard asks, so honouring the memo there would swallow the guard's refresh
 and leave the expired credential in place past the handshake. A refresh
 the socket actually ran and lost keeps its full 3 seconds.
+A logout drops the memoized answer and the shared attempt (`relaySession.clearAndRedirect()` calls
+`resetRelayRefreshCoalescing()`). `Coalescer.reset()` starts a new generation: an attempt still running,
+such as one waiting for a handshake, answers its own callers when it settles but leaves the next
+session's memo and in-flight attempt alone. A sign-in that does not go through a logout resets nothing;
+it still cannot replay a request into the new session, because the HTTP client compares the session key
+before it replays.
 
 **Relay `onTerminalExpiry()`** is the only automatic path in this runtime that can end a session, so
 it does not act on the first `expired`. That state means two different things at once: a signature
@@ -600,7 +606,7 @@ SDK keep-alive it closes 40–80 s later, and every refetch sent on that foregro
 ## Notes for implementers and tests
 
 - Seventeen of the nineteen source files in `socket/` have a matching `*.test.ts`; `reauthDelegate.ts` and `types.ts` do not. The command is what answers whether they pass.
-- Everything takes its dependencies as an argument with a lazily resolved default — `AuthSignalDeps`, `RecoverUnverifiedSocketsDeps` (shared by both wake passes), `RequestRelaySessionRefreshDeps`, `RelayExpiryDeps`. A test injects; it does not reset a module. The two that do need a reset seam expose one: `resetRelayRefreshCoalescing()` and `resetRevokedSessionHandling()`.
+- Everything takes its dependencies as an argument with a lazily resolved default — `AuthSignalDeps`, `RecoverUnverifiedSocketsDeps` (shared by both wake passes), `RequestRelaySessionRefreshDeps`, `RelayExpiryDeps`. A test injects; it does not reset a module. The two that do need a reset seam expose one: `resetRelayRefreshCoalescing()` and `resetRevokedSessionHandling()`. `resetRelayRefreshCoalescing()` also runs at logout.
 - `deriveAuthStatus` is pure and its test is a truth table. If you change a branch, change the table — it is the drawing above in executable form.
 - The terminal-expiry confirmation uses real waits. Inject `wait` and `readStatus` through `RelayExpiryDeps` rather than reaching for fake timers across a `Coalescer`.
 - Nothing in this package imports the package barrel — eslint refuses it — so in-package callers import by concrete path, which is what keeps the barrel out of the cycle `sessionDelegate → renewers → renewCloudSession → sessionDelegate`. The barrel leaves out what nothing above imports: `alignSessionSite.ts`, `authIdRegistry.ts`, `revokedSession.ts` and `renewCloudSession.ts`. `reauthDelegate.ts` exists only to hold the seed-and-sign half of the delegate outside that ring.

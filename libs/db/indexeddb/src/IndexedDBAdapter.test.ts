@@ -47,6 +47,7 @@ const createStubDb = (overrides: Partial<Record<keyof IndexedDbConnection, jest.
         clearAll: jest.fn().mockResolvedValue(undefined),
         clearByRange: jest.fn().mockResolvedValue(0),
         findNewestKeyBeyond: jest.fn().mockResolvedValue(null),
+        writeBatch: jest.fn().mockResolvedValue(undefined),
         ...overrides,
     }) as unknown as IndexedDbConnection;
 
@@ -217,9 +218,14 @@ describe('IndexedDBAdapter', () => {
 
         it('retries the write once after evicting when a cap is configured', async () => {
             const save = jest.fn().mockRejectedValueOnce(quotaError()).mockResolvedValue(undefined);
-            const storage = new IndexedDBAdapter(createStubDb({ save }), 'chat', scopeOf('quota-cap', 'u1'), {
-                maxChatsPerChannel: 5,
-            });
+            const storage = new IndexedDBAdapter(
+                createStubDb({ writeBatch: save }),
+                'chat',
+                scopeOf('quota-cap', 'u1'),
+                {
+                    maxChatsPerChannel: 5,
+                }
+            );
 
             await expect(storage.save('c-01', chat('c-01', { chatNo: 1 }))).resolves.toBeDefined();
             expect(save).toHaveBeenCalledTimes(2);
@@ -227,7 +233,11 @@ describe('IndexedDBAdapter', () => {
 
         it('rethrows without retrying when no cap is configured (default path)', async () => {
             const save = jest.fn().mockRejectedValue(quotaError());
-            const storage = new IndexedDBAdapter(createStubDb({ save }), 'chat', scopeOf('quota-none', 'u1'));
+            const storage = new IndexedDBAdapter(
+                createStubDb({ writeBatch: save }),
+                'chat',
+                scopeOf('quota-none', 'u1')
+            );
 
             await expect(storage.save('c-01', chat('c-01', { chatNo: 1 }))).rejects.toThrow('quota');
             expect(save).toHaveBeenCalledTimes(1);
@@ -235,9 +245,14 @@ describe('IndexedDBAdapter', () => {
 
         it('rethrows without retrying when the row has no channelId to evict from', async () => {
             const save = jest.fn().mockRejectedValue(quotaError());
-            const storage = new IndexedDBAdapter(createStubDb({ save }), 'chat', scopeOf('quota-nochannel', 'u1'), {
-                maxChatsPerChannel: 5,
-            });
+            const storage = new IndexedDBAdapter(
+                createStubDb({ writeBatch: save }),
+                'chat',
+                scopeOf('quota-nochannel', 'u1'),
+                {
+                    maxChatsPerChannel: 5,
+                }
+            );
 
             await expect(storage.save('c-01', chat('c-01', { chatNo: 1, channelId: undefined }))).rejects.toThrow(
                 'quota'
@@ -247,9 +262,14 @@ describe('IndexedDBAdapter', () => {
 
         it('rethrows when the retried write fails again', async () => {
             const save = jest.fn().mockRejectedValue(quotaError());
-            const storage = new IndexedDBAdapter(createStubDb({ save }), 'chat', scopeOf('quota-retry', 'u1'), {
-                maxChatsPerChannel: 5,
-            });
+            const storage = new IndexedDBAdapter(
+                createStubDb({ writeBatch: save }),
+                'chat',
+                scopeOf('quota-retry', 'u1'),
+                {
+                    maxChatsPerChannel: 5,
+                }
+            );
 
             await expect(storage.save('c-01', chat('c-01', { chatNo: 1 }))).rejects.toThrow('quota');
             expect(save).toHaveBeenCalledTimes(2);
@@ -269,6 +289,7 @@ describe('IndexedDBAdapter — 세션이 없으면 건너뛴다', () => {
 
         expect(stub.save).not.toHaveBeenCalled();
         expect(stub.saveAll).not.toHaveBeenCalled();
+        expect(stub.writeBatch).not.toHaveBeenCalled();
     });
 
     it('읽기는 저장소에 닿지 않고 빈 값을 돌려준다', async () => {
@@ -308,11 +329,13 @@ describe('IndexedDBAdapter — 세션이 없으면 건너뛴다', () => {
         const adapter = new IndexedDBAdapter(stub, 'chat', provider);
 
         await adapter.save('c-1', chat('c-1'));
-        expect(stub.save).not.toHaveBeenCalled();
+        expect(stub.writeBatch).not.toHaveBeenCalled();
 
         session.uid = 'me';
         await adapter.save('c-1', chat('c-1'));
-        expect(stub.save).toHaveBeenCalledWith(expect.objectContaining({ key: 'chat:cloud-a:me:c-1' }));
+        expect(stub.writeBatch).toHaveBeenCalledWith(
+            expect.objectContaining({ put: [expect.objectContaining({ key: 'chat:cloud-a:me:c-1' })] })
+        );
     });
 });
 
@@ -327,7 +350,7 @@ describe('IndexedDBAdapter — 버린 것을 기록한다 (ADR-0099)', () => {
     it('쿼터 초과를 축출로 복구하면 재시도 결과까지 한 줄로 남긴다', async () => {
         const save = jest.fn().mockRejectedValueOnce(quota()).mockResolvedValueOnce(undefined);
         const storage = new IndexedDBAdapter(
-            createStubDb({ save, findNewestKeyBeyond: jest.fn().mockResolvedValue(null) }),
+            createStubDb({ writeBatch: save, findNewestKeyBeyond: jest.fn().mockResolvedValue(null) }),
             'chat',
             scopeOf('quota-ok', 'u1'),
             { maxChatsPerChannel: 5 }
@@ -344,7 +367,7 @@ describe('IndexedDBAdapter — 버린 것을 기록한다 (ADR-0099)', () => {
     it('축출 후 재시도도 실패하면 error로 올리고 다시 던진다', async () => {
         const save = jest.fn().mockRejectedValue(quota());
         const storage = new IndexedDBAdapter(
-            createStubDb({ save, findNewestKeyBeyond: jest.fn().mockResolvedValue(null) }),
+            createStubDb({ writeBatch: save, findNewestKeyBeyond: jest.fn().mockResolvedValue(null) }),
             'chat',
             scopeOf('quota-fail', 'u1'),
             { maxChatsPerChannel: 5 }

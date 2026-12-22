@@ -186,7 +186,10 @@ read as its words. The two kinds of row flatten differently, on purpose:
 **A deleted message is not a result.** The server's delete is soft — it sets `hidden` and keeps the
 body — and the cache writes the row back the same way, so a deleted row still holds its words and both
 cache scans (IndexedDB and the native SQLite `LIKE`) match on them. `useGlobalSearch` drops `hidden`
-rows before the 30-message cap, so a deleted row never takes a live result's place. Printing them as
+rows before the 30-message cap, so a deleted row never takes a live result's place. It asks the cache
+for 200 messages (`chatLimit`), newest first; the IndexedDB source counts only rows this screen shows —
+not hidden, not an event below — toward that number, so a run of deleted rows or reactions cannot use
+it up. The native source ignores the number and returns every match. Printing them as
 "Deleted message" instead was rejected: the row would tell the reader that a message they can no
 longer read contained what they typed. The flag is read for truthiness, since the server sends it as
 0/1. A message deleted while this device was offline is the one gap: `chat.sync` does not replay the

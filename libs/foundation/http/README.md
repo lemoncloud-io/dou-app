@@ -108,7 +108,8 @@ flowchart TD
 route's credential already past its expiry?". That is why `HttpRuntimePorts` has no `getCredential`
 and no `getIdentityToken`, and why an unsigned request can never be attributed to a lapsed
 credential. The credential is read in one place only: `RequestTransport`, through
-`RequestSigningPorts`, at the moment a signed request is sent.
+`RequestSigningPorts`, at the moment a signed request is sent. The one session value the client holds
+is the `sessionKey` it compares before a replay; it is never logged or sent.
 
 **The signer is a port, not a library.** `signing/sigV4.ts` (`signRequest`) reproduces the output,
 byte for byte, of the SigV4 client that lemon-web-core 1.5 vendored and this app signed with before
@@ -157,6 +158,16 @@ sequenceDiagram
 If the replay fails too, `run` stops there — a second failure after a successful re-mint means the
 credential was not the problem. Only then does `reportAuthFailure` run, and only if
 `classifyError` says `shouldLogout`.
+
+The replay also stays inside the session that sent the request. `run` reads `sessionKey(route)` before
+the first send and again after `recoverCredential` answers `true`. Renewal can wait for a relay
+handshake, and a logout followed by another account's sign-in can happen during that wait. The replay
+is signed when it is sent, with whatever credential is current, so it would go out as the new session.
+When the two keys differ, `run` throws the request's first error and does not replay it. That error is
+the stale-credential one, which never reports a logout, so the new session is left alone. `run` logs one
+`debug` line carrying `SESSION_CHANGED_ERROR_CODE` and no key (none when the request bypasses the network
+log), and the transport's sink does not count that line as a request sample. Only signed requests read
+the key. Without the port, or when the first key is `null` (no session yet), the replay goes out as before.
 
 ### The request surface
 
@@ -299,6 +310,7 @@ const ports: HttpRuntimePorts = {
     // no attribution, no recovery, no logging, no logout report.
     isCredentialStale: route => credentials.isStale(route),
     recoverCredential: route => credentials.recover(route),
+    sessionKey: route => credentials.sessionKey(route),
     logSink,
     onAuthFailure,
 };
@@ -320,7 +332,9 @@ gateways.ts    create*HttpGateway(getHttpManager())  → one instance per domain
 
 `SessionCredentialAdapter` exists because the two sides key differently: the port asks by
 `HttpRoute`, session freshness answers by credential owner, and relay is the only signed route — so
-the adapter folds every route onto relay. `@chatic/data-*`'s `httpFactory` consumes the same gateway
+the adapter folds every route onto relay. Its `sessionKey` is the stored relay token's `$auth.id`: an
+`auth.refresh` keeps it (the refresh merge holds the stored `$auth`), while a logout clears it and every
+new sign-in, a guest's move to an account included, writes a new one. `@chatic/data-*`'s `httpFactory` consumes the same gateway
 instances through `Pick<>`s.
 
 ## Scenarios
