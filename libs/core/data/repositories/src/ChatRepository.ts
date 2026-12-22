@@ -344,10 +344,10 @@ export class ChatRepository extends BaseRepository implements IChatRepository {
             throw error;
         }
 
+        let remote: DomainChat;
         try {
             await turn.ahead;
-            const remote = await this.chatSocketDataSource.sendChat(payload, normalizedContext).finally(turn.release);
-            return await this.replaceOptimisticChat(optimisticChat.id, remote, requestContext);
+            remote = await this.chatSocketDataSource.sendChat(payload, normalizedContext).finally(turn.release);
         } catch (error) {
             await this.chatLocalDataSource.cacheWrite(
                 {
@@ -360,6 +360,7 @@ export class ChatRepository extends BaseRepository implements IChatRepository {
             );
             throw error;
         }
+        return this.replaceOptimisticChat(optimisticChat.id, remote, requestContext);
     }
 
     public startUploads(payload: UploadStartInput): Promise<PresignedUploadStartResult> {
@@ -581,11 +582,27 @@ export class ChatRepository extends BaseRepository implements IChatRepository {
         requestContext: DataContext
     ): Promise<DomainChat> {
         const domainChat: DomainChat = { ...remote, tempId: optimisticId, isPending: false, isFailed: false };
-        await this.chatLocalDataSource.cacheWrite(domainChat, requestContext);
+        await this.tryCacheChange('write', () => this.chatLocalDataSource.cacheWrite(domainChat, requestContext));
         if (domainChat.id && optimisticId !== domainChat.id) {
-            await this.chatLocalDataSource.cacheDelete(optimisticId, requestContext);
+            await this.tryCacheChange('delete', () =>
+                this.chatLocalDataSource.cacheDelete(optimisticId, requestContext)
+            );
         }
         return domainChat;
+    }
+
+    private async tryCacheChange(operation: 'write' | 'delete', apply: () => Promise<void>): Promise<void> {
+        for (let attempt = 1; attempt <= 2; attempt++) {
+            try {
+                await apply();
+                return;
+            } catch {
+                logger.warn('chat.confirmation_cache_failed', '[ChatRepository] could not cache a confirmed send', {
+                    operation,
+                    attempt,
+                });
+            }
+        }
     }
 
     private roomSendKeyOf(payload: ChatSendPayload, normalizedContext: DataContext): string {

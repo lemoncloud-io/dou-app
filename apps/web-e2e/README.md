@@ -295,9 +295,14 @@ These choices in how the faults are made decide what a scenario can trust:
   `send-confirm-slow-cache.spec.ts` holds each read of a pending send's row by 200 ms, which keeps the
   swap of a confirmed send (write the server row, then delete the pending one) open past the 50 ms
   list re-emit, as a busy phone does.
+- **A failing disk is injected in the store itself, also outside the timeline.**
+  `send-confirm-store-failure.spec.ts` fails only the write of the row the relay confirmed. In the
+  shell the write gets no answer, so the page waits out the 15 s bridge timeout; in a browser tab
+  `IDBObjectStore.put` throws. The spec counts the refused writes and the stored ones. A SQLite error
+  is not covered: the app answers it as a success with the failure inside, which the page does not read.
 
 The scenarios in `src/specs/chaos/` are on the riskiest flows: a message sent offline, a message
-confirmed while the cache is slow, a room entered
+confirmed while the cache is slow or its store fails, a room entered
 while the relay is down, a room whose first page is refused, a cloud entry and a place switch on a failing cloud, a credential that
 expired in the background, and a cold start whose side reads fail. Where the page may legitimately
 take one of two paths — a refused switch retried by itself or rolled back — the scenario asserts the
