@@ -5,6 +5,7 @@ import { expect, test } from '../support/test';
 
 const sent = async (page: Page, text: string) => {
     const row = message(page, text);
+    // eslint-disable-next-line no-restricted-syntax -- a chat number other than 0 marks a message the server took; it is state, which a test id cannot carry
     await expect(row.and(page.locator('[data-chat-no]:not([data-chat-no="0"])'))).toBeVisible();
     return row;
 };
@@ -13,6 +14,7 @@ const tidy = async (page: Page, room: string, row: Locator) => {
     if (room === 'You') await deleteMessage(page, row);
 };
 
+// eslint-disable-next-line no-restricted-syntax -- direct children only; getByRole('listitem') also finds the nested items
 const items = (list: Locator) => list.locator(':scope > [role="listitem"]');
 
 test.describe('lists', () => {

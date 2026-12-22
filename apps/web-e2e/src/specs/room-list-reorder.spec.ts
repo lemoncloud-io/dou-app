@@ -25,6 +25,7 @@ const animatedRows = (page: Page) =>
     page.evaluate(() => [...((window as unknown as { __rowAnimations: string[] }).__rowAnimations ?? [])]);
 
 const rowOrder = (page: Page) =>
+    // eslint-disable-next-line no-restricted-syntax -- reads the room order the list draws
     page.locator('[data-flip-key]').evaluateAll(rows => rows.map(row => row.getAttribute('data-flip-key')));
 
 test('a message in a lower room slides that room to the top, and the first draw does not move', async ({

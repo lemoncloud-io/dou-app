@@ -41,10 +41,9 @@ test('a room muted while the socket signs in again shows muted at once, and the 
     await backend.dropSockets();
     await expect.poll(() => backend.sent('auth.update').filter(frame => frame.connection > 1).length).toBe(1);
 
-    await page
-        .locator('button', { hasText: /^Mute$/ })
-        .first()
-        .dispatchEvent('click');
+    // eslint-disable-next-line no-restricted-syntax -- reaches the Mute action while it is hidden, which getByRole skips
+    const mute = page.locator('button', { hasText: /^Mute$/ });
+    await mute.first().dispatchEvent('click');
 
     await expect(page.getByLabel('Notifications off')).toBeVisible();
     expect(backend.sent('join.update')).toEqual([]);

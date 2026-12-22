@@ -38,6 +38,7 @@ test.describe('messages', () => {
         await expect(after).toContainText('(edited)');
 
         await deleteMessage(app, after);
+        // eslint-disable-next-line no-restricted-syntax -- reads the pointer-events a closed modal leaves on the document body
         await expect(app.locator('body')).not.toHaveCSS('pointer-events', 'none');
         await go(app, 'Channels');
         await go(app, 'Home');
@@ -121,6 +122,7 @@ test.describe('files', () => {
             .filter({ has: app.getByRole('button', { name: `Open ${image.name}` }) });
         await expect(sent.getByRole('button', { name: 'Save image' })).toBeVisible({ timeout: 30_000 });
         await expect(sent.getByRole('button', { name: `Save ${doc.name}` })).toBeVisible();
+        // eslint-disable-next-line no-restricted-syntax -- a chat number other than 0 marks a message the server took; it is state, which a test id cannot carry
         await expect(sent.and(app.locator('[data-chat-no]:not([data-chat-no="0"])'))).toBeVisible();
         await expect(app.getByRole('main').getByRole('list', { name: 'Attachments' })).toBeHidden();
 

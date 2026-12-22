@@ -506,6 +506,11 @@ What a passing run does **not** say:
 3. Assert what a user sees, by role and text; assert on `shell.received(...)` for what crossed the
    bridge and `backend.sent(...)` for what went out on the socket. A "nothing happened" assertion
    proves nothing on its own — make something observable happen after it first.
+   Lint holds the first half: a CSS or XPath `locator('…')`, a `page.mouse` click and a click at a
+   `position` fail, unless the line above says why with
+   `// eslint-disable-next-line no-restricted-syntax -- <reason>`. A reason is a geometry or order
+   measurement, a hidden file input, the scroll container itself, or a row the app marks only with a
+   data attribute (`data-chat-no`, which carries state a test id cannot).
 4. Break the thing it is about — the app code or the fixture — and watch it fail on both browsers
    before trusting it.
 5. Tag it if it is one of the kinds (`test('…', { tag: '@chaos' }, …)` — or `@load`, `@visual`), and

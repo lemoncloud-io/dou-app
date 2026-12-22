@@ -56,6 +56,7 @@ test('the cloud promo already on home stays still, and dismissing it collapses i
     });
 
     await expect(promo).toHaveCount(0);
+    // eslint-disable-next-line no-restricted-syntax -- waits for the collapse wrapper, which has no role, to unmount
     await expect(page.locator('[data-collapse-presence]')).toHaveCount(0);
     await evidence.shot('The promo is gone once the collapse ends');
 });

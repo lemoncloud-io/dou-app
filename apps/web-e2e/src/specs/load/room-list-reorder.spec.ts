@@ -97,9 +97,9 @@ test(
         evidence.metric('worst frame', stats.worstFrameMs, 'ms');
         await evidence.shot(`${ROOMS} rooms after ${MESSAGES} messages`);
 
-        const order = await page
-            .locator('[data-flip-key]')
-            .evaluateAll(rows => rows.map(row => row.getAttribute('data-flip-key')));
+        // eslint-disable-next-line no-restricted-syntax -- reads the room order the list draws
+        const roomRows = page.locator('[data-flip-key]');
+        const order = await roomRows.evaluateAll(rows => rows.map(row => row.getAttribute('data-flip-key')));
         expect(new Set(order).size).toBe(order.length);
         expect(order).toHaveLength(ROOMS + 1);
         expect(order[1]).toBe(lastRoom);

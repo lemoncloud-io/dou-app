@@ -658,6 +658,24 @@ const NATIVE_TITLE_TOOLTIP = {
     message: 'Use `Hint` from @chatic/design-system-components-desktop instead of a native `title` tooltip.',
 };
 
+const E2E_LOCATOR_RESTRICTIONS = [
+    {
+        selector: "CallExpression[callee.property.name='locator'][arguments.0.type=/^(Literal|TemplateLiteral)$/]",
+        message:
+            'Find the element by role, label, placeholder, text or test id (`getByRole`, `getByLabel`, `getByPlaceholder`, `getByText`, `getByTestId`), not a CSS or XPath selector. Keep a selector only with `// eslint-disable-next-line no-restricted-syntax -- <reason>`.',
+    },
+    {
+        selector: "CallExpression[callee.object.property.name='mouse'][callee.property.name=/^(click|dblclick)$/]",
+        message: 'Click a locator (`getByRole(...).click()`), not a screen coordinate.',
+    },
+    {
+        selector:
+            "CallExpression[callee.property.name=/^(click|dblclick)$/] > ObjectExpression > Property[key.name='position']",
+        message:
+            'Click the element, not a point inside it. Keep `position` only where the point is the input, with `// eslint-disable-next-line no-restricted-syntax -- <reason>`.',
+    },
+];
+
 /** What nx's `flat/react` preset lists under one of the `no-restricted-*` rules, severity left off. */
 const reactPresetRestrictions = rule => {
     const entry = nx.configs['flat/react'].findLast(config => config.rules?.[rule])?.rules[rule];
@@ -984,6 +1002,13 @@ export default [
         ignores: WEB_STORAGE_BAN_SCOPE.ignores,
         rules: {
             'no-restricted-syntax': ['error', PERSIST_WITHOUT_STORAGE, NATIVE_TITLE_TOOLTIP],
+        },
+    },
+    {
+        basePath: REPO_ROOT,
+        files: ['apps/web-e2e/**/*.ts', 'apps/desktop-web-e2e/**/*.ts'],
+        rules: {
+            'no-restricted-syntax': ['error', ...E2E_LOCATOR_RESTRICTIONS],
         },
     },
 ];

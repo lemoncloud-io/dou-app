@@ -20,6 +20,7 @@ test(
         await roomRow(page, MINA.nick).waitFor();
 
         const loadedOnScreen = () =>
+            // eslint-disable-next-line no-restricted-syntax -- measures which images are on screen and loaded
             page.locator('img').evaluateAll(
                 images =>
                     images.filter(img => {

@@ -1441,7 +1441,11 @@ export const ChannelRoomPage = () => {
                                 })}
                             {hasThreadStart && roomIntro}
                             {isLoadingMore && (
-                                <div className="flex justify-center py-3">
+                                <div
+                                    role="status"
+                                    aria-label={t('common.loading')}
+                                    className="flex justify-center py-3"
+                                >
                                     <Loader2 size={20} className="animate-spin text-muted-foreground" />
                                 </div>
                             )}

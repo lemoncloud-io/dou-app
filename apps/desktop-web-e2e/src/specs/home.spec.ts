@@ -16,6 +16,7 @@ test.describe('home', () => {
             );
         }
         const channels = list.getByRole('button', { name: 'Channels', exact: true });
+        // eslint-disable-next-line no-restricted-syntax -- counts every row and label the list draws, to see a section fold
         const drawn = list.locator('button, p');
         const unfolded = await drawn.count();
         await channels.click();

@@ -12,14 +12,17 @@ test('a dash becomes a list as it is typed and goes out as markdown', async ({ p
     const field = page.getByRole('textbox', { name: 'Enter a message' });
     await field.click();
     await page.keyboard.type('- milk');
+    // eslint-disable-next-line no-restricted-syntax -- checks the composer's rich-text markup itself
     await expect(field.locator('ul > li')).toHaveText(['milk']);
     await page.keyboard.type(' and **eggs**');
+    // eslint-disable-next-line no-restricted-syntax -- checks the composer's rich-text markup itself
     await expect(field.locator('strong')).toHaveText('eggs');
     await evidence.shot('the dash became a bullet and the bold shows while typing');
 
     await page.getByRole('button', { name: 'Send', exact: true }).click();
 
     await expect.poll(() => relay.sends.map(send => send.content)).toEqual(['- milk and **eggs**']);
+    // eslint-disable-next-line no-restricted-syntax -- checks the composer's rich-text markup itself
     await expect(field.locator('li, strong')).toHaveCount(0);
     await evidence.shot('sent as markdown, and the field is empty and plain again');
 });
