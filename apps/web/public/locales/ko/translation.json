@@ -2292,13 +2292,10 @@
         "done": "완료",
         "success": "대화방 정보가 업데이트되었습니다",
         "error": "대화방 업데이트에 실패했습니다",
-        "save": "저장",
-        "cancel": "취소",
         "photoHint": "사진을 눌러 바꿀 수 있어요",
         "descFieldLabel": "소개 · 선택",
         "descPlaceholder": "어떤 방인지 소개해 주세요",
-        "descHint": "소개는 방 친구 모두에게 보여요. 방 설정에 나와요.",
-        "keyboardHint": "줄바꿈 가능 · 방 친구 모두에게 보여요"
+        "descHint": "방 친구 모두에게 보이고 방 설정에 나와요. {{length}}/{{max}}"
     },
     "dmChat": {
         "name": {

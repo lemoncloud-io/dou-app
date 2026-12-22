@@ -2292,13 +2292,10 @@
         "done": "Done",
         "success": "Channel updated successfully",
         "error": "Failed to update channel",
-        "save": "Save",
-        "cancel": "Cancel",
         "photoHint": "Tap the photo to change it",
         "descFieldLabel": "Description · optional",
         "descPlaceholder": "Say what this room is for",
-        "descHint": "Everyone in the room can see the description. It shows in room settings.",
-        "keyboardHint": "Line breaks OK · everyone in the room sees it"
+        "descHint": "Everyone in the room sees it in room settings. {{length}}/{{max}}"
     },
     "dmChat": {
         "name": {

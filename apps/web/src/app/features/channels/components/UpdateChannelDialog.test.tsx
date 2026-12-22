@@ -4,7 +4,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { UpdateChannelDialog } from './UpdateChannelDialog';
 
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
+jest.mock('react-i18next', () => ({
+    useTranslation: () => ({
+        t: (k: string, o?: { length?: number; max?: number }) => (o?.max ? `${k} ${o.length}/${o.max}` : k),
+    }),
+}));
 jest.mock('@chatic/logger', () => ({
     logger: { error: jest.fn(), warn: jest.fn() },
 }));
@@ -28,7 +32,6 @@ const renderDialog = () => render(<UpdateChannelDialog open onOpenChange={() => 
 const nameInput = () => screen.getByLabelText('updateChannel.nameFieldLabel');
 const descInput = () => screen.getByLabelText('updateChannel.descFieldLabel');
 const doneButton = () => screen.getByText('updateChannel.done').closest('button');
-const saveButton = () => screen.getByText('updateChannel.save').closest('button');
 
 beforeEach(() => {
     jest.clearAllMocks();
@@ -59,32 +62,29 @@ describe('UpdateChannelDialog — owner only', () => {
 
         fireEvent.change(nameInput(), { target: { value: '나만의 방 이름' } });
         expect(doneButton()).toBeDisabled();
-        expect(saveButton()).toBeDisabled();
         fireEvent.click(doneButton() as HTMLButtonElement);
         expect(updateChannel).not.toHaveBeenCalled();
     });
 
-    it('keeps save and done off while nothing changed', () => {
+    it('keeps done off while nothing changed', () => {
         mockChannel = { name: '방', desc: '소개', thumbnail: '', isOwner: true, $join: undefined };
         renderDialog();
 
         expect(doneButton()).toBeDisabled();
-        expect(saveButton()).toBeDisabled();
 
         fireEvent.change(descInput(), { target: { value: '  소개  ' } });
         expect(doneButton()).toBeDisabled();
-        expect(saveButton()).toBeDisabled();
     });
 
-    it('keeps save off when the name is emptied', () => {
+    it('keeps done off when the name is emptied', () => {
         mockChannel = { name: '방', thumbnail: '', isOwner: true, $join: undefined };
         renderDialog();
 
         fireEvent.change(descInput(), { target: { value: '새 소개' } });
-        expect(saveButton()).toBeEnabled();
+        expect(doneButton()).toBeEnabled();
 
         fireEvent.change(nameInput(), { target: { value: '  ' } });
-        expect(saveButton()).toBeDisabled();
+        expect(doneButton()).toBeDisabled();
     });
 });
 
@@ -94,16 +94,16 @@ describe('UpdateChannelDialog — description', () => {
         renderDialog();
 
         expect(descInput()).toHaveValue('첫 줄\n둘째 줄');
-        expect(screen.getByText('8/250')).toBeInTheDocument();
+        expect(screen.getByText('updateChannel.descHint 8/250')).toBeInTheDocument();
         expect(descInput()).toHaveAttribute('maxLength', '250');
     });
 
-    it('sends desc trimmed at the ends with its line breaks, from the header save', async () => {
+    it('sends desc trimmed at the ends with its line breaks', async () => {
         mockChannel = { name: '방', thumbnail: '', isOwner: true };
         renderDialog();
 
         fireEvent.change(descInput(), { target: { value: '  우리 방은\n스터디 방  ' } });
-        fireEvent.click(saveButton() as HTMLButtonElement);
+        fireEvent.click(doneButton() as HTMLButtonElement);
 
         await waitFor(() =>
             expect(updateChannel).toHaveBeenCalledWith({ channelId: 'c1', desc: '우리 방은\n스터디 방' })
@@ -122,22 +122,26 @@ describe('UpdateChannelDialog — description', () => {
 });
 
 describe('UpdateChannelDialog — keyboard', () => {
-    it('folds the photo into a summary and moves done to the keyboard bar while a field is focused', () => {
+    it('hides the photo hint while typing and keeps done reachable', () => {
         mockKeyboardOpen = true;
         mockChannel = { name: '방', thumbnail: '', isOwner: true };
         renderDialog();
 
-        expect(screen.queryByTestId('update-channel-keyboard-bar')).not.toBeInTheDocument();
+        expect(screen.getByText('updateChannel.photoHint').closest('[aria-hidden]')).toHaveAttribute(
+            'aria-hidden',
+            'true'
+        );
+        fireEvent.change(descInput(), { target: { value: '새 소개' } });
+        expect(doneButton()).toBeEnabled();
+    });
 
-        fireEvent.focus(descInput());
+    it('shows the photo hint when the keyboard is down', () => {
+        mockChannel = { name: '방', thumbnail: '', isOwner: true };
+        renderDialog();
 
-        expect(screen.getByTestId('update-channel-summary')).toBeInTheDocument();
-        expect(screen.queryByLabelText('updateChannel.selectPhoto')).not.toBeInTheDocument();
-        expect(screen.getByTestId('update-channel-keyboard-bar')).toHaveTextContent('updateChannel.keyboardHint');
-
-        fireEvent.blur(descInput());
-
-        expect(screen.queryByTestId('update-channel-keyboard-bar')).not.toBeInTheDocument();
-        expect(screen.getByLabelText('updateChannel.selectPhoto')).toBeInTheDocument();
+        expect(screen.getByText('updateChannel.photoHint').closest('[aria-hidden]')).toHaveAttribute(
+            'aria-hidden',
+            'false'
+        );
     });
 });

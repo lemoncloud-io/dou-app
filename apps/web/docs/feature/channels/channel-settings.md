@@ -189,24 +189,18 @@ streams in and a mid-hydration snapshot would count every member as roster-only.
 
 ### `UpdateChannelDialog` — the room's shared name, photo and description
 
-Owner-only: edit the room name, photo and description, write with `channel.update`. The header has
-Cancel and Save; Done at the bottom does the same as Save. Both are on only when something changed,
-the name is not empty and the description is within 250 characters. Only the changed fields are sent;
-the description is trimmed at the ends with its line breaks kept, and an emptied description goes out
-as `desc: ''`, which clears it. The room settings row shows the description's first non-empty line
-under the room name, truncated.
+Owner-only: edit the room name, photo and description, write with `channel.update`. It is built from
+the mobile design system like `PlaceEditPage`: `ModalTopBar` (close only), `ProfileAvatar`, `TextField`
+for the name (up to 20, counter inside the field), `Textarea` for the description (up to 250, the
+count in its helper line) and one `FloatingButton` Done. There is no second save in the header. Done
+is on only when something changed, the name is not empty and the description is within 250
+characters. Only the changed fields are sent; the description is trimmed at the ends with its line
+breaks kept, and an emptied description goes out as `desc: ''`, which clears it. The room settings row
+shows the description's first non-empty line under the room name, truncated.
 
-The photo is a rounded square with a camera badge; the picker resizes images to base64 and caps
-them at 10MB. Name (up to 20) and description (up to 250) share one card, each with its counter
-beside the label.
-
-While the keyboard is up (`useKeyboardOpen`, which reads `visualViewport` and the injected
-`--keyboard-height`) and a field has focus, the photo folds into a one-line summary that focuses the
-name, the focused description takes the remaining height and scrolls inside itself, and Done moves to
-a bar right above the keyboard. The fields opt out of the global focus auto-scroll
-(`data-no-autoscroll`) and reveal themselves with `scrollIntoView({ block: 'nearest' })` once the
-keyboard has settled. Whether a native shell resizes the WebView for the keyboard differs by
-platform, so this layout is checked on devices.
+While the keyboard is up (`useKeyboardOpen`) the photo hint folds away and the gaps tighten, the same
+motion as `PlaceEditPage`; Done stays above the keyboard through `KeyboardSafeAreaSpacer`. The picker
+resizes images to base64 and caps them at 10MB.
 A photo that cannot be encoded (a codec failure) shows the same "too large" message as an oversized one, so the log
 records the file's size and type to tell them apart and never its contents. `JoinNickDialog`'s self-chat photo
 follows the same rule.
