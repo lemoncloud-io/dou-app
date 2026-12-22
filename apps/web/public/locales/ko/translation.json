@@ -3019,6 +3019,7 @@
             "title": "메시지 공유",
             "share": "공유하기",
             "shareTo": "{{count}}곳에 공유하기",
+            "me": "나",
             "notePlaceholder": "한마디 덧붙이기 (선택)",
             "sent_one": "{{count}}곳에 공유했어요",
             "sent_other": "{{count}}곳에 공유했어요",

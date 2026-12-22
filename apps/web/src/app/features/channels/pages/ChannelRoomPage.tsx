@@ -1623,6 +1623,11 @@ export const ChannelRoomPage = () => {
                     open={shareOpen}
                     onOpenChange={setShareOpen}
                     message={shareTarget.message}
+                    authorName={
+                        (shareTarget.message.ownerId && profileMap.get(shareTarget.message.ownerId)?.nick) ||
+                        (shareTarget.message.ownerId === userId ? t('share.message.me') : shareTarget.message.ownerName)
+                    }
+                    placeId={channel?.sid}
                     roomTitle={roomTitle}
                     formatTime={formatTime}
                 />

@@ -57,7 +57,10 @@ search, the picked rooms as chips and the list; and at the bottom the shared ite
 session's cloud and place — the place's rooms and 1:1s, and the cloud's notes-to-self, in that order
 with notes-to-self first — named and pictured by the same title and avatar rules, so a room reads here
 as it does everywhere else. A send rides the session's selected place, so the rooms cannot span places,
-and sending to another place means switching to it first, as anywhere else in the app.
+and sending to another place means switching to it first, as anywhere else in the app. A session with
+no place selected yet, as when the app opens straight onto a share, lists the place home would pick:
+the room's place for a message shared from a room, otherwise the cloud's first place. The list comes
+from the rooms already cached on the device; only the send goes over the socket.
 
 `/share` is still a route of its own, so the screen the person was on is not drawn behind the sheet;
 closing goes back to it (`navigate(-1)`), or home when the share opened the app.

@@ -3019,6 +3019,7 @@
             "title": "Share message",
             "share": "Share",
             "shareTo": "Share to {{count}}",
+            "me": "Me",
             "notePlaceholder": "Add a note (optional)",
             "sent_one": "Shared to {{count}} chat",
             "sent_other": "Shared to {{count}} chats",

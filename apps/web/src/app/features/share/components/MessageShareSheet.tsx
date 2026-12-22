@@ -29,6 +29,8 @@ interface MessageShareSheetProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     message: SharedMessage | null;
+    authorName?: string;
+    placeId?: string | null;
     roomTitle: string;
     formatTime: (date: Date) => string;
     deps?: MessageShareDeps;
@@ -38,6 +40,8 @@ export const MessageShareSheet = ({
     open,
     onOpenChange,
     message,
+    authorName,
+    placeId,
     roomTitle,
     formatTime,
     deps,
@@ -46,7 +50,7 @@ export const MessageShareSheet = ({
     const { toast } = useToast();
     const navigate = useNavigate();
     const cloudName = useCurrentCloudName();
-    const { destinations, isLoading } = useShareDestinations();
+    const { destinations, isLoading } = useShareDestinations(placeId);
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const [note, setNote] = useState('');
 
@@ -143,7 +147,9 @@ export const MessageShareSheet = ({
                 {message && (
                     <figure className="mx-4 mb-2 mt-1 flex flex-col gap-1.5 rounded-2xl bg-secondary px-4 py-3">
                         <figcaption className="flex min-w-0 items-center gap-1.5 text-[13px] text-description">
-                            <span className="truncate font-medium text-foreground">{message.ownerName}</span>
+                            <span className="truncate font-medium text-foreground">
+                                {authorName || message.ownerName}
+                            </span>
                             <span aria-hidden>·</span>
                             <span className="truncate">{roomTitle}</span>
                             {time && (

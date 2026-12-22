@@ -389,6 +389,21 @@ describe('MessageContextMenu — focus and keyboard', () => {
     });
 });
 
+describe('findMessageAnchor', () => {
+    it('lifts only the bubble of the pressed row, not the full-width row', () => {
+        const row = document.createElement('div');
+        row.setAttribute('data-message-key', 'm3');
+        const bubble = document.createElement('span');
+        bubble.setAttribute('data-message-bubble', '');
+        bubble.textContent = 'bubble text';
+        row.append(document.createTextNode('row chrome'), bubble);
+        document.body.appendChild(row);
+
+        expect(findMessageAnchor('m3').node).toBe(bubble);
+        row.remove();
+    });
+});
+
 describe('MessageContextMenu — motion', () => {
     it('plays the impact haptic when it opens', () => {
         render(<MessageContextMenu {...baseProps} />);

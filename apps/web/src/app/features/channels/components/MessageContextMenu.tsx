@@ -37,6 +37,7 @@ export interface MessageContextMenuAnchor {
 }
 
 const MESSAGE_ROW_ATTRIBUTE = 'data-message-key';
+const MESSAGE_BUBBLE_ATTRIBUTE = 'data-message-bubble';
 
 export const findMessageAnchor = (key: string | undefined): MessageContextMenuAnchor => {
     const node = key
@@ -55,8 +56,9 @@ export const findMessageAnchor = (key: string | undefined): MessageContextMenuAn
             },
         };
     }
-    const box = node.getBoundingClientRect();
-    return { node, rect: { top: box.top, left: box.left, width: box.width, height: box.height } };
+    const bubble = node.querySelector<HTMLElement>(`[${MESSAGE_BUBBLE_ATTRIBUTE}]`) ?? node;
+    const box = bubble.getBoundingClientRect();
+    return { node: bubble, rect: { top: box.top, left: box.left, width: box.width, height: box.height } };
 };
 
 interface ContextMenuLayout {
@@ -416,7 +418,7 @@ const MenuSurface = ({
                 ref={cloneRef}
                 aria-hidden
                 inert
-                className="pointer-events-none absolute overflow-hidden rounded-2xl bg-background shadow-xl"
+                className="pointer-events-none absolute overflow-hidden rounded-2xl shadow-xl"
                 style={{
                     top: layout?.cloneTop ?? rect.top,
                     left: rect.left,

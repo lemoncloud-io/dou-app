@@ -103,7 +103,8 @@ vertical rhythm than it earns.
 ### The lifted menu — `components/MessageContextMenu.tsx`
 
 A long press lifts the message rather than sliding a sheet over it. The room dims, a copy of the
-pressed row (`cloneNode` of the row marked `data-message-key`) is drawn in the row's own place, the
+pressed bubble (`cloneNode` of the `data-message-bubble` span inside the row marked `data-message-key`,
+or the whole row when it has none) is drawn in the bubble's own place with a shadow, the
 quick reaction row sits above it and the menu, 240 px wide and 16 px inside the screen's edges, hangs
 below it. Only the copy is drawn, so a room of hundreds of messages is not rendered again to open the
 menu. A message too low for the menu to fit under it is lifted, message and all
@@ -123,9 +124,9 @@ steps back with `fast · standard`. Only `transform` and `opacity` move. Under
 `prefers-reduced-motion` everything only fades, at `fast`. Opening plays the `impact` haptic, which
 reduced motion keeps. A row runs its action as the menu starts to close rather than after it.
 
-Focus moves to the first row when the menu opens and back to the pressed row when it closes; a
+Focus moves to the first row when the menu opens and back to the pressed bubble when it closes; a
 focused composer is blurred first, since the menu can open over an open keyboard. The menu is a
-`role="menu"` with `data-state="open"`, which is what the back handler looks for, so the system back
+`role="menu"` with `data-state="open"` (`closed` while it fades out), which is what the back handler looks for, so the system back
 closes it as Escape does.
 
 The menu also carries **edit and delete**, but only for a message of mine the server has settled —

@@ -340,6 +340,7 @@ export const ChannelMessageRow = ({
                 'flex min-w-0 max-w-full select-none [-webkit-touch-callout:none]',
                 mine ? 'self-end' : 'self-start'
             )}
+            data-message-bubble
             {...pressHandlers}
             onClickCapture={handleImageClickCapture}
         >
@@ -420,6 +421,7 @@ export const ChannelMessageRow = ({
                         className="inline-flex min-w-0 max-w-full select-none [-webkit-touch-callout:none]"
                         ref={pressTargetRef}
                         data-search-text
+                        data-message-bubble
                         data-edit-target={isEditTarget || undefined}
                         {...pressHandlers}
                     >
