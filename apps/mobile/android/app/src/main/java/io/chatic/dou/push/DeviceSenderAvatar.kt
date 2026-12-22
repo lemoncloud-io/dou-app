@@ -1,0 +1,109 @@
+package io.chatic.dou.push
+
+import android.database.sqlite.SQLiteDatabase
+import org.json.JSONObject
+import java.io.File
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.TimeUnit
+
+internal data class DeviceAvatarKey(val cid: String, val uid: String, val sid: String, val ownerId: String)
+
+internal fun deviceAvatarKey(field: (String) -> String?): DeviceAvatarKey? {
+    fun value(name: String) = field(name)?.trim().orEmpty()
+    val key = DeviceAvatarKey(value("cid"), value("uid"), value("sid"), value("ownerId"))
+    return if (key.cid.isEmpty() || key.uid.isEmpty() || key.sid.isEmpty() || key.ownerId.isEmpty()) null else key
+}
+
+internal const val DEVICE_AVATAR_PREFIX_SCAN_LIMIT = 200
+
+internal fun deviceProfileRowId(key: DeviceAvatarKey): String = "${key.sid}@${key.ownerId}"
+
+internal data class DeviceProfileRow(val sid: String?, val userId: String?, val thumbnail: String?)
+
+internal fun senderThumbnailOf(rows: Sequence<DeviceProfileRow>, key: DeviceAvatarKey): String? =
+    rows.firstOrNull { it.sid == key.sid && it.userId == key.ownerId }?.thumbnail
+
+internal fun decodeImageDataUrl(raw: String?, maxBytes: Int, base64: (String) -> ByteArray): ByteArray? {
+    val value = raw?.trim().orEmpty()
+    if (!value.startsWith("data:image/", ignoreCase = true)) return null
+    val marker = value.indexOf(";base64,", ignoreCase = true)
+    if (marker < 0) return null
+    val encoded = value.substring(marker + ";base64,".length)
+    if (encoded.isEmpty() || encoded.length / 4 * 3 > maxBytes + 3) return null
+    val bytes = try {
+        base64(encoded)
+    } catch (e: IllegalArgumentException) {
+        return null
+    }
+    return if (bytes.isEmpty() || bytes.size > maxBytes) null else bytes
+}
+
+internal fun interface DeviceProfileThumbnailSource {
+    fun thumbnail(key: DeviceAvatarKey): String?
+}
+
+internal class DeviceSenderAvatar(
+    private val source: DeviceProfileThumbnailSource,
+    private val executor: ExecutorService,
+    private val timeoutMs: Long,
+    private val maxBytes: Int,
+    private val base64: (String) -> ByteArray,
+) {
+    fun load(key: DeviceAvatarKey): ByteArray? {
+        val task = executor.submit<ByteArray?> { decodeImageDataUrl(source.thumbnail(key), maxBytes, base64) }
+        return try {
+            task.get(timeoutMs, TimeUnit.MILLISECONDS)
+        } catch (e: Exception) {
+            task.cancel(true)
+            null
+        }
+    }
+}
+
+internal class SqliteProfileThumbnailSource(private val databaseFile: () -> File) : DeviceProfileThumbnailSource {
+    override fun thumbnail(key: DeviceAvatarKey): String? {
+        val file = databaseFile()
+        if (!file.isFile) return null
+        val db = SQLiteDatabase.openDatabase(
+            file.path,
+            null,
+            SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS
+        )
+        return db.use {
+            it.rawQuery("PRAGMA busy_timeout = 0", null).use { pragma -> pragma.moveToFirst() }
+            senderThumbnailOf(exactRow(it, key) + sitePrefixRows(it, key), key)
+        }
+    }
+
+    private fun exactRow(db: SQLiteDatabase, key: DeviceAvatarKey): Sequence<DeviceProfileRow> =
+        query(db, "SELECT data FROM profiles WHERE cid = ? AND uid = ? AND id = ?", arrayOf(key.cid, key.uid, deviceProfileRowId(key)))
+
+    private fun sitePrefixRows(db: SQLiteDatabase, key: DeviceAvatarKey): Sequence<DeviceProfileRow> =
+        query(
+            db,
+            "SELECT data FROM profiles WHERE cid = ? AND uid = ? AND substr(id, 1, ?) = ? LIMIT $DEVICE_AVATAR_PREFIX_SCAN_LIMIT",
+            arrayOf(key.cid, key.uid, (key.sid.length + 1).toString(), "${key.sid}@")
+        )
+
+    private fun query(db: SQLiteDatabase, sql: String, args: Array<String>): Sequence<DeviceProfileRow> = sequence {
+        val cursor = db.rawQuery(sql, args)
+        try {
+            while (cursor.moveToNext()) {
+                val row = parseProfileRow(cursor.getString(0))
+                if (row != null) yield(row)
+            }
+        } finally {
+            cursor.close()
+        }
+    }
+
+    private fun parseProfileRow(data: String?): DeviceProfileRow? {
+        if (data.isNullOrEmpty()) return null
+        return try {
+            val json = JSONObject(data)
+            DeviceProfileRow(json.optString("sid"), json.optString("userId"), json.optString("thumbnail"))
+        } catch (e: Exception) {
+            null
+        }
+    }
+}

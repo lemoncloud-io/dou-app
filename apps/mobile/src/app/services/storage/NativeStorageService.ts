@@ -28,7 +28,8 @@ export class NativeStorageService implements INativeStorageService {
         private readonly logService: ILogService,
         private readonly database: ISqliteDatabase,
         private readonly keyValueStorage: IKeyValueStorage,
-        private readonly vaultKeyCount: () => number | null = () => null
+        private readonly vaultKeyCount: () => number | null = () => null,
+        private readonly onProfilesCleared: () => void = () => undefined
     ) {}
 
     public async summarize(): Promise<OnFetchNativeStorageSummaryPayload> {
@@ -54,6 +55,7 @@ export class NativeStorageService implements INativeStorageService {
             try {
                 await this.database.execute(`DELETE FROM ${table}`);
                 result.cleared.push(table);
+                if (table === TABLES.PROFILES) this.onProfilesCleared();
             } catch (e) {
                 this.logService.error('STORAGE', `Clear error for table: ${table}`, e as Error);
                 result.failed.push(table);

@@ -1,6 +1,7 @@
 import UserNotifications
 import Foundation
 import ImageIO
+import CryptoKit
 
 class NotificationService: UNNotificationServiceExtension {
 
@@ -61,7 +62,15 @@ class NotificationService: UNNotificationServiceExtension {
             // — fetched, failed, or cut off by the system's deadline — the banner reads translated.
             // While the app is active the system banner is suppressed and the web draws its own, with
             // the same image — fetching here would cost a download nobody sees.
-            guard !isAppActive(), let thumbnailURL = senderThumbnailURL(userInfo) else {
+            guard !isAppActive() else {
+                deliver()
+                return
+            }
+            if let attachment = deviceSenderThumbnail(userInfo) {
+                deliver(attachment: attachment)
+                return
+            }
+            guard let thumbnailURL = senderThumbnailURL(userInfo) else {
                 deliver()
                 return
             }
@@ -161,6 +170,43 @@ class NotificationService: UNNotificationServiceExtension {
         thumbnailTask = task
         deliveryLock.unlock()
         task.resume()
+    }
+
+    private static let pushAvatarDirectory = "push-avatars"
+
+    private func deviceSenderThumbnail(_ userInfo: [AnyHashable: Any]) -> UNNotificationAttachment? {
+        let payload = flattenedPayload(userInfo)
+        func field(_ key: String) -> String? {
+            guard let value = (payload[key] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !value.isEmpty else { return nil }
+            return value
+        }
+        guard let cid = field("cid"), let uid = field("uid"), let sid = field("sid"), let ownerId = field("ownerId"),
+              let container = FileManager.default.containerURL(
+                  forSecurityApplicationGroupIdentifier: NotificationService.appGroupId
+              ) else { return nil }
+        let file = container
+            .appendingPathComponent(NotificationService.pushAvatarDirectory)
+            .appendingPathComponent(sha256Hex(uid))
+            .appendingPathComponent(sha256Hex(cid))
+            .appendingPathComponent(sha256Hex("\(sid)\n\(ownerId)"))
+        guard let size = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.size] as? Int,
+              size > 0, size <= NotificationService.thumbnailMaxBytes,
+              let roundFile = writeRoundThumbnail(from: file) else { return nil }
+        try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: file.path)
+        guard let attachment = try? UNNotificationAttachment(
+            identifier: "sender-thumbnail",
+            url: roundFile,
+            options: [UNNotificationAttachmentOptionsTypeHintKey: "public.png"]
+        ) else {
+            try? FileManager.default.removeItem(at: roundFile)
+            return nil
+        }
+        return attachment
+    }
+
+    private func sha256Hex(_ value: String) -> String {
+        SHA256.hash(data: Data(value.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
     /// Downsamples the image at `source` to `thumbnailEdge`, crops a centred circle out of it and

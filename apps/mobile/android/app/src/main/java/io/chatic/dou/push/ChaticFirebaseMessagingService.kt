@@ -67,6 +67,8 @@ class ChaticFirebaseMessagingService : FirebaseMessagingService() {
         private const val THUMBNAIL_CACHE_MS = 60_000L
 
         private val thumbnailCache = PushThumbnailCache<Bitmap>(maxEntries = 16)
+
+        private const val DEVICE_DATABASE_NAME = "dou.sqlite"
     }
 
     override fun onNewToken(token: String) {
@@ -211,17 +213,35 @@ class ChaticFirebaseMessagingService : FirebaseMessagingService() {
      * The address is never logged: a profile image URL can carry user identifiers.
      */
     private fun loadSenderThumbnail(payload: String): Bitmap? {
-        val raw = try {
-            if (payload.isEmpty()) null else JSONObject(payload).optString("thumbnail")
+        val json = try {
+            if (payload.isEmpty()) null else JSONObject(payload)
         } catch (e: Exception) {
             null
         }
-        val url = acceptedThumbnailUrl(raw) ?: return null
+        loadDeviceSenderThumbnail(json)?.let { return it }
+        val url = acceptedThumbnailUrl(json?.optString("thumbnail")) ?: return null
         thumbnailCache.get(url, SystemClock.elapsedRealtime())?.let { return it.value }
 
         val icon = fetchRoundIcon(url)
         thumbnailCache.put(url, icon, SystemClock.elapsedRealtime() + THUMBNAIL_CACHE_MS)
         return icon
+    }
+
+    private fun loadDeviceSenderThumbnail(json: JSONObject?): Bitmap? {
+        val key = json?.let { payload -> deviceAvatarKey { payload.optString(it) } } ?: return null
+        val bytes = DeviceSenderAvatar(
+            source = SqliteProfileThumbnailSource { getDatabasePath(DEVICE_DATABASE_NAME) },
+            executor = thumbnailExecutor,
+            timeoutMs = THUMBNAIL_TIMEOUT_MS,
+            maxBytes = PUSH_THUMBNAIL_MAX_BYTES,
+            base64 = { android.util.Base64.decode(it, android.util.Base64.DEFAULT) },
+        ).load(key) ?: return null
+        return try {
+            decodeRoundIcon(bytes)
+        } catch (e: Exception) {
+            NativeLogger.log("debug", TAG, "Device push thumbnail undecodable: ${e.javaClass.simpleName}")
+            null
+        }
     }
 
     /** One fetch and decode of [url], bounded as [loadSenderThumbnail] describes. */
