@@ -1,18 +1,19 @@
+import type { FeedWalkPage } from '@chatic/runtime-react';
+
 import {
     CATCH_UP_LIMIT,
-    CATCH_UP_MAX_OLDER_PAGES,
+    CATCH_UP_MAX_NUMBERS,
     CATCH_UP_OLDER_LIMIT,
     catchUpChannel,
     createPageGate,
-    type CatchUpPage,
 } from './chatCatchUp';
 
 const NEWEST_LIMIT = CATCH_UP_LIMIT;
 
 const feedWithHead = (head: number) => {
-    const answer = (top: number, limit: number): CatchUpPage => {
+    const answer = (top: number, limit: number): FeedWalkPage => {
         const low = top - limit;
-        return { cursorNo: low <= 1 ? 0 : low };
+        return { cursorNo: low <= 1 ? 0 : low, fetchedCount: limit, latestNo: top - 1 };
     };
     return {
         fetchNewest: jest.fn(async () => answer(head + 1, NEWEST_LIMIT)),
@@ -40,7 +41,7 @@ describe('catchUpChannel', () => {
 
         expect(feed.fetchOlder.mock.calls).toEqual([
             [171, CATCH_UP_OLDER_LIMIT],
-            [121, CATCH_UP_OLDER_LIMIT],
+            [171 - CATCH_UP_OLDER_LIMIT, 171 - CATCH_UP_OLDER_LIMIT - 101],
         ]);
         expect(result).toEqual({ olderPages: 2, reachedCache: true });
     });
@@ -59,8 +60,11 @@ describe('catchUpChannel', () => {
 
         const result = await catchUpChannel({ knownNo: 100, ...feed, shouldContinue: always });
 
-        expect(feed.fetchOlder).toHaveBeenCalledTimes(CATCH_UP_MAX_OLDER_PAGES);
-        expect(result).toEqual({ olderPages: CATCH_UP_MAX_OLDER_PAGES, reachedCache: false });
+        expect(feed.fetchOlder).toHaveBeenCalledTimes(5);
+        await expect(feed.fetchOlder.mock.results.at(-1)?.value).resolves.toMatchObject({
+            cursorNo: 10_001 - NEWEST_LIMIT - CATCH_UP_MAX_NUMBERS,
+        });
+        expect(result).toEqual({ olderPages: 5, reachedCache: false });
     });
 
     it('stops at the start of history', async () => {
@@ -83,7 +87,7 @@ describe('catchUpChannel', () => {
     });
 
     it('reads a newest page with no cursor as the start of history', async () => {
-        const fetchNewest = jest.fn(async () => ({}));
+        const fetchNewest = jest.fn(async () => ({ fetchedCount: 0, latestNo: 0 }));
         const fetchOlder = jest.fn();
 
         const result = await catchUpChannel({ knownNo: 100, fetchNewest, fetchOlder, shouldContinue: always });
@@ -104,8 +108,8 @@ describe('catchUpChannel', () => {
     });
 
     it('stops when an answer does not move the cursor down', async () => {
-        const fetchNewest = jest.fn(async () => ({ cursorNo: 500 }));
-        const fetchOlder = jest.fn(async (cursorNo: number) => ({ cursorNo }));
+        const fetchNewest = jest.fn(async () => ({ cursorNo: 500, fetchedCount: 30, latestNo: 529 }));
+        const fetchOlder = jest.fn(async (cursorNo: number) => ({ cursorNo, fetchedCount: 0, latestNo: 0 }));
 
         const result = await catchUpChannel({ knownNo: 100, fetchNewest, fetchOlder, shouldContinue: always });
 
@@ -114,12 +118,59 @@ describe('catchUpChannel', () => {
     });
 
     it('lets a failed page reject, for the caller to drop', async () => {
-        const fetchNewest = jest.fn(async () => ({ cursorNo: 300 }));
+        const fetchNewest = jest.fn(async () => ({ cursorNo: 300, fetchedCount: 30, latestNo: 329 }));
         const fetchOlder = jest.fn().mockRejectedValue(new Error('socket closed'));
 
         await expect(catchUpChannel({ knownNo: 100, fetchNewest, fetchOlder, shouldContinue: always })).rejects.toThrow(
             'socket closed'
         );
+    });
+});
+
+describe('catchUpChannel on pages the server cuts short', () => {
+    const cutFeed = (head: number, rowsPerPage: number) => {
+        const received = new Set<number>();
+        const answer = (top: number, limit: number): FeedWalkPage => {
+            const low = Math.max(1, top - Math.min(limit, rowsPerPage));
+            for (let no = low; no < top; no += 1) received.add(no);
+            return { cursorNo: low <= 1 ? 0 : low, fetchedCount: top - low, latestNo: top - 1 };
+        };
+        return {
+            received,
+            fetchNewest: jest.fn(async () => answer(head + 1, NEWEST_LIMIT)),
+            fetchOlder: jest.fn(async (cursorNo: number, limit: number) => answer(cursorNo, limit)),
+        };
+    };
+    const missingAbove = (feed: { received: Set<number> }, knownNo: number, head: number) =>
+        Array.from({ length: head - knownNo }, (_, i) => knownNo + 1 + i).filter(no => !feed.received.has(no));
+
+    it('covers the same 250 numbers', async () => {
+        const feed = cutFeed(350, 10);
+
+        const result = await catchUpChannel({ knownNo: 100, ...feed, shouldContinue: always });
+
+        expect(missingAbove(feed, 100, 350)).toEqual([]);
+        expect(result.reachedCache).toBe(true);
+    });
+
+    it('leaves no hole too small to be shown as a gap', async () => {
+        const feed = cutFeed(385, 30);
+
+        await catchUpChannel({ knownNo: 100, ...feed, shouldContinue: always });
+
+        expect(missingAbove(feed, 100, 385)).toEqual([]);
+    });
+
+    it('sends no more requests than five full pages took, up to the last hole it closes', async () => {
+        for (let distance = 1; distance <= 400; distance += 1) {
+            const head = 100 + NEWEST_LIMIT + distance;
+            const feed = cutFeed(head, Infinity);
+            await catchUpChannel({ knownNo: 100, ...feed, shouldContinue: always });
+
+            expect(feed.fetchOlder.mock.calls.length).toBeLessThanOrEqual(Math.min(5, Math.ceil(distance / 50)));
+            const left = missingAbove(feed, 100, head).length;
+            expect(left === 0 || left > 10).toBe(true);
+        }
     });
 });
 

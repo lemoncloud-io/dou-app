@@ -27,6 +27,7 @@ import {
     feedCoverageKey,
     feedCoverageScope,
     forgetChannelCoverage,
+    unfinishedFeed,
     type FeedRange,
 } from './feedCoverage';
 import type { DataContext, DataContextProvider } from './types';
@@ -38,6 +39,7 @@ export interface ChatRefreshResult {
     fetchedCount: number;
     latestNo: number;
     cursorNo?: number;
+    limit?: number;
     readNo?: number;
     total: number;
 }
@@ -123,7 +125,7 @@ const provenRange = ({
     }
     const asked = requestCursor && requestCursor > 0 ? requestCursor - 1 : Infinity;
     if (responseCursor && responseCursor > 0) {
-        const high = Math.min(asked, responseCursor + limit - 1);
+        const high = cursorIsRow && Number.isFinite(asked) ? asked : Math.min(asked, responseCursor + limit - 1);
         return high < responseCursor ? null : { low: responseCursor, high, tombstoneLow: responseCursor };
     }
     const high = cursorIsRow && Number.isFinite(asked) ? asked : newest;
@@ -184,6 +186,7 @@ export class ChatRepository extends BaseRepository implements IChatRepository {
         const { cid, uid } = this.getNormalizedContext();
         const scope = feedCoverageScope(cid, uid);
         feedCoverage.forget(key => key.startsWith(scope));
+        unfinishedFeed.forget(key => key.startsWith(scope));
         this.settledNotices.clear();
         return this.chatLocalDataSource.cacheClear(this.getRepositoryContext());
     }
@@ -230,6 +233,7 @@ export class ChatRepository extends BaseRepository implements IChatRepository {
             fetchedCount: domainList.length,
             latestNo: domainList.reduce((max, chat) => Math.max(max, chat.chatNo ?? 0), 0),
             cursorNo: remote.cursorNo,
+            limit: remote.limit,
             readNo: remote.readNo,
             total: remote.total ?? domainList.length,
         };

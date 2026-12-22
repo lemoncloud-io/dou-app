@@ -112,7 +112,7 @@ not. What happens to the room is the app's: `onOpen` gets the room, the cloud it
 
 ### The room feed — `useChatFeed`
 
-`useChatFeed({ channelId, limit, joinedNo?, readingHistoryRef?, includeUnsent?, windowMemory?, pagePastEmpty?, headChatNo? })` is the room feed both apps/web
+`useChatFeed({ channelId, limit, joinedNo?, readingHistoryRef?, includeUnsent?, windowMemory?, pagePastEmpty?, headChatNo?, fillHoles? })` is the room feed both apps/web
 and desktop-web build their room on. It observes the room's rows in the cache and answers from them first; the
 server is asked only for what the cache cannot show.
 
@@ -132,8 +132,10 @@ server is asked only for what the cache cannot show.
   for the next. Everything the window holds starts over when the cloud or the account changes, though the
   channel id stays. `pagePastEmpty` walks past pages that hold only deleted messages in one call,
   starting from `headChatNo` when no row is shown and from the cursor the server named after that; without
-  it an empty page ends the history and the gap UI covers the rest. apps/web uses none of them;
-  desktop-web uses all three.
+  it an empty page ends the history and the gap UI covers the rest. `fillHoles` fetches the unanswered
+  numbers between two rows of the window by itself, newest first, for an app that draws no gap: 50 requests at
+  most per room visit, shared by every screen showing the room. apps/web uses none of them;
+  desktop-web uses all four.
 - **Older pages** (`loadMore`) come from the cache when a page there was already answered, from the server
   otherwise, with a doubling back-off after a failure. `gaps`, `fillGap`, `revalidateAround`, `fetchThrough`
   and `isFetched` work on the feed coverage, the record of which numbers a page has answered for.
@@ -141,6 +143,30 @@ server is asked only for what the cache cannot show.
   view are the app's (`apps/web` `useChats`). So are the signals that only the app sees: its foreground
   return and the channel record it reads (`cachedNewestNo` and `isCacheRead` are returned for that).
   `isCacheLoading` is the window's first read, for whatever measures the cache itself.
+
+### A newest page that stops above the cache
+
+A room's newest page is fetched on entry, on a return to the foreground, when the channel's head moves past
+the cache, and at the tap on home. It can stop above the newest row the cache held, because the server cut
+the answer by size or because the room moved on by more than a page. A hole of 10 numbers or fewer draws no
+gap, so it must not be left there. `fetchRoomFeed` and `prefetchRoomFeed`
+(`src/api/sync/syncCommands.ts`) hand back the first page as soon as it lands, and
+`src/api/sync/roomFeedFollow.ts` follows it down behind the screen.
+
+- **Where it stops.** At the 20 numbers the page asked for, or at the cache if that is higher. When 10
+  numbers or fewer would be left between the two, it closes those as well, unless another page has already
+  answered for them. More than 10 shows as a gap, which fills when it is scrolled to.
+- **What the cache held** is `knownNo`, its newest number from before the page was written. Read after, it is
+  the head, and the hole is hidden. A screen that has already read it passes it; a tap reads it alongside the
+  request, never before it. With no `knownNo`, or an empty cache, nothing is followed: a room the cache
+  holds nothing of has history, not a hole. When the tap's read fails, only the 20 numbers asked for are
+  completed.
+- **One at a time per room.** A tap and the entry that joins its fetch are followed once. When two pages of
+  one room overlap, whichever lands first, the hole between them is judged by the same rule. A request that
+  never answers holds nothing up.
+- **It runs in the page.** On the phone the fetch itself runs in the app's process, where a record of an
+  interrupted walk would not reach the screen. A walk stopped by a failure, an account change or a lost
+  socket records what is left in the page, and the room shows it as a gap however small.
 
 ## Policy editions
 

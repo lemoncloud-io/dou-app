@@ -25,7 +25,7 @@ export const useForegroundChatRefresh = (channelId: string): void => {
                 { id: channelId, lastNo, minNo: 0, messages: [] },
                 { cid }
             );
-            await runtime.sync.fetchRoomFeed(cid, channelId, { cache: 'hit', fresh });
+            await runtime.sync.fetchRoomFeed(cid, channelId, { cache: 'hit', fresh, knownNo: lastNo });
         },
         [chatRepository, channelId]
     );

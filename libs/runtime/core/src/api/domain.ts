@@ -53,7 +53,14 @@ export type {
     RoomMediaItem,
     WriteReceipt,
 } from '@chatic/data-local';
-export type { DataRepositories, FeedRange, IChatRepository, WebhookIssueInput } from '@chatic/data-repositories';
+export type {
+    DataRepositories,
+    FeedRange,
+    FeedWalkPage,
+    FeedWalkRoom,
+    IChatRepository,
+    WebhookIssueInput,
+} from '@chatic/data-repositories';
 
 export {
     ACCOUNT_CHANNEL_SID,
@@ -112,7 +119,7 @@ export {
     uploadSlotKind,
 } from '@chatic/data-model';
 export { miniAppSaveProblemOf } from '@chatic/data-api';
-export { IMAGE_MESSAGE_SLOT_MAX, uncoveredIn } from '@chatic/data-repositories';
+export { IMAGE_MESSAGE_SLOT_MAX, uncoveredIn, walkFeed } from '@chatic/data-repositories';
 
 export type { ConfigChangeListener, ConfigSnapshot, SetOptions, SetResult, StorageLike } from '@chatic/config';
 
