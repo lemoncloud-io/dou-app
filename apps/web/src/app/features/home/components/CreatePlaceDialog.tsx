@@ -214,6 +214,7 @@ export const CreatePlaceDialog = ({ open, onOpenChange }: CreatePlaceDialogProps
                         </div>
 
                         <input
+                            aria-hidden="true"
                             ref={fileInputRef}
                             type="file"
                             accept="image/jpeg,image/png,image/webp"

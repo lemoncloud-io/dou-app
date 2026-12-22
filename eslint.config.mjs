@@ -961,6 +961,12 @@ export default [
             'jsx-a11y/no-static-element-interactions': ['error', { handlers: ['onClick'] }],
             'jsx-a11y/no-noninteractive-element-interactions': ['error', { handlers: ['onClick'] }],
             '@nx/workspace-icon-button-label': ['error', { components: ['Button'] }],
+            'jsx-a11y/control-has-associated-label': 'error',
+            'jsx-a11y/label-has-associated-control': ['error', { controlComponents: ['Switch'], depth: 3 }],
+            'jsx-a11y/anchor-has-content': 'error',
+            'jsx-a11y/alt-text': 'error',
+            'jsx-a11y/aria-props': 'error',
+            'jsx-a11y/role-has-required-aria-props': 'error',
         },
     },
     {

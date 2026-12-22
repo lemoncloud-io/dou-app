@@ -109,6 +109,7 @@ export const QuickInviteScreen = () => {
                     <span className="text-[12px] text-muted-foreground">{strings.toggleHint}</span>
                 </span>
                 <input
+                    aria-label={strings.toggleLabel}
                     type="checkbox"
                     role="switch"
                     aria-checked={isEnabled}

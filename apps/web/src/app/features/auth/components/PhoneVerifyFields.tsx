@@ -90,6 +90,7 @@ export const PhoneVerifyFields = ({ state, autoFocusPhone = false }: PhoneVerify
                         </span>
                         <label className="flex items-center gap-2 text-[13px] text-label">
                             <input
+                                aria-label={t('phoneVerify.devDryRun')}
                                 id="dev-delivery-dry-run"
                                 type="checkbox"
                                 checked={state.devDryRun}
@@ -99,6 +100,7 @@ export const PhoneVerifyFields = ({ state, autoFocusPhone = false }: PhoneVerify
                         </label>
                         <label className="flex items-center gap-2 text-[13px] text-label">
                             <input
+                                aria-label={t('phoneVerify.devSlack')}
                                 id="dev-delivery-slack"
                                 type="checkbox"
                                 checked={state.devSlack}

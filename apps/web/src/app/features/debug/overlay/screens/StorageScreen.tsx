@@ -250,6 +250,7 @@ export const StorageScreen = ({
                         ))}
                         <label className="flex items-start gap-2 pt-2 text-xs">
                             <input
+                                aria-label={t.native.includeInvitedClouds}
                                 type="checkbox"
                                 checked={includeInvitedClouds}
                                 disabled={busy}

@@ -182,6 +182,7 @@ export const CreateChannelDialog = ({ open, onOpenChange }: CreateChannelDialogP
                         </div>
 
                         <input
+                            aria-hidden="true"
                             ref={fileInputRef}
                             type="file"
                             accept="image/jpeg,image/png,image/webp"

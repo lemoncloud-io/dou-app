@@ -40,6 +40,7 @@ const InputField = ({ label, value, onChange, placeholder, maxLength, type = 'te
         </label>
         <div className="flex items-center rounded-[10px] border border-border bg-background px-3 py-3">
             <input
+                aria-label={label}
                 value={value}
                 onChange={e => onChange(e.target.value.slice(0, maxLength))}
                 placeholder={placeholder}
@@ -176,6 +177,7 @@ export const AddFriendSheet = ({ open, onOpenChange, requestLink, onLinkReady, h
                             >
                                 <CountrySelect value={country} onChange={handleCountryChange} />
                                 <input
+                                    aria-label={t('addFriend.phonePlaceholder')}
                                     value={phoneInput}
                                     onChange={e => handlePhoneChange(e.target.value)}
                                     placeholder={t('addFriend.phonePlaceholder')}

@@ -173,11 +173,12 @@ interface ViewerVideoProps {
     poster?: string;
     playOnMount: boolean;
     playLabel: string;
+    label: string;
     videoRef: React.RefObject<HTMLVideoElement | null>;
     onError: () => void;
 }
 
-const ViewerVideo = ({ src, poster, playOnMount, playLabel, videoRef, onError }: ViewerVideoProps) => {
+const ViewerVideo = ({ src, poster, playOnMount, playLabel, label, videoRef, onError }: ViewerVideoProps) => {
     const [blocked, setBlocked] = React.useState(false);
 
     const play = (video: HTMLVideoElement, isLive: () => boolean) => {
@@ -203,6 +204,7 @@ const ViewerVideo = ({ src, poster, playOnMount, playLabel, videoRef, onError }:
     return (
         <>
             <video
+                aria-label={label}
                 ref={videoRef}
                 poster={poster}
                 controls
@@ -621,6 +623,7 @@ export const MediaViewer = ({
                                                         poster={preview}
                                                         playOnMount={autoPlay && session.at === i}
                                                         playLabel={text.play}
+                                                        label={text.title}
                                                         videoRef={videoRef}
                                                         onError={() => onError?.(i)}
                                                     />

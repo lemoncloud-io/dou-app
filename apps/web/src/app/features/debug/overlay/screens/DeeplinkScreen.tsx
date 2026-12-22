@@ -45,6 +45,7 @@ export const DeeplinkScreen = () => {
                     <label className="flex flex-col gap-1.5">
                         <span className="text-[14px] font-semibold text-foreground">{strings.fieldLabel}</span>
                         <input
+                            aria-label={strings.fieldLabel}
                             type="text"
                             value={input}
                             onChange={e => setInput(e.target.value)}

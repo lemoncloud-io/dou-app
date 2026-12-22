@@ -365,7 +365,7 @@ const DocumentPage = React.memo(function DocumentPage({ pages, page, width, scro
             className="shrink-0 overflow-hidden rounded-[2px] bg-white"
             style={{ width, height: Math.round(width * aspect) }}
         >
-            {isNear && <canvas ref={canvasRef} className="block h-full w-full" />}
+            {isNear && <canvas ref={canvasRef} aria-hidden="true" className="block h-full w-full" />}
         </div>
     );
 });

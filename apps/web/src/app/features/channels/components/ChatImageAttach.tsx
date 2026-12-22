@@ -706,6 +706,7 @@ export const useChatImageAttach = ({
     const overlays = (
         <>
             <input
+                aria-label={t('chat.attach.photo')}
                 ref={libraryRef}
                 type="file"
                 accept={PHOTO_ACCEPT}
@@ -715,6 +716,7 @@ export const useChatImageAttach = ({
                 data-testid="chat-attach-library"
             />
             <input
+                aria-label={t('chat.attach.source.album')}
                 ref={albumRef}
                 type="file"
                 accept={albumAccept(appleTouch)}
@@ -724,6 +726,7 @@ export const useChatImageAttach = ({
                 data-testid="chat-attach-album"
             />
             <input
+                aria-label={t('chat.attach.source.files')}
                 ref={filesRef}
                 type="file"
                 accept={documentAccept(appleTouch)}
@@ -733,6 +736,7 @@ export const useChatImageAttach = ({
                 data-testid="chat-attach-files"
             />
             <input
+                aria-label={t('chat.attach.camera')}
                 ref={cameraRef}
                 type="file"
                 accept={PHOTO_ACCEPT}

@@ -65,6 +65,7 @@ export const ConfigScreen = () => {
 
             <div className="flex items-center gap-2">
                 <input
+                    aria-label={t.searchPlaceholder}
                     type="text"
                     value={query}
                     onChange={e => setQuery(e.target.value)}
@@ -229,6 +230,7 @@ const ConfigRow = ({
                                 (entry.type === 'number' || entry.type === 'string' || entry.type === 'json') && (
                                     <>
                                         <input
+                                            aria-label={entry.title}
                                             type={entry.type === 'number' ? 'number' : 'text'}
                                             value={draft}
                                             onChange={e => setDraft(e.target.value)}
