@@ -2,7 +2,6 @@ import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
-import { ToastAction } from '@chatic/design-system-primitives/components/ui/toast';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { ROUTES } from '../../../routes/paths';
@@ -17,6 +16,7 @@ import { DestinationPicker, SHARE_DESTINATION_MAX } from './DestinationPicker';
 import { DestinationSender } from './DestinationSender';
 import { ShareSheetFooter } from './ShareSheetFooter';
 import { ShareSheetFrame } from './ShareSheetFrame';
+import { viewRoomAction } from './viewRoomAction';
 
 const PREVIEW_THUMBS = 4;
 
@@ -65,16 +65,10 @@ export const MessageShareSheet = ({
     const onStarted = useCallback(
         (sent: ShareDestination[]) => {
             const first = sent[0];
-            const view = t('share.message.view');
             toast({
                 title: t('share.message.sent', { count: sent.length }),
-                action: (
-                    <ToastAction
-                        altText={view}
-                        onClick={() => navigate(ROUTES.channels.room(first.id), { state: { channel: first.channel } })}
-                    >
-                        {view}
-                    </ToastAction>
+                action: viewRoomAction(t('share.view'), () =>
+                    navigate(ROUTES.channels.room(first.id), { state: { channel: first.channel } })
                 ),
             });
             onOpenChange(false);

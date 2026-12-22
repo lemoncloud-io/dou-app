@@ -3023,7 +3023,6 @@
             "notePlaceholder": "Add a note (optional)",
             "sent_one": "Shared to {{count}} chat",
             "sent_other": "Shared to {{count}} chats",
-            "view": "View",
             "attachments_one": "{{count}} attachment",
             "attachments_other": "{{count}} attachments",
             "leftOut_one": "{{count}} attachment can't be sent and will be left out",
@@ -3031,6 +3030,14 @@
             "fetching": "Getting attachments {{done}}/{{total}}",
             "fetchFailed": "Couldn't get the attachments. Please try again.",
             "retry": "Try again"
+        },
+        "view": "View",
+        "alreadySent": "Sent",
+        "sendFailedIn": "Couldn't send to {{room}}.",
+        "handoff": {
+            "partial": "The share sheet couldn't reach every room. Pick up where it left off here.",
+            "auth": "Sign-in needs refreshing, so DoU sends this one.",
+            "video": "DoU converts this video before sending it."
         }
     },
     "miniApps": {

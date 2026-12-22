@@ -19,6 +19,8 @@ import { channelIdOfRoomPath, roomOpenTrace } from '../../runtime/perf';
 import { shellCapabilities } from '../shellCapabilities';
 import { openSubWebViewTarget } from '../subWebViewLink';
 import { guardHiddenCloud } from '../../features/invite/utils/hiddenCloudGuard';
+import { useShareSheetRequest } from '../../stores/useShareSheetRequest';
+import { isSharePath, searchOfPath } from './sharePath';
 
 const HANDSHAKE_WAIT_TIMEOUT_MS = 10_000;
 
@@ -94,6 +96,12 @@ export const usePushNavigate = (): ((rawPath: string) => Promise<void>) => {
                 return;
             }
 
+            const pushTarget = resolvePushNavigation(rawPath).target;
+            if (isSharePath(pushTarget)) {
+                useShareSheetRequest.getState().open(searchOfPath(pushTarget));
+                return;
+            }
+
             if (inFlightRef.current) {
                 logger.info('ROUTER', `Push navigation already in flight; dropping: ${rawPath}`);
                 return;
@@ -124,6 +132,7 @@ export const usePushNavigate = (): ((rawPath: string) => Promise<void>) => {
             let cloudSwitched = false;
 
             const land = async () => {
+                useShareSheetRequest.getState().close();
                 navigateNormalized(target);
                 if (chatId) await hopToThread(chatId);
             };

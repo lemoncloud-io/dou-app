@@ -68,7 +68,7 @@
         "pairing": ["device-pairing-scenarios.spec.ts", "device-pairing.spec.ts"],
         "place": [],
         "search": ["search-thread-source.spec.ts"],
-        "share": [],
+        "share": ["share-sheet.spec.ts"],
         "subscription": ["subscription-purchase.spec.ts", "subscription-web-checkout.spec.ts", "visual/screens.spec.ts"]
     },
     "crossCutting": [

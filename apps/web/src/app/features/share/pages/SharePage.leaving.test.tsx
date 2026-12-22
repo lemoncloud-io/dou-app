@@ -8,7 +8,8 @@ import { MOTION_DURATION_MS } from '@chatic/design-system-patterns-mobile';
 import { fetchShareIntake, releaseShareIntake } from '../../../bridge/shareIntake';
 import type { ShareDestination } from '../hooks/useShareDestinations';
 import type { SendFiles } from '../hooks/useShareSend';
-import { ShareRoutes } from '../routes';
+import { useShareSheetRequest } from '../../../stores/useShareSheetRequest';
+import { ShareSheetHost } from '../components/ShareSheetHost';
 
 jest.mock('@chatic/runtime-react', () =>
     require('@chatic/runtime-react/testing').fakeRuntimeModule({
@@ -70,7 +71,7 @@ const NextShare = () => {
     const navigate = useNavigate();
     return (
         <>
-            <button onClick={() => navigate(`/share?id=${otherId}`)}>next share</button>
+            <button onClick={() => useShareSheetRequest.getState().open(`?id=${otherId}`)}>next share</button>
             <button onClick={() => navigate('/channels/ch-9')}>leave elsewhere</button>
         </>
     );
@@ -79,20 +80,13 @@ const NextShare = () => {
 const renderShare = () =>
     render(
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-            <MemoryRouter initialEntries={['/room', `/share?id=${id}`]} initialIndex={1}>
+            <MemoryRouter initialEntries={['/room']}>
                 <Routes>
                     <Route path="/room" element={<p>room</p>} />
                     <Route path="/channels/*" element={<p>opened room</p>} />
-                    <Route
-                        path="/share/*"
-                        element={
-                            <>
-                                <ShareRoutes />
-                                <NextShare />
-                            </>
-                        }
-                    />
                 </Routes>
+                <NextShare />
+                <ShareSheetHost />
             </MemoryRouter>
         </QueryClientProvider>
     );
@@ -100,8 +94,11 @@ const renderShare = () =>
 const discarded = () =>
     (releaseShareIntake as jest.Mock).mock.calls.filter(([shareId, options]) => shareId === id && options?.discard);
 
+const sheetClosed = () => waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
 beforeEach(() => {
     jest.clearAllMocks();
+    useShareSheetRequest.setState({ search: `?id=${id}` });
     (fetchShareIntake as jest.Mock).mockResolvedValue({ items: [pdf('a.pdf')], refused: [] });
 });
 
@@ -112,7 +109,8 @@ describe('SharePage — each way out of the sheet', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'share.close' }));
 
-        await screen.findByText('room');
+        await sheetClosed();
+        expect(screen.getByText('room')).toBeTruthy();
         await waitFor(() => expect(discarded()).toHaveLength(1));
     });
 
@@ -122,7 +120,8 @@ describe('SharePage — each way out of the sheet', () => {
 
         fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
 
-        await screen.findByText('room');
+        await sheetClosed();
+        expect(screen.getByText('room')).toBeTruthy();
         await waitFor(() => expect(discarded()).toHaveLength(1));
     });
 
@@ -136,7 +135,7 @@ describe('SharePage — each way out of the sheet', () => {
         await waitFor(() => expect(discarded()).toHaveLength(1));
     });
 
-    it('does not go back again once the page was left another way while the sheet was closing', async () => {
+    it('stays where the person went when they left another way while the sheet was closing', async () => {
         renderShare();
         await screen.findByText('a.pdf');
 
@@ -147,6 +146,18 @@ describe('SharePage — each way out of the sheet', () => {
 
         expect(screen.queryByText('opened room')).not.toBeNull();
         expect(screen.queryByText('room')).toBeNull();
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('leaves a newer share open when an older one finishes closing', async () => {
+        renderShare();
+        await screen.findByText('a.pdf');
+
+        fireEvent.click(screen.getByRole('button', { name: 'share.close' }));
+        fireEvent.click(screen.getByText('next share'));
+        await act(() => new Promise(resolve => setTimeout(resolve, MOTION_DURATION_MS.slow + 50)));
+
+        expect(useShareSheetRequest.getState().search).toBe(`?id=${otherId}`);
     });
 
     it('lets go without discarding after a send to several rooms, and closes back to the screen it came from', async () => {
@@ -159,7 +170,8 @@ describe('SharePage — each way out of the sheet', () => {
             fireEvent.click(screen.getByRole('button', { name: /^share\.send/ }));
         });
 
-        await screen.findByText('room');
+        await sheetClosed();
+        expect(screen.getByText('room')).toBeTruthy();
         expect(mockSendFiles).toHaveBeenCalledTimes(2);
         expect(releaseShareIntake).toHaveBeenCalledWith(id, { discard: false });
         await new Promise(resolve => setTimeout(resolve, 10));
