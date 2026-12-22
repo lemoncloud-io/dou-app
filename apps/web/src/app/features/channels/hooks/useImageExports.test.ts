@@ -16,7 +16,6 @@ const saveToPhotoLibrary = jest.fn();
 const shareFile = jest.fn();
 jest.mock('../../../bridge/appBridge', () => ({
     appBridge: {
-        openSettings: jest.fn(),
         saveToPhotoLibrary: (uri: string) => saveToPhotoLibrary(uri),
         shareFile: (uri: string, title?: string) => shareFile(uri, title),
     },

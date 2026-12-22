@@ -3,12 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { ArrowUp, Mic } from 'lucide-react';
 
 import type { OnAudioRecordingEndedPayload } from '@chatic/bridge-messages';
-import type { ChatAttachmentSource } from '@chatic/runtime-react';
+import { runtime, type ChatAttachmentSource } from '@chatic/runtime-react';
 import { cn } from '@chatic/design-system-primitives';
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { AlertDialog, BottomSheet, formatVideoDuration } from '@chatic/design-system-patterns-mobile';
 
-import { appBridge } from '../../../bridge/appBridge';
 import { toShellFile } from '../../../bridge/attachmentPicker';
 import {
     audioRecorder as shellAudioRecorder,
@@ -249,7 +248,7 @@ export const useVoiceMessage = ({
                 confirmLabel={t('chat.attach.permission.settings')}
                 onConfirm={() => {
                     setPermissionOpen(false);
-                    appBridge.openSettings();
+                    runtime.appShell.systemSettings?.open();
                 }}
             />
         </>

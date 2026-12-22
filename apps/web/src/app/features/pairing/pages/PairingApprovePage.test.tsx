@@ -56,6 +56,10 @@ jest.mock('@chatic/runtime-react', () =>
             useIsPairedSession: () => mockPaired,
             useSessionSelection: () => ({ selectedCloudId: mockSelected }),
         },
+        appShell: {
+            ...require('@chatic/runtime-react/testing').browserAppShell(),
+            systemSettings: { open: () => openSettings() },
+        },
         get signIn() {
             const tab = require('@chatic/runtime-react/testing').browserSignIn();
             return mockNative ? { ...tab, sessionScope: 'device', approvesPairing: true } : tab;
@@ -80,7 +84,6 @@ jest.mock('../hooks', () => ({
     },
 }));
 jest.mock('../lib/scanPairingQr', () => ({ scanPairingQr: () => scanPairingQr() }));
-jest.mock('../../../bridge', () => ({ appBridge: { openSettings: () => openSettings() } }));
 jest.mock('../lib/liveQrScanner', () => ({ canScanLive: () => mockLive }));
 jest.mock('../components/QrScannerSheet', () => ({
     QrScannerSheet: (p: { onCode: (c: string) => void; onClose: () => void; onUnavailable: (r: string) => void }) => (
