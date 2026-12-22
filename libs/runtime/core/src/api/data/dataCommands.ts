@@ -32,8 +32,10 @@ export const syncInvitedCloudName = (cloudId: string | undefined): Promise<void>
 export const syncPairedCloudName = (cloudId: string | undefined): Promise<void> =>
     runtimeData().syncPairedCloudName(cloudId);
 
-export const searchCache = (keyword: string, options?: { cid?: string }): Promise<GlobalCacheSearchResult> =>
-    runtimeData().searchCache(keyword, options);
+export const searchCache = (
+    keyword: string,
+    options?: { cid?: string; chatLimit?: number }
+): Promise<GlobalCacheSearchResult> => runtimeData().searchCache(keyword, options);
 
 export const resolveCacheContext = (refs: {
     cids: string[];

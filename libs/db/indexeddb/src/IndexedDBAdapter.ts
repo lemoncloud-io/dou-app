@@ -22,6 +22,13 @@ import { createTtlMeta, withCacheMeta } from '@chatic/data-local';
 import { logger } from '@chatic/logger';
 import { BaseDbAdapter } from '@chatic/data-local';
 import { CHAT_MEDIA_INDEX, CHAT_PAGINATION_INDEX, TYPE_CID_UID_INDEX, UNSENT_CHAT_NO } from './IndexedDBDatabase';
+import {
+    CHAT_SEARCH_TYPE,
+    channelSearchShardRange,
+    chatSearchMerges,
+    evictedSearchShardRange,
+    evictionTrim,
+} from './chatSearchShards';
 
 const CHAT_MEDIA_TYPE = 'chatmedia';
 
@@ -172,6 +179,12 @@ export class IndexedDBAdapter<TType extends CacheType> extends BaseDbAdapter<TTy
         if (removed > 0) {
             const boundaryNo = (boundary as unknown[])[4];
             if (typeof boundaryNo === 'number') {
+                const shards = evictedSearchShardRange(scope.cid, scope.uid, channelId, boundaryNo);
+                const trim = evictionTrim(scope, channelId, boundaryNo);
+                await this.db.writeBatch({
+                    deleteRanges: shards ? [shards] : [],
+                    mergeSearchShards: trim ? [trim] : [],
+                });
                 const mediaPrefix = [CHAT_MEDIA_TYPE, scope.cid, scope.uid, channelId];
                 for (const kind of CHAT_MEDIA_KINDS) {
                     await this.db.clearByRange(
@@ -199,13 +212,7 @@ export class IndexedDBAdapter<TType extends CacheType> extends BaseDbAdapter<TTy
         const scope = this.getScope();
         if (!scope) return item;
         const row = this.createSchema(scope.cid, scope.uid, id, item);
-        const media = this.mediaWrites(scope, [row]);
-
-        await this.persist(scope, [row], () =>
-            media
-                ? this.db.writeBatch({ deleteRanges: media.deleteRanges, put: [row, ...media.put] })
-                : this.db.save(row)
-        );
+        await this.persist(scope, [row], () => this.writeRows(scope, [row], true));
         return item;
     }
 
@@ -227,13 +234,19 @@ export class IndexedDBAdapter<TType extends CacheType> extends BaseDbAdapter<TTy
             });
         }
 
-        const media = this.mediaWrites(scope, rows);
-        await this.persist(scope, rows, () =>
-            media
-                ? this.db.writeBatch({ deleteRanges: media.deleteRanges, put: [...rows, ...media.put] })
-                : this.db.saveAll(rows)
-        );
+        await this.persist(scope, rows, () => this.writeRows(scope, rows));
         return items;
+    }
+
+    private writeRows(scope: AdapterScope, rows: IndexedDbRow<TType>[], single = false): Promise<void> {
+        if (this.type !== 'chat') return single ? this.db.save(rows[0]) : this.db.saveAll(rows);
+        const media = this.mediaWrites(scope, rows);
+        return this.db.writeBatch({
+            dropSearchEntries: rows.map(row => row.key),
+            deleteRanges: media?.deleteRanges,
+            put: media ? [...rows, ...media.put] : rows,
+            mergeSearchShards: chatSearchMerges(scope, rows),
+        });
     }
 
     async load(id: string): Promise<CacheModelOf<TType> | null> {
@@ -262,7 +275,11 @@ export class IndexedDBAdapter<TType extends CacheType> extends BaseDbAdapter<TTy
         if (!scope) return;
         const key = this.buildKey(scope.cid, scope.uid, id);
         if (this.type === 'chat') {
-            await this.db.writeBatch({ deleteKeys: [key], deleteRanges: [mediaKeyRange(scope.cid, scope.uid, id)] });
+            await this.db.writeBatch({
+                dropSearchEntries: [key],
+                deleteKeys: [key],
+                deleteRanges: [mediaKeyRange(scope.cid, scope.uid, id)],
+            });
             return;
         }
         await this.db.delete(key);
@@ -275,6 +292,7 @@ export class IndexedDBAdapter<TType extends CacheType> extends BaseDbAdapter<TTy
         const keys = ids.map(id => this.buildKey(scope.cid, scope.uid, id));
         if (this.type === 'chat') {
             await this.db.writeBatch({
+                dropSearchEntries: keys,
                 deleteKeys: keys,
                 deleteRanges: ids.map(id => mediaKeyRange(scope.cid, scope.uid, id)),
             });
@@ -287,7 +305,10 @@ export class IndexedDBAdapter<TType extends CacheType> extends BaseDbAdapter<TTy
         const scope = this.getScope();
         if (!scope) return;
         await this.db.clearAll(TYPE_CID_UID_INDEX, [this.type, scope.cid, scope.uid]);
-        if (this.type === 'chat') await this.db.clearAll(TYPE_CID_UID_INDEX, [CHAT_MEDIA_TYPE, scope.cid, scope.uid]);
+        if (this.type === 'chat') {
+            await this.db.clearAll(TYPE_CID_UID_INDEX, [CHAT_MEDIA_TYPE, scope.cid, scope.uid]);
+            await this.db.clearAll(TYPE_CID_UID_INDEX, [CHAT_SEARCH_TYPE, scope.cid, scope.uid]);
+        }
     }
 
     override async clearByChannelId(channelId: string): Promise<void> {
@@ -300,6 +321,9 @@ export class IndexedDBAdapter<TType extends CacheType> extends BaseDbAdapter<TTy
         if (this.type === 'chat') {
             const mediaPrefix = [CHAT_MEDIA_TYPE, scope.cid, scope.uid, channelId];
             await this.db.clearByRange(CHAT_MEDIA_INDEX, IDBKeyRange.bound(mediaPrefix, [...mediaPrefix, []]));
+            await this.db.writeBatch({
+                deleteRanges: [channelSearchShardRange(scope.cid, scope.uid, channelId)],
+            });
         }
     }
 

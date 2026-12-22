@@ -20,7 +20,26 @@ export interface IndexedDbChatMediaRow {
     ref: string;
 }
 
-export type IndexedDbRecord = IndexedDbRow<CacheType> | IndexedDbChatMediaRow;
+export type IndexedDbChatSearchEntry = [text: string, createdAt: number, chatNo: number];
+
+export interface IndexedDbChatSearchShard {
+    key: string;
+    type: 'chatsearch';
+    cid: string;
+    uid: string;
+    channel_id: string;
+    packed: string;
+}
+
+export interface IndexedDbChatSearchMerge {
+    shard: Omit<IndexedDbChatSearchShard, 'packed'>;
+    entries: Record<string, IndexedDbChatSearchEntry>;
+    onlyAbsent?: boolean;
+    dropIds?: string[];
+    dropAtOrBelow?: number;
+}
+
+export type IndexedDbRecord = IndexedDbRow<CacheType> | IndexedDbChatMediaRow | IndexedDbChatSearchShard;
 
 export interface IndexedDbChatMediaFill {
     chatKey: string;
@@ -32,6 +51,9 @@ export interface IndexedDbWriteBatch {
     deleteKeys?: string[];
     deleteRanges?: IDBKeyRange[];
     put?: IndexedDbRecord[];
+    mergeSearchShards?: IndexedDbChatSearchMerge[];
+    dropSearchEntries?: string[];
+    fillSearchRows?: string[];
 }
 
 export interface CursorQueryOptions<TType extends CacheType> {
@@ -48,6 +70,10 @@ export interface IndexedDbConnection {
     saveAll<TType extends CacheType>(items: IndexedDbRow<TType>[]): Promise<void>;
 
     load<TType extends CacheType>(key: string): Promise<IndexedDbRow<TType> | undefined>;
+
+    loadKeys<T>(keys: string[]): Promise<Array<T | undefined>>;
+
+    distinctIndexKeys(indexName: string, range: IDBKeyRange): Promise<IDBValidKey[]>;
 
     loadAll<TType extends CacheType>(indexName: string, key: IDBValidKey | IDBKeyRange): Promise<IndexedDbRow<TType>[]>;
 

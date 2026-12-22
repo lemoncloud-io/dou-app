@@ -3,6 +3,7 @@ import type { CacheChannelView, CacheChatView, CacheJoinView, CacheSiteView } fr
 export interface GlobalCacheSearchQuery {
     uid: string;
     cid?: string;
+    chatLimit?: number;
 }
 
 export interface GlobalCacheSearchResult {

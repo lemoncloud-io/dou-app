@@ -22,6 +22,7 @@ const DEBOUNCE_MS = 300;
 const MIN_QUERY_LENGTH = 2;
 const MAX_RESULTS_PER_SECTION = 20;
 const MAX_MESSAGE_RESULTS = 30;
+const MESSAGE_CANDIDATES = 200;
 
 export interface CloudSearchResult {
     id: string;
@@ -65,7 +66,7 @@ export const useGlobalSearch = (query: string) => {
         let cancelled = false;
         setIsSearching(true);
 
-        search(debounced, { cid: activeCid })
+        search(debounced, { cid: activeCid, chatLimit: MESSAGE_CANDIDATES })
             .then(result => {
                 if (cancelled) return;
                 setCacheResults({
