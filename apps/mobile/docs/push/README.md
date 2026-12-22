@@ -382,8 +382,9 @@ The cached profile row (`profiles`, keyed by `cid`, `uid` and `sid@userId`) hold
 - **Android reads the app's SQLite file directly.** `DeviceSenderAvatar.kt` opens `databases/dou.sqlite`
   read-only with no busy wait, looks up `sid@ownerId` and falls back to the place's other rows, then
   checks the row's `sid` and `userId`. A locked or missing file, a missing row or a broken image is
-  the same as no photo. The lookup gets the same 3-second budget as the fetch and is not cached: it
-  is a local read.
+  the same as no photo. The lookup and the fetch after it share one 3-second budget: whatever the
+  lookup spends comes off the fetch, so the photo never holds a banner past 3 seconds. The lookup is
+  not cached: it is a local read.
 - **iOS keeps a decoded copy in the App Group.** The extension cannot open the app's SQLite file, and
   the file stays where it is: moving it into the shared container would have the system kill the app
   for holding a file lock there when it suspends. Instead `services/pushAvatar` wraps the app's profile
@@ -395,8 +396,14 @@ The cached profile row (`profiles`, keyed by `cid`, `uid` and `sid@userId`) hold
   least recently written or shown go first. The extension hashes the push's fields the same way and
   attaches the file if it is there. Hashes keep identifiers out of file names.
 
-A photo already cached before this landed gets its iOS copy the next time the profile is saved, which
-the profile sync does on its own.
+On launch (after a short delay) and on every return to the foreground, the app also brings the
+copies in line with the signed-in accounts, read from the session tokens in the vault (and the app's
+own runtime when it holds the session): it deletes the folders of accounts no longer signed in —
+which also covers switching accounts without signing out — and then, in batches of 20 rows that
+yield between them, fills a copy for every signed-in profile row whose copy is missing or a different
+size, within the 20 MB cap. That is how photos cached before this landed get their copies. While the
+vault cannot be read, it touches nothing. The extension only reads the folder of the push's `uid`,
+so another account's photo never shows even before this runs.
 
 #### Pushed address
 

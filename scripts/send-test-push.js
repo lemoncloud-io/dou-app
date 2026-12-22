@@ -38,6 +38,8 @@ Options:
                        message with no text
   --thumbnail <url>    Sender profile image in the custom payload (default: none). Only an
                        https:// address is fetched by the device; anything else is ignored
+  --owner-id <id>      Sender user id in custom payload (default: none). With --cid, --sid and
+                       --uid it picks the sender's place photo the device already cached
   --chat-id <id>       Chat id in custom payload (default: none); a reply's id makes a tap
                        open its thread
   --silent             Send as a silent background push (NO banner — wakes app only; see notes)
@@ -136,6 +138,7 @@ const uid = getOptionValue('--uid', 'user_test_id');
 const chatId = getOptionValue('--chat-id', undefined);
 // Left out of the payload unless given, the way the server leaves it out for a sender with no image.
 const thumbnail = getOptionValue('--thumbnail', undefined);
+const ownerId = getOptionValue('--owner-id', undefined);
 const isSilent = args.includes('--silent');
 const isProd = args.includes('--prod');
 // The production backend delivers loc-args to APNs as a native JSON array
@@ -279,6 +282,7 @@ async function sendAndroidPush() {
                     uid,
                     channelId: roomId,
                     chatId,
+                    ownerId,
                     content: bodyArg,
                     thumbnail,
                 }),
@@ -370,6 +374,7 @@ function sendIosPush() {
                 uid,
                 channelId: roomId,
                 chatId,
+                ownerId,
                 content: bodyArg,
                 thumbnail,
             },

@@ -21,8 +21,12 @@ class DeviceSenderAvatarTest {
         executor.shutdownNow()
     }
 
+    private class Lookup(private val avatar: DeviceSenderAvatar, private val timeoutMs: Long) {
+        fun load(key: DeviceAvatarKey) = avatar.load(key, timeoutMs)
+    }
+
     private fun lookup(timeoutMs: Long = 1_000, source: DeviceProfileThumbnailSource) =
-        DeviceSenderAvatar(source, executor, timeoutMs, PUSH_THUMBNAIL_MAX_BYTES, decode)
+        Lookup(DeviceSenderAvatar(source, executor, PUSH_THUMBNAIL_MAX_BYTES, decode), timeoutMs)
 
     @Test
     fun rowPresentGivesTheDecodedImage() {
@@ -53,6 +57,44 @@ class DeviceSenderAvatarTest {
         }.load(key)
         assertNull(result)
         assert((System.nanoTime() - started) / 1_000_000 < 2_000)
+    }
+
+    @Test
+    fun deviceLookupAndFetchShareOneBudget() {
+        val started = System.nanoTime()
+        val budget = ThumbnailBudget(3_000)
+        val device = DeviceSenderAvatar(
+            { Thread.sleep(2_500); null },
+            executor,
+            PUSH_THUMBNAIL_MAX_BYTES,
+            decode,
+        ).load(key, budget.remainingMs())
+        assertNull(device)
+
+        val fetchBudget = budget.remainingMs()
+        val fetchStarted = System.nanoTime()
+        val fetched = runWithin(executor, fetchBudget) {
+            Thread.sleep(5_000)
+            byteArrayOf(1)
+        }
+        val fetchMs = (System.nanoTime() - fetchStarted) / 1_000_000
+        val totalMs = (System.nanoTime() - started) / 1_000_000
+
+        assertNull(fetched)
+        assert(fetchBudget in 1..600) { "fetch budget $fetchBudget" }
+        assert(fetchMs < 700) { "fetch took $fetchMs ms" }
+        assert(totalMs < 3_300) { "image took $totalMs ms in all" }
+    }
+
+    @Test
+    fun aSpentBudgetRunsNothing() {
+        var ran = false
+        assertNull(runWithin(executor, 0) { ran = true; byteArrayOf(1) })
+        assertEquals(false, ran)
+        var now = 0L
+        val budget = ThumbnailBudget(3_000) { now }
+        now = 3_500
+        assertEquals(0L, budget.remainingMs())
     }
 
     @Test

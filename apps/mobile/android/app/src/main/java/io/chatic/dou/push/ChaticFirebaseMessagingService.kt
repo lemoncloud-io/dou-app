@@ -31,7 +31,6 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 
 class ChaticFirebaseMessagingService : FirebaseMessagingService() {
 
@@ -206,7 +205,7 @@ class ChaticFirebaseMessagingService : FirebaseMessagingService() {
      *
      * Only an `https://` `thumbnail` in the payload is fetched — anything else (absent, `http://`, a
      * `data:` or `file:` URI) is ignored; the host itself is not restricted. The fetch is synchronous because `onMessageReceived` already runs off the main thread, and it is
-     * bounded as a whole by [THUMBNAIL_TIMEOUT_MS] and in size by [PUSH_THUMBNAIL_MAX_BYTES], and its
+     * bounded, together with the device lookup before it, by one [THUMBNAIL_TIMEOUT_MS] budget and in size by [PUSH_THUMBNAIL_MAX_BYTES], and its
      * result — a failure included — is reused for the same address for a while. Every
      * failure is the same outcome — no image — because the image must never cost the notification.
      *
@@ -218,24 +217,27 @@ class ChaticFirebaseMessagingService : FirebaseMessagingService() {
         } catch (e: Exception) {
             null
         }
-        loadDeviceSenderThumbnail(json)?.let { return it }
+        val budget = ThumbnailBudget(THUMBNAIL_TIMEOUT_MS)
+        loadDeviceSenderThumbnail(json, budget)?.let { return it }
         val url = acceptedThumbnailUrl(json?.optString("thumbnail")) ?: return null
         thumbnailCache.get(url, SystemClock.elapsedRealtime())?.let { return it.value }
 
-        val icon = fetchRoundIcon(url)
-        thumbnailCache.put(url, icon, SystemClock.elapsedRealtime() + THUMBNAIL_CACHE_MS)
+        val fetchBudgetMs = budget.remainingMs()
+        val icon = fetchRoundIcon(url, fetchBudgetMs)
+        if (icon != null || fetchBudgetMs >= THUMBNAIL_TIMEOUT_MS / 2) {
+            thumbnailCache.put(url, icon, SystemClock.elapsedRealtime() + THUMBNAIL_CACHE_MS)
+        }
         return icon
     }
 
-    private fun loadDeviceSenderThumbnail(json: JSONObject?): Bitmap? {
+    private fun loadDeviceSenderThumbnail(json: JSONObject?, budget: ThumbnailBudget): Bitmap? {
         val key = json?.let { payload -> deviceAvatarKey { payload.optString(it) } } ?: return null
         val bytes = DeviceSenderAvatar(
             source = SqliteProfileThumbnailSource { getDatabasePath(DEVICE_DATABASE_NAME) },
             executor = thumbnailExecutor,
-            timeoutMs = THUMBNAIL_TIMEOUT_MS,
             maxBytes = PUSH_THUMBNAIL_MAX_BYTES,
             base64 = { android.util.Base64.decode(it, android.util.Base64.DEFAULT) },
-        ).load(key) ?: return null
+        ).load(key, budget.remainingMs()) ?: return null
         return try {
             decodeRoundIcon(bytes)
         } catch (e: Exception) {
@@ -245,30 +247,30 @@ class ChaticFirebaseMessagingService : FirebaseMessagingService() {
     }
 
     /** One fetch and decode of [url], bounded as [loadSenderThumbnail] describes. */
-    private fun fetchRoundIcon(url: String): Bitmap? {
+    private fun fetchRoundIcon(url: String, budgetMs: Long): Bitmap? {
+        if (budgetMs <= 0) return null
         val connectionRef = java.util.concurrent.atomic.AtomicReference<HttpURLConnection?>()
-        val task = thumbnailExecutor.submit<ByteArray?> {
+        val bytes = runWithin(
+            thumbnailExecutor,
+            budgetMs,
+            onGiveUp = { e ->
+                connectionRef.get()?.disconnect()
+                NativeLogger.log("debug", TAG, "Push thumbnail skipped: ${e.javaClass.simpleName}")
+            }
+        ) {
             val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-                connectTimeout = THUMBNAIL_TIMEOUT_MS.toInt()
-                readTimeout = THUMBNAIL_TIMEOUT_MS.toInt()
+                connectTimeout = budgetMs.toInt()
+                readTimeout = budgetMs.toInt()
             }
             connectionRef.set(connection)
             try {
-                if (connection.responseCode != HttpURLConnection.HTTP_OK) return@submit null
+                if (connection.responseCode != HttpURLConnection.HTTP_OK) return@runWithin null
                 // A declared length past the cap is refused before a byte is read.
-                if (connection.contentLengthLong > PUSH_THUMBNAIL_MAX_BYTES) return@submit null
+                if (connection.contentLengthLong > PUSH_THUMBNAIL_MAX_BYTES) return@runWithin null
                 connection.inputStream.use { readCapped(it, PUSH_THUMBNAIL_MAX_BYTES) }
             } finally {
                 connection.disconnect()
             }
-        }
-        val bytes = try {
-            task.get(THUMBNAIL_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-        } catch (e: Exception) {
-            task.cancel(true)
-            connectionRef.get()?.disconnect()
-            NativeLogger.log("debug", TAG, "Push thumbnail skipped: ${e.javaClass.simpleName}")
-            null
         } ?: return null
 
         return try {

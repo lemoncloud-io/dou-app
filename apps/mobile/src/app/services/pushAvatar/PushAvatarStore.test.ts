@@ -1,4 +1,6 @@
 import { imageBase64Of, pushAvatarFile, PushAvatarStore } from './PushAvatarStore';
+import { createPushAvatarSyncRunner, signedInUidsFromVault, syncPushAvatars } from './pushAvatarSync';
+import type { PushAvatarProfileRow } from './pushAvatarSync';
 import type { PushAvatarFileEntry, PushAvatarFs } from './PushAvatarStore';
 
 const ROOT = '/group';
@@ -34,6 +36,12 @@ const memoryFs = () => {
                 });
             }
             return [...children.values()];
+        },
+        size: async path => {
+            const file = files.get(path);
+            if (!file) return null;
+            const b64 = file.base64;
+            return Math.floor((b64.length * 3) / 4) - (b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0);
         },
     };
     return { fs, files, writes };
@@ -143,5 +151,130 @@ describe('PushAvatarStore', () => {
         expect(imageBase64Of('data:text/plain;base64,eA==')).toBeNull();
         expect(imageBase64Of('data:image/png;base64,not base64!')).toBeNull();
         expect(imageBase64Of('https://cdn.example.com/a.png')).toBeNull();
+    });
+});
+
+describe('syncPushAvatars', () => {
+    const rowsOf = (rows: PushAvatarProfileRow[]) => async (uids: readonly string[], offset: number, limit: number) =>
+        rows.filter(row => uids.includes(row.uid)).slice(offset, offset + limit);
+
+    it('fills copies for signed-in rows that have none', async () => {
+        const { store, files } = setup();
+        await syncPushAvatars({
+            store,
+            signedInUids: async () => new Set(['me']),
+            profileRows: rowsOf([
+                { cid: 'c1', uid: 'me', profile: sender('u2', 'face') },
+                { cid: 'c1', uid: 'me', profile: { sid: 's1', userId: 'u3', thumbnail: '' } },
+                { cid: 'c1', uid: 'gone', profile: sender('u4') },
+            ]),
+            pause: async () => undefined,
+        });
+        expect([...files.keys()]).toEqual([pushAvatarFile(ROOT, 'me', 'c1', 's1', 'u2')]);
+    });
+
+    it('rewrites a copy whose photo changed and leaves an unchanged one alone', async () => {
+        const { store, writes } = setup();
+        await store.put('c1', 'me', [sender('u2', 'old'), sender('u3', 'same')]);
+        writes.length = 0;
+        await syncPushAvatars({
+            store,
+            signedInUids: async () => new Set(['me']),
+            profileRows: rowsOf([
+                { cid: 'c1', uid: 'me', profile: sender('u2', 'a newer photo') },
+                { cid: 'c1', uid: 'me', profile: sender('u3', 'same') },
+            ]),
+            pause: async () => undefined,
+        });
+        expect(writes).toEqual([pushAvatarFile(ROOT, 'me', 'c1', 's1', 'u2')]);
+    });
+
+    it('stops filling at the size cap', async () => {
+        const { store, files } = setup(8);
+        await syncPushAvatars({
+            store,
+            signedInUids: async () => new Set(['me']),
+            profileRows: rowsOf([
+                { cid: 'c1', uid: 'me', profile: sender('u1', 'aaaaaa') },
+                { cid: 'c1', uid: 'me', profile: sender('u2', 'bbbbbb') },
+            ]),
+            pause: async () => undefined,
+        });
+        expect(files.size).toBe(1);
+    });
+
+    it('pages through many rows', async () => {
+        const { store, files } = setup();
+        const rows = Array.from({ length: 45 }, (_, i) => ({ cid: 'c1', uid: 'me', profile: sender(`u${i}`) }));
+        const pause = jest.fn(async () => undefined);
+        await syncPushAvatars({ store, signedInUids: async () => new Set(['me']), profileRows: rowsOf(rows), pause });
+        expect(files.size).toBe(45);
+        expect(pause).toHaveBeenCalledTimes(2);
+    });
+
+    it('drops the folders of accounts that are no longer signed in', async () => {
+        const { store, files } = setup();
+        await store.put('c1', 'me', [sender('u2')]);
+        await store.put('c1', 'old account', [sender('u2')]);
+        await syncPushAvatars({
+            store,
+            signedInUids: async () => new Set(['me']),
+            profileRows: async () => [],
+        });
+        expect([...files.keys()]).toEqual([pushAvatarFile(ROOT, 'me', 'c1', 's1', 'u2')]);
+    });
+
+    it('drops every folder once signed out', async () => {
+        const { store, files } = setup();
+        await store.put('c1', 'me', [sender('u2')]);
+        await syncPushAvatars({ store, signedInUids: async () => new Set(), profileRows: async () => [] });
+        expect(files.size).toBe(0);
+    });
+
+    it('touches nothing while the signed-in accounts are unknown', async () => {
+        const { store, files } = setup();
+        await store.put('c1', 'me', [sender('u2')]);
+        const profileRows = jest.fn();
+        await syncPushAvatars({ store, signedInUids: async () => null, profileRows });
+        expect(files.size).toBe(1);
+        expect(profileRows).not.toHaveBeenCalled();
+    });
+
+    it('runs one sync at a time', async () => {
+        const { store } = setup();
+        let release: () => void = () => undefined;
+        const signedInUids = jest.fn(
+            () => new Promise<ReadonlySet<string> | null>(resolve => (release = () => resolve(null)))
+        );
+        const run = createPushAvatarSyncRunner(() => ({ store, signedInUids, profileRows: async () => [] }), jest.fn());
+        const first = run();
+        const second = run();
+        release();
+        await Promise.all([first, second]);
+        expect(signedInUids).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('signedInUidsFromVault', () => {
+    it('reads the relay, current and cached cloud tokens', () => {
+        const uids = signedInUidsFromVault({
+            'chatic-relay-token': JSON.stringify({ id: 'relay-user' }),
+            'chatic-cloud-token': JSON.stringify({ uid: 'cloud-a-user' }),
+            'chatic-cloud-token-cache': JSON.stringify({
+                a: { cloudToken: { uid: 'cloud-a-user' } },
+                b: { cloudToken: { id: 'cloud-b-user' } },
+            }),
+        });
+        expect([...uids].sort()).toEqual(['cloud-a-user', 'cloud-b-user', 'relay-user']);
+    });
+
+    it('is empty once signed out and ignores unreadable or default values', () => {
+        expect(signedInUidsFromVault({}).size).toBe(0);
+        expect(
+            signedInUidsFromVault({
+                'chatic-relay-token': 'not json',
+                'chatic-cloud-token': JSON.stringify({ uid: 'default' }),
+            }).size
+        ).toBe(0);
     });
 });

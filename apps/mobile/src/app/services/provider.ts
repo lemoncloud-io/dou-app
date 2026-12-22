@@ -87,7 +87,14 @@ import {
 } from '@chatic/db-sqlite';
 import { openSqliteDatabase } from '@chatic/db-sqlite-op';
 import type { ILogUploadQueueService } from './log/uploadQueue/types';
-import { clearPushAvatars, PushAvatarProfileDataSource, pushAvatarStore } from './pushAvatar';
+import type * as NativeRuntimeModule from './runtime/nativeRuntime';
+import { clearPushAvatars, PushAvatarProfileDataSource, pushAvatarStore, startPushAvatarSync } from './pushAvatar';
+
+const nativeEngineUids = (): string[] => {
+    if (launchSessionOwner() !== 'native') return [];
+    const { nativeRuntimeHost } = require('./runtime/nativeRuntime') as typeof NativeRuntimeModule;
+    return Object.values(nativeRuntimeHost.engine()?.session.snapshot().uidByCloud ?? {});
+};
 
 const withPushAvatars = (source: ProfileDataSource): ICacheDataSource<CacheProfileView, ProfileQueryOptions> => {
     const store = pushAvatarStore();
@@ -189,6 +196,14 @@ class DependencyProvider {
         attachNativeLoggerBridge();
 
         this.secureStorageService.start();
+        startPushAvatarSync({
+            vaultValues: async () => {
+                const vault = await this.secureStorageService.get();
+                return vault.status === 'available' ? vault.values : null;
+            },
+            engineUids: nativeEngineUids,
+            database: () => this.sqliteDatabase,
+        });
 
         this.firebaseCrashlyticsService.init();
         void this.firebaseCrashlyticsService.setupUser();

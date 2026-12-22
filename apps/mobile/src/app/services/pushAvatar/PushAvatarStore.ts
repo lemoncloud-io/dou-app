@@ -21,6 +21,11 @@ export interface PushAvatarFs {
     writeBase64: (path: string, base64: string) => Promise<void>;
     unlink: (path: string) => Promise<void>;
     readDir: (path: string) => Promise<PushAvatarFileEntry[]>;
+    size: (path: string) => Promise<number | null>;
+}
+
+export interface PushAvatarFillRoom {
+    bytes: number;
 }
 
 export interface PushAvatarProfile {
@@ -38,11 +43,14 @@ const hash = (value: string): string => sha256(value).toString(encHex);
 
 const DATA_URL = /^data:image\/[a-z0-9.+-]+;base64,([A-Za-z0-9+/]+={0,2})$/i;
 
+const decodedLength = (base64: string): number =>
+    Math.floor((base64.length * 3) / 4) - (base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0);
+
 export const imageBase64Of = (thumbnail: string | undefined): string | null => {
     const match = DATA_URL.exec((thumbnail ?? '').trim());
     if (!match) return null;
     const base64 = match[1];
-    return Math.floor((base64.length * 3) / 4) <= PUSH_AVATAR_MAX_FILE_BYTES ? base64 : null;
+    return decodedLength(base64) <= PUSH_AVATAR_MAX_FILE_BYTES ? base64 : null;
 };
 
 export const pushAvatarAccountDir = (root: string, uid: string): string => `${root}/${PUSH_AVATAR_DIR}/${hash(uid)}`;
@@ -114,6 +122,41 @@ export class PushAvatarStore {
                 }
             } else {
                 await this.unlinkIfExists(`${root}/${PUSH_AVATAR_DIR}`);
+            }
+        });
+    }
+
+    public dropAccountsExcept(uids: ReadonlySet<string>): Promise<void> {
+        return this.run('drop', async root => {
+            const kept = new Set([...uids].map(uid => pushAvatarAccountDir(root, uid)));
+            for (const account of await this.listDir(`${root}/${PUSH_AVATAR_DIR}`)) {
+                if (!kept.has(account.path)) await this.unlinkIfExists(account.path);
+            }
+        });
+    }
+
+    public fillRoom(): Promise<PushAvatarFillRoom> {
+        const room: PushAvatarFillRoom = { bytes: 0 };
+        return this.run('room', async root => {
+            const files = await this.listFiles(`${root}/${PUSH_AVATAR_DIR}`);
+            room.bytes = this.maxTotalBytes - files.reduce((sum, file) => sum + file.size, 0);
+        }).then(() => room);
+    }
+
+    public fill(cid: string, uid: string, profiles: PushAvatarProfile[], room: PushAvatarFillRoom): Promise<void> {
+        return this.run('fill', async root => {
+            for (const profile of profiles) {
+                if (!profile.sid || !profile.userId) continue;
+                const base64 = imageBase64Of(profile.thumbnail);
+                if (!base64) continue;
+                const bytes = decodedLength(base64);
+                const file = pushAvatarFile(root, uid, cid, profile.sid, profile.userId);
+                const current = await this.fs.size(file);
+                if (current === bytes) continue;
+                if (bytes - (current ?? 0) > room.bytes) continue;
+                await this.fs.mkdir(pushAvatarCloudDir(root, uid, cid));
+                await this.fs.writeBase64(file, base64);
+                room.bytes -= bytes - (current ?? 0);
             }
         });
     }

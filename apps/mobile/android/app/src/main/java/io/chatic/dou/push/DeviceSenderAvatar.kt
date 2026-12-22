@@ -42,22 +42,37 @@ internal fun interface DeviceProfileThumbnailSource {
     fun thumbnail(key: DeviceAvatarKey): String?
 }
 
+internal class ThumbnailBudget(totalMs: Long, private val now: () -> Long = { System.nanoTime() / 1_000_000 }) {
+    private val deadline = now() + totalMs
+
+    fun remainingMs(): Long = (deadline - now()).coerceAtLeast(0)
+}
+
+internal fun <T> runWithin(
+    executor: ExecutorService,
+    timeoutMs: Long,
+    onGiveUp: (Exception) -> Unit = {},
+    task: () -> T?,
+): T? {
+    if (timeoutMs <= 0) return null
+    val future = executor.submit<T?> { task() }
+    return try {
+        future.get(timeoutMs, TimeUnit.MILLISECONDS)
+    } catch (e: Exception) {
+        future.cancel(true)
+        onGiveUp(e)
+        null
+    }
+}
+
 internal class DeviceSenderAvatar(
     private val source: DeviceProfileThumbnailSource,
     private val executor: ExecutorService,
-    private val timeoutMs: Long,
     private val maxBytes: Int,
     private val base64: (String) -> ByteArray,
 ) {
-    fun load(key: DeviceAvatarKey): ByteArray? {
-        val task = executor.submit<ByteArray?> { decodeImageDataUrl(source.thumbnail(key), maxBytes, base64) }
-        return try {
-            task.get(timeoutMs, TimeUnit.MILLISECONDS)
-        } catch (e: Exception) {
-            task.cancel(true)
-            null
-        }
-    }
+    fun load(key: DeviceAvatarKey, timeoutMs: Long): ByteArray? =
+        runWithin(executor, timeoutMs) { decodeImageDataUrl(source.thumbnail(key), maxBytes, base64) }
 }
 
 internal class SqliteProfileThumbnailSource(private val databaseFile: () -> File) : DeviceProfileThumbnailSource {
