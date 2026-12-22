@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 import appCallPartAllowlist from './tools/eslint-rules/app-call-part-allowlist.js';
 import hostFactsAllowlist from './tools/eslint-rules/host-facts-allowlist.js';
+import featureHostCallsAllowlist from './tools/eslint-rules/feature-host-calls-allowlist.js';
 
 /**
  * The log areas, read out of `@chatic/logger`'s own list so this file never holds a second copy.
@@ -884,6 +885,14 @@ export default [
         rules: {
             // tools/eslint-rules/host-facts.js
             '@nx/workspace-host-facts': ['error', { allowedFiles: hostFactsAllowlist }],
+        },
+    },
+    {
+        basePath: REPO_ROOT,
+        files: ['apps/*/src/app/features/**/*.ts', 'apps/*/src/app/features/**/*.tsx'],
+        ignores: ['**/*.spec.ts', '**/*.spec.tsx', '**/*.test.ts', '**/*.test.tsx', '**/testing/**', '**/__mocks__/**'],
+        rules: {
+            '@nx/workspace-feature-host-calls': ['error', { allowed: featureHostCallsAllowlist }],
         },
     },
     {

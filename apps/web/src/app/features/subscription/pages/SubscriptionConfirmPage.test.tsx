@@ -42,7 +42,6 @@ jest.mock('react-router-dom', () => ({
     },
 }));
 const showWebActive = jest.fn();
-jest.mock('../../../bridge', () => ({ appBridge: { openURL: jest.fn() } }));
 jest.mock('../consts', () => ({ POLICY_BASE_URL: 'https://policy.example' }));
 jest.mock('../hooks', () => ({
     usePlanCatalog: jest.fn(),

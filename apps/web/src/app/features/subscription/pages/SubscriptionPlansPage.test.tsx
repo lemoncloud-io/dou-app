@@ -26,7 +26,6 @@ jest.mock('../../../navigation/usePageTransition', () => ({
     useNavigateWithTransition: () => navigateMock,
 }));
 jest.mock('../../auth/hooks', () => ({ useNavigateToLogin: () => loginMock }));
-jest.mock('../../../bridge', () => ({ appBridge: { openURL: jest.fn() } }));
 jest.mock('../consts', () => ({ POLICY_BASE_URL: 'https://policy.example' }));
 jest.mock('../components/subscription-select/PolicyFooter', () => ({ PolicyFooter: () => null }));
 jest.mock('../hooks', () => ({ usePlanCatalog: jest.fn(), usePlanOptions: jest.fn() }));

@@ -29,7 +29,8 @@ Lexical's `LinkNode` and `LINK` transformer, used for reading and writing the me
 
 ## Clicking
 
-A click opens the URL in a new window (`window.open(…, '_blank', 'noopener,noreferrer')`). The
+A click opens the URL through `runtime.links.openUrl`, which in desktop-web is the page's own
+`window.open(…, '_blank', 'noopener,noreferrer')`. The
 desktop shell never opens that window itself: its `setWindowOpenHandler` denies it and hands an
 http(s) URL outside the app's own origins to the system browser. A click that ends a drag selection
 only selects. The listener is the composer's own rather than Lexical's

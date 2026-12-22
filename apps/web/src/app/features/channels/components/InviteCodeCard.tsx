@@ -2,6 +2,8 @@ import { Copy, Check } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { runtime } from '@chatic/runtime-react';
+
 interface InviteCodeCardProps {
     code: string;
     label?: string;
@@ -12,8 +14,8 @@ export const InviteCodeCard = ({ code, label }: InviteCodeCardProps) => {
     const [copied, setCopied] = useState(false);
     const displayLabel = label || t('inviteCode.label');
 
-    const handleCopy = () => {
-        navigator.clipboard.writeText(code);
+    const handleCopy = async () => {
+        if (!(await runtime.links.copyText(code).catch(() => false))) return;
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
     };

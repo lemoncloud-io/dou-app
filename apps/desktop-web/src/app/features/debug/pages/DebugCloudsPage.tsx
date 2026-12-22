@@ -44,8 +44,8 @@ export const DebugCloudsPage = () => {
     const copy = async () => {
         const report = { capturedAt: new Date().toISOString(), catalog, cached, joined, rail };
         try {
-            await navigator.clipboard.writeText(JSON.stringify(report, null, 2));
-            setCopyState('copied');
+            const copied = await runtime.links.copyText(JSON.stringify(report, null, 2));
+            setCopyState(copied ? 'copied' : 'failed');
         } catch {
             setCopyState('failed');
         }
