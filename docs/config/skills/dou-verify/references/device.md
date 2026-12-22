@@ -20,6 +20,12 @@ parallel (a machine-wide lock; parallel builds have restarted the Mac). `--web d
 UDID/serial it prints (`xcrun simctl io <udid> screenshot`, `adb -s <serial> exec-out screencap -p`), and stop it
 with the `kill <pid>` its "Holding…" line prints.
 
+## By hand
+
+Outside the runner (after `--keep-device` or `--app-only`), find elements in the accessibility tree and tap them by
+label, and open screens by deep link instead of tapping through tabs: the simulator row of
+[`locating.md`](./locating.md#tools-per-surface) and its [screen moves](./locating.md#moving-between-screens).
+
 ## Read the exit code
 
 - **0** — passed. Still open every `checkpoint-*.png` and say what each shows.
