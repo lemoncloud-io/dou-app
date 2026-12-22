@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom';
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 
 import { CreateChannelDialog } from './CreateChannelDialog';
 
@@ -65,6 +66,26 @@ describe('CreateChannelDialog', () => {
         );
         await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
         expect(navigateMock).toHaveBeenCalledWith('/channels/ch-1/room');
+    });
+
+    it('has the dialog closed, not still open, by the time it navigates to the new room', async () => {
+        createChannelMock.mockResolvedValue({ id: 'ch-1' });
+        const stateAtNavigate: (string | null)[] = [];
+        navigateMock.mockImplementation(() => {
+            stateAtNavigate.push(document.querySelector('[role="dialog"]')?.getAttribute('data-state') ?? null);
+        });
+        const Host = () => {
+            const [open, setOpen] = useState(true);
+            return <CreateChannelDialog open={open} onOpenChange={setOpen} />;
+        };
+        render(<Host />);
+
+        type('Weekend Hike');
+        fireEvent.click(done());
+
+        await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/channels/ch-1/room'));
+        expect(stateAtNavigate).toHaveLength(1);
+        expect(stateAtNavigate[0]).not.toBe('open');
     });
 
     it('createChannel이 실패하면 에러를 노출하고 이동/닫기를 하지 않는다', async () => {
