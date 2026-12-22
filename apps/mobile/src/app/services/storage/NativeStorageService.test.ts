@@ -165,6 +165,21 @@ describe('NativeStorageService', () => {
             expect(result.cleared).toContain(TABLES.TEST_RECORDS);
         });
 
+        it('drops the push photo copies once the profiles are cleared', async () => {
+            const onProfilesCleared = jest.fn();
+            const service = new NativeStorageService(
+                logService,
+                createDatabase({}),
+                createStorage({}),
+                () => null,
+                onProfilesCleared
+            );
+
+            await service.clearCache({ includeInvitedClouds: false });
+
+            expect(onProfilesCleared).toHaveBeenCalledTimes(1);
+        });
+
         it('never touches MMKV', async () => {
             const storage = { ...createStorage({ theme: '"dark"' }), clearAll: jest.fn(), remove: jest.fn() };
             const service = new NativeStorageService(logService, createDatabase({}), storage as IKeyValueStorage);

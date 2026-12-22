@@ -31,7 +31,6 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 
 class ChaticFirebaseMessagingService : FirebaseMessagingService() {
 
@@ -67,6 +66,8 @@ class ChaticFirebaseMessagingService : FirebaseMessagingService() {
         private const val THUMBNAIL_CACHE_MS = 60_000L
 
         private val thumbnailCache = PushThumbnailCache<Bitmap>(maxEntries = 16)
+
+        private const val DEVICE_DATABASE_NAME = "dou.sqlite"
     }
 
     override fun onNewToken(token: String) {
@@ -204,51 +205,72 @@ class ChaticFirebaseMessagingService : FirebaseMessagingService() {
      *
      * Only an `https://` `thumbnail` in the payload is fetched — anything else (absent, `http://`, a
      * `data:` or `file:` URI) is ignored; the host itself is not restricted. The fetch is synchronous because `onMessageReceived` already runs off the main thread, and it is
-     * bounded as a whole by [THUMBNAIL_TIMEOUT_MS] and in size by [PUSH_THUMBNAIL_MAX_BYTES], and its
+     * bounded, together with the device lookup before it, by one [THUMBNAIL_TIMEOUT_MS] budget and in size by [PUSH_THUMBNAIL_MAX_BYTES], and its
      * result — a failure included — is reused for the same address for a while. Every
      * failure is the same outcome — no image — because the image must never cost the notification.
      *
      * The address is never logged: a profile image URL can carry user identifiers.
      */
     private fun loadSenderThumbnail(payload: String): Bitmap? {
-        val raw = try {
-            if (payload.isEmpty()) null else JSONObject(payload).optString("thumbnail")
+        val json = try {
+            if (payload.isEmpty()) null else JSONObject(payload)
         } catch (e: Exception) {
             null
         }
-        val url = acceptedThumbnailUrl(raw) ?: return null
+        val budget = ThumbnailBudget(THUMBNAIL_TIMEOUT_MS)
+        loadDeviceSenderThumbnail(json, budget)?.let { return it }
+        val url = acceptedThumbnailUrl(json?.optString("thumbnail")) ?: return null
         thumbnailCache.get(url, SystemClock.elapsedRealtime())?.let { return it.value }
 
-        val icon = fetchRoundIcon(url)
-        thumbnailCache.put(url, icon, SystemClock.elapsedRealtime() + THUMBNAIL_CACHE_MS)
+        val fetchBudgetMs = budget.remainingMs()
+        val icon = fetchRoundIcon(url, fetchBudgetMs)
+        if (icon != null || fetchBudgetMs >= THUMBNAIL_TIMEOUT_MS / 2) {
+            thumbnailCache.put(url, icon, SystemClock.elapsedRealtime() + THUMBNAIL_CACHE_MS)
+        }
         return icon
     }
 
+    private fun loadDeviceSenderThumbnail(json: JSONObject?, budget: ThumbnailBudget): Bitmap? {
+        val key = json?.let { payload -> deviceAvatarKey { payload.optString(it) } } ?: return null
+        val bytes = DeviceSenderAvatar(
+            source = SqliteProfileThumbnailSource { getDatabasePath(DEVICE_DATABASE_NAME) },
+            executor = thumbnailExecutor,
+            maxBytes = PUSH_THUMBNAIL_MAX_BYTES,
+            base64 = { android.util.Base64.decode(it, android.util.Base64.DEFAULT) },
+        ).load(key, budget.remainingMs()) ?: return null
+        return try {
+            decodeRoundIcon(bytes)
+        } catch (e: Exception) {
+            NativeLogger.log("debug", TAG, "Device push thumbnail undecodable: ${e.javaClass.simpleName}")
+            null
+        }
+    }
+
     /** One fetch and decode of [url], bounded as [loadSenderThumbnail] describes. */
-    private fun fetchRoundIcon(url: String): Bitmap? {
+    private fun fetchRoundIcon(url: String, budgetMs: Long): Bitmap? {
+        if (budgetMs <= 0) return null
         val connectionRef = java.util.concurrent.atomic.AtomicReference<HttpURLConnection?>()
-        val task = thumbnailExecutor.submit<ByteArray?> {
+        val bytes = runWithin(
+            thumbnailExecutor,
+            budgetMs,
+            onGiveUp = { e ->
+                connectionRef.get()?.disconnect()
+                NativeLogger.log("debug", TAG, "Push thumbnail skipped: ${e.javaClass.simpleName}")
+            }
+        ) {
             val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-                connectTimeout = THUMBNAIL_TIMEOUT_MS.toInt()
-                readTimeout = THUMBNAIL_TIMEOUT_MS.toInt()
+                connectTimeout = budgetMs.toInt()
+                readTimeout = budgetMs.toInt()
             }
             connectionRef.set(connection)
             try {
-                if (connection.responseCode != HttpURLConnection.HTTP_OK) return@submit null
+                if (connection.responseCode != HttpURLConnection.HTTP_OK) return@runWithin null
                 // A declared length past the cap is refused before a byte is read.
-                if (connection.contentLengthLong > PUSH_THUMBNAIL_MAX_BYTES) return@submit null
+                if (connection.contentLengthLong > PUSH_THUMBNAIL_MAX_BYTES) return@runWithin null
                 connection.inputStream.use { readCapped(it, PUSH_THUMBNAIL_MAX_BYTES) }
             } finally {
                 connection.disconnect()
             }
-        }
-        val bytes = try {
-            task.get(THUMBNAIL_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-        } catch (e: Exception) {
-            task.cancel(true)
-            connectionRef.get()?.disconnect()
-            NativeLogger.log("debug", TAG, "Push thumbnail skipped: ${e.javaClass.simpleName}")
-            null
         } ?: return null
 
         return try {
@@ -558,11 +580,26 @@ class ChaticFirebaseMessagingService : FirebaseMessagingService() {
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
 
-        // The sender's face. Title and body stay the plain assembled copy — not MessagingStyle, which
-        // would redraw the sender and room its own way and make this banner read differently from the
-        // iOS one and the in-app one.
-        if (largeIcon != null) {
-            notificationBuilder.setLargeIcon(largeIcon)
+        // The sender's face. Where the system draws conversations (Android 11+) it takes the app icon's
+        // place, as a message from the sender whose name is the banner title, so the copy reads the same
+        // as before; elsewhere, or if the system refuses, it is the large icon on the right.
+        val isChat = channelId == "dou_chat" || channelId == "dou_chat_muted"
+        val senderIcon = largeIcon ?: if (isChat) defaultSenderAvatar() else null
+        if (senderIcon != null) {
+            val conversationId = senderConversationId(payload)
+            val asConversation = conversationId != null && SenderConversations.apply(
+                context = this,
+                builder = notificationBuilder,
+                conversationId = conversationId,
+                title = title,
+                body = body,
+                icon = senderIcon,
+                intent = intent,
+                selfName = getString(R.string.app_name),
+            )
+            if (!asConversation && largeIcon != null) {
+                notificationBuilder.setLargeIcon(largeIcon)
+            }
         }
 
         // Drive the launcher app-icon badge count where the launcher supports numeric badges.
@@ -596,6 +633,12 @@ class ChaticFirebaseMessagingService : FirebaseMessagingService() {
 
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.notify(messageId.hashCode(), notificationBuilder.build())
+    }
+
+    private fun defaultSenderAvatar(): Bitmap? = try {
+        BitmapFactory.decodeResource(resources, R.drawable.default_sender_avatar)
+    } catch (e: Exception) {
+        null
     }
 
     private fun createNotificationChannel(context: Context, channelId: String, i18nJson: JSONObject) {

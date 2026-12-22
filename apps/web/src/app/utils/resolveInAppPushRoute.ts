@@ -33,6 +33,7 @@ const asId = (value: unknown): string | undefined => {
 };
 
 export interface PushBannerFields {
+    sid?: string;
     ownerId?: string;
     channelId?: string;
     channelName?: string;
@@ -42,6 +43,7 @@ export interface PushBannerFields {
 export const extractPushBannerFields = (data: InAppPushData): PushBannerFields => {
     const source = mergePushPayload(data);
     return {
+        sid: asString(source.sid),
         ownerId: asId(source.ownerId),
         channelId: asId(source.channelId),
         channelName: asString(source.channelName),
