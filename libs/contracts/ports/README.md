@@ -45,7 +45,7 @@ sync cursors) and `tab` (what ends with the tab, such as a small cache domain) �
 `KeyValueStore`, re-exported here from [`@chatic/storage-compose`](../../storage/compose/README.md). The
 contract is declared there, in the foundation, because the core packages declare their own ports against
 it and may not take it from this package yet: this package still imports them, so the edge would be a cycle
-([ADR-0445](../../../docs/adr/0445-port-contracts-have-one-source-and-two-error-conventions.md)). The runtime's `StoragePort` requires all four, so every app's
+([ADR-0447](../../../docs/adr/0447-port-contracts-have-one-source-and-two-error-conventions.md)). The runtime's `StoragePort` requires all four, so every app's
 storage adapter hands a `tab` store.
 
 **The db port is `RuntimePorts.db`.** Its type is `DbPort`: the outbox and other rows that must not expire
@@ -67,7 +67,7 @@ from here.
   `HOST_PORT_NAMES`, stays in `@chatic/runtime` (`src/api/host/ports.ts`), which publishes the ports.
 - **The lowest layer.** Tagged `layer:contract · platform:any · formfactor:any`, below the foundation and the
   core packages, which may take their port types from here
-  ([ADR-0445](../../../docs/adr/0445-port-contracts-have-one-source-and-two-error-conventions.md)). Until it
+  ([ADR-0447](../../../docs/adr/0447-port-contracts-have-one-source-and-two-error-conventions.md)). Until it
   imports no core or foundation package, it still takes the runtime ports' types from `layer:foundation` and
   `layer:core-lib` packages, and no package it reaches may import it, or the graph has a cycle. The root
   `eslint.config.mjs` holds the layer constraint, and a `no-restricted-imports` block that lets this package import

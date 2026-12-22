@@ -17,7 +17,7 @@ Tags: `layer:foundation` · `platform:any` · `formfactor:any`. It imports nothi
 **Why the contract lives here and not only in `@chatic/ports`.** The core packages declare their ports
 against `KeyValueStore` (the session's `secret` and `plain`), and a core package may not take it from
 `@chatic/ports` yet: ports still imports the core packages, so the edge would be a cycle
-([ADR-0445](../../../docs/adr/0445-port-contracts-have-one-source-and-two-error-conventions.md)). So the type is declared in this foundation package and `@chatic/ports` re-exports it
+([ADR-0447](../../../docs/adr/0447-port-contracts-have-one-source-and-two-error-conventions.md)). So the type is declared in this foundation package and `@chatic/ports` re-exports it
 beside `StoragePorts`; an implementation can take it from either.
 
 The contract and its rules are in [the storage family README](../README.md#the-contract).
