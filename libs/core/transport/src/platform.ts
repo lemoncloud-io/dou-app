@@ -1,22 +1,6 @@
-import type { SocketFactoryContext, SocketLike } from '@lemoncloud/chatic-sockets-lib';
+import type { TransportPlatformPorts } from '@chatic/ports';
 
-export interface OnlineSignal {
-    read(): boolean;
-    subscribe(listener: () => void): () => void;
-}
-
-export interface DeviceEnvironment {
-    appPlatform?: string;
-    userAgent?: string;
-    os?: string;
-    deviceName?: string;
-}
-
-export interface TransportPlatformPorts {
-    online: OnlineSignal;
-    device(): DeviceEnvironment;
-    createSocket(context: SocketFactoryContext): SocketLike;
-}
+export type { DeviceEnvironment, OnlineSignal, TransportPlatformPorts } from '@chatic/ports';
 
 export interface ITransportPlatform {
     configure(ports: TransportPlatformPorts): void;

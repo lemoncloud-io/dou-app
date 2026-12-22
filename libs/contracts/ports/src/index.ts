@@ -2,20 +2,79 @@ export type {
     AllRequired,
     AuthPort,
     CachePort,
-    DbPort,
     DeviceStorePort,
     ForegroundPort,
     ForegroundSignal,
-    KeyValueStore,
     OptionalKeys,
     RuntimePorts,
     RuntimePortsAreRequired,
     RuntimeStorePorts,
     StoragePort,
-    StoragePorts,
-    StorageRole,
     TransportPort,
 } from './runtime';
+export type { KeyValueStore, SessionStoragePorts, StoragePorts, StorageRole } from './storage';
+export type { AuthPlatformPorts } from './auth';
+export type {
+    DeviceEnvironment,
+    OnlineSignal,
+    SocketEventType,
+    SocketFactoryContext,
+    SocketLike,
+    TransportPlatformPorts,
+} from './transport';
+export type { PutPort, PutProgress, PutResult, ShellFilePutPort, ShellFileRef, UploadPutTarget } from './upload';
+export type { DataContext, DataContextProvider } from './db/context';
+export type { CacheMetricsOperationStat, CacheMetricsSnapshot, DbMetricsSource } from './db/metrics';
+export type {
+    CacheDomainVersions,
+    CacheTtlMeta,
+    CacheType,
+    CacheViewBase,
+    ChatMediaCacheItem,
+    ChatMediaCounts,
+    ChatMediaEntry,
+    ChatMediaFillItem,
+    ChatMediaKind,
+    ChatMediaPage,
+    LastChatItem,
+} from './db/model';
+export type {
+    BaseQueryOptions,
+    CacheQueryMap,
+    CacheQueryOf,
+    ChannelQueryOptions,
+    ChatQueryOptions,
+    InviteCloudQueryOptions,
+    InviteQueryOptions,
+    JoinQueryOptions,
+    MetaQueryOptions,
+    ProfileQueryOptions,
+    SiteQueryOptions,
+    UserQueryOptions,
+} from './db/queries';
+export type {
+    DbSearchSource,
+    GlobalCacheContext,
+    GlobalCacheContextQuery,
+    GlobalCacheRef,
+    GlobalCacheSearchQuery,
+    GlobalCacheSearchResult,
+} from './db/search';
+export type { CacheAssemblyOptions, CacheRoute, ChatMediaQuery, DbPort, DbTable } from './db/table';
+export type {
+    CacheChannelView,
+    CacheChatView,
+    CacheCloudView,
+    CacheInviteView,
+    CacheJoinView,
+    CacheMetaView,
+    CacheModelMap,
+    CacheModelOf,
+    CacheProfileView,
+    CacheSiteView,
+    CacheUserView,
+    PendingUploadSlot,
+} from './db/views';
 
 export type { HostOs, HostPortName, HostPorts, ShellOrBrowser } from './host/ports';
 export type {

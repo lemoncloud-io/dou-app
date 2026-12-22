@@ -29,16 +29,16 @@
             "path": "../../foundation/perf/tsconfig.lib.json"
         },
         {
-            "path": "../../foundation/config/tsconfig.lib.json"
-        },
-        {
-            "path": "../../foundation/bridge-messages/tsconfig.lib.json"
-        },
-        {
             "path": "../../storage/compose/tsconfig.lib.json"
         },
         {
             "path": "../../storage/web-local/tsconfig.lib.json"
+        },
+        {
+            "path": "../../foundation/config/tsconfig.lib.json"
+        },
+        {
+            "path": "../../foundation/bridge-messages/tsconfig.lib.json"
         },
         {
             "path": "../../storage/vault-bridge/tsconfig.lib.json"
@@ -47,7 +47,16 @@
             "path": "../../storage/memory/tsconfig.lib.json"
         },
         {
+            "path": "../data/repositories/tsconfig.lib.json"
+        },
+        {
+            "path": "../../contracts/ports/tsconfig.lib.json"
+        },
+        {
             "path": "../../foundation/http/tsconfig.lib.json"
+        },
+        {
+            "path": "../data/model/tsconfig.lib.json"
         },
         {
             "path": "../transport/tsconfig.lib.json"
@@ -57,12 +66,6 @@
         },
         {
             "path": "../session/tsconfig.lib.json"
-        },
-        {
-            "path": "../data/repositories/tsconfig.lib.json"
-        },
-        {
-            "path": "../data/model/tsconfig.lib.json"
         }
     ]
 }
