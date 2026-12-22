@@ -1,4 +1,4 @@
-# ADR-0447: A replay after credential renewal stays within the session that sent it
+# ADR-0449: A replay after credential renewal stays within the session that sent it
 
 > Status: Accepted · Decided: 2026-12-22 · Implemented: `fix/credential-retry-session-guard`
 > · Scope: `libs/foundation/http` (`client.ts`, `ports.ts`), `libs/core/transport` (`HttpManager.ts`,
