@@ -270,6 +270,22 @@ entries are the range `[prefix + NUL, prefix + U+0001)`. The separator is NUL, n
 next page exists, and re-sorts each message by `idx` (the reverse walk hands them the other way).
 `countChatMedia` is one key-only `count` per kind.
 
+**The message search shards** live in the same store too: `{ key, type: 'chatsearch', cid, uid,
+channel_id, packed }`, one per room and block of 50 chat numbers, keyed `chatsearch:<cid>:<uid>:<channelId>`
+
+- NUL + the block in ten digits (`u` for unsent rows). `packed` is one string holding, per message, the
+  chat id, `createdAt`, `chatNo` and lower-cased content (U+0002 between fields, U+0001 between messages,
+  both turned into spaces in the text) — one value to clone instead of a map of small arrays. They exist because a search's cost in IndexedDB follows the number of records it
+  clones, not their size: 100,000 rows took 1.0–1.3 s in WebKit, the 2,000 shards holding the same text
+  117 ms ([ADR-0448](../../docs/adr/0448-the-web-message-search-reads-packed-per-room-text-shards.md)). The
+  chat adapter keeps them in the transaction that writes the rows: `writeBatch` sets the written rows'
+  entries (`mergeSearchShards`) and, before a row is replaced or deleted, drops its entry from the block it
+  was in (`dropSearchEntries`), unless the same batch writes it back there; a row written back with the same
+  text, `createdAt` and block leaves the shard untouched. Merges on one shard in one batch apply in order to
+  one copy. Clearing a room or a scope deletes its shards; cap eviction deletes the blocks
+  it emptied and trims the one it cut through. No index and no version is added: shards sit in
+  `type_cid_uid` like any record.
+
 `IndexedDBDatabase` reopens itself on `close` (the browser forced it shut) and on `versionchange`
 (another tab is upgrading). Both log, because silently they looked like an unrelated burst of cache
 errors.
@@ -373,9 +389,19 @@ numbers and any `reset()` is global.
 Both implementations satisfy `IGlobalCacheSearchSource` with two methods. `search` is cross-cloud;
 `resolveContext` fills in the channel, site, join and last-chat rows a result needs around it.
 
-- `IndexedDbGlobalSearchSource` scans `type_cid_uid` with only `type` bound, leaving `cid` open, so
-  one pass covers every cached cloud partition. `resolveContext` is addressed instead — exact
-  `[type, cid, uid]` hits per cloud, plus one reverse cursor per channel for the newest message.
+- `IndexedDbGlobalSearchSource` reads channels and sites from `type_cid_uid` — the exact
+  `[type, cid, uid]` key when the query names a cloud, every cloud otherwise. Messages are found through
+  the search shards of each scope: matching entries are candidates, and only the rows they name are
+  loaded and matched again, so a stale entry costs a read and never a wrong result. Before trusting a
+  scope's shards it compares the scope's chat row `count` with the entries in its shards; fewer entries
+  means rows were cached without shards (before they existed, or by an older bundle), and that search
+  scans the rows as before while filling the missing entries in the background. The fill hands
+  `writeBatch` row keys (`fillSearchRows`) and each row is read again in the transaction that indexes
+  it, as `applyChatMediaFill` does, so a row deleted since the scan is skipped and a newer entry is kept
+  (`onlyAbsent`). One fill runs per scope and connection, whichever source instance started it. An
+  entry whose row is gone is dropped by the search that meets it. Messages come newest first by
+  `createdAt`, and `chatLimit` counts only rows the screens show (not `hidden`, not a reaction or edit). `resolveContext` is addressed — exact `[type, cid, uid]` hits per cloud, plus one reverse
+  cursor per channel for the newest message.
 - `NativeGlobalSearchSource` delegates to the shell: `SearchGlobalCacheData` for search (SQLite
   `LIKE`), `FetchAllCacheData` with an explicit `cid` for context. It costs `3 × clouds + channelRefs`
   round trips, issued in parallel. A failed sub-request contributes an empty list rather than
@@ -388,6 +414,9 @@ join row is matched on `userId`, not on the row's `uid`: `uid` is the _cache own
 join rows are cached in my partition too for read receipts — keyed by `channelId` alone the map would
 end up holding whichever member was written last, and unread counts would be computed against a
 stranger's read cursor.
+
+`GlobalCacheSearchQuery.chatLimit` is optional: the web search screen asks for 200 messages and shows
+30, and the native source ignores it (SQLite already answers in time).
 
 `globalCacheSearch.contract.test.ts` runs one fixture set and one expectation table against both
 implementations. A semantic change made to one and not the other fails there.

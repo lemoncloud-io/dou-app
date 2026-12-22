@@ -43,7 +43,7 @@ export interface RuntimeData {
     observeStateOutbox(observer: (sample: StateOutboxSample) => void): () => void;
     cacheMetrics(): Promise<CacheMetricsSnapshot>;
     resetCacheMetrics(): Promise<void>;
-    searchCache(keyword: string, options?: { cid?: string }): Promise<GlobalCacheSearchResult>;
+    searchCache(keyword: string, options?: { cid?: string; chatLimit?: number }): Promise<GlobalCacheSearchResult>;
     resolveCacheContext(refs: { cids: string[]; channelRefs: GlobalCacheRef[] }): Promise<GlobalCacheContext>;
     registerDeviceToken(body: RegisterDeviceTokenBody, options?: { force?: boolean }): Promise<RegisterDeviceResult>;
 }
@@ -81,7 +81,11 @@ export const createCoreRuntimeData = (): RuntimeData => {
         searchCache: async (keyword, options) => {
             const uid = signedInUid();
             if (!uid) return EMPTY_SEARCH;
-            return getGlobalCacheSearchSource().search(keyword, { uid, cid: options?.cid });
+            return getGlobalCacheSearchSource().search(keyword, {
+                uid,
+                cid: options?.cid,
+                ...(options?.chatLimit ? { chatLimit: options.chatLimit } : {}),
+            });
         },
         resolveCacheContext: async refs => {
             const uid = signedInUid();
