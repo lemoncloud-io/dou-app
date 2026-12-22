@@ -7,6 +7,7 @@ import { logger } from '@chatic/logger';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 
 import { attachmentPicker } from '../../../bridge/attachmentPicker';
+import { haptics } from '../../../bridge/haptics';
 import { releaseShareIntake } from '../../../bridge/shareIntake';
 import { ROUTES } from '../../../routes/paths';
 import type { ShareDestination } from './useShareDestinations';
@@ -19,7 +20,11 @@ export interface ShareSendInput {
     content: string;
 }
 
-export const useShareSend = (intakeId: string | null) => {
+interface ShareSendOptions {
+    onSentMany?: () => void;
+}
+
+export const useShareSend = (intakeId: string | null, { onSentMany }: ShareSendOptions = {}) => {
     const { t } = useTranslation();
     const { toast } = useToast();
     const navigate = useNavigate();
@@ -52,6 +57,7 @@ export const useShareSend = (intakeId: string | null) => {
             if (sentRef.current || destinations.length === 0 || (files.length === 0 && !content)) return;
             sentRef.current = true;
             setIsSending(true);
+            haptics.play('success');
             const stay = (notice?: string) => {
                 if (notice) toast({ title: notice });
                 sentRef.current = false;
@@ -126,14 +132,15 @@ export const useShareSend = (intakeId: string | null) => {
                     });
                 } else {
                     toast({ title: t('share.sentMany', { count: destinations.length }), description: refusedNote });
-                    navigate(ROUTES.home, { replace: true });
+                    if (onSentMany) onSentMany();
+                    else navigate(ROUTES.home, { replace: true });
                 }
             } catch (error) {
                 logger.warn('chat.share_send_failed', 'share: the send stopped before it started', { error });
                 stay(t('share.sendFailed'));
             }
         },
-        [intakeId, navigate, toast, t]
+        [intakeId, navigate, onSentMany, toast, t]
     );
 
     return { register, send, isSending };

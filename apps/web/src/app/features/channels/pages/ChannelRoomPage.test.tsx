@@ -167,10 +167,12 @@ jest.mock('../hooks/useStackIn', () => ({
 jest.mock('../components/DmInviteFooter', () => ({ DmInviteFooter: () => null }));
 jest.mock('../components/EmojiPickerSheet', () => ({ EmojiPickerSheet: () => null }));
 jest.mock('../components/MessageDetailDialog', () => ({ MessageDetailDialog: () => null }));
-jest.mock('../components/MessageActionSheet', () => ({
-    MessageActionSheet: ({ open, hasText }: any) =>
+jest.mock('../components/MessageContextMenu', () => ({
+    ...jest.requireActual('../components/MessageContextMenu'),
+    MessageContextMenu: ({ open, hasText }: any) =>
         open ? <div data-testid="action-sheet" data-has-text={String(hasText)} /> : null,
 }));
+jest.mock('../../share/components/MessageShareSheet', () => ({ MessageShareSheet: () => null }));
 jest.mock('../components/ReactionDetailSheet', () => ({ ReactionDetailSheet: () => null }));
 jest.mock('../components/RoomIntro', () => ({ RoomIntro: () => null }));
 jest.mock('../components/RoomSkeleton', () => ({ RoomSkeleton: () => null }));
