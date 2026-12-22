@@ -402,7 +402,9 @@ own runtime when it holds the session): it deletes the folders of accounts no lo
 which also covers switching accounts without signing out — and then, in batches of 20 rows that
 yield between them, fills a copy for every signed-in profile row whose copy is missing or a different
 size, within the 20 MB cap. That is how photos cached before this landed get their copies. While the
-vault cannot be read, it touches nothing. The extension only reads the folder of the push's `uid`,
+vault cannot be read, while the app's runtime holds the session but has not started yet, or while no
+signed-in account is found at all, it touches nothing: an empty read is not taken for a sign-out, which
+clears the copies through its own path. The extension only reads the folder of the push's `uid`,
 so another account's photo never shows even before this runs.
 
 #### Pushed address

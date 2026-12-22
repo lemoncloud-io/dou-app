@@ -224,11 +224,11 @@ describe('syncPushAvatars', () => {
         expect([...files.keys()]).toEqual([pushAvatarFile(ROOT, 'me', 'c1', 's1', 'u2')]);
     });
 
-    it('drops every folder once signed out', async () => {
+    it('keeps every folder while no signed-in account is found', async () => {
         const { store, files } = setup();
         await store.put('c1', 'me', [sender('u2')]);
         await syncPushAvatars({ store, signedInUids: async () => new Set(), profileRows: async () => [] });
-        expect(files.size).toBe(0);
+        expect(files.size).toBe(1);
     });
 
     it('touches nothing while the signed-in accounts are unknown', async () => {

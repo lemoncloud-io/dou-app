@@ -69,7 +69,7 @@ export const clearPushAvatars = (): void => {
 
 export interface PushAvatarSyncSources {
     vaultValues: () => Promise<Record<string, string> | null>;
-    engineUids: () => readonly string[];
+    engineUids: () => readonly string[] | null;
     database: () => ISqliteDatabase;
 }
 
@@ -103,8 +103,9 @@ export const startPushAvatarSync = (sources: PushAvatarSyncSources): void => {
             store,
             signedInUids: async () => {
                 const values = await sources.vaultValues();
-                if (!values) return null;
-                return new Set([...signedInUidsFromVault(values), ...sources.engineUids()]);
+                const engineUids = sources.engineUids();
+                if (!values || !engineUids) return null;
+                return new Set([...signedInUidsFromVault(values), ...engineUids]);
             },
             profileRows: readProfileRows(sources.database),
         }),

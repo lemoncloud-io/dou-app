@@ -90,10 +90,11 @@ import type { ILogUploadQueueService } from './log/uploadQueue/types';
 import type * as NativeRuntimeModule from './runtime/nativeRuntime';
 import { clearPushAvatars, PushAvatarProfileDataSource, pushAvatarStore, startPushAvatarSync } from './pushAvatar';
 
-const nativeEngineUids = (): string[] => {
+const nativeEngineUids = (): string[] | null => {
     if (launchSessionOwner() !== 'native') return [];
     const { nativeRuntimeHost } = require('./runtime/nativeRuntime') as typeof NativeRuntimeModule;
-    return Object.values(nativeRuntimeHost.engine()?.session.snapshot().uidByCloud ?? {});
+    const engine = nativeRuntimeHost.engine();
+    return engine ? Object.values(engine.session.snapshot().uidByCloud) : null;
 };
 
 const withPushAvatars = (source: ProfileDataSource): ICacheDataSource<CacheProfileView, ProfileQueryOptions> => {

@@ -24,9 +24,8 @@ export const syncPushAvatars = async ({
     pause = nextTick,
 }: PushAvatarSyncDeps): Promise<void> => {
     const uids = await signedInUids();
-    if (!uids) return;
+    if (!uids || uids.size === 0) return;
     await store.dropAccountsExcept(uids);
-    if (uids.size === 0) return;
 
     const room = await store.fillRoom();
     const accounts = [...uids];
