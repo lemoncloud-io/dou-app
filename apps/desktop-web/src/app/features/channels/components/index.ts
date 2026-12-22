@@ -6,6 +6,8 @@ export * from './CreateChannelDialog';
 export * from './ConfirmDialog';
 export * from './RenameChannelDialog';
 export * from './ChannelNameField';
+export * from './ChannelDescriptionDialog';
+export * from './ChannelDescriptionField';
 export * from './AddMembersDialog';
 export * from './AvatarRowsSkeleton';
 export * from './MemberRow';

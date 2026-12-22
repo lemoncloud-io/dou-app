@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { LogOut, MoreVertical, Pencil, Settings, Trash2, UserPlus } from 'lucide-react';
+import { FileText, LogOut, MoreVertical, Pencil, Settings, Trash2, UserPlus } from 'lucide-react';
 
 import type { DomainChannel } from '@chatic/runtime-react';
 import {
@@ -47,6 +47,12 @@ export const ChannelHeaderMenu = ({ channel, myUid, actions }: ChannelHeaderMenu
                             {t('channels.settings.rename')}
                         </DropdownMenuItem>
                     )}
+                    {isOwner && (
+                        <DropdownMenuItem onClick={() => openDialog('description')} className="cursor-pointer py-2">
+                            <FileText size={14} aria-hidden />
+                            {t('channels.description.edit')}
+                        </DropdownMenuItem>
+                    )}
                     <DropdownMenuItem onClick={() => openDialog('add-members')} className="cursor-pointer py-2">
                         <UserPlus size={14} aria-hidden />
                         {t('channels.addMembers.open')}
@@ -71,6 +77,7 @@ export const ChannelHeaderMenu = ({ channel, myUid, actions }: ChannelHeaderMenu
             <ChannelActionDialogs
                 channelId={channelId}
                 channelName={channel.name ?? ''}
+                channelDesc={channel.desc ?? ''}
                 kickName=""
                 actions={actions}
             />

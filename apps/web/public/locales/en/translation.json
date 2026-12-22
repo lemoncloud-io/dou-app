@@ -2285,16 +2285,20 @@
     },
     "updateChannel": {
         "readOnlyTitle": "Room Info",
-        "heading": "You can set the room name",
-        "nameFieldLabel": "Name",
+        "nameFieldLabel": "Room name",
         "namePlaceholder": "e.g., UIUX Study Room",
-        "nameHint": "Please enter up to 20 characters.",
         "selectPhoto": "Select photo",
-        "close": "Close",
         "updating": "Updating...",
         "done": "Done",
         "success": "Channel updated successfully",
-        "error": "Failed to update channel"
+        "error": "Failed to update channel",
+        "save": "Save",
+        "cancel": "Cancel",
+        "photoHint": "Tap the photo to change it",
+        "descFieldLabel": "Description · optional",
+        "descPlaceholder": "Say what this room is for",
+        "descHint": "Everyone in the room can see the description. It shows in room settings.",
+        "keyboardHint": "Line breaks OK · everyone in the room sees it"
     },
     "dmChat": {
         "name": {

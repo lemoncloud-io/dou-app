@@ -23,6 +23,7 @@ creating a place profile is not a channel concern and this screen only opens it.
 | Section         | Group                                               | 1:1                                       | Self chat                 |
 | --------------- | --------------------------------------------------- | ----------------------------------------- | ------------------------- |
 | Room name row   | owner: `UpdateChannelDialog` · member: not a button | `JoinNickDialog` (`dm`)                   | `JoinNickDialog` (`self`) |
+| Description     | first line of `channel.desc` under the room name    | —                                         | —                         |
 | Room files      | four kinds, this device's counts                    | same                                      | same                      |
 | Chat settings   | notification level: all · mention · off; input lock | notification level: all · off; input lock | —                         |
 | Room members    | add-friend row (owner) + member list                | member list, departed peer kept           | member list (me alone)    |
@@ -186,10 +187,26 @@ streams in and a mid-hydration snapshot would count every member as roster-only.
 
 ## The dialogs
 
-### `UpdateChannelDialog` — the room's shared name
+### `UpdateChannelDialog` — the room's shared name, photo and description
 
-Owner-only: edit the room name and photo, write with `channel.update`. The avatar offers the picker;
-images are resized to base64 and capped at 10MB.
+Owner-only: edit the room name, photo and description, write with `channel.update`. The header has
+Cancel and Save; Done at the bottom does the same as Save. Both are on only when something changed,
+the name is not empty and the description is within 250 characters. Only the changed fields are sent;
+the description is trimmed at the ends with its line breaks kept, and an emptied description goes out
+as `desc: ''`, which clears it. The room settings row shows the description's first non-empty line
+under the room name, truncated.
+
+The photo is a rounded square with a camera badge; the picker resizes images to base64 and caps
+them at 10MB. Name (up to 20) and description (up to 250) share one card, each with its counter
+beside the label.
+
+While the keyboard is up (`useKeyboardOpen`, which reads `visualViewport` and the injected
+`--keyboard-height`) and a field has focus, the photo folds into a one-line summary that focuses the
+name, the focused description takes the remaining height and scrolls inside itself, and Done moves to
+a bar right above the keyboard. The fields opt out of the global focus auto-scroll
+(`data-no-autoscroll`) and reveal themselves with `scrollIntoView({ block: 'nearest' })` once the
+keyboard has settled. Whether a native shell resizes the WebView for the keyboard differs by
+platform, so this layout is checked on devices.
 A photo that cannot be encoded (a codec failure) shows the same "too large" message as an oversized one, so the log
 records the file's size and type to tell them apart and never its contents. `JoinNickDialog`'s self-chat photo
 follows the same rule.

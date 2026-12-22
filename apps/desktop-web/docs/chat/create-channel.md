@@ -9,6 +9,8 @@ rejection was the first the person heard of it.
 - **A submit with a bad name shows why.** Enter on a one-character name used to do nothing at all; the
   length rule now becomes the error. The field shows a counter because the input truncates silently at
   the maximum, and the counter is what tells someone their last keystrokes went nowhere.
+- **The description is optional.** The field below the name follows the description rule (up to 250
+  characters, ends trimmed, line breaks kept); left empty, the request carries no `desc` at all.
 - **Public and private each say what they do.** A bare pair of options names no consequence, so each
   option carries a line of its own.
 - **The dialog cannot be closed while the channel is being made** (Escape, the close button and the

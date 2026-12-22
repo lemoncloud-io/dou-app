@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { useChannelActions } from '../hooks';
 import { AddMembersDialog } from './AddMembersDialog';
+import { ChannelDescriptionDialog } from './ChannelDescriptionDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 import { RenameChannelDialog } from './RenameChannelDialog';
 
@@ -10,11 +11,18 @@ type ChannelActions = ReturnType<typeof useChannelActions>;
 interface ChannelActionDialogsProps {
     channelId: string;
     channelName: string;
+    channelDesc?: string;
     kickName: string;
     actions: ChannelActions;
 }
 
-export const ChannelActionDialogs = ({ channelId, channelName, kickName, actions }: ChannelActionDialogsProps) => {
+export const ChannelActionDialogs = ({
+    channelId,
+    channelName,
+    channelDesc = '',
+    kickName,
+    actions,
+}: ChannelActionDialogsProps) => {
     const { t } = useTranslation();
     const { dialog, closeDialog, onDelete, onLeave, onKick, isMutating } = actions;
 
@@ -28,6 +36,14 @@ export const ChannelActionDialogs = ({ channelId, channelName, kickName, actions
                 channelId={channelId}
                 currentName={channelName}
             />
+            {dialog === 'description' && (
+                <ChannelDescriptionDialog
+                    open
+                    onOpenChange={onOpenChange}
+                    channelId={channelId}
+                    currentDesc={channelDesc}
+                />
+            )}
             {dialog === 'add-members' && <AddMembersDialog open onOpenChange={onOpenChange} channelId={channelId} />}
             <ConfirmDialog
                 open={dialog === 'delete'}

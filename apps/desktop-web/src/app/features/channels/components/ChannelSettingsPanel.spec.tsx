@@ -11,8 +11,9 @@ vi.mock('../../../shared/hooks/useChannelMutations', () => ({
     useDesktopChannelMutations: () => ({ setChannelNotify: vi.fn(), updateChannel: vi.fn(), isMutating: false }),
 }));
 
+const openDialog = vi.hoisted(() => vi.fn());
 vi.mock('../hooks', () => ({
-    useChannelActions: () => ({ openDialog: vi.fn(), openKick: vi.fn(), kickTarget: null }),
+    useChannelActions: () => ({ openDialog, openKick: vi.fn(), kickTarget: null }),
 }));
 
 vi.mock('./ChannelWebhooksSection', () => ({ ChannelWebhooksSection: () => <div>webhooks-section</div> }));
@@ -117,5 +118,41 @@ describe('ChannelSettingsPanel webhooks', () => {
         renderPanel(channel as Partial<DomainChannel>);
 
         expect(screen.queryByText('webhooks-section')).toBeNull();
+    });
+});
+
+describe('ChannelSettingsPanel description', () => {
+    const group = { name: 'general', stereo: 'public', memberNo: 3 } as Partial<DomainChannel>;
+
+    afterEach(() => openDialog.mockReset());
+
+    it('shows the description and an edit button to the owner', () => {
+        renderPanel({ ...group, ownerId: 'me', desc: 'line one\nline two' } as Partial<DomainChannel>);
+
+        expect(screen.getByText('Channel description')).toBeDefined();
+        expect(screen.getByText(/line one/)).toBeDefined();
+        fireEvent.click(screen.getByRole('button', { name: 'Edit description' }));
+        expect(openDialog).toHaveBeenCalledWith('description');
+    });
+
+    it('offers only an add button to the owner when there is none', () => {
+        renderPanel({ ...group, ownerId: 'me' } as Partial<DomainChannel>);
+
+        expect(screen.getByRole('button', { name: 'Add description' })).toBeDefined();
+        expect(screen.queryByRole('button', { name: 'Edit description' })).toBeNull();
+    });
+
+    it('shows a member the description with no button', () => {
+        renderPanel({ ...group, ownerId: 'someone', desc: 'about us' } as Partial<DomainChannel>);
+
+        expect(screen.getByText('about us')).toBeDefined();
+        expect(screen.queryByRole('button', { name: 'Edit description' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Add description' })).toBeNull();
+    });
+
+    it('hides the section from a member when there is none', () => {
+        renderPanel({ ...group, ownerId: 'someone' } as Partial<DomainChannel>);
+
+        expect(screen.queryByText('Channel description')).toBeNull();
     });
 });
