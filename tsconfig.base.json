@@ -39,6 +39,7 @@
             "@chatic/config/*": ["libs/foundation/config/src/*"],
             "@chatic/fake-shell": ["libs/bridge/fake-shell/src/index.ts"],
             "@chatic/format": ["libs/foundation/format/src/index.ts"],
+            "@chatic/feature-pairing": ["libs/features/pairing/src/index.ts"],
             "@chatic/format/locale-date": ["libs/foundation/format/src/localeDate.ts"],
             "@chatic/format/phone": ["libs/foundation/format/src/phoneNumber.ts"],
             "@chatic/http": ["libs/foundation/http/src/index.ts"],

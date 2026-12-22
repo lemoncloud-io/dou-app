@@ -1,6 +1,4 @@
-import { describe, expect, it } from 'vitest';
-
-import { pairingTargetOptions } from './pairingTargets';
+import { pairingTargetOptions } from './oneTargetChoice';
 
 const clouds = [
     { id: 'c1', name: 'Team' },

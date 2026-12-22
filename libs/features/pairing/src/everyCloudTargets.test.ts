@@ -12,7 +12,7 @@ import {
     singleCloudChoices,
     toggleAllPicks,
     togglePick,
-} from './pairingTargets';
+} from './everyCloudTargets';
 
 describe('pairingClouds', () => {
     it('lists owned clouds first, then invited ones, once each and without id-less rows', () => {

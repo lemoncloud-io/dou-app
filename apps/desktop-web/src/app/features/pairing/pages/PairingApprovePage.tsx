@@ -4,16 +4,22 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 
 import { AlertTriangle, Globe, Smartphone } from 'lucide-react';
 
+import {
+    formatPairingCode,
+    formatRemaining,
+    type PairingApprovalError,
+    type PairingDecision,
+    type PairingTargetOption,
+    pairingTargetOptions,
+} from '@chatic/feature-pairing';
 import { cn, Button, toast } from '@chatic/design-system-primitives';
+import type { PairingCheckView } from '@chatic/http';
 import { runtime, isRelayCloud } from '@chatic/runtime-react';
 
 import { PageShell, isRelayGuest, useCloudSessionCatalog, useClouds } from '../../../shared';
 import { useNow } from '../hooks/useNow';
-import { usePairingApproval, type PairingApprovalError, type PairingDecision } from '../hooks/usePairingApproval';
+import { usePairingApproval } from '../hooks/usePairingApproval';
 import { canApprovePairing } from '../utils/devicePairing';
-import { formatPairingCode, formatRemaining } from '../utils/pairingCode';
-import { pairingTargetOptions, type PairingTargetOption } from '../utils/pairingTargets';
-import type { PairingCheck } from '../utils/types';
 
 export interface PairingApproveEntry {
     from?: string;
@@ -76,7 +82,7 @@ const ApprovalScreen = ({ backTo }: { backTo: string }) => {
                         inputMode="numeric"
                         autoComplete="off"
                         spellCheck={false}
-                        value={formatPairingCode(approval.code)}
+                        value={formatPairingCode(approval.code, '-')}
                         onChange={e => approval.setCode(e.target.value)}
                         disabled={state.step === 'checking'}
                         aria-invalid={approval.error ? true : undefined}
@@ -123,7 +129,7 @@ const ConfirmRequest = ({
     onDeny,
     onOtherCode,
 }: {
-    check: PairingCheck;
+    check: PairingCheckView;
     deciding: boolean;
     error: PairingApprovalError | null;
     refusedIds: string[];

@@ -232,6 +232,9 @@
             "path": "./libs/db/sqlite-node"
         },
         {
+            "path": "./libs/features/pairing"
+        },
+        {
             "path": "./apps/desktop"
         }
     ]

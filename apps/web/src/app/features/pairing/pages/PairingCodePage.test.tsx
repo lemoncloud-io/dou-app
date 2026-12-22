@@ -4,7 +4,9 @@ import type { runtime } from '@chatic/runtime-react';
 
 type PairingRequestState = runtime.session.PairingRequestState;
 
-import { AUTO_RENEWALS, PairingCodePage } from './PairingCodePage';
+import { AUTO_RENEWALS } from '@chatic/feature-pairing';
+
+import { PairingCodePage } from './PairingCodePage';
 
 const navigate = jest.fn();
 const restart = jest.fn();

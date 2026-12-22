@@ -38,6 +38,9 @@
             "path": "../../libs/foundation/http/tsconfig.lib.json"
         },
         {
+            "path": "../../libs/features/pairing/tsconfig.lib.json"
+        },
+        {
             "path": "../../libs/design-system/components/tsconfig.lib.json"
         },
         {

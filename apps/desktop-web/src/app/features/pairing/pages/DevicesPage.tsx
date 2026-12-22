@@ -1,3 +1,4 @@
+import { approvedPairingsQuery, deviceListQuery, devicesKeys, pairingsKeys } from '@chatic/feature-pairing';
 import { formatListTime } from '@chatic/format/locale-date';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +12,6 @@ import { Button } from '@chatic/design-system-primitives';
 import { PageShell, isRelayGuest, toastFailure, useCloudSessionCatalog } from '../../../shared';
 import { ConfirmDialog } from '../../channels/components/ConfirmDialog';
 import { canApprovePairing, isDevicePairingEnabled } from '../utils/devicePairing';
-import { devicesKeys, pairingsKeys } from '../utils/queryKeys';
 import type { DeviceEntry, PairingListItem } from '../utils/types';
 
 const KIND_KEYS = {
@@ -87,12 +87,7 @@ const DeviceSection = () => {
     const inCloud = !!selectedCloudId && !isRelayCloud(selectedCloudId);
     const [unlinking, setUnlinking] = useState<DeviceEntry | null>(null);
 
-    const devices = useQuery({
-        queryKey: devicesKeys.list({ cloudId: selectedCloudId }),
-        queryFn: () => user.listDevices(),
-        staleTime: 0,
-        retry: false,
-    });
+    const devices = useQuery(deviceListQuery(() => user.listDevices(), selectedCloudId));
 
     const unlink = useMutation({
         mutationFn: (device: DeviceEntry) => user.unlinkDevice(device.id),
@@ -183,11 +178,7 @@ const ApprovedSection = () => {
     const { clouds } = useCloudSessionCatalog();
     const [revoking, setRevoking] = useState<PairingListItem | null>(null);
 
-    const pairings = useQuery({
-        queryKey: pairingsKeys.lists(),
-        queryFn: () => pairing.listPairings(),
-        staleTime: 0,
-    });
+    const pairings = useQuery(approvedPairingsQuery(() => pairing.listPairings()));
 
     const revoke = useMutation({
         mutationFn: (item: PairingListItem) => pairing.revokePairing(item.pairingId),

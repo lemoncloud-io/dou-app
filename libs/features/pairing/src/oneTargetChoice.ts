@@ -1,4 +1,4 @@
-import type { PairingTarget } from './types';
+import type { PairingTarget } from '@chatic/http';
 
 export interface PairingTargetOption {
     key: string;
