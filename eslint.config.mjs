@@ -175,8 +175,7 @@ const runtimeLayerConstraints = [
     },
     {
         sourceTag: 'layer:contract',
-        onlyDependOnLibsWithTags: ['layer:contract', 'layer:foundation', 'layer:core-lib'],
-        notDependOnLibsWithTags: ['layer:bridge', 'layer:ui'],
+        onlyDependOnLibsWithTags: ['layer:contract'],
         bannedExternalImports: UI_FRAMEWORK_IMPORTS,
     },
     {
@@ -400,7 +399,7 @@ const CONTRACT_PATTERNS = [
     {
         group: ['@chatic/*', '!@chatic/bridge-messages'],
         allowTypeImports: true,
-        message: 'A contract takes types only from the packages below it — see libs/contracts/ports/README.md.',
+        message: 'A contract imports no other @chatic package — see libs/contracts/ports/README.md.',
     },
 ];
 

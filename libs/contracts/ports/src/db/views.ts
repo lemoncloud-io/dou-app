@@ -8,8 +8,7 @@ import type {
     UserView,
 } from '@lemoncloud/chatic-socials-api';
 import type { CloudView, MyInviteView, MySiteView } from '@lemoncloud/chatic-backend-api';
-import type { CacheType, CacheViewBase } from './domain';
-import type { ChatMediaEntry } from './media-entry';
+import type { CacheType, CacheViewBase, ChatMediaEntry } from './model';
 
 export type CacheModelMap = {
     channel: CacheChannelView;

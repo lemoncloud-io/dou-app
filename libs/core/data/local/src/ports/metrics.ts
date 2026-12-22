@@ -1,17 +1,5 @@
-export interface CacheMetricsOperationStat {
-    count: number;
-    avgMs: number;
-    maxMs: number;
-}
+import type { DbMetricsSource } from '@chatic/ports';
 
-export interface CacheMetricsSnapshot {
-    totalOps: number;
-    operations: Record<string, CacheMetricsOperationStat>;
-}
-
-export interface DbMetricsSource {
-    read(): CacheMetricsSnapshot;
-    reset(): void;
-}
+export type { CacheMetricsOperationStat, CacheMetricsSnapshot, DbMetricsSource } from '@chatic/ports';
 
 export type ICacheMetricsSource = DbMetricsSource;

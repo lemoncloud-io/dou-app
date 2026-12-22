@@ -118,12 +118,12 @@ adapter that forgot it, not a fallback discovered on a device.
    with `?`; [`ports.spec.ts`](../../src/engine/ports.spec.ts) checks it through the engine's re-export. A port has
    no neutral default — the only values in reach are one platform's — so there is nothing a default
    could safely be.
-2. **The package that uses a port declares it.** `RuntimePorts.storage` is `@chatic/session`'s own
-   `SessionStoragePorts` and `RuntimePorts.transport` is `@chatic/transport`'s
-   `TransportPlatformPorts` (the online signal, the device, how a socket is opened) and
-   `RuntimePorts.auth` is `@chatic/auth`'s `AuthPlatformPorts` (the address, the way home at logout)
-   and `RuntimePorts.db` is `@chatic/data-*`'s `DbPort` (where each cache domain lives);
-   `@chatic/ports` names them, it does not redefine them. `RuntimePorts.foreground` (whether the app is
+2. **`@chatic/ports` declares every port, and the package that uses it re-exports it.** `RuntimePorts.storage`
+   is `SessionStoragePorts` (`@chatic/session`), `RuntimePorts.transport` is `TransportPlatformPorts` (the online
+   signal, the device, how a socket is opened; `@chatic/transport`), `RuntimePorts.auth` is
+   `AuthPlatformPorts` (the address, the way home at logout; `@chatic/auth`) and `RuntimePorts.db` is `DbPort`
+   (where each cache domain lives; `@chatic/data-local`), each under the name its package always gave it
+   ([ADR-0447](../../../../../docs/adr/0447-port-contracts-have-one-source-and-two-error-conventions.md)). `RuntimePorts.foreground` (whether the app is
    in front of the user) is `ForegroundSignal`, and the runtime's own `device` store is
    `RuntimeStorePorts`; both are declared in `@chatic/ports` and re-exported here
    (`session/foreground.ts`, `storage/runtimeStores.ts`), because only the runtime reads them.

@@ -59,7 +59,7 @@ failure reporter, the error-code ledger and `annotateSocketError`.
    its owner fills, the way rule 3 handles what the runtime above supplies.
 6. **What the platform answers comes through `transportPlatform`, and there is no default.** Three
    things here cannot be known without knowing where the code runs, so the platform's adapter fills
-   them (`TransportPlatformPorts`, in [`platform.ts`](./src/platform.ts)) and the runtime's assembly
+   them (`TransportPlatformPorts`, declared in `@chatic/ports` and re-exported from [`platform.ts`](./src/platform.ts)) and the runtime's assembly
    hands them over before the first socket:
 
     | Port           | Read by                                                                                                                          | In a web page (`@chatic/runtime-web`)                     | In React Native (`@chatic/runtime-mobile`)                                             |

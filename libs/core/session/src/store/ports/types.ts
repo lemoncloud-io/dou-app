@@ -1,11 +1,8 @@
-import type { KeyValueStore } from '@chatic/storage-compose';
+import type { KeyValueStore, SessionStoragePorts } from '@chatic/ports';
 
 import type { StorageLike } from '../jsonSlot';
 
-export interface SessionStoragePorts {
-    secret: KeyValueStore;
-    plain: KeyValueStore;
-}
+export type { SessionStoragePorts } from '@chatic/ports';
 
 export type PortName = keyof SessionStoragePorts;
 
