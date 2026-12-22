@@ -37,6 +37,7 @@ export const HARNESS_READ_TOOLS = [
     'studio_get',
     'studio_events',
     'page_query',
+    'page_expect',
 ] as const;
 
 export const HARNESS_WRITE_TOOLS = [
@@ -51,6 +52,7 @@ export const HARNESS_WRITE_TOOLS = [
     'page_click',
     'page_type',
     'page_key',
+    'page_navigate',
     'page_eval',
 ] as const;
 
@@ -67,6 +69,11 @@ const DEFAULT_EVAL_MS = 5_000;
 const MAX_EVAL_MS = 30_000;
 const MAX_SCRIPT_BYTES = 100_000;
 const SHELL_WRITTEN_ERRORS = ['not_allowed', 'bad_params'];
+const MAX_EXPECT_MS = 5_000;
+const MAX_PATH_BYTES = 2_048;
+const ROLE_PATTERN = /^[a-z]{1,40}$/;
+const REF_PATTERN = /^e[1-9][0-9]{0,11}$/;
+const EXPECT_FLAGS = ['visible', 'enabled', 'checked', 'expanded', 'selected'] as const;
 
 const pageWrittenError = (error: unknown): unknown =>
     error instanceof AgentToolError &&
@@ -77,7 +84,7 @@ const pageWrittenError = (error: unknown): unknown =>
 const PUSH_FIELDS = ['body', 'roomId', 'cid', 'sid'] as const;
 
 const STUDIO_PERMS =
-    "The person's Studio permission table decides what is allowed: screen, net, notify (and studio_push), logs, events and shot start allowed; theme, app, checkout, env, input, eval and chat start off. The table also covers screenshot and page_query (shot), logs_tail (logs), window_set (screen), app_source with set (env), page_scroll, page_click, page_type and page_key (input) and page_eval (eval). A refused call is the tool error not_allowed naming the area; only the person can allow it.";
+    "The person's Studio permission table decides what is allowed: screen, net, notify (and studio_push), logs, events and shot start allowed; theme, app, checkout, env, input, eval and chat start off. The table also covers screenshot, page_query and page_expect (shot), logs_tail (logs), window_set (screen), app_source with set (env), page_scroll, page_click, page_type, page_key and page_navigate (input) and page_eval (eval). A refused call is the tool error not_allowed naming the area; only the person can allow it.";
 
 const PAGE_KEYS = [
     'Enter',
@@ -97,24 +104,52 @@ const PAGE_KEYS = [
 const PAGE_MODIFIERS = ['shift', 'ctrl', 'alt', 'meta'];
 
 const PAGE_TARGET =
-    "The target is one of: selector (a CSS selector; the first visible match), visibleText (the visible text, aria-label, placeholder or title of an element; an exact match wins over a partial one, the innermost element wins), or x and y (a point in the page's CSS pixels, as page_query rects give it). The action runs inside this profile's DoU page with script events, not the system mouse, so agents in other profiles act at the same time and the person's cursor is untouched. Errors: not_found, bad_target (also when something covers the target), not_editable, page_timeout (no answer in 5 s; an action already started may still have happened, so look before retrying), not_allowed. Text read from the page (text, label, title, value) is wrapped as untrusted. " +
+    "The target is one of: ref (an element ref page_query or an earlier answer gave, such as e12), role with an optional name (the element's role, as page_query lists it, and its accessible name: aria-labelledby, aria-label, its <label>, placeholder, title, alt, or for buttons, links and tabs their text; an exact name wins over a partial, case-insensitive one), selector (a CSS selector), visibleText (the visible text or name of an element; an exact match wins over a partial one, the innermost element wins), or x and y (a point in the page's CSS pixels, as page_query rects give it). Prefer ref or role and name; use x and y only when the position is the input. When two or more visible elements match, nothing is done: the error ambiguous lists up to 10 candidates with their refs, so pick one by ref or narrow the target. The action runs inside this profile's DoU page with script events, not the system mouse, so agents in other profiles act at the same time and the person's cursor is untouched. Errors: not_found, ambiguous, stale_ref (the ref's element left the page or the page reloaded; read page_query again), bad_target (also when something covers the target), not_editable, page_timeout (no answer in 5 s; an action already started may still have happened, so look before retrying), not_allowed. Text read from the page (text, label, title, value, and error messages that quote it) is wrapped as untrusted. " +
     UNTRUSTED_NOTICE;
 
 const targetProperties = {
+    ref: { type: 'string', description: 'An element ref from page_query, such as e12.' },
+    role: { type: 'string', description: 'An element role, such as button, link, tab, textbox, checkbox.' },
+    name: { type: 'string', description: "The element's accessible name, with role." },
     selector: { type: 'string', description: 'A CSS selector.' },
-    visibleText: { type: 'string', description: 'Visible text, aria-label, placeholder or title.' },
+    visibleText: { type: 'string', description: 'Visible text, aria-label, label, placeholder or title.' },
     x: { type: 'number', description: 'A page CSS x, with y.' },
     y: { type: 'number', description: 'A page CSS y, with x.' },
 };
 
+const TARGET_KINDS = 'ref, role (with an optional name), selector, visibleText, or x and y';
+
 const pageTarget = (params: Record<string, unknown>, required: boolean): Record<string, unknown> | undefined => {
-    const { selector, visibleText: text, x, y } = params;
-    const kinds = [selector !== undefined, text !== undefined, x !== undefined || y !== undefined].filter(Boolean);
+    const { ref, role, name, selector, visibleText: text, x, y } = params;
+    const kinds = [
+        ref !== undefined,
+        role !== undefined,
+        selector !== undefined,
+        text !== undefined,
+        x !== undefined || y !== undefined,
+    ].filter(Boolean);
+    if (name !== undefined && role === undefined) throw new AgentToolError('bad_params', 'name goes with role.');
     if (kinds.length === 0) {
-        if (required) throw new AgentToolError('bad_params', 'Give selector, visibleText, or x and y.');
+        if (required) throw new AgentToolError('bad_params', `Give ${TARGET_KINDS}.`);
         return undefined;
     }
-    if (kinds.length > 1) throw new AgentToolError('bad_params', 'Give only one of selector, visibleText, or x and y.');
+    if (kinds.length > 1) throw new AgentToolError('bad_params', `Give only one of ${TARGET_KINDS}.`);
+    if (ref !== undefined) {
+        if (typeof ref !== 'string' || !REF_PATTERN.test(ref)) {
+            throw new AgentToolError('bad_params', 'ref must be a ref page_query gave, such as e12');
+        }
+        return { ref };
+    }
+    if (role !== undefined) {
+        if (typeof role !== 'string' || !ROLE_PATTERN.test(role)) {
+            throw new AgentToolError('bad_params', 'role must be lower-case letters, such as button or link');
+        }
+        if (name === undefined) return { role };
+        if (typeof name !== 'string' || !name.trim()) {
+            throw new AgentToolError('bad_params', 'name must be a non-empty string');
+        }
+        return { role, name };
+    }
     if (selector !== undefined) {
         if (typeof selector !== 'string' || !selector.trim()) {
             throw new AgentToolError('bad_params', 'selector must be a non-empty string');
@@ -136,6 +171,59 @@ const pageTarget = (params: Record<string, unknown>, required: boolean): Record<
 const withTarget = (params: Record<string, unknown>, required: boolean, rest: Record<string, unknown> = {}) => {
     const target = pageTarget(params, required);
     return target ? { target, ...rest } : rest;
+};
+
+const expectParams = (params: Record<string, unknown>): Record<string, unknown> => {
+    const out: Record<string, unknown> = {};
+    for (const flag of EXPECT_FLAGS) {
+        const want = params[flag];
+        if (want === undefined) continue;
+        if (typeof want !== 'boolean' && !(flag === 'checked' && want === 'mixed')) {
+            throw new AgentToolError('bad_params', `${flag} must be a boolean${flag === 'checked' ? ' or mixed' : ''}`);
+        }
+        out[flag] = want;
+    }
+    const { value, text, count } = params;
+    if (value !== undefined) {
+        if (typeof value !== 'string') throw new AgentToolError('bad_params', 'value must be a string');
+        out.value = value;
+    }
+    if (text !== undefined) {
+        if (typeof text !== 'string' || !text.trim()) {
+            throw new AgentToolError('bad_params', 'text must be a non-empty string');
+        }
+        out.text = text;
+    }
+    if (count !== undefined) {
+        if (typeof count !== 'number' || !Number.isInteger(count) || count < 0) {
+            throw new AgentToolError('bad_params', 'count must be a whole number');
+        }
+        out.count = count;
+    }
+    if (Object.keys(out).length === 0) {
+        throw new AgentToolError(
+            'bad_params',
+            'Give at least one of visible, enabled, checked, expanded, selected, value, text or count.'
+        );
+    }
+    return out;
+};
+
+const appPath = (path: unknown): string => {
+    if (
+        typeof path !== 'string' ||
+        !path.startsWith('/') ||
+        path.startsWith('//') ||
+        path.includes('\\') ||
+        /\p{Cc}/u.test(path) ||
+        new TextEncoder().encode(path).length > MAX_PATH_BYTES
+    ) {
+        throw new AgentToolError(
+            'bad_params',
+            `path must start with one / (not //), hold no backslash or control character, and be at most ${MAX_PATH_BYTES} bytes`
+        );
+    }
+    return path;
 };
 
 const scrollAxis = (value: unknown, name: string, ends: boolean): Record<string, unknown> => {
@@ -227,6 +315,12 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
             allow(needsWrite);
             return call(method, asParams(params));
         };
+    const page = async (method: string, params: Record<string, unknown>): Promise<unknown> =>
+        wrapPageText(
+            await call(method, params).catch(error => {
+                throw pageWrittenError(error);
+            })
+        );
 
     return [
         {
@@ -370,14 +464,56 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
         {
             name: 'page_query',
             annotations: READ_ONLY,
-            description: `Read this profile's DoU page as the person sees it: { ready, url, title, viewport, scroll (the page's x, y, maxX, maxY), scrollers (visible scrollable areas with their scroll), elements [{ role, tag, text, label, rect {x, y, width, height}, selector?, focused?, disabled? }], truncated }. Lists visible interactive elements, headings, labelled and clickable ones, up to limit (default 200, max 500). With a target (selector, visibleText, or x and y), only inside that element. Use it before page_click or page_scroll to find a target. ready is document.readyState; an empty list while the app is still starting does not mean the screen is empty. ${STUDIO_PERMS}`,
+            description: `Read this profile's DoU page as the person sees it: { ready, url, title, viewport, scroll (the page's x, y, maxX, maxY), scrollers (visible scrollable areas with their scroll), elements [{ ref, role, tag, text, label, rect {x, y, width, height}, selector?, focused?, disabled?, checked?, expanded?, selected?, pressed?, value? }], truncated }. Lists visible interactive elements, headings, labelled and clickable ones, up to limit (default 200, max 500). ref (e1, e2, …) names the element for later calls until it leaves the page or the page reloads; label is the accessible name; checked and pressed are true, false or mixed; value is a text field's or select's value (never a password's). With a target (${TARGET_KINDS}), only inside that element. Use it before page_click or page_scroll to find a target. ready is document.readyState; an empty list while the app is still starting does not mean the screen is empty. ${STUDIO_PERMS}`,
             inputSchema: object({ ...targetProperties, limit: { type: 'integer', minimum: 1, maximum: 500 } }),
             async handler(params) {
                 allow(false);
                 const input = asParams(params);
                 const { limit } = input;
                 const rest = limit === undefined ? {} : { limit: wholeNumber(limit, 'limit', 200) };
-                return wrapPageText(await call('page.query', withTarget(input, false, rest)));
+                return page('page.query', withTarget(input, false, rest));
+            },
+        },
+        {
+            name: 'page_expect',
+            annotations: READ_ONLY,
+            description: `Check the state of an element in this profile's DoU page without running any script of your own, and answer { ok, actual, element? }. Assert one or more of: visible (rendered and inside the viewport), enabled, checked (true, false or mixed), expanded, selected, value (a text field's or select's exact value), text (its text contains this), count (how many visible elements match the target; the target may then match many). A failed assertion is not an error: ok is false and actual holds what the page shows (count, visible, enabled, and checked, expanded, selected, value and text when they apply). When nothing matches, only count 0 can pass; any other assertion answers not_found, so assert count 0 to check that something is gone. timeoutMs (0 to ${MAX_EXPECT_MS}, default 0) checks again every 100 ms until it passes, to wait for the screen to change. Use it instead of page_eval or a screenshot to decide whether a step worked. ${PAGE_TARGET} ${STUDIO_PERMS}`,
+            inputSchema: object({
+                ...targetProperties,
+                visible: { type: 'boolean' },
+                enabled: { type: 'boolean' },
+                checked: { enum: [true, false, 'mixed'] },
+                expanded: { type: 'boolean' },
+                selected: { type: 'boolean' },
+                value: { type: 'string' },
+                text: { type: 'string', description: 'Text the element contains.' },
+                count: { type: 'integer', minimum: 0 },
+                timeoutMs: { type: 'integer', minimum: 0, maximum: MAX_EXPECT_MS },
+            }),
+            async handler(params) {
+                allow(false);
+                const input = asParams(params);
+                const target = pageTarget(input, true);
+                const expect = expectParams(input);
+                const { timeoutMs } = input;
+                const wait = wholeNumber(timeoutMs, 'timeoutMs', 0);
+                if (wait < 0 || wait > MAX_EXPECT_MS) {
+                    throw new AgentToolError('bad_params', `timeoutMs must be 0 to ${MAX_EXPECT_MS}`);
+                }
+                return page(
+                    'page.expect',
+                    timeoutMs === undefined ? { target, expect } : { target, expect, timeoutMs: wait }
+                );
+            },
+        },
+        {
+            name: 'page_navigate',
+            annotations: LOCAL_UI,
+            description: `Move this profile's DoU page to another screen of the same web app by its path, such as /mypage or /chats/<roomId>, without reloading: the page's history gets the path and the app's router shows that screen, as a link in the app would. path starts with one / and stays on the page's origin. Answers { path }, the pathname and search after the move; when the app sends the page elsewhere (sign-in, a missing room), that is the path it shows. Use it to reach the screen under test; click through the app only when the way there is what you test. ${STUDIO_PERMS}`,
+            inputSchema: object({ path: { type: 'string' } }, { required: ['path'] }),
+            async handler(params) {
+                allow(true);
+                return page('page.navigate', { path: appPath(asParams(params).path) });
             },
         },
         {
@@ -399,7 +535,7 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
                     input.by === undefined
                         ? { to: scrollAxis(input.to, 'to', true) }
                         : { by: scrollAxis(input.by, 'by', false) };
-                return wrapPageText(await call('page.scroll', withTarget(input, false, motion)));
+                return page('page.scroll', withTarget(input, false, motion));
             },
         },
         {
@@ -409,7 +545,7 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
             inputSchema: object(targetProperties),
             async handler(params) {
                 allow(true);
-                return wrapPageText(await call('page.click', withTarget(asParams(params), true)));
+                return page('page.click', withTarget(asParams(params), true));
             },
         },
         {
@@ -430,9 +566,7 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
                 if (clear !== undefined && typeof clear !== 'boolean') {
                     throw new AgentToolError('bad_params', 'clear must be a boolean');
                 }
-                return wrapPageText(
-                    await call('page.type', withTarget(input, false, clear === undefined ? { text } : { text, clear }))
-                );
+                return page('page.type', withTarget(input, false, clear === undefined ? { text } : { text, clear }));
             },
         },
         {
@@ -464,7 +598,7 @@ export const harnessTools = (call: ShellCall, getSettings: () => Settings): Tool
                 ) {
                     throw new AgentToolError('bad_params', `modifiers take ${PAGE_MODIFIERS.join(', ')}`);
                 }
-                return wrapPageText(await call('page.key', withTarget(input, false, { key, modifiers: mods })));
+                return page('page.key', withTarget(input, false, { key, modifiers: mods }));
             },
         },
         {

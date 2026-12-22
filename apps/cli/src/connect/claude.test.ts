@@ -317,6 +317,8 @@ describe('connecting Claude', () => {
             'mcp__dou__cloud_grant_use',
         ]);
         expect(saved.permissions.allow).toContain('mcp__dou__page_query');
+        expect(saved.permissions.allow).toContain('mcp__dou__page_expect');
+        expect(saved.permissions.allow).not.toContain('mcp__dou__page_navigate');
         expect(saved.permissions.allow).toContain('mcp__dou__mini_app_pack');
         expect(saved.permissions.allow).toContain('mcp__dou__cloud_grants_list');
         expect(saved.permissions.allow).not.toContain('mcp__dou__cloud_grant_use');
