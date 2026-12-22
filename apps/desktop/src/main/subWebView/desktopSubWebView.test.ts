@@ -611,7 +611,9 @@ describe('the sub view window', () => {
             return replies[0];
         };
 
-        const boot = ask(ipcEvent(contents, contents.mainFrame, 'https://apps.chatic.io/'));
+        const boot = ask(ipcEvent(contents, contents.mainFrame, 'https://apps.chatic.io/')) as ReturnType<
+            typeof subWebViewBootOf
+        >;
         expect(boot.origin).toBe('https://apps.chatic.io');
         expect(boot.script).toContain('ChaticSubWebView');
         expect(ask(ipcEvent(contents, { parent: contents.mainFrame }, 'https://apps.chatic.io/'))).toBeNull();
