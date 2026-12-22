@@ -729,3 +729,63 @@ describe('hook commands in settings.json', () => {
         expect(deny).not.toContain('Read(**/.env.example)');
     });
 });
+
+describe('worktree-session-start hook', () => {
+    const { execFileSync } = require('child_process');
+    const { tune } = require('../../.claude/hooks/worktree-session-start.cjs');
+
+    const repoWithWorktree = () => {
+        const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'session-start-')));
+        const main = path.join(tmp, 'main');
+        const wt = path.join(tmp, 'wt');
+        fs.mkdirSync(path.join(main, 'scripts'), { recursive: true });
+        fs.copyFileSync(path.join(ROOT, 'scripts/worktree-setup.js'), path.join(main, 'scripts/worktree-setup.js'));
+        fs.writeFileSync(path.join(main, '.gitignore'), '.env.local\n');
+        const g = (cwd, ...args) =>
+            execFileSync('git', ['-c', 'user.email=t@example.com', '-c', 'user.name=t', ...args], { cwd });
+        g(main, 'init', '-q', '-b', 'develop');
+        g(main, 'add', '.');
+        g(main, 'commit', '-qm', 'init');
+        g(main, 'worktree', 'add', '-q', wt);
+        return { main, wt };
+    };
+
+    it('turns the Nx daemon off and adds .watchmanconfig in a worktree that skipped setup, once', () => {
+        const { wt } = repoWithWorktree();
+        const stopped = [];
+        const first = tune(wt, { stopDaemon: root => stopped.push(root) });
+        expect(first.changed).toEqual(['NX_DAEMON=false in .env.local', '.watchmanconfig']);
+        expect(fs.readFileSync(path.join(wt, '.env.local'), 'utf8')).toBe('NX_DAEMON=false\n');
+        expect(stopped).toEqual([wt]);
+        expect(execFileSync('git', ['status', '--porcelain'], { cwd: wt, encoding: 'utf8' })).toBe('');
+
+        const second = tune(wt, { stopDaemon: root => stopped.push(root) });
+        expect(second.changed).toEqual([]);
+        expect(stopped).toHaveLength(1);
+    });
+
+    it('keeps an NX_DAEMON line that is already there', () => {
+        const { wt } = repoWithWorktree();
+        fs.writeFileSync(path.join(wt, '.env.local'), 'NX_DAEMON=true\n');
+        expect(tune(wt, { stopDaemon: () => undefined }).changed).toEqual(['.watchmanconfig']);
+        expect(fs.readFileSync(path.join(wt, '.env.local'), 'utf8')).toBe('NX_DAEMON=true\n');
+    });
+
+    it('leaves the main checkout alone', () => {
+        const { main } = repoWithWorktree();
+        expect(tune(main, { stopDaemon: () => undefined })).toEqual({ linked: false, changed: [] });
+        expect(fs.existsSync(path.join(main, '.env.local'))).toBe(false);
+    });
+
+    it('prints context and exits 0 when run as the hook', () => {
+        const { wt } = repoWithWorktree();
+        fs.writeFileSync(path.join(wt, '.env.local'), 'NX_DAEMON=false\n');
+        const out = execFileSync(process.execPath, [path.join(ROOT, '.claude/hooks/worktree-session-start.cjs')], {
+            input: JSON.stringify({ cwd: wt, session_id: 's' }),
+            env: { ...process.env, CLAUDE_PROJECT_DIR: wt },
+            encoding: 'utf8',
+        });
+        expect(JSON.parse(out).hookSpecificOutput).toMatchObject({ hookEventName: 'SessionStart' });
+        expect(out).toContain('.watchmanconfig');
+    });
+});

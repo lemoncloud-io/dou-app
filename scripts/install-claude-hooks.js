@@ -38,6 +38,7 @@ const hooksConfig = () => ({
     Stop: [{ hooks: [command('verify-before-stop', 30)] }],
     PostToolUseFailure: [{ matcher: 'Bash', hooks: [command('check-escalation', 10)] }],
     UserPromptSubmit: [{ hooks: [command('check-escalation', 10)] }],
+    SessionStart: [{ hooks: [command('worktree-session-start', 30)] }],
 });
 
 const mainCheckout = root => {

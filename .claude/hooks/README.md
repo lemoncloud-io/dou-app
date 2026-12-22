@@ -10,6 +10,7 @@ from `observe` to `enforce`: [ADR-0369](../../docs/adr/0369-agent-gates-start-in
 | `check-escalation.cjs`   | PreToolUse, PostToolUse, PostToolUseFailure `Bash`; prompts | the same check failing a third time in a row                    |
 | `verify-before-stop.cjs` | Stop                                                        | a turn that changed source and produced no verify report        |
 | `studio-not-browser-pane.cjs` | PreToolUse browser `preview_start`, `navigate`, `browser_batch` | opening this repo's web (`apps/web` dev server) in a browser tab while DoU Studio is installed |
+| `worktree-session-start.cjs` | SessionStart | nothing; in a linked worktree it writes `NX_DAEMON=false` and `.watchmanconfig` when missing ([ADR-0445](../../docs/adr/0445-worktrees-share-the-main-checkout-and-heavy-builds-queue-for-machine-wide-slots.md)) |
 
 `studio-not-browser-pane` starts in `enforce`, an exception recorded in
 [ADR-0424](../../docs/adr/0424-the-web-app-opens-in-dou-studio-and-a-hook-refuses-the-browser.md).

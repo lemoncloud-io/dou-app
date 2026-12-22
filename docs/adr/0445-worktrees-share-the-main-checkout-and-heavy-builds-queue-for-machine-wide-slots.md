@@ -1,8 +1,9 @@
-# ADR-0443: Worktrees share the main checkout and heavy builds queue for machine-wide slots
+# ADR-0445: Worktrees share the main checkout and heavy builds queue for machine-wide slots
 
 > Status: Accepted · Decided: 2026-12-21 · Implemented: `chore/dev-footprint`
 > · Scope: `scripts/worktree-setup.js`, `scripts/worktree-gc.js`, `scripts/heavy-slot.js`, `scripts/footprint.js`,
-> `.watchmanconfig`, root `package.json` mobile scripts, `apps/desktop-studio/project.json`
+> `.watchmanconfig`, root `package.json` mobile scripts, `apps/desktop-studio/project.json`,
+> `.claude/hooks/worktree-session-start.cjs`
 
 ## Context
 
@@ -33,6 +34,11 @@ native and Rust builds queue for a fixed number of machine-wide slots.**
   ignore hides every file of the worktree. `yarn worktree:setup` writes the copy when it is missing and
   adds `/.watchmanconfig` to the shared `info/exclude`, and `yarn worktree:setup --all` brings every
   existing worktree in line: it writes the copy and `NX_DAEMON=false` and stops the worktree's Nx daemon.
+- The desktop app makes a session's worktree with `git worktree add` and runs no repository script, so a
+  worktree can start without `yarn worktree:setup`. A SessionStart hook, `worktree-session-start`, closes
+  that gap: in a linked worktree it writes `NX_DAEMON=false` and the `.watchmanconfig` copy when they are
+  missing and stops the worktree's Nx daemon. It does not clone `node_modules` or link local env files,
+  which take longer than a session start should; it tells the session to run `yarn worktree:setup` for those.
 - `yarn worktree:gc` previews by default and removes only with `--apply`. A worktree goes when its
   branch's pull request merged or closed, it has no uncommitted change, it holds no commit that neither
   a remote nor the pull request has, and no other worktree links into it. A detached worktree goes only
