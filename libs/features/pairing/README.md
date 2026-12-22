@@ -7,10 +7,10 @@ apps/desktop-web draw their own screens over it; before this package each app he
 
 Tags: `layer:feature` · `platform:any` · `formfactor:any`. A feature package takes the foundation, the
 contracts and the runtime, and no React
-([ADR-0443](../../../docs/adr/0443-ui-bridge-feature-and-app-layers-take-only-the-layers-they-use.md)), so
+([ADR-0444](../../../docs/adr/0444-ui-bridge-feature-and-app-layers-take-only-the-layers-they-use.md)), so
 the approval flow is a plain controller with `subscribe` and `getState`, and each app wraps it in a hook
 of a few lines with `useSyncExternalStore`. Why the package exists and what stays in the apps:
-[ADR-0444](../../../docs/adr/0444-a-feature-shared-by-two-apps-keeps-its-headless-logic-in-a-feature-package.md).
+[ADR-0445](../../../docs/adr/0445-a-feature-shared-by-two-apps-keeps-its-headless-logic-in-a-feature-package.md).
 
 | File                   | Holds                                                                                                       |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------- |

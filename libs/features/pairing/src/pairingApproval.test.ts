@@ -191,6 +191,24 @@ describe('createPairingApproval', () => {
         expect(result.current.state).toEqual({ step: 'deciding', check: CHECK });
     });
 
+    it('still reports a decision that lands after reset', async () => {
+        let settle: (value: unknown) => void = () => undefined;
+        approvePairing.mockReturnValueOnce(new Promise(resolve => (settle = resolve)));
+        const { result } = start();
+        await type(result, '07344168');
+
+        const decided = result.current.approve({ type: 'relay' });
+        await act(() => result.current.reset());
+        expect(result.current.state).toEqual({ step: 'input' });
+
+        await act(async () => {
+            settle({ pairingId: 'p-1', status: 'approved' });
+            await decided;
+        });
+
+        expect(onDecided).toHaveBeenCalledWith('approved');
+    });
+
     it('looks the same code up again on retry', async () => {
         checkPairing.mockRejectedValueOnce(new Error('Network Error'));
         classify.mockReturnValueOnce('unknown');

@@ -1,9 +1,9 @@
-# ADR-0444: A feature shared by two apps keeps its headless logic in a feature package
+# ADR-0445: A feature shared by two apps keeps its headless logic in a feature package
 
 > Status: Accepted · Decided: 2026-12-21 · Implemented: `refactor/hardening-p5-pairing-feature`
 > · Scope: `libs/features/pairing` (`@chatic/feature-pairing`), the pairing folders of `apps/web` and
 > `apps/desktop-web`
-> · Builds on: [ADR-0443](./0443-ui-bridge-feature-and-app-layers-take-only-the-layers-they-use.md) (the
+> · Builds on: [ADR-0444](./0444-ui-bridge-feature-and-app-layers-take-only-the-layers-they-use.md) (the
 > `layer:feature` allow-list)
 
 ## Context
@@ -14,7 +14,7 @@ rules and query keys existed twice. The two copies had drifted in 22 places; the
 of those were bugs and which were choices, and the bugs were aligned first, with no move. What remained
 the same in both was still kept twice, so the next fix would have to be made twice again.
 
-ADR-0443 gave `layer:feature` its allow-list (foundation, contracts, runtime, other features; no React).
+ADR-0444 gave `layer:feature` its allow-list (foundation, contracts, runtime, other features; no React).
 The one package with the tag, `libs/agent-tools`, is the MCP tool list for AI agents, which no app screen
 draws; there was no place for logic that two apps' screens share.
 
@@ -39,7 +39,7 @@ first.
 ## Alternatives
 
 - **Keep both copies and align them by review.** They had already drifted in 22 places.
-- **Put React hooks in the package.** `layer:feature` bans React (ADR-0443), so the package would run
+- **Put React hooks in the package.** `layer:feature` bans React (ADR-0444), so the package would run
   only under a React app and could not be tested without one; the wrapper is a few lines per app.
 - **Move the screens as well.** The two apps draw pairing with different form factors (a phone page with
   a bottom sheet; a desktop window with a radio list), and the screens are where they differ.
