@@ -1,4 +1,4 @@
-# ADR-0445: Port contracts have one source, and two error conventions
+# ADR-0447: Port contracts have one source, and two error conventions
 
 > Status: Accepted · Decided: 2026-12-21 · Implemented: in steps that each change no behaviour and no wire message,
 > starting with `refactor/hardening-p2-contract-layer` (the layer order)
