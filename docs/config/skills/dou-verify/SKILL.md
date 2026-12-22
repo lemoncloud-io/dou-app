@@ -22,7 +22,7 @@ A green unit suite is not the end. Choose by what the change touches, run it, an
 | Property          | state transitions, merging, ordering, parsing                                                      | [`dou-property`](../dou-property/SKILL.md)                                          |
 | Device            | real store purchase, OS deep link entry, OS push, camera, keyboard, safe area, splash, native code | [`references/device.md`](./references/device.md)                                    |
 
-- Pick the smallest set that would catch the change being wrong; docs- or comment-only changes need the gate alone. A hand check runs in DoU Studio, not a plain browser tab (none installed: offer the install); the virtual shell and a simulator only for their rows.
+- Pick the smallest set that would catch the change being wrong; docs- or comment-only changes need the gate alone. A hand check runs in DoU Studio, not a plain browser tab (none installed: offer the install); the virtual shell and a simulator only for their rows. Find and press elements by role and name, and move between screens by address, per [`references/locating.md`](./references/locating.md).
 - Check the result against the plan page: its scope, its non-goals, and the methods it chose.
 - Long runs (changed e2e specs, chaos, load) go to the `dou-verifier` agent, whose report you read, not its logs; the full e2e suite is CI's.
 - A test written for a bug must fail without the fix: revert, watch it fail, restore, and say so.

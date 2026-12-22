@@ -58,8 +58,10 @@ for reproducing and design captures as much as for checks.
    A debug build has no engine, so the `dou` MCP tools and the Agent tab are off ([agent](../../../../../apps/desktop-studio/docs/agent/README.md)).
 4. Drive and read it through `dou-shellctl --profile <dir>` (in `Contents/MacOS/` of the installed app, or
    `target/debug/`): `screenshot <out.png> page`, `logs webview 200`, `reload`, `app-source`. With the Studio
-   connector registered, the `dou` MCP tools (`screenshot`, `logs_tail`, `studio_events`) reach it as well; clicks go
-   through computer use on the Studio window. Layout and theme: the Studio panel's screen presets and theme.
+   connector registered, the `dou` MCP tools (`screenshot`, `logs_tail`, `studio_events`) reach it as well. Press and
+   type in the page with the `dou` MCP `page_*` tools, finding elements by role and name per [`locating.md`](./locating.md);
+   computer use only for what is outside the webview (the Studio panel, tray, OS windows) and for a debug build, which
+   has no engine. Layout and theme: the Studio panel's screen presets and theme.
 5. Check, in this order: errors in `webview.log` (a release build keeps only warn, error and uncaught) and
    `studio_events`, the changed screen, then a screenshot. Studio does not log failed requests: when they matter,
    ask the person before opening the browser pane for them, or name them under "not checked".
