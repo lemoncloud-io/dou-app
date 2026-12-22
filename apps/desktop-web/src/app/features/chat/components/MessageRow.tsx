@@ -358,16 +358,12 @@ export const MessageRow = memo(
         );
 
         const copy = (key: string, content: string) => {
-            // Optional-chaining the API and then swallowing the rejection made a
-            // denied or unavailable clipboard completely silent: no tick, no error.
-            // Same two-branch handling the image copy already does.
-            const write = navigator.clipboard?.writeText(content);
-            if (!write) {
-                toast({ variant: 'destructive', description: t('chat.copyFailed') });
-                return;
-            }
-            void write.then(
-                () => {
+            void runtime.links.copyText(content).then(
+                copied => {
+                    if (!copied) {
+                        toast({ variant: 'destructive', description: t('chat.copyFailed') });
+                        return;
+                    }
                     setCopiedKey(key);
                     if (copyTimer.current) clearTimeout(copyTimer.current);
                     copyTimer.current = setTimeout(() => setCopiedKey(curr => (curr === key ? null : curr)), 1200);

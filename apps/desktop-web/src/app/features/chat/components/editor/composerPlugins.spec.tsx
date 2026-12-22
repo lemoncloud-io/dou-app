@@ -37,6 +37,14 @@ import { COMPOSER_NODES, COMPOSER_THEME, COMPOSER_TRANSFORMERS } from './editorC
 import { $createMentionNode } from './MentionNode';
 import { $exportWireMarkdown } from './wireMarkdown';
 
+import type * as AppRuntime from '@chatic/runtime-react';
+
+vi.mock('@chatic/runtime-react', async importOriginal => {
+    const original = await importOriginal<typeof AppRuntime>();
+    const testing = await import('@chatic/runtime-react/testing');
+    return { ...original, runtime: { ...original.runtime, links: testing.browserLinks() } };
+});
+
 const mountEditor = (plugins: ReactNode = <ComposerAutoLinkPlugin />): LexicalEditor => {
     let captured: LexicalEditor | undefined;
     const Capture = () => {

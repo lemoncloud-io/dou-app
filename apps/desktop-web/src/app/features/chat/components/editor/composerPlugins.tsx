@@ -42,7 +42,7 @@ import {
     TextNode,
 } from 'lexical';
 
-import { LIST_MAX_DEPTH } from '@chatic/runtime-react';
+import { LIST_MAX_DEPTH, runtime } from '@chatic/runtime-react';
 
 import {
     isLabelledLinkAddress,
@@ -104,7 +104,7 @@ export const ComposerAutoLinkPlugin = () => {
             );
             if (!url) return;
             event.preventDefault();
-            window.open(url, '_blank', 'noopener,noreferrer');
+            runtime.links.openUrl(url);
         };
 
         return mergeRegister(

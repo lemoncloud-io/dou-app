@@ -23,8 +23,11 @@ export const useCopyMessageLink = ({
             chatNo,
             ...(parentId ? { rootId: parentId } : {}),
         });
-        void navigator.clipboard.writeText(link).then(
-            () => toast({ description: t('chat.file.linkCopied') }),
+        void runtime.links.copyText(link).then(
+            copied =>
+                copied
+                    ? toast({ description: t('chat.file.linkCopied') })
+                    : toastFailure(t('chat.file.copyLinkFailed'), undefined),
             (error: unknown) => toastFailure(t('chat.file.copyLinkFailed'), error)
         );
     };

@@ -17,6 +17,7 @@ belongs here rather than inline in a config file.
 | `project-tags`        | `@nx/workspace-project-tags`        | Fails lint for a project with no tag on an axis named in its `axes` option — the root config names all three axes, for files under `apps/` and `libs/` — so `@nx/enforce-module-boundaries` never meets a project it cannot place. Tags are read from `tags` in the project.json and `nx.tags` in the package.json of the nearest folder holding either, and each project is reported once, on the first file linted. |
 | `relay-cloud-literal` | `@nx/workspace-relay-cloud-literal` | Reports a bare `'default'` used as a cloud id — compared with, defaulted onto, assigned to or passed as a value whose name says cloud id (`cid`, `cloudId…`, or ending in `Cid`, `Cloud`, `CloudId`, `CLOUD`, `CLOUD_ID`). Write `RELAY_CLOUD_ID` or `isRelayCloud(id)`. Off for tests and for `channelScope.ts`, which defines the value. See [§ relay cloud id](#relay-cloud-id).                                   |
 | `icon-button-label`   | `@nx/workspace-icon-button-label`   | Reports a `<button>` (and each component in its `components` option; the root config lists `Button`) whose content is only icons or images, with no `aria-label`, `aria-labelledby`, `title`, `aria-hidden` or spread props. An `<img>` with non-empty `alt`, or a child carrying its own label, names it. On for `apps/web/src` and `libs/design-system`, tests left out.                                            |
+| `feature-host-calls`  | `@nx/workspace-feature-host-calls`  | Reports `navigator.clipboard`, `window.open` and `@chatic/bridge-client` imports in `apps/*/src/app/features/**`; copy and open links through `runtime.links`. Files on `feature-host-calls-allowlist.js` keep what they list, and an entry they no longer use is reported. Tests left out. See [§ feature host calls](#feature-host-calls).                                                                          |
 
 ## App call part allow-list
 
@@ -29,6 +30,25 @@ size, so an entry is never added to quiet the rule without that number moving in
 is the native host: `NATIVE_HOST_ADAPTERS` in the config names its own adapter and cache engine
 (`@chatic/runtime-mobile`, `@chatic/db-sqlite`, `@chatic/db-sqlite-op`), which stay open to its call part, and the
 config refuses to load if one of them is not a `layer:adapter` package for that platform or `platform:any`.
+
+## Feature host calls
+
+`@nx/workspace-feature-host-calls` (`feature-host-calls.js`) reports, in `apps/*/src/app/features/**` outside tests,
+`navigator.clipboard`, `window.open` (also off `globalThis` or `self`) and any import of `@chatic/bridge-client`.
+Features copy with `runtime.links.copyText` and open links with `runtime.links.openUrl`, which pick the native
+clipboard or system browser in a shell and the page's own in a browser. Any other host fact reaches a feature
+through `runtime.<port>`; one that no port carries is a port change first.
+
+What it does not see: the app's own bridge wrapper (`apps/web/src/app/bridge`, `appBridge`), a design-system
+hook that copies for the page (`useCopyToClipboard` in `@chatic/design-system-components-desktop`), a bare global
+`open(url)`, and `navigator` or `window` reached through a local name or destructuring. `self.open` is reported
+even where `self` is a local name.
+
+`feature-host-calls-allowlist.js` names each file still allowed, what it may use and why. The rule reports a
+listed file that no longer uses what it is allowed, so the entry leaves in the change that makes it stale, and
+`feature-host-calls-allowlist.spec.js` holds the list at its committed size and checks that every listed file
+or folder still exists. A folder entry (ending in `/`)
+is not checked for staleness.
 
 ## Relay cloud id
 

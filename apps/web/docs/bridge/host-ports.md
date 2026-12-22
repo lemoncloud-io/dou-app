@@ -55,7 +55,8 @@ that moves one port to the page, or a host that does the work a third way, chang
 - **links** — `openUrl` and `copyText` everywhere (the OS browser and `CopyToClipboard` in the phone
   app; `window.open` and the Clipboard API in a browser). The phone app's `shareSheet`, `shareIntake`,
   `contacts`, `sms`, `linkPreview` and `subWebView` (open one, and hear every close through
-  `onClosed`) are `null` in a browser. Read by `openExternalUrl`, the clipboard copies, share intake
+  `onClosed`) are `null` in a browser. Read by `openExternalUrl`, the clipboard copies (the room files' link copy and the invite code card
+  among them), the subscription pages' policy links, share intake
   (`bridge/shareIntake.ts`), sub web views (`bridge/subWebView.ts`), contact and SMS invites, invite
   links, link previews and the licenses page's link. `subWebView.onClosed` is heard by the mini-app
   launcher (`useMiniAppLauncher`, which answers the hub it opened) and the debug sub-view screen; in a

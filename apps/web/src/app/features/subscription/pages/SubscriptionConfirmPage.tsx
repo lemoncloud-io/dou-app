@@ -5,6 +5,7 @@ import { Navigate, useSearchParams } from 'react-router-dom';
 import type { MembershipView, ProductView } from '@lemoncloud/chatic-backend-api';
 
 import { logger } from '@chatic/logger';
+import { runtime } from '@chatic/runtime-react';
 import { useNavigateWithTransition } from '../../../navigation/usePageTransition';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import { FloatingButton, IconButton } from '@chatic/design-system-components-mobile';
@@ -12,7 +13,6 @@ import { ModalTopBar, ScreenLayout } from '@chatic/design-system-patterns-mobile
 import { KeyValueRows, type KeyValueRow } from '@chatic/subscription-ui';
 import { IconBack, IconSpinner } from '@chatic/design-system-assets/icons';
 
-import { appBridge } from '../../../bridge';
 import { useClouds } from '../../../hooks/useCloudCatalog';
 import { useMembershipInfo } from '../../../hooks/useMembership';
 import { ROUTES } from '../../../routes/paths';
@@ -55,7 +55,7 @@ export const SubscriptionConfirmPage = () => {
     const isKo = i18n.language.startsWith('ko');
 
     const { data: membership } = useMembershipInfo();
-    const { summary, replaceablePlan: liveReplaceablePlan, isIOS, sellsInStore, trialEligible } = usePlanCatalog();
+    const { summary, replaceablePlan: liveReplaceablePlan, isIOS, trialEligible } = usePlanCatalog();
     const { options, isLoading } = usePlanOptions();
     const priceOf = usePlanPrice();
     const { pageState, isBlocked, resolveNativeProduct, purchaseTier } = useTierPurchase();
@@ -199,11 +199,7 @@ export const SubscriptionConfirmPage = () => {
 
     const leave = () => navigate(ROUTES.subscription.detail, { replace: true });
 
-    const openPolicyUrl = (path: string) => {
-        const url = `${POLICY_BASE_URL}${path}`;
-        if (sellsInStore) appBridge.openURL(url);
-        else window.open(url, '_blank');
-    };
+    const openPolicyUrl = (path: string) => runtime.links.openUrl(`${POLICY_BASE_URL}${path}`);
 
     const owesKeepChoice = needsKeepChoice(terms.keepCandidateCount, plan.maxClouds);
     const primary =

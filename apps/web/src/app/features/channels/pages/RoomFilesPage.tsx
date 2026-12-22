@@ -263,7 +263,8 @@ export const RoomFilesPage = () => {
 
     const copyLinks = async (entries: readonly RoomFileEntry[]) => {
         try {
-            await navigator.clipboard.writeText(entries.map(entry => entry.ref).join('\n'));
+            const copied = await runtime.links.copyText(entries.map(entry => entry.ref).join('\n'));
+            if (!copied) throw new Error('The clipboard refused the links.');
             toast({ title: t('chat.files.linkCopied', { count: entries.length }) });
         } catch {
             toast({ title: t('chat.files.linkCopyFailed'), variant: 'destructive' });

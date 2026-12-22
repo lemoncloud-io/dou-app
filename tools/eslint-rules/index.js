@@ -15,5 +15,6 @@ module.exports = {
         'project-tags': require('./project-tags'),
         'relay-cloud-literal': require('./relay-cloud-literal'),
         'icon-button-label': require('./icon-button-label'),
+        'feature-host-calls': require('./feature-host-calls'),
     },
 };
