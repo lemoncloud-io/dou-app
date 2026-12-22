@@ -364,15 +364,15 @@ sources that has one:
    without `uid` skips this source, and a profile of another signed-in account is never used. Only the
    place profile counts: the account photo (`users.thumbnail`) is never a stand-in.
 2. **The push.** A `thumbnail` in the push `data` that is an `https://` address, fetched for the banner.
-3. **None.** The banner goes out without a photo.
+3. **None.** A chat banner shows the app's default avatar (the white person glyph on the brand colour that the in-app banner's `DefaultAvatar` draws) in the same place; other pushes keep the plain app icon.
 
 The three paths draw it differently:
 
-| Path                       | Where the image goes                                                                                                                                                       |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Android, background/killed | `ChaticFirebaseMessagingService` reads the device copy or fetches the address in `onMessageReceived` and sets it as the round large icon                                   |
-| iOS, background/killed     | the extension reads the device copy or fetches the address after translating and attaches it — iOS draws an attachment as a thumbnail on the right                         |
-| either, foreground         | nothing native: the web's in-app banner already draws `thumbnail` as the avatar. The iOS extension runs in the foreground too, and skips the fetch while the app is active |
+| Path                       | Where the image goes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Android, background/killed | `ChaticFirebaseMessagingService` reads the device copy or fetches the address in `onMessageReceived`. On Android 11+ the banner becomes a one-message `MessagingStyle` conversation from the sender (name = banner title) tied to a long-lived room shortcut, so the photo takes the app icon's place; the `push-conversation:` shortcuts are removed when the push photos are cleared (sign-out, session end, cache clear). Before Android 11, or if the system refuses, the photo is the round large icon on the right |
+| iOS, background/killed     | the extension reads the device copy or fetches the address after translating and sends the banner as a message from the sender, so the photo takes the app icon's place (the app icon shrinks to a corner badge). This needs the app's Communication Notifications entitlement and `INSendMessageIntent` in `NSUserActivityTypes`; where the system refuses, the photo goes on as an attachment, a thumbnail on the right                                                                                                |
+| either, foreground         | nothing native: the web's in-app banner draws the same photo itself — the cached place profile, else `thumbnail`, else the default avatar. The iOS extension runs in the foreground too, and skips the fetch while the app is active                                                                                                                                                                                                                                                                                     |
 
 #### Device photo
 

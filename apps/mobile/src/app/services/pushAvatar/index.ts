@@ -1,4 +1,4 @@
-import { AppState, Platform } from 'react-native';
+import { AppState, NativeModules, Platform } from 'react-native';
 import * as RNFS from '@dr.pogodin/react-native-fs';
 
 import { logger } from '@chatic/logger';
@@ -58,6 +58,13 @@ export const pushAvatarStore = (): PushAvatarStore | null => {
 
 export const clearPushAvatars = (): void => {
     void pushAvatarStore()?.clear();
+    if (Platform.OS === 'android') {
+        void NativeModules.PushConversations?.clear?.().catch((error: unknown) => {
+            logger.warn('STORAGE', 'Push conversations clear failed', {
+                data: { error: error instanceof Error ? error.name : typeof error },
+            });
+        });
+    }
 };
 
 export interface PushAvatarSyncSources {

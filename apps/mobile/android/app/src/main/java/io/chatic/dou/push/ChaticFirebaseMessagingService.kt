@@ -580,11 +580,26 @@ class ChaticFirebaseMessagingService : FirebaseMessagingService() {
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
 
-        // The sender's face. Title and body stay the plain assembled copy — not MessagingStyle, which
-        // would redraw the sender and room its own way and make this banner read differently from the
-        // iOS one and the in-app one.
-        if (largeIcon != null) {
-            notificationBuilder.setLargeIcon(largeIcon)
+        // The sender's face. Where the system draws conversations (Android 11+) it takes the app icon's
+        // place, as a message from the sender whose name is the banner title, so the copy reads the same
+        // as before; elsewhere, or if the system refuses, it is the large icon on the right.
+        val isChat = channelId == "dou_chat" || channelId == "dou_chat_muted"
+        val senderIcon = largeIcon ?: if (isChat) defaultSenderAvatar() else null
+        if (senderIcon != null) {
+            val conversationId = senderConversationId(payload)
+            val asConversation = conversationId != null && SenderConversations.apply(
+                context = this,
+                builder = notificationBuilder,
+                conversationId = conversationId,
+                title = title,
+                body = body,
+                icon = senderIcon,
+                intent = intent,
+                selfName = getString(R.string.app_name),
+            )
+            if (!asConversation && largeIcon != null) {
+                notificationBuilder.setLargeIcon(largeIcon)
+            }
         }
 
         // Drive the launcher app-icon badge count where the launcher supports numeric badges.
@@ -618,6 +633,12 @@ class ChaticFirebaseMessagingService : FirebaseMessagingService() {
 
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.notify(messageId.hashCode(), notificationBuilder.build())
+    }
+
+    private fun defaultSenderAvatar(): Bitmap? = try {
+        BitmapFactory.decodeResource(resources, R.drawable.default_sender_avatar)
+    } catch (e: Exception) {
+        null
     }
 
     private fun createNotificationChannel(context: Context, channelId: String, i18nJson: JSONObject) {
