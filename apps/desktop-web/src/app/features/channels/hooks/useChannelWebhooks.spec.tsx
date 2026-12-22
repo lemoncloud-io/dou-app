@@ -60,6 +60,12 @@ describe('useChannelWebhooks', () => {
         await waitFor(() => expect(result.current.status).toBe('ready'));
     });
 
+    it('reports an error, not unavailable, when the runtime answers RUNTIME_NOT_AVAILABLE', async () => {
+        repo.list.mockRejectedValue(Object.assign(new Error('not in this app'), { code: 'RUNTIME_NOT_AVAILABLE' }));
+        const { result } = renderHook(() => useChannelWebhooks('C1'));
+        await waitFor(() => expect(result.current.status).toBe('error'));
+    });
+
     it('issue prepends the row and hands the token back without keeping it', async () => {
         repo.list.mockResolvedValue([w('a')]);
         repo.issue.mockResolvedValue({ webhook: w('b'), token: 'wh:b:secret' });

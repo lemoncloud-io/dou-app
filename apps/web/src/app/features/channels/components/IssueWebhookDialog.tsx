@@ -12,9 +12,9 @@ import {
 } from '@chatic/design-system-primitives/components/ui/dialog';
 import { Input } from '@chatic/design-system-primitives/components/ui/input';
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
+import { expiresAtForPreset, type WebhookExpiryPresetId } from '@chatic/feature-channels';
 
-import type { WebhookExpiryPresetId } from '../utils/webhookExpiry';
-import { expiresAtForPreset, WEBHOOK_EXPIRY_PRESETS } from '../utils/webhookExpiry';
+import { WEBHOOK_EXPIRY_PRESETS } from '../utils/webhookExpiry';
 import { copyMessageToClipboard } from '../utils/copyMessageToClipboard';
 
 interface IssueWebhookDialogProps {

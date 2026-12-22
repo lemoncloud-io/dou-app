@@ -4,11 +4,11 @@ import { useTranslation } from 'react-i18next';
 import type { DomainWebhook } from '@chatic/runtime-react';
 import { isWebhookExpired } from '@chatic/runtime-react';
 import { Badge, Button } from '@chatic/design-system-primitives';
+import { expiresAtForPreset, type WebhookExpiryPresetId } from '@chatic/feature-channels';
 
 import { toastFailure } from '../../../shared';
 import { useChannelWebhooks } from '../hooks/useChannelWebhooks';
-import type { WebhookExpiryPresetId } from '../utils';
-import { expiresAtForPreset, WEBHOOK_EXPIRY_PRESETS } from '../utils';
+import { WEBHOOK_EXPIRY_PRESETS } from '../utils';
 import { ConfirmDialog } from './ConfirmDialog';
 import { IssueWebhookDialog } from './IssueWebhookDialog';
 

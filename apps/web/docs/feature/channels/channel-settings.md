@@ -268,6 +268,9 @@ at all, the action list is not drawn, so the profile ends at the name rather tha
 The owner of a group room manages the webhooks that let another service post into it. The section is
 `ChannelWebhooksSection`, its data is `useChannelWebhooks`, and the data layer behind it is
 [`libs/core/data/docs/remote/socket.md`](../../../../../libs/core/data/docs/remote/socket.md#webhook).
+The hook wraps `createChannelWebhooks` and the expiry presets' days come from
+[`@chatic/feature-channels`](../../../../../libs/features/channels/README.md), which desktop-web shares;
+the hook passes `isRuntimeNotAvailable` in, and the preset labels stay in `utils/webhookExpiry.ts`.
 
 - **List.** A "New webhook" row, then one row per live webhook: its name ("Unnamed webhook" when
   empty), "Last used <date>" or "Never used", the expiry date or "No expiry", and a trailing "Paused"

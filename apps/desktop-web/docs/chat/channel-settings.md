@@ -112,6 +112,9 @@ not a 1:1 or the self chat — the same rule that hides the Channel ID. Everyone
 the hook behind it never reads the list for them. The section is
 `ChannelWebhooksSection`, its data is `useChannelWebhooks`, and the data layer is
 [`libs/core/data/docs/remote/socket.md`](../../../../libs/core/data/docs/remote/socket.md#webhook).
+The hook wraps `createChannelWebhooks` and the expiry presets' days come from
+[`@chatic/feature-channels`](../../../../libs/features/channels/README.md), which apps/web shares; the
+preset labels stay in `utils/webhookExpiry.ts`.
 
 - **List.** One row per live webhook: its name ("Unnamed webhook" when empty), a "Last used" date or
   "Never used", the expiry date or "No expiry", and a badge for Paused (`disabled`) or Expired
