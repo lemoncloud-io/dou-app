@@ -84,3 +84,38 @@ describe('CreateChannelDialog visibility', () => {
         expect(useCreateChannelDialogStore.getState().isOpen).toBe(false);
     });
 });
+
+describe('CreateChannelDialog description', () => {
+    const fill = (name: string, desc?: string) => {
+        render(<CreateChannelDialog onCreated={vi.fn()} />);
+        fireEvent.change(screen.getByLabelText(i18next.t('channels.create.nameLabel')), { target: { value: name } });
+        if (desc !== undefined) {
+            fireEvent.change(screen.getByLabelText(i18next.t('channels.create.descriptionLabel')), {
+                target: { value: desc },
+            });
+        }
+        fireEvent.click(screen.getByRole('button', { name: i18next.t('channels.create.submit') }));
+    };
+
+    it('leaves desc out when the field is empty', async () => {
+        createChannel.mockResolvedValueOnce({ id: 'c-1' });
+        fill('design', '   ');
+
+        await vi.waitFor(() => expect(createChannel).toHaveBeenCalledTimes(1));
+        expect(createChannel.mock.calls[0][0]).toEqual({ stereo: 'public', name: 'design' });
+        expect('desc' in createChannel.mock.calls[0][0]).toBe(false);
+    });
+
+    it('sends desc trimmed at the ends', async () => {
+        createChannel.mockResolvedValueOnce({ id: 'c-1' });
+        fill('design', ' what we do\nand why ');
+
+        await vi.waitFor(() =>
+            expect(createChannel).toHaveBeenCalledWith({
+                stereo: 'public',
+                name: 'design',
+                desc: 'what we do\nand why',
+            })
+        );
+    });
+});

@@ -19,7 +19,7 @@ import {
 import type { ChannelMember } from '../hooks';
 import { useChannelActions } from '../hooks';
 import { useChannelSettingsStore } from '../stores';
-import { isChannelOwner } from '../utils';
+import { isChannelOwner, normalizeChannelDesc } from '../utils';
 import { ChannelActionDialogs } from './ChannelActionDialogs';
 import { ChannelWebhooksSection } from './ChannelWebhooksSection';
 import { MemberList } from './MemberList';
@@ -90,6 +90,8 @@ export const ChannelSettingsPanel = ({
 
     const notifyProps = radioGroupOptions(notifyModes, notifyMode, onNotifyChange);
     const showId = !isDmChannel(channel) && !isSelfChannel(channel);
+    const desc = normalizeChannelDesc(channel.desc);
+    const showDesc = showId && (desc.length > 0 || isOwner);
 
     return (
         <ResizablePanel
@@ -133,6 +135,25 @@ export const ChannelSettingsPanel = ({
                         )}
                     </div>
                 </section>
+
+                {showDesc && (
+                    <section className="flex flex-col gap-2">
+                        <h3 className="text-overline text-muted-foreground">
+                            {t('channels.settings.descriptionSection')}
+                        </h3>
+                        {desc && <p className="whitespace-pre-line break-words text-callout text-foreground">{desc}</p>}
+                        {isOwner && (
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                className="focus-ring tactile self-start transition-colors"
+                                onClick={() => openDialog('description')}
+                            >
+                                {desc ? t('channels.description.edit') : t('channels.description.add')}
+                            </Button>
+                        )}
+                    </section>
+                )}
 
                 <section className="flex flex-col gap-2 border-t border-hairline pt-4">
                     <h3
@@ -256,6 +277,7 @@ export const ChannelSettingsPanel = ({
             <ChannelActionDialogs
                 channelId={channelId}
                 channelName={channel.name ?? ''}
+                channelDesc={channel.desc ?? ''}
                 kickName={kickName}
                 actions={actions}
             />

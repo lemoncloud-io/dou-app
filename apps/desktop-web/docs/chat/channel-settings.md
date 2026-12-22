@@ -10,6 +10,7 @@ trailing panels is in [`../shell/trailing-panels.md`](../shell/trailing-panels.m
 Top to bottom:
 
 - **Channel name**, with Rename for the owner.
+- **Channel description**, group channels only (below).
 - **Members**, with a filter once the roster is longer than five, "Remove from channel" for the
   owner, and "Add members".
 - **Notifications**: all messages, mentions only, or off. A 1:1 (`stereo: 'dm'`) offers no
@@ -27,6 +28,21 @@ Top to bottom:
   has already left the list. Both apply only if that channel's panel and room are still the open ones
   (`closeIfOpenFor`, `clearIfOpen`), so a room or panel the reader opened in the meantime stays. The
   header menu and the sidebar row menu clear the room on the same rule.
+
+## Channel description
+
+A group channel's description (`channel.desc`) is edited in `ChannelDescriptionDialog`, the same
+frame as rename with a multi-line field. Three ways in, all for the owner only (`isChannelOwner`, the
+same test rename uses): the panel's description section, "Edit description" under Rename in the
+header menu, and "+ Add description" in the channel intro when there is none yet.
+
+- **Up to 250 characters, line breaks kept.** Only the ends are trimmed; the saved text is shown with
+  its line breaks in the intro, the panel and the header's settings tooltip.
+- **Save is on only when the text changed.** Saving an empty field clears the description: the
+  update carries `desc: ''`.
+- **A member who is not the owner** sees the description in the panel with no button, and no
+  section at all when there is none.
+- **Failures** read through `channelActionErrorKey`, like rename.
 
 ## Add members
 

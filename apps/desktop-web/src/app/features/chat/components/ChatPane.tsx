@@ -33,7 +33,7 @@ import {
     threadRootNo,
 } from '../../../shared';
 import type { ChannelMember } from '../../channels';
-import { useChannelActions, useChannelSettingsStore } from '../../channels';
+import { isChannelOwner, useChannelActions, useChannelSettingsStore } from '../../channels';
 import { useSearchDialogStore } from '../../search';
 import { buildMemberNames, buildThreadIndex, foldReactions, isFeedVisible } from '../utils';
 import {
@@ -263,6 +263,11 @@ export const ChatPane = ({
             onToggleFavorite={() => channelId && togglePinned(channelId)}
             onOpenSettings={introKind === 'channel' ? () => openSettings(channelId) : undefined}
             onAddMembers={introKind === 'channel' ? () => channelActions.openDialog('add-members') : undefined}
+            onAddDescription={
+                introKind === 'channel' && isChannelOwner(channel, myUid)
+                    ? () => channelActions.openDialog('description')
+                    : undefined
+            }
         />
     );
 

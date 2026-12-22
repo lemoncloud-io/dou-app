@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { Hash, PenLine, Settings, Star, StickyNote, UserPlus } from 'lucide-react';
+import { Hash, PenLine, Plus, Settings, Star, StickyNote, UserPlus } from 'lucide-react';
 
 import { cn, Avatar, AvatarFallback, AvatarImage } from '@chatic/design-system-primitives';
 
@@ -17,6 +17,7 @@ interface ChannelIntroProps {
     onToggleFavorite: () => void;
     onOpenSettings?: () => void;
     onAddMembers?: () => void;
+    onAddDescription?: () => void;
 }
 
 const INTRO_ACTION =
@@ -34,6 +35,7 @@ export const ChannelIntro = ({
     onToggleFavorite,
     onOpenSettings,
     onAddMembers,
+    onAddDescription,
 }: ChannelIntroProps) => {
     const { t } = useTranslation();
     return (
@@ -65,6 +67,16 @@ export const ChannelIntro = ({
                 </p>
                 {description && (
                     <p className="max-w-prose whitespace-pre-line text-callout text-muted-foreground">{description}</p>
+                )}
+                {!description && kind === 'channel' && onAddDescription && (
+                    <button
+                        type="button"
+                        onClick={onAddDescription}
+                        className="focus-ring tactile flex items-center gap-1 self-start rounded-md text-callout font-medium text-primary-ink hover:underline"
+                    >
+                        <Plus size={14} aria-hidden />
+                        {t('channels.description.add')}
+                    </button>
                 )}
             </div>
             <div className="flex flex-wrap items-center gap-2">

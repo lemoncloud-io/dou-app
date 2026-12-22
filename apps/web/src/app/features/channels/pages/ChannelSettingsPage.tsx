@@ -58,6 +58,12 @@ import { ROUTES } from '../../../routes/paths';
 
 type DialogType = 'update' | 'delete' | 'leave' | 'profile' | 'profileSettings' | 'profileCreate' | 'joinNick' | null;
 
+const firstLine = (desc: string | undefined): string =>
+    (desc ?? '')
+        .split('\n')
+        .map(line => line.trim())
+        .find(Boolean) ?? '';
+
 interface SelectedMember {
     id: string;
     name: string;
@@ -285,6 +291,7 @@ export const ChannelSettingsPage = () => {
     const isCloudDm = dmLineageOf(channel) === 'cloud';
     const nameEditor: DialogType = isSelfChat || isDmChat ? (isCloudDm ? null : 'joinNick') : isOwner ? 'update' : null;
     const removal = removalActionFor(channelKindOf(channel?.stereo), isOwner);
+    const roomDescLine = isSelfChat || isDmChat ? '' : firstLine(channel?.desc);
     const canRemoveTarget =
         channelKindOf(channel?.stereo) === 'group' &&
         !!selectedMember &&
@@ -367,6 +374,7 @@ export const ChannelSettingsPage = () => {
                 <ListRow
                     leading={roomAvatar}
                     title={roomTitle}
+                    subtitle={roomDescLine || undefined}
                     trailing={nameEditor ? <ChevronRight className="size-5 text-muted-foreground" /> : undefined}
                     onClick={nameEditor ? () => openDialog(nameEditor) : undefined}
                 />

@@ -25,6 +25,7 @@ vi.mock('../../../shared', async () => ({
     useChannelReadCounts: () => ({ readCountOf: () => null, cursors: [] }),
 }));
 vi.mock('../../channels', () => ({
+    isChannelOwner: () => false,
     useChannelActions: () => ({}),
     useChannelSettingsStore: (select: (s: { open: () => void }) => unknown) => select({ open: vi.fn() }),
 }));
