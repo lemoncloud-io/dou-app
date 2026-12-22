@@ -1,4 +1,4 @@
-# ADR-0445: A feature shared by two apps keeps its headless logic in a feature package
+# ADR-0446: A feature shared by two apps keeps its headless logic in a feature package
 
 > Status: Accepted · Decided: 2026-12-21 · Implemented: `refactor/hardening-p5-pairing-feature`
 > · Scope: `libs/features/pairing` (`@chatic/feature-pairing`), the pairing folders of `apps/web` and

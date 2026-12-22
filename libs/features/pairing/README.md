@@ -10,7 +10,7 @@ contracts and the runtime, and no React
 ([ADR-0444](../../../docs/adr/0444-ui-bridge-feature-and-app-layers-take-only-the-layers-they-use.md)), so
 the approval flow is a plain controller with `subscribe` and `getState`, and each app wraps it in a hook
 of a few lines with `useSyncExternalStore`. Why the package exists and what stays in the apps:
-[ADR-0445](../../../docs/adr/0445-a-feature-shared-by-two-apps-keeps-its-headless-logic-in-a-feature-package.md).
+[ADR-0446](../../../docs/adr/0446-a-feature-shared-by-two-apps-keeps-its-headless-logic-in-a-feature-package.md).
 
 | File                   | Holds                                                                                                       |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------- |
