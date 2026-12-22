@@ -22,9 +22,10 @@ elsewhere.
   channel's and a cloud 1:1's own `sid` alike. The unread counts and the quick switcher's index read
   the same helper. The whole-cloud read is still needed for the two rooms below that are not simply
   their own `sid`.
-- **The room's `sid` is the server's, never the reader's.** `libs/data` fills a cloud 1:1's place
+- **The room's `sid` is the server's, never the reader's.** `libs/core/data` fills a cloud 1:1's place
   from the place a place-keyed id names, then from the server's field (`dmPlaceOf`; `#` reads as no
-  place), and otherwise leaves it empty; it never takes the session's current place. During a place
+  place), keeps the place the stored row already had when neither names one, and otherwise leaves it
+  empty; it never takes the session's current place. During a place
   switch that place already names the next one while the server files the room under the one being
   left, and with a 1:1 listed in one place only the mismatch would put it in the wrong list.
 - **Everyone else in the place is listed too.** After the 1:1s, the section lists the place's
