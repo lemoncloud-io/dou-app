@@ -29,18 +29,20 @@ flowchart TD
     Web --> Runtime
     Native --> Runtime
     Runtime --> Ports
-    Ports -. types .-> Libs
-    Ports -. types .-> Found
     Runtime --> Libs
     Runtime --> Found
     Libs --> Found
+    Ports -. types, until the move .-> Libs
+    Ports -. types, until the move .-> Found
+    Libs -. types .-> Ports
+    Found -. types .-> Ports
 ```
 
 | Tag                  | May not depend on                                                                                                                                                                                                                                                            |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `layer:core-lib`     | the contracts, the runtime, an adapter, the binding, the bridge or a UI library, directly or through another package; React or React Native                                                                                                                                  |
-| `layer:contract`     | anything not tagged `layer:core-lib` or `layer:foundation`, and the bridge or a UI library through one that is; React or React Native; a value (only types) or `@chatic/bridge-messages` at all                                                                              |
-| `layer:foundation`   | anything not tagged `layer:foundation` — it knows nothing of the runtime above it                                                                                                                                                                                            |
+| `layer:core-lib`     | the runtime, an adapter, the binding, the bridge or a UI library, directly or through another package; React or React Native                                                                                                                                                 |
+| `layer:contract`     | anything not tagged `layer:contract` once it imports no core or foundation package (until then those too), and the bridge or a UI library through one; React or React Native; a value; `@chatic/bridge-messages`                                                             |
+| `layer:foundation`   | anything not tagged `layer:foundation` or `layer:contract` — it knows nothing of the runtime above it                                                                                                                                                                        |
 | `layer:runtime`      | anything not tagged `layer:core-lib`, `layer:contract`, `layer:foundation` or `layer:runtime`, and the bridge or a UI library through one that is; React, React Native, `@tanstack/*` or zustand                                                                             |
 | `layer:adapter`      | the binding or a UI library; React                                                                                                                                                                                                                                           |
 | `layer:binding`      | an adapter — which platform fills the ports is the entry point's choice                                                                                                                                                                                                      |
@@ -57,7 +59,7 @@ flowchart TD
 | `layer:feature`      | anything not tagged `layer:foundation`, `layer:contract`, `layer:runtime` or `layer:feature`; React or React Native                                                                                                                                                          |
 | `layer:app`          | another app — every library layer is open to it; which entry points it calls is the import rules' job                                                                                                                                                                        |
 
-The `ui`, `bridge`, `feature` and `app` rows are [ADR-0444](../../../../../docs/adr/0444-ui-bridge-feature-and-app-layers-take-only-the-layers-they-use.md), which puts `ui` below the binding.
+The `ui`, `bridge`, `feature` and `app` rows are [ADR-0444](../../../../../docs/adr/0444-ui-bridge-feature-and-app-layers-take-only-the-layers-they-use.md), which puts `ui` below the binding. `layer:contract` is the lowest layer, below the foundation and the core libs, so they take their port types from it once `@chatic/ports` stops importing them; until that move the old edges stay ([ADR-0445](../../../../../docs/adr/0445-port-contracts-have-one-source-and-two-error-conventions.md)).
 
 Two packages carry `platform:any` while they are web in practice: `@chatic/db-indexeddb` (its
 phone importers moved to `@chatic/db-bridge`, so it can narrow to `web`) and `@chatic/chatic-apps-sdk` (its

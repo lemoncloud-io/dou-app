@@ -5,6 +5,8 @@
 > the root `eslint.config.mjs`, and the three imports they turned up
 > · Amends: [ADR-0377](./0377-every-project-carries-a-layer-a-platform-and-a-form-factor-tag-and-folders-group-families.md)
 > decision 1 (the order of the `layer:*` axis)
+> · Amended by: [ADR-0445](./0445-port-contracts-have-one-source-and-two-error-conventions.md) (`layer:contract`
+> moves below the foundation)
 
 ## Context
 

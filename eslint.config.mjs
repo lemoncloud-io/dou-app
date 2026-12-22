@@ -118,15 +118,15 @@ const REPO_ROOT = path.dirname(fileURLToPath(import.meta.url));
  * way it does; in short:
  *
  * - `layer:core-lib` — session, transport, sync, auth, data. Platform-neutral. They know nothing
- *   above them: no runtime, no adapter, no React surface, and no UI framework at all.
+ *   above them but the contracts: no runtime, no adapter, no React surface, and no UI framework at all.
  * - `layer:foundation` — logger, config, perf, http, storage, bridge-messages: what the core libs
- *   and the runtime are built on. They depend on one another and on nothing else.
+ *   and the runtime are built on. They depend on one another and on the contracts, nothing else.
  * - `layer:runtime` — `@chatic/runtime`, the headless runtime: the engine that collects the ports and
  *   assembles the runtime, the remote connection across a bridge, the app API (the engine holder, the
  *   commands and reads, the same `runtime` with no hook group) and the declaration. Its folders keep
  *   their own direction, engine ← remote ← api ← declare, held by `libs/runtime/core/src/layering.test.ts`.
  *   It sits on the core libs, the contracts and the foundation and nothing else. An allow-list, not a
- *   deny-list; `layer:contract` is `@chatic/ports`, types only. A new dependency is tagged on purpose
+ *   deny-list; `layer:contract` is `@chatic/ports`, types only, the lowest layer. A new dependency is tagged on purpose
  *   rather than slipping in untagged. No UI library, react-query or zustand.
  * - `layer:adapter` — the packages that fill the ports for one platform (`@chatic/runtime-web`,
  *   `@chatic/runtime-mobile`, `@chatic/checkout-web`), and the cache engines they build on (`@chatic/db-*`: IndexedDB, the
@@ -164,25 +164,18 @@ const UI_FRAMEWORK_IMPORTS = [...REACT_IMPORTS, ...REACT_NATIVE_IMPORTS];
 const runtimeLayerConstraints = [
     {
         sourceTag: 'layer:core-lib',
-        notDependOnLibsWithTags: [
-            'layer:contract',
-            'layer:adapter',
-            'layer:runtime',
-            'layer:binding',
-            'layer:bridge',
-            'layer:ui',
-        ],
+        notDependOnLibsWithTags: ['layer:adapter', 'layer:runtime', 'layer:binding', 'layer:bridge', 'layer:ui'],
         bannedExternalImports: UI_FRAMEWORK_IMPORTS,
     },
     {
         // An allow-list too: the runtime's own allow-list checks its direct dependencies only, so a
         // foundation package that took an untagged one would carry it into the assembly unseen.
         sourceTag: 'layer:foundation',
-        onlyDependOnLibsWithTags: ['layer:foundation'],
+        onlyDependOnLibsWithTags: ['layer:contract', 'layer:foundation'],
     },
     {
         sourceTag: 'layer:contract',
-        onlyDependOnLibsWithTags: ['layer:foundation', 'layer:core-lib'],
+        onlyDependOnLibsWithTags: ['layer:contract', 'layer:foundation', 'layer:core-lib'],
         notDependOnLibsWithTags: ['layer:bridge', 'layer:ui'],
         bannedExternalImports: UI_FRAMEWORK_IMPORTS,
     },
