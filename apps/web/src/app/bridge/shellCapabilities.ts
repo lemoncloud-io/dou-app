@@ -54,3 +54,6 @@ export const useCanExportImages = (): boolean =>
 
 export const useSubWebViewOpenScope = (): SubWebViewOpenScope | null =>
     useSyncExternalStore(shellCapabilities.subscribe, () => shellCapabilities.subWebViewOpenScope());
+
+export const useShellSupports = (type: WebMessageType): boolean =>
+    useSyncExternalStore(shellCapabilities.subscribe, () => shellCapabilities.supports(type));

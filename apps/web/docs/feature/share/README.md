@@ -12,9 +12,11 @@ one send in each:
 
 Both pick rooms with the same `DestinationPicker` over the same `useShareDestinations` list.
 
-**The page composes; the shell only receives.** Nothing in the iOS share extension or the Android share
-intent picks a room or talks to a server — the session, the room lists and the sockets are all here, in
-the web client. How the items reach the shell's folder is the shell's
+**The page composes what the share sheet could not.** On Android the share intent only receives. The
+iOS share sheet sends to the session place's rooms by itself, from a snapshot this feature writes
+(below), and opens this page for everything it cannot send whole
+([ADR-0451](../../../../../docs/adr/0451-the-ios-share-sheet-sends-to-cached-rooms-and-falls-back-to-the-app.md)).
+How the items reach the shell's folder is the shell's
 [share-intake.md](../../../../mobile/docs/native/share-intake.md).
 
 ## Responsibilities
@@ -129,6 +131,25 @@ other.
   releases it, and a refetch on focus would only ask the app again for copies it already holds. A missing id
   is someone typing the address and says nothing; a share that went missing is worth a message, and a
   transient failure (a timeout, the bridge dropping) is offered a retry instead of a silent exit.
+
+## The snapshot for the iOS share sheet
+
+`ShareSnapshotRunner`, mounted in the signed-in shell only when the shell supports
+`SaveShareDestinations`, hands the shell the list this page would offer — `useShareDestinations`, in
+its order — so the iOS share sheet can show the same rooms without the web running.
+
+- It writes two seconds after the list settles, and only when the rooms, the cloud, the place or its
+  name changed (`snapshotKey` leaves `savedAt` out). A list still loading, or no place selected, writes
+  nothing.
+- It writes again whenever the page goes to the background, even unchanged: that is when someone opens
+  another app to share from it, and the shell copies the credential it holds at that moment.
+- It keeps at most 300 rooms, only the session cloud's, each with an id the shell accepts and a title cut
+  to 200 characters, and an avatar only when it is an `https` address the extension can load.
+- Unmounting — signing out — writes `null`, and the shell deletes the snapshot and the credential. The
+  shell does not rely on it: a session end restarts the app, so the shell clears both itself first.
+
+The snapshot carries no token: the shell reads the credential itself. A failed write is logged and
+left for the next one.
 
 ## The message share sheet
 

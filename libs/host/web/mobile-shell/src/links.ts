@@ -38,6 +38,9 @@ export const mobileShellLinks =
             release: async (id, { discard }) => {
                 await bridge.request({ type: 'ReleaseShareIntake', data: { id, discard } });
             },
+            saveDestinations: async snapshot => {
+                await bridge.request({ type: 'SaveShareDestinations', data: { snapshot } });
+            },
         },
         contacts: {
             read: async () =>

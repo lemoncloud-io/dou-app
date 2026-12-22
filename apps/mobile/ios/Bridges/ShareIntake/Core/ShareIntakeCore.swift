@@ -1,4 +1,5 @@
 import Foundation
+import Security
 import UniformTypeIdentifiers
 
 /// The share-intake rules that need no UIKit, shared by the ChaticShareExtension target (which writes
@@ -134,5 +135,113 @@ enum ShareIntakeCore {
     private static func unique(_ identifiers: [String]) -> [String] {
         var seen = Set<String>()
         return identifiers.filter { seen.insert($0).inserted }
+    }
+}
+
+extension ShareIntakeCore {
+    static let snapshotFileName = "snapshot.json"
+    static let keychainGroupInfoKey = "ChaticShareKeychainGroup"
+    static let snapshotMaxAge: TimeInterval = 30 * 24 * 60 * 60
+
+    struct Snapshot: Codable, Equatable {
+        struct Room: Codable, Equatable {
+            let id: String
+            let cid: String
+            let kind: String
+            let title: String
+            var avatarUrl: String?
+        }
+
+        static let currentVersion = 1
+
+        let version: Int
+        let cid: String
+        let siteId: String
+        let placeName: String
+        let savedAt: Double
+        let rooms: [Room]
+    }
+
+    struct Credential: Codable, Equatable {
+        let cid: String
+        let siteId: String
+        let uid: String
+        let wss: String
+        let token: String
+        let authId: String
+        let accountId: String
+        let identityId: String
+        let userAgent: String
+        let deviceId: String
+    }
+
+    static func destinationsFolder(in container: URL, host: String) -> URL {
+        container
+            .appendingPathComponent("ShareDestinations", isDirectory: true)
+            .appendingPathComponent(host, isDirectory: true)
+    }
+
+    static func readSnapshot(_ data: Data) -> Snapshot? {
+        guard let snapshot = try? JSONDecoder().decode(Snapshot.self, from: data),
+              snapshot.version == Snapshot.currentVersion
+        else { return nil }
+        return snapshot
+    }
+
+    static func readCredential(_ data: Data) -> Credential? {
+        try? JSONDecoder().decode(Credential.self, from: data)
+    }
+
+    static func isFresh(_ snapshot: Snapshot, now: Date = Date()) -> Bool {
+        let age = now.timeIntervalSince1970 - snapshot.savedAt / 1000
+        return age >= -60 && age <= snapshotMaxAge
+    }
+
+    static func credentialMatches(_ credential: Credential, _ snapshot: Snapshot) -> Bool {
+        credential.cid == snapshot.cid && credential.siteId == snapshot.siteId
+    }
+
+    static func credentialService(host: String) -> String {
+        "\(host).share-credential"
+    }
+}
+
+enum ShareCredentialKeychain {
+    static func save(_ data: Data, service: String, group: String) -> Bool {
+        delete(service: service, group: group)
+        let item: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: "credential",
+            kSecAttrAccessGroup as String: group,
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+            kSecValueData as String: data,
+        ]
+        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+    }
+
+    static func read(service: String, group: String) -> Data? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: "credential",
+            kSecAttrAccessGroup as String: group,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+        ]
+        var result: AnyObject?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess else { return nil }
+        return result as? Data
+    }
+
+    @discardableResult
+    static func delete(service: String, group: String) -> Bool {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccessGroup as String: group,
+        ]
+        let status = SecItemDelete(query as CFDictionary)
+        return status == errSecSuccess || status == errSecItemNotFound
     }
 }

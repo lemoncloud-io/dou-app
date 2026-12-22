@@ -52,6 +52,8 @@ export {
 export type { SecretStorageBoot, SecretStorageOutcome } from './session/secretStorage';
 export type { SessionStalenessPolicy } from './session/relayCredentialGuard';
 export type { CloudCredentialPolicy } from './session/cloudCredentialGuard';
+export { readShareCredential } from './session/shareCredential';
+export type { ShareCredential } from './session/shareCredential';
 export type { DeviceTokenDelegate, PushDeviceIds, PushRegistrationOptions } from './push/pushRegistration';
 export type { ChatPrimeOutcome, PrimeChatRoomOptions } from './sync/primeChatRoom';
 export {

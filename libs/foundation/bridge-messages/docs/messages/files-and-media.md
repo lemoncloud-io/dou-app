@@ -237,3 +237,10 @@ Since 2.9.0.
 - **`ReleaseShareIntake`** — forget a share. With `discard` the copies are deleted too (the person cancelled);
   without it they stay for the uploads still reading them, until the `attach-pick` sweep at the next pick finds
   the folder a day old. An id the shell does not hold is not an error.
+- **`SaveShareDestinations`** — the rooms the iOS share sheet may send to by itself: `{snapshot}`, a version 1
+  snapshot of the session cloud and place (`cid`, `siteId`, `placeName`, `savedAt` in ms, at most 300 `rooms` of
+  `{id, cid, kind: 'self' | 'dm' | 'group', title, avatarUrl?}`), or `null` to clear it. The shell stores it in the
+  App Group and, when the selected cloud and place match, a copy of that cloud's credential in a keychain group
+  shared with the extension; the web never sends a token. Answered by iOS only — elsewhere `NOT_FOUND`, and the
+  web writes nothing when the shell does not list it. Failures: `INVALID` (not a version 1 snapshot or `null`),
+  `INTERNAL`.

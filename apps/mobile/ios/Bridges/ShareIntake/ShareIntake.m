@@ -8,6 +8,11 @@ RCT_EXTERN_METHOD(fetch:(NSString *)id
                   resolve:(RCTPromiseResolveBlock)resolve
                   reject:(RCTPromiseRejectBlock)reject)
 
+RCT_EXTERN_METHOD(saveDestinations:(NSString *)snapshot
+                  credential:(NSString *)credential
+                  resolve:(RCTPromiseResolveBlock)resolve
+                  reject:(RCTPromiseRejectBlock)reject)
+
 RCT_EXTERN_METHOD(release:(NSString *)id
                   discard:(BOOL)discard
                   resolve:(RCTPromiseResolveBlock)resolve

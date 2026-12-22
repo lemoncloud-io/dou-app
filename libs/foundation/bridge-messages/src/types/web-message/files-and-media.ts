@@ -14,6 +14,7 @@ import type {
     ReadPhotoPayload,
     ReadVideoFramePayload,
     ReleaseShareIntakePayload,
+    SaveShareDestinationsPayload,
     SaveFilePayload,
     SaveToPhotoLibraryPayload,
     ShareFilePayload,
@@ -46,4 +47,5 @@ export type FilesAndMediaWebMessagePayloadMap = {
     StopAudioRecording: StopAudioRecordingPayload;
     FetchShareIntake: FetchShareIntakePayload;
     ReleaseShareIntake: ReleaseShareIntakePayload;
+    SaveShareDestinations: SaveShareDestinationsPayload;
 };

@@ -6,16 +6,19 @@ first `FetchShareIntake`, out of the inbox the share extension wrote), keeps any
 them, and opens the app on `<scheme>://share?id=<id>`. The web's share page asks for the items by that id, lets
 the person pick where they go, and sends them as it sends a pick from the documents picker.
 
-The destination list and the send are not here, and cannot be. The session tokens, the cached clouds,
-places and rooms, and the sockets a send rides all live in the WebView; a share sheet that picked a
-room by itself would need a second copy of each, in Swift and again in Kotlin.
+On iOS the shell also keeps what the share sheet needs to send by itself
+([ADR-0451](../../../../docs/adr/0451-the-ios-share-sheet-sends-to-cached-rooms-and-falls-back-to-the-app.md)):
+the web hands it the current place's rooms with `SaveShareDestinations`, and the shell stores them in
+the App Group with a copy of the current cloud's credential in a shared keychain group. Anything the
+share sheet cannot send whole still comes to the app as above. Android only receives.
 
 ## Files
 
 | Layer             | File                                                                                                                  |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------- |
 | Messages          | `libs/foundation/bridge-messages/src/types/model/share-intake.ts`                                                     |
-| WebView handler   | `src/app/webview/hooks/shareIntakeHandlers.ts`, `useShareIntakeHandler.ts`                                            |
+| WebView handler   | `src/app/webview/hooks/shareIntakeHandlers.ts`, `useShareIntakeHandler.ts`, `shareDestinationsHandler.ts`             |
+| Credential read   | `libs/runtime/core/src/engine/session/shareCredential.ts`                                                             |
 | TS native wrapper | `src/app/bridge/ShareIntakeBridge.ts`                                                                                 |
 | Android intake    | `android/…/share/ShareIntake.kt`, `share/core/ShareIntakeRules.kt`, `MainActivity.kt`                                 |
 | Android module    | `android/…/module/ShareIntakeModule.kt`, `bridge/ShareIntakePackage.kt`                                               |
@@ -27,10 +30,11 @@ room by itself would need a second copy of each, in Swift and again in Kotlin.
 
 ## Messages
 
-| Request              | Reply                  | What it does                                                                      |
-| -------------------- | ---------------------- | --------------------------------------------------------------------------------- |
-| `FetchShareIntake`   | `OnFetchShareIntake`   | The share's items, refusals and text, by id; waits while Android is still copying |
-| `ReleaseShareIntake` | `OnReleaseShareIntake` | Forgets the share; with `discard`, deletes the copies too                         |
+| Request                 | Reply                     | What it does                                                                      |
+| ----------------------- | ------------------------- | --------------------------------------------------------------------------------- |
+| `FetchShareIntake`      | `OnFetchShareIntake`      | The share's items, refusals and text, by id; waits while Android is still copying |
+| `ReleaseShareIntake`    | `OnReleaseShareIntake`    | Forgets the share; with `discard`, deletes the copies too                         |
+| `SaveShareDestinations` | `OnSaveShareDestinations` | iOS: keeps the rooms and the credential the share sheet sends with; `null` clears |
 
 An item has the shape the documents picker answers with: a `file`, or a `video` that may still need
 `PrepareVideo`. A photo is a `file` too, and the web reads its bytes with `ReadAttachment` at the send,
@@ -162,8 +166,45 @@ The rules both sides must agree on — the id, the manifest and the paths it may
 taken as, its name, and what counts as text — are `ShareIntakeCore`, one file compiled into the app and
 the extension and tested without either.
 
+## Destinations for the share sheet (iOS)
+
+`SaveShareDestinations` carries a snapshot — `{version: 1, cid, siteId, placeName, savedAt, rooms}`,
+each room `{id, cid, kind, title, avatarUrl?}` — or `null`. The handler is registered only when the
+native module has `saveDestinations`, so Android, and an iOS build older than this, answer `NOT_FOUND`
+and the web stops asking.
+
+- **The snapshot is checked before it is stored.** Version 1, at most 300 rooms, ids and titles of a
+  bounded length, a known kind, an avatar only as an `https` address; anything else is `INVALID`. Fields
+  the type does not name are dropped, so the web cannot park other data in the App Group.
+- **The credential is read here, not sent by the web.** `readShareCredential` returns the cloud token,
+  `authId`, `accountId`, `identityId`, the user id in that cloud, the socket address, the user agent and
+  the device id — the inputs of the signed `auth.switch` — but only when the selected cloud and place are
+  the snapshot's, and never for the relay. It reads the native session, so it works when native owns the
+  session. A snapshot without a matching credential is stored without one, and the old credential is
+  deleted.
+- **Where it goes.** The snapshot is `<group>/ShareDestinations/<app bundle id>/snapshot.json`, written
+  atomically, readable after first unlock. The credential is one generic-password item, service
+  `<app bundle id>.share-credential`, in the access group named by the `ChaticShareKeychainGroup`
+  Info.plist key (`$(AppIdentifierPrefix)<app bundle id>.share`, one per build), accessible after first unlock on this
+  device only.
+- **The app's vault does not move.** The app's `keychain-access-groups` list its own group first, which
+  keeps it the default group for every keychain call that names none — the vault among them — and the
+  shared group second. The extension lists only the shared group.
+- **`null` clears both**, which the web sends when its signed-in shell goes away. That message rarely
+  outlives a sign-out, because the session end restarts the JS context at once, so the shell clears both
+  itself first: `restartOnSessionEnd` awaits `saveDestinations(null, null)`, for at most two seconds,
+  before the restart. A write whose keychain step fails answers `INTERNAL`; the web logs it and writes
+  again on the next change.
+- **One write at a time.** A save reads the user agent from the WebView before it writes, so a `null`
+  sent right after it could otherwise land first; the handler runs the requests in the order they came.
+- **Every room must belong to the snapshot's cloud.** A row of another cloud could not be sent with this
+  credential, so it makes the snapshot `INVALID`; the web leaves such rows out before it writes.
+
+The extension treats a snapshot older than 30 days, or a credential whose cloud and place are not the
+snapshot's, as missing (`ShareIntakeCore.isFresh`, `credentialMatches`).
+
 ## Logging
 
 The handler, and the Android intake in logcat, log counts only — how many items, how many refused,
-whether there was text. What someone
+whether there was text, how many rooms a snapshot held and whether a credential went with it. What someone
 shares can say more about them than a log should hold.

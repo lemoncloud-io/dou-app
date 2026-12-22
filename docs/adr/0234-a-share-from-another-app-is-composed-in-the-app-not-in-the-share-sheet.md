@@ -1,6 +1,6 @@
 # ADR-0234: A share from another app is composed in the app, not in the share sheet
 
-> Status: Accepted · Decided: 2026-10-26
+> Status: Superseded on iOS by [ADR-0451](./0451-the-ios-share-sheet-sends-to-cached-rooms-and-falls-back-to-the-app.md) · Decided: 2026-10-26
 > · Scope: `libs/app-messages/src/types/model/share-intake.ts` · `apps/mobile` (share intake: the iOS
 > Share Extension target, the Android `ACTION_SEND` intake, `ShareIntakeBridge`, `shareIntakeHandlers`)
 > · `apps/web/src/app/features/share/**` · `apps/web/src/app/bridge/shareIntake.ts`

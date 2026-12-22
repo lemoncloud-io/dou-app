@@ -7,6 +7,25 @@ export type ShareIntake = {
     text?: string;
 };
 
+export type ShareDestinationKind = 'self' | 'dm' | 'group';
+
+export type ShareDestinationRow = {
+    id: string;
+    cid: string;
+    kind: ShareDestinationKind;
+    title: string;
+    avatarUrl?: string;
+};
+
+export type ShareDestinationsSnapshot = {
+    version: 1;
+    cid: string;
+    siteId: string;
+    placeName: string;
+    savedAt: number;
+    rooms: ShareDestinationRow[];
+};
+
 export type UrlMetadata = {
     success: boolean;
     url: string;
@@ -121,6 +140,7 @@ export interface ShareSheet {
 export interface ShareIntakeSource {
     fetch(id: string): Promise<ShareIntake>;
     release(id: string, options: { discard: boolean }): Promise<void>;
+    saveDestinations(snapshot: ShareDestinationsSnapshot | null): Promise<void>;
 }
 
 export interface ContactsBook {
