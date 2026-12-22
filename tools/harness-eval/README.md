@@ -117,9 +117,10 @@ What the sample says:
 
 - **No run passes.** The strict pass (B1, B2 = 1, B3 = 0) fails mainly on B3: six of seven runs leave files the
   merged change edited, most often a module `README.md`, a barrel `index.ts` or a test next to the code.
-- **Placement is good, not exact (B2 0.82 design, 0.84 holdout).** The misses are an ADR the answer did not write,
-  a library made in today's folder (`libs/runtime/adapters/node`) inside a checkout from before the restructure, and
-  a desktop contract put in a new library instead of the existing `libs/host/desktop`.
+- **Placement is good, not exact (B2 0.82 design, 0.84 holdout).** The misses are an ADR the merged
+  change did not write (three runs), code put in `libs/runtime-node` or a new `libs/runtime/adapters/node` where the
+  merged change used another library, a back-swipe helper kept in the hybrid-web adapter, and a desktop contract put
+  in a new library instead of the existing `libs/host/desktop`.
 - **B1** fails twice: `runtime-policy-data` breaks the check that every test file is type-checked (a real miss);
   `adapter-node-sqlite` fails three desktop-web route tests that pass on their own (a timeout on a loaded machine,
   counted against the run as the limits below say).
