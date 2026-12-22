@@ -98,7 +98,8 @@ join window filters it. When the record is ahead, it fetches the newest page thr
   already arriving — and asks once per number per cloud and channel. A number the newest page never
   carries (a deleted message) is not asked for again on every render. A fetch that fails gives its
   number back for the next change to either side.
-- **Entry costs one request, two at most.** It waits for the window's first read — of this room, not
+- **Entry costs one newest page, two at most.** Older requests follow only when that page stops short of the cache
+  ([runtime data docs](../../../../../libs/runtime/core/docs/data/README.md#a-newest-page-that-stops-above-the-cache)). It waits for the window's first read — of this room, not
   the one a switch without a remount just left — and for the socket to verify, leaves a cold room to
   the prime, and joins the fetch already in flight, so on entry it shares the entry refresh's request
   instead of adding one. The number it asked for is remembered per mount, so a number the newest page

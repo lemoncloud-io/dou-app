@@ -80,7 +80,7 @@ describe('useForegroundChatRefresh — 포그라운드/진입 시 채팅 갭 보
             { id: 'ch-1', lastNo: 7, minNo: 0, messages: [] },
             { cid: 'cloud-a' }
         );
-        expect(fetchRoomFeed).toHaveBeenCalledWith('cloud-a', 'ch-1', { cache: 'hit', fresh: false });
+        expect(fetchRoomFeed).toHaveBeenCalledWith('cloud-a', 'ch-1', { cache: 'hit', fresh: false, knownNo: 7 });
     });
 
     it('cold 캐시(빈 방)면 fetch하지 않는다 — 첫 fetch는 usePrimeChat 소유', async () => {
@@ -103,7 +103,7 @@ describe('useForegroundChatRefresh — 포그라운드/진입 시 채팅 갭 보
 
         await fireForeground();
 
-        expect(fetchRoomFeed).toHaveBeenCalledWith('cloud-a', 'ch-1', { cache: 'hit', fresh: true });
+        expect(fetchRoomFeed).toHaveBeenCalledWith('cloud-a', 'ch-1', { cache: 'hit', fresh: true, knownNo: 7 });
     });
 
     it('미인증이면 진입(entry effect)에서는 refetch하지 않는다 — 콜드스타트 보호', async () => {
@@ -128,7 +128,7 @@ describe('useForegroundChatRefresh — 포그라운드/진입 시 채팅 갭 보
 
         await fireForeground();
 
-        expect(fetchRoomFeed).toHaveBeenCalledWith('cloud-a', 'ch-1', { cache: 'hit', fresh: true });
+        expect(fetchRoomFeed).toHaveBeenCalledWith('cloud-a', 'ch-1', { cache: 'hit', fresh: true, knownNo: 7 });
     });
 
     it('refetch 실패는 조용히 로깅만 하고 전파하지 않는다', async () => {

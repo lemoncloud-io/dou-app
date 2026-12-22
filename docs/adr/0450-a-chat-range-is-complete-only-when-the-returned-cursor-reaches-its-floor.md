@@ -1,7 +1,7 @@
 # ADR-0450: A chat range is complete only when the returned cursor reaches its floor
 
 > Status: Accepted · Decided: 2026-12-22 · Implemented: `fix/payload-size-limit-feed-walk`
-> · Scope: `libs/core/data/repositories`, `libs/runtime/react` (`useChatFeed`), `apps/web`'s chat catch-up,
+> · Scope: `libs/core/data/repositories`, `libs/runtime/core` (`runtime.sync`), `libs/runtime/react` (`useChatFeed`), `apps/web`'s chat catch-up,
 > `apps/desktop-web`'s room feed, `libs/agent-tools`
 > · Builds on: [ADR-0206](./0206-the-chat-cache-is-read-first-and-a-feed-page-vouches-for-its-whole-range.md) (what a page proves)
 
@@ -41,6 +41,15 @@ hole fill, the web catch-up and the agent tools all use it.
 - **The desktop fetches holes by itself** (`fillHoles`), because it draws no divider to press. The record
   of holes asked for and the limit of 50 requests belong to the room, not to a screen: a room and its open
   thread read the same holes.
+- **A room's newest page is followed down behind the screen** when it is fetched on entry, on a return to
+  the foreground, when the channel's head moves and at the tap on home: to the 20 numbers it asked for, and
+  to the cache when 10 numbers or fewer would be left between them. "The cache" is its newest number from
+  before the page was written; read after, it is the head and hides the hole. The first request does not wait
+  for that read, and the caller gets the first page as soon as it lands.
+- **That walk runs in the page, not in `fetchRoomFeed`.** On the phone `fetchRoomFeed` runs in the app's
+  process and the screen in the web view, so a record of an interrupted walk kept there would never be
+  drawn. Running it in the page needs no field added to the contract between them, and it works behind an
+  app shell already installed, which a new web version cannot update.
 - **The agent tools fail rather than list a hole**: a read whose walk did not finish is an error.
 
 ## Alternatives
@@ -48,6 +57,8 @@ hole fill, the web catch-up and the agent tools all use it.
 - **Hide it in `ChatRepository.refreshList`.** Every caller would get whole ranges with no change, but
   scrolling up would wait for a full page where a part is enough, and a caller could not stop a walk or
   see that one had stopped.
+- **Walk in `fetchRoomFeed` and send the interrupted range to the page.** It needs a new optional field, and
+  an installed app shell would neither walk nor send it until it is updated.
 - **Judge by the row count.** Wrong in both directions: deletions make a full answer short, and hidden
   rows make a cut one look full.
 - **Lower the threshold for drawing a gap to one number.** Every deletion would flash a divider.
@@ -55,13 +66,12 @@ hole fill, the web catch-up and the agent tools all use it.
 ## Consequences
 
 - Against a server that cuts, a range costs as many requests as it was cut into. Against one that does not,
-  the count is unchanged, except on the desktop, which now sends requests for holes it used to leave.
+  the count is unchanged, except where a hole used to be left: on the desktop, and on a room entry that
+  stops just above the cache.
 - A walk that fails on its first request records nothing: nothing new is known about the range.
 - The record is lost on relaunch, as the answered ranges are. A hole of up to 10 numbers left by a stopped
   walk is then hidden until a re-check or a fill passes over it.
-- A page fetched for something other than a range, such as the newest page on entering a room, is still one
-  request. On apps/web a cut one can leave a hole of up to 10 numbers above the cache that nothing marks,
-  when it lands before the catch-up reads what the cache holds. An answer of a fixed length can leave the
-  same hole today; a cut one makes it likelier.
+- An answer of a fixed length already left a hole of up to 10 numbers when the head was 21 to 30 numbers
+  past the cache; a room entry now sends one more request in that case.
 - The sync library's own reconnect catch-up already follows the cursor of every page that carries rows, down to its own
   floor, and is not changed.

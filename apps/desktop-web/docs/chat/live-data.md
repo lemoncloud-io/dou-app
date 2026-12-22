@@ -56,8 +56,8 @@ filed under every place.
 ([runtime data docs](../../../../libs/runtime/core/docs/data/README.md#the-room-feed--usechatfeed)), the same
 core apps/web builds its room on. The desktop picks its policy by parameter: unsent rows in the window
 (`includeUnsent`), the paging depth remembered per cloud, account and channel (`windowMemory`, read only for
-the thread panel), and paging past runs of deleted messages from the channel head (`pagePastEmpty`,
-`headChatNo`). What stays in the binder is the sort, `loadOlder`'s result for the thread root lookup, and the
+the thread panel), paging past runs of deleted messages from the channel head (`pagePastEmpty`,
+`headChatNo`), and fetching the numbers missing between two rows of the window (`fillHoles`). What stays in the binder is the sort, `loadOlder`'s result for the thread root lookup, and the
 freshness bridge to the channel record below. The feed observes a channel's newest `limit` rows, descending by `chat_no`, and widens the window by
 `LOAD_MORE_SIZE` for each older page, so the freshly cached page is read back in. Paging past deleted
 messages is in [feed-windowing.md](./feed-windowing.md).
@@ -75,6 +75,10 @@ messages is in [feed-windowing.md](./feed-windowing.md).
   and number so a target the feed cannot show (a deleted or thread-only message) is not refetched every
   render; a failed fetch gives the guard back, so the next chance (a cache emission, a newer number, a
   reopen) tries again, and a persistent failure costs one request per chance, not a loop.
+- **Missing numbers in the window are fetched, not drawn.** The sidebar's preview fetch can put the newest
+  rows in the cache first, so the check above finds nothing newer while the numbers under them are missing;
+  a server that cuts an answer short leaves the same. `fillHoles` asks for them, and the desktop has no gap
+  divider to press instead. A number deleted on the server is asked for once per app run.
 - **A cold room is not an empty room.** The cache reads empty before the first page lands. The feed
   stays loading until the room's prime settles, then trusts empty after `EMPTY_SETTLE_MS`; on a socket
   that never verifies it gives up after `UNVERIFIED_CEILING_MS` and offers a retry instead of a skeleton

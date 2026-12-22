@@ -105,21 +105,26 @@ Constraints that keep this cheap and correct:
   applied only while the selection is still the cloud it was read in, and the walk checks before each older
   page that the cloud and uid are unchanged, because a baseline from one cloud would read as "already have
   everything" in another.
-- **Not closed:** a hole whose newest rows reached the cache before the head moved, and a walk cut short by
-  a switch or a failed page. The head they were started for is spent, so neither is walked again until the
-  room is opened.
+- **Not closed here:** a hole whose newest rows reached the cache before the head moved, and a walk cut short
+  by a switch or a failed page. The head they were started for is spent, so this hook walks neither again.
+  When the rows came from entering the room, the entry's own fetch closes a hole of up to 10 numbers
+  ([runtime data docs](../../../../libs/runtime/core/docs/data/README.md#a-newest-page-that-stops-above-the-cache)); a larger one,
+  and any a stopped walk left, shows in the room as a gap that fills when it is scrolled to.
 
 ### Catch-up bounds (`hooks/chatCatchUp.ts`)
 
 The server counts a page down from a cursor and returns the lowest number it counted; the gap is closed
 when that cursor reaches the cache's newest row plus one, and 0 means the start of history.
 
-| Value                            | Meaning                                                                                                                                                        |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CATCH_UP_LIMIT` = 30            | Newest page: deep enough to reach a previewable message past a reaction burst, and more than two screens for a room opened later                               |
-| `CATCH_UP_OLDER_LIMIT` = 50      | Each older page                                                                                                                                                |
-| `CATCH_UP_MAX_OLDER_PAGES` = 5   | At most 280 messages behind the newest page; a larger hole is filled when the room is opened and scrolled                                                      |
-| `CATCH_UP_OLDER_CONCURRENCY` = 2 | Older pages in flight across all rooms; after a long absence every room walks at once, and a 40-room place would otherwise put them all on the socket together |
+| Value                            | Meaning                                                                                                                                                                  |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `CATCH_UP_LIMIT` = 30            | Newest page: deep enough to reach a previewable message past a reaction burst, and more than two screens for a room opened later                                         |
+| `CATCH_UP_OLDER_LIMIT` = 52      | The most numbers one older page asks for: (250 + 10) / 5, so the bound and the 10 numbers below it take no more than five requests                                       |
+| `CATCH_UP_MAX_NUMBERS` = 250     | How far below the newest page the walk goes. If 10 numbers or fewer would be left, it closes them too, since no gap would show; a larger rest shows as a gap in the room |
+| `CATCH_UP_OLDER_CONCURRENCY` = 2 | Older pages in flight across all rooms; after a long absence every room walks at once, and a 40-room place would otherwise put them all on the socket together           |
+
+A server may cut an answer short by size, so the bound counts numbers, not pages: against such a server the
+same 250 numbers take more requests.
 
 A room the cache holds nothing of gets its newest page only: it has history, not a hole, and walking every
 such room would pull the bound for each one on a fresh install. A cursor that does not move down stops the
