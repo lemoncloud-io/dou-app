@@ -56,7 +56,8 @@ import { DmInviteFooter } from '../components/DmInviteFooter';
 import { EmojiPickerSheet } from '../components/EmojiPickerSheet';
 import { MemberProfileDialog } from '../components/MemberProfileDialog';
 import { MessageDetailDialog } from '../components/MessageDetailDialog';
-import { MessageActionSheet } from '../components/MessageActionSheet';
+import { findMessageAnchor, MessageContextMenu, type MessageContextMenuAnchor } from '../components/MessageContextMenu';
+import { MessageShareSheet } from '../../share/components/MessageShareSheet';
 import { ReactionDetailSheet } from '../components/ReactionDetailSheet';
 import { RoomIntro } from '../components/RoomIntro';
 import { RoomSkeleton } from '../components/RoomSkeleton';
@@ -101,7 +102,7 @@ import { FeedLoadFailed } from '../components/FeedLoadFailed';
 import { GapDivider } from '../components/GapDivider';
 import { chatGapKey, type ChatGap } from '../hooks/useRoomChats';
 import { copyMessageToClipboard } from '../utils/copyMessageToClipboard';
-import { canOpenMessageActions, hasMessageText } from '../utils/messageActions';
+import { canOpenMessageActions, canShareMessage, hasMessageText } from '../utils/messageActions';
 import { resolveUserName, type DisplayNameSources } from '../utils/displayName';
 import { chatPlainText, deleteConfirmQuote } from '../utils/messagePlainText';
 import { isSendKey } from '../utils/composerEnter';
@@ -166,6 +167,9 @@ export const ChannelRoomPage = () => {
     const [content, setContent] = useComposerDraft(channelId || 'default');
     const [expandedMessage, setExpandedMessage] = useState<{ content: string; ownerName: string } | null>(null);
     const [actionMessage, setActionMessage] = useState<ClientChatView | null>(null);
+    const [menuAnchor, setMenuAnchor] = useState<MessageContextMenuAnchor | null>(null);
+    const [shareTarget, setShareTarget] = useState<{ message: ClientChatView; session: number } | null>(null);
+    const [shareOpen, setShareOpen] = useState(false);
     const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
     const [reactorTarget, setReactorTarget] = useState<{ messageId: string; key: string } | null>(null);
     const [isCopyingMessage, setIsCopyingMessage] = useState(false);
@@ -770,7 +774,16 @@ export const ChannelRoomPage = () => {
 
     const handleOpenMessageActions = (message: ClientChatView) => {
         if (!canOpenMessageActions(message)) return;
+        setMenuAnchor(findMessageAnchor(messageRowKey(message)));
         setActionMessage(message);
+    };
+
+    const handleShareAction = () => {
+        const target = actionMessage;
+        setActionMessage(null);
+        if (!target) return;
+        setShareTarget(prev => ({ message: target, session: (prev?.session ?? 0) + 1 }));
+        setShareOpen(true);
     };
 
     const handleCopyMessage = async (message?: ClientChatView | null) => {
@@ -1355,6 +1368,7 @@ export const ChannelRoomPage = () => {
                                                         <StackInRow
                                                             key={messageRowKey(message)}
                                                             data-chat-no={message.chatNo}
+                                                            data-message-key={messageRowKey(message)}
                                                             enter={
                                                                 (!!message.isPending && message.isOwner) ||
                                                                 (stackInArrivals.has(messageRowKey(message)) &&
@@ -1582,23 +1596,42 @@ export const ChannelRoomPage = () => {
                 />
             )}
 
-            <MessageActionSheet
+            <MessageContextMenu
                 open={!!actionMessage && !emojiPickerOpen}
+                anchor={menuAnchor}
+                mine={!!actionMessage?.isOwner}
                 fileMessage={actionMessage}
                 onOpenChange={open => !open && setActionMessage(null)}
                 tallies={actionMessage?.id ? reactions.get(actionMessage.id) : undefined}
                 canReact={!!actionMessage?.chatNo}
                 canReply={!!actionMessage?.chatNo}
                 canModify={!!actionMessage && canModifyMessage(actionMessage, actionMessage.isOwner)}
+                canShare={!!actionMessage && canShareMessage(actionMessage)}
                 hasText={!!actionMessage && hasMessageText(actionMessage)}
                 isCopying={isCopyingMessage}
                 onPickEmoji={handlePickEmoji}
                 onMoreEmoji={() => setEmojiPickerOpen(true)}
                 onCopy={() => void handleCopyMessage(actionMessage)}
                 onReply={handleReplyAction}
+                onShare={handleShareAction}
                 onEdit={handleEditAction}
                 onDelete={handleDeleteAction}
             />
+            {shareTarget && (
+                <MessageShareSheet
+                    key={shareTarget.session}
+                    open={shareOpen}
+                    onOpenChange={setShareOpen}
+                    message={shareTarget.message}
+                    authorName={
+                        (shareTarget.message.ownerId && profileMap.get(shareTarget.message.ownerId)?.nick) ||
+                        (shareTarget.message.ownerId === userId ? t('share.message.me') : shareTarget.message.ownerName)
+                    }
+                    placeId={channel?.sid}
+                    roomTitle={roomTitle}
+                    formatTime={formatTime}
+                />
+            )}
             <ConfirmDialog
                 open={!!editing.deleteTarget}
                 onOpenChange={open => !open && editing.cancelDelete()}

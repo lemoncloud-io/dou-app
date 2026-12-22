@@ -1,4 +1,4 @@
-import { chatMediaItems, type ChatFileSlot } from '@chatic/runtime-react';
+import { chatMediaItems, isPendingUploadSlot, type ChatFileSlot } from '@chatic/runtime-react';
 
 import type { ClientChatView } from '../types';
 
@@ -29,3 +29,34 @@ export const audioFileOf = (
         file => file.audio && file.state === 'ready' && !!file.url
     );
 };
+
+export interface ResendAttachment extends ChatFileSlot {
+    readonly url: string;
+    readonly preview?: string;
+}
+
+export const resendableAttachments = (
+    message: Pick<ClientChatView, 'cid' | 'upload$$' | 'chatNo' | 'hidden'>
+): ResendAttachment[] => {
+    if (message.hidden || !message.chatNo) return [];
+    return (message.upload$$ ?? []).flatMap((slot, index): ResendAttachment[] => {
+        if (isPendingUploadSlot(slot) || slot.status === 'failed' || slot.error || !slot.orgUrl) return [];
+        return [
+            {
+                key: `${message.cid}/${slot.id ?? index}`,
+                ...(slot.id ? { uploadId: slot.id } : {}),
+                ...(slot.name ? { name: slot.name } : {}),
+                ...(slot.contentSize !== undefined ? { size: slot.contentSize } : {}),
+                ...(slot.contentType ? { contentType: slot.contentType } : {}),
+                ...(slot.thumbUrl ? { preview: slot.thumbUrl } : {}),
+                url: slot.orgUrl,
+                state: 'ready',
+            },
+        ];
+    });
+};
+
+export const canShareMessage = (
+    message: Pick<ClientChatView, 'cid' | 'content' | 'upload$$' | 'chatNo' | 'hidden'>
+): boolean =>
+    !message.hidden && !!message.chatNo && (hasMessageText(message) || resendableAttachments(message).length > 0);

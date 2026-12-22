@@ -39,7 +39,8 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ReactionChips } from '../components/ReactionChips';
 import { MessageText } from '../components/MessageText';
 import { MessageImages } from '../components/MessageImages';
-import { MessageActionSheet } from '../components/MessageActionSheet';
+import { findMessageAnchor, MessageContextMenu, type MessageContextMenuAnchor } from '../components/MessageContextMenu';
+import { MessageShareSheet } from '../../share/components/MessageShareSheet';
 import { MemberProfileDialog } from '../components/MemberProfileDialog';
 import { MessageDetailDialog } from '../components/MessageDetailDialog';
 import { ReactionDetailSheet } from '../components/ReactionDetailSheet';
@@ -47,6 +48,7 @@ import { EmojiPickerSheet } from '../components/EmojiPickerSheet';
 import {
     useChannel,
     useChannelJoins,
+    useChannelTitle,
     useChannelMembers,
     useChannelProfiles,
     useChatInputLock,
@@ -61,7 +63,7 @@ import {
 import { canStartDmFromProfile, channelKindOf, isRoomOwner, profilePlaceOf } from '../lib';
 import type { ClientChatView, DomainChat } from '../types';
 import { copyMessageToClipboard } from '../utils/copyMessageToClipboard';
-import { canOpenMessageActions, hasMessageText } from '../utils/messageActions';
+import { canOpenMessageActions, canShareMessage, hasMessageText } from '../utils/messageActions';
 import { chatPlainText, deleteConfirmQuote } from '../utils/messagePlainText';
 import { isSendKey } from '../utils/composerEnter';
 import { resolveChatOwnerName, resolveUserName, type DisplayNameSources } from '../utils/displayName';
@@ -122,6 +124,9 @@ export const ThreadPage = () => {
 
     const [content, setContent] = useComposerDraft(draftScope);
     const [actionMessage, setActionMessage] = useState<ClientChatView | null>(null);
+    const [menuAnchor, setMenuAnchor] = useState<MessageContextMenuAnchor | null>(null);
+    const [shareTarget, setShareTarget] = useState<{ message: ClientChatView; session: number } | null>(null);
+    const [shareOpen, setShareOpen] = useState(false);
     const [expandedMessage, setExpandedMessage] = useState<{ content: string } | null>(null);
     const [pickerOpen, setPickerOpen] = useState(false);
     const [reactorTarget, setReactorTarget] = useState<{ messageId: string; key: string } | null>(null);
@@ -155,6 +160,11 @@ export const ThreadPage = () => {
     });
     const { profileMap } = useChannelProfiles(profilePlaceOf(channel, selectedSiteId), activeMemberIds);
     const dmPeer = useDmPeer(channel, members, profileMap, userId);
+    const roomTitle = useChannelTitle(channel, {
+        joinNick: myJoin?.nick,
+        peerNick: dmPeer?.profileNick,
+        peerCloudName: dmPeer?.cloudName,
+    });
 
     const chatParams = useMemo(
         () => ({
@@ -589,6 +599,20 @@ export const ThreadPage = () => {
         if (target) editing.startEdit(target);
     };
 
+    const openMessageMenu = (message: ClientChatView) => {
+        if (!canOpenMessageActions(message)) return;
+        setMenuAnchor(findMessageAnchor(message.id));
+        setActionMessage(message);
+    };
+
+    const handleShareAction = () => {
+        const target = actionMessage;
+        setActionMessage(null);
+        if (!target) return;
+        setShareTarget(prev => ({ message: target, session: (prev?.session ?? 0) + 1 }));
+        setShareOpen(true);
+    };
+
     const handleDeleteAction = () => {
         const target = actionMessage;
         setActionMessage(null);
@@ -692,7 +716,7 @@ export const ThreadPage = () => {
     };
 
     const renderRow = (message: ClientChatView) => (
-        <div key={message.id} data-chat-no={message.chatNo}>
+        <div key={message.id} data-chat-no={message.chatNo} data-message-key={message.id}>
             <ChannelMessageRow
                 message={message}
                 mentionViewer={mentionViewer}
@@ -708,7 +732,7 @@ export const ThreadPage = () => {
                 }
                 time={formatTime(message.timestamp)}
                 read={{ show: false, isReady: false, readCount: 0, unreadCount: 0 }}
-                onLongPress={() => canOpenMessageActions(message) && setActionMessage(message)}
+                onLongPress={() => openMessageMenu(message)}
                 onExpand={() => setExpandedMessage({ content: chatPlainText(message) })}
                 onRetry={() => undefined}
                 onDelete={() => undefined}
@@ -869,23 +893,42 @@ export const ThreadPage = () => {
                 />
             )}
 
-            <MessageActionSheet
+            <MessageContextMenu
                 open={!!actionMessage && !pickerOpen}
+                anchor={menuAnchor}
+                mine={!!actionMessage?.isOwner}
                 fileMessage={actionMessage}
                 onOpenChange={open => !open && setActionMessage(null)}
                 tallies={actionMessage?.id ? reactions.get(actionMessage.id) : undefined}
                 canReact={canReact}
                 canReply={false}
                 canModify={canModify}
+                canShare={!!actionMessage && canShareMessage(actionMessage)}
                 hasText={!!actionMessage && hasMessageText(actionMessage)}
                 isCopying={isCopying}
                 onPickEmoji={handlePickEmoji}
                 onMoreEmoji={() => setPickerOpen(true)}
                 onCopy={() => void handleCopy()}
                 onReply={() => undefined}
+                onShare={handleShareAction}
                 onEdit={handleEditAction}
                 onDelete={handleDeleteAction}
             />
+            {shareTarget && (
+                <MessageShareSheet
+                    key={shareTarget.session}
+                    open={shareOpen}
+                    onOpenChange={setShareOpen}
+                    message={shareTarget.message}
+                    authorName={
+                        (shareTarget.message.ownerId && profileMap.get(shareTarget.message.ownerId)?.nick) ||
+                        (shareTarget.message.ownerId === userId ? t('share.message.me') : shareTarget.message.ownerName)
+                    }
+                    placeId={channel?.sid}
+                    roomTitle={roomTitle}
+                    formatTime={formatTime}
+                />
+            )}
             <ConfirmDialog
                 open={!!editing.deleteTarget}
                 onOpenChange={open => !open && editing.cancelDelete()}

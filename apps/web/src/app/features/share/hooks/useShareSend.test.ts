@@ -21,6 +21,8 @@ const mockReadPhotos = jest.fn();
 jest.mock('../../../bridge/attachmentPicker', () => ({
     attachmentPicker: { readPhotos: (...args: unknown[]) => mockReadPhotos(...args) },
 }));
+const mockHaptic = jest.fn();
+jest.mock('../../../bridge/haptics', () => ({ haptics: { play: (kind: string) => mockHaptic(kind) } }));
 const mockNavigate = jest.fn();
 jest.mock('react-router-dom', () => ({ useNavigate: () => mockNavigate }));
 const mockToast = jest.fn();
@@ -164,6 +166,21 @@ describe('useShareSend', () => {
 
         expect(mockToast).toHaveBeenCalledWith({ title: 'share.sentMany|{"count":2}', description: undefined });
         expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true });
+    });
+
+    it('hands back to the sheet after several rooms instead of going home, when asked to', async () => {
+        const onSentMany = jest.fn();
+        const hook = renderHook(() => useShareSend(intakeId, { onSentMany }));
+        hook.result.current.register('a', jest.fn().mockResolvedValue(undefined));
+        hook.result.current.register('b', jest.fn().mockResolvedValue(undefined));
+
+        await act(async () =>
+            hook.result.current.send({ destinations: [room('a'), room('b')], files: [file('a.pdf')], content: '' })
+        );
+
+        expect(onSentMany).toHaveBeenCalledTimes(1);
+        expect(mockNavigate).not.toHaveBeenCalled();
+        expect(mockHaptic).toHaveBeenCalledWith('success');
     });
 
     it('sends once, however many times send is pressed', async () => {

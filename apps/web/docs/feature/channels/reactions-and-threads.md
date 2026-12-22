@@ -83,12 +83,12 @@ would make the same gesture feel like two gestures depending on where the thumb 
 
 | Target        | Tap                  | Press and hold                     |
 | ------------- | -------------------- | ---------------------------------- |
-| message body  | —                    | `MessageActionSheet`               |
-| image tile    | `MediaViewer`        | `MessageActionSheet`               |
+| message body  | —                    | `MessageContextMenu`               |
+| image tile    | `MediaViewer`        | `MessageContextMenu`               |
 | reaction chip | toggle that reaction | `ReactionDetailSheet`              |
 | chip row `+`  | `EmojiPickerSheet`   | — (not a toggle, no pressed state) |
 
-A photo is a message, so its tiles open the same sheet the bubble does; the sheet leaves Copy and Edit
+A photo is a message, so its tiles open the same menu the bubble does; the menu leaves Copy and Edit
 out for a message with no text (`hasText`). A photo can therefore root a thread, and the thread page
 draws the root's images as its subject.
 
@@ -100,22 +100,44 @@ is deliberately not a general entry point: the chip row does not render without 
 only appears once a message has at least one — a strip reserved under every message would cost more
 vertical rhythm than it earns.
 
-`MessageActionSheet` holds a six-slot quick row (recents first, then the fixed `QUICK_REACTIONS`,
-then a fallback set), a "more" button into the full picker, and the thread and copy actions (copy
-only when the message has text). Its
-pressed state mirrors the chips, so tapping an emoji already reacted with sends `off`. **Who
-reacted is not in this sheet** — this one answers "what can I do to this message", the reactor sheet
-answers "who is in this reaction", and faces need room this list has not.
+### The lifted menu — `components/MessageContextMenu.tsx`
 
-The sheet also carries **edit and delete**, but only for a message of mine the server has settled —
+A long press lifts the message rather than sliding a sheet over it. The room dims, a copy of the
+pressed bubble (`cloneNode` of the `data-message-bubble` span inside the row marked `data-message-key`,
+or the whole row when it has none) is drawn in the bubble's own place with a shadow, the
+quick reaction row sits above it and the menu, 240 px wide and 16 px inside the screen's edges, hangs
+below it. Only the copy is drawn, so a room of hundreds of messages is not rendered again to open the
+menu. A message too low for the menu to fit under it is lifted, message and all
+(`layoutContextMenu`); the menu is never flipped above the message, because the reaction row already
+lives there. A message taller than half the screen is clipped to half.
+
+The menu holds a six-slot quick row (recents first, then the fixed `QUICK_REACTIONS`, then a fallback
+set), a "more" button into the full picker, and the rows. Its pressed state mirrors the chips, so
+tapping an emoji already reacted with sends `off`. **Who reacted is not in this menu** — this one
+answers "what can I do to this message", the reactor sheet answers "who is in this reaction", and
+faces need room this list has not.
+
+Motion follows the design system's tokens and nothing else: the copy rises with `base · emphasized`
+(FLIP from the row's rectangle), the dim fades in with `base · standard`, the reaction row and the menu
+pop from `scale(0.9)` with `base · spring`, the menu 40 ms after the row, and closing runs the same
+steps back with `fast · standard`. Only `transform` and `opacity` move. Under
+`prefers-reduced-motion` everything only fades, at `fast`. Opening plays the `impact` haptic, which
+reduced motion keeps. A row runs its action as the menu starts to close rather than after it.
+
+Focus moves to the first row when the menu opens and back to the pressed bubble when it closes; a
+focused composer is blurred first, since the menu can open over an open keyboard. The menu is a
+`role="menu"` with `data-state="open"` (`closed` while it fades out), which is what the back handler looks for, so the system back
+closes it as Escape does.
+
+The menu also carries **edit and delete**, but only for a message of mine the server has settled —
 `canModifyMessage` from `@chatic/data-*`, which the page computes so the room and the thread cannot
 reach different verdicts about the same message. Authorship stays this app's own `isOwner`, the
 value that already decides which side of the feed a bubble sits on.
 
-Those two break the sheet's constant row count, which existed so targets would not move under the
+Those two break the menu's constant row count, which existed so targets would not move under the
 thumb between long-presses. That was given up knowingly: the alternative was a second
 message-action surface on a phone. What the rule protected is kept as an **order** — thread, copy,
-edit, delete — and anything added later goes below. A message with no text has no Copy and no
+share, audio save and share, file share, edit, delete — with delete always last. A message with no text has no Copy and no
 Edit, so on my own photo Delete takes the slot Copy holds on text; the confirmation in front of the
 delete is what makes that acceptable (ADR-0136).
 

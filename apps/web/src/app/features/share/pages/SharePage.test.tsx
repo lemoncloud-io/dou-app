@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 
@@ -26,10 +26,9 @@ const mockSend = jest.fn();
 jest.mock('../hooks/useShareSend', () => ({
     useShareSend: () => ({ register: jest.fn(), send: mockSend, isSending: false }),
 }));
-const mockChangeCloud = jest.fn();
-const mockChangePlace = jest.fn();
-let mockCloud: Record<string, unknown>;
-jest.mock('../hooks/useShareCloud', () => ({ useShareCloud: () => mockCloud }));
+jest.mock('../hooks/useCurrentCloudName', () => ({ useCurrentCloudName: () => 'Acme' }));
+const mockHaptic = jest.fn();
+jest.mock('../../../bridge/haptics', () => ({ haptics: { play: (kind: string) => mockHaptic(kind) } }));
 let mockDestinations: Array<Record<string, unknown>>;
 jest.mock('../hooks/useShareDestinations', () => ({
     ...jest.requireActual('../hooks/useShareDestinations'),
@@ -54,22 +53,6 @@ const renderAt = (path: string) =>
 
 beforeEach(() => {
     jest.clearAllMocks();
-    mockCloud = {
-        clouds: [
-            { id: 'default', name: 'Dou home' },
-            { id: 'cloud-a', name: 'Acme' },
-        ],
-        places: [
-            { id: 'place-1', name: 'Team' },
-            { id: 'place-2', name: 'Ops' },
-        ],
-        selectedCloudId: 'cloud-a',
-        selectedPlaceId: 'place-1',
-        isRelay: false,
-        isSwitching: false,
-        changeCloud: mockChangeCloud.mockResolvedValue(true),
-        changePlace: mockChangePlace,
-    };
     mockDestinations = [
         { id: 'self', cid: 'cloud-a', kind: 'self', title: 'Notes' },
         { id: 'dm-1', cid: 'cloud-a', kind: 'dm', title: 'Alice' },
@@ -83,10 +66,10 @@ beforeEach(() => {
 const pdf = (name: string) => ({ uri: `${dir}/${name}`, name, type: 'application/pdf', size: 1, kind: 'file' });
 
 const pick = (...titles: string[]) => {
-    fireEvent.click(screen.getByRole('button', { name: /share\.to\b/ }));
     for (const title of titles) fireEvent.click(screen.getByRole('checkbox', { name: new RegExp(title) }));
-    fireEvent.click(screen.getByRole('button', { name: 'share.done' }));
 };
+
+const sendButton = () => screen.getByRole('button', { name: /^share\.send/ });
 
 describe('SharePage — what was shared', () => {
     it('lists the shared items and the shared text', async () => {
@@ -198,7 +181,7 @@ describe('SharePage — leaving', () => {
             target: { value: 'for the first share' },
         });
 
-        fireEvent.click(screen.getByRole('button', { name: 'next share' }));
+        fireEvent.click(screen.getByText('next share'));
 
         await screen.findByText(`${otherId}.pdf`);
         expect((screen.getByRole('textbox', { name: 'share.messagePlaceholder' }) as HTMLTextAreaElement).value).toBe(
@@ -251,7 +234,7 @@ describe('SharePage — sending', () => {
         fireEvent.change(screen.getByRole('textbox', { name: 'share.messagePlaceholder' }), {
             target: { value: ' look ' },
         });
-        fireEvent.click(screen.getByRole('button', { name: 'share.send' }));
+        fireEvent.click(sendButton());
 
         expect(mockSend).toHaveBeenCalledWith({
             destinations: [mockDestinations[1], mockDestinations[2]],
@@ -265,7 +248,7 @@ describe('SharePage — sending', () => {
         renderAt(`/share?id=${id}`);
         await screen.findByText('a.pdf');
 
-        expect(screen.getByRole('button', { name: 'share.send' })).toHaveProperty('disabled', true);
+        expect(sendButton()).toHaveProperty('disabled', true);
     });
 
     it('sends the first ten files and names the rest, and what the server refuses, as not sent', async () => {
@@ -285,7 +268,7 @@ describe('SharePage — sending', () => {
             /f11\.pdf, f12\.pdf, setup\.exe|setup\.exe.*f11\.pdf/
         );
         pick('General');
-        fireEvent.click(screen.getByRole('button', { name: 'share.send' }));
+        fireEvent.click(sendButton());
 
         expect(mockSend.mock.calls[0][0].files).toEqual(many.slice(0, 10));
     });
@@ -301,29 +284,9 @@ describe('SharePage — sending', () => {
         expect(screen.getByText(/share\.notSent/).textContent).toMatch(/clip\.aac/);
         expect(screen.getByText(/share\.notSent/).textContent).not.toMatch(/memo\.m4a/);
         pick('General');
-        fireEvent.click(screen.getByRole('button', { name: 'share.send' }));
+        fireEvent.click(sendButton());
 
         expect(mockSend.mock.calls[0][0].files).toEqual([memo, doc]);
-    });
-
-    it('keeps the picks a cancelled "To" list made from reaching the composer', async () => {
-        (fetchShareIntake as jest.Mock).mockResolvedValue({ items: [pdf('a.pdf')], refused: [] });
-        renderAt(`/share?id=${id}`);
-        await screen.findByText('a.pdf');
-
-        fireEvent.click(screen.getByRole('button', { name: /share\.to\b/ }));
-        fireEvent.click(screen.getByRole('checkbox', { name: /General/ }));
-        fireEvent.click(screen.getByRole('button', { name: 'share.cancel' }));
-
-        expect(screen.getByText('share.toPlaceholder')).toBeTruthy();
-    });
-
-    it('opens the "To" list as its own history entry, so back closes it', async () => {
-        (fetchShareIntake as jest.Mock).mockResolvedValue({ items: [pdf('a.pdf')], refused: [] });
-
-        renderAt(`/share?id=${id}&to=1`);
-
-        expect(await screen.findByRole('searchbox', { name: 'share.searchPlaceholder' })).toBeTruthy();
     });
 
     it('stops at five rooms', async () => {
@@ -334,15 +297,16 @@ describe('SharePage — sending', () => {
         pick('Notes', 'Alice', 'General', 'Design', 'Random', 'Support');
 
         expect(mockToast).toHaveBeenCalledWith({ title: 'share.limit|{"max":5}' });
-        expect(screen.queryByText(/Support/)).toBeNull();
+        expect(mockHaptic).toHaveBeenCalledWith('warning');
+        expect(screen.getByRole('checkbox', { name: /Support/ })).toHaveProperty('ariaChecked', 'false');
+        expect(screen.getByText('share.count|{"count":5,"max":5}')).toBeTruthy();
     });
 
-    it('finds a room by name in the "To" list', async () => {
+    it('finds a room by name', async () => {
         (fetchShareIntake as jest.Mock).mockResolvedValue({ items: [pdf('a.pdf')], refused: [] });
         renderAt(`/share?id=${id}`);
         await screen.findByText('a.pdf');
 
-        fireEvent.click(screen.getByRole('button', { name: /share\.to\b/ }));
         fireEvent.change(screen.getByRole('searchbox', { name: 'share.searchPlaceholder' }), {
             target: { value: 'des' },
         });
@@ -351,65 +315,54 @@ describe('SharePage — sending', () => {
     });
 });
 
-describe('SharePage — cloud and place', () => {
-    it('changes the cloud from its row', async () => {
+describe('SharePage — the sheet', () => {
+    it('is a sheet over the current cloud and place, with no cloud or place row', async () => {
         (fetchShareIntake as jest.Mock).mockResolvedValue({ items: [pdf('a.pdf')], refused: [] });
         renderAt(`/share?id=${id}`);
         await screen.findByText('a.pdf');
 
-        fireEvent.click(screen.getByRole('button', { name: /share\.cloud/ }));
-        fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Dou home/ }));
-
-        expect(mockChangeCloud).toHaveBeenCalledWith('default');
+        expect(screen.getByRole('dialog')).toBeTruthy();
+        expect(screen.getByText('share.subtitle|{"cloud":"Acme","max":5}')).toBeTruthy();
+        expect(screen.queryByText('share.cloud')).toBeNull();
+        expect(screen.queryByText('share.place')).toBeNull();
     });
 
-    it('drops the picked rooms once the place has changed', async () => {
+    it('lists notes to self first, then 1:1s, then channels, and counts the picks', async () => {
         (fetchShareIntake as jest.Mock).mockResolvedValue({ items: [pdf('a.pdf')], refused: [] });
-        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-        const tree = () => (
-            <QueryClientProvider client={client}>
-                <MemoryRouter initialEntries={[`/share?id=${id}`]}>
+        renderAt(`/share?id=${id}`);
+        await screen.findByText('a.pdf');
+
+        expect(screen.getAllByRole('checkbox').map(row => row.textContent)).toEqual([
+            'Notes',
+            'Alice',
+            'General',
+            'Design',
+            'Random',
+            'Support',
+        ]);
+        pick('Alice', 'General');
+        expect(screen.getByText('share.count|{"count":2,"max":5}')).toBeTruthy();
+        expect(sendButton().textContent).toBe('share.sendTo|{"count":2}');
+        expect(mockHaptic).toHaveBeenCalledWith('selection');
+    });
+
+    it('goes back to the screen it came from when closed', async () => {
+        (fetchShareIntake as jest.Mock).mockResolvedValue({ items: [pdf('a.pdf')], refused: [] });
+        render(
+            <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+                <MemoryRouter initialEntries={['/room', `/share?id=${id}`]} initialIndex={1}>
                     <Routes>
+                        <Route path="/" element={<p>home</p>} />
+                        <Route path="/room" element={<p>room</p>} />
                         <Route path="/share" element={<SharePage />} />
                     </Routes>
                 </MemoryRouter>
             </QueryClientProvider>
         );
-        const view = render(tree());
-        await screen.findByText('a.pdf');
-        pick('General');
-        expect(screen.getByText('General')).toBeTruthy();
-
-        mockChangePlace.mockResolvedValue(true);
-        fireEvent.click(screen.getByRole('button', { name: /share\.place/ }));
-        fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Ops/ }));
-        mockCloud = { ...mockCloud, selectedPlaceId: 'place-2' };
-        view.rerender(tree());
-
-        expect(mockChangePlace).toHaveBeenCalledWith('place-2');
-        await waitFor(() => expect(screen.getByText('share.toPlaceholder')).toBeTruthy());
-    });
-
-    it('keeps the picked rooms when the place switch fails', async () => {
-        (fetchShareIntake as jest.Mock).mockResolvedValue({ items: [pdf('a.pdf')], refused: [] });
-        mockChangePlace.mockResolvedValue(false);
-        renderAt(`/share?id=${id}`);
-        await screen.findByText('a.pdf');
-        pick('General');
-
-        fireEvent.click(screen.getByRole('button', { name: /share\.place/ }));
-        fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Ops/ }));
-
-        await waitFor(() => expect(mockChangePlace).toHaveBeenCalledWith('place-2'));
-        expect(screen.getByText('General')).toBeTruthy();
-    });
-
-    it('has no place row on Dou home, whose one place is chosen for the person', async () => {
-        mockCloud = { ...mockCloud, selectedCloudId: 'default', isRelay: true };
-        (fetchShareIntake as jest.Mock).mockResolvedValue({ items: [pdf('a.pdf')], refused: [] });
-        renderAt(`/share?id=${id}`);
         await screen.findByText('a.pdf');
 
-        expect(screen.queryByRole('button', { name: /share\.place/ })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'share.close' }));
+
+        expect(await screen.findByText('room')).toBeTruthy();
     });
 });
