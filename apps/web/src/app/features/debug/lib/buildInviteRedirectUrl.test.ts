@@ -92,6 +92,42 @@ describe('buildInviteRedirectUrl', () => {
         expect(url.searchParams.has('_backend')).toBe(false);
     });
 
+    describe('encoded links (/i?t=…)', () => {
+        const CODE = 'invt:910432:6f9a03e5-5e28-424e-bc1f-1ebdb34631eb';
+        const encodedLink = (payload: unknown, path = '/i') =>
+            `https://app-dev.chatic.io${path}?t=${Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url')}`;
+
+        it.each(['/i', '/i/'])('converts a cloud link on %s to the same URL as its share link', path => {
+            expect(buildInviteRedirectUrl(encodedLink({ c: CODE, a: 'uzjpiaey7a', s: 'dev' }, path))).toBe(
+                buildInviteRedirectUrl(SHARE_LINK)
+            );
+        });
+
+        it('converts a relay link into a `relay=1` redirect with no _backend', () => {
+            const url = new URL(buildInviteRedirectUrl(encodedLink({ c: CODE, r: 1 })));
+
+            expect(url.searchParams.get('code')).toBe(CODE);
+            expect(url.searchParams.get('relay')).toBe('1');
+            expect(url.searchParams.has('_backend')).toBe(false);
+            expect(url.searchParams.has('t')).toBe(false);
+        });
+
+        it('leaves a cloud link without an address unmarked, as the /i route does', () => {
+            expect(buildInviteRedirectUrl(encodedLink({ c: 'c' }))).toBe(
+                'https://dou-dev.chatic.io/?code=c&provider=invite&version=2'
+            );
+        });
+
+        it.each([
+            ['no token', 'https://app-dev.chatic.io/i'],
+            ['an unreadable token', 'https://app-dev.chatic.io/i?t=!!!'],
+            ['a truncated token', encodedLink({ c: CODE, r: 1 }).slice(0, -10)],
+            ['a payload without a code', encodedLink({ a: 'uzjpiaey7a', s: 'dev' })],
+        ])('rejects %s', (_, link) => {
+            expect(() => buildInviteRedirectUrl(link)).toThrow('t parameter');
+        });
+    });
+
     it('still requires code for a relay link', () => {
         expect(() => buildInviteRedirectUrl('https://app-dev.chatic.io/s?relay')).toThrow('code');
         expect(() => buildInviteRedirectUrl('https://app-dev.chatic.io/s')).toThrow('code');

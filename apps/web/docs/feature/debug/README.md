@@ -361,9 +361,11 @@ What the individual screens do:
   absolute `scheme://` input unchanged, so the cross-check presets can prove that the other channel's
   scheme does not capture this build. The log records what was sent; whether the app routed it is
   visible in the app.
-- **Invite link conversion** turns a share link into the redirect URL the web reads, through the same
-  `buildInviteEntryParams` the `/s` route uses, so the tool cannot drift from the app. Only the
-  absolute base is added, and it is editable to retarget any environment.
+- **Invite link conversion** turns an invite link into the redirect URL the web reads, through the same
+  builders the routes use, so the tool cannot drift from the app: `buildEncodedInviteEntryParams` for
+  an encoded link (`/i?t=…`, the form the server issues by default) and `buildInviteEntryParams` for a
+  share link (`/s?code=…`). Only the absolute base is added, and it is editable to retarget any
+  environment.
 - **Custom Zip** points the app's WebView at a custom web build. The app, not this screen, refuses it
   on a PROD build (the guard is native, on the baked build stage, so a compromised web bundle cannot
   unlock it); the screen disables Apply when the app reports it is not allowed. Turning it off is
