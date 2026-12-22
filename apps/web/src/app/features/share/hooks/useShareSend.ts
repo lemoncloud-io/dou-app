@@ -10,6 +10,7 @@ import { attachmentPicker } from '../../../bridge/attachmentPicker';
 import { haptics } from '../../../bridge/haptics';
 import { releaseShareIntake } from '../../../bridge/shareIntake';
 import { ROUTES } from '../../../routes/paths';
+import { viewRoomAction } from '../components/viewRoomAction';
 import type { ShareDestination } from './useShareDestinations';
 
 export type SendFiles = (files: ChatAttachmentSource[], options?: { content?: string }) => Promise<void>;
@@ -21,10 +22,10 @@ export interface ShareSendInput {
 }
 
 interface ShareSendOptions {
-    onSentMany?: () => void;
+    onSent?: () => void;
 }
 
-export const useShareSend = (intakeId: string | null, { onSentMany }: ShareSendOptions = {}) => {
+export const useShareSend = (intakeId: string | null, { onSent }: ShareSendOptions = {}) => {
     const { t } = useTranslation();
     const { toast } = useToast();
     const navigate = useNavigate();
@@ -44,6 +45,16 @@ export const useShareSend = (intakeId: string | null, { onSentMany }: ShareSendO
             }, 0);
         };
     }, [intakeId]);
+
+    const viewAction = useCallback(
+        (destination: ShareDestination) => {
+            const view = t('share.view');
+            return viewRoomAction(view, () =>
+                navigate(ROUTES.channels.room(destination.id), { state: { channel: destination.channel } })
+            );
+        },
+        [navigate, t]
+    );
 
     const register = useCallback((channelId: string, send: SendFiles) => {
         sendersRef.current.set(channelId, send);
@@ -93,13 +104,25 @@ export const useShareSend = (intakeId: string | null, { onSentMany }: ShareSendO
                     }
                 }
 
+                const failedRooms: ShareDestination[] = [];
                 for (const destination of destinations) {
                     const data = { cid: destination.cid, channelId: destination.id, files: sources.length };
                     const sendFiles = sendersRef.current.get(destination.id);
+                    const failed = () => {
+                        failedRooms.push(destination);
+                        const [first] = failedRooms;
+                        toast({
+                            title:
+                                failedRooms.length === 1
+                                    ? t('share.sendFailedIn', { room: first.title })
+                                    : t('share.sendFailedSome'),
+                            action: viewAction(first),
+                        });
+                    };
                     if (sources.length === 0) {
                         runtime.data
                             .sendChatInCloud(destination.cid, { channelId: destination.id, content })
-                            .catch((error: unknown) =>
+                            .catch((error: unknown) => {
                                 logger.warn(
                                     'chat.share_send_failed',
                                     `share: text to a ${destination.kind} room failed`,
@@ -107,18 +130,19 @@ export const useShareSend = (intakeId: string | null, { onSentMany }: ShareSendO
                                         error,
                                         ...data,
                                     }
-                                )
-                            );
+                                );
+                                failed();
+                            });
                     } else if (!sendFiles) {
                         logger.warn('chat.share_send_failed', 'share: a room lost its sender during the read', data);
-                        toast({ title: t('share.sendFailedSome') });
+                        failed();
                     } else {
                         sendFiles(sources, content ? { content } : {}).catch((error: unknown) => {
                             logger.warn('chat.share_send_failed', `share: send to a ${destination.kind} room failed`, {
                                 error,
                                 ...data,
                             });
-                            toast({ title: t('share.sendFailedSome') });
+                            failed();
                         });
                     }
                 }
@@ -126,21 +150,24 @@ export const useShareSend = (intakeId: string | null, { onSentMany }: ShareSendO
                 if (intakeId) void releaseShareIntake(intakeId, { discard: false });
                 if (destinations.length === 1) {
                     if (refusedNote) toast({ title: refusedNote });
-                    navigate(ROUTES.channels.room(destinations[0].id), {
-                        replace: true,
-                        state: { channel: destinations[0].channel },
-                    });
+                    const room = ROUTES.channels.room(destinations[0].id);
+                    if (window.location.pathname !== room) {
+                        navigate(room, { state: { channel: destinations[0].channel } });
+                    }
                 } else {
-                    toast({ title: t('share.sentMany', { count: destinations.length }), description: refusedNote });
-                    if (onSentMany) onSentMany();
-                    else navigate(ROUTES.home, { replace: true });
+                    toast({
+                        title: t('share.sentMany', { count: destinations.length }),
+                        description: refusedNote,
+                        action: viewAction(destinations[0]),
+                    });
                 }
+                onSent?.();
             } catch (error) {
                 logger.warn('chat.share_send_failed', 'share: the send stopped before it started', { error });
                 stay(t('share.sendFailed'));
             }
         },
-        [intakeId, navigate, onSentMany, toast, t]
+        [intakeId, navigate, onSent, toast, t, viewAction]
     );
 
     return { register, send, isSending };

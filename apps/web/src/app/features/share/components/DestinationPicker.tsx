@@ -16,6 +16,7 @@ interface DestinationPickerProps {
     destinations: ShareDestination[];
     isLoading: boolean;
     selected: string[];
+    sent?: string[];
     onChange: (ids: string[]) => void;
     max?: number;
     disabled?: boolean;
@@ -87,6 +88,7 @@ export const DestinationPicker = ({
     destinations,
     isLoading,
     selected,
+    sent = [],
     onChange,
     max = SHARE_DESTINATION_MAX,
     disabled = false,
@@ -109,7 +111,7 @@ export const DestinationPicker = ({
             onChange(selected.filter(pickedId => pickedId !== id));
             return;
         }
-        if (selected.includes(id)) return;
+        if (selected.includes(id) || sent.includes(id)) return;
         if (selected.length >= max) {
             shakeRow(rowOf(id));
             haptics.play('warning');
@@ -121,17 +123,21 @@ export const DestinationPicker = ({
         requestAnimationFrame(() => popCheck(rowOf(id)?.querySelector(':scope > button > span:last-child')));
     };
 
-    const row = (destination: ShareDestination) => (
-        <div key={destination.id} {...{ [ROW_ATTRIBUTE]: destination.id }}>
-            <SelectableUserItem
-                name={destination.title}
-                avatarSrc={destination.avatarSrc}
-                checked={selected.includes(destination.id)}
-                onToggle={next => toggle(destination.id, next)}
-                disabled={disabled}
-            />
-        </div>
-    );
+    const row = (destination: ShareDestination) => {
+        const alreadySent = sent.includes(destination.id);
+        return (
+            <div key={destination.id} {...{ [ROW_ATTRIBUTE]: destination.id }}>
+                <SelectableUserItem
+                    name={destination.title}
+                    {...(alreadySent ? { subtitle: t('share.alreadySent') } : {})}
+                    avatarSrc={destination.avatarSrc}
+                    checked={selected.includes(destination.id)}
+                    onToggle={next => toggle(destination.id, next)}
+                    disabled={disabled || alreadySent}
+                />
+            </div>
+        );
+    };
 
     return (
         <div className="flex min-h-0 flex-1 flex-col">

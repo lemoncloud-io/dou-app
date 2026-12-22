@@ -26,17 +26,17 @@ and nothing about how the shell copies or keeps the items.
 
 ## The shared contract
 
-### The id is all the URL carries
+### The id is what the URL carries
 
-`/share?id=` holds a share id and nothing else. The page asks the shell for that share with
+`/share?id=` holds a share id, and at most three hints beside it (§ Handed over by the share sheet). The page asks the shell for that share with
 `FetchShareIntake` and reads the answer as one of four states:
 
-| State     | When                                                                | What the page does                       |
-| --------- | ------------------------------------------------------------------- | ---------------------------------------- |
-| `loading` | The shell is still answering — Android may still be copying a video | A preparing spinner, for up to 10 min    |
-| `ready`   | The items, the refusals and any text                                | The rooms and the composer               |
-| `empty`   | No id, or a share the app no longer holds                           | Home, with a notice when an id was given |
-| `error`   | A timeout or the bridge dropping                                    | A retry                                  |
+| State     | When                                                                | What the page does                                              |
+| --------- | ------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `loading` | The shell is still answering — Android may still be copying a video | The rooms, and "preparing" where the items go, for up to 10 min |
+| `ready`   | The items, the refusals and any text                                | The rooms and the composer                                      |
+| `empty`   | No id, or a share the app no longer holds                           | Home, with a notice when an id was given                        |
+| `error`   | A timeout or the bridge dropping                                    | A retry                                                         |
 
 `GONE` and `INVALID` read as `empty`: a share already released is simply over, and an id the app never
 made has nothing behind it. Only a transient failure offers a retry.
@@ -62,8 +62,18 @@ no place selected yet, as when the app opens straight onto a share, lists the pl
 the room's place for a message shared from a room, otherwise the cloud's first place. The list comes
 from the rooms already cached on the device; only the send goes over the socket.
 
-`/share` is still a route of its own, so the screen the person was on is not drawn behind the sheet;
-closing goes back to it (`navigate(-1)`), or home when the share opened the app.
+The sheet opens over the screen the person was on — home when the share opened the app. A share link
+from the shell arrives as `OnNavigate`, and the push navigation hands any `/share` path to
+`ShareSheetHost` (`useShareSheetRequest`, mounted in the private shell) instead of navigating, so the
+screen underneath stays mounted and nothing is pushed onto the history. A `/share` URL loaded
+directly gives its query to the same host and gives way to home. Closing the sheet leaves the screen
+underneath as it was. A notification opened while the sheet is up closes it — the share is discarded as
+on any other way out — before landing in its room, so the room is never left under a sheet that may now
+list another place's rooms. Signing out unmounts the host and clears the request, so a share never comes
+back at the next sign-in.
+
+While the shell is still preparing the items, the rooms are already listed and can be picked; the
+items' place shows "preparing", and Send waits for them.
 
 The list is searchable by room name and takes up to five rooms — each one is its own upload of
 every file. Picking a room plays the `selection` haptic and pops its check (`fast · spring`); a sixth
@@ -72,6 +82,21 @@ shakes the row, plays `warning` and says the limit. The chips enter and move wit
 The preview names the items, as the documents picker's hold above the composer does; it does not draw
 photo thumbnails. Drawing one means reading the photo across the bridge before the person has decided
 anything, which is the cost that hold exists to avoid.
+
+### Handed over by the share sheet
+
+The phone's share sheet may try to send by itself and hand the rest over to this page. It says so in
+the URL, beside the id:
+
+| Hint   | Values                     | What the page does                                               |
+| ------ | -------------------------- | ---------------------------------------------------------------- |
+| `why`  | `partial`, `auth`, `video` | One line under the title saying why the app took over            |
+| `to`   | Room ids, comma-separated  | Those rooms start picked, up to the five-room limit              |
+| `sent` | Room ids, comma-separated  | Those rooms are listed as sent, cannot be picked, and leave `to` |
+
+The hints are read, never trusted: an unknown `why` shows nothing, a room id that is malformed or not
+in the list is dropped, each list stops at ten, and the person can change every pick. Only the id
+names something the shell holds. A page opened with no hints is the page as it always was.
 
 ### What is sent
 
@@ -91,14 +116,17 @@ Each picked room mounts the room's own attachment send (`useSendImages`, bound t
 is picked. Send starts every room's send and leaves at once — a file send resolves only when its uploads
 finish, which can take minutes, and it carries on after the page is gone. One room failing does not
 stop another; a failure lands as that room's failed row. A file send that fails before any row is
-written leaves nothing in the room, so the page says so with a notice instead. Every picked room must
+written leaves nothing in the room, so the page says so with a notice naming the room, with a **View**
+that opens it. A text-only send that fails gets the same notice as well as its failed row: the person has
+already left the sheet, and the row sits in a room they may not open. Every picked room must
 have its send mounted before anything is read — otherwise nothing is sent and the composer stays. Like any send whose screen was left before it
 settled, that row can be deleted but not retried: the runtime lets go of the files of a send nobody is
 attached to once it fails, rather than holding them for a screen that may never come back. After one
-room the page opens it, handing over the room's row as the home list does — the room is on screen
+room the page opens it — unless it is the room underneath, which is already on screen — handing over the room's row as the home list does — the room is on screen
 before its cache answers, so a refusal the sync layer records in that gap does not evict the reader
-from their own room until the cache has answered; after several it says how many and closes the
-sheet. Starting a send plays the `success` haptic.
+from their own room until the cache has answered, and it opens on top of the screen underneath, so
+back returns there; after several it closes the sheet, says how many, and offers **View**, which opens
+the first room. Starting a send plays the `success` haptic.
 
 ### Leaving
 
@@ -110,8 +138,8 @@ next pick — finds the folder a day old. A send under way keeps the copies even
 Close is disabled while the photos are being read, since discarding then would take the files out from
 under the send.
 
-A share that arrives while another is open starts a fresh page: the route is keyed by the share id, so
-no picks or message carry over, and the page it replaces is left — and its share discarded — like any
+A share that arrives while another is open starts a fresh page: the host keys the page by the share's
+query, so no picks or message carry over, and the page it replaces is left — and its share discarded — like any
 other.
 
 ### Guards that look redundant
@@ -123,8 +151,11 @@ other.
 - **A send runs once.** The first send sets a flag that stays set while the page leaves, because a second
   tap would otherwise send everything twice. Every way out that sends nothing resets it and hands the
   composer back as it was.
-- **One notice per send.** The toaster shows one notice at a time, so a failure in several rooms is one
-  "some rooms failed" notice, not one each; a second would replace the first at once.
+- **One notice per send.** The toaster shows one notice at a time, so the first room to fail is named,
+  and a second turns it into one "some rooms failed" notice rather than a notice each that would
+  replace the last at once. Its **View** stays on the first room that failed.
+- **Closing clears only its own share.** The sheet closes after its exit motion; if another share
+  opened the host in that time, the late close leaves the newer one alone.
 - **Intake is read once per id and kept for the page's life.** The answer is the same until the page
   releases it, and a refetch on focus would only ask the app again for copies it already holds. A missing id
   is someone typing the address and says nothing; a share that went missing is worth a message, and a

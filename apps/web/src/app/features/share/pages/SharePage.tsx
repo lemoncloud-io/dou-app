@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 import { useToast } from '@chatic/design-system-primitives/components/ui/use-toast';
@@ -8,7 +7,6 @@ import { PickedFileStrip } from '@chatic/design-system-chat-mobile';
 import { IconSpinner } from '@chatic/design-system-assets/icons';
 import { IMAGE_MESSAGE_SLOT_MAX, judgeChatAttachments, type ShellFileRef } from '@chatic/runtime-react';
 
-import { ROUTES } from '../../../routes/paths';
 import { PHONE_SENDS } from '../../../utils';
 import { DestinationPicker, SHARE_DESTINATION_MAX } from '../components/DestinationPicker';
 import { DestinationSender } from '../components/DestinationSender';
@@ -18,14 +16,17 @@ import { useCurrentCloudName } from '../hooks/useCurrentCloudName';
 import { useShareDestinations } from '../hooks/useShareDestinations';
 import { useShareIntake } from '../hooks/useShareIntake';
 import { useShareSend } from '../hooks/useShareSend';
+import type { ShareHandoff } from '../lib/shareHandoff';
 
-export const SharePage = () => {
+interface SharePageProps {
+    handoff: ShareHandoff;
+    onLeave: () => void;
+}
+
+export const SharePage = ({ handoff, onLeave }: SharePageProps) => {
     const { t } = useTranslation();
     const { toast } = useToast();
-    const navigate = useNavigate();
-    const location = useLocation();
-    const [params] = useSearchParams();
-    const id = params.get('id');
+    const { id } = handoff;
     const state = useShareIntake(id);
     const cloudName = useCurrentCloudName();
     const { destinations, isLoading: isDestinationsLoading } = useShareDestinations();
@@ -33,31 +34,29 @@ export const SharePage = () => {
     const [open, setOpen] = useState(true);
     const leavingRef = useRef(false);
     const leaveTimerRef = useRef<number | undefined>(undefined);
-    const hasPrevious = location.key !== 'default';
     const leave = useCallback(() => {
         if (leavingRef.current) return;
         leavingRef.current = true;
         setOpen(false);
         leaveTimerRef.current = window.setTimeout(() => {
             leaveTimerRef.current = undefined;
-            if (hasPrevious) navigate(-1);
-            else navigate(ROUTES.home, { replace: true });
+            onLeave();
         }, MOTION_DURATION_MS.slow);
-    }, [hasPrevious, navigate]);
-    // ratchet-allow useEffect -- a page left another way before the sheet finished closing must not pop the history again
+    }, [onLeave]);
+    // ratchet-allow useEffect -- a sheet unmounted before it finished closing must not report a late leave
     useEffect(() => () => window.clearTimeout(leaveTimerRef.current), []);
 
-    const { register, send, isSending } = useShareSend(id, { onSentMany: leave });
+    const { register, send, isSending } = useShareSend(id, { onSent: leave });
 
     const [removed, setRemoved] = useState<ReadonlySet<string>>(() => new Set());
-    const [selectedIds, setSelectedIds] = useState<string[]>([]);
+    const [pickedIds, setPickedIds] = useState<string[] | null>(null);
     const [message, setMessage] = useState('');
 
     useEffect(() => {
         if (state.status !== 'empty') return;
         if (id) toast({ title: t('share.nothingToShare') });
-        navigate(ROUTES.home, { replace: true });
-    }, [state.status, id, navigate, toast, t]);
+        onLeave();
+    }, [state.status, id, onLeave, toast, t]);
 
     const intake = state.status === 'ready' ? state.intake : null;
     const items = useMemo<ShellFileRef[]>(
@@ -72,11 +71,14 @@ export const SharePage = () => {
     const content = [message.trim(), intake?.text].filter(Boolean).join('\n');
 
     const byId = useMemo(() => new Map(destinations.map(destination => [destination.id, destination])), [destinations]);
+    const sentIds = useMemo(() => handoff.sent.filter(room => byId.has(room)), [handoff.sent, byId]);
+    const selectedIds = pickedIds ?? handoff.to.filter(room => byId.has(room)).slice(0, SHARE_DESTINATION_MAX);
     const selected = selectedIds.flatMap(selectedId => byId.get(selectedId) ?? []);
-    const canSend = selected.length > 0 && (accepted.length > 0 || content.length > 0) && !isSending;
+    const handoffNote = handoff.reason && t(`share.handoff.${handoff.reason}`);
+    const canSend = !!intake && selected.length > 0 && (accepted.length > 0 || content.length > 0) && !isSending;
 
     return (
-        <div className="h-full bg-background">
+        <>
             <ShareSheetFrame
                 open={open}
                 onOpenChange={next => !next && leave()}
@@ -90,7 +92,7 @@ export const SharePage = () => {
                 closeLabel={t('share.close')}
                 closeDisabled={isSending}
                 footer={
-                    intake && (
+                    (intake || state.status === 'loading') && (
                         <ShareSheetFooter
                             value={message}
                             onChange={setMessage}
@@ -102,41 +104,47 @@ export const SharePage = () => {
                             isSending={isSending}
                             onSend={() => void send({ destinations: selected, files: accepted, content })}
                             attachments={
-                                <>
-                                    {intake.text && (
-                                        <p className="line-clamp-2 whitespace-pre-wrap break-words rounded-2xl bg-muted px-3 py-2 text-[14px] text-foreground">
-                                            {intake.text}
-                                        </p>
-                                    )}
-                                    <PickedFileStrip
-                                        files={accepted.map(item => ({
-                                            id: item.uri,
-                                            name: item.name,
-                                            size: item.size,
-                                        }))}
-                                        onRemove={uri => setRemoved(prev => new Set(prev).add(uri))}
-                                        removeLabel={name => t('chat.attach.removeFile', { name })}
-                                        label={t('share.title')}
-                                    />
-                                    {notSent.length > 0 && (
-                                        <p className="text-[13px] text-description">
-                                            {t('share.notSent', { names: notSent.join(', ') })}
-                                        </p>
-                                    )}
-                                </>
+                                intake ? (
+                                    <>
+                                        {intake.text && (
+                                            <p className="line-clamp-2 whitespace-pre-wrap break-words rounded-2xl bg-muted px-3 py-2 text-[14px] text-foreground">
+                                                {intake.text}
+                                            </p>
+                                        )}
+                                        <PickedFileStrip
+                                            files={accepted.map(item => ({
+                                                id: item.uri,
+                                                name: item.name,
+                                                size: item.size,
+                                            }))}
+                                            onRemove={uri => setRemoved(prev => new Set(prev).add(uri))}
+                                            removeLabel={name => t('chat.attach.removeFile', { name })}
+                                            label={t('share.title')}
+                                        />
+                                        {notSent.length > 0 && (
+                                            <p className="text-[13px] text-description">
+                                                {t('share.notSent', { names: notSent.join(', ') })}
+                                            </p>
+                                        )}
+                                    </>
+                                ) : (
+                                    <div role="status" className="flex items-center gap-2 text-[14px] text-description">
+                                        <IconSpinner className="size-4 animate-spin" />
+                                        {t('share.preparing')}
+                                    </div>
+                                )
                             }
                         />
                     )
                 }
             >
-                {state.status === 'loading' && (
-                    <div
-                        className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-description"
+                {handoffNote && (
+                    <p
                         role="status"
+                        className="mx-4 mb-1 mt-1 rounded-xl bg-secondary px-3 py-2 text-[14px] leading-5 text-foreground"
                     >
-                        <IconSpinner className="size-6 animate-spin" />
-                        <p className="text-[14px]">{t('share.preparing')}</p>
-                    </div>
+                        {handoffNote}
+                    </p>
                 )}
 
                 {state.status === 'error' && (
@@ -154,12 +162,13 @@ export const SharePage = () => {
                     </div>
                 )}
 
-                {intake && (
+                {(intake || state.status === 'loading') && (
                     <DestinationPicker
                         destinations={destinations}
                         isLoading={isDestinationsLoading}
                         selected={selectedIds}
-                        onChange={setSelectedIds}
+                        sent={sentIds}
+                        onChange={setPickedIds}
                         max={SHARE_DESTINATION_MAX}
                         disabled={isSending}
                     />
@@ -173,6 +182,6 @@ export const SharePage = () => {
                     register={register}
                 />
             ))}
-        </div>
+        </>
     );
 };
