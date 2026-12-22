@@ -122,14 +122,15 @@ open.
   imported eagerly all over the app, and they pull libphonenumber's metadata (about 100 kB raw) into the
   initial chunk. Their two consumers import the concrete files. The same holds for
   `utils/phoneNumber`.
-- `utils/index.ts` also leaves out `buildEnv` and `webVitals`, which read `import.meta.env`; Jest's
-  CommonJS transform cannot parse it, so a re-export would break every test that touches the barrel. Under
-  Jest `buildEnv` is mapped to a stub that answers as a production build (`apps/web/__mocks__/`); a test
-  that needs a development build mocks it itself. `webVitalsStore` stays in the barrel because it holds
-  the values the debug overlay reads and touches no build-time env.
-- For the same reason, specs and a few components import `PageHeader` and friends by concrete file
-  path rather than through the `ui/components` or `ui/layouts` barrels, which reach the design-system packages and
-  `web-core`.
+- `utils/index.ts` also leaves out `buildEnv` and `webVitals`, which read `import.meta.env`. Every barrel
+  loads under Jest ([Barrels and the test transform](../README.md#barrels-and-the-test-transform)), so this
+  is not about loadability. Under Jest `buildEnv` is mapped to a stub that answers as a production build
+  (`apps/web/__mocks__/`); a test that needs a development build mocks it itself. `webVitalsStore` stays in
+  the barrel because it holds the values the debug overlay reads and touches no build-time env.
+- Specs and a few components import `PageHeader` and friends by concrete file path rather than through the
+  `ui/components` or `ui/layouts` barrels, which reach the design-system packages and `@chatic/runtime-react`
+  (through `BottomNavigation`, `Sidebar` and `UnifiedLayout`). That is about weight, not loadability: a
+  spec that imports a barrel pulls all of it.
 
 ## Smaller component notes
 
