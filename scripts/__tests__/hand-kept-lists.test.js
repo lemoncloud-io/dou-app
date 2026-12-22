@@ -9,21 +9,7 @@ const WORKFLOWS = {
     '.github/workflows/revert-ratchet.yml': [],
 };
 
-const KNOWN_SYNC_CHECK_GAPS = [
-    'apps/desktop/tsconfig.json: missing libs/bridge/client/tsconfig.json',
-    'apps/desktop/tsconfig.json: missing libs/bridge/host/tsconfig.json',
-    'apps/desktop/tsconfig.json: missing libs/mini-app/host/tsconfig.json',
-    'apps/desktop/tsconfig.json: missing libs/mini-app/protocol/tsconfig.json',
-    'apps/desktop/tsconfig.json: missing libs/runtime/core/tsconfig.json',
-    'apps/desktop/tsconfig.json: missing libs/storage/safe-storage/tsconfig.json',
-    'apps/desktop/tsconfig.json: stale libs/bridge/client/tsconfig.lib.json',
-    'apps/desktop/tsconfig.json: stale libs/bridge/host/tsconfig.lib.json',
-    'apps/desktop/tsconfig.json: stale libs/mini-app/host/tsconfig.lib.json',
-    'apps/desktop/tsconfig.json: stale libs/mini-app/protocol/tsconfig.lib.json',
-    'apps/desktop/tsconfig.json: stale libs/storage/safe-storage/tsconfig.lib.json',
-    'tsconfig.json: missing apps/desktop/tsconfig.json',
-    'tsconfig.json: missing docs/infra/deep-linking/firebase-functions/tsconfig.json',
-];
+const KNOWN_SYNC_CHECK_GAPS = [];
 
 const KNOWN_TSCONFIG_PATH_GAPS = [];
 

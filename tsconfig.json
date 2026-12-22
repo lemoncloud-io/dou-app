@@ -233,6 +233,9 @@
         },
         {
             "path": "./libs/features/pairing"
+        },
+        {
+            "path": "./apps/desktop"
         }
     ]
 }

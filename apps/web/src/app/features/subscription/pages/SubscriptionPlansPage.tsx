@@ -9,7 +9,6 @@ import { IconBack } from '@chatic/design-system-assets/icons';
 
 import type { ProductView } from '@lemoncloud/chatic-backend-api';
 
-import { appBridge } from '../../../bridge';
 import { ROUTES } from '../../../routes/paths';
 import { useNavigateToLogin } from '../../auth/hooks';
 import {
@@ -71,11 +70,7 @@ export const SubscriptionPlansPage = () => {
         navigate(`${ROUTES.subscription.confirm}?plan=${encodeURIComponent(selected.id ?? '')}`);
     };
 
-    const openPolicyUrl = (path: string) => {
-        const url = `${POLICY_BASE_URL}${path}`;
-        if (sellsInStore) appBridge.openURL(url);
-        else window.open(url, '_blank');
-    };
+    const openPolicyUrl = (path: string) => runtime.links.openUrl(`${POLICY_BASE_URL}${path}`);
 
     return (
         <>

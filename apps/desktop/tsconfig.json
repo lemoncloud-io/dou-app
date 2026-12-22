@@ -1,45 +1,6 @@
 {
-    "extends": "../../tsconfig.base.json",
-    "compilerOptions": {
-        "composite": false,
-        "declaration": false,
-        "declarationMap": false,
-        "emitDeclarationOnly": false,
-        "noEmit": true,
-        "module": "esnext",
-        "moduleResolution": "bundler",
-        "target": "es2022",
-        "lib": ["es2022", "dom"],
-        "types": ["node"],
-        "strict": true,
-        "skipLibCheck": true
-    },
-    "include": ["src/main/**/*.ts", "src/preload/**/*.ts", "electron.vite.config.ts"],
-    "exclude": ["node_modules", "out", "dist", "src/**/*.test.ts"],
-    "references": [
-        {
-            "path": "../../libs/bridge/client/tsconfig.lib.json"
-        },
-        {
-            "path": "../../libs/bridge/host/tsconfig.lib.json"
-        },
-        {
-            "path": "../../libs/foundation/bridge-messages"
-        },
-        {
-            "path": "../../libs/mini-app/host/tsconfig.lib.json"
-        },
-        {
-            "path": "../../libs/mini-app/protocol/tsconfig.lib.json"
-        },
-        {
-            "path": "../../libs/push/desktop"
-        },
-        {
-            "path": "../../libs/host/desktop"
-        },
-        {
-            "path": "../../libs/storage/safe-storage/tsconfig.lib.json"
-        }
-    ]
+    "files": [],
+    "include": [],
+    "references": [{ "path": "./tsconfig.app.json" }],
+    "extends": "../../tsconfig.base.json"
 }

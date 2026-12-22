@@ -99,7 +99,9 @@ family in `libs/` (ADR-0375); the shell readers and `.shell` adapters go to `@ch
   `src/config/`, so it covers `apps/mobile`, whose own adapter and cache engine — `@chatic/runtime-mobile`,
   `@chatic/db-sqlite`, `@chatic/db-sqlite-op` — stay open to its call part until that wiring moves into
   `src/config/`. `src/testing/settings.ts` is skipped in any app that has one; the remaining exceptions are
-  `tools/eslint-rules/app-call-part-allowlist.js`.)_
+  `tools/eslint-rules/app-call-part-allowlist.js`.)_ _(Added 2026-12-22: `@nx/workspace-feature-host-calls` keeps
+  `navigator.clipboard`, `window.open` and `@chatic/bridge-client` out of `apps/*/src/app/features/**`; features copy
+  and open links through `runtime.links`, and the remaining files are `tools/eslint-rules/feature-host-calls-allowlist.js`.)_
 - **New layer tags** _(renamed or retired by ADR-0377)_. `layer:bridge` and `layer:ui` join the layer tags ADR-0301 added, with module
   boundary constraints of their own; `@chatic/db` is tagged `layer:adapter`, which is what it is to the
   runtime.

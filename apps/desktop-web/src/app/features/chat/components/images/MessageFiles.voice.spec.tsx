@@ -24,10 +24,12 @@ const sessionCloud = vi.hoisted(() => ({
 const sendProgress = vi.hoisted(() => ({ value: undefined as readonly (number | undefined)[] | undefined }));
 vi.mock('@chatic/runtime-react', async importOriginal => {
     const original = await importOriginal<typeof AppRuntime>();
+    const testing = await import('@chatic/runtime-react/testing');
     return {
         ...original,
         runtime: {
             ...original.runtime,
+            links: testing.browserLinks(),
             data: { ...original.runtime.data, useImageSendProgress: () => sendProgress.value },
             session: {
                 ...original.runtime.session,

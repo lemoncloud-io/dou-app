@@ -41,19 +41,22 @@ not by passing files around.
 A new `git worktree` starts without any of them. `yarn worktree:setup`, run inside it, gives it the main
 checkout's files at the same paths — a link where the main checkout has a link, a copy where it has a
 file, nothing overwritten — then checks `node_modules` against `yarn.lock` (installing when
-`NODE_AUTH_TOKEN` is set) and runs `nx sync`. It prints paths only, never values; `--dry-run` shows the
-plan without writing.
+`NODE_AUTH_TOKEN` is set), compares the links in its own `node_modules` with the root `workspaces` — it
+links a missing package, repoints a wrong link, removes a broken one and stops on a real folder in a link's
+place, so a worktree made before an install in the main checkout gets the newer packages — and runs
+`nx sync`. It prints paths only, never values; `--dry-run` shows the plan without writing.
 
 A worktree costs the machine little only if it shares what the main checkout already has. `yarn worktree:setup`
 therefore clones the main checkout's `node_modules` as an APFS copy-on-write copy before it checks `yarn.lock`, so
 only the packages that differ take new space, and writes `NX_DAEMON=false` to the worktree's `.env.local` so every
 worktree does not keep its own Nx daemon. It also gives the worktree its own `.watchmanconfig`; without one,
 Watchman roots the worktree's watch at the main checkout, whose ignore of `.claude` hides the worktree's files.
-`yarn worktree:setup --all` applies both to every existing worktree. `yarn worktree:gc` lists the worktrees whose pull request merged or closed;
+`yarn worktree:setup --all` applies both to every existing worktree, and a SessionStart hook applies both to a
+worktree whose session starts without setup having run. `yarn worktree:gc` lists the worktrees whose pull request merged or closed;
 it keeps any with uncommitted changes or commits no remote has, and removes only with `--apply`. Rust builds of
 desktop-studio share the main checkout's `apps/desktop-studio/target`, and native and Rust builds wait for one of
 three machine-wide slots (`DOU_HEAVY_SLOTS`, `0` turns the queue off). `yarn harness:footprint` measures the result.
-See ADR-0443.
+See ADR-0445.
 
 The backend's addresses — the endpoints, the project, the stage — are one fact per stage, so web
 and desktop-web take them from shared files at the repository root rather than from a copy
