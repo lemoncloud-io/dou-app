@@ -281,8 +281,11 @@ public-channel convention this product has no equivalent of, and the payload car
 was landing on 1:1 and self rooms too.
 
 The body is the copy the shell assembled, drawn as it arrives — a group's body names the sender
-(`Sunny : hi`), a reply is marked (`[Thread] …`) — and `thumbnail` in the push data, when present, is
-the avatar.
+(`Sunny : hi`), a reply is marked (`[Thread] …`). The avatar is the sender's place-profile photo from
+the local profile cache (`sid@ownerId`, read with `cacheRead`, no network), else `thumbnail` in the push
+data, else the default avatar glyph — the same order and the same glyph as the native banner. The card
+shows at once and fills the cached photo in when the read settles; a push from another cloud than the
+open one usually has no cached row and keeps the fallback.
 
 A tap registers the push's id against the channel before navigating, so the room's own log entry
 joins the receipt under one correlation key. One push can cross app runs when the app was killed,
