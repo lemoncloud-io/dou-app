@@ -1,4 +1,4 @@
-import type { PendingUploadSlot } from '@chatic/bridge-messages';
+import type { PendingUploadSlot, PutProgress, PutResult, ShellFileRef, UploadPutTarget } from '@chatic/ports';
 import type {
     UploadCompleteResult,
     UploadDirectTransfer,
@@ -27,7 +27,7 @@ export interface CheckedUploadCompleteResult extends UploadCompleteResult {
     list: CheckedUpload[];
 }
 
-export type UploadPutTarget = Pick<UploadDirectTransfer, 'url' | 'headers'>;
+export type { PutPort, PutProgress, PutResult, ShellFilePutPort, ShellFileRef, UploadPutTarget } from '@chatic/ports';
 
 export class UploadResponseShapeError extends Error {
     constructor(operation: 'start' | 'complete', path: string) {
@@ -107,15 +107,6 @@ export const parseUploadCompleteResult = (value: unknown): CheckedUploadComplete
     }),
 });
 
-export interface ShellFileRef {
-    readonly uri: string;
-    readonly name: string;
-    readonly type: string;
-    readonly size: number;
-    readonly kind: 'video' | 'file';
-    readonly needsExport?: boolean;
-}
-
 export type ChatAttachmentSource = File | ShellFileRef;
 
 export const isShellFileRef = (source: unknown): source is ShellFileRef =>
@@ -134,27 +125,6 @@ export interface PreparedImageMirror<S extends ChatAttachmentSource = File> {
     original: PreparedFileMirror<S>;
     thumbnail: PreparedFileMirror<S> | null;
 }
-
-export type PutResult =
-    | { kind: 'responded'; httpStatus: number; providerCode?: string }
-    | { kind: 'no-response'; reason: 'network' | 'source' | 'system' };
-
-export type PutProgress = (sentBytes: number) => void;
-
-export type PutPort = (
-    target: UploadPutTarget,
-    file: File,
-    label: string,
-    onProgress?: PutProgress,
-    signal?: AbortSignal
-) => Promise<PutResult>;
-
-export type ShellFilePutPort = (
-    target: UploadPutTarget,
-    file: ShellFileRef,
-    label: string,
-    onProgress?: PutProgress
-) => Promise<PutResult>;
 
 export interface SendImagePorts<S extends ChatAttachmentSource = File> {
     prepare(file: S): Promise<PreparedImageMirror<S>>;

@@ -29,7 +29,13 @@
             "path": "../../foundation/perf/tsconfig.lib.json"
         },
         {
+            "path": "../../contracts/ports/tsconfig.lib.json"
+        },
+        {
             "path": "../session/tsconfig.lib.json"
+        },
+        {
+            "path": "../data/model/tsconfig.lib.json"
         },
         {
             "path": "../../foundation/http/tsconfig.lib.json"
@@ -39,9 +45,6 @@
         },
         {
             "path": "../../foundation/logger/tsconfig.lib.json"
-        },
-        {
-            "path": "../data/model/tsconfig.lib.json"
         }
     ]
 }
