@@ -242,7 +242,7 @@ Two things to watch.
 Callers of a `SocketDataSource` have to be aware of the socket client's client-side backpressure. These
 values are owned by `@lemoncloud/chatic-sockets-lib` and **cannot be confirmed from this repo** — what
 follows is a consumer's reference; go to that lib when you need exact numbers. Interpreting the outcome
-of a call (a reject especially) is the `libs/data` caller's job, which is why this stays here.
+of a call (a reject especially) is the `libs/core/data` caller's job, which is why this stays here.
 
 | Item                 | Default | Note                                                                     |
 | -------------------- | ------- | ------------------------------------------------------------------------ |

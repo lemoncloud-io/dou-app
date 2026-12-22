@@ -148,7 +148,7 @@ Limits: the start is kept in memory, so a sign-in whose browser round trip outli
 
 ## Mini-apps
 
-`OpenSubWebView` opens a page in a second window owned by the main window; it matches the Electron `DesktopSubWebViewService` (ADR-0265, 0297, 0320, 0323). The rules of `libs/shared/src/utils/subWebViewTrust.ts` are in `crates/subview`: `parse_open` (https only), `trust_of` (first party, reviewed, external), `policy` (navigation, manifest, titles) and `page` (the page protocol).
+`OpenSubWebView` opens a page in a second window owned by the main window; it matches the Electron `DesktopSubWebViewService` (ADR-0265, 0297, 0320, 0323). The rules of `libs/mini-app/protocol/src/subWebViewTrust.ts` are in `crates/subview`: `parse_open` (https only), `trust_of` (first party, reviewed, external), `policy` (navigation, manifest, titles) and `page` (the page protocol).
 
 | Behaviour          | Here                                                                                                                                                                                                                                                                                             |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

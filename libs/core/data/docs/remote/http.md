@@ -228,6 +228,6 @@ were summed.
 
 A full re-count by grep on 2026-08-27 put every hook in single digits, and `useVerifyNativeAppToken` at
 zero — a deletion candidate rather than a migration target. That table is not reproduced here: consumers
-have kept moving since the migration finished (`libs/web-core` split into four sibling libs in the
-meantime), and a number nailed into a document makes its reader wrong. When the current value matters,
+have kept moving since the migration finished (the former `libs/web-core` was split into four sibling libs in
+the meantime), and a number nailed into a document makes its reader wrong. When the current value matters,
 count it.
