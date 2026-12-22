@@ -229,10 +229,13 @@ published type says only "below `cursorNo`" and "0 = end".) So a page proves a w
 the rows it carries, and a number in that range that did not come back is a deleted message
 (ADR-0206):
 
-- With a returned cursor, the range is exactly `[cursor, cursor + limit − 1]`. The top comes from the
-  answer, never from the request: a cursor above the head (a block re-check near the newest messages)
-  is counted from the head, and claiming up to the request cursor would mark a message that arrived
-  meanwhile as deleted and hide a later gap above the head.
+- With a returned cursor, the range is `[cursor, cursor + limit − 1]`, where `limit` is the one the
+  answer carries. The top comes from the answer, not from the request: a cursor above the head (a block
+  re-check near the newest messages) is counted from the head, and claiming up to the request cursor
+  would mark a message that arrived meanwhile as deleted and hide a later gap above the head. A caller
+  that says its cursor is a numbered row (`cursorIsRow`) has ruled that out, so its range runs up to
+  that cursor: an answer cut short may say a `limit` smaller than what it counted past deleted numbers,
+  and the numbers just below the cursor would otherwise stay open and be asked for again.
 - With 0, the range runs from the start of history to the newest row the page carried — or to the
   request cursor when the caller says it is a numbered row (`cursorIsRow`), which puts the head at or
   above it. An empty page that ran to the start proves nothing otherwise.
@@ -251,6 +254,28 @@ alongside the cache, and forgetting it on relaunch costs one request per page of
 looks at again — but it is cleared with the rows it describes: `cacheClear()` forgets the scope,
 `cacheClearByChannelId` and `ChannelRepository`'s leave purge forget the channel. Left behind, it would
 read the holes a clear opened as deletions for the rest of the run.
+
+**An answer may stop before the range that was asked for.** A server that bounds an answer by size
+sends the newest part of the range and a cursor above the range's lowest number; the rest is still to be
+asked for. Only the returned cursor says so. The number of rows does not: a page is short because of
+deletions just as often, and only a cursor of 0 is the end of history. A caller that needs a whole range
+uses `walkFeed` (`repositories/src/feedWalk.ts`), which asks below each returned cursor until it reaches
+the floor the caller gave:
+
+- An answer that reaches the floor is one request, so a server that never cuts costs nothing extra.
+- A follow-up asks for the numbers left above the floor, never past it, and never more than the page
+  size the walk was given.
+- It ends early, with `done: false`, when the caller no longer wants it, when a cursor does not go down,
+  or after 50 requests. A failed request rejects, and what landed before it stays in the cache.
+- Given a `room`, a walk that stopped after at least one answer records what it left out in
+  `unfinishedFeed`, and a later walk over those numbers removes them. The record sits in memory in the
+  process that walks, beside the screen that reads it. A cache clear forgets it when the repositories run
+  in that same process; when they run in another, it lasts until the page reloads. A screen needs
+  it because a small hole is normally taken for deletions and not shown; one that a walk is known to have
+  left is not.
+
+A caller that only wants the next older page (scrolling up) does not walk: it continues from the returned
+cursor or the oldest row it holds, whatever the page's size.
 
 With `markMissingHidden`, a page also marks a cached row inside its range that it did not carry as
 deleted — the delete that happened while the device was not listening, which live sync never replays.

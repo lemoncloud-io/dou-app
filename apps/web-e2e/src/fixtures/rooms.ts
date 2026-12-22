@@ -136,6 +136,15 @@ export const feedPage = (chats: FixtureRoom['chats'], data: unknown) => {
     };
 };
 
+export const cutFeedPage = (chats: FixtureRoom['chats'], data: unknown, rowsPerPage: number) => {
+    const page = feedPage(chats, data);
+    const list = page.list.slice(0, rowsPerPage);
+    if (list.length === page.list.length) return page;
+    const newest = list[0]?.chatNo ?? 0;
+    const oldest = list[list.length - 1]?.chatNo ?? 0;
+    return { ...page, list, limit: newest - oldest + 1, cursorNo: oldest };
+};
+
 export const longDmRoom = (count: number): FixtureRoom => {
     const room = dmRoom();
     room.chats = Array.from({ length: count }, (_, index) =>

@@ -59,6 +59,19 @@ export class FeedCoverage {
         this.notify(key);
     }
 
+    remove(key: string, low: number, high: number): void {
+        const previous = this.covered(key);
+        if (high < low || !previous.some(range => range[0] <= high && range[1] >= low)) return;
+        this.ranges.set(
+            key,
+            previous.flatMap(([rangeLow, rangeHigh]): FeedRange[] => [
+                ...(rangeLow < low ? [[rangeLow, Math.min(rangeHigh, low - 1)] as const] : []),
+                ...(rangeHigh > high ? [[Math.max(rangeLow, high + 1), rangeHigh] as const] : []),
+            ])
+        );
+        this.notify(key);
+    }
+
     uncovered(key: string, low: number, high: number): FeedRange[] {
         return uncoveredIn(this.covered(key), low, high);
     }
@@ -82,12 +95,15 @@ const sameRange = (a: FeedRange, b: FeedRange | undefined): boolean => !!b && a[
 
 export const feedCoverage = new FeedCoverage();
 
+export const unfinishedFeed = new FeedCoverage();
+
 export const feedCoverageKey = (cid: string | undefined, uid: string | undefined, channelId: string): string =>
     `${feedCoverageScope(cid, uid)}${channelId}`;
 
 export const forgetChannelCoverage = (channelId: string, scope: { cid?: string; uid?: string }): void => {
     const key = feedCoverageKey(scope.cid, scope.uid, channelId);
     feedCoverage.forget(candidate => candidate === key);
+    unfinishedFeed.forget(candidate => candidate === key);
 };
 
 export const feedCoverageScope = (cid: string | undefined, uid: string | undefined): string =>

@@ -218,8 +218,8 @@ describe('useChatSyncRegistration', () => {
 
         expect(runtime.data.getCloudRepositories).toHaveBeenCalledWith('cloud-a');
         expect(olderRefreshList.mock.calls).toEqual([
-            [{ channelId: 'c1', cursorNo: 181, limit: 50 }, { cursorIsRow: true }],
-            [{ channelId: 'c1', cursorNo: 131, limit: 50 }, { cursorIsRow: true }],
+            [{ channelId: 'c1', cursorNo: 181, limit: 52 }, { cursorIsRow: true }],
+            [{ channelId: 'c1', cursorNo: 131, limit: 30 }, { cursorIsRow: true }],
         ]);
     });
 

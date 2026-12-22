@@ -47,6 +47,7 @@ const build = (options: { chats?: RuntimeChat[]; channels?: RuntimeChannel[]; se
             }),
             refreshList: async (query: unknown) => {
                 calls.refreshed.push(query);
+                return { fetchedCount: 0, latestNo: 0 };
             },
             setReaction: async (payload: unknown) => {
                 calls.reactions.push(payload);
@@ -453,5 +454,107 @@ describe('runtimeBackend', () => {
         stop();
         expect(released).toEqual(['r1', 'r1', 'r2']);
         jest.useRealTimers();
+    });
+});
+
+describe('runtimeBackend on pages the server cuts short', () => {
+    const numbers = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+
+    const cutRoom = (options: { cached: number[]; head: number; rowsPerPage: number; absent?: number[] }) => {
+        const held = new Set(options.cached);
+        const requests: Array<[number | undefined, number]> = [];
+        let observer: ((result: RuntimeLastChat[]) => void) | undefined;
+        const row = (chatNo: number) => chat({ id: `r1:${chatNo}`, chatNo });
+        const repositories = {
+            chat: {
+                cacheRead: async () => null,
+                cacheReadList: async ({ limit = 50, cursorNo = Infinity }: { limit?: number; cursorNo?: number }) => ({
+                    list: [...held]
+                        .filter(no => no < cursorNo)
+                        .sort((a, b) => a - b)
+                        .slice(-limit)
+                        .map(row),
+                }),
+                refreshList: async ({ limit = 20, cursorNo }: { limit?: number; cursorNo?: number }) => {
+                    requests.push([cursorNo, limit]);
+                    const top = Math.min(cursorNo ?? options.head + 1, options.head + 1);
+                    const counted = numbers(Math.max(1, top - limit), top - 1).reverse();
+                    const alive = counted.filter(no => !options.absent?.includes(no));
+                    const list = alive.slice(0, options.rowsPerPage);
+                    const isCut = list.length < alive.length;
+                    const oldest = (isCut ? list[list.length - 1] : counted[counted.length - 1]) ?? 0;
+                    list.forEach(no => held.add(no));
+                    return {
+                        fetchedCount: list.length,
+                        latestNo: list[0] ?? 0,
+                        cursorNo: oldest <= 1 ? 0 : oldest,
+                        limit: isCut ? list[0] - oldest + 1 : limit,
+                    };
+                },
+                setReaction: async () => undefined,
+                observeLastList: (_ids: string[], callback: (result: RuntimeLastChat[]) => void) => {
+                    observer = callback;
+                    return () => undefined;
+                },
+            },
+            channel: { fetchList: async () => ({ list: [channel({ chatNo: 0 })] }) },
+            user: { refreshList: async () => undefined, cacheReadList: async () => ({ list: [] }) },
+        };
+        const backend = runtimeBackend({
+            session: {
+                getActiveServerContext: () => ({ kind: 'cloud', cloudId: 'c1', siteId: 's1' }),
+                getIdentityContext: () => ({ userId: 'u1' }),
+            },
+            data: {
+                getCloudRepositories: () => repositories,
+                sendChatInCloud: () => Promise.reject(new Error('unused')),
+            },
+        });
+        return { backend, requests, row, emit: (result: RuntimeLastChat[]) => observer?.(result) };
+    };
+
+    it('reads the newest messages without a hole above older cached ones', async () => {
+        const room = cutRoom({ cached: numbers(1, 40), head: 100, rowsPerPage: 8 });
+        const messages = await room.backend.messages('r1', { limit: 20 });
+        expect(messages.map(message => message.chatNo)).toEqual(numbers(81, 100));
+    });
+
+    it('reads the messages before a number without a hole either', async () => {
+        const room = cutRoom({ cached: numbers(1, 40), head: 100, rowsPerPage: 8 });
+        const messages = await room.backend.messages('r1', { limit: 20, before: 90 });
+        expect(messages.map(message => message.chatNo)).toEqual(numbers(70, 89));
+    });
+
+    it('asks once when the server answers the whole page, its newest numbers missing or not', async () => {
+        const room = cutRoom({ cached: [], head: 100, rowsPerPage: Infinity, absent: [99, 100] });
+        await room.backend.messages('r1', { limit: 20 });
+        expect(room.requests).toEqual([[undefined, 20]]);
+    });
+
+    it('reads a whole page when the number asked below is past the newest message', async () => {
+        const room = cutRoom({ cached: numbers(1, 40), head: 100, rowsPerPage: 8 });
+        const messages = await room.backend.messages('r1', { limit: 20, before: 500 });
+        expect(messages.map(message => message.chatNo)).toEqual(numbers(81, 100));
+
+        const whole = cutRoom({ cached: [], head: 100, rowsPerPage: Infinity });
+        await whole.backend.messages('r1', { limit: 20, before: 500 });
+        expect(whole.requests).toEqual([[500, 20]]);
+    });
+
+    it('fails rather than list messages with a hole when the history cannot be read down', async () => {
+        const room = cutRoom({ cached: numbers(1, 40), head: 200, rowsPerPage: 1 });
+        await expect(room.backend.messages('r1', { limit: 100 })).rejects.toThrow('could not be read');
+    });
+
+    it('delivers every message of a gap that comes in several pages', async () => {
+        const room = cutRoom({ cached: [], head: 30, rowsPerPage: 8 });
+        const seen: number[] = [];
+        const stop = room.backend.subscribe(incoming => seen.push(incoming.message.chatNo));
+        await new Promise(resolve => setTimeout(resolve, 0));
+        room.emit([{ channelId: 'r1', lastNo: 5, chat: null }]);
+        room.emit([{ channelId: 'r1', lastNo: 30, chat: room.row(30) }]);
+        await new Promise(resolve => setTimeout(resolve, 10));
+        expect(seen).toEqual(numbers(6, 30));
+        stop();
     });
 });

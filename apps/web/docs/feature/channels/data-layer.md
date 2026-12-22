@@ -288,14 +288,20 @@ is asked only for numbers it does not hold (ADR-0206).
   channel; until the new key's first value arrives the hook reads nothing as answered.
   A missing number inside an answered range is a deleted message, not a gap. A run of up to 10
   unanswered numbers is not listed either: most such holes are deletions, and the re-check below
-  settles them without a divider flashing in and out.
+  settles them without a divider flashing in and out. A hole of any size is listed when a walk is known
+  to have stopped inside it (`unfinishedFeed`): that one is history that did not arrive, not deletions.
 - **Filling it.** `fillGap(gap, side)` asks for one page next to the reader, and next to what is still
   unanswered rather than next to the gap's edges: from the newer side, the 50 numbers just below the
   highest unanswered one; from the older side (after a jump into old history), the 50 from the lowest.
   A page of nothing but deleted messages moves neither edge, so asking from an edge again would fetch
-  that same page for ever. Any `[X − 50, X)` is one `chat.feed` request. The window grows by the rows
-  that were not in it, so a page landing between two runs does not push the older run out of a
-  window counted in rows. `gapStatus` holds `loading` / `failed` per gap (`chatGapKey`).
+  that same page for ever. Any `[X − 50, X)` is one `chat.feed` request, and more only when the server
+  cuts its answer short: `walkFeed` then asks below each returned cursor until the 50 numbers are
+  answered. The window grows once, by the rows that were not in it, so a page landing between two runs
+  does not push the older run out of a window counted in rows. `gapStatus` holds `loading` / `failed` per
+  gap (`chatGapKey`). It follows the numbers being filled, not the gap's edges, because each page that
+  lands moves an edge: what is left of the gap stays `loading`, a second fill over those numbers is not
+  started, and a walk that stopped partway leaves the rest `failed`. The rows that landed stay, and a
+  retry starts below them.
 - **Re-checking old rows.** Cached history can be stale against an older server: an edit or a delete
   made while the device was away is never replayed there. A server that records edits writes a
   revision notice the data layer acts on ([chat-room.md](./chat-room.md)), but a message whose notice
@@ -305,8 +311,8 @@ is asked only for numbers it does not hold (ADR-0206).
   meanwhile. A row written this run — by the entry page, the catch-up, live sync or a fill — is what
   the server said this run, so re-asking for it would be a request that changes nothing; the room's
   paging scenarios count every cursor request, and caught this. Once per visit, not "until covered": a
-  block reaching past the newest message is only ever answered up to the head. A failed re-check is not
-  resent for 30 seconds; both records are per channel.
+  block reaching past the newest message is only ever answered up to the head. A re-check that failed or
+  stopped partway is not resent for 30 seconds and does not count as done; both records are per channel.
 - **A number in a gap.** `fetchThrough(chatNo)` fetches the page that starts at it and runs 50 numbers
   newer. The thread page uses it for a root in a gap (and draws `gaps` between its replies, filled by
   `fillGap`), and `useMessageJump` for a jump target there (a
@@ -321,7 +327,17 @@ with a cached row to show: a range of nothing but deleted messages would leave t
 was, and the no-progress check would read that as the start of history. A cache read that fails falls
 back to the server.
 
-The three gap fetches set `markMissingHidden`, so a cached row the page left out is marked deleted —
+- **Holes nobody scrolls to.** With `fillHoles`, which apps/desktop-web sets and apps/web does not, the
+  hook also fetches the unanswered holes between two rows of the window by itself, newest first, one at a
+  time. A desktop room can hold a row the sidebar pulled and the newest page with everything between
+  them missing, and the desktop has no divider to press. It stops once the rows below the hole would
+  fall outside the window, asks for each hole once per visit (again only if the window has grown past where
+  it stopped), sends at most 50 requests per visit, and tries a failed hole again after 30 seconds. A visit
+  belongs to the room: the room and its open thread share one, and it ends, stopping the walk, when the last
+  of them leaves. apps/web instead closes the run between its cache and the
+  head in the catch-up ([active-cloud-data.md](../../state/active-cloud-data.md)).
+
+The three gap fetches and `fillHoles` set `markMissingHidden`, so a cached row the page left out is marked deleted —
 reversibly (see the libs/core/data link above). The entry refresh (`fetchRoomFeed`) and `loadMore` do not.
 The answered ranges are memory only, and cleared with the cached rows; after a relaunch the first
 look at old history re-checks it.

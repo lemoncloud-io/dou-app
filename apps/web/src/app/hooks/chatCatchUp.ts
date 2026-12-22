@@ -1,20 +1,23 @@
+import { walkFeed, type FeedWalkPage, type FeedWalkRoom } from '@chatic/runtime-react';
+
 export const CATCH_UP_LIMIT = 30;
 
-export const CATCH_UP_OLDER_LIMIT = 50;
+export const CATCH_UP_MAX_NUMBERS = 250;
 
-export const CATCH_UP_MAX_OLDER_PAGES = 5;
+const UNSEEN_GAP_MAX = 10;
+
+const FULL_PAGES = 5;
+
+export const CATCH_UP_OLDER_LIMIT = (CATCH_UP_MAX_NUMBERS + UNSEEN_GAP_MAX) / FULL_PAGES;
 
 export const CATCH_UP_OLDER_CONCURRENCY = 2;
 
-export interface CatchUpPage {
-    cursorNo?: number;
-}
-
 export interface CatchUpInput {
     knownNo: number;
-    fetchNewest: () => Promise<CatchUpPage>;
-    fetchOlder: (cursorNo: number, limit: number) => Promise<CatchUpPage>;
+    fetchNewest: () => Promise<FeedWalkPage>;
+    fetchOlder: (cursorNo: number, limit: number) => Promise<FeedWalkPage>;
     shouldContinue: () => boolean;
+    room?: FeedWalkRoom;
 }
 
 export interface CatchUpResult {
@@ -22,27 +25,36 @@ export interface CatchUpResult {
     reachedCache: boolean;
 }
 
+const floorBelow = (first: FeedWalkPage, knownNo: number): number => {
+    const boundedNo = (first.cursorNo ?? 0) - CATCH_UP_MAX_NUMBERS;
+    return boundedNo - (knownNo + 1) > UNSEEN_GAP_MAX ? boundedNo : knownNo + 1;
+};
+
 export const catchUpChannel = async ({
     knownNo,
     fetchNewest,
     fetchOlder,
     shouldContinue,
+    room,
 }: CatchUpInput): Promise<CatchUpResult> => {
-    const newest = await fetchNewest();
-    if (knownNo <= 0) return { olderPages: 0, reachedCache: false };
-    let cursorNo = newest.cursorNo ?? 0;
-    let olderPages = 0;
-    const meetsCache = (cursor: number) => cursor === 0 || cursor <= knownNo + 1;
-
-    while (!meetsCache(cursorNo) && olderPages < CATCH_UP_MAX_OLDER_PAGES) {
-        if (!shouldContinue()) return { olderPages, reachedCache: false };
-        const page = await fetchOlder(cursorNo, CATCH_UP_OLDER_LIMIT);
-        olderPages += 1;
-        const next = page.cursorNo ?? 0;
-        if (next !== 0 && next >= cursorNo) return { olderPages, reachedCache: false };
-        cursorNo = next;
+    if (knownNo <= 0) {
+        await fetchNewest();
+        return { olderPages: 0, reachedCache: false };
     }
-    return { olderPages, reachedCache: meetsCache(cursorNo) };
+    let olderPages = 0;
+    const { reachedNo } = await walkFeed({
+        floorNo: first => floorBelow(first, knownNo),
+        limit: CATCH_UP_OLDER_LIMIT,
+        fetch: async (cursorNo, limit) => {
+            if (cursorNo === undefined) return fetchNewest();
+            const page = await fetchOlder(cursorNo, limit);
+            olderPages += 1;
+            return page;
+        },
+        shouldContinue,
+        room,
+    });
+    return { olderPages, reachedCache: reachedNo <= knownNo + 1 };
 };
 
 export type PageGate = <T>(task: () => Promise<T>) => Promise<T>;
