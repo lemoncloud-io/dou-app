@@ -1,0 +1,78 @@
+{
+    "design": [
+        {
+            "id": "port-back-swipe",
+            "type": "port",
+            "answer": "2b302f1cd",
+            "task": "On iOS the WebView's own back-swipe shows a white snapshot in dark mode and can stay on the old screen for up to three seconds after a swipe in a long chat room; WebKit offers no API to change either. Let the page draw the iOS back swipe itself. The host must declare how a back swipe is done (by the browser engine or by the page/shell), the web must read that declaration through the host port rather than by sniffing the platform (anything other than an explicit browser declaration means the page draws it), the phone app must turn off the native gesture and declare its choice in a new capability-declaration version, and the web must follow a swipe from the left edge with the page, then navigate back past a distance or on a flick and spring back otherwise. Record the decision and update the module docs."
+        },
+        {
+            "id": "port-media",
+            "type": "port",
+            "answer": "0ee3db35a",
+            "task": "Web call sites that pick attachments, read the photo library, wait for camera permission, convert videos or link to permission settings decide by isNative() whether the phone app or the page does the work. Replace that with a host port: the host declares who picks what a person attaches (the app or the page) in a new key of its capability declaration under a new declaration version, the web publishes the port from that declaration (desktop-web always answers the page), and the five call sites read the port instead of isNative(). A declaration of the new version without the key, or with an unknown value, falls back to the page with a warning; older declarations keep the legacy answer. Update the phone app's declaration, the fake shells used by tests and the virtual shell, the host-facts allow-list and the docs."
+        },
+        {
+            "id": "adapter-node-libs",
+            "type": "adapter",
+            "answer": "5b1ef61a8",
+            "task": "Make the headless runtime boot in a plain Node process. Add the Node adapters the runtime needs (transport, foreground and auth for a Node process) and the platform implementations they assemble: a Node host whose links are printed and whose files are sent with fetch (everything else unavailable, no checkout), an in-memory key-value storage, a file-backed storage that keeps one JSON file per role and writes it atomically, and an in-memory implementation of the cache database port. None of the new code may depend on the DOM, and Node-platform code must not be able to import React or React Native. Leave the existing storage and database sources untouched, and add a test that boots the headless preset on these adapters in a Node environment."
+        },
+        {
+            "id": "runtime-policy-data",
+            "type": "runtime",
+            "answer": "d2bcb50b0",
+            "task": "The terms of service and privacy policy screens in web and desktop-web show a copy of the texts bundled into the apps, so a wording change needs an app release. Read them instead from the policy data the subscription website publishes: an index.json listing editions per document, then the newest edition already in force on the device's local date, in the requested language with a fallback to the Korean original (fail rather than show an older edition). Put the reading in the runtime and expose it to the screens through the runtime's data hooks (retry a failed read once, never a timeout); it must not go through a repository, because the phone forwards repository calls to the native runtime and installed apps would refuse a new method. Send no credentials, limit each read to 10 seconds and 1,000,000 characters, build URLs only from a configured internal https origin, validate the response shape. The screens show loading, a retry button on failure, keep a shown text on a later failure, and render subsections. Delete the bundled copy and everything that points at it."
+        },
+        {
+            "id": "runtime-miniapp-socket",
+            "type": "runtime",
+            "answer": "310eb500b",
+            "task": "The relay now answers its own mini app list whatever cloud id is asked for, so a customer cloud shows the wrong mini apps. Move the cloud repository's four mini app operations (list, create, update, delete) from the relay's HTTP API to the mini app actions on the connected cloud's active socket, using the gateway the newer sockets library provides; keep the repository methods' names and arguments. Remove the relay HTTP gateway and everything that only served it. Parse save refusals in one place and add a 'not allowed' refusal for update and delete (also convert delete refusals), and show 'not allowed' under the address field in the mini app editor with Korean and English copy. Update the data and transport docs."
+        },
+        {
+            "id": "feature-cloud-usage",
+            "type": "feature",
+            "answer": "97a4fb124",
+            "task": "Add a usage screen for cloud owners in the web app, reached from the cloud hub. It shows, in order: spend by hour for one day, spend by period (by day up to 31 days or by month up to 12 months, within the last 366 days), where the money went as plain-language spend items with share bars, and today's counts; AWS-billed amounts and usage-based estimates are drawn differently. The data comes from the relay's GET clouds/:id/usage endpoint with from, to and grain (and hours=1 for a single day) through the usual gateway, data source and repository path, refused to sub web view pages. A cloud not in the owner's list, or a 403/404, returns to the cloud list; a 409 shows 'not ready' without retrying. Reusable chart parts (legend, share bar, stacked bars, stat tile) belong in the shared mobile component library. Add Korean and English copy and tests."
+        },
+        {
+            "id": "feature-cloud-keys",
+            "type": "feature",
+            "answer": "a2c91a61b",
+            "task": "A cloud owner can give a member, or themselves, a short-lived access key so that person's own Claude Code can deploy apps to the owner's cloud. Add web screens for it: for the owner, a per-cloud keys page reached from the cloud hub listing members with their active and ended keys, with issue, change access, revoke and revoke-all; for any signed-in user, a 'my keys' page reached from My Page listing the keys they hold, grouped by cloud, with the CLI hint for using them. An owner's own key covers all apps with every permission and app creation; a member key is either all apps with all permissions or app creation, and cannot be saved empty. Lifetime choices follow the server policy's days. Add the relay calls (members, grants, grant, revoke, update) through the cloud gateway, data source and repository, refused to sub web view pages; relay error bodies choose the toast. Korean and English copy with plurals, tests and docs."
+        },
+        {
+            "id": "app-dou-cli",
+            "type": "app",
+            "answer": "b09039936",
+            "task": "Sign a Node process in to DoU by device pairing and give it a command-line app. The Node host gains a pairing flow: it opens a guest relay session, requests a pairing, prints 'pairing code: <code>' and waits; a relay approval applies the claimed session, a cloud approval signs in to that cloud. Add a new Node command-line application, dou-cli, with the commands pair, whoami, clouds and serve and the options --profile (keep its data in a file storage under <profile>/node) and --env-file; serve stays up until SIGTERM and exposes a hook that runs once the runtime is ready. Tag it as a Node app, document it, and test the pairing flow against a fake relay (relay and cloud approval, denied, expired, aborted)."
+        }
+    ],
+    "holdout": [
+        {
+            "id": "port-files",
+            "type": "port",
+            "answer": "614e47267",
+            "task": "Web code that uploads and downloads a message's files, opens, shares or batch-saves them, catches up on transfers and grabs video frames decides by isNative() whether the phone app or the page moves the files. Replace that with a host port: the host declares who moves a message's files (the app or the page) in a new key of its capability declaration, under a new declaration version because current phone builds already declare the previous version without this key; the web publishes the port from the declaration (desktop-web answers the page) and the call sites read the port. A declaration of the new version missing the key, or naming an unknown value, means the page with a warning; older versions keep the legacy answer. The download catch-up runs wherever shell downloads can start. Update the phone app's declaration, the fake shells, the virtual shell, the host-facts allow-list and the docs."
+        },
+        {
+            "id": "adapter-node-sqlite",
+            "type": "adapter",
+            "answer": "1d8efa55e",
+            "task": "The Node engine (the dou CLI and every command that boots it) keeps its cache database in memory, so it is empty after every restart. Keep it instead in a SQLite file in the profile folder, <profile>/node/dou.sqlite (mode 0600, WAL), with the same schema and migrations the phone uses, opened through Node's built-in node:sqlite so no native addon is needed. Reuse the phone's cache message handlers and in-process cache client rather than copying them: move them out of the mobile app into the shared database libraries and have the phone import them from there with unchanged behaviour. If the file cannot be opened, fall back to the in-memory database and log the path and error code. The Electron engine stays on the in-memory database explicitly. Record the decision and update the docs."
+        },
+        {
+            "id": "runtime-cloud-leave",
+            "type": "runtime",
+            "answer": "1ce536e16",
+            "task": "Customer cloud servers now let a member leave a cloud and let the owner remove members, see who left and let a removed member back in; those socket actions live on the cloud's own server, so they go over the active socket, not the relay. Add them to the data layer and runtime (a cloud membership gateway on the active client, leave, rejoin and list-leaves on the cloud repository, crossing to the native runtime and refused to sub web view pages, after taking the sockets library versions that provide them), map a member's leave status onto place members, and treat 'member leaved' and 'member banned' as cloud refusals so background reads stop. In desktop-web, add 'Leave this cloud' to the cloud rail, 'Remove from cloud' with undo on a member's full profile, a 'people who left' page with 'let back in', and end the membership on the client when the cloud reports the person left or a switch is refused for that reason."
+        },
+        {
+            "id": "feature-desktop-agent",
+            "type": "feature",
+            "answer": "ad4847e0c6",
+            "task": "The Electron desktop app's engine already serves MCP, but a person can only connect Claude Code from the tray. Add a Settings → Claude page in desktop-web with three tabs: Connection (engine state, the reason Claude is unavailable and what to do, current access, and Claude Code and Claude Desktop cards with connect, disconnect and copy command), Permissions (access level, readable rooms, posting approval, edited as a draft and saved) and Activity (recent agent activity). The Electron main process answers these requests on one IPC channel that only the trusted frame may use, and asks the person through a native dialog before widening access; the request and result types are shared between the desktop shell and the web through the desktop host contract and the preload. Localise in Korean and English, test the pages and record the decision."
+        }
+    ]
+}
