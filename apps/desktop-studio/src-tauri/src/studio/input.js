@@ -1,6 +1,20 @@
 const invoke = window.__TAURI_INTERNALS__ && window.__TAURI_INTERNALS__.invoke;
 if (!invoke) return;
-const answer = reply => invoke('page_reply', { id: ID, reply }).catch(() => undefined);
+const REF_KEY = 'dou.studio.page.refs';
+const refTable = () => {
+    const key = Object.getOwnPropertySymbols(window).find(symbol => symbol.description === REF_KEY);
+    const kept = key && window[key];
+    if (kept && kept.doc.deref() === document) {
+        kept.next = Math.max(kept.next, REF_FROM);
+        return kept;
+    }
+    const table = { doc: new WeakRef(document), next: REF_FROM, byRef: new Map(), byElement: new WeakMap() };
+    Object.defineProperty(window, key || Symbol(REF_KEY), { value: table, configurable: true });
+    return table;
+};
+const REFS = refTable();
+const answer = reply =>
+    invoke('page_reply', { id: ID, reply: { ...reply, refNext: REFS.next } }).catch(() => undefined);
 const failure = (code, message) => Object.assign(new Error(message), { code });
 const TEXT_MAX = 120;
 const later = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -48,6 +62,20 @@ const IMPLICIT = {
     SUMMARY: 'button',
     LABEL: 'label',
 };
+const NAME_FROM_CONTENT = [
+    'button',
+    'link',
+    'tab',
+    'menuitem',
+    'menuitemcheckbox',
+    'menuitemradio',
+    'option',
+    'treeitem',
+    'heading',
+    'checkbox',
+    'radio',
+    'switch',
+];
 const roleOf = el => {
     const explicit = el.getAttribute('role');
     if (explicit) return explicit;
@@ -61,16 +89,92 @@ const roleOf = el => {
     if (el.tagName === 'A' && !el.hasAttribute('href')) return 'generic';
     return IMPLICIT[el.tagName] || (getComputedStyle(el).cursor === 'pointer' ? 'clickable' : 'generic');
 };
+const secret = el => el.tagName === 'INPUT' && el.type === 'password';
+const shownText = el => el.innerText || el.textContent || '';
+const labelledBy = el => {
+    const ids = (el.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean);
+    return ids
+        .map(id => document.getElementById(id))
+        .filter(Boolean)
+        .map(shownText)
+        .join(' ');
+};
+const labelsOf = el => (el.labels ? Array.from(el.labels).map(shownText).join(' ') : '');
 const labelOf = el =>
     clip(
-        el.getAttribute('aria-label') ||
+        labelledBy(el) ||
+            el.getAttribute('aria-label') ||
+            labelsOf(el) ||
             el.getAttribute('placeholder') ||
             el.getAttribute('title') ||
             el.getAttribute('alt') ||
             ''
     );
-const textOf = el =>
-    clip(el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' ? el.value : el.innerText || el.textContent);
+const fieldValue = el => (secret(el) ? '' : el.value);
+const textOf = el => clip(el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' ? fieldValue(el) : shownText(el));
+const nameOf = el => {
+    const label = labelOf(el);
+    if (label) return label;
+    if (el.tagName === 'INPUT' && ['button', 'submit', 'reset'].includes(el.type)) return clip(el.value);
+    if (!NAME_FROM_CONTENT.includes(roleOf(el))) return '';
+    const shown = clip(shownText(el));
+    if (shown) return shown;
+    return clip(
+        Array.from(el.querySelectorAll('img[alt], [aria-label]'))
+            .map(inner => inner.getAttribute('aria-label') || inner.getAttribute('alt'))
+            .join(' ')
+    );
+};
+const REFS_MAX = 5000;
+const forgetGone = () => {
+    for (const [ref, weak] of REFS.byRef) {
+        const el = weak.deref();
+        if (!el || !el.isConnected) REFS.byRef.delete(ref);
+    }
+};
+const refOf = el => {
+    const known = REFS.byElement.get(el);
+    if (known && REFS.byRef.get(known)?.deref() === el) return known;
+    if (REFS.byRef.size >= REFS_MAX) forgetGone();
+    const ref = `e${REFS.next++}`;
+    REFS.byRef.set(ref, new WeakRef(el));
+    REFS.byElement.set(el, ref);
+    return ref;
+};
+const byRef = ref => {
+    const el = REFS.byRef.get(ref)?.deref();
+    if (!el || !el.isConnected || el.ownerDocument !== document) {
+        REFS.byRef.delete(ref);
+        throw failure(
+            'stale_ref',
+            `${ref} is not on this page any more (or the page was reloaded); read page_query again for a fresh ref`
+        );
+    }
+    return el;
+};
+const tri = value => (value === 'true' ? true : value === 'false' ? false : value === 'mixed' ? 'mixed' : undefined);
+const isField = el =>
+    el.tagName === 'TEXTAREA' ||
+    el.tagName === 'SELECT' ||
+    (el.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'submit', 'reset', 'file', 'hidden'].includes(el.type));
+const stateOf = el => {
+    const out = {};
+    const native = el.tagName === 'INPUT' && (el.type === 'checkbox' || el.type === 'radio');
+    const checked = native ? (el.indeterminate ? 'mixed' : el.checked) : tri(el.getAttribute('aria-checked'));
+    if (checked !== undefined) out.checked = checked;
+    const details = el.tagName === 'SUMMARY' && el.parentElement && el.parentElement.tagName === 'DETAILS';
+    const expanded = details ? el.parentElement.open : tri(el.getAttribute('aria-expanded'));
+    if (expanded !== undefined) out.expanded = expanded;
+    const selected = el.tagName === 'OPTION' ? el.selected : tri(el.getAttribute('aria-selected'));
+    if (selected !== undefined) out.selected = selected;
+    const pressed = tri(el.getAttribute('aria-pressed'));
+    if (pressed !== undefined) out.pressed = pressed;
+    if (el.disabled === true || el.getAttribute('aria-disabled') === 'true' || el.matches(':disabled')) {
+        out.disabled = true;
+    }
+    if (isField(el) && !secret(el)) out.value = clip(el.value);
+    return out;
+};
 const hintOf = el => {
     if (el.id) return `#${CSS.escape(el.id)}`;
     const test = el.getAttribute('data-testid');
@@ -78,41 +182,76 @@ const hintOf = el => {
     return undefined;
 };
 const describe = el => {
-    const out = { role: roleOf(el), tag: el.tagName.toLowerCase(), text: textOf(el), rect: boxOf(el) };
-    const label = labelOf(el);
-    if (label) out.label = label;
+    const out = { ref: refOf(el), role: roleOf(el), tag: el.tagName.toLowerCase(), text: textOf(el), rect: boxOf(el) };
+    const label = nameOf(el);
+    if (label && label !== out.text) out.label = label;
     const hint = hintOf(el);
     if (hint) out.selector = hint;
     if (el === document.activeElement) out.focused = true;
-    if (el.disabled === true || el.getAttribute('aria-disabled') === 'true') out.disabled = true;
-    return out;
+    return { ...out, ...stateOf(el) };
 };
-const ownText = el => {
-    const words = [labelOf(el)];
-    if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') words.push(clip(el.value));
-    else words.push(clip(el.innerText || el.textContent));
-    return words;
+const ownText = el => [labelOf(el), textOf(el)];
+const actionable = el => el.closest(INTERACTIVE) || el;
+const deepest = list => list.filter(el => !list.some(other => other !== el && el.contains(other)));
+const labelled = el => (el.tagName === 'LABEL' && el.control ? el.control : el);
+const distinct = list => {
+    const seen = new Set();
+    return list.map(labelled).filter(el => {
+        const key = actionable(el);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
+};
+const CANDIDATES_MAX = 10;
+const single = (list, what) => {
+    if (list.length === 1) return list[0];
+    if (!list.length) throw failure('not_found', `no visible element matches ${what}`);
+    const shown = list.slice(0, CANDIDATES_MAX).map(describe);
+    const error = failure(
+        'ambiguous',
+        `${list.length} visible elements match ${what}, so nothing was done; pass one of their refs, or a narrower role and name or selector. Candidates: ${JSON.stringify(shown)}`
+    );
+    error.candidates = shown;
+    throw error;
+};
+const elements = () => {
+    const found = [];
+    const walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_ELEMENT);
+    for (let node = walker.currentNode; node; node = walker.nextNode()) {
+        if (node instanceof HTMLElement && sized(node)) found.push(node);
+    }
+    return found;
+};
+const narrowest = (exact, partial) => {
+    const sure = distinct(deepest(exact));
+    return sure.length ? sure : distinct(deepest(partial));
 };
 const byText = wanted => {
     const needle = clip(wanted);
     if (!needle) throw failure('bad_target', 'target text is empty');
     const exact = [];
     const partial = [];
-    const walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_ELEMENT);
-    for (let node = walker.currentNode; node; node = walker.nextNode()) {
-        if (!(node instanceof HTMLElement) || !sized(node)) continue;
+    for (const node of elements()) {
         const words = ownText(node);
         if (words.includes(needle)) exact.push(node);
         else if (words.some(word => word.includes(needle))) partial.push(node);
     }
-    const deepest = list => list.filter(el => !list.some(other => other !== el && el.contains(other)));
-    const pick = list => {
-        const leaves = deepest(list);
-        return leaves.find(onScreen) || leaves[0];
-    };
-    const found = pick(exact) || pick(partial);
-    if (!found) throw failure('not_found', `no visible element shows ${JSON.stringify(needle)}`);
-    return found;
+    return narrowest(exact, partial);
+};
+const byRole = (role, name) => {
+    const matching = elements().filter(el => roleOf(el) === role);
+    if (typeof name !== 'string') return distinct(deepest(matching));
+    const needle = clip(name);
+    const lower = needle.toLowerCase();
+    const exact = [];
+    const partial = [];
+    for (const el of matching) {
+        const own = nameOf(el);
+        if (own === needle) exact.push(el);
+        else if (own.toLowerCase().includes(lower)) partial.push(el);
+    }
+    return narrowest(exact, partial);
 };
 const bySelector = selector => {
     let list;
@@ -121,23 +260,32 @@ const bySelector = selector => {
     } catch (error) {
         throw failure('bad_target', `not a CSS selector: ${error.message}`);
     }
-    const found = list.find(visible) || list.find(sized);
-    if (!found) throw failure('not_found', `nothing visible matches ${JSON.stringify(selector)}`);
-    return found;
+    return list.filter(el => el instanceof HTMLElement && sized(el));
 };
 const byPoint = (x, y) => {
     const found = document.elementFromPoint(x, y);
-    if (!found) throw failure('not_found', `nothing is at ${x},${y}`);
-    return found;
+    return found ? [found] : [];
 };
-const resolve = target => {
-    if (!target) return null;
+const matchAll = target => {
+    if (typeof target.ref === 'string') return [byRef(target.ref)];
+    if (typeof target.role === 'string') return byRole(target.role, target.name);
     if (typeof target.selector === 'string') return bySelector(target.selector);
     if (typeof target.text === 'string') return byText(target.text);
     if (typeof target.x === 'number' && typeof target.y === 'number') return byPoint(target.x, target.y);
-    throw failure('bad_target', 'target needs selector, text or x and y');
+    throw failure('bad_target', 'target needs ref, role, selector, text or x and y');
 };
-const actionable = el => el.closest(INTERACTIVE) || el;
+const wanted = target => {
+    if (typeof target.ref === 'string') return target.ref;
+    if (typeof target.role === 'string') {
+        return typeof target.name === 'string'
+            ? `${target.role} ${JSON.stringify(target.name)}`
+            : `role ${target.role}`;
+    }
+    if (typeof target.selector === 'string') return JSON.stringify(target.selector);
+    if (typeof target.text === 'string') return JSON.stringify(target.text);
+    return `${target.x},${target.y}`;
+};
+const resolve = async target => (target ? single(matchAll(target), wanted(target)) : null);
 const reveal = el => {
     if (!onScreen(el)) el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
 };
@@ -435,11 +583,70 @@ const query = (target, limit) => {
         truncated: more,
     };
 };
+const READ_STATES = ['checked', 'expanded', 'selected'];
+const measure = (list, asserts) => {
+    const actual = { count: list.length };
+    const keys = Object.keys(asserts);
+    const ok = { count: asserts.count === undefined || asserts.count === list.length };
+    if (keys.every(key => key === 'count')) return { ok: ok.count, actual };
+    if (!list.length) {
+        throw failure('not_found', 'no visible element matches the target; assert count 0 to check that it is gone');
+    }
+    if (list.length > 1) return { many: list };
+    const el = list[0];
+    const state = stateOf(el);
+    actual.visible = sized(el) && onScreen(el);
+    actual.enabled = !state.disabled;
+    for (const key of READ_STATES) {
+        if (state[key] !== undefined) actual[key] = state[key];
+    }
+    if (state.value !== undefined) actual.value = state.value;
+    actual.text = textOf(el);
+    const flat = String(el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' ? fieldValue(el) : shownText(el))
+        .replace(/\s+/g, ' ')
+        .trim();
+    const pass = {
+        visible: () => actual.visible === asserts.visible,
+        enabled: () => actual.enabled === asserts.enabled,
+        checked: () => actual.checked === asserts.checked,
+        expanded: () => actual.expanded === asserts.expanded,
+        selected: () => actual.selected === asserts.selected,
+        value: () => !secret(el) && isField(el) && el.value === asserts.value,
+        text: () => flat.includes(asserts.text.replace(/\s+/g, ' ').trim()),
+        count: () => ok.count,
+    };
+    return { ok: keys.every(key => pass[key]()), actual, element: describe(el) };
+};
+const expect = (target, asserts) => {
+    const outcome = measure(matchAll(target), asserts);
+    if (outcome.many) single(outcome.many, wanted(target));
+    return outcome;
+};
+const navigate = path => {
+    let url;
+    try {
+        url = new URL(path, location.origin);
+    } catch {
+        throw failure('bad_params', 'path is not a URL path');
+    }
+    if (url.origin !== location.origin) throw failure('bad_params', "path must stay on this page's origin");
+    const current = history.state;
+    const state =
+        current && typeof current.idx === 'number'
+            ? { usr: null, key: Math.random().toString(36).slice(2, 10), idx: current.idx + 1 }
+            : null;
+    history.pushState(state, '', url.pathname + url.search + url.hash);
+    window.dispatchEvent(new PopStateEvent('popstate', { state }));
+    return { path: location.pathname + location.search };
+};
 const run = async () => {
     if (Date.now() > DEADLINE) {
         throw failure('page_timeout', 'the call arrived after its deadline, so nothing was done');
     }
-    const target = resolve(PARAMS.target);
+    if (METHOD === 'page.navigate') return navigate(PARAMS.path);
+    if (METHOD === 'page.location') return { path: location.pathname + location.search };
+    if (METHOD === 'page.expect') return expect(PARAMS.target, PARAMS.expect);
+    const target = await resolve(PARAMS.target);
     switch (METHOD) {
         case 'page.click':
             if (!target) throw failure('bad_target', 'page.click needs a target');
@@ -458,5 +665,11 @@ const run = async () => {
 };
 run().then(
     result => answer({ ok: true, result }),
-    error => answer({ ok: false, code: error.code || 'page_failed', message: String(error.message || error) })
+    error =>
+        answer({
+            ok: false,
+            code: error.code || 'page_failed',
+            message: String(error.message || error),
+            ...(error.candidates ? { candidates: error.candidates } : {}),
+        })
 );
