@@ -120,6 +120,12 @@ jest.mock('@chatic/logger', () => ({
     },
 }));
 
+const mockResetRelayRefreshCoalescing = jest.fn();
+jest.mock('../socket/requestRelaySessionRefresh', () => ({
+    ...jest.requireActual('../socket/requestRelaySessionRefresh'),
+    resetRelayRefreshCoalescing: () => mockResetRelayRefreshCoalescing(),
+}));
+
 const mockPairedCloudsClear = jest.fn();
 jest.mock('../pairing/pairedClouds', () => ({ pairedClouds: { clear: () => mockPairedCloudsClear() } }));
 
@@ -395,6 +401,12 @@ describe('session/auth/relaySession', () => {
         );
         expect(mockPairedCloudsClear).toHaveBeenCalled();
         consoleError.mockRestore();
+    });
+
+    it('forgets the memoised relay refresh verdict, so the next session renews for itself', async () => {
+        await relaySession.clearAndRedirect();
+
+        expect(mockResetRelayRefreshCoalescing).toHaveBeenCalledTimes(1);
     });
 
     describe('the device vault at logout', () => {

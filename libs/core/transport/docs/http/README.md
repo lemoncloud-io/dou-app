@@ -83,6 +83,7 @@ the signer reads, not for staleness.
 interface CredentialStalenessPort {
     isStale(route: HttpRoute): boolean;
     recover(route: HttpRoute): Promise<boolean>;
+    sessionKey(route: HttpRoute): string | null;
 }
 ```
 
@@ -98,6 +99,12 @@ treatment.
 `SessionCredentialAdapter` in `factory.ts` implements it. Every read goes through the session **on
 each call**, never a field captured at construction, so a credential rotation lands on the very next
 request without rebuilding the manager.
+
+`sessionKey` names the session a signed request was sent in, so the client never replays it into
+another one after a renewal. The adapter answers with the stored relay token's `$auth.id`, or `null`
+when no token is stored: an `auth.refresh` keeps that id, while a logout clears it and every sign-in
+writes a new one. `HttpManager`'s sink does not count the line a dropped replay logs
+(`SESSION_CHANGED_ERROR_CODE`) as a request sample.
 
 ### Two late-bound registries
 
@@ -159,7 +166,7 @@ absent for the OAuth and in-app-purchase hosts. The host itself is never carried
 metrics are the round trip and, when the server sent `content-length`, the response size on the wire
 (compressed when the response was; absent on a chunked response). The size is kept out of the log
 line. Samples are per attempt — a request replayed after its credential was recovered records both
-attempts — and the cap is a fixed one-minute window that keeps its first ten, so bursts at the start
+attempts, and a replay dropped because the session changed records none — and the cap is a fixed one-minute window that keeps its first ten, so bursts at the start
 of a run are over-represented. The log batch upload bypasses this sink, so measuring never feeds itself.
 
 ## Usage

@@ -28,14 +28,14 @@ type WithAuth = { $auth?: { id?: string } };
  * Preserving is safe for the refresh path this merge serves: the non-`target` branch returns the
  * SAME `$auth` it loaded, so this is a no-op there. A genuinely new session does NOT come through
  * here — `relaySession.apply()` writes the view wholesale via `relayStore.saveRelayToken`. And
- * nothing else reads `$auth.id`: its only consumers are `getAuthRegistration` and `signAuth`.
+ * its other readers need it held still too: `getAuthRegistration`, `signAuth`, the HTTP session key.
  *
  * It also removes the drift this used to cause — with the store's `$auth.id` held still,
  * `authIdRegistry.resync` has nothing to re-seed.
  *
- * **Revert this once the backend carries `identityId`/`identityPoolId` into the child auth**; until
- * then the client cannot tell a usable `$auth` from an unusable one (the server's `identityId` is
- * not observable from here, and the SDK reports every refusal as `auth.refresh failed: server`).
+ * **Revert this once the backend carries `identityId`/`identityPoolId` into the child auth**, keeping
+ * the HTTP session key stable across a site switch. Until then the client cannot tell a usable `$auth`
+ * from an unusable one: the server's `identityId` is unobservable, the SDK says `auth.refresh failed`.
  *
  * **The three preserved `Token` fields, each for its own reason:**
  *

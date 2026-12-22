@@ -4,6 +4,7 @@ import {
     apiBackendOf,
     createHttpClient,
     createPerMinuteCap,
+    SESSION_CHANGED_ERROR_CODE,
     toApiRequestSample,
     type HttpClient,
     type HttpLogSink,
@@ -24,6 +25,7 @@ const ENDPOINT_RESOLVERS: Record<HttpRoute, () => string> = {
 export interface CredentialStalenessPort {
     isStale(route: HttpRoute): boolean;
     recover(route: HttpRoute): Promise<boolean>;
+    sessionKey(route: HttpRoute): string | null;
 }
 
 export const API_REQUEST_SAMPLES_PER_MINUTE = 10;
@@ -32,7 +34,7 @@ const createNetworkLogSink = (): HttpLogSink => {
     const apiRequestCap = createPerMinuteCap(API_REQUEST_SAMPLES_PER_MINUTE);
     const measure = (fields: NetworkLogFields): void => {
         try {
-            if (!apiRequestCap()) return;
+            if (fields.errorCode === SESSION_CHANGED_ERROR_CODE || !apiRequestCap()) return;
             const backend = apiBackendOf(fields.url, {
                 relay: ENDPOINT_RESOLVERS.relay(),
                 others: [ENDPOINT_RESOLVERS.oauth(), ENDPOINT_RESOLVERS.iap()],
@@ -84,6 +86,7 @@ export const createHttpManager = (
         resolveEndpoint: route => ENDPOINT_RESOLVERS[route](),
         isCredentialStale: credentials ? route => credentials.isStale(route) : undefined,
         recoverCredential: credentials ? route => credentials.recover(route) : undefined,
+        sessionKey: credentials ? route => credentials.sessionKey(route) : undefined,
         logSink: createNetworkLogSink(),
         onAuthFailure,
     };
