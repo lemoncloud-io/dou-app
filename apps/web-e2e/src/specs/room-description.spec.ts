@@ -73,6 +73,7 @@ test('the owner writes a room description, saves it, and room settings shows its
 
     await page.evaluate(() => document.documentElement.style.setProperty('--keyboard-height', '300px'));
     await description.focus();
+    // eslint-disable-next-line no-restricted-syntax -- the photo hint folds only by its aria-hidden state, which a role query skips
     await expect(dialog.locator('[aria-hidden="true"]', { hasText: 'Tap the photo to change it' })).toHaveCount(1);
     await expect(done).toBeInViewport();
     await description.scrollIntoViewIfNeeded();
@@ -80,6 +81,7 @@ test('the owner writes a room description, saves it, and room settings shows its
 
     await description.blur();
     await page.evaluate(() => document.documentElement.style.removeProperty('--keyboard-height'));
+    // eslint-disable-next-line no-restricted-syntax -- the photo hint folds only by its aria-hidden state, which a role query skips
     await expect(dialog.locator('[aria-hidden="false"]', { hasText: 'Tap the photo to change it' })).toHaveCount(1);
 
     await done.click();
