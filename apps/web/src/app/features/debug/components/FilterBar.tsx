@@ -49,6 +49,7 @@ export const FilterBar = ({ filter, onChange, shown, total, fields }: FilterBarP
                 <label className="flex min-w-[6rem] flex-1 flex-col gap-0.5 text-[10px] text-muted-foreground">
                     {t.value}
                     <input
+                        aria-label={t.value}
                         value={filter.value}
                         disabled={!filter.field}
                         onChange={e => set({ value: e.target.value })}

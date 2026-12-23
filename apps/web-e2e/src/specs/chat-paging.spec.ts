@@ -8,9 +8,11 @@ import { expect, test } from '../support/test';
 const HISTORY = 200;
 const OLDER_PAGE = 50;
 
+// eslint-disable-next-line no-restricted-syntax -- the scroll container itself, which has no role
 const messageList = (page: Page) => page.locator('div.flex-col-reverse.overflow-y-auto');
 
 const shownChatNos = (page: Page): Promise<number[]> =>
+    // eslint-disable-next-line no-restricted-syntax -- reads the chat numbers of the rows the feed draws
     page.locator('[data-chat-no]').evaluateAll(rows => rows.map(row => Number(row.getAttribute('data-chat-no'))));
 
 const range = (from: number, to: number): number[] => Array.from({ length: to - from + 1 }, (_, i) => from + i);
@@ -148,13 +150,13 @@ test('an older page the relay is slow to answer is asked for once, however often
     await scrollToTop(page);
     await expect.poll(() => olderPageCursors(backend)).toEqual([oldest]);
 
-    await expect(messageList(page).locator('.animate-spin')).toBeVisible();
+    await expect(messageList(page).getByRole('status', { name: 'Loading', exact: true })).toBeVisible();
     for (let i = 0; i < 5; i++) await scrollToTop(page);
     expect(await shownSorted(page)).toEqual(opened);
 
     release();
     await expect.poll(() => shownSorted(page)).toEqual(range(oldest - OLDER_PAGE, HISTORY));
-    await expect(messageList(page).locator('.animate-spin')).toHaveCount(0);
+    await expect(messageList(page).getByRole('status', { name: 'Loading', exact: true })).toHaveCount(0);
     expect(olderPageCursors(backend)).toEqual([oldest]);
 });
 

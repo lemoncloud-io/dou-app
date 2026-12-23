@@ -224,6 +224,7 @@ export const PlaceEditPage = () => {
                 />
 
                 <input
+                    aria-hidden="true"
                     ref={fileInputRef}
                     type="file"
                     accept="image/jpeg,image/png,image/webp"

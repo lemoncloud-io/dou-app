@@ -283,6 +283,7 @@ export const DBBrowser = ({
                     <label className="flex flex-col gap-0.5 text-[10px] text-muted-foreground">
                         {t.perChannel}
                         <input
+                            aria-label={t.perChannel}
                             type="number"
                             min={1}
                             value={perChannelDraft}
@@ -344,6 +345,7 @@ export const DBBrowser = ({
                     <label className="flex flex-col gap-0.5 text-xs font-semibold">
                         {t.editor}
                         <textarea
+                            aria-label={t.editor}
                             value={editorText}
                             onChange={e => setEditorText(e.target.value)}
                             className="h-48 w-full rounded border border-border bg-background p-2 font-mono text-xs font-normal"

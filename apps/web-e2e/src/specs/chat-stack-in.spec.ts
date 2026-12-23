@@ -113,5 +113,6 @@ test('five messages sent back to back stack in without being cut, widened or sna
     for (const line of LINES.filter(l => !l.startsWith('`'))) {
         await expect(page.getByText(line, { exact: true })).toBeVisible();
     }
+    // eslint-disable-next-line no-restricted-syntax -- checks the inline code markup itself
     await expect(page.locator('code', { hasText: 'aVeryLongIdentifierThatDoesNotWrap' })).toBeVisible();
 });

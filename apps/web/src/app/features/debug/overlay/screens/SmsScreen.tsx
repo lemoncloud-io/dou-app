@@ -25,6 +25,7 @@ export const SmsScreen = () => {
             <label className="flex flex-col gap-1.5">
                 <span className="text-[14px] font-semibold text-foreground">{strings.recipientsLabel}</span>
                 <input
+                    aria-label={strings.recipientsLabel}
                     type="text"
                     value={numbers}
                     onChange={e => setNumbers(e.target.value)}
@@ -36,6 +37,7 @@ export const SmsScreen = () => {
             <label className="flex flex-col gap-1.5">
                 <span className="text-[14px] font-semibold text-foreground">{strings.messageLabel}</span>
                 <textarea
+                    aria-label={strings.messageLabel}
                     value={message}
                     onChange={e => setMessage(e.target.value)}
                     rows={3}

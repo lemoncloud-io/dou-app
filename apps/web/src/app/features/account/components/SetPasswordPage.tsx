@@ -72,6 +72,7 @@ export const SetPasswordPage = ({ translationPrefix, onSubmit }: SetPasswordPage
                         </label>
                         <div className="relative">
                             <input
+                                aria-label={t(`${translationPrefix}.passwordPlaceholder`)}
                                 type={showPassword ? 'text' : 'password'}
                                 value={password}
                                 onChange={e => setPassword(e.target.value)}
@@ -95,6 +96,7 @@ export const SetPasswordPage = ({ translationPrefix, onSubmit }: SetPasswordPage
                         </label>
                         <div className="relative">
                             <input
+                                aria-label={t(`${translationPrefix}.confirmPasswordPlaceholder`)}
                                 type={showConfirmPassword ? 'text' : 'password'}
                                 value={confirmPassword}
                                 onChange={e => setConfirmPassword(e.target.value)}

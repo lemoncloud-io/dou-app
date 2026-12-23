@@ -12,11 +12,12 @@ const CPU_SLOWDOWN = 4;
 
 type KeyTiming = { duration: number; processing: number };
 
+// eslint-disable-next-line no-restricted-syntax -- the scroll container itself, which has no role
 const messageList = (page: Page) => page.locator('div.flex-col-reverse.overflow-y-auto');
+// eslint-disable-next-line no-restricted-syntax -- reads the chat numbers of the rows the feed draws
+const chatRows = (page: Page) => page.locator('[data-chat-no]');
 const oldestShown = (page: Page): Promise<number> =>
-    page
-        .locator('[data-chat-no]')
-        .evaluateAll(rows => Math.min(...rows.map(row => Number(row.getAttribute('data-chat-no')))));
+    chatRows(page).evaluateAll(rows => Math.min(...rows.map(row => Number(row.getAttribute('data-chat-no')))));
 
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
 const p95 = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length * 0.95)] ?? 0;
@@ -39,7 +40,7 @@ test(
             });
             await expect.poll(() => oldestShown(page), { timeout: 15_000 }).toBeLessThan(before);
         }
-        const rows = await page.locator('[data-chat-no]').count();
+        const rows = await chatRows(page).count();
         evidence.metric('messages in the DOM while typing', rows, 'count');
 
         const field = composer(page);

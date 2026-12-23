@@ -37,11 +37,13 @@ test('a reply found from home search says where it lives and opens its subject i
     await expect(page).toHaveURL(new RegExp(`/channels/${DM_CHANNEL.id}/thread/19`));
     const source = page.getByTestId('thread-source');
     await expect(source).toContainText(MINA.nick);
+    // eslint-disable-next-line no-restricted-syntax -- the matched row is marked only by data attributes on the chat row
     await expect(page.locator('[data-chat-no="20"][data-highlight]')).toBeVisible();
     await evidence.shot('a thread opened from search says which room and day its subject is from');
 
     await source.getByRole('button', { name: 'View in chat' }).click();
     await expect(page).toHaveURL(new RegExp(`/channels/${DM_CHANNEL.id}/room`));
+    // eslint-disable-next-line no-restricted-syntax -- the matched row is marked only by data attributes on the chat row
     await expect(page.locator('[data-chat-no="19"][data-highlight]')).toBeVisible();
     await evidence.shot('the subject scrolled to and highlighted in its room');
 

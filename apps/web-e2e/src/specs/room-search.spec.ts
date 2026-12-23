@@ -61,13 +61,16 @@ test('a room search steps through the room in place, thread replies through thei
     await box.press('Enter');
     await expect(nav).toContainText('1 of 3');
     await expect(nav).toContainText('Thread reply');
+    // eslint-disable-next-line no-restricted-syntax -- the matched row is marked only by data attributes on the chat row
     await expect(page.locator('[data-chat-no="19"][data-highlight]')).toBeVisible();
+    // eslint-disable-next-line no-restricted-syntax -- the matched row is marked only by data attributes on the chat row
     const match = page.locator('[data-chat-no="19"] [data-thread-search-match]');
     await expect(match).toContainText(REPLY);
     await evidence.shot('the newest hit is a thread reply: the feed lands on its root and outlines the thread');
 
     await nav.getByRole('button', { name: /Open in thread/ }).click();
     await expect(page).toHaveURL(new RegExp(`/channels/${DM_CHANNEL.id}/thread/19$`));
+    // eslint-disable-next-line no-restricted-syntax -- the matched row is marked only by data attributes on the chat row
     await expect(page.locator('[data-chat-no="20"][data-highlight]')).toBeVisible();
     await expect
         .poll(() =>
@@ -89,10 +92,12 @@ test('a room search steps through the room in place, thread replies through thei
     await expect(nav).toContainText('2 of 3');
     await expect(nav).not.toContainText('Thread reply');
     await expect(match).toHaveCount(0);
+    // eslint-disable-next-line no-restricted-syntax -- the matched row is marked only by data attributes on the chat row
     await expect(page.locator('[data-chat-no="19"][data-highlight]')).toBeVisible();
 
     await nav.getByRole('button', { name: 'Older match' }).click();
     await expect(nav).toContainText('3 of 3');
+    // eslint-disable-next-line no-restricted-syntax -- the matched row is marked only by data attributes on the chat row
     await expect(page.locator('[data-chat-no="2"][data-highlight]')).toBeVisible();
     await expect(nav.getByRole('button', { name: 'Older match' })).toBeDisabled();
     await evidence.shot('the older hit scrolled to and highlighted, still in the room');
@@ -107,6 +112,7 @@ test('a room search steps through the room in place, thread replies through thei
 
     await replyRow.click();
     await expect(page).toHaveURL(new RegExp(`/channels/${DM_CHANNEL.id}/thread/19`));
+    // eslint-disable-next-line no-restricted-syntax -- the matched row is marked only by data attributes on the chat row
     await expect(page.locator('[data-chat-no="20"][data-highlight]')).toBeVisible();
 
     await page.goBack();

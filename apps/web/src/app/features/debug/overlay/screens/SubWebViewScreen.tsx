@@ -111,11 +111,18 @@ export const SubWebViewScreen = () => {
                 />
                 <label className="mt-2 flex flex-col gap-1.5">
                     <span className="text-[13px] font-semibold text-foreground">{strings.titleLabel}</span>
-                    <input type="text" value={title} onChange={e => setTitle(e.target.value)} className={field} />
+                    <input
+                        aria-label={strings.titleLabel}
+                        type="text"
+                        value={title}
+                        onChange={e => setTitle(e.target.value)}
+                        className={field}
+                    />
                 </label>
                 <label className="flex flex-col gap-1.5">
                     <span className="text-[13px] font-semibold text-foreground">{strings.paramsLabel}</span>
                     <textarea
+                        aria-label={strings.paramsLabel}
                         value={params}
                         onChange={e => setParams(e.target.value)}
                         rows={3}

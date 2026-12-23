@@ -35,6 +35,7 @@ export const InviteRedirectScreen = () => {
                     <label className="flex flex-col gap-1.5">
                         <span className="text-[14px] font-semibold text-foreground">{strings.inputLinkLabel}</span>
                         <textarea
+                            aria-label={strings.inputLinkLabel}
                             value={input}
                             onChange={e => setInput(e.target.value)}
                             rows={4}
@@ -46,6 +47,7 @@ export const InviteRedirectScreen = () => {
                     <label className="flex flex-col gap-1.5">
                         <span className="text-[14px] font-semibold text-foreground">{strings.redirectDomainLabel}</span>
                         <input
+                            aria-label={strings.redirectDomainLabel}
                             type="text"
                             value={baseUrl}
                             onChange={e => setBaseUrl(e.target.value)}

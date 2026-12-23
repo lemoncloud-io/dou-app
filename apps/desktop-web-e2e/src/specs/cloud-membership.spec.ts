@@ -49,12 +49,12 @@ const inviteGuest = async (app: Page, browser: Browser, name: string): Promise<P
     return joinPlaceWithInvite(browser, link, place, name);
 };
 
-const leaveRow = (app: Page) =>
-    app
-        .getByRole('main')
-        .locator('div')
-        .filter({ hasText: phone, hasNot: app.locator('div', { hasText: phone }) })
-        .first();
+const leaveRow = (app: Page) => {
+    // eslint-disable-next-line no-restricted-syntax -- a leave row has no role; the row is the innermost element that holds the phone
+    const holder = app.locator('div', { hasText: phone });
+    // eslint-disable-next-line no-restricted-syntax -- a leave row has no role; the row is the innermost element that holds the phone
+    return app.getByRole('main').locator('div').filter({ hasText: phone, hasNot: holder }).first();
+};
 
 const openLeaves = async (app: Page) => {
     await switchCloud(app, cloud);

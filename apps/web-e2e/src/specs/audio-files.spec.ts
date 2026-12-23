@@ -112,6 +112,7 @@ test('a sent audio file plays in place, opens its detail, is in the room files, 
     await expect(page.getByRole('slider', { name: 'Playback position of meeting.wav' })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Playback speed 1x$/ })).toBeVisible();
 
+    // eslint-disable-next-line no-restricted-syntax -- the card's middle holds the player controls; the point lands on the file name, clear of them
     await page.getByRole('button', { name: 'Open meeting.wav' }).click({ position: { x: 80, y: 18 } });
     await expect(page).toHaveURL(new RegExp(`/channels/${DM_CHANNEL.id}/audio/2/0$`));
     await expect(page.getByText(MINA.nick, { exact: true })).toBeVisible();

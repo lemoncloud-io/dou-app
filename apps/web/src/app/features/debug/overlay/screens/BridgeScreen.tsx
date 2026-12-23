@@ -121,6 +121,7 @@ export const BridgeScreen = () => {
                 <label className="mt-2 flex flex-col gap-1.5">
                     <span className="text-[13px] font-semibold text-foreground">{strings.typeLabel}</span>
                     <input
+                        aria-label={strings.typeLabel}
                         type="text"
                         value={type}
                         onChange={e => setType(e.target.value)}
@@ -132,6 +133,7 @@ export const BridgeScreen = () => {
                 <label className="flex flex-col gap-1.5">
                     <span className="text-[13px] font-semibold text-foreground">payload (JSON)</span>
                     <textarea
+                        aria-label="payload (JSON)"
                         value={payload}
                         onChange={e => setPayload(e.target.value)}
                         rows={3}

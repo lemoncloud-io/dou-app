@@ -69,6 +69,7 @@ export const EmailInputPage = ({
                             </label>
                             <div className="relative">
                                 <input
+                                    aria-label={t(`${translationPrefix}.emailPlaceholder`)}
                                     type="email"
                                     value={email}
                                     onChange={e => setEmail(e.target.value)}

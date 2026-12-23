@@ -73,6 +73,7 @@ export const QrScannerSheet = ({ onCode, onClose, onUnavailable }: QrScannerShee
             </div>
             <div className="relative flex-1 overflow-hidden">
                 <video
+                    aria-hidden="true"
                     ref={videoRef}
                     playsInline
                     muted

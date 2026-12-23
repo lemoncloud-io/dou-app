@@ -34,9 +34,9 @@ test(
         evidence.metric('heap after the burst', await heapMB(page), 'MB', HEAP_NOTE);
         await evidence.shot(`${BURST} pushed messages: the last one on screen`);
 
-        const shown = await page
-            .locator('[data-chat-no]')
-            .evaluateAll(rows => rows.map(r => Number(r.getAttribute('data-chat-no'))));
+        // eslint-disable-next-line no-restricted-syntax -- reads the chat numbers of the rows the feed draws
+        const chatRows = page.locator('[data-chat-no]');
+        const shown = await chatRows.evaluateAll(rows => rows.map(r => Number(r.getAttribute('data-chat-no'))));
         const burstRows = shown.filter(no => no > 1);
         evidence.metric('pushed messages in the DOM', burstRows.length, 'count');
         expect(burstRows.length).toBeGreaterThan(50);

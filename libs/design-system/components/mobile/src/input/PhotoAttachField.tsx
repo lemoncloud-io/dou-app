@@ -95,6 +95,7 @@ export const PhotoAttachField = ({
             {description && <p className="pl-0.5 text-[12px] leading-[18px] text-description">{description}</p>}
 
             <input
+                aria-hidden="true"
                 ref={inputRef}
                 type="file"
                 accept={accept}

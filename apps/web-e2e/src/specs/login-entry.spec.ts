@@ -118,7 +118,10 @@ test('S9: help is one page; every chip scrolls to its section and every question
         for (const question of section.questions) {
             const row = helpSection(page, section.slug).getByText(question, { exact: true });
             await row.click();
-            await expect(row.locator('xpath=ancestor::details')).toHaveAttribute('open', '');
+            const questionGroup = helpSection(page, section.slug)
+                .getByRole('group')
+                .filter({ has: page.getByText(question, { exact: true }) });
+            await expect(questionGroup).toHaveAttribute('open', '');
         }
     }
 });

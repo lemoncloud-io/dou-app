@@ -146,6 +146,7 @@ export const OneScreenLogin = () => {
                             i18nKey="mypageLogin.termsAgreementLinks"
                             components={{
                                 terms: (
+                                    // eslint-disable-next-line jsx-a11y/control-has-associated-label -- Trans puts the link text from the translation inside this button
                                     <button
                                         type="button"
                                         data-testid="login-terms"
@@ -155,6 +156,7 @@ export const OneScreenLogin = () => {
                                     />
                                 ),
                                 privacy: (
+                                    // eslint-disable-next-line jsx-a11y/control-has-associated-label -- Trans puts the link text from the translation inside this button
                                     <button
                                         type="button"
                                         data-testid="login-privacy"

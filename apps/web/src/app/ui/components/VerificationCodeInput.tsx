@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { cn } from '@chatic/design-system-primitives';
 
@@ -12,6 +13,7 @@ interface VerificationCodeInputProps {
 }
 
 export const VerificationCodeInput = ({ value, onChange, hasError = false }: VerificationCodeInputProps) => {
+    const { t } = useTranslation();
     const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
     const acceptsAnyCharacter = isDevBuild();
     const inputMode = acceptsAnyCharacter ? 'text' : 'numeric';
@@ -53,6 +55,7 @@ export const VerificationCodeInput = ({ value, onChange, hasError = false }: Ver
                 const isFocusTarget = index === value.length;
                 return (
                     <input
+                        aria-label={`${t('phoneVerify.codeLabel')} ${index + 1}`}
                         key={index}
                         ref={el => {
                             inputRefs.current[index] = el;

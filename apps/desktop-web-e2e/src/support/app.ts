@@ -114,6 +114,7 @@ export const send = async (page: Page, text: string, box: Locator = composer(pag
     await page.keyboard.type(text);
     await page.keyboard.press('Enter');
     const sent = message(page, text, within);
+    // eslint-disable-next-line no-restricted-syntax -- a chat number other than 0 marks a message the server took; it is state, which a test id cannot carry
     await expect(sent.and(page.locator('[data-chat-no]:not([data-chat-no="0"])'))).toBeVisible();
     await expect(sent).toHaveCount(1);
     return sent;
@@ -181,6 +182,7 @@ const EMPTY_PDF =
     '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n';
 
 export const attach = async (page: Page, files: ReturnType<typeof sampleFiles>) => {
+    // eslint-disable-next-line no-restricted-syntax -- the attach control is a hidden file input, filled with setInputFiles
     await page.getByRole('main').locator('input[type=file]').setInputFiles(files);
     await expect(page.getByRole('main').getByRole('list', { name: 'Attachments' }).getByRole('listitem')).toHaveCount(
         files.length

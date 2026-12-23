@@ -163,6 +163,7 @@ export const StorageKeyBrowser = ({ media, reload = () => window.location.reload
                             <label className="flex min-w-0 flex-1 flex-col gap-0.5 text-[10px] text-muted-foreground">
                                 {t.keys.key}
                                 <input
+                                    aria-label={t.keys.key}
                                     value={editing.key}
                                     onChange={e => setEditing({ ...editing, key: e.target.value })}
                                     className="rounded border border-border bg-background px-2 py-1 font-mono text-xs text-foreground"
@@ -178,6 +179,7 @@ export const StorageKeyBrowser = ({ media, reload = () => window.location.reload
                     <label className="flex flex-col gap-0.5 text-[10px] text-muted-foreground">
                         {t.keys.value}
                         <textarea
+                            aria-label={t.keys.value}
                             value={editing.text}
                             onChange={e => setEditing({ ...editing, text: e.target.value })}
                             className="h-40 w-full rounded border border-border bg-background p-2 font-mono text-xs text-foreground"

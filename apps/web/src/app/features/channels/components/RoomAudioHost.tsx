@@ -71,6 +71,7 @@ export const RoomAudioHost = () => {
     const store = useRoomAudioStore.getState();
     return (
         <audio
+            aria-hidden="true"
             ref={ref}
             preload="auto"
             className="hidden"

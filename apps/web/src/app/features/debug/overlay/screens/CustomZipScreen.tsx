@@ -54,6 +54,7 @@ export const CustomZipScreen = () => {
             <label className="flex flex-col gap-1.5">
                 <span className="text-[14px] font-semibold text-foreground">{strings.zipUrlLabel}</span>
                 <input
+                    aria-label={strings.zipUrlLabel}
                     type="text"
                     value={url}
                     onChange={e => setUrl(e.target.value)}

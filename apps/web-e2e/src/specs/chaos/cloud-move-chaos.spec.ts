@@ -77,6 +77,7 @@ test(
         release();
         await expect(page.getByText('Linked to your account', { exact: true })).toBeVisible();
         await expect(card(page)).toHaveCount(0);
+        // eslint-disable-next-line no-restricted-syntax -- waits until nothing on the page is busy, whatever its role
         await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
         expect(access.linkGuests).toEqual([CLOUD.id]);
         chaos.recovered('linked once after the held reply and the reconnect');

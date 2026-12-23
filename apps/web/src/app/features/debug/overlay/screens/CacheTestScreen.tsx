@@ -879,6 +879,7 @@ export const CacheTestScreen = () => {
                                             {strings.scenario2.keyLabel}
                                         </label>
                                         <input
+                                            aria-label={strings.scenario2.keyLabel}
                                             type="text"
                                             value={concurrencyKey}
                                             onChange={e => setConcurrencyKey(e.target.value)}
@@ -1135,6 +1136,7 @@ export const CacheTestScreen = () => {
                                 </p>
                                 <div className="flex flex-col gap-2.5 sm:flex-row">
                                     <input
+                                        aria-label={strings.explorerTab.keyPlaceholder}
                                         type="text"
                                         placeholder={strings.explorerTab.keyPlaceholder}
                                         value={newKey}
@@ -1142,6 +1144,7 @@ export const CacheTestScreen = () => {
                                         className="flex-1 rounded-[8px] border border-border bg-card px-3 py-1.5 font-mono text-[12.5px] text-foreground outline-none focus:border-primary"
                                     />
                                     <input
+                                        aria-label={strings.explorerTab.valuePlaceholder}
                                         type="text"
                                         placeholder={strings.explorerTab.valuePlaceholder}
                                         value={newValue}
@@ -1164,6 +1167,7 @@ export const CacheTestScreen = () => {
                                 <div className="relative flex-1">
                                     <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                                     <input
+                                        aria-label={strings.explorerTab.filterPlaceholder}
                                         type="text"
                                         placeholder={strings.explorerTab.filterPlaceholder}
                                         value={searchQuery}
@@ -1216,6 +1220,7 @@ export const CacheTestScreen = () => {
                                                             {isEditing ? (
                                                                 <div className="mt-1.5 flex gap-2">
                                                                     <input
+                                                                        aria-label={record.key}
                                                                         type="text"
                                                                         value={editingValue}
                                                                         onChange={e => setEditingValue(e.target.value)}

@@ -141,9 +141,11 @@ saved session there too.
 ## Adding a scenario
 
 Find controls by role and English name (the context runs in `en-US`), as a reader would, through the
-helpers in `src/support/app.ts`. Wait for what the server confirms — `send()` returns a message once
-the server has numbered it, because the pending copy before that is replaced on delivery and loses
-whatever was done to it. Clean up what the scenario creates.
+helpers in `src/support/app.ts`. Lint fails a CSS or XPath `locator('…')` and a click by coordinate
+unless the line above gives the reason (`// eslint-disable-next-line no-restricted-syntax -- <reason>`);
+[web-e2e § Adding a scenario](../web-e2e/README.md#adding-a-scenario) lists the reasons that hold.
+Wait for what the server confirms — `send()` returns a message once the server has numbered it,
+because the pending copy before that is replaced on delivery and loses whatever was done to it. Clean up what the scenario creates.
 
 ### Why the helpers are written this way
 

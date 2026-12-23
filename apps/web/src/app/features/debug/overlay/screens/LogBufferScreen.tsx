@@ -475,6 +475,7 @@ export const LogBufferScreen = () => {
                         <div className="flex items-center gap-2 rounded-[10px] border border-border bg-background px-3">
                             <Search size={14} className="shrink-0 text-muted-foreground" />
                             <input
+                                aria-label={t.filter.placeholder}
                                 type="text"
                                 value={query}
                                 onChange={event => setQuery(event.target.value)}

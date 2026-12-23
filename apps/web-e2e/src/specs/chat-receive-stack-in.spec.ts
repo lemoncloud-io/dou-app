@@ -9,6 +9,7 @@ const WARM_UP = 'Warm-up';
 const AT_BOTTOM = 'Arrived while you were at the bottom';
 const READING = 'Arrived while you were reading history';
 
+// eslint-disable-next-line no-restricted-syntax -- the scroll container itself, which has no role
 const messageList = (page: Page) => page.locator('div.flex-col-reverse.overflow-y-auto');
 
 const watchEntrances = (page: Page) =>
@@ -44,6 +45,7 @@ const centreRow = (page: Page) =>
     });
 
 const rowTop = (page: Page, chatNo: string | undefined) =>
+    // eslint-disable-next-line no-restricted-syntax -- measures where the row with this chat number sits
     page.locator(`[data-chat-no="${chatNo}"]`).evaluate(row => row.getBoundingClientRect().top);
 
 const buttonExits = (page: Page): Promise<string[]> =>
@@ -72,6 +74,7 @@ test('a message from someone else stacks in while the room is pinned to the bott
         room.channel.chatNo = row.chatNo;
         await expect(async () => {
             backend.push({ type: 'chat.sync', data: row });
+            // eslint-disable-next-line no-restricted-syntax -- counts drawn message rows, which have no role
             await expect(page.locator('[data-chat-no]', { hasText: content })).toHaveCount(1, { timeout: 1_000 });
         }).toPass({ timeout: 15_000 });
     };
@@ -111,6 +114,7 @@ test('a message from someone else stacks in while the room is pinned to the bott
     await pill.click();
     await expect(page.getByText(READING, { exact: true })).toBeInViewport();
     await expect.poll(() => buttonExits(page)).toContain('Latest 1');
+    // eslint-disable-next-line no-restricted-syntax -- counts the pill while it plays its exit hidden, which getByRole skips
     await expect(page.locator('button', { hasText: 'Latest 1' })).toHaveCount(0);
     await evidence.shot('back at the bottom: the latest pill left with its exit');
 });

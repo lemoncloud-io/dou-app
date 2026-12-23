@@ -8,11 +8,12 @@ import { expect, test } from '../../support/test';
 const HISTORY = 5_000;
 const PAGES = 10;
 
+// eslint-disable-next-line no-restricted-syntax -- the scroll container itself, which has no role
 const messageList = (page: Page) => page.locator('div.flex-col-reverse.overflow-y-auto');
+// eslint-disable-next-line no-restricted-syntax -- reads the chat numbers of the rows the feed draws
+const chatRows = (page: Page) => page.locator('[data-chat-no]');
 const oldestShown = (page: Page): Promise<number> =>
-    page
-        .locator('[data-chat-no]')
-        .evaluateAll(rows => Math.min(...rows.map(row => Number(row.getAttribute('data-chat-no')))));
+    chatRows(page).evaluateAll(rows => Math.min(...rows.map(row => Number(row.getAttribute('data-chat-no')))));
 const scrollToTop = (page: Page) =>
     messageList(page).evaluate(list => {
         list.scrollTop = -(list.scrollHeight - list.clientHeight);
@@ -54,9 +55,7 @@ test(
         evidence.metric('older page: median', sorted[Math.floor(sorted.length / 2)], 'ms');
         evidence.metric('older page: slowest', sorted[sorted.length - 1], 'ms');
         const shown = (
-            await page
-                .locator('[data-chat-no]')
-                .evaluateAll(rows => rows.map(r => Number(r.getAttribute('data-chat-no'))))
+            await chatRows(page).evaluateAll(rows => rows.map(r => Number(r.getAttribute('data-chat-no'))))
         ).sort((a, b) => a - b);
         const oldest = shown[0] ?? HISTORY;
         evidence.metric('messages in the DOM', shown.length, 'count');

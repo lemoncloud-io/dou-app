@@ -204,6 +204,7 @@ export const UpdateChannelDialog = ({ open, onOpenChange, channelId }: UpdateCha
 
                         {isOwner && (
                             <input
+                                aria-hidden="true"
                                 ref={fileInputRef}
                                 type="file"
                                 accept="image/jpeg,image/png,image/webp"
