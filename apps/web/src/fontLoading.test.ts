@@ -25,8 +25,9 @@ describe('font loading', () => {
         expect(css).not.toMatch(/local\(/);
     });
 
-    it('leaves the DoU font out of the stack when the device font is chosen', () => {
-        expect(css).toMatch(/:root\[data-font='system'\] {\s*--font-ui: -apple-system,/);
+    it('asks for the DoU font only once the root is marked with it', () => {
+        expect(css).toMatch(/:root {\s*--font-ui: -apple-system,/);
+        expect(css).toMatch(/:root\[data-font='dou'\] {\s*--font-ui: 'DoU Pretendard',/);
     });
 
     it('loads every face from a file in this repository, with font-display swap', () => {

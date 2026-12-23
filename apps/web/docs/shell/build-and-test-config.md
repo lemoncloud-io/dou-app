@@ -91,8 +91,9 @@ stack is `--font-ui` in `libs/design-system/tokens/src/fontStack.css`, shared wi
   in `apps/web-e2e` types Korean and checks the caret.
 
 Settings can switch to the device's own font: `ui.font` (`dou` or `system`) is written on the root as
-`data-font`, and `system` swaps `--font-ui` for the system stack, so no part is downloaded.
-`applyStoredFontChoice()` in `main.tsx` marks the root before the first render.
+`data-font`, and only `dou` puts the DoU font in `--font-ui`. `applyStoredFontChoice()` in `main.tsx` marks the
+root before the first render. Until then the root has the system stack: WebKit asks for a part as soon as any
+element is laid out, so starting from the DoU font downloads one even when the device's font is chosen.
 
 To update the font, replace the files in `libs/design-system/tokens/src/pretendard/` with the same files of
 the new upstream release, unmodified (the licence reserves the font's name), and copy the ranges from its
