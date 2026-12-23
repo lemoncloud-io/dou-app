@@ -2,12 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 
 import type { SessionStalenessPolicy } from '@chatic/runtime/api';
 
-import { runtimeEngine } from '@chatic/runtime/api';
+import { useRuntimeEngine } from '../../../boot/hooks/useRuntimeEngine';
 
 export type { SessionStalenessPolicy } from '@chatic/runtime/api';
 
 export const useSessionStalenessGuard = (policy: SessionStalenessPolicy = {}): { check: () => Promise<void> } => {
-    const [guard] = useState(() => runtimeEngine().relayCredentialGuard(policy));
+    const engineOf = useRuntimeEngine();
+    const [guard] = useState(() => engineOf().relayCredentialGuard(policy));
     useEffect(() => guard.setPolicy(policy));
 
     const { enabled, intervalMs, checkOnVisible, checkOnRelayVerified } = policy;

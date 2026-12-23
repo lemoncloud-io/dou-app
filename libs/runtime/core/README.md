@@ -79,7 +79,7 @@ bridge. Before the hand-in `reportIssue` rejects, naming the missed step, and `p
 transport port's device.
 
 `@chatic/runtime-react` re-exports each group through this package's subpaths (`@chatic/runtime/api/session`,
-`/api/connection`, `/api/data`, `/api/sync`, `/api/push`, `/api/settings`, `/api/facade`) and adds its
+`/api/boot`, `/api/connection`, `/api/data`, `/api/sync`, `/api/push`, `/api/settings`, `/api/facade`) and adds its
 hooks beside them, so a name keeps one symbol in both packages. Those subpaths and `/api/platform` are for
 runtime-react and the adapters; an app's lint refuses `@chatic/runtime` and every subpath.
 

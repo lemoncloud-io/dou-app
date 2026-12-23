@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import type { DeviceTokenDelegate } from '@chatic/runtime/api';
 
-import { runtimeEngine } from '@chatic/runtime/api';
+import { useRuntimeEngine } from '../../boot/hooks/useRuntimeEngine';
 
 import { useDynamicDeviceId } from '../../session';
 
@@ -16,8 +16,9 @@ export const useDeviceTokenRegistration = (delegate: DeviceTokenDelegate | null)
     const idsRef = useRef(ids);
     idsRef.current = ids;
 
+    const engineOf = useRuntimeEngine();
     const [registration] = useState(() =>
-        runtimeEngine().pushRegistration({ delegate: () => delegateRef.current, deviceIds: () => idsRef.current })
+        engineOf().pushRegistration({ delegate: () => delegateRef.current, deviceIds: () => idsRef.current })
     );
 
     const hasDelegate = !!delegate;

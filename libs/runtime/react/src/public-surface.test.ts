@@ -14,6 +14,7 @@ import {
 
 const GROUPS: Record<string, readonly string[]> = {
     boot: [
+        'RuntimeProvider',
         'discardWebSessionCopy',
         'hasWebSessionCopy',
         'initAppRuntime',
@@ -212,7 +213,7 @@ const GROUPS: Record<string, readonly string[]> = {
     ],
 };
 
-const REACT_ADDITION = /^(use[A-Z]|Runtime(Auth|Connection)Host$|globalCacheRefKey$)/;
+const REACT_ADDITION = /^(use[A-Z]|Runtime(Auth|Connection)Host$|RuntimeProvider$|globalCacheRefKey$)/;
 
 const PORTS = HOST_PORT_NAMES.filter(
     (name): name is Exclude<(typeof HOST_PORT_NAMES)[number], 'push'> => name !== 'push'
