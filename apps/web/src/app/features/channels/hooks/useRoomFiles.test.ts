@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
+import { logger } from '@chatic/logger';
 import type { DomainChat, RoomMediaItem } from '@chatic/runtime-react';
 import { MemoryStore } from '@chatic/storage-memory';
 
@@ -76,8 +77,12 @@ const callsFor = (kind: Kind) =>
 const renderFiles = (tab: 'media' | 'audio' = 'media') =>
     renderHook(() => useRoomFiles({ cid: 'c1', uid: 'u1', channelId: 'ch-1', tab }));
 
+const warn = jest.spyOn(logger, 'warn').mockImplementation(() => undefined);
+const change = () => act(async () => mockObservers.forEach(callback => callback()));
+
 describe('useRoomFiles', () => {
     beforeEach(() => {
+        warn.mockClear();
         setLocalMediaPrefsStorage(new MemoryStore());
         mockListRoomMedia.mockReset().mockImplementation(answer);
         mockRefreshList.mockReset().mockResolvedValue({ cursorNo: 40 });
@@ -186,11 +191,47 @@ describe('useRoomFiles', () => {
         const { result } = renderFiles();
 
         await waitFor(() => expect(result.current.unavailable).toBe(true));
+        expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('logs the first of consecutive failed reads, and again after one that worked', async () => {
+        const failure = new Error('read');
+        mockListRoomMedia.mockRejectedValue(failure);
+        renderFiles('audio');
+        await change();
+        await change();
+        expect(warn.mock.calls).toEqual([
+            ['chat.room_files_failed', expect.any(String), { error: failure, data: { at: 'list' } }],
+        ]);
+
+        mockListRoomMedia.mockImplementation(answer);
+        await change();
+        mockListRoomMedia.mockRejectedValue(failure);
+        await change();
+        expect(warn).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe('useRoomFiles — a read another one overtook', () => {
+    it('logs nothing when it fails after the newer one worked', async () => {
+        warn.mockClear();
+        mockObservers.length = 0;
+        let fail: (error: unknown) => void = () => undefined;
+        mockListRoomMedia.mockReset().mockReturnValue(new Promise((_, reject) => (fail = reject)));
+        renderFiles('audio');
+        const overtaken = fail;
+        mockListRoomMedia.mockImplementation(answer);
+        await change();
+
+        await act(async () => overtaken(new Error('late')));
+
+        expect(warn).not.toHaveBeenCalled();
     });
 });
 
 describe('useRoomMediaCounts', () => {
     beforeEach(() => {
+        warn.mockClear();
         mockCountRoomMedia.mockReset().mockResolvedValue({ image: 1, video: 0, file: 0, audio: 2, link: 0 });
         mockObserveList.mockClear();
         mockObservers.length = 0;
@@ -207,6 +248,31 @@ describe('useRoomMediaCounts', () => {
 
         await waitFor(() => expect(result.current.counts?.audio).toBe(3));
         expect(mockCountRoomMedia).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe('useRoomMediaCounts — what it logs', () => {
+    it('logs the first of consecutive failed counts, again after one that worked, and never an old app', async () => {
+        warn.mockClear();
+        mockObservers.length = 0;
+        const failure = new Error('count');
+        mockCountRoomMedia.mockReset().mockRejectedValue(failure);
+        renderHook(() => useRoomMediaCounts('c1', 'ch-1'));
+        await change();
+        await change();
+        expect(warn.mock.calls).toEqual([
+            ['chat.room_files_failed', expect.any(String), { error: failure, data: { at: 'count' } }],
+        ]);
+
+        mockCountRoomMedia.mockResolvedValue({ image: 1, video: 0, file: 0, audio: 0, link: 0 });
+        await change();
+        mockCountRoomMedia.mockRejectedValue(Object.assign(new Error('old'), { code: 'RUNTIME_NOT_AVAILABLE' }));
+        await change();
+        expect(warn).toHaveBeenCalledTimes(1);
+
+        mockCountRoomMedia.mockRejectedValue(failure);
+        await change();
+        expect(warn).toHaveBeenCalledTimes(2);
     });
 });
 

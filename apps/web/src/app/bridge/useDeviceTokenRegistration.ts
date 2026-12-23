@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 
 import { runtime } from '@chatic/runtime-react';
 import { hostProfile } from '@chatic/bridge-client';
+import { logger } from '@chatic/logger';
 
 import { appBridge } from './appBridge';
 
@@ -25,8 +26,24 @@ export const useDeviceTokenRegistration = (): void => {
         const deviceToken = runtime.push.deviceToken;
         const platform = hostProfile().globals.CHATIC_APP_PLATFORM;
         if (!deviceToken || !platform) return null;
+        let failing = false;
+        const fetchDeviceToken = async (): Promise<string | null> => {
+            try {
+                const token = await deviceToken.fetch();
+                failing = false;
+                return token;
+            } catch (error) {
+                if (!failing) {
+                    logger.warn('notification.token_fetch_failed', 'The push device token could not be read', {
+                        error,
+                    });
+                }
+                failing = true;
+                return null;
+            }
+        };
         return {
-            fetchDeviceToken: () => deviceToken.fetch().catch(() => null),
+            fetchDeviceToken,
             platform,
             application: APPLICATION,
             nativeRecordMirror,

@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
+import { logger } from '@chatic/logger';
+
 import { MiniAppCard } from './MiniAppCard';
 
 const mockOpenSubWebView = jest.fn();
@@ -350,6 +352,21 @@ describe('MiniAppCard — opening', () => {
         fireEvent.click(hubRow());
         await waitFor(() => expect(mockOpenSubWebView).toHaveBeenCalledTimes(1));
         expect(mockOpenSubWebView.mock.calls[0][0].params.miniApps).toEqual([]);
+    });
+
+    it('logs a mini app that could not be opened, by its trust and not its address', async () => {
+        const report = jest.spyOn(logger, 'error').mockImplementation(() => undefined);
+        const failure = new Error('bridge');
+        mockOpenSubWebView.mockRejectedValue(failure);
+        render(<MiniAppCard withLauncher />);
+
+        fireEvent.click(hubRow());
+
+        await waitFor(() => expect(report).toHaveBeenCalled());
+        expect(report.mock.calls).toEqual([
+            ['router.mini_app_open_failed', expect.any(String), { error: failure, data: { trust: 'firstParty' } }],
+        ]);
+        report.mockRestore();
     });
 
     it('sends one request for a double press', async () => {

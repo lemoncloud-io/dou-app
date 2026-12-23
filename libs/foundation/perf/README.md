@@ -65,27 +65,27 @@ src/
 `PerfTraceName` is a closed union. A name becomes a row in the Firebase console and a console alert
 is set against that exact string, so a typo must not open a second row that nobody watches.
 
-| Trace             | Start                                         | Stop                                     | Target                         |
-| ----------------- | --------------------------------------------- | ---------------------------------------- | ------------------------------ |
-| `boot`            | native provider construction (≈ JS entry)     | `WebAppReady` received                   | 1500ms at p95                  |
-| `cloud_switch`    | cloud selected (the mutation hook)            | switch mutation settles                  | 1000ms at p95                  |
-| `site_switch`     | place selected, past the same-place no-op     | `auth.switch` settles                    | 1000ms at p95                  |
-| `web_vitals`      | — a sample (see below)                        | —                                        | FCP 1800ms / LCP 2500ms at p75 |
-| `chat_room_open`  | the tap that opens a room                     | the room's first commit showing messages | none yet                       |
-| `chat_room_sync`  | the same tap                                  | the room showing its synced, latest page | none yet                       |
-| `bridge_request`  | — a sample (see below)                        | —                                        | none yet                       |
-| `chat_send`       | the send of a text message                    | the server's answer to it                | none yet                       |
-| `socket_verify`   | — a sample (see below)                        | —                                        | none yet                       |
-| `first_screen`    | — a sample (see below)                        | —                                        | none yet                       |
-| `socket_request`  | — a sample (see below)                        | —                                        | none yet                       |
-| `chat_send_media` | — a sample (see below)                        | —                                        | none yet                       |
-| `state_outbox`    | — a sample (see below)                        | —                                        | none yet                       |
-| `invite_accept`   | Accept pressed, or a step resuming it         | the hand-over, or a stop for input       | none yet                       |
-| `long_tasks`      | — a sample, pipeline only (not recorded yet)  | —                                        | none yet                       |
-| `api_request`     | — a sample, pipeline only (the HTTP layer)    | —                                        | none yet                       |
-| `screen_render`   | route entry, pipeline only (not recorded yet) | the screen's first meaningful paint      | none yet                       |
-| `image_load`      | — a sample, pipeline only (the image cache)   | —                                        | none yet                       |
-| `image_refresh`   | — a sample, pipeline only (an image re-read)  | —                                        | none yet                       |
+| Trace             | Start                                        | Stop                                     | Target                         |
+| ----------------- | -------------------------------------------- | ---------------------------------------- | ------------------------------ |
+| `boot`            | native provider construction (≈ JS entry)    | `WebAppReady` received                   | 1500ms at p95                  |
+| `cloud_switch`    | cloud selected (the mutation hook)           | switch mutation settles                  | 1000ms at p95                  |
+| `site_switch`     | place selected, past the same-place no-op    | `auth.switch` settles                    | 1000ms at p95                  |
+| `web_vitals`      | — a sample (see below)                       | —                                        | FCP 1800ms / LCP 2500ms at p75 |
+| `chat_room_open`  | the tap that opens a room                    | the room's first commit showing messages | none yet                       |
+| `chat_room_sync`  | the same tap                                 | the room showing its synced, latest page | none yet                       |
+| `bridge_request`  | — a sample (see below)                       | —                                        | none yet                       |
+| `chat_send`       | the send of a text message                   | the server's answer to it                | none yet                       |
+| `socket_verify`   | — a sample (see below)                       | —                                        | none yet                       |
+| `first_screen`    | — a sample (see below)                       | —                                        | none yet                       |
+| `socket_request`  | — a sample (see below)                       | —                                        | none yet                       |
+| `chat_send_media` | — a sample (see below)                       | —                                        | none yet                       |
+| `state_outbox`    | — a sample (see below)                       | —                                        | none yet                       |
+| `invite_accept`   | Accept pressed, or a step resuming it        | the hand-over, or a stop for input       | none yet                       |
+| `long_tasks`      | — a sample, pipeline only (not recorded yet) | —                                        | none yet                       |
+| `api_request`     | — a sample, pipeline only (the HTTP layer)   | —                                        | none yet                       |
+| `screen_render`   | route entry, pipeline only (three screens)   | the screen's first meaningful paint      | none yet                       |
+| `image_load`      | — a sample, pipeline only (the image cache)  | —                                        | none yet                       |
+| `image_refresh`   | — a sample, pipeline only (an image re-read) | —                                        | none yet                       |
 
 The targets are not in code. They are judged in the Firebase console, where each is configured as a
 performance alert threshold on its trace. They used to be a runtime table (`PERF_BUDGETS`) so a

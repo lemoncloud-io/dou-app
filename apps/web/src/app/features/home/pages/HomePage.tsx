@@ -32,6 +32,7 @@ import {
     useScrollRestoration,
     useUserPermissions,
 } from '../../../hooks';
+import { MEASURED_SCREENS, useScreenRenderTrace } from '../../../runtime/perf';
 import { useFindMeSheetRequest } from '../../../stores/useFindMeSheetRequest';
 import { findMe } from '../../../utils/notifications';
 import { useCloudSelfChannels } from '../../channels/hooks';
@@ -182,6 +183,7 @@ export const HomePage = () => {
 
     const isListReady = !isPlacesLoading && (!selectedPlaceId || !isChannelSectionLoading);
     const { containerRef: scrollContainerRef, onScroll: handleListScroll } = useScrollRestoration('home', isListReady);
+    useScreenRenderTrace(MEASURED_SCREENS.home, { hasContent: isListReady });
     const {
         scrolled,
         pinned: tabsPinned,

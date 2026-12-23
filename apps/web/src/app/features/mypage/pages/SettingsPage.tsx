@@ -23,6 +23,7 @@ import { useAppUpdateStatus } from '../../appUpdate';
 import { PageHeader } from '../../../ui/components';
 import { SafeAreaBottomSpacer } from '../../../ui/components/SafeAreaBottomSpacer';
 import { ROUTES } from '../../../routes/paths';
+import { MEASURED_SCREENS, useScreenRenderTrace } from '../../../runtime/perf';
 import { useDevicePairingEnabled } from '../../../hooks/useDevicePairingEnabled';
 import { useGuestCloudSaveEnabled } from '../../../hooks/useCloudAccess';
 import { useDeviceOnlyCloudCount } from '../../invite/hooks/useJoinedCloudRows';
@@ -31,6 +32,7 @@ import { useAccountScreensEnabled } from '../../../hooks/useAccountScreensEnable
 const Chevron = () => <IconChevronRight className="size-[18px] text-description" />;
 
 export const SettingsPage = () => {
+    useScreenRenderTrace(MEASURED_SCREENS.settings, { readsCache: false });
     const navigate = useNavigateWithTransition();
     const { t } = useTranslation();
     const { isGuest: isProfileGuest } = runtime.session.useRuntimeProfile();

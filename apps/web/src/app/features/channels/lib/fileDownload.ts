@@ -1,3 +1,5 @@
+import { logger } from '@chatic/logger';
+
 import { saveFileInBrowser, type BrowserSaveResult } from './browserSave';
 
 export type BrowserDownloadResult = 'saved' | 'expired' | 'failed' | 'cancelled' | 'dismissed' | 'needs-gesture';
@@ -40,6 +42,11 @@ const readBody = async (response: Response, onProgress?: (fraction: number) => v
     return new Blob(chunks as BlobPart[], { type: response.headers.get('content-type') ?? '' });
 };
 
+const reportFailed = (at: 'request' | 'status' | 'body', detail: { status?: number; error?: unknown }): void => {
+    const { status, error } = detail;
+    logger.error('file.download_failed', 'A file could not be downloaded', { error, data: { at, status } });
+};
+
 export const fetchInBrowser = async (
     url: string,
     {
@@ -51,15 +58,22 @@ export const fetchInBrowser = async (
     let response: Response;
     try {
         response = await deps.fetch(url, signal);
-    } catch {
-        return { kind: signal?.aborted ? 'cancelled' : 'failed' };
+    } catch (error) {
+        if (signal?.aborted) return { kind: 'cancelled' };
+        reportFailed('request', { error });
+        return { kind: 'failed' };
     }
     if (response.status === 403) return { kind: 'expired' };
-    if (!response.ok) return { kind: 'failed' };
+    if (!response.ok) {
+        reportFailed('status', { status: response.status });
+        return { kind: 'failed' };
+    }
     try {
         return { kind: 'blob', blob: await readBody(response, onProgress) };
-    } catch {
-        return { kind: signal?.aborted ? 'cancelled' : 'failed' };
+    } catch (error) {
+        if (signal?.aborted) return { kind: 'cancelled' };
+        reportFailed('body', { status: response.status, error });
+        return { kind: 'failed' };
     }
 };
 

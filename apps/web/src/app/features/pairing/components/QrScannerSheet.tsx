@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
+import { logger } from '@chatic/logger';
+
 import { LiveQrOpenError, LiveQrScanner, type LiveQrOpenFailure } from '../lib/liveQrScanner';
 
 const NOT_OURS_NOTE_MS = 2000;
@@ -39,7 +41,13 @@ export const QrScannerSheet = ({ onCode, onClose, onUnavailable }: QrScannerShee
             })
             .then(() => active && setReady(true))
             .catch((error: unknown) => {
-                if (active) callbacks.current.onUnavailable(error instanceof LiveQrOpenError ? error.reason : 'failed');
+                if (!active) return;
+                const reason = error instanceof LiveQrOpenError ? error.reason : 'failed';
+                logger.warn('auth.pairing_scanner_failed', 'The QR scanner could not open the camera', {
+                    error,
+                    data: { reason },
+                });
+                callbacks.current.onUnavailable(reason);
             });
 
         const onVisibility = () => document.hidden && callbacks.current.onClose();

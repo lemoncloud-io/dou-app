@@ -31,7 +31,7 @@ const repositories = { chat: { observeList, refreshList, observeFeedCoverage, ca
 const warn = vi.fn();
 
 vi.mock('@chatic/logger', () => ({
-    logger: { warn: (...args: unknown[]) => warn(...args) },
+    logger: { warn: (...args: unknown[]) => warn(...args), error: vi.fn() },
 }));
 
 vi.mock('@chatic/runtime-react', async () =>

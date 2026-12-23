@@ -5,4 +5,5 @@ export * from './inviteAcceptTrace';
 export * from './socketRequestTrace';
 export * from './stateOutboxTrace';
 export * from './roomOpenTrace';
+export * from './screenRenderTrace';
 export * from './webPerfTraces';

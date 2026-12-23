@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, Share } from 'lucide-react';
 
+import { logger } from '@chatic/logger';
 import type { ChatFileSlot } from '@chatic/runtime-react';
 import { toast } from '@chatic/design-system-primitives/components/ui/use-toast';
 import {
@@ -71,7 +72,10 @@ export const DocumentPreview = ({ cid, target, onClose }: DocumentPreviewProps) 
             try {
                 doc = await loadPdf(result.blob);
                 return { status: 'ready', pages: doc, blob: result.blob };
-            } catch {
+            } catch (error) {
+                if (!controller.signal.aborted) {
+                    logger.error('file.preview_failed', 'A downloaded document could not be opened', { error });
+                }
                 return { status: 'failed', blob: result.blob };
             }
         };

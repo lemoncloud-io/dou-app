@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 
 import type { DomainChat } from '@chatic/data-model';
 import { unfinishedFeed } from '@chatic/data-repositories';
+import { logger } from '@chatic/logger';
 
 import { useCloudVerified } from '../../connection/hooks/useCloudVerified';
 import { useRuntimeSocketState } from '../../connection/hooks/useRuntimeSocketState';
@@ -1297,6 +1298,34 @@ describe('useChatFeed — the policies an app picks', () => {
         });
         expect(ok).toBe(true);
         expect(result.current.loadMoreFailed).toBe(false);
+    });
+
+    it('logs the first of consecutive failed pages, and again after one that landed', async () => {
+        const report = jest.spyOn(logger, 'error').mockImplementation(() => undefined);
+        const failure = new Error('network');
+        const newest = chat({ id: 'a', chatNo: 60, createdAtMs: 600 });
+        const older = chat({ id: 'b', chatNo: 55, createdAtMs: 550 });
+        chatObserveList.mockImplementation((query, cb) => {
+            cb({ list: query.limit > 100 ? [older, newest] : [newest] });
+            return () => undefined;
+        });
+        chatRefreshList
+            .mockRejectedValueOnce(failure)
+            .mockRejectedValueOnce(failure)
+            .mockResolvedValueOnce({ fetchedCount: 5, cursorNo: 10 })
+            .mockRejectedValueOnce(failure);
+        const { result } = renderHook(() => useChatFeed({ channelId: 'c1', limit: 100 }));
+        const page = () => act(async () => void (await result.current.loadMore({ immediate: true })));
+
+        await page();
+        await page();
+        expect(report.mock.calls).toEqual([['chat.history_failed', expect.any(String), { error: failure }]]);
+
+        await page();
+        await page();
+        expect(chatRefreshList).toHaveBeenCalledTimes(4);
+        expect(report).toHaveBeenCalledTimes(2);
+        report.mockRestore();
     });
 
     it('walks past pages of deleted messages from the channel head when asked, and remembers the floor', async () => {

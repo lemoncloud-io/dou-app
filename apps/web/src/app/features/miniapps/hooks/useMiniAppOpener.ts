@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { logger } from '@chatic/logger';
 import { runtime, type DomainMiniApp } from '@chatic/runtime-react';
 import { buildMiniAppLaunchParams, subWebViewTrustOf, type SubWebViewTrust } from '@chatic/mini-app-protocol';
 
@@ -109,7 +110,11 @@ export const useMiniAppOpener = ({ cloudId, cloudName, isOwner, active, onOpened
                 openedHub.current =
                     opened.via === 'subWebView' && trust === 'firstParty' ? { viewId: opened.viewId, cloudId } : null;
                 onOpenedRef.current?.(opened.via === 'subWebView' ? 'opened' : 'outside');
-            } catch {
+            } catch (error) {
+                logger.error('router.mini_app_open_failed', 'A mini app could not be opened', {
+                    error,
+                    data: { trust },
+                });
                 onOpenedRef.current?.('failed');
             } finally {
                 opening.current = false;

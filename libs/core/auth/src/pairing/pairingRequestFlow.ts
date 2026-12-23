@@ -115,7 +115,11 @@ export class PairingRequestFlow {
                 targets,
                 approverName: answer.approver?.name,
             });
-        } catch {
+        } catch (error) {
+            logger.error('auth.pairing_apply_failed', 'An approved pairing could not be applied', {
+                error,
+                data: { targetType: answer.target.type },
+            });
             this.set({ phase: 'lost' });
         }
     }

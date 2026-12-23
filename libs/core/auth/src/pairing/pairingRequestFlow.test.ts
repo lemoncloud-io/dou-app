@@ -1,3 +1,5 @@
+import { logger } from '@chatic/logger';
+
 import { PairingRequestFlow, type PairingRequestState } from './pairingRequestFlow';
 
 const CODE = { pairingId: 'p-1', code: '07344168', expiredAt: 1_000_000, interval: 5 };
@@ -256,6 +258,27 @@ describe('PairingRequestFlow', () => {
         await advance(5000);
 
         expect(flow.getState()).toEqual({ phase: 'lost' });
+    });
+
+    it('logs an approval it could not apply once, with the kind of target only', async () => {
+        const report = jest.spyOn(logger, 'error').mockImplementation(() => undefined);
+        const { flow, deps, settle, advance } = setup();
+        const failure = new Error('switch failed');
+        deps.claim.mockResolvedValueOnce({
+            status: 'approved',
+            target: { type: 'cloud', cloudId: '1000002' },
+            approver: {},
+        });
+        deps.enterCloud.mockRejectedValueOnce(failure);
+
+        flow.start();
+        await settle();
+        await advance(5000);
+
+        expect(report.mock.calls).toEqual([
+            ['auth.pairing_apply_failed', expect.any(String), { error: failure, data: { targetType: 'cloud' } }],
+        ]);
+        report.mockRestore();
     });
 
     it('ends lost on a relay approval that carries no session', async () => {

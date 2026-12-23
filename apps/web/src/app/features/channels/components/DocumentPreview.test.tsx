@@ -2,6 +2,7 @@ import '@testing-library/jest-dom';
 
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
+import { logger } from '@chatic/logger';
 import type { ChatFileSlot } from '@chatic/runtime-react';
 
 import { DocumentPreview, type DocumentPreviewTarget } from './DocumentPreview';
@@ -156,6 +157,25 @@ describe('DocumentPreview', () => {
         expect(saveBlob).toHaveBeenCalledWith(bytes, 'report.pdf');
         await act(async () => fireEvent.click(shareButton()));
         expect(shareFileInBrowser).toHaveBeenCalledWith(bytes, 'report.pdf');
+    });
+
+    it('logs a document that will not open, not one closed before it answered', async () => {
+        const report = jest.spyOn(logger, 'error').mockImplementation(() => undefined);
+        const failure = new Error('PasswordException');
+        loadPdf.mockRejectedValueOnce(failure);
+        const first = render(<DocumentPreview cid="c" target={target} onClose={jest.fn()} />);
+        await settle();
+        expect(report.mock.calls).toEqual([['file.preview_failed', expect.any(String), { error: failure }]]);
+        first.unmount();
+
+        let reject: (error: unknown) => void = () => undefined;
+        loadPdf.mockReturnValueOnce(new Promise((_, r) => (reject = r)));
+        const second = render(<DocumentPreview cid="c" target={target} onClose={jest.fn()} />);
+        await settle();
+        second.unmount();
+        await act(async () => reject(failure));
+        expect(report).toHaveBeenCalledTimes(1);
+        report.mockRestore();
     });
 
     it('fetches again to share a file whose fetch failed, and says so when that fails too', async () => {

@@ -6,6 +6,7 @@ import { HomePage } from './HomePage';
 import { useHomeChatTabStore } from '../stores/useHomeChatTabStore';
 import { useFindMeSheetRequest } from '../../../stores/useFindMeSheetRequest';
 import { ROUTES } from '../../../routes/paths';
+import { screenRenderTrace } from '../../../runtime/perf';
 import { MAX_PLACES } from '../../../utils';
 
 let selectedCloudId: string | null = 'default';
@@ -1132,5 +1133,19 @@ describe('HomePage — find-me row', () => {
         render(<HomePage />);
 
         expect(screen.queryByRole('button', { name: /homePage\.findMe/ })).not.toBeInTheDocument();
+    });
+});
+
+describe('HomePage — screen_render', () => {
+    it('has its content once the list is ready', () => {
+        const committed = jest.spyOn(screenRenderTrace, 'committed');
+        isPlacesLoading = true;
+        const { rerender } = render(<HomePage />);
+        expect(committed.mock.calls).toEqual([['/', false, true]]);
+
+        isPlacesLoading = false;
+        rerender(<HomePage />);
+        expect(committed).toHaveBeenLastCalledWith('/', true, true);
+        committed.mockRestore();
     });
 });

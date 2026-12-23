@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 
+import { screenRenderTrace } from '../../../runtime/perf';
 import { SettingsPage } from './SettingsPage';
 
 const mockHaptic = jest.fn();
@@ -240,5 +241,15 @@ describe('SettingsPage — help', () => {
         render(<SettingsPage />);
 
         expect(screen.queryByText('mypage.settings.help')).toBeNull();
+    });
+});
+
+describe('SettingsPage — screen_render', () => {
+    it('has its content on its first commit and reads no cache', () => {
+        const committed = jest.spyOn(screenRenderTrace, 'committed');
+        render(<SettingsPage />);
+
+        expect(committed.mock.calls).toEqual([['/mypage/settings', true, false]]);
+        committed.mockRestore();
     });
 });

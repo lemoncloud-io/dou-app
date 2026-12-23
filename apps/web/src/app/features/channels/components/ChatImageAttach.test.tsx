@@ -4,6 +4,7 @@ import { useRef } from 'react';
 
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 
+import { logger } from '@chatic/logger';
 import type { ChatAttachmentSource } from '@chatic/runtime-react';
 import { IDENTITY_PHOTO_EDIT, SLIDE_MS, type PhotoEdit } from '@chatic/design-system-patterns-mobile';
 
@@ -21,6 +22,14 @@ jest.mock('react-i18next', () => ({
         t: (key: string, vars?: Record<string, unknown>) => (vars ? `${key}:${JSON.stringify(vars)}` : key),
     }),
 }));
+
+const report = jest.spyOn(logger, 'error').mockImplementation(() => undefined);
+beforeEach(() => report.mockClear());
+const attachFailure = (at: string) => [
+    'chat.attach_failed',
+    expect.any(String),
+    { error: expect.any(Error), data: { at } },
+];
 
 const openSettings = jest.fn();
 
@@ -564,6 +573,20 @@ describe('useChatImageAttach — videos and documents', () => {
         await flush();
 
         expect(toast).not.toHaveBeenCalled();
+        expect(report).not.toHaveBeenCalled();
+    });
+
+    it('says a picker that broke failed, and logs it', async () => {
+        const shell = shellPicker(async () => {
+            throw new Error('bridge');
+        });
+        render(<Harness sendImages={jest.fn()} shellPicker={shell} />);
+
+        openSource('chat.attach.source.files');
+        await flush();
+
+        expect(toast).toHaveBeenCalledWith({ title: 'chat.attach.sendFailed', variant: 'destructive' });
+        expect(report.mock.calls).toEqual([attachFailure('source')]);
     });
 
     describe('on iOS WebKit without the app picker', () => {
@@ -1815,6 +1838,16 @@ describe('useChatImageAttach — files waiting above the composer', () => {
         expect(chips()).toHaveLength(1);
     });
 
+    it('logs an in-app pick it could not read', async () => {
+        const picker = gridPicker({ picked: recent, takePicked: jest.fn().mockRejectedValue(new Error('read')) });
+        render(<Harness sendImages={jest.fn()} picker={picker} />);
+
+        fireEvent.click(screen.getByTestId('composer-send'));
+        await flush();
+
+        expect(report.mock.calls).toEqual([attachFailure('grid')]);
+    });
+
     it('counts the in-app pick against the per-message limit, and names it for what is over', () => {
         const picked = Array.from({ length: 9 }, (_, i) => ({ id: `g${i}`, src: `data:g${i}` }));
         render(<Harness sendImages={jest.fn()} picker={gridPicker({ picked })} />);
@@ -1991,6 +2024,7 @@ describe('useChatImageAttach — files waiting above the composer', () => {
         expect(onUnsentText).toHaveBeenCalledWith('look');
         expect(chips()).toHaveLength(1);
         expect(ready()).toBe('true');
+        expect(report.mock.calls).toEqual([attachFailure('held')]);
     });
 
     it('holds the send while the waiting photos are read, so they cannot go twice', async () => {
@@ -2323,6 +2357,24 @@ describe('useChatImageAttach — audio picked from the files input', () => {
         expect(sendImages).toHaveBeenCalledTimes(1);
         expect(sendImages.mock.calls[0][0]).toEqual([a, b]);
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('logs audio it could not read, and says so', async () => {
+        const shell = shellPicker();
+        shell.readPhotos = jest.fn().mockRejectedValue(new Error('bridge'));
+        render(<Harness sendImages={jest.fn()} shellPicker={shell} />);
+        pick('chat-attach-files', [audio('private.m4a', 1)]);
+
+        fireEvent.click(
+            within(sheet(1) as HTMLElement).getByRole('button', {
+                name: `chat.attach.audioSend.send:${JSON.stringify({ count: 1 })}`,
+            })
+        );
+        await flush();
+
+        expect(toast).toHaveBeenCalledWith({ title: 'chat.attach.sendFailed', variant: 'destructive' });
+        expect(report.mock.calls).toEqual([attachFailure('audio')]);
+        expect(JSON.stringify(report.mock.calls)).not.toContain('private.m4a');
     });
 
     it('keeps audio picked with a document above the field, as any file', () => {

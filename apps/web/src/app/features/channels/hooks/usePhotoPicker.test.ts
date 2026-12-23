@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
 import type { OnListPhotosPayload } from '@chatic/bridge-messages';
+import { logger } from '@chatic/logger';
 import { IDENTITY_PHOTO_EDIT, type PhotoEdit } from '@chatic/design-system-patterns-mobile';
 
 import type { PhotoLibrary } from '../../../bridge/photoLibrary';
@@ -67,7 +68,19 @@ const setup = (library: PhotoLibrary, max = 10) =>
 const gridIds = (picker: { count: number; photoAt(index: number): { id: string } | undefined }) =>
     Array.from({ length: picker.count }, (_, i) => picker.photoAt(i)?.id);
 
+const warn = jest.spyOn(logger, 'warn').mockImplementation(() => undefined);
+beforeEach(() => warn.mockClear());
+
 describe('usePhotoPicker', () => {
+    it('logs recent photos it could not list', async () => {
+        const failure = new Error('bridge');
+        const { result } = setup(fakeLibrary({ photos: jest.fn().mockRejectedValue(failure) }));
+
+        await act(() => result.current.probe());
+
+        expect(warn.mock.calls).toEqual([['chat.attach_recent_failed', expect.any(String), { error: failure }]]);
+    });
+
     it('knows at once there is no picker in a browser', () => {
         const { result } = setup(fakeLibrary({ isUnsupported: jest.fn().mockReturnValue(true) }));
         expect(result.current.supported).toBe(false);
@@ -624,6 +637,13 @@ describe('usePhotoPicker', () => {
         await act(async () => {
             picked = await result.current.takePicked();
         });
+        expect(warn.mock.calls).toEqual([
+            [
+                'chat.attach_item_unreadable',
+                expect.any(String),
+                { errorCode: 'PHOTO_MISSING', data: { images: 1, videos: 1 } },
+            ],
+        ]);
 
         expect(picked.items.map(item => item.name)).toEqual(['a.jpg']);
         expect(picked.refused).toEqual([
@@ -822,6 +842,13 @@ describe('usePhotoPicker — editing before the send', () => {
         act(() => result.current.loadForEdit('a', 'b'));
         await reads.fail('a');
         await waitFor(() => expect(result.current.editAssets.get('a')).toEqual({ status: 'failed', editable: true }));
+        expect(warn.mock.calls).toEqual([
+            [
+                'chat.attach_edit_load_failed',
+                expect.any(String),
+                { error: expect.objectContaining({ code: 'READ_FAILED' }) },
+            ],
+        ]);
         await reads.land('b');
         await waitFor(() => expect(result.current.editAssets.get('b')).toEqual({ status: 'failed', editable: true }));
 

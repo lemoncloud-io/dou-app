@@ -1,3 +1,5 @@
+import { logger } from '@chatic/logger';
+
 import type { BrowserSaveResult } from './browserSave';
 import { downloadInBrowser, fetchInBrowser, type BrowserDownloadDeps } from './fileDownload';
 
@@ -161,5 +163,48 @@ describe('fetchInBrowser', () => {
         await expect(fetchInBrowser('u', { deps: { fetch: async () => respond(403) } })).resolves.toEqual({
             kind: 'expired',
         });
+    });
+});
+
+describe('fetchInBrowser — what it logs', () => {
+    const report = jest.spyOn(logger, 'error').mockImplementation(() => undefined);
+    const url = 'https://bucket/secret-report.pdf?signature=abc';
+    const read = (fetchImpl: BrowserDownloadDeps['fetch'], signal?: AbortSignal) =>
+        fetchInBrowser(url, { signal, deps: { fetch: fetchImpl } });
+
+    beforeEach(() => report.mockClear());
+    afterAll(() => report.mockRestore());
+
+    it('logs where a download broke, never the address or the name', async () => {
+        const offline = new TypeError('offline');
+        const cut = new Error('cut');
+
+        await read(async () => {
+            throw offline;
+        });
+        await read(async () => respond(500));
+        await read(
+            async () => ({ ...respond(200), status: 200, ok: true, blob: () => Promise.reject(cut) }) as Response
+        );
+
+        const message = expect.any(String);
+        expect(report.mock.calls).toEqual([
+            ['file.download_failed', message, { error: offline, data: { at: 'request', status: undefined } }],
+            ['file.download_failed', message, { error: undefined, data: { at: 'status', status: 500 } }],
+            ['file.download_failed', message, { error: cut, data: { at: 'body', status: 200 } }],
+        ]);
+        expect(JSON.stringify(report.mock.calls)).not.toMatch(/secret-report|signature/);
+    });
+
+    it('logs nothing for an expired address or a cancelled download', async () => {
+        const controller = new AbortController();
+
+        await read(async () => respond(403));
+        await read(async () => {
+            controller.abort();
+            throw new DOMException('aborted', 'AbortError');
+        }, controller.signal);
+
+        expect(report).not.toHaveBeenCalled();
     });
 });
