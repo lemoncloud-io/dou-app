@@ -140,6 +140,7 @@ enum ShareIntakeCore {
 
 extension ShareIntakeCore {
     static let snapshotFileName = "snapshot.json"
+    static let themeFileName = "theme"
     static let keychainGroupInfoKey = "ChaticShareKeychainGroup"
     static let snapshotMaxAge: TimeInterval = 30 * 24 * 60 * 60
 
@@ -179,6 +180,25 @@ extension ShareIntakeCore {
         container
             .appendingPathComponent("ShareDestinations", isDirectory: true)
             .appendingPathComponent(host, isDirectory: true)
+    }
+
+    enum Theme: String {
+        case light, dark, system
+    }
+
+    static func saveTheme(_ theme: Theme, in container: URL, host: String) throws {
+        let folder = destinationsFolder(in: container, host: host)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data(theme.rawValue.utf8).write(
+            to: folder.appendingPathComponent(themeFileName),
+            options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+        )
+    }
+
+    static func readTheme(in container: URL, host: String) -> Theme? {
+        let file = destinationsFolder(in: container, host: host).appendingPathComponent(themeFileName)
+        guard let raw = try? String(contentsOf: file, encoding: .utf8) else { return nil }
+        return Theme(rawValue: raw)
     }
 
     static func readSnapshot(_ data: Data) -> Snapshot? {

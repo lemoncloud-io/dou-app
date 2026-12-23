@@ -272,7 +272,8 @@ runtime corrects the theme before the first screen.
 `App.tsx` also hands `themeStore`'s mode to the native launch splash (`BootSplashBridge.setStartupTheme`)
 on every start and every change, so the **next** launch's splash is drawn in the app theme where the
 platform allows it — Android 12+ fully, iOS and older Android from the first app-drawn frame on. Why
-the very first frame cannot follow it is in [../boot/boot-splash.md](../boot/boot-splash.md).
+the very first frame cannot follow it is in [../boot/boot-splash.md](../boot/boot-splash.md). On iOS the
+same call keeps the mode in the App Group for the share sheet ([../native/share-intake.md](../native/share-intake.md)).
 
 ## How to verify
 

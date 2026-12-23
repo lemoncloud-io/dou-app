@@ -197,6 +197,8 @@ final class ShareComposerViewController: UIViewController {
         config.imagePlacement = .top
         config.imagePadding = 6
         config.contentInsets = .zero
+        config.cornerStyle = .fixed
+        config.background.cornerRadius = 0
         config.title = text("share.myChat")
         config.baseForegroundColor = ShareTheme.foreground
         config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
@@ -566,11 +568,31 @@ private final class RoomCell: UITableViewCell {
     private let check = UIImageView()
     private let spinner = UIActivityIndicatorView(style: .medium)
 
+    private static var placeholders: [String: UIImage] = [:]
+
     static func placeholderAvatar(kind: String, side: CGFloat) -> UIImage {
+        let key = "\(kind == "group" ? "group" : "person")-\(side)"
+        if let kept = placeholders[key] { return kept }
+        let image = makePlaceholder(kind: kind, side: side)
+        placeholders[key] = image
+        return image
+    }
+
+    private static func makePlaceholder(kind: String, side: CGFloat) -> UIImage {
+        let asset = UIImageAsset()
+        let scale = UITraitCollection(displayScale: UIScreen.main.scale)
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let traits = UITraitCollection(traitsFrom: [scale, UITraitCollection(userInterfaceStyle: style)])
+            asset.register(drawPlaceholder(kind: kind, side: side, traits: traits), with: traits)
+        }
+        return asset.image(with: UITraitCollection(traitsFrom: [.current, scale]))
+    }
+
+    private static func drawPlaceholder(kind: String, side: CGFloat, traits: UITraitCollection) -> UIImage {
         let glyph = kind == "group" ? "person.2.fill" : "person.fill"
         let symbol = UIImage(systemName: glyph, withConfiguration: UIImage.SymbolConfiguration(pointSize: side * 0.42, weight: .semibold))
-        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { context in
-            ShareTheme.brand.setFill()
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: UIGraphicsImageRendererFormat(for: traits)).image { context in
+            ShareTheme.brand.resolvedColor(with: traits).setFill()
             UIBezierPath(ovalIn: context.format.bounds).fill()
             if let symbol = symbol?.withTintColor(ShareTheme.brandForeground, renderingMode: .alwaysOriginal) {
                 let size = symbol.size
