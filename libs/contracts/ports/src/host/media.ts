@@ -1,4 +1,4 @@
-import type { ShellOrBrowser } from './ports';
+import type { HostKind, ShellOrBrowser } from './ports';
 
 export type PermissionStatus = 'GRANTED' | 'DENIED' | 'BLOCKED' | 'UNAVAILABLE';
 
@@ -188,7 +188,7 @@ export interface MediaImages<F extends MediaFile = MediaFile> {
 }
 
 export interface MediaPort {
-    readonly kind: MediaMethod;
+    readonly kind: HostKind;
     readonly picker: AppAttachmentPicker | null;
     readonly photoLibrary: DevicePhotoLibrary | null;
     readonly videoConverter: VideoConverter | null;

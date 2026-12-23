@@ -26,6 +26,7 @@ export type {
     FilesPort,
     HandoffLinks,
     HostDebugMode,
+    HostKind,
     HostOs,
     HostPorts,
     LinkPreviewReader,

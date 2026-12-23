@@ -1,9 +1,9 @@
-import { host, resolveDiagnosticsMethod, type ShellOrBrowser } from '@chatic/runtime-hybrid-web';
+import { host, resolveDiagnosticsMethod, type HostKind } from '@chatic/runtime-hybrid-web';
 
-let beforePublish: ShellOrBrowser | undefined;
+let beforePublish: HostKind | undefined;
 let resolving = false;
 
-export const diagnosticsKind = (): ShellOrBrowser => {
+export const diagnosticsKind = (): HostKind => {
     if (host.isPublished) return host.ports.diagnostics.kind;
     if (resolving) return 'browser';
     if (beforePublish === undefined) {

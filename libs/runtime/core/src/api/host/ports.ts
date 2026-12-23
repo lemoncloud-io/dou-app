@@ -1,6 +1,6 @@
 import type { HostPorts } from '@chatic/ports';
 
-export type { HostOs, HostPorts, ShellOrBrowser } from '@chatic/ports';
+export type { HostKind, HostOs, HostPorts, ShellOrBrowser } from '@chatic/ports';
 
 export const HOST_PORT_NAMES = [
     'checkout',

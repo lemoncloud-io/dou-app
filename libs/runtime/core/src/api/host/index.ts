@@ -71,7 +71,7 @@ export type {
     PushPort,
 } from './push';
 export type { HandoffLinks, ProviderSignIn, RelayOAuth, SignInPort } from './signIn';
-export type { HostOs, HostPorts, ShellOrBrowser } from './ports';
+export type { HostKind, HostOs, HostPorts, ShellOrBrowser } from './ports';
 export type {
     CheckoutMethod,
     CheckoutPort,

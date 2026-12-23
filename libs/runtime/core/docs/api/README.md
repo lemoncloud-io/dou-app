@@ -83,8 +83,9 @@ The two halves that are not a page's:
   port has its type.
   `checkout` is a union — `store` (an app store, with `products()`, `purchase()`, `finish()`,
   `currentPurchases()`, `openManagement()`), `web` (`open(url)`, the website sells) or `none`. Every
-  other port keeps its choice, `kind: 'shell' | 'browser'` (`ShellOrBrowser`, with `os` on `appShell`
-  and `signIn`, the phone platform behind a `'shell'` answer), and carries the work as members:
+  other port keeps its choice, `kind: HostKind` (`'shell'` or `'browser'` in a page — `ShellOrBrowser`,
+  which a web host resolves — and `'headless'` in a process with no page, the node host; with `os` on
+  `appShell` and `signIn`, the phone platform behind a `'shell'` answer), and carries the work as members:
   `MediaPort` (the app's picker, photo library, video conversion, camera permission and camera), `FilesPort`
   (`put`, and the app's transfer module: a kept file's put, the upload catch-up, opening and saving a
   downloaded file, sharing it or saving it to the photo library, reading a video's frame), `LinksPort` (`openUrl`, `copyText`, and the image clipboard, the share sheet,

@@ -26,7 +26,10 @@ export interface ShellOrBrowserAdapters<P extends HostPortName> {
     readonly browser: WebHostAdapter<P>;
 }
 
-export type ShellOrBrowserBase<P extends HostPortName> = Pick<HostPorts[P], Extract<keyof HostPorts[P], 'kind' | 'os'>>;
+export type ShellOrBrowserBase<P extends HostPortName> = Omit<
+    Pick<HostPorts[P], Extract<keyof HostPorts[P], 'kind' | 'os'>>,
+    'kind'
+> & { readonly kind: ShellOrBrowser };
 
 export interface ShellOrBrowserImplementations<P extends HostPortName> {
     readonly shell: (base: ShellOrBrowserBase<P>, facts: WebHostFacts) => HostPorts[P];

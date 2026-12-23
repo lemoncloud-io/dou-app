@@ -11,7 +11,7 @@ const writeToStdout = (line: string): void => {
     process.stdout.write(`${line}\n`);
 };
 
-export const NODE_HOST_KIND = 'browser';
+export const NODE_HOST_KIND = 'headless';
 
 export const nodeHostPorts = ({ writeLine = writeToStdout, put = fetchPut }: NodeHostOptions = {}): HostPorts => ({
     checkout: { kind: 'none' },

@@ -1,4 +1,4 @@
-import type { ShellOrBrowser } from './ports';
+import type { HostKind } from './ports';
 
 export type PendingReport = {
     id: string;
@@ -37,7 +37,7 @@ export type BootMetricsSnapshot = {
 };
 
 export interface DiagnosticsPort {
-    readonly kind: ShellOrBrowser;
+    readonly kind: HostKind;
     readonly entry: DiagnosticsEntry;
     readonly debugMode: HostDebugMode | null;
     readonly bootMetrics: BootMetricsSink | null;
