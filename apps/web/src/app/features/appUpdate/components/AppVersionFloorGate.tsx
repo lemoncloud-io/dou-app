@@ -2,7 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import { logger } from '@chatic/logger';
 
-import { isBelowAppVersionFloor, readShellVersion } from '../lib/appVersionFloor';
+import { readShellVersion } from '../../../runtime/shellVersion';
+import { isBelowAppVersionFloor } from '../lib/appVersionFloor';
 import { RequiredUpdateScreen } from './RequiredUpdateScreen';
 
 export const AppVersionFloorGate = ({ children }: { children: ReactNode }) => {

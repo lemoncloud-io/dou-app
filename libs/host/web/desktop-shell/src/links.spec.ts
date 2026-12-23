@@ -119,3 +119,11 @@ describe('desktopShellLinks — the desktop app', () => {
         expect(unsubscribe).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('desktopShellLinks — copying an image', () => {
+    it("copies with the page's own Clipboard API, as a browser does", async () => {
+        const { pageLinks } = jest.requireActual('@chatic/host-web-browser');
+        expect(shell().imageClipboard).toBe(pageLinks.imageClipboard);
+        expect(bridges.request).not.toHaveBeenCalled();
+    });
+});

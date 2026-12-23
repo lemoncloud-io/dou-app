@@ -141,6 +141,7 @@ export type {
     ContactUrlAddress,
     LinkPreviewReader,
     LinksPort,
+    ImageClipboard,
     ShareIntake,
     ShareIntakeSource,
     ShareSheet,

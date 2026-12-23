@@ -7,19 +7,9 @@ module.exports = [
         reason: 'block-kit-builder declares no runtime, so there is no links port to copy through.',
     },
     {
-        file: 'apps/desktop-web/src/app/features/chat/utils/imageActions.ts',
-        uses: ['clipboard'],
-        reason: 'Copies an image as a ClipboardItem; the links port copies text only.',
-    },
-    {
         file: 'apps/web/src/app/features/debug/overlay/',
         uses: ['bridge-client'],
         reason: 'The debug overlay shows and drives the raw bridge; that is its job.',
-    },
-    {
-        file: 'apps/web/src/app/features/debug/hooks/useDebugMode.ts',
-        uses: ['bridge-client'],
-        reason: 'Reads the shell-injected debug flag, which no port carries.',
     },
     {
         file: 'apps/web/src/app/features/debug/hooks/usePushRegistration.ts',
@@ -30,11 +20,6 @@ module.exports = [
         file: 'apps/web/src/app/features/debug/lib/webStorage.ts',
         uses: ['bridge-client'],
         reason: "Drives the shell's storage channel directly to test it.",
-    },
-    {
-        file: 'apps/web/src/app/features/appUpdate/lib/appVersionFloor.ts',
-        uses: ['bridge-client'],
-        reason: "Reads the shell's app version, which no port carries.",
     },
     {
         file: 'apps/web/src/app/features/mypage/hooks/useDevicePushMute.ts',

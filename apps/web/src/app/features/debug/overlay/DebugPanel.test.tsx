@@ -2,6 +2,8 @@ import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { publishTestHostPorts, resetTestHostPorts } from '@chatic/runtime-react/testing';
+
 import { DebugPanel } from './DebugPanel';
 import { debugOverlayActions, getDebugOverlayState } from './overlayStore';
 
@@ -12,6 +14,14 @@ const attachShell = () => {
 };
 
 describe('DebugPanel — 하나의 패널', () => {
+    beforeAll(() => {
+        publishTestHostPorts();
+    });
+
+    afterAll(() => {
+        resetTestHostPorts();
+    });
+
     beforeEach(() => {
         delete (window as unknown as ShellWindow).ReactNativeWebView;
         debugOverlayActions.close();

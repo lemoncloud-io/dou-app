@@ -17,5 +17,6 @@ export const browserLinks = (): LinksPort => ({
     contacts: null,
     sms: null,
     linkPreview: null,
+    imageClipboard: null,
     subWebView: null,
 });

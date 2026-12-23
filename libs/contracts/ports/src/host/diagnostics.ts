@@ -48,6 +48,7 @@ export type DiagnosticsEntry = 'icon' | 'browser';
 
 export interface HostDebugMode {
     set(enabled: boolean): void;
+    enabled(): boolean;
 }
 
 export interface BootMetricsSink {

@@ -8,15 +8,15 @@ the contract is `HostPorts` from [`@chatic/ports`](../../../contracts/ports/READ
 
 Tags: `layer:adapter` · `platform:web` · `formfactor:any`.
 
-| Export               | Port          | In a browser                                                                                             |
-| -------------------- | ------------- | -------------------------------------------------------------------------------------------------------- |
-| `browserAppShell`    | `appShell`    | `ownsWindow` and `reportsKeyboardHeight` are `false`; every capability `null`                            |
-| `browserDiagnostics` | `diagnostics` | `entry: 'browser'`; debug switch, boot metrics and pending reports `null`                                |
-| `browserFiles(put)`  | `files`       | `put` is the PUT the app hands in; `transfers` `null`                                                    |
-| `browserLinks`       | `links`       | `pageLinks` (`window.open`, the Clipboard API); share sheet, contacts, SMS, sub web view `null`          |
-| `browserMedia`       | `media`       | picker, photo library, video converter, camera permission and camera `null`; `images` is `browserImages` |
-| `browserPush`        | `push`        | every member `null`                                                                                      |
-| `browserSignIn`      | `signIn`      | `sessionScope: 'tab'`, requests pairing, no provider sign-in or relay OAuth                              |
+| Export               | Port          | In a browser                                                                                                   |
+| -------------------- | ------------- | -------------------------------------------------------------------------------------------------------------- |
+| `browserAppShell`    | `appShell`    | `ownsWindow` and `reportsKeyboardHeight` are `false`; every capability `null`                                  |
+| `browserDiagnostics` | `diagnostics` | `entry: 'browser'`; debug switch, boot metrics and pending reports `null`                                      |
+| `browserFiles(put)`  | `files`       | `put` is the PUT the app hands in; `transfers` `null`                                                          |
+| `browserLinks`       | `links`       | `pageLinks` (`window.open`, the Clipboard API, an image copy); share sheet, contacts, SMS, sub web view `null` |
+| `browserMedia`       | `media`       | picker, photo library, video converter, camera permission and camera `null`; `images` is `browserImages`       |
+| `browserPush`        | `push`        | every member `null`                                                                                            |
+| `browserSignIn`      | `signIn`      | `sessionScope: 'tab'`, requests pairing, no provider sign-in or relay OAuth                                    |
 
 Each takes the choice the runtime made (`base`: `kind`, and `os` for `appShell` and `signIn`) and returns
 the whole port, which is the `browser` half of runtime-hybrid-web's `ShellOrBrowserImplementations`:

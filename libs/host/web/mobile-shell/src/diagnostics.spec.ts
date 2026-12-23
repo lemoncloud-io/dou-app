@@ -66,3 +66,18 @@ describe('mobileShellDiagnostics — the phone app carries them', () => {
         expect(bridge.request.mock.calls[0]).toHaveLength(1);
     });
 });
+
+describe('mobileShellDiagnostics — reading the injected debug flag', () => {
+    it('reads the flag the app injected, each time it is asked', () => {
+        const { debugMode } = shell();
+        expect(debugMode?.enabled()).toBe(false);
+
+        (window as unknown as DebugGlobal).CHATIC_APP_DEBUG_MODE = true;
+        expect(debugMode?.enabled()).toBe(true);
+    });
+
+    it('reads anything but true as off', () => {
+        (window as unknown as { CHATIC_APP_DEBUG_MODE?: unknown }).CHATIC_APP_DEBUG_MODE = 'true';
+        expect(shell().debugMode?.enabled()).toBe(false);
+    });
+});

@@ -5,7 +5,7 @@ const path = require('node:path');
 
 const allowlist = require('./feature-host-calls-allowlist');
 
-const COMMITTED_SIZE = 9;
+const COMMITTED_SIZE = 6;
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 
 describe('feature-host-calls allow-list', () => {

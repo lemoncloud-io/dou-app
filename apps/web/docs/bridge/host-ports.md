@@ -55,7 +55,8 @@ that moves one port to the page, or a host that does the work a third way, chang
   bucket. The module is made once per page, on the first upload, so every waiting upload stays
   reachable from its one event listener.
 - **links** — `openUrl` and `copyText` everywhere (the OS browser and `CopyToClipboard` in the phone
-  app; `window.open` and the Clipboard API in a browser). The phone app's `shareSheet`, `shareIntake`,
+  app; `window.open` and the Clipboard API in a browser). `imageClipboard` is the page's own Clipboard API
+  in a browser and the desktop app (desktop-web's image copy), and `null` in the phone app. The phone app's `shareSheet`, `shareIntake`,
   `contacts`, `sms`, `linkPreview` and `subWebView` (open one, and hear every close through
   `onClosed`) are `null` in a browser. Read by `openExternalUrl`, the clipboard copies (the room files' link copy and the invite code card
   among them), the subscription pages' policy links, share intake
@@ -88,7 +89,7 @@ that moves one port to the page, or a host that does the work a third way, chang
   The subscription entries that depend on how a subscription is bought — My page's row for a guest and
   the cloud-manage page — read `runtime.checkout`, not this port.
 - **diagnostics** — `entry` (telemetry's entry point: `icon` or `browser`), and the phone app's
-  `debugMode` (the debug switch), `bootMetrics` and `pendingReports` (the pending-report flusher),
+  `debugMode` (the debug switch, and `enabled()`: the flag the app injected), `bootMetrics` and `pendingReports` (the pending-report flusher),
   `null` in a browser. The log pipeline — the console listener, the log context and uploader, and who
   held the session — is wired before the ports are published, so it still reads the choice, through
   `config/diagnosticsKind.ts`.
@@ -113,7 +114,8 @@ members it watches on top.
 
 Identity and config values the shell injects — device ids, version, stage, the config bag — are not
 ports: they are read from `@chatic/bridge-client` (`hostProfile().globals`, or `liveShellGlobals()` /
-`liveShellValue()` where the shell rewrites them after load).
+`liveShellValue()` where the shell rewrites them after load). The one exception is the debug flag,
+which `diagnostics.debugMode.enabled()` reads, because the same member writes it.
 
 ## Where the members decide
 

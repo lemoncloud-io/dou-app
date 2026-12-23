@@ -33,6 +33,7 @@ export const nodeHostPorts = ({ writeLine = writeToStdout, put = fetchPut }: Nod
         contacts: null,
         sms: null,
         linkPreview: null,
+        imageClipboard: null,
         subWebView: null,
     },
     appShell: {

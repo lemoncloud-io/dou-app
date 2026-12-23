@@ -46,16 +46,21 @@ and their copy; the runtime metric collectors.
 `useDebugMode()` reads one boolean, and it is an OR of three sources
 ([useDebugMode.ts](../../../src/app/features/debug/hooks/useDebugMode.ts)):
 
-| Source                                | Set by                                            | Lives for                          |
-| ------------------------------------- | ------------------------------------------------- | ---------------------------------- |
-| `sessionStorage['chatic-debug-mode']` | the 10-tap + entry-code unlock                    | the tab                            |
-| `window.CHATIC_APP_DEBUG_MODE`        | the native shell, injected at WebView boot        | the installed app's persisted flag |
-| config row `debug.overlayEnabled`     | its own `byStage` rule (`LOCAL: true, DEV: true`) | the session                        |
+| Source                                | Set by                                                                                             | Lives for                          |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `sessionStorage['chatic-debug-mode']` | the 10-tap + entry-code unlock                                                                     | the tab                            |
+| `window.CHATIC_APP_DEBUG_MODE`        | the native shell, injected at WebView boot; read through `runtime.diagnostics.debugMode.enabled()` | the installed app's persisted flag |
+| config row `debug.overlayEnabled`     | its own `byStage` rule (`LOCAL: true, DEV: true`)                                                  | the session                        |
 
 The stage row is why a local dev never taps anything, and the reason it is a registry rule rather
 than an `import.meta.env` check is that a repackaged shell cannot claim to be DEV: the row resolves
 through `env.buildStage`. **On PROD all three are false until someone passes the gate**, and the
 sessionStorage record is the only one that can become true there.
+
+The injected flag is read through `runtime.diagnostics.debugMode.enabled()`, the member that also
+writes it. A frame whose `diagnostics` port is the page's (a browser, or a phone switched to
+`diagnostics.browser`) has no member, so there the injected flag does not unlock the overlay; the
+10-tap unlock and the stage row still do.
 
 Disabling has to clear more than the record. `setDebugModeEnabled(false)` writes
 `debug.overlayEnabled = false` on the local lane as well, because on LOCAL/DEV the stage rule is

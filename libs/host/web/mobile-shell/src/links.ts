@@ -48,6 +48,7 @@ export const mobileShellLinks =
                 (await bridge.request({ type: 'SendSms', data: { phoneNumbers, message } })).data,
         },
         linkPreview: { fetch: async url => (await bridge.request({ type: 'FetchUrlMetadata', data: { url } })).data },
+        imageClipboard: null,
         subWebView: {
             openScope: async () => subWebViewOpenScope(),
             open: async (url, { title, params, appId } = {}) =>

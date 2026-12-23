@@ -1,5 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const clipboard = vi.hoisted(() => ({ current: null as { write: (png: Blob) => Promise<void> } | null }));
+vi.mock('@chatic/runtime-react', async () => {
+    const testing = await import('@chatic/runtime-react/testing');
+    return testing.fakeRuntimeModule({
+        get links() {
+            return { ...testing.browserLinks(), imageClipboard: clipboard.current };
+        },
+    });
+});
+
 import { copyImageToClipboard, downloadImage, fetchFileBytes } from './imageActions';
 
 const clicked: { href: string; download: string }[] = [];
@@ -103,6 +113,33 @@ describe('copyImageToClipboard', () => {
         );
 
         await expect(copyImageToClipboard('https://storage.example/o')).rejects.toThrow('file fetch failed');
+    });
+
+    it("writes the PNG through the host's image clipboard", async () => {
+        const png = new Blob(['png'], { type: 'image/png' });
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => ({ ok: true, status: 200, blob: async () => png }))
+        );
+        const write = vi.fn(async () => undefined);
+        clipboard.current = { write };
+
+        await copyImageToClipboard('https://storage.example/o');
+
+        expect(write).toHaveBeenCalledWith(png);
+        clipboard.current = null;
+    });
+
+    it('refuses where the host has no image clipboard', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => ({ ok: true, status: 200, blob: async () => new Blob(['png'], { type: 'image/png' }) }))
+        );
+        clipboard.current = null;
+
+        await expect(copyImageToClipboard('https://storage.example/o')).rejects.toThrow(
+            'the host has no image clipboard'
+        );
     });
 });
 

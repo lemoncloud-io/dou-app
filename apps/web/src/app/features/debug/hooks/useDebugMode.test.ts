@@ -6,7 +6,17 @@ jest.mock('@chatic/runtime-react', () => {
         get diagnostics() {
             return {
                 ...testing.browserDiagnostics(),
-                ...(mockIsNative() ? { kind: 'shell', debugMode: { set: mockSetHostDebugMode } } : {}),
+                ...(mockIsNative()
+                    ? {
+                          kind: 'shell',
+                          debugMode: {
+                              set: mockSetHostDebugMode,
+                              enabled: () =>
+                                  (window as unknown as { CHATIC_APP_DEBUG_MODE?: boolean }).CHATIC_APP_DEBUG_MODE ===
+                                  true,
+                          },
+                      }
+                    : {}),
             };
         },
         settings: {
@@ -117,8 +127,15 @@ describe('useDebugMode — 숨겨진 디버그 모드 게이트', () => {
     });
 
     it('네이티브가 주입한 CHATIC_APP_DEBUG_MODE 전역이 true면 언락 상태로 시작한다', () => {
+        isNativeMock.mockReturnValue(true);
         (window as unknown as { CHATIC_APP_DEBUG_MODE?: boolean }).CHATIC_APP_DEBUG_MODE = true;
         const { result } = renderHook(() => useDebugMode());
         expect(result.current.isEnabled).toBe(true);
+    });
+
+    it('ignores an injected flag in a browser, whose diagnostics port has no debug member', () => {
+        (window as unknown as { CHATIC_APP_DEBUG_MODE?: boolean }).CHATIC_APP_DEBUG_MODE = true;
+        const { result } = renderHook(() => useDebugMode());
+        expect(result.current.isEnabled).toBe(false);
     });
 });
