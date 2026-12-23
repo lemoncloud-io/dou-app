@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { logger } from '@chatic/logger';
 import { runtime, isRelayCloud } from '@chatic/runtime-react';
 import {
     buildMiniAppLaunchParams,
@@ -136,7 +137,11 @@ export const useMiniAppLauncher = ({ onOpened }: { onOpened?: (outcome: MiniAppO
                 openedHub.current =
                     opened.via === 'subWebView' && trust === 'firstParty' ? { viewId: opened.viewId, cloudId } : null;
                 onOpenedRef.current?.(opened.via === 'subWebView' ? 'opened' : 'outside');
-            } catch {
+            } catch (error) {
+                logger.error('router.mini_app_open_failed', 'A mini app could not be opened', {
+                    error,
+                    data: { trust },
+                });
                 onOpenedRef.current?.('failed');
             } finally {
                 opening.current = false;

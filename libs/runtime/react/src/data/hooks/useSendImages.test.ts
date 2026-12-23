@@ -6,6 +6,7 @@ import type { SendImageResult } from '@chatic/data-repositories';
 // eslint-disable-next-line @nx/enforce-module-boundaries -- the image code lives in host-web-browser, which runtime-react may not import, until the media port's images capability replaces the direct call
 import { makeVideoPoster, prepareChatAttachment } from '@chatic/host-web-browser';
 
+import { logger } from '@chatic/logger';
 import { getCloudRepositories } from '@chatic/runtime/engine';
 import { beginMediaSendTiming } from '@chatic/runtime/engine';
 import { holdCloud } from '@chatic/runtime/api/data/dataCommands';
@@ -31,7 +32,7 @@ jest.mock('@chatic/data-repositories', () => ({
 
 jest.mock('@chatic/host-web-browser', () => ({ prepareChatAttachment: jest.fn(), makeVideoPoster: jest.fn() }));
 jest.mock('@chatic/logger', () => ({
-    logger: { info: jest.fn() },
+    logger: { info: jest.fn(), error: jest.fn() },
 }));
 
 const put = jest.fn();
@@ -322,6 +323,21 @@ describe('useSendImages', () => {
         expect(chat.createPendingImageChat).toHaveBeenLastCalledWith(expect.objectContaining({ pendingId }));
         expect(mockSendImageMessage.mock.calls[1][0]).toEqual(picked);
         expect(result.current.canRetry(pendingId)).toBe(false);
+        unmount();
+    });
+
+    it('logs a send that stored nothing, and leaves a socket failure to the transport', async () => {
+        mockSendImageMessage
+            .mockResolvedValueOnce({ status: 'failed', reason: 'no-stored-upload', failedSlots: 2 })
+            .mockResolvedValueOnce(failed);
+        const { result, unmount } = renderHook(() => useBound({ cid: 'cloud-a', channelId: 'ch-1' }));
+
+        await act(() => result.current.sendImages(files()));
+        await act(() => result.current.sendImages(files()));
+
+        expect((logger.error as jest.Mock).mock.calls).toEqual([
+            ['chat.media_send_failed', expect.any(String), { data: { reason: 'no-stored-upload', failedSlots: 2 } }],
+        ]);
         unmount();
     });
 

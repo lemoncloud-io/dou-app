@@ -21,6 +21,7 @@ jest.mock('./appBridge', () => ({
 
 import { runtime } from '@chatic/runtime-react';
 import { resetHostProfileForTests } from '@chatic/bridge-client';
+import { logger } from '@chatic/logger';
 
 import { appBridge } from './appBridge';
 import { useDeviceTokenRegistration } from './useDeviceTokenRegistration';
@@ -94,5 +95,27 @@ describe('useDeviceTokenRegistration, the delegate built from the push port', ()
         renderHook(() => useDeviceTokenRegistration());
 
         await expect(lastDelegate().fetchDeviceToken()).resolves.toBeNull();
+    });
+
+    it('logs the first of consecutive failures, and again after the token was read once', async () => {
+        window.CHATIC_APP_PLATFORM = 'android';
+        const warn = jest.spyOn(logger, 'warn').mockImplementation(() => undefined);
+        const failure = new Error('no token');
+        mockFetch
+            .mockRejectedValueOnce(failure)
+            .mockRejectedValueOnce(failure)
+            .mockResolvedValueOnce('tok-123')
+            .mockRejectedValueOnce(failure);
+        renderHook(() => useDeviceTokenRegistration());
+        const { fetchDeviceToken } = lastDelegate();
+
+        await fetchDeviceToken();
+        await fetchDeviceToken();
+        expect(warn.mock.calls).toEqual([['notification.token_fetch_failed', expect.any(String), { error: failure }]]);
+
+        await fetchDeviceToken();
+        await fetchDeviceToken();
+        expect(warn).toHaveBeenCalledTimes(2);
+        warn.mockRestore();
     });
 });

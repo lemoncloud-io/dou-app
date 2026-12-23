@@ -1,5 +1,6 @@
 import { webClient } from '@chatic/bridge-client';
 import type { OnWebAppReadyPayload } from '@chatic/bridge-messages';
+import { logger, logHub, toWireLogEntry, type LogEntry } from '@chatic/logger';
 
 import { audioRecorder, VOICE_MESSAGE_MAX_MS } from './audioRecorder';
 import { shellCapabilities } from './shellCapabilities';
@@ -19,8 +20,13 @@ const report = (supportedWebMessages: string[]): OnWebAppReadyPayload => ({
 
 const failure = (code: string) => Object.assign(new Error(code), { code });
 
+const warn = jest.spyOn(logger, 'warn').mockImplementation(() => undefined);
+const reported = jest.spyOn(logger, 'error').mockImplementation(() => undefined);
+
 describe('audioRecorder', () => {
     beforeEach(() => {
+        warn.mockClear();
+        reported.mockClear();
         request.mockReset();
         onEvent.mockReset();
         shellCapabilities.reset();
@@ -65,6 +71,58 @@ describe('audioRecorder', () => {
 
         await expect(audioRecorder.stop('cancel')).resolves.toEqual({ reason: 'CANCELLED' });
         await expect(audioRecorder.stop('send')).resolves.toBeNull();
+    });
+
+    it('logs a refused microphone as a warning, a start that broke as an error, and an app without it not at all', async () => {
+        const denied = failure('PERMISSION_DENIED');
+        const broken = failure('TIMEOUT');
+        request.mockRejectedValueOnce(denied);
+        request.mockRejectedValueOnce(broken);
+        request.mockRejectedValueOnce(failure('NOT_FOUND'));
+
+        await audioRecorder.start();
+        await audioRecorder.start();
+        await audioRecorder.start();
+
+        expect(warn.mock.calls).toEqual([
+            ['chat.voice_permission_denied', expect.any(String), { error: denied, errorCode: 'PERMISSION_DENIED' }],
+        ]);
+        expect(reported.mock.calls).toEqual([
+            ['chat.voice_start_failed', expect.any(String), { error: broken, errorCode: 'TIMEOUT' }],
+        ]);
+    });
+
+    it('logs a stop that broke, not one for a recording the shell had already ended', async () => {
+        const broken = failure('TIMEOUT');
+        request.mockRejectedValueOnce(failure('NOT_RECORDING'));
+        request.mockRejectedValueOnce(broken);
+
+        await audioRecorder.stop('send');
+        await audioRecorder.stop('cancel');
+
+        expect(reported.mock.calls).toEqual([
+            [
+                'chat.voice_stop_failed',
+                expect.any(String),
+                { error: broken, errorCode: 'TIMEOUT', data: { action: 'cancel' } },
+            ],
+        ]);
+    });
+
+    it('uploads the code of a failure readable, since the redaction masks a `code` in the data', async () => {
+        const entries: LogEntry[] = [];
+        const stopListening = logHub.subscribe(entry => entries.push(entry));
+        reported.mockRestore();
+        request.mockRejectedValueOnce(failure('TIMEOUT'));
+
+        await audioRecorder.stop('cancel');
+
+        stopListening();
+        expect(toWireLogEntry(entries[0])).toMatchObject({
+            tag: 'chat.voice_stop_failed',
+            errorCode: 'TIMEOUT',
+            data: expect.stringContaining('cancel'),
+        });
     });
 
     it('hands on the ends the shell pushes, and nothing from a failed push', () => {

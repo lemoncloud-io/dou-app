@@ -5,6 +5,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { miniApp, renderAt } from '../testing/setup';
 import { MiniAppsPage } from './MiniAppsPage';
 
+import { logger } from '@chatic/logger';
 import { MiniAppMetaUnreachable } from '@chatic/mini-app-host';
 import type { DomainMiniApp } from '@chatic/runtime-react';
 
@@ -144,6 +145,21 @@ describe('MiniAppsPage — who sees what', () => {
 });
 
 describe('MiniAppsPage — pressing a row', () => {
+    it('logs a mini app that could not be opened, by its trust and not its address', async () => {
+        const report = jest.spyOn(logger, 'error').mockImplementation(() => undefined);
+        const failure = new Error('bridge');
+        mockOpenSubWebView.mockRejectedValue(failure);
+        await show([REVIEWED]);
+
+        fireEvent.click(row('Raise') as HTMLElement);
+
+        await waitFor(() => expect(report).toHaveBeenCalled());
+        expect(report.mock.calls).toEqual([
+            ['router.mini_app_open_failed', expect.any(String), { error: failure, data: { trust: 'reviewed' } }],
+        ]);
+        report.mockRestore();
+    });
+
     it('opens an active mini app', async () => {
         await show([REVIEWED]);
 

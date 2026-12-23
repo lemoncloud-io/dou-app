@@ -11,6 +11,7 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import type { AttachmentPickSource } from '@chatic/bridge-messages';
+import { logger } from '@chatic/logger';
 import {
     runtime,
     CHAT_IMAGE_TYPES,
@@ -342,7 +343,13 @@ export const useChatImageAttach = ({
         shellPicker
             .readPhotos([...items])
             .then(read => send(read.items, { refusedByShell: read.refused }))
-            .catch(() => toast({ title: t('chat.attach.sendFailed'), variant: 'destructive' }));
+            .catch(error => {
+                logger.error('chat.attach_failed', 'Picked attachments could not be read', {
+                    error,
+                    data: { at: 'audio' },
+                });
+                toast({ title: t('chat.attach.sendFailed'), variant: 'destructive' });
+            });
     };
 
     const removeHeld = (id: string) => setHeld(heldRef.current.filter(file => file.id !== id));
@@ -451,6 +458,10 @@ export const useChatImageAttach = ({
             })
             .catch(error => {
                 if ((error as { code?: string })?.code === 'BUSY') return;
+                logger.error('chat.attach_failed', 'Picked attachments could not be read', {
+                    error,
+                    data: { at: 'source' },
+                });
                 toast({ title: t('chat.attach.sendFailed'), variant: 'destructive' });
             });
     };
@@ -488,7 +499,11 @@ export const useChatImageAttach = ({
                     mention,
                 })
             )
-            .catch(() => {
+            .catch(error => {
+                logger.error('chat.attach_failed', 'Picked attachments could not be read', {
+                    error,
+                    data: { at: 'grid' },
+                });
                 toast({ title: t('chat.attach.sendFailed'), variant: 'destructive' });
                 if (caption) onUnsentText?.(caption);
             });
@@ -527,7 +542,11 @@ export const useChatImageAttach = ({
                     mention,
                 });
             })
-            .catch(() => {
+            .catch(error => {
+                logger.error('chat.attach_failed', 'Picked attachments could not be read', {
+                    error,
+                    data: { at: 'held' },
+                });
                 toast({ title: t('chat.attach.sendFailed'), variant: 'destructive' });
                 if (caption) onUnsentText?.(caption);
             })

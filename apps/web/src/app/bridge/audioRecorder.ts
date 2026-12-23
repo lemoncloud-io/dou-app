@@ -6,6 +6,7 @@ import type {
     OnAudioRecordingStartedPayload,
     StartAudioRecordingErrorCode,
 } from '@chatic/bridge-messages';
+import { logger } from '@chatic/logger';
 
 import { shellCapabilities } from './shellCapabilities';
 
@@ -36,6 +37,17 @@ export const audioRecorder = {
         } catch (error) {
             const code = codeOf(error);
             if (code === 'NOT_FOUND') return { ok: false, reason: 'UNAVAILABLE' };
+            if (code === 'PERMISSION_DENIED') {
+                logger.warn('chat.voice_permission_denied', 'The microphone permission was denied', {
+                    error,
+                    errorCode: code,
+                });
+            } else {
+                logger.error('chat.voice_start_failed', 'A voice recording could not start', {
+                    error,
+                    errorCode: code,
+                });
+            }
             return {
                 ok: false,
                 reason: code && START_CODES.includes(code) ? (code as StartAudioRecordingErrorCode) : 'INTERNAL',
@@ -50,7 +62,15 @@ export const audioRecorder = {
                 { timeoutMs: STOP_TIMEOUT_MS }
             );
             return data;
-        } catch {
+        } catch (error) {
+            const code = codeOf(error);
+            if (code !== 'NOT_RECORDING') {
+                logger.error('chat.voice_stop_failed', 'A voice recording could not be stopped', {
+                    error,
+                    errorCode: code,
+                    data: { action },
+                });
+            }
             return null;
         }
     },

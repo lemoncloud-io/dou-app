@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { logger } from '@chatic/logger';
 import { waitUntilVerified } from '@chatic/runtime/api/connection';
 import {
     chatGapKey,
@@ -456,8 +457,11 @@ const useChatFeedOver = (
                 clearTimeout(landTimerRef.current);
                 landTimerRef.current = setTimeout(releasePaging, WINDOW_LAND_TIMEOUT_MS);
                 return true;
-            } catch {
+            } catch (error) {
                 if (generation !== generationRef.current) return true;
+                if (failuresRef.current === 0) {
+                    logger.error('chat.history_failed', 'Older messages could not be loaded', { error });
+                }
                 setLoadMoreFailed(true);
                 failuresRef.current += 1;
                 const wait = Math.min(LOAD_MORE_RETRY_MAX_MS, LOAD_MORE_RETRY_BASE_MS * 2 ** (failuresRef.current - 1));

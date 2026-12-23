@@ -460,6 +460,11 @@ export const useSendImages = ({
             }
             if (abort.signal.aborted) return settleCancelled();
             timing?.end('error');
+            if (result.reason === 'no-stored-upload') {
+                logger.error('chat.media_send_failed', 'No attachment of a message could be stored', {
+                    data: { reason: result.reason, failedSlots: result.failedSlots },
+                });
+            }
             await chatOf(entry.cid)
                 .failPendingImageChat(pendingId)
                 .catch(error => {

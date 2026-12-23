@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
+import { logger } from '@chatic/logger';
+
 import { QrScannerSheet } from './QrScannerSheet';
 
 type Handlers = { onCode: (code: string) => void; onNotOurs?: () => void };
@@ -23,6 +25,8 @@ const { LiveQrOpenError } = jest.requireMock('../lib/liveQrScanner') as {
 
 const props = () => ({ onCode: jest.fn(), onClose: jest.fn(), onUnavailable: jest.fn() });
 const handlers = () => scanner.start.mock.calls[0][1];
+
+const warn = jest.spyOn(logger, 'warn').mockImplementation(() => undefined);
 
 beforeEach(() => {
     jest.clearAllMocks();
@@ -82,6 +86,13 @@ describe('QrScannerSheet', () => {
         await act(async () => undefined);
 
         expect(p.onUnavailable).toHaveBeenCalledWith('denied');
+        expect(warn.mock.calls).toEqual([
+            [
+                'auth.pairing_scanner_failed',
+                expect.any(String),
+                { error: expect.any(LiveQrOpenError), data: { reason: 'denied' } },
+            ],
+        ]);
     });
 
     it('says nothing once it was closed before the camera answered', async () => {
@@ -94,6 +105,7 @@ describe('QrScannerSheet', () => {
         await act(async () => reject(new LiveQrOpenError('denied')));
 
         expect(p.onUnavailable).not.toHaveBeenCalled();
+        expect(warn).not.toHaveBeenCalled();
     });
 
     it('closes when the app goes to the background', () => {

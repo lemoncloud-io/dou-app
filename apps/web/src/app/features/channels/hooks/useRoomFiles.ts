@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { logger } from '@chatic/logger';
 import { runtime, type RoomMediaCounts } from '@chatic/runtime-react';
 
 import { useHiddenMedia } from '../lib/localMediaPrefs';
@@ -34,10 +35,28 @@ export const withOlderPage = (had: KindPage | undefined, page: KindPage): KindPa
     return { items: [...items, ...page.items.filter(entry => !seen.has(entry.key))], next: page.next };
 };
 
+const useReadFailureLog = (at: 'count' | 'list', roomKey: string) => {
+    const failedRoom = useRef<string | null>(null);
+    return useMemo(
+        () => ({
+            failed: (error: unknown): void => {
+                if (failedRoom.current === roomKey) return;
+                failedRoom.current = roomKey;
+                logger.warn('chat.room_files_failed', 'The files of a room could not be read', { error, data: { at } });
+            },
+            succeeded: (): void => {
+                failedRoom.current = null;
+            },
+        }),
+        [at, roomKey]
+    );
+};
+
 const useRoomChats = () => runtime.data.useRuntimeRepositories().chat;
 
 export const useRoomMediaCounts = (cid: string | undefined, channelId: string | undefined) => {
     const chats = useRoomChats();
+    const readLog = useReadFailureLog('count', `${cid}/${channelId}`);
     const [counts, setCounts] = useState<RoomMediaCounts | null>(null);
     const [unavailable, setUnavailable] = useState(false);
 
@@ -45,10 +64,12 @@ export const useRoomMediaCounts = (cid: string | undefined, channelId: string | 
         if (!cid || !channelId) return;
         try {
             setCounts(await chats.countRoomMedia({ channelId }));
+            readLog.succeeded();
         } catch (error) {
             if (isRuntimeNotAvailable(error)) setUnavailable(true);
+            else readLog.failed(error);
         }
-    }, [chats, cid, channelId]);
+    }, [chats, cid, channelId, readLog]);
 
     useEffect(() => {
         void reload();
@@ -81,6 +102,7 @@ export const useRoomFiles = ({
     tab: RoomFilesTab;
 }) => {
     const kinds = TAB_KINDS[tab];
+    const readLog = useReadFailureLog('list', `${cid}/${channelId}`);
     const chats = useRoomChats();
     const [pages, setPages] = useState<Partial<Record<ChatMediaKind, KindPage>>>({});
     const pagesRef = useRef(pages);
@@ -116,6 +138,7 @@ export const useRoomFiles = ({
         try {
             const fresh = await Promise.all(kinds.map(kind => readPage(kind, undefined)));
             if (run !== generation.current) return;
+            readLog.succeeded();
             setPages(previous => {
                 const next = { ...previous };
                 kinds.forEach((kind, at) => {
@@ -126,10 +149,11 @@ export const useRoomFiles = ({
             });
         } catch (error) {
             if (isRuntimeNotAvailable(error)) setUnavailable(true);
+            else if (run === generation.current) readLog.failed(error);
         } finally {
             if (run === generation.current) setLoading(false);
         }
-    }, [kinds, readPage]);
+    }, [kinds, readLog, readPage]);
 
     const loadMore = useCallback(async () => {
         const now = pagesRef.current;

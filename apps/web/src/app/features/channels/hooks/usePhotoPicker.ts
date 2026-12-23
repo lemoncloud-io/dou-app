@@ -6,6 +6,7 @@ import type {
     PhotoLibraryItem,
     RefusedAttachment,
 } from '@chatic/bridge-messages';
+import { logger } from '@chatic/logger';
 import type { ChatAttachmentSource } from '@chatic/runtime-react';
 import {
     gridMetrics,
@@ -134,8 +135,10 @@ export const editsDiffer = (a: ReadonlyMap<string, PhotoEdit>, b: ReadonlyMap<st
     return false;
 };
 
+const codeOf = (error: unknown): string | undefined => (error as { code?: string } | null)?.code;
+
 const refusalOf = (error: unknown): RefusedAttachment['reason'] => {
-    const code = (error as { code?: string } | null)?.code;
+    const code = codeOf(error);
     if (code === 'UNSUPPORTED') return 'unsupported';
     if (code === 'TOO_LARGE') return 'too-large';
     return 'unreadable';
@@ -363,8 +366,11 @@ export const usePhotoPicker = ({
             let file: File;
             try {
                 file = filesRef.current.get(id) ?? (await library.read({ id }));
-            } catch {
-                if (wanted()) setAsset(id, { status: 'failed', editable: true });
+            } catch (error) {
+                if (wanted()) {
+                    logger.warn('chat.attach_edit_load_failed', 'A photo could not be read for editing', { error });
+                    setAsset(id, { status: 'failed', editable: true });
+                }
                 return undefined;
             }
             if (!wanted()) return undefined;
@@ -433,7 +439,8 @@ export const usePhotoPicker = ({
             setSupported(true);
             setAccess(page.access);
             setRecent(toItems(page.items));
-        } catch {
+        } catch (error) {
+            logger.warn('chat.attach_recent_failed', 'The recent photos could not be listed', { error });
             setRecent([]);
         }
     }, [library]);
@@ -694,6 +701,8 @@ export const usePhotoPicker = ({
         const items: ChatAttachmentSource[] = [];
         const refused: RefusedAttachment[] = [];
         let editFailed = 0;
+        const unreadable = { images: 0, videos: 0 };
+        let unreadableCode: string | undefined;
         try {
             const job = jobRef.current;
             if (job && job.token === pickTokenRef.current && chosen.some(item => item.id === job.id)) {
@@ -704,15 +713,22 @@ export const usePhotoPicker = ({
                     try {
                         items.push(await library.keepVideo(item));
                     } catch (error) {
-                        refused.push({ name: '', kind: 'video', reason: refusalOf(error) });
+                        const reason = refusalOf(error);
+                        refused.push({ name: '', kind: 'video', reason });
+                        if (reason === 'unreadable') {
+                            unreadable.videos += 1;
+                            unreadableCode ??= codeOf(error);
+                        }
                     }
                     continue;
                 }
                 let file: File;
                 try {
                     file = filesRef.current.get(item.id) ?? (await library.read(item));
-                } catch {
+                } catch (error) {
                     refused.push({ name: '', kind: 'image', reason: 'unreadable' });
+                    unreadable.images += 1;
+                    unreadableCode ??= codeOf(error);
                     continue;
                 }
                 const edit = chosenEdits.get(item.id);
@@ -723,6 +739,12 @@ export const usePhotoPicker = ({
                 const baked = await bake(file, edit).catch(() => null);
                 if (baked) items.push(baked);
                 else editFailed += 1;
+            }
+            if (unreadable.images + unreadable.videos > 0) {
+                logger.warn('chat.attach_item_unreadable', 'Some picked photos or videos could not be read', {
+                    errorCode: unreadableCode,
+                    data: unreadable,
+                });
             }
         } finally {
             preparingRef.current = false;
