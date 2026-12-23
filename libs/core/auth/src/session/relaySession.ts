@@ -198,7 +198,7 @@ class RelaySession implements IRelaySession {
         }
         target.set('logout', '1');
 
-        platform.leaveToHome(target);
+        platform.leaveToHome(target.toString());
     }
 
     registerLogoutCallback(callback: () => void): () => void {

@@ -22,12 +22,7 @@ describe('webAuthPorts', () => {
     it('replaces the document with the home page carrying the given parameters', () => {
         const page = pageAt('?code=c');
 
-        webAuthPorts(page).leaveToHome(
-            new URLSearchParams([
-                ['code', 'c'],
-                ['logout', '1'],
-            ])
-        );
+        webAuthPorts(page).leaveToHome('code=c&logout=1');
 
         expect(page.replace).toHaveBeenCalledWith('https://app.example.test/?code=c&logout=1');
     });

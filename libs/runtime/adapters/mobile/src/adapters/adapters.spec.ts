@@ -81,7 +81,7 @@ describe('mobile adapters', () => {
         } as RuntimePorts['storage'];
         const auth = await authMobile({ leaveToHome }).create({ facts, storage });
 
-        auth.leaveToHome(new URLSearchParams('logout=1'));
+        auth.leaveToHome('logout=1');
         expect(plain.get(HOME_SEARCH_KEY)).toBe('logout=1');
         expect(leaveToHome).toHaveBeenCalledTimes(1);
     });

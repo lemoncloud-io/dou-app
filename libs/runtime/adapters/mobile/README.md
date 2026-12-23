@@ -194,8 +194,8 @@ stops what had started and rethrows.
 - **The address is carried in the plain store.** A page ends a session over two lifetimes: the
   sign-out clears what it can and navigates to `/?logout=1`, and the next document's boot sweeps the
   app's signed-out keys once more, because the log pipeline can write between the clear and the
-  navigation. A native process has no address, so `leaveToHome` saves the parameters in the plain
-  store before it calls the app's, and the next boot's `currentSearch` answers them for that whole
+  navigation. A native process has no address, so `leaveToHome` saves the query string in the plain
+  store before it calls the app's with it as `URLSearchParams`, and the next boot's `currentSearch` answers them for that whole
   lifetime, reading and removing them once. What "home" is — a reloaded JS context, a reset
   navigation — and dropping the in-memory state a page drops by reloading are the app's, in its
   `leaveToHome`. An app that does not restart leaves the flag for the next launch, where the sweep
